@@ -26,6 +26,12 @@
     <label class="file">Import decisions <input id="import" type="file" accept=".json,application/json"></label>
   </div>
 </header>
+<details id="reference-library" class="library">
+  <summary>Approved tile examples</summary>
+  <p>These examples come from enabled recipes. Use them to compare color, tile joins, and fallback choices.</p>
+  <div id="all-examples" class="examples"></div>
+  <p id="missing-references" hidden></p>
+</details>
 <div class="layout">
   <nav id="queue" aria-label="Tileset queue"></nav>
   <main>
@@ -37,10 +43,14 @@
       <p id="coverage"></p>
       <p id="error" class="warning" hidden></p>
       <section id="preview" hidden>
+        <div class="view-buttons" role="group" aria-label="Preview view">
+          <button type="button" id="show-sheet" aria-pressed="true" aria-controls="sheet-panel">Full sheet &amp; palettes</button>
+          <button type="button" id="show-map" aria-pressed="false" aria-controls="map-panel">Map &amp; animation</button>
+        </div>
         <div class="toolbar">
           <label><input id="fill" type="checkbox" checked> Preview with Android fallback</label>
           <label><input id="marks" type="checkbox" checked> Highlight cells</label>
-          <label>Zoom <select id="zoom"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+          <label>Zoom <select id="zoom"><option value="fit">Fit side by side</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
         </div>
         <p class="legend"><span class="fallback">Android fallback</span><span class="gap">Unfilled cell</span><span class="retained">Retained Android</span><span class="motion">Animated chip</span></p>
         <div id="map-panel" hidden>
@@ -58,14 +68,21 @@
             <figure><figcaption>Draft in the same scene</figcaption><canvas id="map-after" aria-label="Draft map excerpt"></canvas></figure>
           </div>
         </div>
-        <details id="sheet-panel">
-          <summary>Full tilesheets</summary>
+        <div id="sheet-panel">
+          <div class="toolbar">
+            <label>Compare with <select id="sheet-reference"></select></label>
+          </div>
+          <p id="reference-info"></p>
           <div class="comparison">
-            <figure><figcaption>Android</figcaption><canvas id="sheet-before" aria-label="Original Android tilesheet"></canvas></figure>
-            <figure><figcaption>Draft</figcaption><canvas id="sheet-after" aria-label="Draft tilesheet"></canvas></figure>
+            <figure><figcaption id="sheet-before-label">Android original</figcaption><canvas id="sheet-before" aria-label="Reference tilesheet"></canvas></figure>
+            <figure><figcaption id="sheet-after-label">Draft</figcaption><canvas id="sheet-after" aria-label="Draft tilesheet"></canvas></figure>
           </div>
           <p id="cell-list"></p>
-        </details>
+        </div>
+        <section id="related" hidden>
+          <h3>Related approved examples</h3>
+          <div id="related-examples" class="examples"></div>
+        </section>
       </section>
       <form id="review">
         <h3>Review decision</h3>

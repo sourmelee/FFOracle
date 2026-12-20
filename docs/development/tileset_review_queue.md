@@ -15,13 +15,19 @@ Open `local/tileset_review_queue/index.html` in a browser. Keep the `atlases` di
 
 ## Review a candidate
 
-1. Select the target and a scene. The queue chooses up to three representative crops for map placements, Android art and animated chips. It reports how many indexed maps use the sheet. Sheets without indexed placements have full-sheet previews.
-2. Select **Play** to watch the original and the draft in sync. Pause, step a field tick or scrub to inspect individual seams. The viewer reads loop and ping-pong sequences and their tick divisors from the Android chip records and field constants. It uses a 30-tick-per-second viewing rate. These excerpts show tile planes and geometric chip animation. Field actors, events, palette effects and camera behavior are outside the preview.
+1. Select a target. **Full sheet & palettes** opens by default and fits both sheets side by side. **Compare with** lets you replace the Android reference on the left with an available approved or draft palette from the same Android sheet family. The candidate under review stays on the right, and its decision still applies to that candidate.
+2. Use **Map & animation** to choose a scene. The queue picks up to three representative crops for map placements, Android art and animated chips. Select **Play** to watch the original and the draft in sync, or pause, step and scrub to inspect seams. The viewer reads loop and ping-pong sequences and their tick divisors from the Android chip records and field constants. It uses a 30-tick-per-second viewing rate. The excerpts show tile planes and geometric chip animation. Field actors, events, palette effects and camera behavior are outside the preview.
 3. Use **Preview with Android fallback** to fill missing Mobile cells with their Android counterparts for comparison. Orange outlines identify that fill. Switch it off to see the gaps in magenta. Gold identifies Android cells retained by the recipe itself. Cyan identifies animated cells on the target sheet. The outlines follow the displayed animation frame. The sheet pane lists the affected cell IDs, including those outside the selected crops.
 4. Choose **Approve for promotion**, **Needs changes** or **Keep Android**, then save the decision. Include the map, cell or animation tick in your notes if a change is needed. Export the decisions as JSON to share them or keep a portable copy. Use **Import decisions** to load that file in another browser. A decision from a changed preview appears as **Preview changed** and requires a fresh review.
 
 The queue only records explicit verdicts. Its approval receipt identifies the recipe and rendered evidence, and records the selected Android fallback preview mode. Enabling a conversion in the approved catalog is a separate step after reviewing the receipt. The queue leaves both recipe catalogs and the source files untouched.
 
+## Approved examples
+
+The **Approved tile examples** library shows labeled crops from enabled recipes. Related examples also appear beneath the previews of drafts in the corresponding sheet families. The forest example shows the same two tall-grass joins in three native palettes. Other examples show native and sunset terrain, shoreline and water animation frames in order, the dark upper stair landing, and the difference between retained Android settlements and relocated Mobile settlements. Use these examples as visual precedents for the named families.
+
 ## Local coverage snapshot
 
 The local run loaded all 83 candidate recipes and indexed 1,679 Android maps with no reader warnings. It produced 137 crops for 73 recipes. Twenty-nine recipes had native animated placements. Ten recipes had no indexed map bindings and use full-sheet previews. The gallery highlighted possible Android fill on 72 sheets and explicitly retained Android cells on three sheets. The crop selection is for visual review. It does not cover every map placement or replace an in-game check.
+
+The palette review update found at least one other previewed palette for 66 drafts and loaded 20 approved comparison sheets. All 83 draft revision IDs matched the previous gallery.

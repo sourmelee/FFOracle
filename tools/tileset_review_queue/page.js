@@ -20,6 +20,99 @@ let unavailable = false;
 let fillCells = new Set();
 let retainedCells = new Set();
 let playback = null;
+let preferredView = "sheet";
+let referenceOptions = [];
+let referenceImage = null;
+
+const familyOf = target => Number(target.split("_")[0].slice(2));
+const sourceText = source => `${source.slot} · ${source.pack} ${source.entry} · palette ${source.palette ?? 0}`;
+
+function renderExamples(container, examples) {
+  container.replaceChildren(...examples.map(example => {
+    const article = document.createElement("article");
+    const heading = document.createElement("h4");
+    const note = document.createElement("p");
+    const samples = document.createElement("div");
+    article.className = "example";
+    samples.className = "example-samples";
+    heading.textContent = example.title;
+    note.textContent = example.note;
+    for (const sample of example.samples) {
+      const figure = document.createElement("figure");
+      const image = document.createElement("img");
+      const caption = document.createElement("figcaption");
+      const cells = sample.cells.join(", ");
+      image.loading = "lazy";
+      image.src = sample.image;
+      image.alt = `${sample.label} from ${sample.target}, cells ${cells}`;
+      caption.textContent = `${sample.label} · ${sample.target} · cells ${cells}`;
+      figure.append(image, caption);
+      samples.append(figure);
+    }
+    article.append(heading, note, samples);
+    return article;
+  }));
+}
+
+function updateView() {
+  const canShowMap = Boolean(active?.contexts?.length);
+  const showMap = preferredView === "map" && canShowMap;
+  el("show-map").disabled = !canShowMap;
+  el("show-map").setAttribute("aria-pressed", String(showMap));
+  el("show-sheet").setAttribute("aria-pressed", String(!showMap));
+  el("map-panel").hidden = !showMap;
+  el("sheet-panel").hidden = showMap;
+  if (!showMap) stopPlayback();
+}
+
+function setupReferences(row) {
+  const family = familyOf(row.target);
+  const approved = (data.approved_variants ?? [])
+    .filter(variant => familyOf(variant.target) === family)
+    .map(variant => ({...variant, label: "Approved"}));
+  const drafts = data.rows.filter(other => other !== row && other.draft && familyOf(other.target) === family)
+    .map(other => ({target: other.target, source: other.source, image: other.draft, label: "Draft"}));
+  referenceOptions = [{target: row.target, image: row.original, label: "Android original"},
+                      ...approved, ...drafts];
+  referenceImage = null;
+  el("sheet-reference").replaceChildren(...referenceOptions.map((reference, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = `${reference.label} · ${reference.target}`;
+    return option;
+  }));
+  el("sheet-reference").disabled = referenceOptions.length === 1;
+  el("reference-info").textContent = referenceOptions.length === 1
+    ? "No other previewed palettes for this Android sheet family." : "Choose another palette from the same Android sheet family.";
+  el("sheet-before-label").textContent = `Android original · ${row.target}`;
+  el("sheet-after-label").textContent = `Draft · ${row.target}`;
+}
+
+async function changeReference() {
+  const row = active;
+  const index = Number(el("sheet-reference").value);
+  const reference = referenceOptions[index];
+  if (!reference) return;
+  referenceImage = null;
+  el("sheet-before-label").textContent = index ? "Loading comparison…" : `Android original · ${row.target}`;
+  el("reference-info").textContent = reference.source ? sourceText(reference.source)
+    : "Choose another palette from the same Android sheet family.";
+  drawAll();
+  if (!index) return;
+  try {
+    const image = await imageOf(reference.image);
+    if (active !== row || Number(el("sheet-reference").value) !== index) return;
+    referenceImage = image;
+    el("sheet-before-label").textContent = `${reference.label} · ${reference.target}`;
+    drawAll();
+  } catch (error) {
+    if (active !== row || Number(el("sheet-reference").value) !== index) return;
+    el("reference-info").textContent = error.message;
+    el("sheet-reference").value = "0";
+    el("sheet-before-label").textContent = `Android original · ${row.target}`;
+    drawAll();
+  }
+}
 
 function restore(payload) {
   if (payload?.format !== format || payload.version !== 1 || !Array.isArray(payload.decisions)) {
@@ -107,7 +200,7 @@ function selectRow(row) {
   el("details").hidden = !row;
   if (!row) return;
   el("target").textContent = row.target;
-  el("source").textContent = `${row.source.slot} · ${row.source.pack} ${row.source.entry} · palette ${row.source.palette ?? 0}`;
+  el("source").textContent = sourceText(row.source);
   el("recipe-note").textContent = row.note;
   el("error").hidden = !row.error;
   el("error").textContent = row.error ?? "";
@@ -119,6 +212,10 @@ function selectRow(row) {
     : "";
   showDecision();
   if (!row.draft) return;
+  const recorded = decisions.get(row.id);
+  if (recorded?.revision === row.revision && typeof recorded.androidFallbackPreview === "boolean") {
+    el("fill").checked = recorded.androidFallbackPreview;
+  }
   fillCells = new Set(row.fallback);
   retainedCells = new Set(row.retained);
   el("scene").replaceChildren(...row.contexts.map((context, i) => {
@@ -130,8 +227,11 @@ function selectRow(row) {
   }));
   const animated = row.contexts.findIndex(context => context.focus.includes("animation"));
   if (animated >= 0) el("scene").value = String(animated);
-  el("map-panel").hidden = !row.contexts.length;
-  el("sheet-panel").open = !row.contexts.length;
+  setupReferences(row);
+  const related = (data.examples ?? []).filter(example => example.families.includes(familyOf(row.target)));
+  el("related").hidden = !related.length;
+  renderExamples(el("related-examples"), related);
+  updateView();
   el("cell-list").textContent = `Backfill candidates (${row.fallback.length}): ${row.fallback.join(", ") || "none"}.`
     + ` Retained Android (${row.retained.length}): ${row.retained.join(", ") || "none"}.`;
   if (!row.contexts.length) el("coverage").textContent = "No indexed placements for this sheet. Full-sheet review only.";
@@ -202,7 +302,9 @@ function canvas(id, width, height) {
   const surface = el(id);
   if (surface.width !== width) surface.width = width;
   if (surface.height !== height) surface.height = height;
-  surface.style.width = `${width * Number(el("zoom").value)}px`;
+  const fit = el("zoom").value === "fit";
+  surface.classList.toggle("fit", fit);
+  surface.style.width = `${width * (fit ? 1 : Number(el("zoom").value))}px`;
   const context = surface.getContext("2d");
   context.clearRect(0, 0, width, height);
   context.imageSmoothingEnabled = false;
@@ -250,7 +352,7 @@ function drawAll() {
   drawMap(Number(el("tick").value));
   const before = canvas("sheet-before", 512, 512), after = canvas("sheet-after", 512, 512);
   const original = excerpt.loaded.get(active.original);
-  before.drawImage(original, 0, 0);
+  if (!Number(el("sheet-reference").value) || referenceImage) before.drawImage(referenceImage ?? original, 0, 0);
   after.drawImage(excerpt.loaded.get(active.draft), 0, 0);
   for (const cell of fillCells) {
     if (el("fill").checked) tile(after, original, cell, cell % 16 * 32, Math.floor(cell / 16) * 32);
@@ -280,6 +382,11 @@ el("step").onclick = () => {
 };
 el("tick").oninput = () => { stopPlayback(); drawMap(Number(el("tick").value)); };
 el("scene").onchange = selectExcerpt;
+el("sheet-reference").onchange = changeReference;
+for (const view of ["sheet", "map"]) el(`show-${view}`).onclick = () => {
+  preferredView = view;
+  updateView();
+};
 for (const id of ["fill", "marks", "zoom"]) el(id).onchange = drawAll;
 el("search").oninput = refreshQueue;
 el("filter").onchange = refreshQueue;
@@ -291,7 +398,8 @@ el("review").onsubmit = event => {
   decisions.set(active.id, {
     id: active.id, target: active.target, revision: active.revision, verdict,
     note: el("review-note").value.trim(), androidFallbackPreview: el("fill").checked,
-    viewedMap: excerpt?.view?.map ?? null, savedAt: new Date().toISOString()
+    viewedMap: el("map-panel").hidden ? null : excerpt?.view?.map ?? null,
+    savedAt: new Date().toISOString()
   });
   el("feedback").textContent = persist() ? "Decision saved. Export a copy to share it."
     : "Decision is held in this tab. Export a copy before closing it.";
@@ -327,5 +435,10 @@ try {
   if (stored) restore(JSON.parse(stored));
 } catch {
   el("feedback").textContent = "Browser storage is unavailable or invalid. Import saved decisions or export new ones before closing.";
+}
+renderExamples(el("all-examples"), data.examples ?? []);
+if (data.unavailable_references?.length) {
+  el("missing-references").hidden = false;
+  el("missing-references").textContent = `Approved previews unavailable with these inputs · ${data.unavailable_references.join(", ")}`;
 }
 refreshQueue();

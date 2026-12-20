@@ -3,9 +3,11 @@
 import struct
 import unittest
 
+from PIL import Image
+
 from ffd.maps.tileset_review_queue import ChipAnimations, excerpt_draws, indexed_maps, select_excerpts
 from ffd.tileset_genealogy.map_context_sources import ContextMap
-from tools.tileset_review_queue import html
+from tools.tileset_review_queue import example_strip, html
 
 
 def animation_source(*, speed=4):
@@ -49,6 +51,17 @@ class TilesetReviewQueueTests(unittest.TestCase):
         self.assertNotIn("</script><h1>unsafe", markup)
         self.assertIn(r"\u003c/script>", markup)
         self.assertIn("Approve for promotion", markup)
+
+    def test_examples_keep_original_pixels_and_the_declared_cell_order(self):
+        atlas = Image.new("RGBA", (512, 512))
+        atlas.paste("green", (64, 128, 96, 160))
+        atlas.paste("orange", (96, 160, 128, 192))
+        strip = example_strip(atlas, [83, 66])
+        self.assertEqual(strip.size, (64, 32))
+        self.assertEqual(strip.getpixel((0, 0)), (255, 165, 0, 255))
+        self.assertEqual(strip.getpixel((32, 0)), (0, 128, 0, 255))
+        with self.assertRaisesRegex(ValueError, "visible pixels"):
+            example_strip(atlas, [65])
 
 
 if __name__ == "__main__":

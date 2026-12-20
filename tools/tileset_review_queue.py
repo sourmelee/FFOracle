@@ -9,6 +9,8 @@ from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -19,11 +21,48 @@ from ffd.ports.convert import convert_item
 from ffd.ports.model import load_portset, target_stem
 from ffd.ports.sources import MobileSources
 from ffd.tilesets.provenance import TileProvenance
+from ffd.tilesets.recipe_materials import cell
 from ffd.tilesets.reconstruction import fingerprint
 from tools.tileset_conversion_audit import capture_android_maps, cell_coverage
 
 TEMPLATE = Path(__file__).with_suffix("")
 OUT = ROOT / "local/tileset_review_queue"
+
+# These cell choices come from reviewed layouts and geometry rules. The
+# enabled catalog still controls whether each example is shown.
+EXAMPLES = (
+    {
+        "title": "Forest grass colors",
+        "note": "The tall-grass joins stay in cells 66 and 83. The three approved native forest palettes keep their own colors.",
+        "families": [13, 24, 26, 28, 37, 58, 70, 74, 75],
+        "samples": [("mc24_0", "Native palette 0", [66, 83]), ("mc24_1", "Native palette 1", [66, 83]),
+                    ("mc24_2", "Native palette 2", [66, 83])],
+    },
+    {
+        "title": "Day and sunset terrain",
+        "note": "Compare the same grass edges and the wall beside the roof. The approved sunset treatment keeps the terrain layout.",
+        "families": [13, 70],
+        "samples": [("mc13_0", "Native terrain", [66, 83, 186]), ("mc13_3", "Fitted sunset", [66, 83, 186])],
+    },
+    {
+        "title": "Shoreline shadow and water frames",
+        "note": "Check the three frames in order. The approved shoreline keeps the shadow aligned through the cycle.",
+        "families": [14, 25, 27, 36, 39, 50, 71, 72],
+        "samples": [("mc25_3", "Shoreline frames", [51, 52, 53]), ("mc36_0", "Native water frames", [3, 4, 5])],
+    },
+    {
+        "title": "Stone and stair landing",
+        "note": "The dark Mobile landing sits at the reviewed Android stair position. The cave wall uses a contiguous Mobile rock run.",
+        "families": [17, 19, 32, 35, 54],
+        "samples": [("mc19_0", "Reviewed landing", [142]), ("mc32_1", "Cave wall run", [192, 208, 224])],
+    },
+    {
+        "title": "World-map settlements",
+        "note": "Cells 59 and 60 intentionally retain Android art. The verified Mobile snow settlements sit at cells 220 and 221.",
+        "families": [0, 1, 76],
+        "samples": [("mc0_2", "Retained Android", [59, 60]), ("mc0_2", "Mobile snow settlements", [220, 221])],
+    },
+)
 
 
 def atomic_write(path, write):
@@ -43,7 +82,8 @@ class Atlases:
         self.folder.mkdir(parents=True, exist_ok=True)
 
     def save(self, image):
-        name = f"{fingerprint(image)}.png"
+        size = "" if image.size == (512, 512) else f"-{image.width}x{image.height}"
+        name = f"{fingerprint(image)}{size}.png"
         path = self.folder / name
         if not path.is_file():
             atomic_write(path, lambda temp: image.save(temp, format="PNG", compress_level=2))
@@ -65,9 +105,9 @@ def recipe_evidence(item):
 
 def build_queue(base, sources, context, out):
     catalog = load_portset(REVIEW_CATALOG)
-    approved = {target_stem(i) for i in approved_catalog().items if i.kind == "tileset" and i.enabled}
+    approved = {target_stem(i): i for i in approved_catalog().items if i.kind == "tileset" and i.enabled}
     targets = [target_stem(i) for i in catalog.items]
-    if (len(set(targets)) != len(targets) or approved.intersection(targets)
+    if (len(set(targets)) != len(targets) or approved.keys() & set(targets)
             or any(i.kind != "tileset" or i.enabled or i.target.get("mode") != "replace" for i in catalog.items)):
         raise ValueError("The review catalog must contain only unique disabled, unapproved tileset replacements.")
     records = capture_android_maps(base.proper)
@@ -82,7 +122,53 @@ def build_queue(base, sources, context, out):
         except (ValueError, KeyError, LookupError, OSError) as exc:
             row["error"] = str(exc)
         rows.append(row)
-    return {"schema": 1, "map_count": len(records.map_data), "warnings": len(records.warnings), "rows": rows}
+    # Approved recipes may use authored palette indices also used by FFSeraph.
+    # Keep the draft render inputs identical so existing review receipts survive.
+    palettes = ROOT / "data/custom_palettes.json"
+    approved_context = dict(context)
+    if "tileset_builds" not in approved_context and palettes.is_file():
+        approved_context["tileset_builds"] = json.loads(palettes.read_text(encoding="utf-8"))
+    comparison = approved_comparisons(approved, {i.target["id"] for i in catalog.items},
+                                     base, sources, approved_context, atlases)
+    return {"schema": 1, "map_count": len(records.map_data), "warnings": len(records.warnings),
+            "rows": rows, **comparison}
+
+
+def example_strip(image, cells):
+    crops = [cell(image, index, 32).convert("RGBA") for index in cells]
+    if any(not tile.getchannel("A").getbbox() for tile in crops):
+        raise ValueError("An example cell has no visible pixels.")
+    strip = Image.new("RGBA", (32 * len(crops), 32))
+    for index, tile in enumerate(crops):
+        strip.paste(tile, (index * 32, 0))
+    return strip
+
+
+def approved_comparisons(approved, families, base, sources, context, atlases):
+    @lru_cache(maxsize=None)
+    def render(stem):
+        item = bind_source(approved[stem], sources, context)
+        return convert_item(item, sources, base, context, encode_files=False).image
+
+    variants, examples, unavailable = [], [], set()
+    errors = (ValueError, KeyError, LookupError, OSError)
+    for stem, item in approved.items():
+        if item.target["id"] in families:
+            try:
+                variants.append({"target": stem, "source": item.source, "image": atlases.save(render(stem))})
+            except errors:
+                unavailable.add(stem)
+    for example in EXAMPLES:
+        samples = []
+        for stem, label, cells in example["samples"]:
+            try:
+                strip = example_strip(render(stem), cells)
+                samples.append({"target": stem, "label": label, "cells": cells, "image": atlases.save(strip)})
+            except errors:
+                unavailable.add(stem)
+        if samples:
+            examples.append({**example, "samples": samples})
+    return {"approved_variants": variants, "examples": examples, "unavailable_references": sorted(unavailable)}
 
 
 def build_entry(default, stem, base, sources, context, atlases, maps, animation):
