@@ -7,6 +7,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+from ..gui_core.scroll_frame import ScrollFrame
 from ..gui_stub import tk, ttk, filedialog, messagebox, ScrolledText
 from . import forms as F
 from .runner import ToolProcess
@@ -15,45 +16,6 @@ MONO = ('Consolas', 9)
 HINT_FG = '#666'
 OK_FG = '#070'
 BAD_FG = '#a00'
-
-
-class ScrollFrame(ttk.Frame):
-    """A vertically scrolling container: put children in ``.inner``."""
-
-    def __init__(self, parent, **kw):
-        super().__init__(parent, **kw)
-        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0)
-        self.vsb = ttk.Scrollbar(self, orient='vertical', command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=self.vsb.set)
-        self.vsb.pack(side='right', fill='y')
-        self.canvas.pack(side='left', fill='both', expand=True)
-        self.inner = ttk.Frame(self.canvas)
-        self._win = self.canvas.create_window((0, 0), window=self.inner, anchor='nw')
-        self.inner.bind('<Configure>', lambda e: self.canvas.configure(scrollregion=self.canvas.bbox('all')))
-        self.canvas.bind('<Configure>', lambda e: self.canvas.itemconfigure(self._win, width=e.width))
-        for w in (self.canvas, self.inner):
-            w.bind('<Enter>', lambda e: self._wheel(True))
-            w.bind('<Leave>', lambda e: self._wheel(False))
-
-    def _wheel(self, on: bool):
-        if on:
-            self.canvas.bind_all('<MouseWheel>', self._on_wheel)
-            self.canvas.bind_all('<Button-4>', self._on_wheel)
-            self.canvas.bind_all('<Button-5>', self._on_wheel)
-        else:
-            for seq in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
-                self.canvas.unbind_all(seq)
-
-    def _on_wheel(self, e):
-        if self.inner.winfo_height() <= self.canvas.winfo_height():
-            return
-        step = -1 if (getattr(e, 'num', 0) == 4 or getattr(e, 'delta', 0) > 0) else 1
-        self.canvas.yview_scroll(step * 2, 'units')
-
-    def reset(self):
-        for c in self.inner.winfo_children():
-            c.destroy()
-        self.canvas.yview_moveto(0)
 
 
 def browse(kind: str, var, title: str = '', filetypes=None):

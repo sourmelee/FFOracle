@@ -22,6 +22,7 @@ from ..project import (
 )
 from ..project.serialize import load_config, save_config
 
+from ..files_io import sources
 from ..files_io.files_tab import FilesTab
 from .. import theme
 from . import editions, registry
@@ -90,23 +91,10 @@ class FFDApp(tk.Tk):
                       lambda _e: self._menu_save_project(bundle=False))
         self.bind_all("<Control-o>", lambda _e: self._menu_load_project())
         m_file.add_separator()
-        # ---- Per-file loading (unchanged) -------------------------------
-        m_file.add_command(label="Load .sp into slot...", command=self._menu_load_sp)
-        m_file.add_separator()
-        m_file.add_command(label="Load .obb...",  command=lambda: self._menu_load_archive("obb"))
-        m_file.add_command(label="Load .apk...",  command=lambda: self._menu_load_archive("apk"))
-        m_file.add_command(label="Load .jar...",  command=lambda: self._menu_load_archive("jar"))
-        m_file.add_command(label="Load .jam (manifest)...",
-                           command=lambda: self._menu_load_archive("jam"))
-        m_file.add_separator()
-        m_file.add_command(label="Load folder as Android assets (.obb-equivalent)...",
-                           command=lambda: self._menu_load_folder("obb"))
-        m_file.add_command(label="Load folder as APK contents...",
-                           command=lambda: self._menu_load_folder("apk"))
-        m_file.add_command(label="Load folder as JAR contents...",
-                           command=lambda: self._menu_load_folder("jar"))
-        m_file.add_separator()
-        m_file.add_command(label="Clear all", command=self._menu_clear_all)
+        m_file.add_command(label="Add Files...", command=lambda: self.open_view(FilesTab).choose_files())
+        m_file.add_command(label="Add Folder of Extracted Files...",
+                           command=lambda: self.open_view(FilesTab).choose_folder())
+        m_file.add_command(label="Remove All Files...", command=lambda: self.open_view(FilesTab).remove_all())
         m_file.add_separator()
         m_file.add_command(label="Quit", command=self._on_close)
         bar.add_cascade(label="File", menu=m_file)
@@ -152,7 +140,7 @@ class FFDApp(tk.Tk):
         self.edition_box.configure(values=[e.label for e in offered])
         self.edition_var.set(self.edition.label)
         self.edition_note.configure(text="" if self.edition.loaded(self.data) else
-                                    f"No files loaded. Load {self.edition.how_to_load} in Sources.")
+                                    f"No files yet. Add {self.edition.how_to_load} in Sources.")
         self.theme_button.configure(text="Dark theme" if theme.name() == "light" else "Light theme")
 
     def choose_edition(self, edition, by_hand=True):
@@ -318,89 +306,14 @@ class FFDApp(tk.Tk):
         bar = ttk.Frame(self, relief="sunken")
         bar.pack(fill="x", side="bottom")
         self.status_var = tk.StringVar(
-            value="Ready. Load your game files in Project > Sources.")
+            value="Ready. Add your game files in Project > Sources.")
         ttk.Label(bar, textvariable=self.status_var).pack(side="left", padx=4)
 
     def _on_data_change(self):
-        loaded = self.data.loaded_sp_slots()
-        archs = self.data.archives_loaded()
-        parts = []
-        if loaded:
-            parts.append("%d .sp slots" % len(loaded))
-        else:
-            parts.append("no .sp loaded")
-        if archs:
-            parts.append("archives: " + ", ".join(archs))
-        self.status_var.set("  |  ".join(parts))
+        counts = {game: sum(sources.loaded(self.data, e.key) for e in editions.editions_of(game))
+                  for game in editions.games()}
+        self.status_var.set("Loaded files: " + (", ".join(f"{game} {n}" for game, n in counts.items() if n) or "none"))
         self.choose_edition(editions.best_edition(self.data, self._preferred), by_hand=False)
-
-    def _menu_load_sp(self):
-        path = filedialog.askopenfilename(
-            title="Choose a .sp scratchpad",
-            filetypes=[("Scratchpad", "*.sp"), ("All", "*.*")])
-        if not path:
-            return
-        from ..constants import SP_SLOTS
-        from ..ports.session import slot_label
-        slot = slot_label(Path(path).stem)
-        if slot not in SP_SLOTS:
-            self.open_view(FilesTab)
-            messagebox.showinfo(
-                "Choose a slot",
-                "The file name does not say which chapter this is. "
-                "Use Load… beside the right slot in Project > Sources.")
-            return
-        try:
-            self.data.set_sp(slot, path)
-        except Exception as exc:
-            messagebox.showerror("Load .sp failed", str(exc))
-
-    def _menu_load_archive(self, kind):
-        exts = {
-            "obb": [("OBB", "*.obb")],
-            "apk": [("APK", "*.apk")],
-            "jar": [("JAR", "*.jar")],
-            "jam": [("JAM manifest", "*.jam")],
-        }
-        path = filedialog.askopenfilename(
-            title="Choose a ." + kind + " file",
-            filetypes=exts.get(kind, []) + [("All", "*.*")])
-        if not path:
-            return
-        try:
-            self.data.set_archive(kind, path)
-            self._on_data_change()
-        except Exception as exc:
-            messagebox.showerror("Load ." + kind + " failed", str(exc))
-
-    def _menu_load_folder(self, kind):
-        path = filedialog.askdirectory(
-            title="Choose a folder to treat as ." + kind + " contents")
-        if not path:
-            return
-        try:
-            self.data.set_archive(kind, path)
-            self._on_data_change()
-        except Exception as exc:
-            messagebox.showerror("Load folder failed", str(exc))
-
-    def _menu_clear_all(self):
-        try:
-            for kind in ("obb", "apk", "jar", "jam", "sp", "titles"):
-                try:
-                    self.data.clear(kind)
-                except Exception:
-                    pass
-            self._on_data_change()
-            for t in getattr(self, "tabs", []):
-                fn = getattr(t, "request_refresh", None) or getattr(t, "on_data_change", None)
-                if callable(fn):
-                    try:
-                        fn()
-                    except Exception:
-                        pass
-        except Exception as exc:
-            messagebox.showerror("Clear failed", str(exc))
 
     # ---- Project save / load ------------------------------------------
     def _menu_save_project(self, *, bundle: bool = False):

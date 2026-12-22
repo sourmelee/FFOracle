@@ -6,11 +6,11 @@
 
 | Resource | Used for | Load or configure it |
 | --- | --- | --- |
-| Android `.obb` | Asset browsing, extraction, retained Mobile material and packaging | **File → Load .obb**; Tool Runner has a separate `main.obb` setting |
-| Extracted Android asset folder | The same data without repeated archive extraction; retail analyses | **File → Load folder as Android assets**; set **Proper OBB folder** under Tool Runner's **Your files** |
-| Android `.apk` or extracted APK folder | APK resources | **File** menu; it does not replace the OBB |
-| Mobile `.sp` chapter files | Chapter-specific graphics, maps and tables | **File → Load .sp into slot** |
-| Mobile `.jar` / `.jam` | Mobile application resources / metadata | **File** menu; configure the JAR separately for JVM tools |
+| Android `.obb` | Asset browsing, extraction, retained Mobile material and packaging | **Add files…** in Sources; Tool Runner has a separate `main.obb` setting |
+| Extracted Android asset folder | The same data without repeated archive extraction; retail analyses | **Folder…** beside Game data in Sources; set **Proper OBB folder** under Tool Runner's **Your files** |
+| Android `.apk` or extracted APK folder | APK resources | **Add files…** in Sources; it does not replace the OBB |
+| Mobile `.sp` chapter files | Chapter-specific graphics, maps and tables | **Add files…** in Sources, or the field of the chapter |
+| Mobile `.jar` / `.jam` | Mobile application resources / metadata | **Add files…** in Sources; configure the JAR separately for JVM tools |
 | ARM64 `libjniproxy.so` | Run original Android routines in the ARM oracle | Tool Runner's **Your files**, `--so` where supported, or `FFD_LIBJNIPROXY` |
 | Java JDK 11+ | Build/run the Mobile JVM oracle | Tool Runner's **Java** setting, `FFD_JAVA`, `JAVA_HOME` or the system search path |
 | Original Android `save.bin` or FFSeraph `.ffsave` | Inspect or edit saves, and diagnose FFSeraph game data mismatches | **Project → Save Editor**. See [save editing](../formats/saves.md#editing-ffdformatssave_editpy-toolssave_editpy-workbench-save-editor). |

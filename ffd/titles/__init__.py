@@ -38,9 +38,9 @@ class TitleFiles(dict):
 class TitleImage(dict):
     """A cartridge or disc image: name of a file inside -> its size. Its game reads ``path`` itself."""
 
-    def __init__(self, key: str, path, files):
+    def __init__(self, key: str, path, files, version: str = ""):
         super().__init__(files)
-        self.key, self.path = key, str(path)
+        self.key, self.path, self.version = key, str(path), version     # version: for the user, such as "Japan"
 
 
 def identify(names: Iterable[str]) -> Optional[str]:
@@ -86,12 +86,13 @@ def open_image(path) -> Optional[TitleImage]:
     except OSError:
         return None
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
-        return TitleImage("ff5-gba", path, {path.name: size})
+        return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
     if copier in (0, 0x200) and size - copier in (0x200000, 0x280000) and head[copier + 0xFFC0:][:15] == b"FINAL FANTASY 5":
-        return TitleImage("ff5-snes", path, {path.name: size})
+        return TitleImage("ff5-snes", path, {path.name: size},
+                          "Japan" if size - copier == 0x200000 else "RPGe translation")
     if copier in (0, 0x200) and size - copier == 0x300000 and head[copier + 0xFFC0:][:15] in (b"FINAL FANTASY 6", b"FINAL FANTASY 3"):
-        return TitleImage("ff6-snes", path, {path.name: size})
+        return TitleImage("ff6-snes", path, {path.name: size}, "USA" if head[copier + 0xFFD9] else "Japan")
     if head[:8] == b"MComprHD":
         from .ffsentinel import tool
         chd = tool("chd")
@@ -106,7 +107,7 @@ def open_image(path) -> Optional[TitleImage]:
         finally:
             disc.close()
         key = identify(files)
-        return TitleImage(key, path, files) if key else None
+        return TitleImage(key, path, files, "USA") if key else None
     return None
 
 

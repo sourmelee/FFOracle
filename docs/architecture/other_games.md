@@ -44,7 +44,7 @@ FFSentinel readers that import each other by plain name are loaded with `ffsenti
    `family` and capabilities in `gui_core/editions.py`.
 2. Its pages in `gui_core/registry.py`, for example `ff5=[...]` beside the FFD pages. A view with no
    capability in the edition stays out of the sidebar.
-3. A row in `files_io/files_tab.py` (`TITLES`, `PATTERNS`).
+3. A card in `files_io/sources.py` (`CARDS`).
 
 For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it must offer are listed at the top of
 `rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.

@@ -17,10 +17,10 @@ from types import ModuleType
 
 LIGHT = dict(bg="#f3f4f6", panel="#ffffff", field="#ffffff", text="#1c2430", muted="#5b6675",
              border="#c5cbd3", button="#e4e7ec", hover="#d6dbe3", select="#2563a8", select_text="#ffffff",
-             disabled="#9aa3af", sidebar="#e6e9ee")
+             disabled="#9aa3af", sidebar="#e6e9ee", good="#1f7a3d", bad="#a02020")
 DARK = dict(bg="#1f2329", panel="#262b33", field="#191c21", text="#e2e6ec", muted="#a3adba",
             border="#414955", button="#343b46", hover="#424b59", select="#3b78c4", select_text="#ffffff",
-            disabled="#6f7a88", sidebar="#191c21")
+            disabled="#6f7a88", sidebar="#191c21", good="#76cf92", bad="#f0908c")
 THEMES = {"light": LIGHT, "dark": DARK}
 _name = "light"
 
@@ -236,13 +236,24 @@ def _style(root):
     s.configure("TLabelframe.Label", background=c["bg"], foreground=c["text"])
     s.configure("TProgressbar", background=c["select"], troughcolor=c["field"])
     s.configure("Sidebar.Treeview", background=c["sidebar"], fieldbackground=c["sidebar"], borderwidth=0, rowheight=24)
+    s.configure("Flat.Treeview", rowheight=26)                 # a plain list: no room for the arrows of a tree
+    s.layout("Flat.Treeview.Item", [("Treeitem.padding", {"sticky": "nswe", "children": [
+        ("Treeitem.text", {"side": "left", "sticky": ""})]})])
     s.configure("Muted.TLabel", foreground=c["muted"])
+    s.configure("Good.TLabel", foreground=c["good"])
+    s.configure("Bad.TLabel", foreground=c["bad"])
+    s.configure("Small.TButton", padding=(8, 2), width=-7)
+    # a card: a bordered area on the panel colour, with its own labels
+    s.configure("Card.TFrame", background=c["panel"], bordercolor=c["border"], relief="solid", borderwidth=1)
+    s.configure("CardRow.TFrame", background=c["panel"])
+    for style, key in (("Card.TLabel", "text"), ("CardMuted.TLabel", "muted"), ("CardGood.TLabel", "good")):
+        s.configure(style, background=c["panel"], foreground=c[key])
 
 
-def bold_font(root) -> _font.Font:
+def bold_font(root, scale: float = 1.0) -> _font.Font:
     """The default font in bold (keep a reference: Tk drops the font with the object)."""
     font = _font.nametofont("TkDefaultFont", root).copy()
-    font.configure(weight="bold")
+    font.configure(weight="bold", size=round(font.cget("size") * scale))
     return font
 
 

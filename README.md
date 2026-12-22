@@ -1,6 +1,6 @@
 # FFOracle
 
-[![version](https://img.shields.io/badge/version-0.45.0-blue.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.46.0-blue.svg)](CHANGELOG.md)
 
 **FFOracle** is a research toolkit and documentation archive for **Final Fantasy
 Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Browse
@@ -26,9 +26,9 @@ The workbench needs Tkinter and Pillow's ImageTk support. Some Linux distributio
 package Tk separately. [Setup and troubleshooting](docs/user_guide/getting_started.md)
 cover environment checks and optional oracle dependencies.
 
-Open **Project → Sources**, then use the **File** menu to load an Android `.obb`,
-a folder of extracted Android assets, or Mobile `.sp` chapter scratchpads. Pick the game and edition at the top of the window, then a view. Game files are supplied
-separately; you can read all documentation and inspect synthetic test fixtures
+Open **Project → Sources** and choose **Add files…**: FFOracle finds the game, the edition and the field of
+each file by itself. The page also has a field for every file, grouped by game and edition. Pick the game and
+edition at the top of the window, then a view. Game files are supplied separately; you can read all documentation and inspect synthetic test fixtures
 without them. The sidebar shows the views that the game and edition chosen at the top support;
 **Advanced** adds the research and packaging views, and the button beside it switches between light
 and dark. No particular drive, username or sibling checkout is required.

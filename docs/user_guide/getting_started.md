@@ -40,23 +40,26 @@ The old command `python ffd_toolkit.py` still works.
 
 ## Load the first source
 
-1. Open **Project → Sources**. The **File** menu also provides the loading commands.
-2. Load an Android `.obb`, or choose **Load folder as Android assets
-   (.obb-equivalent)** for a folder containing extracted assets. Select the folder
-   containing files such as `boot_data.dat`, rather than its parent directory.
-3. For Mobile research, load each `.sp` into its matching chapter slot. Chapters
-   can carry different versions of an asset with the same numeric ID.
+1. Open **Project → Sources**. The list on the left shows every game and how many of its files are loaded;
+   beside it is a card for each edition, with a field for each file. A filled green circle marks a loaded file.
+2. Choose **Add files…** and select one or more files of any game. Each goes to its own field; the page says
+   what was added and, for a file it cannot use, why. You can also choose a file in its field: **Choose…** for a
+   file, **Folder…** for a folder of its extracted files. For Android assets select the folder containing files
+   such as `boot_data.dat`, rather than its parent directory.
+3. For Mobile research, add the `.sp` chapters. A name such as `Chapter3.sp` tells the chapter; for other names
+   use the field of the chapter. Chapters can carry different versions of an asset with the same numeric ID.
 4. Open **Graphics → Gallery**,
    **World → Maps**, or **Data → Data Browser**, and choose the view's
    platform/source controls. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
-5. For **Final Fantasy V**, use its rows in Sources: the Android `.obb`, a SNES `.sfc` (Japan, or with
+5. For **Final Fantasy V**, add the Android `.obb`, a SNES `.sfc` (Japan, or with
    the RPGe translation), Advance `.gba` (USA) or the PlayStation Anthology disc as `.chd`. The window
    switches to the game when nothing else is loaded; otherwise choose the game and edition at the top.
    All of them can be loaded together. A disc in `.bin`/`.cue` form has to be converted to `.chd` first
    (`chdman createcd`).
-6. For **Final Fantasy VI**, load a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III). One of them at a time.
-7. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+6. For **Final Fantasy VI**, add a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III). One of them at a time.
+7. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+8. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

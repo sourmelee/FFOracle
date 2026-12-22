@@ -1,345 +1,282 @@
-"""Auto-extracted from the legacy ``ffd_toolkit.py`` mega-module.
+"""The Sources page: pick a game, see one card per edition and one field per file.
 
-Imports below cover the full set of names the original file made
-available at module scope. Unused imports are kept rather than pruned
-so the relocated class body remains byte-for-byte identical to the
-original code; we apply only light tidy (a module docstring and
-consolidated import block).
+What the fields are and where a file belongs is in ``sources``; this module only shows it.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from .. import theme
+from ..gui_core import editions
+from ..gui_core.base import TabBase
+from ..gui_core.scroll_frame import ScrollFrame
+from ..gui_stub import filedialog, messagebox, ttk
+from . import sources
 
-from ..gui_stub import (
-    tk, ttk, filedialog, messagebox, ScrolledText,
-)
-from ..constants import (
-    SP_SLOTS, KNOWN_DAT_FILES,
-)
-from ..gui_core.base   import TabBase
+_CARDS_OF = {game: [c for c in sources.CARDS if editions.BY_KEY[c.edition].game == game] for game in editions.games()}
+_ALL = ("All files", "*.*")
+_NARROW = 560                              # below this width buttons move under the text and chapters into one column
+_EMPTY, _FULL = "\u25cb", "\u25cf"         # an outlined and a filled circle
 
 
+class _Row:
+    """One field: name, what it is for or what is loaded, and its buttons."""
 
-# ============================================================================
-# TAB 1 — FILES (loader)
-# ============================================================================
+    def __init__(self, page, parent, field, line, column=0, small=False):
+        self.page, self.field, self.small = page, field, small
+        self.mark = ttk.Label(parent, text=_EMPTY, style="CardMuted.TLabel")
+        name = ttk.Frame(parent, style="CardRow.TFrame")
+        ttk.Label(name, text=field.label, style="Card.TLabel", font=None if small else page.bold).pack(side="left")
+        if not small:
+            hint = " ".join(field.extensions) + " or folder" * field.folder + ", optional" * field.optional
+            ttk.Label(name, text=hint, style="CardMuted.TLabel").pack(side="left", padx=(6, 0))
+        self.note = ttk.Label(parent, style="CardMuted.TLabel")
+        self.buttons = ttk.Frame(parent, style="CardRow.TFrame")
+        button = lambda text, command: ttk.Button(self.buttons, text=text, command=command, style="Small.TButton")
+        self.choose = button("Choose…", self._choose)
+        self.folder = button("Folder…", self._choose_folder) if field.folder else None
+        self.remove = button("Remove", lambda: page.remove(field))
+        if small:
+            self.mark.grid(row=line, column=column, padx=(10, 6))
+            name.grid(row=line, column=column + 1, sticky="w")
+            self.note.grid(row=line, column=column + 2, sticky="w", padx=8)
+            self.buttons.grid(row=line, column=column + 3, sticky="e", padx=(6, 10), pady=2)
+            return
+        self.mark.grid(row=line, column=0, sticky="n", padx=(10, 6), pady=(7, 0))
+        name.grid(row=line, column=1, sticky="w", pady=(7, 0))
+        self.note.grid(row=line + 1, column=1, columnspan=2, sticky="w", pady=(0, 7))
+        if page.narrow:
+            self.buttons.grid(row=line + 2, column=1, columnspan=3, sticky="w", pady=(0, 8))
+        else:
+            self.buttons.grid(row=line, column=3, rowspan=2, sticky="e", padx=(6, 10))
 
-#: other games: edition key -> row label
-TITLES = {"ff5-android": "Final Fantasy V, Android .obb (or a folder of its raw files)",
-          "ff5-snes": "Final Fantasy V, SNES .sfc (Japan, or with the RPGe translation)",
-          "ff5-gba": "Final Fantasy V Advance .gba (USA)",
-          "ff5-psx": "Final Fantasy V, PlayStation .chd (Anthology, USA)",
-          "ff6-snes": "Final Fantasy VI, SNES .sfc (Japan, or USA as Final Fantasy III)"}
-#: what the file dialog offers for each, and whether a folder can take the file's place
-PATTERNS = {"ff5-android": [("OBB files", "*.obb")], "ff5-snes": [("SNES cartridges", "*.sfc *.smc")],
-            "ff5-gba": [("Advance cartridges", "*.gba")], "ff5-psx": [("CHD discs", "*.chd")],
-            "ff6-snes": [("SNES cartridges", "*.sfc *.smc")]}
-FOLDERS = {"obb", "apk", "jar", "ff5-android"}
+    def refresh(self):
+        found = sources.state(self.page.data, self.field)
+        name = Path(found.path).name if found else ""
+        self.mark.configure(text=_FULL if found else _EMPTY, style="CardGood.TLabel" if found else "CardMuted.TLabel")
+        if found:
+            text = name if self.small or not found.note else f"{name}  ({found.note})"
+        else:
+            text = self.field.what
+        self.note.configure(text=_short(text, 26 if self.small else 78), style="Card.TLabel" if found else "CardMuted.TLabel")
+        shown = [self.remove] if found and self.small else [self.choose, self.folder] + [self.remove] * bool(found)
+        self.choose.configure(text="Replace…" if found else "Choose…")
+        for button in (self.choose, self.folder, self.remove):
+            if button is not None:
+                button.pack_forget()
+        for button in shown:
+            if button is not None:
+                button.pack(side="left", padx=(0, 4) if self.page.narrow and not self.small else (4, 0))
+
+    def _choose(self):
+        field = self.field
+        path = filedialog.askopenfilename(
+            title=f"Choose: {self.page.name_of(field)}",
+            filetypes=[(" ".join(field.extensions), sources.pattern(field.extensions)), _ALL])
+        if path:
+            self.page.add([path], field)
+
+    def _choose_folder(self):
+        path = filedialog.askdirectory(title=f"Choose the folder of extracted files: {self.page.name_of(self.field)}")
+        if path:
+            self.page.add([path], self.field)
 
 
 class FilesTab(TabBase):
     LABEL = "Files"
+    WANTS_APP = True                       # the page and the game picker of the window follow each other
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
+        self.app = app if hasattr(app, "choose_edition") else None
+        self.bold, self.title_font = theme.bold_font(self), theme.bold_font(self, 1.4)
+        self.game = self.app.edition.game if self.app else editions.games()[0]
+        self._rows, self._more, self.narrow = [], False, False
         self._build()
+        self._show_game()
 
     def _build(self):
-        # Top: short instructions
-        top = ttk.Frame(self)
-        top.pack(fill="x", padx=8, pady=8)
-        ttk.Label(top, text=(
-            "Load up to 14 .sp scratchpads (mobile) and the Android "
-            ".obb / .apk plus the mobile .jar / .jam archives. Files of another "
-            "game have their own row below them and never mix with these."
-        ), wraplength=800, justify="left").pack(anchor="w")
+        top = ttk.Frame(self, padding=(12, 10, 12, 4))
+        top.pack(fill="x")
+        ttk.Label(top, text="Game files", font=self.title_font).grid(row=0, column=0, sticky="w")
+        ttk.Label(top, text="Add files… finds the right field by itself. Or choose each file in its field.",
+                  style="Muted.TLabel").grid(row=1, column=0, sticky="w")
+        self.clear_button = ttk.Button(top, text="Remove all", command=self.remove_all)
+        self.clear_button.grid(row=0, column=1, rowspan=2, padx=6)
+        ttk.Button(top, text="Add files…", command=self.choose_files).grid(row=0, column=2, rowspan=2)
+        top.grid_columnconfigure(0, weight=1)
+        self.message = ttk.Frame(self, padding=(12, 0, 12, 4))
+        self.good, self.bad = (ttk.Label(self.message, style=s, justify="left") for s in ("Good.TLabel", "Bad.TLabel"))
 
-        # Splitter: left = .sp slot table, right = archive containers
-        split = ttk.Frame(self)
-        split.pack(fill="both", expand=True, padx=8, pady=4)
+        self.body = ttk.Frame(self)
+        self.body.pack(fill="both", expand=True, padx=(12, 6), pady=(4, 8))
+        self.games = ttk.Treeview(self.body, columns=("loaded",), selectmode="browse", height=8,
+                                  style="Flat.Treeview")
+        self.games.heading("#0", text="Game", anchor="w")
+        self.games.heading("loaded", text="Files", anchor="e")
+        self.games.column("#0", width=246, stretch=False)
+        self.games.column("loaded", width=48, anchor="e", stretch=False)
+        self.games.tag_configure("some", font=self.bold)
+        for number, game in enumerate(editions.games()):
+            self.games.insert("", "end", iid=str(number), text=game)
+        self.games.pack(side="left", fill="y", padx=(0, 10))
+        self.games.bind("<<TreeviewSelect>>", self._game_chosen)
+        self.cards = ScrollFrame(self.body, on_width=self._resized)
+        self.cards.pack(side="left", fill="both", expand=True)
 
-        # ---- left: .sp slots --------------------------------------------
-        left = ttk.LabelFrame(split, text=".sp scratchpads (mobile)")
-        left.pack(side="left", fill="both", expand=True, padx=(0, 4))
+    # ---- game ----------------------------------------------------------------
+    def _game_chosen(self, _event=None):
+        chosen = self.games.selection()
+        game = editions.games()[int(chosen[0])] if chosen else self.game
+        if game == self.game:
+            return
+        self.game = game
+        if self.app is not None and self.app.edition.game != game:
+            offered = editions.editions_of(game)
+            self.app.choose_edition(next((e for e in offered if e.loaded(self.data)), offered[0]))
+        self._show_game()
 
-        self._slot_rows = {}
-        slots_frame = ttk.Frame(left)
-        slots_frame.pack(fill="both", expand=True, padx=4, pady=4)
+    def set_platform(self, _platform):
+        """The game picker of the window changed."""
+        if self.app is not None and self.app.edition.game != self.game:
+            self.game = self.app.edition.game
+            self._show_game()
 
-        # Header row
-        ttk.Label(slots_frame, text="Slot", width=18,
-                  font=("TkDefaultFont", 9, "bold")).grid(
-                      row=0, column=0, sticky="w", padx=2, pady=2)
-        ttk.Label(slots_frame, text="Status", width=20,
-                  font=("TkDefaultFont", 9, "bold")).grid(
-                      row=0, column=1, sticky="w", padx=2, pady=2)
-        ttk.Label(slots_frame, text="File",
-                  font=("TkDefaultFont", 9, "bold")).grid(
-                      row=0, column=2, sticky="w", padx=2, pady=2)
+    def _resized(self, width):
+        if (width < _NARROW) != self.narrow:
+            self.narrow = width < _NARROW
+            self._show_game()
 
-        for i, label in enumerate(SP_SLOTS, start=1):
-            ttk.Label(slots_frame, text=label, width=18).grid(
-                row=i, column=0, sticky="w", padx=2, pady=1)
-
-            status_var = tk.StringVar(value="(empty)")
-            ttk.Label(slots_frame, textvariable=status_var, width=20,
-                      foreground="#888").grid(
-                row=i, column=1, sticky="w", padx=2, pady=1)
-
-            path_var = tk.StringVar(value="")
-            ttk.Label(slots_frame, textvariable=path_var,
-                      foreground="#444").grid(
-                row=i, column=2, sticky="w", padx=2, pady=1)
-
-            btn_load = ttk.Button(
-                slots_frame, text="Load…", width=8,
-                command=lambda lbl=label: self._load_sp(lbl))
-            btn_load.grid(row=i, column=3, padx=2, pady=1)
-
-            btn_clr = ttk.Button(
-                slots_frame, text="Clear", width=6,
-                command=lambda lbl=label: self._clear_sp(lbl))
-            btn_clr.grid(row=i, column=4, padx=2, pady=1)
-
-            self._slot_rows[label] = (status_var, path_var)
-
-        slots_frame.grid_columnconfigure(2, weight=1)
-
-        # ---- right: archive containers ----------------------------------
-        right = ttk.LabelFrame(split, text="Archive containers")
-        right.pack(side="left", fill="both", expand=True, padx=(4, 0))
-
-        self._arch_rows = {}
-        for i, (kind, label, exts) in enumerate([
-            ("obb", "Android .obb (ZIP archive or extracted folder)",
-             [("OBB files", "*.obb"), ("All files", "*.*")]),
-            ("apk", "Android .apk (ZIP archive or extracted folder)",
-             [("APK files", "*.apk"), ("All files", "*.*")]),
-            ("jar", "Mobile .jar (ZIP archive or extracted folder)",
-             [("JAR files", "*.jar"), ("All files", "*.*")]),
-            ("jam", "Mobile .jam (DoCoMo manifest, plain text)",
-             [("JAM files", "*.jam"), ("All files", "*.*")]),
-            *((key, label, PATTERNS[key] + [("All files", "*.*")]) for key, label in TITLES.items()),
-        ]):
-            grp = ttk.Frame(right)
-            grp.pack(fill="x", padx=4, pady=4)
-            ttk.Label(grp, text=label,
-                      font=("TkDefaultFont", 9, "bold")).pack(anchor="w")
-            row = ttk.Frame(grp); row.pack(fill="x", pady=2)
-            sv = tk.StringVar(value="(not loaded)")
-            ttk.Label(row, textvariable=sv, foreground="#666").pack(
-                side="left", fill="x", expand=True)
-            ttk.Button(row, text="Load…", width=8,
-                       command=lambda k=kind, e=exts:
-                           self._load_arch(k, e)).pack(side="left", padx=2)
-            if kind in FOLDERS:
-                ttk.Button(row, text="Folder…", width=8,
-                       command=lambda k=kind:
-                           self._load_arch_folder(k)).pack(side="left", padx=2)
-            ttk.Button(row, text="Clear", width=6,
-                       command=lambda k=kind:
-                           self._clear_arch(k)).pack(side="left", padx=2)
-            self._arch_rows[kind] = sv
-
-        # Quick-summary panel
-        sumf = ttk.LabelFrame(self, text="Detected content")
-        sumf.pack(fill="x", padx=8, pady=8)
-        self._summary = ScrolledText(sumf, height=8, wrap="word",
-                                     font=("TkFixedFont", 9))
-        self._summary.pack(fill="both", expand=True, padx=4, pady=4)
-        self._summary.configure(state="disabled")
-
+    def _show_game(self):
+        number = str(editions.games().index(self.game))
+        if self.games.selection() != (number,):
+            self.games.selection_set(number)
+            self.games.see(number)
+        self.cards.reset()
+        self._rows = []
+        for card in _CARDS_OF[self.game]:
+            self._card(card)
+        self.more_button = ttk.Button(self.cards.inner, style="Small.TButton", command=self._toggle_more)
+        self.more_button.pack(anchor="w", pady=(2, 4))
+        self.more = ttk.Label(self.cards.inner, style="Muted.TLabel", justify="left",
+                              wraplength=320 if self.narrow else 640)
         self.on_data_change()
 
-    # ---- callbacks -------------------------------------------------------
-    def _load_sp(self, label):
-        path = filedialog.askopenfilename(
-            title=f"Load .sp for: {label}",
-            filetypes=[("SP files", "*.sp"), ("All files", "*.*")])
-        if not path:
-            return
+    def _card(self, card):
+        edition = editions.BY_KEY[card.edition]
+        frame = ttk.Frame(self.cards.inner, style="Card.TFrame", padding=2)
+        frame.pack(fill="x", padx=(0, 8), pady=(0, 10))
+        ttk.Label(frame, text=edition.label, style="Card.TLabel", font=self.bold).grid(
+            row=0, column=0, columnspan=3, sticky="w", padx=10, pady=(6, 0))
+        ttk.Separator(frame).grid(row=1, column=0, columnspan=4, sticky="ew", padx=10, pady=(6, 0))
+        frame.grid_columnconfigure(2, weight=1)
+        line = 2
+        if card.chapters:
+            line = self._chapters(frame, card, line)
+        for field in card.fields:
+            self._rows.append(_Row(self, frame, field, line))
+            line += 3
+
+    def _chapters(self, frame, card, line):
+        """The chapters of a phone game: a short row for each, in two columns."""
+        head = ttk.Frame(frame, style="CardRow.TFrame")
+        head.grid(row=line, column=0, columnspan=4, sticky="ew", padx=10, pady=(7, 2))
+        ttk.Button(head, text="Choose several…", style="Small.TButton",
+                   command=lambda: self.choose_files(card.chapters[0].extensions)).pack(side="right")
+        ttk.Label(head, text="Chapters", style="Card.TLabel", font=self.bold).pack(side="left")
+        ttk.Label(head, text=" ".join(card.chapters[0].extensions), style="CardMuted.TLabel").pack(side="left", padx=6)
+        grid = ttk.Frame(frame, style="CardRow.TFrame")
+        grid.grid(row=line + 1, column=0, columnspan=4, sticky="ew")
+        half = len(card.chapters) if self.narrow else (len(card.chapters) + 1) // 2
+        for number, field in enumerate(card.chapters):
+            self._rows.append(_Row(self, grid, field, number % half, 4 * (number // half), small=True))
+        for column in range(1 if self.narrow else 2):
+            grid.grid_columnconfigure(4 * column + 2, weight=1, uniform="files")
+        ttk.Separator(frame).grid(row=line + 2, column=0, columnspan=4, sticky="ew", padx=10, pady=(7, 0))
+        return line + 3
+
+    def name_of(self, field) -> str:
+        edition = editions.BY_KEY[sources.EDITION_OF[field]]
+        return f"{edition.game}, {edition.label}, {field.label}"
+
+    # ---- actions -------------------------------------------------------------
+    def choose_files(self, extensions=sources.EXTENSIONS):
+        paths = filedialog.askopenfilenames(title="Add game files", filetypes=[
+            ("Game files", sources.pattern(extensions)), _ALL])
+        if paths:
+            self.add(paths)
+
+    def choose_folder(self):
+        path = filedialog.askdirectory(title="Add a folder of extracted game files")
+        if path:
+            self.add([path])
+
+    def add(self, paths, field=None):
+        """Load files, into ``field`` when one was chosen, and say what happened."""
+        self.say("Loading " + ", ".join(Path(p).name for p in paths[:3]) + ("…" if len(paths) < 4 else " and more…"))
+        self.winfo_toplevel().configure(cursor="watch")
+        self.update_idletasks()
         try:
-            self.data.set_sp(label, path)
-        except Exception as e:
-            messagebox.showerror("Load .sp failed",
-                                 f"{Path(path).name}\n\n{e}")
+            if field is None:
+                done, failed = sources.add_all(self.data, paths)
+            else:
+                try:
+                    done, failed = [sources.add(self.data, paths[0], field)], []
+                except Exception as exc:                   # parsers raise many kinds of errors
+                    done, failed = [], [(paths[0], str(exc) or type(exc).__name__)]
+        finally:
+            self.winfo_toplevel().configure(cursor="")
+        if done and self.app is not None:                  # show what was just added
+            self.app.choose_edition(editions.BY_KEY[sources.EDITION_OF[done[0]]])
+        good = f"Added {len(done)} files." if len(done) > 1 else f"Added: {self.name_of(done[0])}." if done else ""
+        if done and field not in (None, done[0]):
+            good += " The file belongs there, not in the field you chose."
+        self.say(good, "\n".join(f"Not added: {Path(path).name}. {reason}" for path, reason in failed))
+        return done, failed
 
-    def _clear_sp(self, label):
-        self.data.clear_sp(label)
+    def remove(self, field):
+        sources.remove(self.data, field)
+        self.say(f"Removed: {self.name_of(field)}.")
 
-    def _load_arch(self, kind, exts):
-        path = filedialog.askopenfilename(
-            title=f"Load {TITLES.get(kind, '.' + kind)}", filetypes=exts)
-        if not path:
-            return
-        try:
-            self._set(kind, path)
-        except Exception as e:
-            messagebox.showerror(f"Load .{kind} failed",
-                                 f"{Path(path).name}\n\n{e}")
+    def remove_all(self):
+        if messagebox.askyesno("Remove all files", "Remove every loaded file from FFOracle?\n\n"
+                               "The files on your disk stay as they are."):
+            for kind in ("obb", "apk", "jar", "jam", "sp", "titles"):
+                self.data.clear(kind)
+            self.say("Removed all files.")
 
-    def _load_arch_folder(self, kind):
-        folder = filedialog.askdirectory(
-            title=f"Choose a folder containing extracted .{kind} contents")
-        if not folder:
-            return
-        try:
-            self._set(kind, folder)
-        except Exception as e:
-            messagebox.showerror(f"Load folder for .{kind} failed",
-                                 f"{folder}\n\n{e}")
+    def say(self, good, bad=""):
+        """A line or more under the title: what was done, and what did not work."""
+        for label, text in ((self.good, good), (self.bad, bad)):
+            label.configure(text=text)
+            label.pack(anchor="w") if text else label.pack_forget()
+        self.message.pack(fill="x", before=self.body)
 
-    def _set(self, kind, path):
-        self.data.set_title(kind, path) if kind in TITLES else self.data.set_archive(kind, path)
+    def _toggle_more(self):
+        self._more = not self._more
+        self._show_more()
 
-    def _clear_arch(self, kind):
-        self.data.clear_title(kind) if kind in TITLES else self.data.clear_archive(kind)
+    def _show_more(self):
+        text = "\n\n".join(filter(None, (sources.details(self.data, c.edition) for c in _CARDS_OF[self.game])))
+        self.more_button.configure(text="Hide details" if self._more else "Show details")
+        self.more_button.state(["!disabled" if text else "disabled"])
+        self.more.configure(text=text)
+        self.more.pack(anchor="w", pady=(0, 8)) if self._more and text else self.more.pack_forget()
 
-    def _archive(self, kind):
-        """(files or ``None``, path) of an archive row."""
-        if kind in TITLES:
-            files = self.data.titles.get(kind)
-            return files, files.path if files is not None else None
-        return getattr(self.data, f"{kind}_files"), getattr(self.data, f"{kind}_path")
-
-    # ---- refresh ---------------------------------------------------------
+    # ---- refresh -------------------------------------------------------------
     def on_data_change(self):
-        # Slot rows
-        for label in SP_SLOTS:
-            sv, pv = self._slot_rows[label]
-            files = self.data.sp_slots.get(label)
-            path  = self.data.sp_paths.get(label)
-            if files is None:
-                sv.set("(empty)")
-                pv.set("")
-            else:
-                sv.set(f"loaded · {len(files)} entries")
-                pv.set(Path(path).name if path else "")
-
-        # Archives
-        for kind, sv in self._arch_rows.items():
-            files, path = self._archive(kind)
-            if files is None:
-                sv.set("(not loaded)")
-            else:
-                sv.set(f"{Path(path).name if path else ''} · "
-                       f"{len(files)} entries")
-
-        # Summary
-        self._render_summary()
-
-    def _render_summary(self):
-        lines = []
-        loaded = self.data.loaded_sp_slots()
-        missing = self.data.missing_sp_slots()
-        lines.append(f"Loaded scratchpads:  {len(loaded)} / {len(SP_SLOTS)}")
-        if loaded:
-            lines.append("  · " + ", ".join(loaded))
-        if missing:
-            lines.append(f"Missing slots:  {', '.join(missing)}")
-        lines.append("")
-        for kind in ("obb", "apk", "jar", "jam", *TITLES):
-            files, path = self._archive(kind)
-            if files is None:
-                lines.append(f"  [{kind}] not loaded")
-            else:
-                lines.append(f"  [{kind}] {Path(path).name}  "
-                             f"({len(files)} files)")
-
-        # Detected key files across loaded sources
-        present = set()
-        for files in self.data.sp_slots.values():
-            if files:
-                present.update(files.keys())
-        if present:
-            lines.append("")
-            lines.append("Mobile data files visible in any .sp:")
-            interesting = [f for f in KNOWN_DAT_FILES if f in present]
-            interesting += sorted(f for f in present
-                                  if f.startswith(("cpk", "mpk")))
-            if interesting:
-                # 4 per line
-                for i in range(0, len(interesting), 4):
-                    lines.append("  " + "  ".join(
-                        f"{n:<18}" for n in interesting[i:i+4]))
-
-        if self.data.obb_files:
-            obb_keys = list(self.data.obb_files.keys())
-            mc   = sum(1 for k in obb_keys if Path(k).name.startswith("mc"))
-            fld  = sum(1 for k in obb_keys
-                       if Path(k).name.startswith("fldchr"))
-            mon  = sum(1 for k in obb_keys if Path(k).name.startswith("mon"))
-            mpkh = sum(1 for k in obb_keys if "mpkh" in k)
-            mpk  = sum(1 for k in obb_keys
-                       if Path(k).name.startswith("mpk")
-                       and "mpkh" not in k)
-            lines.append("")
-            lines.append("Android .obb summary:")
-            lines.append(f"  tilesets (mc*.png):     {mc}")
-            lines.append(f"  field sprites:          {fld}")
-            lines.append(f"  monsters (mon*.png):    {mon}")
-            lines.append(f"  mpkh*.dat indexes:      {mpkh}")
-            lines.append(f"  mpk*_*.dat map packs:   {mpk}")
-
-        self._summary.configure(state="normal")
-        self._summary.delete("1.0", "end")
-        self._summary.insert("1.0", "\n".join(lines))
-        self._summary.configure(state="disabled")
+        for row in self._rows:
+            row.refresh()
+        total = 0
+        for number, game in enumerate(editions.games()):
+            count = sum(sources.loaded(self.data, card.edition) for card in _CARDS_OF[game])
+            total += count
+            self.games.item(str(number), values=(count or "",), tags=("some",) if count else ())
+        self.clear_button.state(["!disabled" if total else "disabled"])
+        self._show_more()
 
 
-# ============================================================================
-# TAB 2 — EXTRACT
-# ============================================================================
-
-EXTRACT_OPTIONS = [
-    # (key, default_on, label, requires_mobile_sp, requires_obb, output_subdir)
-    #
-    # output_subdir is the RELATIVE folder under the user's chosen output
-    # directory. Anything per-slot or per-source (mobile / android) appends
-    # further subfolders at extract time. Names are kept in lowercase /
-    # underscore form to match the option key style and to be filesystem-safe.
-
-    # --- Raw passthrough --------------------------------------------------
-    ("sp_raw",        False, "Raw files from each .sp",                  True,  False, "raw/sp"),
-    ("obb_raw",       False, "Raw files from .obb (extract ZIP)",        False, True,  "raw/obb"),
-
-    # --- Sprite atlases (Mobile sources) ----------------------------------
-    ("characters",    True,  "Character sprites (chpk → PNG)",            True,  False, "sprites/characters"),
-    ("monsters",      True,  "Monster sprites (ene → PNG)",               True,  False, "sprites/monsters"),
-    ("battle_bg",     True,  "Battle backgrounds (bg → PNG)",             True,  False, "sprites/battle_backgrounds"),
-    ("field_eff",     True,  "Field effects (feimg → PNG)",               True,  False, "sprites/field_effects"),
-    ("system",        True,  "System / UI images (img_etc → PNG)",        True,  False, "sprites/system"),
-    ("battle_eff",    True,  "Battle effects (bip → PNG, 3 groups)",      True,  False, "sprites/battle_effects"),
-
-    # --- Tilesets ---------------------------------------------------------
-    ("tilesets_mob",  True,  "Tilesets from .sp cpk*.dat (PNG)",          True,  False, "tilesets/mobile"),
-    ("tilesets_and",  False, "Tilesets from .obb (mc*.png copy)",         False, True,  "tilesets/android"),
-
-    # --- Maps -------------------------------------------------------------
-    ("maps_mob",      True,  "Mobile maps (rendered as PNG)",             True,  False, "maps/mobile"),
-    ("maps_and",      False, "Android maps (rendered, requires .obb tilesets)", False, True, "maps/android"),
-    ("maps_and_mob",  False, "Android maps rendered with MOBILE tilesets (cross-port preview)", True, True, "maps/android_mobile_tilesets"),
-
-    # --- Audio ------------------------------------------------------------
-    ("audio_snd",     True,  "Audio: extract MFi/MLD from snd.dat",       True,  False, "audio/mobile"),
-
-    # --- Text (Mobile sources) -------------------------------------------
-    ("text_dialog",   True,  "Story text from message.dat (TXT)",         True,  False, "text/dialogue/mobile"),
-    ("text_abilities",True,  "Ability names from bem.dat (TXT)",          True,  False, "text/abilities/mobile"),
-    ("text_audio",    True,  "BGM/SFX names from res.bin (TXT)",          False, True,  "text/audio_names/android"),
-    ("text_enemies",  True,  "Enemy names from boot_data (TXT)",          True,  True,  "text/enemies"),
-    ("text_items",    True,  "Item list (TXT/CSV)",                       True,  False, "text/items/mobile"),
-    ("text_jobs",     True,  "Job list (TXT/CSV)",                        True,  False, "text/jobs/mobile"),
-    ("formations",    False, "Formations from form.bin (TXT)",            True,  False, "text/formations/mobile"),
-    ("collision",     False, "Tile collision from capk.dat (TXT)",        True,  False, "text/collision/mobile"),
-
-    # --- Text (Android boot_data — new in 2026-05-13 decoding pass) ------
-    ("text_items_and",     True,  "Items (Android boot_data §5 → TSV)",        False, True, "text/items/android"),
-    ("text_magic_and",     True,  "Magic / spells (Android §2 → TSV)",         False, True, "text/magic/android"),
-    ("text_passive_and",   True,  "Passive abilities (Android §3 → TSV)",      False, True, "text/passive_abilities/android"),
-    ("text_command_and",   True,  "Command abilities (Android §4 → TSV)",      False, True, "text/command_abilities/android"),
-    ("text_jobs_and",      True,  "Jobs (Android §6 → TSV)",                   False, True, "text/jobs/android"),
-    ("text_monsters_and",  True,  "Bestiary (Android §9 — name + HP + stats)", False, True, "text/monsters/android"),
-]
+def _short(text: str, limit: int) -> str:
+    """A long file name keeps its start and its end."""
+    return text if len(text) <= limit else text[:limit - 13] + "…" + text[-12:]

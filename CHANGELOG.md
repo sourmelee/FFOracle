@@ -18,14 +18,23 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-23
+
 ### Added
 
+- **Sources is new.** The games are listed on the left with the number of their loaded files. Each edition has a
+  card, and each file a field that says what it is for or what is loaded. **Add files…** takes any number of files
+  of any game and finds the field of each from its contents; a file that cannot be used is named with the reason.
+  The page and the game picker of the window follow each other.
+- File menu: Add Files…, Add Folder of Extracted Files… (recognised the same way) and Remove All Files…. They
+  replace the eight Load entries and Clear all.
 - **Final Fantasy VI for SNES**, the Japanese cartridge and the American one (sold as Final Fantasy III): Data
   Browser (21 tables with links, readings and citations), Maps (412 maps and three world maps, with exits,
   triggers, people, chests and encounters), Script Tools (every event script in words, by map or by address, and
   all monster scripts, with Find usage), Gallery (poses of 165 sprites, portraits, window patterns, 416 battle
   pictures, tilesets, battle backgrounds, frames of 400 attacks), Text, Music (songs as MIDI, one of them unused
   by the game, and 63 samples as WAV) and Export. Load a `.sfc` or `.smc`.
+- `tests/test_sources.py`.
 - `tests/test_ff6_snes.py`; `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` add the retail checks.
 
 ### Changed
@@ -33,6 +42,10 @@ commit as the changelog entry.
 - The pages, pictures and export of cartridge and disc editions are shared: `ffd/titles/rom_pages.py`,
   `rom_common.py` and `rom_export.py`. A game adds its tables, scripts and data; the FF5 editions work as before.
 - Marks on maps cover the whole length of an exit that is longer than one tile.
+- A file chosen in the field of another game or edition goes to its own field, and the page says so. An app of
+  another game is refused.
+- The status bar counts loaded files by game.
+- `ffd/gui_core/scroll_frame.py` is the one scrolling frame; its bar shows only when needed.
 
 ## [0.45.0] - 2026-12-22
 

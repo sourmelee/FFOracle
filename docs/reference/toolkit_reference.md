@@ -416,7 +416,8 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 ### `files_io/`
 
 [Source](../../ffd/files_io/)
-- **`files_tab.py`** — the `Files` tab UI (load `.sp`/`.obb`/`.apk`/`.jar`/`.jam`, status per slot).
+- **`sources.py`** — what can be loaded: a card per edition (`CARDS`) and a field per file; `recognise` finds the field of a file or folder, `add` / `add_all` load it, `state` and `details` describe it. No window code.
+- **`files_tab.py`** — the Sources page that shows them: games on the left, cards on the right, **Add files…** on top.
 - **`extract_tab.py`** — the `Extract` tab UI + `EXTRACT_OPTIONS` table that drives the checkboxes (name, label, default-on flag, mobile-applicable, android-applicable, output-subfolder).
 
 ### `gui_core/`
