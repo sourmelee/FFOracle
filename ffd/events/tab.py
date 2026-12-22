@@ -40,6 +40,7 @@ from ..gui_core.base   import TabBase
 # =============================================================================
 class EventScriptTab(TabBase):
     LABEL = "Event Scripts"
+    REFRESH_ON_OPEN = True
 
     def __init__(self, parent, data):
         super().__init__(parent, data)

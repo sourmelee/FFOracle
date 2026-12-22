@@ -573,13 +573,10 @@ class ConsumerTests(unittest.TestCase):
 
     def test_mass_export_writes_the_matched_variant_instead_of_forcing_zero(self):
         self.override = {"entries": {"Actual": {"1": record(5, 2)}}}
-        fake = SimpleNamespace(data=self.data,
-            _mt_fill_from_android=SimpleNamespace(get=lambda: False),
-            _mt_palette_strategy=SimpleNamespace(get=lambda: "native"),
-            _mt_include_variants=SimpleNamespace(get=lambda: False),
-            _mt_skip_existing=SimpleNamespace(get=lambda: True), _mt_logln=lambda text: None)
+        fake = SimpleNamespace(data=self.data, _mt_logln=lambda text: None)
         with tempfile.TemporaryDirectory() as directory:
-            AndroidExportTab._mt_impl(fake, directory)
+            AndroidExportTab._mt_impl(fake, directory, fill_from_android=False, strategy="native",
+                                      include_variants=False, skip_existing=True)
             self.assertEqual([p.name for p in Path(directory).iterdir()], ["mc5_2.png"])
             image = Image.open(Path(directory) / "mc5_2.png")
             self.assertEqual(image.getpixel((0, 0)), (210, 20, 30, 255))

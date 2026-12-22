@@ -7,6 +7,10 @@ from ..gui_stub import ttk
 
 
 class TabBase(ttk.Frame):
+    #: Views whose constructor does not load anything set this, so that opening one after the
+    #: project was loaded fills it instead of waiting for the next change of the data.
+    REFRESH_ON_OPEN = False
+
     def __init__(self, parent, data):
         super().__init__(parent)
         # Accept either an FFData directly (the normal case) or an object
@@ -19,7 +23,7 @@ class TabBase(ttk.Frame):
             self.data: FFData = data
         self._managed = False
         self._active = True
-        self._dirty = False
+        self._dirty = self.REFRESH_ON_OPEN
         self._refresh_job = None
         self.data.add_listener(self.request_refresh)
 

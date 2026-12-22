@@ -21,6 +21,8 @@ of current engine completion.
 - [Ports](ports.md): port sets, conversion options and output writers.
 - [Graphics performance audit](graphics_workbench_performance.md): measured
   improvements, cache bounds, validation and proposed tab consolidations.
+- [Reshape plan](reshape_plan.md): decisions, target navigation and milestones to 1.0.0.
+- [View audit](view_audit_2026-12-22.md): what works, what is outdated and where each view goes.
 - [Workbench overhaul](gui_overhaul.md): dated interface design and implementation phases.
 - [Battle graphics engine notes](engine_notes_0_16.md): findings from the 0.16 batch.
 

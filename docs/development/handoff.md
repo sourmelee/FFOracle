@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-08**. This is the portable continuation entry point for
+Snapshot: **2026-12-22**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -66,8 +66,11 @@ attribution are different kinds of information.
 
 ## Current scope and accepted decisions
 
-- Keep the existing tabs. Propose any mergers separately, with capability parity
-  and discoverability assessed before removal.
+- The workbench is being reshaped toward 1.0.0. Follow the [reshape plan](reshape_plan.md)
+  and [view audit](view_audit_2026-12-22.md): six views are approved for removal once their
+  unique features have moved. This replaces the earlier rule to keep every tab.
+- `sourmelee/FFOracle` is the canonical repository from 2026-12-22. Do not commit to
+  `ffl-ffd-analysis`; it is archived once the sibling projects point here.
 - Balance source information, names/IDs/palettes, animation detail, inspection,
   editing, comparison, search and exports.
 - Use bounded memory and disk caches; provide user controls to clear derived
@@ -86,6 +89,15 @@ attribution are different kinds of information.
   existing Git history. Canonical annotation JSONs remain tracked.
 
 ## Implementation and evidence snapshot
+
+### Repository move and view audit (2026-12-22, unreleased)
+
+Full history moved to `sourmelee/FFOracle`. All 41 views were driven with Mobile and Android data.
+Fixed: five views that stayed blank after a project load, two views whose worker threads
+stopped the interpreter (seen on Linux with Tk 9.0; Windows not tested), and the Android
+bestiary export. Validation on Linux without the Android library: 1,562 tests, 141 skipped, the
+same 2 failures and 3 errors as the unchanged baseline (they need local files). Next: milestone
+R0b in the [reshape plan](reshape_plan.md), moving the sibling projects to the new checkout.
 
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 

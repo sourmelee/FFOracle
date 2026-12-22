@@ -1,6 +1,6 @@
 # FFOracle
 
-[![version](https://img.shields.io/badge/version-0.43.23-blue.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.44.0-blue.svg)](CHANGELOG.md)
 
 **FFOracle** is a research toolkit and documentation archive for **Final Fantasy
 Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Browse
@@ -132,7 +132,7 @@ and [Git hygiene assessment](docs/development/git_hygiene.md).
 
 FFOracle was previously called the **FFL / FFD Toolkit**. The package remains
 `ffd`, the launcher remains `ffd_toolkit.py`, and older documents and releases may
-use the former name. FFOracle supplies research and validation used by FFSeraph
+use the former name. Until 2026-12-22 the repository was `ffl-ffd-analysis`. FFOracle supplies research and validation used by FFSeraph
 and FFSmith; see [project roles](docs/architecture/repository_relationships.md).
 
 Mobile extraction and format research build on work by **GuyPerfect** and

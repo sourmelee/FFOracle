@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import threading
-import traceback
 from pathlib import Path
 
 from ..gui_stub import tk, ttk, filedialog, messagebox, ScrolledText
 from ..gui_core.base import TabBase
+from ..gui_core.thread_log import ThreadLog
 
 from .exporter import (
     AndroidExportOptions, export_all_chapters,
@@ -108,6 +107,7 @@ class AndroidExportTab(TabBase):
         self._log = ScrolledText(log_frame, height=15, wrap="word",
                                  font=("TkFixedFont", 9))
         self._log.pack(fill="both", expand=True, padx=4, pady=4)
+        self._log_out = ThreadLog(self._log)
 
     def _build_encode_tab(self, parent):
         intro = ttk.Label(parent, text=(
@@ -181,6 +181,7 @@ class AndroidExportTab(TabBase):
         self._enc_log = ScrolledText(log_frame, height=12, wrap="word",
                                      font=("TkFixedFont", 9))
         self._enc_log.pack(fill="both", expand=True, padx=4, pady=4)
+        self._enc_out = ThreadLog(self._enc_log)
 
     # ----------------------------- helpers ------------------------------- #
     def _pick_out(self):
@@ -193,10 +194,18 @@ class AndroidExportTab(TabBase):
         if d:
             var.set(d)
 
-    def _log_line(self, log_widget, line):
-        log_widget.insert("end", line + "\n")
-        log_widget.see("end")
-        log_widget.update_idletasks()
+    @staticmethod
+    def _start(log, button, progress, interval, work):
+        """Run ``work`` on a worker thread; it may only write to ``log``, never to Tk objects."""
+        log.clear()
+        button.configure(state="disabled")
+        progress.start(interval)
+
+        def done():
+            progress.stop()
+            button.configure(state="normal")
+
+        log.run(work, done)
 
     # ----------------------------- extract ------------------------------- #
     def _run_extract(self):
@@ -214,23 +223,9 @@ class AndroidExportTab(TabBase):
             include_tilesets=self._var_tiles.get(),
             include_hidden_gifs=self._var_gifs.get(),
         )
-        self._log.delete("1.0", "end")
-        self._run_btn.configure(state="disabled")
-        self._prog.start(40)
-
-        def worker():
-            try:
-                export_all_chapters(
-                    self.data.sp_slots, outdir, opts,
-                    log=lambda m: self._log_line(self._log, m),
-                )
-            except Exception:
-                self._log_line(self._log, "ERROR:\n" + traceback.format_exc())
-            finally:
-                self._prog.stop()
-                self._run_btn.configure(state="normal")
-
-        threading.Thread(target=worker, daemon=True).start()
+        log = self._log_out
+        self._start(log, self._run_btn, self._prog, 40,
+                    lambda: export_all_chapters(self.data.sp_slots, outdir, opts, log=log))
 
     # ----------------------------- encode -------------------------------- #
     def _run_encode(self):
@@ -245,27 +240,16 @@ class AndroidExportTab(TabBase):
             messagebox.showerror("Pick an output folder",
                                  "Choose a folder for the produced .dat files.")
             return
-        self._enc_log.delete("1.0", "end")
-        self._enc_btn.configure(state="disabled")
-        self._enc_prog.start(40)
         flag = int(self._enc_flag_var.get())
+        log = self._enc_out
 
-        def worker():
-            try:
-                n = encode_icp_directory(
-                    png_dir, out_dir, ref_raw_dir=ref_dir,
-                    filter_flag=flag,
-                    log=lambda m: self._log_line(self._enc_log, m),
-                )
-                self._log_line(self._enc_log, f"Done: {n} .dat files written.")
-            except Exception:
-                self._log_line(self._enc_log,
-                               "ERROR:\n" + traceback.format_exc())
-            finally:
-                self._enc_prog.stop()
-                self._enc_btn.configure(state="normal")
+        def work():
+            n = encode_icp_directory(
+                png_dir, out_dir, ref_raw_dir=ref_dir,
+                filter_flag=flag, log=log)
+            log(f"Done: {n} .dat files written.")
 
-        threading.Thread(target=worker, daemon=True).start()
+        self._start(log, self._enc_btn, self._enc_prog, 40, work)
 
     # ------------------------------------------------------------------ #
     # Sub-tab 3: Mass convert characters
@@ -320,11 +304,10 @@ class AndroidExportTab(TabBase):
         self._mc_log = ScrolledText(logf, height=20, wrap="word",
                                     font=("TkFixedFont", 9))
         self._mc_log.pack(fill="both", expand=True, padx=4, pady=4)
+        self._mc_out = ThreadLog(self._mc_log)
 
     def _mc_logln(self, msg):
-        self._mc_log.insert("end", msg + "\n")
-        self._mc_log.see("end")
-        self._mc_log.update_idletasks()
+        self._mc_out(msg)
 
     def _run_mass_convert(self):
         """Kick off mass conversion in a worker thread."""
@@ -338,29 +321,14 @@ class AndroidExportTab(TabBase):
         except Exception as e:
             messagebox.showerror("Error", f"Cannot create output folder:\n{e}")
             return
-        self._mc_log.delete("1.0", "end")
-        self._mc_run_btn.config(state="disabled")
-        self._mc_prog.start(10)
-        t = threading.Thread(target=self._mass_convert_worker,
-                             args=(out_path,), daemon=True)
-        t.start()
+        first_palette_only = self._mc_only_first_pal.get()
+        skip_existing = self._mc_skip_existing.get()
+        self._start(self._mc_out, self._mc_run_btn, self._mc_prog, 10,
+                    lambda: self._mass_convert_impl(out_path, first_palette_only, skip_existing))
 
-    def _mass_convert_worker(self, out_path):
+    def _mass_convert_impl(self, out_path, first_palette_only=False, skip_existing=False):
         """Iterate every Mobile chpk entry across loaded .sp slots,
         pick the appropriate template + convert + save."""
-        try:
-            self._mass_convert_impl(out_path)
-        except Exception as e:
-            self._mc_logln(f"FATAL: {e}")
-            self._mc_logln(traceback.format_exc())
-        finally:
-            self.after(0, self._mass_convert_done)
-
-    def _mass_convert_done(self):
-        self._mc_prog.stop()
-        self._mc_run_btn.config(state="normal")
-
-    def _mass_convert_impl(self, out_path):
         # Imports kept local so the tab module loads cleanly without
         # PIL/Tk during headless test
         import os
@@ -434,7 +402,7 @@ class AndroidExportTab(TabBase):
                 self._mc_logln(f"  parse failed: {e}")
                 continue
             for (e_idx, v_idx, ic, _raw) in entries:
-                if self._mc_only_first_pal.get() and v_idx != 0:
+                if first_palette_only and v_idx != 0:
                     continue
                 size = (ic.width, ic.height)
                 tpl_name = default_template(size, e_idx)
@@ -451,7 +419,7 @@ class AndroidExportTab(TabBase):
 
                 out_file = os.path.join(
                     out_path, f"fldchr{e_idx}_{v_idx}.png")
-                if (self._mc_skip_existing.get()
+                if (skip_existing
                         and os.path.exists(out_file)):
                     n_skipped += 1
                     continue
@@ -580,11 +548,10 @@ class AndroidExportTab(TabBase):
         self._mt_log = ScrolledText(logf, height=20, wrap="word",
                                     font=("TkFixedFont", 9))
         self._mt_log.pack(fill="both", expand=True, padx=4, pady=4)
+        self._mt_out = ThreadLog(self._mt_log)
 
     def _mt_logln(self, msg):
-        self._mt_log.insert("end", msg + "\n")
-        self._mt_log.see("end")
-        self._mt_log.update_idletasks()
+        self._mt_out(msg)
 
     def _run_mass_convert_tilesets(self):
         out_path = self._mt_out_var.get().strip()
@@ -597,41 +564,27 @@ class AndroidExportTab(TabBase):
         except Exception as e:
             messagebox.showerror("Error", f"Cannot create output folder:\n{e}")
             return
-        self._mt_log.delete("1.0", "end")
-        self._mt_run_btn.config(state="disabled")
-        self._mt_prog.start(10)
-        import threading
-        t = threading.Thread(target=self._mt_worker,
-                             args=(out_path,), daemon=True)
-        t.start()
+        options = dict(
+            fill_from_android=bool(self._mt_fill_from_android.get()),
+            strategy=self._mt_palette_strategy.get(),
+            include_variants=bool(self._mt_include_variants.get()),
+            skip_existing=bool(self._mt_skip_existing.get()))
+        self._start(self._mt_out, self._mt_run_btn, self._mt_prog, 10,
+                    lambda: self._mt_impl(out_path, **options))
 
-    def _mt_worker(self, out_path):
-        try:
-            self._mt_impl(out_path)
-        except Exception as e:
-            self._mt_logln(f"FATAL: {e}")
-            self._mt_logln(traceback.format_exc())
-        finally:
-            self.after(0, self._mt_done)
-
-    def _mt_done(self):
-        self._mt_prog.stop()
-        self._mt_run_btn.config(state="normal")
-
-    def _mt_impl(self, out_path):
+    def _mt_impl(self, out_path, *, fill_from_android, strategy, include_variants, skip_existing):
         """Use the same source selection and sheet renderer as Maps/extraction."""
         from ..tilesets.substitution import mobile_tileset_provider, export_targets
         provider = mobile_tileset_provider(
-            self.data, fill_from_android=bool(self._mt_fill_from_android.get()),
-            strategy=self._mt_palette_strategy.get())
+            self.data, fill_from_android=fill_from_android, strategy=strategy)
         targets = export_targets(provider, self.data.obb_files or {},
                                  self.data.custom_palettes(),
-                                 bool(self._mt_include_variants.get()))
+                                 include_variants)
         self._mt_logln(f"Output: {out_path}; {len(targets)} target sheets")
         done = skipped = failed = 0
         for mc, variant in targets:
             output = Path(out_path) / f"mc{mc}_{variant}.png"
-            if self._mt_skip_existing.get() and output.exists():
+            if skip_existing and output.exists():
                 skipped += 1
                 continue
             try:

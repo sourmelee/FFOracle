@@ -115,6 +115,20 @@ class CatalogTests(unittest.TestCase):
         self.assertIsNone(next_native_character_key(seq,2))
 
 
+class ExtractTests(unittest.TestCase):
+    def test_bestiary_rows_use_the_decoded_body(self):
+        from ffd.files_io.extract_tab import BESTIARY_FIELDS, bestiary_rows
+        body = bytearray(64)
+        body[0],body[56:58],body[58] = 7,(300).to_bytes(2,"big"),2
+        rows = [r.split("\t") for r in bestiary_rows(
+            [{"id":0,"name":"Test","body":bytes(body)},None,{"id":2,"name":"Short","body":b""}])]
+        self.assertEqual({len(r) for r in rows},{len(BESTIARY_FIELDS)+2})
+        first = dict(zip(rows[0],rows[1]))
+        self.assertEqual((first["level"],first["model_id"],first["model_variant"]),("7","300","2"))
+        self.assertEqual(rows[2][:2],["0001","(deleted)"])
+        self.assertEqual(rows[3][2],"")
+
+
 class GuiTests(unittest.TestCase):
     def setUp(self):
         import tkinter as tk
@@ -177,6 +191,51 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(tab.calls,2)
         tab.destroy()
         self.assertNotIn(tab.request_refresh,data._listeners)
+
+    def test_views_without_constructor_loading_fill_on_first_open(self):
+        from importlib import import_module
+        from ffd.data.ffdata import FFData
+        for module,name in (("items","ItemTab"),("abilities","AbilityTab"),("jobs","JobTab"),
+                            ("events","EventScriptTab"),("cross_ref","CrossRefTab")):
+            with self.subTest(name):
+                cls = getattr(import_module(f"ffd.{module}.tab"),name)
+                calls = []
+                class Probe(cls):
+                    def on_data_change(self):
+                        calls.append(1)
+                tab = Probe(self.root,FFData())
+                self.assertEqual(calls,[])
+                tab.set_visible(True)
+                self.assertEqual(calls,[1])
+                tab.set_visible(False)
+                tab.set_visible(True)
+                self.assertEqual(calls,[1])
+                tab.destroy()
+
+    def test_thread_log_touches_the_widget_only_on_its_own_thread(self):
+        import threading
+        import tkinter as tk
+        from ffd.gui_core.thread_log import ThreadLog
+        owner,seen = threading.get_ident(),set()
+        class Text(tk.Text):
+            def insert(self,*args):
+                seen.add(threading.get_ident())
+                super().insert(*args)
+        text,finished = Text(self.root),[]
+        log = ThreadLog(text)
+        log("before")
+        self.assertEqual(text.get("1.0","end-1c"),"before\n")
+        log.clear()
+        def work():
+            for i in range(1000):
+                log(i)
+            raise ValueError("stop here")
+        log.run(work,lambda:finished.append(text.get("1.0","end-1c")))
+        self.pump(lambda:finished)
+        lines = finished[0].splitlines()
+        self.assertEqual(lines[:1000],[str(i) for i in range(1000)])
+        self.assertIn("ValueError: stop here",lines[-1])
+        self.assertEqual(seen,{owner})
 
     def test_large_zoom_allocates_only_viewport_photo(self):
         from ffd.gui_core.image_panel import ImagePanel

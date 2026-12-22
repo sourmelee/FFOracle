@@ -18,6 +18,16 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- Items, Abilities, Jobs, Event Scripts and Cross-Ref fill when they are first opened
+  after a project was loaded, instead of staying blank until the data changes again.
+- Extract and Android Export report progress through a queue (`ffd/gui_core/thread_log.py`).
+  Their worker threads wrote to the window directly, which stopped the program on Linux
+  with Tk 9.0.
+- Extract's Android bestiary uses the decoded monster fields and no longer ends the
+  export with `KeyError: 'sprite_id'`. `monsters.tsv` has new columns.
+
 ### Changed
 
 - Recovered exact Mobile copies can be reviewed once per Android target, with

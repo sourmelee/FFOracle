@@ -10,8 +10,6 @@ consolidated import block).
 from __future__ import annotations
 
 import io
-import threading
-import traceback
 from pathlib import Path
 from typing import Optional
 
@@ -41,7 +39,7 @@ from ..tilesets.parser import (
     MobileTilesetResolver,
 )
 from ..monsters.parser import (
-    parse_enemies_mobile, parse_monsters_android,
+    parse_enemies_mobile, parse_monsters_android, decode_monster_body,
     parse_enemy_names_android, parse_bem,
 )
 from ..items.parser import parse_items_mobile, parse_items_android
@@ -53,6 +51,7 @@ from ..abilities.parser import (
 from ..text.parser    import MESSAGE_SECTION_LABELS, parse_message
 from ..music.parser   import parse_snd, parse_resbin, parse_audio_names_resbin
 from ..gui_core.base   import TabBase
+from ..gui_core.thread_log import ThreadLog
 
 
 # ----------------------------------------------------------------------------
@@ -109,6 +108,26 @@ EXTRACT_OPTIONS = [
     ("text_jobs_and",      True,  "Jobs (Android §6 → TSV)",                   False, True, "text/jobs/android"),
     ("text_monsters_and",  True,  "Bestiary (Android §9 — name + HP + stats)", False, True, "text/monsters/android"),
 ]
+
+
+BESTIARY_FIELDS = (
+    "level", "max_hp", "exp", "gil", "ap", "weapon_atk", "power", "hit", "defense", "evade",
+    "mdef", "mevade", "spd_min", "spd_max", "magic_stat", "race", "elem_weak", "elem_half",
+    "elem_null", "elem_absorb", "status_immune", "steal_rate", "steal_item", "steal_gil",
+    "drop_rate", "drop_common_item", "drop_rare_item", "model_id", "model_variant")
+
+
+def bestiary_rows(monsters) -> list[str]:
+    """Tab-separated Android monster table from ``parse_monsters_android`` records."""
+    rows = ["\t".join(("index", "name") + BESTIARY_FIELDS)]
+    for i, monster in enumerate(monsters):
+        if monster is None:
+            rows.append("\t".join([f"{i:04d}", "(deleted)"] + [""] * len(BESTIARY_FIELDS)))
+            continue
+        fields = decode_monster_body(monster.get("body") or b"")
+        rows.append("\t".join([f"{i:04d}", monster.get("name", "")]
+                              + [str(fields.get(key, "")) for key in BESTIARY_FIELDS]))
+    return rows
 
 
 class ExtractTab(TabBase):
@@ -168,6 +187,7 @@ class ExtractTab(TabBase):
         self.log = ScrolledText(log_frame, height=20, wrap="word",
                                 font=("TkFixedFont", 9))
         self.log.pack(fill="both", expand=True, padx=4, pady=4)
+        self._thread_log = ThreadLog(self.log)
 
         # Run button
         runf = ttk.Frame(self)
@@ -227,31 +247,29 @@ class ExtractTab(TabBase):
         return out or default
 
     def _log(self, *parts):
-        self.log.insert("end", " ".join(str(p) for p in parts) + "\n")
-        self.log.see("end")
-        self.log.update_idletasks()
+        self._thread_log(" ".join(str(p) for p in parts))
 
     def _extract(self):
         outdir = Path(self.out_var.get())
         outdir.mkdir(parents=True, exist_ok=True)
-        self.log.delete("1.0", "end")
+        self._thread_log.clear()
         self.run_btn.configure(state="disabled")
         self.prog.start(40)
+        options = {key: var.get() for key, var in self._vars.items()}
 
-        def worker():
-            try:
-                self._do_extract(outdir)
-                self._log("Done.")
-            except Exception:
-                self._log("ERROR:", traceback.format_exc())
-            finally:
-                self.prog.stop()
-                self.run_btn.configure(state="normal")
+        def work():
+            self._do_extract(outdir, options)
+            self._log("Done.")
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done():
+            self.prog.stop()
+            self.run_btn.configure(state="normal")
 
-    def _do_extract(self, outdir: Path):
-        v   = lambda k: self._vars[k].get()
+        self._thread_log.run(work, done)
+
+    def _do_extract(self, outdir: Path, options: dict):
+        """Write the selected categories. Runs on a worker thread: no Tk access here."""
+        v   = options.__getitem__
         sub = lambda k: outdir / self._option_subdir(k)
         # Helper: safely turn a slot label into a filesystem-friendly subdir
         # (strips reserved chars, control chars, newlines, trailing dots).
@@ -660,18 +678,7 @@ class ExtractTab(TabBase):
             self._log("Extracting bestiary (Android)…")
             mons = parse_monsters_android(and_boot)
             d = sub("text_monsters_and"); d.mkdir(parents=True, exist_ok=True)
-            rows = ["index\tname\tsprite_id\tfield9\thp\tstat_b\tstat_c\t"
-                    "field14\tskills_hex"]
-            for i, m in enumerate(mons):
-                if m is None:
-                    rows.append(f"{i:04d}\t(deleted)\t\t\t\t\t\t\t")
-                else:
-                    rows.append(
-                        f"{i:04d}\t{m['name']}\t{m['sprite_id']}\t"
-                        f"{m['field9']}\t{m['max_hp']}\t{m['stat_b']}\t"
-                        f"{m['stat_c']}\t{m['field14']}\t"
-                        f"{m['skills'].hex(' ')}"
-                    )
+            rows = bestiary_rows(mons)
             (d / "monsters.tsv").write_text("\n".join(rows), encoding="utf-8")
             real = sum(1 for m in mons if m and m.get("name"))
             self._log(f"  {real}/{len(mons)} monsters → {d}")
