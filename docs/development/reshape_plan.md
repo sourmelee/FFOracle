@@ -74,6 +74,7 @@ FFArchitect.
 | R2 | Shell: view registry, game and edition picker (FFD Android, FFL Mobile), Advanced switch, dark and light themes, `fforacle.py`; old views hosted in the new groups | Both themes checked on every view; a view declares what it needs from an edition | done 2026-12-22 |
 | R2b | Final Fantasy V, Android as the first other game (`docs/architecture/other_games.md`) | FFD views unchanged; every FF5 page fills from the retail archive | done 2026-12-22; animation, effects, saves and battle open |
 | R2c | Final Fantasy V for SNES, Advance and PlayStation (`ffd/titles/ff5rom/`) | Every page fills from the retail files; every table link resolves; FFD and Android pages unchanged | done 2026-12-22; saves and battle open |
+| R2d | Final Fantasy VI for SNES, Japan and USA (`ffd/titles/ff6rom/`); pages shared with FF5 (`rom_pages.py`) | Every page fills from both cartridges; every table link resolves; FF5 pages unchanged | done 2026-12-23; saves and battle open |
 | R3 | Output hashes; map drawing without Tk (today Maps keeps a hidden Extract view to draw) | Same map images from Maps, Export and the command line | open |
 | R4 | Data: Data Browser absorbs Items, Abilities, Jobs, Cross-Ref and Job Learn Tables; Script Tools absorbs Event Scripts; the old views go | A parity list per removed view, each item found in its replacement | open |
 | R5 | Graphics: one Gallery; Export replaces Extract and the export half of Android Export | Same files and hashes from Export | open |

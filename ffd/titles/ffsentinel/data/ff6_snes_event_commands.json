@@ -1,0 +1,1727 @@
+{
+"edition": "FF6 SNES, same commands in both versions",
+"note": "Event scripts (CA/0000 to CC/E5FF). 00-34: a script for one object, then its length (bit 7: wait for the end). Addresses are offsets from CA/0000. Each line: length (0 = computed), words, kinds of the operands, handler in the Japanese version (table C0/97F9). Codes that are not listed lead to a bare return (C0/B84F) and are not used. HIGH, read from the handlers.",
+"field": {
+"35": [
+2,
+"waits for {0}",
+"obj",
+"C0/9B79"
+],
+"36": [
+2,
+"{0} collides with others again",
+"obj",
+"C0/9BA4"
+],
+"37": [
+3,
+"{0} takes picture {1}",
+"obj byte",
+"C0/9BC4"
+],
+"38": [
+1,
+"the camera stops following",
+"",
+"C0/9C43"
+],
+"39": [
+1,
+"the camera follows the party",
+"",
+"C0/9C4B"
+],
+"3A": [
+1,
+"the player can walk during the event",
+"",
+"C0/9C53"
+],
+"3B": [
+1,
+"the player cannot walk",
+"",
+"C0/9C63"
+],
+"3C": [
+5,
+"party objects are {0}, {1}, {2}, {3}",
+"obj obj obj obj",
+"C0/9CA2"
+],
+"3D": [
+2,
+"{0} is created",
+"obj",
+"C0/9D71"
+],
+"3E": [
+2,
+"{0} is removed",
+"obj",
+"C0/9D9C"
+],
+"3F": [
+3,
+"{0} joins party {1}",
+"obj byte",
+"C0/9C70"
+],
+"40": [
+3,
+"{0} gets the properties of character {1}",
+"obj byte",
+"C0/9FB1"
+],
+"41": [
+2,
+"{0} appears",
+"obj",
+"C0/A22F"
+],
+"42": [
+2,
+"{0} disappears",
+"obj",
+"C0/A26B"
+],
+"43": [
+3,
+"{0} takes palette {1}",
+"obj byte",
+"C0/9BDE"
+],
+"44": [
+3,
+"{0} rides {1}",
+"obj ride",
+"C0/9BFF"
+],
+"45": [
+1,
+"objects are drawn anew",
+"",
+"C0/9C17"
+],
+"46": [
+2,
+"party {0} becomes the active one",
+"byte",
+"C0/9C1F"
+],
+"47": [
+1,
+"the party is lined up anew",
+"",
+"C0/9C38"
+],
+"48": [
+3,
+"dialogue, without waiting: {0}",
+"dialogue",
+"C0/A3AA"
+],
+"49": [
+1,
+"waits for the dialogue",
+"",
+"C0/A3DB"
+],
+"4A": [
+1,
+"waits for a button",
+"",
+"C0/A3E5"
+],
+"4B": [
+3,
+"dialogue: {0}",
+"dialogue",
+"C0/A3F1"
+],
+"4C": [
+3,
+"battle {0}, background {1}, around the camera",
+"battle byte",
+"C0/A4C6"
+],
+"4D": [
+3,
+"battle {0}, background {1}",
+"battle byte",
+"C0/A4AD"
+],
+"4E": [
+1,
+"random battle of this map",
+"",
+"C0/A42E"
+],
+"4F": [
+1,
+"the saved game is loaded again",
+"",
+"C0/A528"
+],
+"50": [
+2,
+"all colours change {0}",
+"byte",
+"C0/A532"
+],
+"51": [
+4,
+"colours {1} to {2} change {0}",
+"byte byte byte",
+"C0/A575"
+],
+"52": [
+2,
+"object colours change {0}",
+"byte",
+"C0/A5BB"
+],
+"53": [
+4,
+"object colours {1} to {2} change {0}",
+"byte byte byte",
+"C0/A5FA"
+],
+"54": [
+1,
+"colour effects end",
+"",
+"C0/A6B9"
+],
+"55": [
+2,
+"flash {0}",
+"byte",
+"C0/A6CA"
+],
+"56": [
+2,
+"colours are added {0}",
+"byte",
+"C0/A6EF"
+],
+"57": [
+2,
+"colours are taken away {0}",
+"byte",
+"C0/A705"
+],
+"58": [
+2,
+"the screen shakes {0}",
+"byte",
+"C0/A71B"
+],
+"59": [
+2,
+"fades in, speed {0}",
+"byte",
+"C0/A73F"
+],
+"5A": [
+2,
+"fades out, speed {0}",
+"byte",
+"C0/A74C"
+],
+"5B": [
+1,
+"the fade stops",
+"",
+"C0/A75B"
+],
+"5C": [
+1,
+"waits for the fade",
+"",
+"C0/A762"
+],
+"5D": [
+3,
+"layer 1 scrolls {0}, {1}",
+"signed signed",
+"C0/A76D"
+],
+"5E": [
+3,
+"layer 2 scrolls {0}, {1}",
+"signed signed",
+"C0/A803"
+],
+"5F": [
+3,
+"layer 3 scrolls {0}, {1}",
+"signed signed",
+"C0/A899"
+],
+"60": [
+3,
+"palette {0} becomes object palette {1}",
+"byte byte",
+"C0/A92F"
+],
+"61": [
+4,
+"colours {1} to {2} become shades of {0}",
+"byte byte byte",
+"C0/A972"
+],
+"62": [
+2,
+"mosaic, speed {0}",
+"byte",
+"C0/AA00"
+],
+"63": [
+2,
+"spotlight {0}",
+"byte",
+"C0/AA10"
+],
+"64": [
+3,
+"animated tile {0} goes to frame {1}",
+"byte byte",
+"C0/AA1E"
+],
+"65": [
+3,
+"animated tile {0} runs at speed {1}",
+"byte signed",
+"C0/AA3E"
+],
+"6A": [
+6,
+"goes to {0}, with a fade",
+"map",
+"C0/AA7C"
+],
+"6B": [
+6,
+"goes to {0}",
+"map",
+"C0/AA8A"
+],
+"6C": [
+6,
+"the way back leads to {0}",
+"map",
+"C0/AB40"
+],
+"70": [
+3,
+"layer 1 scrolls {0}, {1} (exact)",
+"signed signed",
+"C0/A7B6"
+],
+"71": [
+3,
+"layer 2 scrolls {0}, {1} (exact)",
+"signed signed",
+"C0/A84C"
+],
+"72": [
+3,
+"layer 3 scrolls {0}, {1} (exact)",
+"signed signed",
+"C0/A8E2"
+],
+"73": [
+0,
+"part of the map changes at {0}",
+"patch",
+"C0/AB7A"
+],
+"74": [
+0,
+"part of the map changes later at {0}",
+"patch",
+"C0/AB97"
+],
+"75": [
+1,
+"the changed map is drawn",
+"",
+"C0/AB54"
+],
+"77": [
+2,
+"level of {0} is raised to the average",
+"obj",
+"C0/9E67"
+],
+"78": [
+2,
+"{0} walks through others",
+"obj",
+"C0/9BB4"
+],
+"79": [
+4,
+"party {0} is on {1}",
+"byte mapword",
+"C0/A29F"
+],
+"7A": [
+5,
+"{0} calls {1} when spoken to",
+"obj event",
+"C0/A35F"
+],
+"7B": [
+1,
+"the party before becomes active",
+"",
+"C0/A376"
+],
+"7C": [
+2,
+"{0} acts when touched",
+"obj",
+"C0/A38A"
+],
+"7D": [
+2,
+"{0} does not act when touched",
+"obj",
+"C0/A39A"
+],
+"7E": [
+3,
+"the party stands at {0}, {1}",
+"byte byte",
+"C0/A2CF"
+],
+"7F": [
+3,
+"{0} is named {1}",
+"obj name",
+"C0/9F6F"
+],
+"80": [
+2,
+"gives {0}",
+"item",
+"C0/AC25"
+],
+"81": [
+2,
+"takes {0}",
+"item",
+"C0/AC62"
+],
+"82": [
+1,
+"the first party becomes active after the event",
+"",
+"C0/A4A5"
+],
+"84": [
+3,
+"gives {0} gil",
+"word",
+"C0/AC85"
+],
+"85": [
+3,
+"takes {0} gil",
+"word",
+"C0/ACB4"
+],
+"86": [
+2,
+"gives Esper {0}",
+"esper",
+"C0/ACED"
+],
+"87": [
+2,
+"takes Esper {0}",
+"esper",
+"C0/AD0C"
+],
+"88": [
+4,
+"{0} loses statuses, mask {1}",
+"obj hex",
+"C0/AD62"
+],
+"89": [
+4,
+"{0} gains statuses, mask {1}",
+"obj hex",
+"C0/AD7C"
+],
+"8A": [
+4,
+"{0} toggles statuses, mask {1}",
+"obj hex",
+"C0/AD96"
+],
+"8B": [
+3,
+"{0} HP {1}",
+"obj heal",
+"C0/ADB0"
+],
+"8C": [
+3,
+"{0} MP {1}",
+"obj heal",
+"C0/AE73"
+],
+"8D": [
+2,
+"{0} takes everything off",
+"obj",
+"C0/9F03"
+],
+"8E": [
+1,
+"battle of the chest",
+"",
+"C0/A483"
+],
+"8F": [
+1,
+"all sword techniques are learned",
+"",
+"C0/AF2D"
+],
+"90": [
+1,
+"the last Blitz is learned",
+"",
+"C0/AF37"
+],
+"91": [
+1,
+"waits 15 frames",
+"",
+"C0/B174"
+],
+"92": [
+1,
+"waits 30 frames",
+"",
+"C0/B17E"
+],
+"93": [
+1,
+"waits 45 frames",
+"",
+"C0/B188"
+],
+"94": [
+1,
+"waits 60 frames",
+"",
+"C0/B192"
+],
+"95": [
+1,
+"waits 120 frames",
+"",
+"C0/B19C"
+],
+"96": [
+1,
+"fades in",
+"",
+"C0/A725"
+],
+"97": [
+1,
+"fades out",
+"",
+"C0/A732"
+],
+"98": [
+2,
+"menu: name {0}",
+"obj",
+"C0/AF44"
+],
+"99": [
+4,
+"menu: form {0} parties, needed characters {1}",
+"byte hex",
+"C0/AF6A"
+],
+"9A": [
+1,
+"menu: Colosseum",
+"",
+"C0/AFE7"
+],
+"9B": [
+2,
+"menu: shop {0}",
+"byte",
+"C0/AFA2"
+],
+"9C": [
+2,
+"{0} takes the best equipment",
+"obj",
+"C0/AFC1"
+],
+"9D": [
+1,
+"menu: order for the last battle",
+"",
+"C0/AFD1"
+],
+"A0": [
+6,
+"timer {0}",
+"timer",
+"C0/B015"
+],
+"A1": [
+2,
+"timer {0} is cleared",
+"byte",
+"C0/B043"
+],
+"A2": [
+1,
+"special picture effect",
+"",
+"C0/B065"
+],
+"A6": [
+1,
+"the light around an object ends",
+"",
+"C0/B93E"
+],
+"A7": [
+2,
+"light around {0}",
+"obj",
+"C0/B949"
+],
+"A8": [
+1,
+"scene: the continent rises",
+"",
+"C0/B986"
+],
+"A9": [
+1,
+"scene: title",
+"",
+"C0/B89B"
+],
+"AA": [
+1,
+"scene: opening",
+"",
+"C0/B8C7"
+],
+"AB": [
+1,
+"menu: load a game",
+"",
+"C0/B850"
+],
+"AC": [
+1,
+"the loaded game is set up",
+"",
+"C0/B893"
+],
+"AD": [
+1,
+"scene: the world is destroyed",
+"",
+"C0/B99E"
+],
+"AE": [
+1,
+"scene: train ride",
+"",
+"C0/B8FA"
+],
+"AF": [
+1,
+"battle in the Colosseum",
+"",
+"C0/A438"
+],
+"B0": [
+2,
+"repeats {0} times",
+"byte",
+"C0/B06D"
+],
+"B1": [
+1,
+"end of the repeat",
+"",
+"C0/B07A"
+],
+"B2": [
+4,
+"calls {0}",
+"event",
+"C0/B0D6"
+],
+"B3": [
+5,
+"calls {1} {0} times",
+"byte event",
+"C0/B114"
+],
+"B4": [
+2,
+"waits {0} frames",
+"byte",
+"C0/B152"
+],
+"B5": [
+2,
+"waits {0} x 15 frames",
+"byte",
+"C0/B15C"
+],
+"B6": [
+0,
+"choice: {0}",
+"choice",
+"C0/B608"
+],
+"B7": [
+5,
+"if battle flag {0} is clear, goes to {1}",
+"byte event",
+"C0/B1CE"
+],
+"B8": [
+2,
+"battle flag {0} on",
+"byte",
+"C0/B5E0"
+],
+"B9": [
+2,
+"battle flag {0} off",
+"byte",
+"C0/B5F4"
+],
+"BA": [
+2,
+"scene: ending {0}",
+"byte",
+"C0/B966"
+],
+"BB": [
+1,
+"scene: ending, its own program (E5/F400)",
+"",
+"C0/B8F3"
+],
+"BC": [
+3,
+"end of the repeat once flag {0} is on",
+"word",
+"C0/B0A4"
+],
+"BD": [
+4,
+"one time in two goes to {0}",
+"event",
+"C0/B1A6"
+],
+"BE": [
+0,
+"for each case: {0}",
+"cases",
+"C0/B62C"
+],
+"BF": [
+1,
+"scene: ending, the airship",
+"",
+"C0/B91C"
+],
+"C0": [
+6,
+"if any of {0}, goes to {1}",
+"flags1 event",
+"C0/B1FD"
+],
+"C1": [
+8,
+"if any of {0}, goes to {1}",
+"flags2 event",
+"C0/B1FD"
+],
+"C2": [
+10,
+"if any of {0}, goes to {1}",
+"flags3 event",
+"C0/B1FD"
+],
+"C3": [
+12,
+"if any of {0}, goes to {1}",
+"flags4 event",
+"C0/B1FD"
+],
+"C4": [
+14,
+"if any of {0}, goes to {1}",
+"flags5 event",
+"C0/B1FD"
+],
+"C5": [
+16,
+"if any of {0}, goes to {1}",
+"flags6 event",
+"C0/B1FD"
+],
+"C6": [
+18,
+"if any of {0}, goes to {1}",
+"flags7 event",
+"C0/B1FD"
+],
+"C7": [
+20,
+"if any of {0}, goes to {1}",
+"flags8 event",
+"C0/B1FD"
+],
+"C8": [
+6,
+"if all of {0}, goes to {1}",
+"flags1 event",
+"C0/B262"
+],
+"C9": [
+8,
+"if all of {0}, goes to {1}",
+"flags2 event",
+"C0/B262"
+],
+"CA": [
+10,
+"if all of {0}, goes to {1}",
+"flags3 event",
+"C0/B262"
+],
+"CB": [
+12,
+"if all of {0}, goes to {1}",
+"flags4 event",
+"C0/B262"
+],
+"CC": [
+14,
+"if all of {0}, goes to {1}",
+"flags5 event",
+"C0/B262"
+],
+"CD": [
+16,
+"if all of {0}, goes to {1}",
+"flags6 event",
+"C0/B262"
+],
+"CE": [
+18,
+"if all of {0}, goes to {1}",
+"flags7 event",
+"C0/B262"
+],
+"CF": [
+20,
+"if all of {0}, goes to {1}",
+"flags8 event",
+"C0/B262"
+],
+"D0": [
+2,
+"flag {0} on",
+"flag0",
+"C0/B4C8"
+],
+"D1": [
+2,
+"flag {0} off",
+"flag0",
+"C0/B504"
+],
+"D2": [
+2,
+"flag {0} on",
+"flag1",
+"C0/B4DC"
+],
+"D3": [
+2,
+"flag {0} off",
+"flag1",
+"C0/B518"
+],
+"D4": [
+2,
+"flag {0} on",
+"flag2",
+"C0/B4F0"
+],
+"D5": [
+2,
+"flag {0} off",
+"flag2",
+"C0/B52C"
+],
+"D6": [
+2,
+"flag {0} on",
+"flag3",
+"C0/B540"
+],
+"D7": [
+2,
+"flag {0} off",
+"flag3",
+"C0/B590"
+],
+"D8": [
+2,
+"flag {0} on",
+"flag4",
+"C0/B554"
+],
+"D9": [
+2,
+"flag {0} off",
+"flag4",
+"C0/B5A4"
+],
+"DA": [
+2,
+"flag {0} on",
+"flag5",
+"C0/B568"
+],
+"DB": [
+2,
+"flag {0} off",
+"flag5",
+"C0/B5B8"
+],
+"DC": [
+2,
+"flag {0} on",
+"flag6",
+"C0/B57C"
+],
+"DD": [
+2,
+"flag {0} off",
+"flag6",
+"C0/B5CC"
+],
+"DE": [
+1,
+"cases: members of the active party",
+"",
+"C0/B340"
+],
+"DF": [
+1,
+"cases: characters that exist",
+"",
+"C0/B39A"
+],
+"E0": [
+1,
+"cases: characters met",
+"",
+"C0/B448"
+],
+"E1": [
+1,
+"cases: characters available",
+"",
+"C0/B453"
+],
+"E2": [
+1,
+"cases: who leads the party",
+"",
+"C0/B3EE"
+],
+"E3": [
+1,
+"cases: characters in any party",
+"",
+"C0/B2EC"
+],
+"E4": [
+1,
+"cases: number of the active party",
+"",
+"C0/B2D3"
+],
+"E7": [
+2,
+"portrait {0}",
+"byte",
+"C0/B2C9"
+],
+"E8": [
+4,
+"variable {0} = {1}",
+"byte word",
+"C0/B45E"
+],
+"E9": [
+4,
+"variable {0} + {1}",
+"byte word",
+"C0/B471"
+],
+"EA": [
+4,
+"variable {0} - {1}",
+"byte word",
+"C0/B48B"
+],
+"EB": [
+4,
+"cases: variable {0} compared with {1}",
+"byte word",
+"C0/B4A6"
+],
+"EF": [
+3,
+"plays song {0}, volume {1}",
+"song byte",
+"C0/B6DF"
+],
+"F0": [
+2,
+"plays song {0}",
+"song",
+"C0/B6B5"
+],
+"F1": [
+3,
+"plays song {0}, rising over {1}",
+"song byte",
+"C0/B709"
+],
+"F2": [
+2,
+"the song fades out over {0}",
+"byte",
+"C0/B746"
+],
+"F3": [
+2,
+"the song before comes back over {0}",
+"byte",
+"C0/B75C"
+],
+"F4": [
+2,
+"sound {0}",
+"byte",
+"C0/B789"
+],
+"F5": [
+4,
+"sound {0}, place {1}, speed {2}",
+"byte byte byte",
+"C0/B793"
+],
+"F6": [
+4,
+"sound command {0} {1} {2}",
+"byte byte byte",
+"C0/B7BE"
+],
+"F7": [
+1,
+"the song goes on to its next part",
+"",
+"C0/B7D6"
+],
+"F8": [
+1,
+"waits for the sound",
+"",
+"C0/B7E4"
+],
+"F9": [
+2,
+"waits for part {0} of the song",
+"byte",
+"C0/B7EF"
+],
+"FA": [
+1,
+"waits for the song",
+"",
+"C0/B7FC"
+],
+"FB": [
+1,
+"nothing",
+"",
+"C0/B807"
+],
+"FD": [
+1,
+"nothing",
+"",
+"C0/B807"
+],
+"FE": [
+1,
+"returns",
+"",
+"C0/B80C"
+]
+},
+"object": {
+"C6": [
+1,
+"walks when it moves"
+],
+"C7": [
+1,
+"stays still when it moves"
+],
+"C8": [
+2,
+"layer {0}"
+],
+"C9": [
+2,
+"rides {0}"
+],
+"CC": [
+1,
+"faces up"
+],
+"CD": [
+1,
+"faces right"
+],
+"CE": [
+1,
+"faces down"
+],
+"CF": [
+1,
+"faces left"
+],
+"D0": [
+1,
+"appears"
+],
+"D1": [
+1,
+"disappears"
+],
+"D5": [
+3,
+"stands at {0}, {1}"
+],
+"D7": [
+1,
+"goes to the party"
+],
+"DC": [
+1,
+"jumps low"
+],
+"DD": [
+1,
+"jumps high"
+],
+"E0": [
+2,
+"waits {0} x 4 frames"
+],
+"E1": [
+2,
+"flag {0} on"
+],
+"E2": [
+2,
+"flag 1{0} on"
+],
+"E3": [
+2,
+"flag 2{0} on"
+],
+"E4": [
+2,
+"flag {0} off"
+],
+"E5": [
+2,
+"flag 1{0} off"
+],
+"E6": [
+2,
+"flag 2{0} off"
+],
+"F9": [
+4,
+"calls {0}"
+],
+"FA": [
+2,
+"one time in two goes back {0} bytes"
+],
+"FB": [
+2,
+"one time in two goes on {0} bytes"
+],
+"FC": [
+2,
+"goes back {0} bytes"
+],
+"FD": [
+2,
+"goes on {0} bytes"
+],
+"FF": [
+1,
+"end"
+]
+},
+"object_note": "00-7F pose (0x40 mirrored); 80-9F walks: direction in bits 0-1 (up, right, down, left), steps - 1 in bits 2-4; A0-AB one slanted step; C0-C5 speed. Table C0/7807.",
+"vehicle": {
+"C0": [
+2,
+"direction {0}"
+],
+"C1": [
+3,
+"turns towards {0}"
+],
+"C2": [
+3,
+"flies towards {0}"
+],
+"C3": [
+3,
+"word 83 = {0}"
+],
+"C4": [
+3,
+"word 85 = {0}"
+],
+"C5": [
+3,
+"height {0}"
+],
+"C6": [
+3,
+"speed {0}"
+],
+"C7": [
+3,
+"the airship is left at {0}"
+],
+"C8": [
+3,
+"flag {0} on"
+],
+"C9": [
+3,
+"flag {0} off"
+],
+"CA": [
+3,
+"battle {0}"
+],
+"CB": [
+3,
+"battle {0}"
+],
+"CC": [
+3,
+"battle {0}"
+],
+"CD": [
+3,
+"battle {0}"
+],
+"CE": [
+3,
+"battle {0}"
+],
+"CF": [
+3,
+"battle {0}"
+],
+"D0": [
+1,
+"the vehicle is shown"
+],
+"D1": [
+1,
+"the vehicle is hidden"
+],
+"D2": [
+6,
+"goes to {0}"
+],
+"D3": [
+6,
+"goes to {0}, the vehicle keeps its place"
+],
+"D4": [
+1,
+"fades in"
+],
+"D5": [
+1,
+"fades in"
+],
+"D6": [
+1,
+"fades in"
+],
+"D7": [
+1,
+"fades in"
+],
+"D8": [
+1,
+"fades in"
+],
+"D9": [
+1,
+"fades out"
+],
+"DA": [
+1,
+"arrows are shown"
+],
+"DB": [
+1,
+"arrows are locked"
+],
+"DC": [
+1,
+"arrows are hidden"
+],
+"DD": [
+1,
+"the small map is hidden"
+],
+"DE": [
+3,
+"word 7B = {0}"
+],
+"DF": [
+1,
+"the small map is shown"
+],
+"E0": [
+2,
+"waits {0}"
+],
+"E1": [
+1,
+"scene EE/0DBC"
+],
+"E2": [
+1,
+"scene EE/0DBC"
+],
+"E3": [
+1,
+"scene EE/0DBC"
+],
+"E4": [
+1,
+"scene EE/0DBC"
+],
+"E5": [
+1,
+"scene EE/0DBC"
+],
+"E6": [
+1,
+"scene EE/0DBC"
+],
+"E7": [
+1,
+"scene EE/0DBC"
+],
+"E8": [
+1,
+"scene EE/0DBC"
+],
+"E9": [
+1,
+"scene EE/0DBC"
+],
+"EA": [
+1,
+"scene EE/0DBC"
+],
+"EB": [
+1,
+"scene EE/0DBC"
+],
+"EC": [
+1,
+"scene EE/0DBC"
+],
+"ED": [
+1,
+"scene EE/0DBC"
+],
+"EE": [
+1,
+"scene EE/0DBC"
+],
+"EF": [
+1,
+"scene EE/0DBC"
+],
+"F0": [
+1,
+"scene EE/0DBC"
+],
+"F1": [
+1,
+"scene EE/0DBC"
+],
+"F2": [
+1,
+"scene EE/0DBC"
+],
+"F3": [
+1,
+"scene EE/1378 with bit 3"
+],
+"F4": [
+1,
+"the world changes its palette"
+],
+"F5": [
+1,
+"scene EE/1378"
+],
+"F6": [
+1,
+"scene EE/15C7"
+],
+"F7": [
+1,
+"picture 12"
+],
+"F8": [
+1,
+"scene EE/1186"
+],
+"F9": [
+1,
+"scene EE/0EAB"
+],
+"FA": [
+1,
+"scene EE/0C71"
+],
+"FB": [
+1,
+"picture 10"
+],
+"FC": [
+1,
+"scene EE/0B30"
+],
+"FD": [
+1,
+"picture 0C"
+],
+"FE": [
+1,
+"scene EE/07C3"
+],
+"FF": [
+1,
+"end"
+]
+},
+"vehicle_note": "World maps while riding (EE/707A, table EE/76F5). 00-7F: buttons held (1 left, 2 right, 4 forward, 8-40 others), then for how long; 80-B7 and B8-BF: if any / if all of n + 1 flags, then the address, as C0 and C8 in the field.",
+"foot": {
+"C0": [
+1,
+"speed 1/4"
+],
+"C1": [
+1,
+"speed 1/2"
+],
+"C2": [
+1,
+"speed 1"
+],
+"C3": [
+1,
+"speed 2"
+],
+"C4": [
+1,
+"speed 4"
+],
+"C5": [
+3,
+"the airship is left at {0}"
+],
+"C6": [
+3,
+"the airship is left at {0}"
+],
+"C7": [
+3,
+"the airship is left at {0}"
+],
+"C8": [
+3,
+"flag {0} on"
+],
+"C9": [
+3,
+"flag {0} off"
+],
+"CA": [
+1,
+"faces up"
+],
+"CB": [
+1,
+"faces up"
+],
+"CC": [
+1,
+"faces up"
+],
+"CD": [
+1,
+"faces right"
+],
+"CE": [
+1,
+"faces down"
+],
+"CF": [
+1,
+"faces left"
+],
+"D0": [
+1,
+"is shown"
+],
+"D1": [
+1,
+"is hidden"
+],
+"D2": [
+6,
+"goes to {0}"
+],
+"D3": [
+6,
+"goes to {0}, keeping the way back"
+],
+"D4": [
+4,
+"unless the button is held, goes to {0}"
+],
+"D5": [
+5,
+"if it does not face {0}, goes to {1}"
+],
+"D6": [
+1,
+"fades in"
+],
+"D7": [
+1,
+"fades in"
+],
+"D8": [
+1,
+"fades in"
+],
+"D9": [
+1,
+"fades out"
+],
+"DA": [
+1,
+"the small map is hidden"
+],
+"DB": [
+1,
+"the small map is hidden"
+],
+"DC": [
+1,
+"the small map is hidden"
+],
+"DD": [
+1,
+"the small map is hidden"
+],
+"DE": [
+1,
+"the small map is shown"
+],
+"DF": [
+1,
+"the small map is shown"
+],
+"E0": [
+2,
+"waits {0}"
+],
+"E1": [
+1,
+"picture 05"
+],
+"E2": [
+1,
+"picture 05"
+],
+"E3": [
+1,
+"picture 05"
+],
+"E4": [
+1,
+"picture 05"
+],
+"E5": [
+1,
+"picture 05"
+],
+"E6": [
+1,
+"picture 05"
+],
+"E7": [
+1,
+"picture 05"
+],
+"E8": [
+1,
+"picture 05"
+],
+"E9": [
+1,
+"picture 05"
+],
+"EA": [
+1,
+"picture 05"
+],
+"EB": [
+1,
+"picture 05"
+],
+"EC": [
+1,
+"picture 05"
+],
+"ED": [
+1,
+"picture 05"
+],
+"EE": [
+1,
+"picture 05"
+],
+"EF": [
+1,
+"picture 05"
+],
+"F0": [
+1,
+"picture 05"
+],
+"F1": [
+1,
+"picture 05"
+],
+"F2": [
+1,
+"picture 05"
+],
+"F3": [
+1,
+"picture 05"
+],
+"F4": [
+1,
+"picture 05"
+],
+"F5": [
+1,
+"picture 05"
+],
+"F6": [
+1,
+"picture 05"
+],
+"F7": [
+1,
+"picture 05"
+],
+"F8": [
+1,
+"picture 05"
+],
+"F9": [
+1,
+"picture 05"
+],
+"FA": [
+1,
+"picture 05"
+],
+"FB": [
+1,
+"picture 05"
+],
+"FC": [
+1,
+"picture 05"
+],
+"FD": [
+1,
+"scene: Figaro sinks"
+],
+"FE": [
+1,
+"scene: Figaro rises"
+],
+"FF": [
+1,
+"end"
+]
+},
+"foot_note": "World maps on foot (EE/78F5, table EE/8183). 00-7F pose; 80-9F walks as an object does; A0-AB slanted steps; AC-B7 and B8-BF conditions as above."
+}

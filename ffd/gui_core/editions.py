@@ -25,9 +25,10 @@ class Edition:
 
 FFD = "Final Fantasy Dimensions / Legends"
 FF5 = "Final Fantasy V"
+FF6 = "Final Fantasy VI"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
-_FF5_ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio"})
+_ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio"})
 
 EDITIONS = (
     Edition("ffd-android", FFD, "Android (Dimensions)", "Android",
@@ -38,12 +39,14 @@ EDITIONS = (
     Edition("ff5-android", FF5, "Android", "Android",
             frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio", "boot"}),
             lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),
-    Edition("ff5-snes", FF5, "SNES", "SNES", _FF5_ROM, lambda data: "ff5-snes" in data.titles,
+    Edition("ff5-snes", FF5, "SNES", "SNES", _ROM, lambda data: "ff5-snes" in data.titles,
             "a Final Fantasy V cartridge file (.sfc), Japanese or RPGe", "ff5snes"),
-    Edition("ff5-gba", FF5, "Advance", "Game Boy Advance", _FF5_ROM, lambda data: "ff5-gba" in data.titles,
+    Edition("ff5-gba", FF5, "Advance", "Game Boy Advance", _ROM, lambda data: "ff5-gba" in data.titles,
             "a Final Fantasy V Advance file (.gba, USA)", "ff5gba"),
-    Edition("ff5-psx", FF5, "PlayStation (Anthology)", "PlayStation", _FF5_ROM, lambda data: "ff5-psx" in data.titles,
+    Edition("ff5-psx", FF5, "PlayStation (Anthology)", "PlayStation", _ROM, lambda data: "ff5-psx" in data.titles,
             "the Final Fantasy V disc of Anthology (.chd, USA)", "ff5psx"),
+    Edition("ff6-snes", FF6, "SNES", "SNES", _ROM, lambda data: "ff6-snes" in data.titles,
+            "a Final Fantasy VI cartridge file (.sfc), Japanese or USA (Final Fantasy III)", "ff6snes"),
 )
 BY_KEY = {e.key: e for e in EDITIONS}
 

@@ -49,27 +49,31 @@ def _view(key, label, group, *pages, needs=(), **other):
     return View(key, label, group, make(pages), frozenset(needs), {k: make(v) for k, v in other.items()})
 
 
-def _ff5_roms(*pages):
-    """The pages of the FF5 console editions: each has its own classes, such as ``SnesMapTab``."""
-    return {"ff5" + prefix.lower(): [(label, f"titles.ff5rom.views:{prefix}{name}") for label, name in pages]
-            for prefix in ("Snes", "Gba", "Psx")}
+#: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
+ROMS = {"ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
+        "ff6snes": "titles.ff6rom.views:Snes"}
+
+
+def _roms(*pages):
+    """The pages of the cartridge and disc editions: each has its own classes, such as ``SnesMapTab``."""
+    return {family: [(label, prefix + name) for label, name in pages] for family, prefix in ROMS.items()}
 
 
 VIEWS = (
     _view("sources", "Sources", "Project", ("Files", "files_io.files_tab:FilesTab")),
     _view("export", "Export", "Project", ("Extract", "files_io.extract_tab:ExtractTab"),
           needs=("export",), ff5=[("Extract", "titles.ff5.views:Ff5ExportTab")],
-          **_ff5_roms(("Extract", "ExtractTab"))),
+          **_roms(("Extract", "ExtractTab"))),
     _view("saves", "Save Editor", "Project", ("Save Editor", "saves_view.tab:SaveEditorTab"), needs=("saves",)),
 
     _view("maps", "Maps", "World", ("Maps", "maps.tab:MapTab"), needs=("maps",),
           ff5=[("Maps", "titles.ff5.views:Ff5MapTab")],
-          **_ff5_roms(("Maps", "MapTab"))),
+          **_roms(("Maps", "MapTab"))),
     _view("scripts", "Script Tools", "World",
           ("Scripts", "scripts_view.tab:ScriptToolsTab"),
           ("Raw events", "events.tab:EventScriptTab"), needs=("scripts",),
           ff5=[("Scripts", "titles.ff5.views:Ff5ScriptToolsTab")],
-          **_ff5_roms(("Scripts", "ScriptTab"))),
+          **_roms(("Scripts", "ScriptTab"))),
 
     _view("gallery", "Gallery", "Graphics",
           ("Characters", "characters.tab:CharacterTab"),
@@ -83,7 +87,7 @@ VIEWS = (
                ("Backgrounds", "titles.ff5.views:Ff5BackgroundTab"),
                ("Battle effects", "titles.ff5.views:Ff5BattleEffectTab"),
                ("Interface", "titles.ff5.views:Ff5InterfaceTab")],
-          **_ff5_roms(("Characters", "CharacterTab"), ("Monsters", "MonsterTab"), ("Tilesets", "TilesetTab"),
+          **_roms(("Characters", "CharacterTab"), ("Monsters", "MonsterTab"), ("Tilesets", "TilesetTab"),
                       ("Backgrounds", "BackgroundTab"), ("Battle effects", "EffectTab"))),
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",)),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
@@ -97,7 +101,7 @@ VIEWS = (
           ("Cross-reference", "cross_ref.tab:CrossRefTab"),
           ("Job learning", "tools_view.analysis_tabs:JobTablesTab"), needs=("tables",),
           ff5=[("Browser", "titles.ff5.views:Ff5DataBrowserTab")],
-          **_ff5_roms(("Browser", "BrowserTab"))),
+          **_roms(("Browser", "BrowserTab"))),
     _view("compare", "Compare", "Data", ("Compare", "comparison.tab:ComparisonTab"), needs=("compare",)),
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
@@ -105,10 +109,10 @@ VIEWS = (
 
     _view("text", "Text", "Text & audio", ("Text", "text.tab:TextTab"), needs=("text",),
           ff5=[("Text", "titles.ff5.views:Ff5TextTab")],
-          **_ff5_roms(("Text", "TextTab"))),
+          **_roms(("Text", "TextTab"))),
     _view("music", "Music", "Text & audio", ("Music", "music.tab:MusicTab"), needs=("audio",),
           ff5=[("Music", "titles.ff5.views:Ff5MusicTab")],
-          **_ff5_roms(("Music", "SoundTab"))),
+          **_roms(("Music", "SoundTab"))),
 
     _view("ports", "Ports", "Ports",
           ("Choose and convert", "ports.tab:PortBuilderTab"),

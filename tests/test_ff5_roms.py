@@ -13,11 +13,12 @@ from PIL import Image
 from ffd import titles
 from ffd.data.ffdata import FFData
 from ffd.services import tables as service_tables
-from ffd.titles.ff5rom import maps
-from ffd.titles.ff5rom.data import RomGame, game_of, picture
+from ffd.titles import rom_common as maps
+from ffd.titles.ff5rom.data import RomGame, game_of
 from ffd.titles.ff5rom.scripts import BLOCK, RomEventService
-from ffd.titles.ff5rom.tables import Named, RomTables
+from ffd.titles.ff5rom.tables import RomTables
 from ffd.titles.ffsentinel import load_json, tool
+from ffd.titles.rom_common import Named, picture
 
 ROMS = {"ff5-snes": os.environ.get("FF5_SNES_ROM"), "ff5-gba": os.environ.get("FF5_GBA_ROM"),
         "ff5-psx": os.environ.get("FF5_PSX_CHD")}

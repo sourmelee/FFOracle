@@ -328,32 +328,40 @@ class Media(Rom):
             if held is not None: ev.append((t, 0, bytes((0x80 | mch, held, 0))))
             tracks.append(ev)
         # the tick timer runs at 8000 / 36 Hz and a tick passes when an 8-bit sum of the tempo overflows
-        first = [(t, 0, b'\xff\x51\x03' + int(48 * 256 * 36e6 / 8000 / v).to_bytes(3, 'big')) for t, v in tempo]
-        out = b'MThd' + struct.pack('>IHHH', 6, 1, 9, 48)
-        for ev in [first] + tracks:
-            t0 = 0; s = bytearray()
-            for t, _k, m in sorted(ev, key=lambda e: e[:2]):
-                n = t - t0; t0 = t; v = [n & 127]
-                while n > 127: n >>= 7; v.insert(0, n & 127 | 128)
-                s += bytes(v) + m
-            s += b'\0\xff\x2f\0'; out += b'MTrk' + struct.pack('>I', len(s)) + s
-        return out
+        return midi(tracks, [(t, 48 * 256 * 36e6 / 8000 / v) for t, v in tempo])
 
     def sample_wav(self, i):
-        d = self.blob(0x43C6F, i)[1]; out = []; p1 = p2 = 0
-        for k in range(0, len(d), 9):
-            h = d[k]; shift = h >> 4; f = h >> 2 & 3
-            for n in range(16):
-                s = d[k + 1 + n // 2] >> (0 if n & 1 else 4) & 15; s -= (s & 8) * 2
-                s = (s << shift) >> 1 if shift < 13 else (-2048 if s < 0 else 0)
-                s += (0, p1 * 15 >> 4, (p1 * 61 >> 5) - (p2 * 15 >> 4), (p1 * 115 >> 6) - (p2 * 13 >> 4))[f]
-                s = max(-32768, min(32767, s)); s = (s * 2 + 32768 & 0xFFFF) - 32768; p2, p1 = p1, s // 2; out.append(s)
-        pcm = struct.pack('<%dh' % len(out), *out); fmt = struct.pack('<4sIHHIIHH', b'fmt ', 16, 1, 1, 32000, 64000, 2, 16)
-        body = b'WAVE' + fmt + b'data' + struct.pack('<I', len(pcm)) + pcm
-        if d[-9] & 2:
-            loop = self.u(0x43CD8 + 2 * i) // 9 * 16
-            body += b'smpl' + struct.pack('<15I', 60, 0, 0, 31250, 60, 0, 0, 0, 1, 0, 0, 0, loop, len(out) - 1, 0) + b'\0' * 4
-        return b'RIFF' + struct.pack('<I', len(body)) + body
+        d = self.blob(0x43C6F, i)[1]; return wav(d, self.u(0x43CD8 + 2 * i))
+
+
+def midi(tracks, tempo):
+    """Standard MIDI file: 48 ticks to the quarter; tracks: [(tick, order, message)], tempo: [(tick, microseconds a quarter)]."""
+    first = [(t, 0, b'\xff\x51\x03' + int(v).to_bytes(3, 'big')) for t, v in tempo]
+    out = b'MThd' + struct.pack('>IHHH', 6, 1, len(tracks) + 1, 48)
+    for ev in [first] + tracks:
+        t0 = 0; s = bytearray()
+        for t, _k, m in sorted(ev, key=lambda e: e[:2]):
+            n = t - t0; t0 = t; v = [n & 127]
+            while n > 127: n >>= 7; v.insert(0, n & 127 | 128)
+            s += bytes(v) + m
+        s += b'\0\xff\x2f\0'; out += b'MTrk' + struct.pack('>I', len(s)) + s
+    return out
+
+
+def wav(d, start):
+    """BRR blocks -> 16-bit WAV at 32 kHz; start: byte offset of the loop, used when the last block asks for one."""
+    out = []; p1 = p2 = 0
+    for k in range(0, len(d), 9):
+        h = d[k]; shift = h >> 4; f = h >> 2 & 3
+        for n in range(16):
+            s = d[k + 1 + n // 2] >> (0 if n & 1 else 4) & 15; s -= (s & 8) * 2
+            s = (s << shift) >> 1 if shift < 13 else (-2048 if s < 0 else 0)
+            s += (0, p1 * 15 >> 4, (p1 * 61 >> 5) - (p2 * 15 >> 4), (p1 * 115 >> 6) - (p2 * 13 >> 4))[f]
+            s = max(-32768, min(32767, s)); s = (s * 2 + 32768 & 0xFFFF) - 32768; p2, p1 = p1, s // 2; out.append(s)
+    pcm = struct.pack('<%dh' % len(out), *out); fmt = struct.pack('<4sIHHIIHH', b'fmt ', 16, 1, 1, 32000, 64000, 2, 16)
+    body = b'WAVE' + fmt + b'data' + struct.pack('<I', len(pcm)) + pcm
+    if d[-9] & 2: body += b'smpl' + struct.pack('<15I', 60, 0, 0, 31250, 60, 0, 0, 0, 1, 0, 0, 0, start // 9 * 16, len(out) - 1, 0) + b'\0' * 4
+    return b'RIFF' + struct.pack('<I', len(body)) + body
 
 
 def checks(r):

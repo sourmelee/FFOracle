@@ -20,17 +20,9 @@ READERS = {"ff5-snes": ("ff5_snes_media", "Media"), "ff5-gba": ("ff5_gba_media",
            "ff5-psx": ("ff5_psx", "Anthology")}
 
 
-def picture(canvas, palette, clear: Optional[int] = 16) -> Image.Image:
-    """RGBA from a canvas of colour numbers; numbers divisible by ``clear`` are transparent."""
-    image = Image.frombytes("P", (canvas.w, canvas.h), b"".join(bytes(row) for row in canvas.rows))
-    colours = (list(palette) + [(0, 0, 0)] * 256)[:256]
-    alpha = [0 if clear and i % clear == 0 else 255 for i in range(256)]
-    image.putpalette([v for colour, a in zip(colours, alpha) for v in (*colour, a)], "RGBA")
-    return image.convert("RGBA")
-
-
 class RomGame:
     """Reads one edition. Parsed parts are kept."""
+    worlds = WORLDS
 
     def __init__(self, key: str, path):
         module, name = READERS[key]
@@ -105,6 +97,36 @@ class RomGame:
         rate = self.rom.row("map_rates", number // 4)[0] >> 2 * (number % 4) & 3
         return group[0] | group[1] << 8, rate
 
+    # what the Maps page writes beside a map
+    def notes(self, number: int) -> List[str]:
+        if number < WORLDS:
+            return ["", "Encounters depend on the area and the terrain:", "Data Browser, World encounters."] if number < 3 else []
+        head, layers = self.header(number), self.header(number)["tilemaps"]
+        lines = [f"tileset {head['tileset'] & 63}, properties {head['properties']}, palette {head['palette']}",
+                 "layouts of layers 1-3: " + ", ".join(str((layers >> 10 * i & 1023) - 1) if layers >> 10 * i & 1023 else "none" for i in range(3)),
+                 f"battle background {head['background']}", f"music {head['music']}"]
+        found = self.encounters(number)
+        if found and found[0]:
+            row = self.tables.row("encounter_groups", found[0])
+            lines += ["", f"encounter group {found[0]}, rate {found[1]} of 3", *(f"  {self.script.formation(f)}" for _l, _t, f in row.links)]
+        return lines
+
+    def line(self, kind: str, item: dict) -> str:
+        """One line about a person, trigger, exit or chest."""
+        if kind == "exits":
+            return f"to {item['map']} {self.place(item['map'])} at {item['to_x']},{item['to_y']}"
+        if kind == "chests":
+            fight = f", after a fight: {self.script.battle(item['battle'])}" if "battle" in item else ""
+            return self.tables.row("chests", item["number"]).name + fight
+        rows, talk, _left = self.script.event_list(item["list"])
+        says = f": {self.script.said(talk[0], 60)}" if talk else f": event {rows[0][1]}" if rows else ""
+        return f"list {item['list']}" + (f", picture {item['sprite']:02X}" if kind == "people" else "") + says
+
+    @staticmethod
+    def starts(item: dict, summary: str) -> bool:
+        """Does the event with this summary belong to the person or trigger?"""
+        return f"at {item['x']},{item['y']}," in summary or f"list {item['list']}:" in summary
+
     @cached_property
     def list_users(self) -> Dict[int, List[int]]:
         """Event list -> maps whose people or triggers name it."""
@@ -125,7 +147,20 @@ class RomGame:
         """How many dialogues there are; on Advance the container holds every text of the game."""
         return 6009 if self.gba else 2160
 
+    def texts(self) -> Dict[str, object]:
+        """Label -> function that returns the lines."""
+        from .export import NAMES, names
+        out = {"All text" if self.gba else "Dialogue": lambda: [self.dialogue(i) for i in range(self.dialogues)]}
+        for kind in NAMES:
+            if names(self, kind):
+                out[f"Names: {kind}"] = lambda k=kind: names(self, k)
+        return out
+
     # --------------------------------------------------------- pictures
+    def pictures(self, kind: str):
+        from .pictures import pictures
+        return pictures(self, kind)
+
     @cached_property
     def effects(self) -> List[int]:
         """Actions with a battle animation this reader can draw; summons have code of their own."""

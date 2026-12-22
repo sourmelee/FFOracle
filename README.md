@@ -7,7 +7,8 @@ Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Brows
 and extract assets, compare both versions, inspect game data and scripts, convert
 Mobile graphics, and test recovered engine behavior against executable reference
 models. The same parsers support the desktop workbench and Python scripts. It also reads
-**Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation), the first of [more games](docs/architecture/other_games.md).
+**Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (SNES), the first of
+[more games](docs/architecture/other_games.md).
 
 **[Documentation home](docs/README.md)** · **[Getting started](docs/user_guide/getting_started.md)** · **[Research workflows](docs/user_guide/research_workflows.md)** · **[Format reference](docs/formats/README.md)** · **[Changelog](CHANGELOG.md)**
 
@@ -60,7 +61,7 @@ projects contain and how to keep research portable.
 | Recolor a character or try another character's palette | Ports → Recolor (experimental) | [Character Lab](docs/development/character_lab.md) |
 | Confirm a conversion or propose a palette or shape fix | Unified graphics review → Awaiting decision | [Permanent gallery and keyboard controls](docs/development/asset_review.md) |
 | Investigate Mobile art retained in Android | Load both source types; compare the galleries | [Mobile leftover investigation](docs/reverse_engineering/mobile_leftovers_2026-11-21.md) |
-| Browse Final Fantasy V (Android, SNES, Advance, PlayStation) | Load its `.obb`, `.sfc`, `.gba` or `.chd`, then pick the game and edition at the top | [Other games](docs/architecture/other_games.md) |
+| Browse Final Fantasy V (Android, SNES, Advance, PlayStation) or VI (SNES) | Load its `.obb`, `.sfc`, `.gba` or `.chd`, then pick the game and edition at the top | [Other games](docs/architecture/other_games.md) |
 | Study maps, events and tile relationships | World → Maps / Script Tools; Advanced → Tileset Genealogy | [Map research workflow](docs/user_guide/research_workflows.md#maps-events-and-tilesets) |
 | Compare or bake Mobile tileset replacements | Ports → Choose and convert / Build | [Tileset conversion, review and build](docs/development/tileset_conversion_audit.md) |
 | Review pending tilesets with animated seams and Android fallback marks | `tools/tileset_review_queue.py` | [Visual tileset review queue](docs/development/tileset_review_queue.md) |

@@ -18,6 +18,22 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VI for SNES**, the Japanese cartridge and the American one (sold as Final Fantasy III): Data
+  Browser (21 tables with links, readings and citations), Maps (412 maps and three world maps, with exits,
+  triggers, people, chests and encounters), Script Tools (every event script in words, by map or by address, and
+  all monster scripts, with Find usage), Gallery (poses of 165 sprites, portraits, window patterns, 416 battle
+  pictures, tilesets, battle backgrounds, frames of 400 attacks), Text, Music (songs as MIDI, one of them unused
+  by the game, and 63 samples as WAV) and Export. Load a `.sfc` or `.smc`.
+- `tests/test_ff6_snes.py`; `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` add the retail checks.
+
+### Changed
+
+- The pages, pictures and export of cartridge and disc editions are shared: `ffd/titles/rom_pages.py`,
+  `rom_common.py` and `rom_export.py`. A game adds its tables, scripts and data; the FF5 editions work as before.
+- Marks on maps cover the whole length of an exit that is longer than one tile.
+
 ## [0.45.0] - 2026-12-22
 
 ### Fixed

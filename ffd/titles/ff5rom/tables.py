@@ -9,6 +9,7 @@ from collections import defaultdict
 from typing import Dict, List
 
 from ...services.tables import DataContext, Row, TableSpec
+from ..rom_common import Named
 from ..schema_tables import Bits
 
 SHOPS = {0: "magic", 1: "weapons", 2: "armour", 3: "items"}
@@ -48,18 +49,6 @@ ADDED = {("monsters", "drop"): "always dropped | HIGH | steal and drop table", (
          ("items", "kind"): "which table holds the record", ("items", "price"): "gil in a shop | HIGH",
          ("magic", "price"): "gil in a shop | HIGH", ("shops", "goods"): "HIGH",
          ("chests", "battle"): "number in Set battles fought first | HIGH | C0/0EBC"}
-
-
-class Named(int):
-    """A number that prints its reading; still a number for filters and exports."""
-
-    def __new__(cls, value, text):
-        self = super().__new__(cls, value)
-        self.text = text
-        return self
-
-    def __str__(self):
-        return f"{int(self)} ({self.text})" if self.text else str(int(self))
 
 
 class RomTables(DataContext):

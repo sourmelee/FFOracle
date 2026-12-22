@@ -1,0 +1,2043 @@
+{
+ "edition": "FF6 SNES: Japan (CRC32 45ef5ac8) and USA 1.1 (c0fa0464). Offsets are file offsets of the 3 MiB image without a copier header; CPU address = 0xC00000 + offset.",
+ "note": "\"japan\" and \"usa\" give the place in each cartridge; \"usa_record\" the record size where the American version has longer names. Evidence cites the code of the Japanese version.",
+ "bitsets": {
+  "note": "lowest bit first; None = not known",
+  "element": [
+   "Fire",
+   "Ice",
+   "Lightning",
+   "Poison",
+   "Wind",
+   "Holy",
+   "Earth",
+   "Water"
+  ],
+  "status_1": [
+   "Blind",
+   "Zombie",
+   "Poison",
+   "Magitek",
+   "Vanish",
+   "Imp",
+   "Petrify",
+   "KO"
+  ],
+  "status_2": [
+   "Condemned",
+   "Near death",
+   "Image",
+   "Silence",
+   "Berserk",
+   "Confuse",
+   "Sap",
+   "Sleep"
+  ],
+  "status_3": [
+   "Dance",
+   "Regen",
+   "Slow",
+   "Haste",
+   "Stop",
+   "Shell",
+   "Protect",
+   "Reflect"
+  ],
+  "status_4": [
+   "Rage",
+   "Frozen",
+   "Reraise",
+   "Morph",
+   "Casting",
+   "Hidden",
+   "Dog",
+   "Float"
+  ],
+  "monster_status_3": [
+   "Float",
+   "Regen",
+   "Slow",
+   "Haste",
+   "Stop",
+   "Shell",
+   "Protect",
+   "Reflect"
+  ],
+  "monster_1": [
+   "dies without MP",
+   null,
+   "name not listed",
+   null,
+   "human",
+   null,
+   "critical hits while an Imp",
+   "undead"
+  ],
+  "monster_2": [
+   "hard to escape from",
+   "first strike",
+   "cannot be thrown",
+   "cannot escape",
+   "cannot be scanned",
+   "cannot be sketched",
+   null,
+   "cannot be controlled"
+  ],
+  "monster_3": [
+   "covers allies",
+   "starts with Runic",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "item_type": [
+   "kind, bit 0",
+   "kind, bit 1",
+   "kind, bit 2",
+   null,
+   "can be thrown",
+   "use in battle",
+   "use in the menu",
+   null
+  ],
+  "character": [
+   "Terra",
+   "Locke",
+   "Cyan",
+   "Shadow",
+   "Edgar",
+   "Sabin",
+   "Celes",
+   "Strago",
+   "Relm",
+   "Setzer",
+   "Mog",
+   "Gau",
+   "Gogo",
+   "Umaro",
+   "Imp",
+   "heavy"
+  ],
+  "item_field": [
+   "half the encounters",
+   "no encounters",
+   null,
+   null,
+   null,
+   "faster walking",
+   null,
+   "HP with every step"
+  ],
+  "relic_1": [
+   "physical damage +25%",
+   "magic damage +25%",
+   "HP +25%",
+   "HP +50%",
+   "HP +12.5%",
+   "MP +25%",
+   "MP +50%",
+   "MP +12.5%"
+  ],
+  "relic_2": [
+   "more first strikes",
+   "no back or pincer attack",
+   "Fight becomes Jump",
+   "Magic becomes X-Magic",
+   "Sketch becomes Control",
+   "Slot becomes GP Rain",
+   "Steal becomes Capture",
+   "jumps again and again"
+  ],
+  "relic_3": [
+   "steals better",
+   null,
+   "sketches better",
+   "controls better",
+   "always hits",
+   "MP cost halved",
+   "MP cost 1",
+   "vigor +50%"
+  ],
+  "relic_4": [
+   "Fight hits four times",
+   "can counter",
+   "evades at random",
+   "one weapon in two hands",
+   "two weapons",
+   "wears heavy armour",
+   "protects weak allies",
+   null
+  ],
+  "relic_5": [
+   "Shell when weak",
+   "Protect when weak",
+   "Reflect when weak",
+   "double experience",
+   "double gil",
+   null,
+   null,
+   "undead"
+  ],
+  "item_use": [
+   null,
+   "sword techniques / hurts undead",
+   null,
+   "restores HP",
+   "restores MP",
+   "same power from the back / cures the statuses",
+   "two hands",
+   "Runic / part of the maximum"
+  ],
+  "target": [
+   "cursor can be moved",
+   "one side only",
+   "both sides at once",
+   "a whole side",
+   "no choice",
+   "one or all",
+   "enemy first",
+   "at random"
+  ],
+  "command": [
+   null,
+   "Mimic can repeat it",
+   "works as an Imp",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "attack_1": [
+   "physical",
+   "misses who is immune to instant KO",
+   "only the fallen",
+   "reversed on the undead",
+   "chooses its targets anew",
+   "ignores defense",
+   "damage not split",
+   "not on allies"
+  ],
+  "attack_2": [
+   "use in the menu",
+   "not reflected",
+   "learned as a Lore",
+   "Runic absorbs it",
+   null,
+   "new target when it is gone",
+   "user dies",
+   "uses MP"
+  ],
+  "attack_3": [
+   "heals",
+   "drains",
+   "cures the statuses",
+   "toggles the statuses",
+   "avoided by stamina",
+   "cannot be avoided",
+   "level must divide by the hit chance",
+   "part of the HP"
+  ],
+  "attack_4": [
+   "misses if no status changes",
+   "shows a message",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "formation_start": [
+   "appear, bit 0",
+   "appear, bit 1",
+   "appear, bit 2",
+   "appear, bit 3",
+   "no normal start",
+   "no back attack",
+   "no pincer attack",
+   "no side attack"
+  ],
+  "formation_1": [
+   null,
+   "no victory dance",
+   null,
+   "no Leap",
+   null,
+   null,
+   null,
+   "character script takes part"
+  ],
+  "formation_2": [
+   null,
+   "not counted for the Veldt",
+   "no first strike or message for the start",
+   "music, bit 0",
+   "music, bit 1",
+   "music, bit 2",
+   null,
+   "music goes on"
+  ]
+ },
+ "tables": {
+  "monsters": {
+   "japan": "0x0F0000",
+   "usa": "0x0F0000",
+   "record": 32,
+   "count": 384,
+   "what": "monster records",
+   "confidence": "HIGH",
+   "evidence": "C2/2C98 - C2/2E30",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "speed",
+     "key": "speed"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "battle power",
+     "key": "attack"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "hit rate",
+     "key": "hit"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "evade %",
+     "key": "evade"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "magic block %",
+     "key": "mblock"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "defense",
+     "key": "defense"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "magic defense",
+     "key": "mdefense"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "magic power (battle uses 3/2 of it, C2/47BE)",
+     "key": "magic"
+    },
+    {
+     "at": 8,
+     "width": 2,
+     "name": "HP",
+     "key": "hp"
+    },
+    {
+     "at": 10,
+     "width": 2,
+     "name": "MP",
+     "key": "mp"
+    },
+    {
+     "at": 12,
+     "width": 2,
+     "name": "experience",
+     "key": "exp"
+    },
+    {
+     "at": 14,
+     "width": 2,
+     "name": "gil",
+     "key": "gil"
+    },
+    {
+     "at": 16,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    },
+    {
+     "at": 17,
+     "width": 1,
+     "name": "Ragnarok: bits 0-4 item set, bits 5-7 chance (C2/3A30, C2/3DAD)",
+     "key": "morph"
+    },
+    {
+     "at": 18,
+     "width": 1,
+     "name": "flags 1",
+     "key": "flags_1",
+     "bits": "monster_1"
+    },
+    {
+     "at": 19,
+     "width": 1,
+     "name": "flags 2",
+     "key": "flags_2",
+     "bits": "monster_2"
+    },
+    {
+     "at": 20,
+     "width": 1,
+     "name": "statuses blocked, 1",
+     "key": "immune_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 21,
+     "width": 1,
+     "name": "statuses blocked, 2",
+     "key": "immune_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 22,
+     "width": 1,
+     "name": "statuses blocked, 3",
+     "key": "immune_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 23,
+     "width": 1,
+     "name": "elements absorbed",
+     "key": "absorb",
+     "bits": "element"
+    },
+    {
+     "at": 24,
+     "width": 1,
+     "name": "elements without effect",
+     "key": "nullify",
+     "bits": "element"
+    },
+    {
+     "at": 25,
+     "width": 1,
+     "name": "elements it is weak to",
+     "key": "weak",
+     "bits": "element"
+    },
+    {
+     "at": 26,
+     "width": 1,
+     "name": "picture of the normal attack (weapon number)",
+     "key": "animation"
+    },
+    {
+     "at": 27,
+     "width": 1,
+     "name": "statuses from the start, 1",
+     "key": "status_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 28,
+     "width": 1,
+     "name": "statuses from the start, 2",
+     "key": "status_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 29,
+     "width": 1,
+     "name": "statuses from the start, 3 (bit 0 is Float, C2/2DF1)",
+     "key": "status_3",
+     "bits": "monster_status_3"
+    },
+    {
+     "at": 30,
+     "width": 1,
+     "name": "flags 3",
+     "key": "status_4",
+     "bits": "monster_3"
+    },
+    {
+     "at": 31,
+     "width": 1,
+     "name": "its own attack: low bits the effect, 0x40 no damage, 0x80 cannot be avoided",
+     "key": "special",
+     "confidence": "MEDIUM"
+    }
+   ]
+  },
+  "steal_drop": {
+   "japan": "0x0F3000",
+   "usa": "0x0F3000",
+   "record": 4,
+   "count": 384,
+   "what": "items to steal and dropped",
+   "confidence": "HIGH",
+   "evidence": "C2/2C3C, C2/3A00, C2/5F15",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "stolen, 1 in 8",
+     "key": "steal_rare",
+     "ref": "items"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "stolen, 7 in 8",
+     "key": "steal",
+     "ref": "items"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "dropped, 1 in 8",
+     "key": "drop_rare",
+     "ref": "items"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "dropped, 7 in 8",
+     "key": "drop",
+     "ref": "items"
+    }
+   ]
+  },
+  "monster_start_sound": {
+   "japan": "0x0F3600",
+   "usa": "0x0F3600",
+   "record": 1,
+   "count": 384,
+   "what": "one byte per monster read by the battle graphics",
+   "confidence": "LOW",
+   "evidence": "C1/2128"
+  },
+  "formation_swaps": {
+   "japan": "0x0F3780",
+   "usa": "0x0F3780",
+   "record": 4,
+   "count": 8,
+   "what": "formation replaced by another one once its battle flag is set",
+   "confidence": "HIGH",
+   "evidence": "C2/30E3",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "formation",
+     "key": "from",
+     "ref": "formations"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "replacement",
+     "key": "to",
+     "ref": "formations"
+    }
+   ]
+  },
+  "special_attack_picture": {
+   "japan": "0x0F37C0",
+   "usa": "0x0F37C0",
+   "record": 1,
+   "count": 384,
+   "what": "animation of the monster's own attack",
+   "confidence": "HIGH",
+   "evidence": "C2/2D4A, C2/0616",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "animation number",
+     "key": "animation"
+    }
+   ]
+  },
+  "control": {
+   "japan": "0x0F3D00",
+   "usa": "0x0F3D00",
+   "record": 4,
+   "count": 384,
+   "what": "actions offered by Control",
+   "confidence": "HIGH",
+   "evidence": "C2/3751",
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "actions, 255 = none",
+     "key": "actions",
+     "ref": "magic",
+     "count": 4
+    }
+   ]
+  },
+  "sketch": {
+   "japan": "0x0F4300",
+   "usa": "0x0F4300",
+   "record": 2,
+   "count": 384,
+   "what": "actions of Sketch",
+   "confidence": "HIGH",
+   "evidence": "C2/3B42",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "1 in 4",
+     "key": "rare",
+     "ref": "magic"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "3 in 4",
+     "key": "common",
+     "ref": "magic"
+    }
+   ]
+  },
+  "rage": {
+   "japan": "0x0F4600",
+   "usa": "0x0F4600",
+   "record": 2,
+   "count": 256,
+   "what": "actions of Rage",
+   "confidence": "HIGH",
+   "evidence": "C2/0609",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "one of the two, even chance",
+     "key": "actions",
+     "ref": "magic",
+     "count": 2
+    }
+   ]
+  },
+  "encounter_groups": {
+   "japan": "0x0F4800",
+   "usa": "0x0F4800",
+   "record": 8,
+   "count": 256,
+   "what": "random formations of an area",
+   "confidence": "HIGH",
+   "evidence": "C0/C18F, C0/C328",
+   "note": "Bit 15 of a formation number adds 0 to 3 at random (C2/310A)",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "80 in 256",
+     "key": "common_1",
+     "ref": "formations",
+     "mask": 32767
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "80 in 256",
+     "key": "common_2",
+     "ref": "formations",
+     "mask": 32767
+    },
+    {
+     "at": 4,
+     "width": 2,
+     "name": "80 in 256",
+     "key": "common_3",
+     "ref": "formations",
+     "mask": 32767
+    },
+    {
+     "at": 6,
+     "width": 2,
+     "name": "16 in 256",
+     "key": "rare",
+     "ref": "formations",
+     "mask": 32767
+    }
+   ]
+  },
+  "event_battles": {
+   "japan": "0x0F5000",
+   "usa": "0x0F5000",
+   "record": 4,
+   "count": 256,
+   "what": "formations of scripted battles",
+   "confidence": "HIGH",
+   "evidence": "C0/A4F1, EE/6F43",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "formation",
+     "key": "first",
+     "ref": "formations",
+     "mask": 32767
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "formation",
+     "key": "second",
+     "ref": "formations",
+     "mask": 32767
+    }
+   ]
+  },
+  "world_groups": {
+   "japan": "0x0F5400",
+   "usa": "0x0F5400",
+   "record": 1,
+   "count": 512,
+   "what": "encounter group of each world square: 8 x 8 squares x 4 terrains, two worlds",
+   "confidence": "HIGH",
+   "evidence": "C0/C101",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "encounter group; 255 = the Veldt",
+     "key": "group",
+     "ref": "encounter_groups"
+    }
+   ]
+  },
+  "map_groups": {
+   "japan": "0x0F5600",
+   "usa": "0x0F5600",
+   "record": 1,
+   "count": 512,
+   "what": "encounter group of each map",
+   "confidence": "HIGH",
+   "evidence": "C0/C306",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "encounter group",
+     "key": "group",
+     "ref": "encounter_groups"
+    }
+   ]
+  },
+  "world_rates": {
+   "japan": "0x0F5800",
+   "usa": "0x0F5800",
+   "record": 1,
+   "count": 128,
+   "what": "encounter rate of each world square, two bits per terrain",
+   "confidence": "HIGH",
+   "evidence": "C0/C11B",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "four rates of two bits; 3 = none",
+     "key": "rates"
+    }
+   ]
+  },
+  "map_rates": {
+   "japan": "0x0F5880",
+   "usa": "0x0F5880",
+   "record": 1,
+   "count": 128,
+   "what": "encounter rate of each map, two bits each",
+   "confidence": "HIGH",
+   "evidence": "C0/C2B8",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "rates of four maps, lowest bits first",
+     "key": "rates"
+    }
+   ]
+  },
+  "formation_flags": {
+   "japan": "0x0F5900",
+   "usa": "0x0F5900",
+   "record": 4,
+   "count": 576,
+   "what": "how a formation starts",
+   "confidence": "HIGH",
+   "evidence": "C2/3131 - C2/313F",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "low bits: how monsters appear (C1/13A9); high bits forbid a start",
+     "key": "starts",
+     "bits": "formation_start"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "flags",
+     "key": "flags_1",
+     "bits": "formation_1"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "character script that takes part (C2/2FD9)",
+     "key": "npc",
+     "ref": "character_ai"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "flags; bits 3-5 music (C2/BD50)",
+     "key": "flags_2",
+     "bits": "formation_2"
+    }
+   ]
+  },
+  "formations": {
+   "japan": "0x0F6200",
+   "usa": "0x0F6200",
+   "record": 15,
+   "count": 576,
+   "what": "monster formations",
+   "confidence": "HIGH",
+   "evidence": "C1/0E7C, C2/2EDC, C2/3150",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "bits 4-7: how monster pictures share video memory (C1/0E9B)",
+     "key": "size_set"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "bits 0-5: monsters there from the start",
+     "key": "present"
+    },
+    {
+     "at": 2,
+     "width": 6,
+     "name": "low bytes of six monster numbers",
+     "key": "monsters",
+     "count": 6
+    },
+    {
+     "at": 8,
+     "width": 6,
+     "name": "positions: x in the high, y in the low four bits, in steps of 8",
+     "key": "positions",
+     "count": 6
+    },
+    {
+     "at": 14,
+     "width": 1,
+     "name": "bits 0-5: monster number + 256",
+     "key": "high"
+    }
+   ]
+  },
+  "ai_pointers": {
+   "japan": "0x0F8400",
+   "usa": "0x0F8400",
+   "record": 2,
+   "count": 384,
+   "what": "monster scripts, offsets from CF/8700",
+   "confidence": "HIGH",
+   "evidence": "C2/2D73",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  },
+  "monster_names": {
+   "japan": "0x0FC800",
+   "usa": "0x0FC050",
+   "record": 8,
+   "count": 384,
+   "what": "monster names",
+   "confidence": "HIGH",
+   "evidence": "C2/2C51",
+   "text": 1,
+   "usa_record": 10
+  },
+  "monster_attack_names": {
+   "japan": "0x0FD400",
+   "usa": "0x0FD0D0",
+   "record": 8,
+   "count": 384,
+   "what": "names of monsters' own attacks",
+   "confidence": "MEDIUM",
+   "evidence": "follows the names and ends at the next table",
+   "text": 1,
+   "usa_record": 10
+  },
+  "battle_dialogue": {
+   "japan": "0x0FE000",
+   "usa": "0x0FDFE0",
+   "record": 2,
+   "count": 256,
+   "what": "battle dialogue, offsets in bank CF",
+   "confidence": "HIGH",
+   "evidence": "C1/97F4"
+  },
+  "battle_messages": {
+   "japan": "0x0F3940",
+   "usa": "0x11F7A0",
+   "record": 2,
+   "count": 256,
+   "what": "battle messages, offsets in bank D1",
+   "confidence": "HIGH",
+   "evidence": "C1/98BA"
+  },
+  "character_ai": {
+   "japan": "0x10F800",
+   "usa": "0x10FD00",
+   "record": 24,
+   "count": 32,
+   "what": "characters that take part with a script",
+   "confidence": "MEDIUM",
+   "evidence": "C2/2FD9 - C2/3030, C2/BD18",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "bit 7: the party is replaced",
+     "key": "flags"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "read at C2/BD18",
+     "key": "unknown_1"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "read at C2/BD26",
+     "key": "unknown_2"
+    },
+    {
+     "at": 4,
+     "width": 5,
+     "name": "character (bits 0-5; 255 = none), picture, script (u16), position",
+     "key": "actor_1"
+    },
+    {
+     "at": 9,
+     "width": 5,
+     "name": "character (bits 0-5; 255 = none), picture, script (u16), position",
+     "key": "actor_2"
+    },
+    {
+     "at": 14,
+     "width": 5,
+     "name": "character (bits 0-5; 255 = none), picture, script (u16), position",
+     "key": "actor_3"
+    },
+    {
+     "at": 19,
+     "width": 5,
+     "name": "character (bits 0-5; 255 = none), picture, script (u16), position",
+     "key": "actor_4"
+    }
+   ]
+  },
+  "magic_points": {
+   "japan": "0x10FE00",
+   "usa": "0x1FB400",
+   "record": 1,
+   "count": 512,
+   "what": "magic points earned in a formation",
+   "confidence": "HIGH",
+   "evidence": "C2/5D84, C2/5E2F",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "magic points",
+     "key": "points"
+    }
+   ]
+  },
+  "colosseum": {
+   "japan": "0x10F200",
+   "usa": "0x1FB600",
+   "record": 4,
+   "count": 256,
+   "what": "Colosseum: one row for each item that can be bet",
+   "confidence": "HIGH",
+   "evidence": "C3/BBA4",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "opponent",
+     "key": "monster",
+     "ref": "monsters"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "not read",
+     "key": "unknown_1"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "prize",
+     "key": "prize",
+     "ref": "items"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "255 = the prize is shown as ?",
+     "key": "hidden"
+    }
+   ]
+  },
+  "items": {
+   "japan": "0x185000",
+   "usa": "0x185000",
+   "record": 30,
+   "count": 256,
+   "what": "items",
+   "confidence": "HIGH",
+   "evidence": "C2/0FA0 - C2/10FD, C2/2A59",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "bits 0-2 kind (0 tool, 1 weapon, 2 armour, 3 shield, 4 hat, 5 relic, 6 consumable)",
+     "key": "type",
+     "bits": "item_type"
+    },
+    {
+     "at": 1,
+     "width": 2,
+     "name": "characters that can equip it",
+     "key": "users",
+     "bits": "character"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "spell learned: percent per magic point (C2/6003)",
+     "key": "teach_rate"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "spell it teaches",
+     "key": "teach",
+     "ref": "magic"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "effect outside battle",
+     "key": "field",
+     "bits": "item_field"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "statuses blocked, 1",
+     "key": "block_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "statuses blocked, 2",
+     "key": "block_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "statuses given, 3",
+     "key": "give_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 9,
+     "width": 1,
+     "name": "relic effects 1",
+     "key": "relic_1",
+     "bits": "relic_1"
+    },
+    {
+     "at": 10,
+     "width": 1,
+     "name": "relic effects 2",
+     "key": "relic_2",
+     "bits": "relic_2"
+    },
+    {
+     "at": 11,
+     "width": 1,
+     "name": "relic effects 3",
+     "key": "relic_3",
+     "bits": "relic_3"
+    },
+    {
+     "at": 12,
+     "width": 1,
+     "name": "relic effects 4",
+     "key": "relic_4",
+     "bits": "relic_4"
+    },
+    {
+     "at": 13,
+     "width": 1,
+     "name": "relic effects 5",
+     "key": "relic_5",
+     "bits": "relic_5"
+    },
+    {
+     "at": 14,
+     "width": 1,
+     "name": "targets when used",
+     "key": "targets",
+     "bits": "target"
+    },
+    {
+     "at": 15,
+     "width": 1,
+     "name": "weapon: element; armour: halved elements; consumable: element",
+     "key": "element",
+     "bits": "element"
+    },
+    {
+     "at": 16,
+     "width": 1,
+     "name": "low four bits vigor, high speed (bit 3 of each = minus)",
+     "key": "bonus_1"
+    },
+    {
+     "at": 17,
+     "width": 1,
+     "name": "low four bits stamina, high magic power",
+     "key": "bonus_2"
+    },
+    {
+     "at": 18,
+     "width": 1,
+     "name": "bits 0-5 spell; 0x40 cast at random after a hit; 0x80 lost when used as a spell",
+     "key": "proc",
+     "confidence": "MEDIUM"
+    },
+    {
+     "at": 19,
+     "width": 1,
+     "name": "weapon or consumable flags (see item_use)",
+     "key": "use",
+     "bits": "item_use"
+    },
+    {
+     "at": 20,
+     "width": 1,
+     "name": "weapon: battle power; armour: defense; consumable: amount",
+     "key": "power"
+    },
+    {
+     "at": 21,
+     "width": 1,
+     "name": "weapon: hit rate; armour: magic defense; consumable: statuses 1",
+     "key": "hit"
+    },
+    {
+     "at": 22,
+     "width": 1,
+     "name": "armour: elements absorbed; consumable: statuses 2",
+     "key": "absorb",
+     "bits": "element"
+    },
+    {
+     "at": 23,
+     "width": 1,
+     "name": "armour: elements without effect; consumable: statuses 3",
+     "key": "nullify",
+     "bits": "element"
+    },
+    {
+     "at": 24,
+     "width": 1,
+     "name": "armour: weak to; consumable: statuses 4",
+     "key": "weak",
+     "bits": "element"
+    },
+    {
+     "at": 25,
+     "width": 1,
+     "name": "statuses given, 2",
+     "key": "give_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 26,
+     "width": 1,
+     "name": "low four bits evade, high magic block (table C2/10FD)",
+     "key": "evade"
+    },
+    {
+     "at": 27,
+     "width": 1,
+     "name": "weapon: high four bits special effect; low bits: picture when it blocks; consumable: special effect, 255 = none",
+     "key": "special"
+    },
+    {
+     "at": 28,
+     "width": 2,
+     "name": "price in gil",
+     "key": "price"
+    }
+   ]
+  },
+  "item_names": {
+   "japan": "0x26F700",
+   "usa": "0x12B300",
+   "record": 9,
+   "count": 256,
+   "what": "item names; the first byte is the icon",
+   "confidence": "HIGH",
+   "evidence": "C0/835B, C1/16A7C",
+   "text": 1,
+   "usa_record": 13
+  },
+  "espers": {
+   "japan": "0x26F567",
+   "usa": "0x186E00",
+   "record": 11,
+   "count": 27,
+   "what": "what an Esper teaches",
+   "confidence": "HIGH",
+   "evidence": "C2/6024, C2/60D1, C3/8A93",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "percent per magic point",
+     "key": "rate_1"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "spell",
+     "key": "spell_1",
+     "ref": "magic"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "percent per magic point",
+     "key": "rate_2"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "spell",
+     "key": "spell_2",
+     "ref": "magic"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "percent per magic point",
+     "key": "rate_3"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "spell",
+     "key": "spell_3",
+     "ref": "magic"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "percent per magic point",
+     "key": "rate_4"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "spell",
+     "key": "spell_4",
+     "ref": "magic"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "percent per magic point",
+     "key": "rate_5"
+    },
+    {
+     "at": 9,
+     "width": 1,
+     "name": "spell",
+     "key": "spell_5",
+     "ref": "magic"
+    },
+    {
+     "at": 10,
+     "width": 1,
+     "name": "bonus at a level up; 255 = none",
+     "key": "bonus",
+     "list": "esper_bonus"
+    }
+   ]
+  },
+  "magic": {
+   "japan": "0x046AC0",
+   "usa": "0x046AC0",
+   "record": 14,
+   "count": 256,
+   "what": "spells and every other action (0-53 magic, 54-80 Espers, 81 and up attacks)",
+   "confidence": "HIGH",
+   "evidence": "C2/2961",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targets",
+     "key": "targets",
+     "bits": "target"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "element",
+     "key": "element",
+     "bits": "element"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "flags 1",
+     "key": "flags_1",
+     "bits": "attack_1"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "flags 2",
+     "key": "flags_2",
+     "bits": "attack_2"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "flags 3",
+     "key": "flags_3",
+     "bits": "attack_3"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "MP",
+     "key": "mp"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "power",
+     "key": "power"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "flags 4",
+     "key": "flags_4",
+     "bits": "attack_4"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "hit chance",
+     "key": "hit"
+    },
+    {
+     "at": 9,
+     "width": 1,
+     "name": "special effect: row of C2/42C9 (before the hit) and C2/3DB5 (on each target); 255 = none",
+     "key": "special"
+    },
+    {
+     "at": 10,
+     "width": 1,
+     "name": "statuses 1",
+     "key": "status_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 11,
+     "width": 1,
+     "name": "statuses 2",
+     "key": "status_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 12,
+     "width": 1,
+     "name": "statuses 3",
+     "key": "status_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 13,
+     "width": 1,
+     "name": "statuses 4",
+     "key": "status_4",
+     "bits": "status_4"
+    }
+   ]
+  },
+  "spell_names": {
+   "japan": "0x2D7400",
+   "usa": "0x26F567",
+   "record": 5,
+   "count": 54,
+   "what": "spell names; the first byte is the icon",
+   "confidence": "HIGH",
+   "evidence": "C1/6ACF",
+   "text": 1,
+   "usa_record": 7
+  },
+  "esper_names": {
+   "japan": "0x2D750E",
+   "usa": "0x26F6E1",
+   "record": 8,
+   "count": 27,
+   "what": "Esper names",
+   "confidence": "HIGH",
+   "evidence": "C1/6AB0",
+   "text": 1
+  },
+  "attack_names": {
+   "japan": "0x2D75E6",
+   "usa": "0x26F7B9",
+   "record": 8,
+   "count": 175,
+   "what": "names of actions 81-255",
+   "confidence": "HIGH",
+   "evidence": "C3/5940 (77B6 = action 139)",
+   "text": 1,
+   "usa_record": 10
+  },
+  "esper_attack_names": {
+   "japan": "0x2D7B5E",
+   "usa": "0x26FE8F",
+   "record": 9,
+   "count": 27,
+   "what": "names of Esper attacks",
+   "confidence": "HIGH",
+   "evidence": "C2/BAFB",
+   "text": 1,
+   "usa_record": 10
+  },
+  "dance_names": {
+   "japan": "0x2D7C51",
+   "usa": "0x26FF9D",
+   "record": 8,
+   "count": 8,
+   "what": "dance names",
+   "confidence": "HIGH",
+   "evidence": "C3/5E20",
+   "text": 1,
+   "usa_record": 12
+  },
+  "bushido_names": {
+   "japan": "0x11F9D0",
+   "usa": "0x0F3C40",
+   "record": 6,
+   "count": 8,
+   "what": "names of the sword techniques",
+   "confidence": "HIGH",
+   "evidence": "C0/BD19",
+   "text": 1,
+   "usa_record": 12
+  },
+  "command_names": {
+   "japan": "0x2CE300",
+   "usa": "0x18CEA0",
+   "record": 6,
+   "count": 32,
+   "what": "command names",
+   "confidence": "HIGH",
+   "evidence": "C1/5F12",
+   "text": 1,
+   "usa_record": 7
+  },
+  "character_names": {
+   "japan": "0x0478C0",
+   "usa": "0x0478C0",
+   "record": 6,
+   "count": 64,
+   "what": "names given to characters",
+   "confidence": "HIGH",
+   "evidence": "C0/9F82",
+   "text": 1
+  },
+  "rare_item_names": {
+   "japan": "0x0EFBA0",
+   "usa": "0x0EFBA0",
+   "record": 8,
+   "count": 30,
+   "what": "story items",
+   "confidence": "HIGH",
+   "evidence": "C3/8BC2",
+   "text": 1,
+   "usa_record": 13,
+   "usa_count": 20
+  },
+  "metamorph": {
+   "japan": "0x047F40",
+   "usa": "0x047F40",
+   "record": 4,
+   "count": 32,
+   "what": "items of the Ragnarok",
+   "confidence": "HIGH",
+   "evidence": "C2/3A3F",
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "one of four",
+     "key": "items",
+     "ref": "items",
+     "count": 4
+    }
+   ]
+  },
+  "shops": {
+   "japan": "0x047AC0",
+   "usa": "0x047AC0",
+   "record": 9,
+   "count": 128,
+   "what": "shops",
+   "confidence": "HIGH",
+   "evidence": "C3/C90C, C3/C98F",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "bits 0-2 kind (1 weapons, 2 armour, 3 items, 4 relics, 5 vendor); bits 3-5 price rule (C3/C99E)",
+     "key": "kind"
+    },
+    {
+     "at": 1,
+     "width": 8,
+     "name": "goods, 255 = empty",
+     "key": "goods",
+     "ref": "items",
+     "count": 8
+    }
+   ]
+  },
+  "treasure_index": {
+   "japan": "0x2D82F4",
+   "usa": "0x2D82F4",
+   "record": 2,
+   "count": 416,
+   "what": "chests of a map, offsets from ED/8634",
+   "confidence": "HIGH",
+   "evidence": "C0/15DD, C0/4BDA",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  },
+  "treasures": {
+   "japan": "0x2D8634",
+   "usa": "0x2D8634",
+   "record": 5,
+   "count": null,
+   "what": "chests",
+   "confidence": "HIGH",
+   "evidence": "C0/4BEC - C0/4CA9",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "x",
+     "key": "x"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "y",
+     "key": "y"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "bits 0-8 chest flag; 0x8000 gil (x 100), 0x4000 item, 0x2000 monster, 0x1000 empty",
+     "key": "flag"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "item, amount or battle",
+     "key": "content"
+    }
+   ]
+  },
+  "characters": {
+   "japan": "0x2D7CA0",
+   "usa": "0x2D7CA0",
+   "record": 22,
+   "count": 64,
+   "what": "characters as they join",
+   "confidence": "HIGH",
+   "evidence": "C0/9FB1 - C0/A066, C2/0E9A - C2/0EBA",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "HP at level 1 before growth",
+     "key": "hp"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "MP at level 1 before growth",
+     "key": "mp"
+    },
+    {
+     "at": 2,
+     "width": 4,
+     "name": "commands, 255 = none",
+     "key": "commands",
+     "ref": "commands",
+     "count": 4
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "vigor",
+     "key": "vigor"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "speed",
+     "key": "speed"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "stamina",
+     "key": "stamina"
+    },
+    {
+     "at": 9,
+     "width": 1,
+     "name": "magic power",
+     "key": "magic"
+    },
+    {
+     "at": 10,
+     "width": 1,
+     "name": "battle power without a weapon",
+     "key": "attack"
+    },
+    {
+     "at": 11,
+     "width": 1,
+     "name": "defense",
+     "key": "defense"
+    },
+    {
+     "at": 12,
+     "width": 1,
+     "name": "magic defense",
+     "key": "mdefense"
+    },
+    {
+     "at": 13,
+     "width": 1,
+     "name": "evade",
+     "key": "evade"
+    },
+    {
+     "at": 14,
+     "width": 1,
+     "name": "magic block",
+     "key": "mblock"
+    },
+    {
+     "at": 15,
+     "width": 6,
+     "name": "right hand, left hand, head, body, two relics",
+     "key": "equipment",
+     "ref": "items",
+     "count": 6
+    },
+    {
+     "at": 21,
+     "width": 1,
+     "name": "bits 0-1 escape (C2/0EBA); bits 2-3 level compared with the party average (C0/A04F)",
+     "key": "join"
+    }
+   ]
+  },
+  "experience": {
+   "japan": "0x2D8220",
+   "usa": "0x2D8220",
+   "record": 2,
+   "count": 98,
+   "what": "experience to the next level, in units of 8",
+   "confidence": "HIGH",
+   "evidence": "C0/A17B",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "experience / 8",
+     "key": "exp"
+    }
+   ]
+  },
+  "hp_growth": {
+   "japan": "0x26F4A0",
+   "usa": "0x26F4A0",
+   "record": 1,
+   "count": 98,
+   "what": "HP gained at a level up",
+   "confidence": "HIGH",
+   "evidence": "C0/A1D4, C0/C4A7",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "HP",
+     "key": "hp"
+    }
+   ]
+  },
+  "mp_growth": {
+   "japan": "0x26F502",
+   "usa": "0x26F502",
+   "record": 1,
+   "count": 98,
+   "what": "MP gained at a level up",
+   "confidence": "HIGH",
+   "evidence": "C0/A212, C0/C4E0",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "MP",
+     "key": "mp"
+    }
+   ]
+  },
+  "natural_magic_1": {
+   "japan": "0x2CE3C0",
+   "usa": "0x2CE3C0",
+   "record": 2,
+   "count": 16,
+   "what": "spells character 0 learns by level",
+   "confidence": "HIGH",
+   "evidence": "C0/A0CD, C2/61E9",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "spell",
+     "key": "spell",
+     "ref": "magic"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    }
+   ]
+  },
+  "natural_magic_2": {
+   "japan": "0x2CE3E0",
+   "usa": "0x2CE3E0",
+   "record": 2,
+   "count": 16,
+   "what": "spells character 6 learns by level",
+   "confidence": "HIGH",
+   "evidence": "C0/A0EF, C2/61F2",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "spell",
+     "key": "spell",
+     "ref": "magic"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    }
+   ]
+  },
+  "bushido_levels": {
+   "japan": "0x26F490",
+   "usa": "0x26F490",
+   "record": 1,
+   "count": 8,
+   "what": "levels of the sword techniques",
+   "confidence": "HIGH",
+   "evidence": "C0/A113, C2/620F",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    }
+   ]
+  },
+  "blitz_levels": {
+   "japan": "0x26F498",
+   "usa": "0x26F498",
+   "record": 1,
+   "count": 8,
+   "what": "levels of the Blitzes",
+   "confidence": "HIGH",
+   "evidence": "C0/A13A",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    }
+   ]
+  },
+  "first_lores": {
+   "japan": "0x26F564",
+   "usa": "0x26F564",
+   "record": 3,
+   "count": 1,
+   "what": "Lores known from the start, one bit each",
+   "confidence": "HIGH",
+   "evidence": "C0/BD4C"
+  },
+  "first_rages": {
+   "japan": "0x047AA0",
+   "usa": "0x047AA0",
+   "record": 32,
+   "count": 1,
+   "what": "Rages known from the start, one bit each",
+   "confidence": "HIGH",
+   "evidence": "C0/BD3F"
+  },
+  "commands": {
+   "japan": "0x0FFE00",
+   "usa": "0x0FFE00",
+   "record": 2,
+   "count": 64,
+   "what": "battle commands",
+   "confidence": "MEDIUM",
+   "evidence": "C2/022D, C2/02B0, C2/26F1",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "use",
+     "key": "flags",
+     "bits": "command"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "targets",
+     "key": "targets",
+     "bits": "target"
+    }
+   ]
+  },
+  "dances": {
+   "japan": "0x0FFE80",
+   "usa": "0x0FFE80",
+   "record": 4,
+   "count": 8,
+   "what": "steps of a dance: 7, 6, 2 and 1 in 16",
+   "confidence": "HIGH",
+   "evidence": "C2/05B2 - C2/05CE",
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "steps",
+     "key": "steps",
+     "ref": "magic",
+     "count": 4
+    }
+   ]
+  },
+  "dance_grounds": {
+   "japan": "0x2D8E5B",
+   "usa": "0x2D8E5B",
+   "record": 1,
+   "count": 64,
+   "what": "dance that fits a battle background",
+   "confidence": "HIGH",
+   "evidence": "C2/1792",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "dance",
+     "key": "dance",
+     "ref": "dances"
+    }
+   ]
+  },
+  "dance_background": {
+   "japan": "0x11F9AB",
+   "usa": "0x11F9AB",
+   "record": 1,
+   "count": 8,
+   "what": "background a dance brings",
+   "confidence": "HIGH",
+   "evidence": "C2/179E",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "battle background",
+     "key": "background"
+    }
+   ]
+  },
+  "dialogue_pointers": {
+   "japan": "0x0CE602",
+   "usa": "0x0CE602",
+   "record": 2,
+   "count": 3328,
+   "what": "dialogue; the word before the table is the first entry of the second bank",
+   "confidence": "HIGH",
+   "evidence": "C0/7FBF",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset in bank CD or CE",
+     "key": "offset"
+    }
+   ]
+  },
+  "place_pointers": {
+   "japan": "0x268400",
+   "usa": "0x268400",
+   "record": 2,
+   "count": 96,
+   "what": "names of places",
+   "confidence": "HIGH",
+   "evidence": "C0/8008"
+  },
+  "map_headers": {
+   "japan": "0x2D8F00",
+   "usa": "0x2D8F00",
+   "record": 33,
+   "count": 415,
+   "what": "maps",
+   "confidence": "HIGH",
+   "evidence": "C0/1CBF"
+  },
+  "trigger_index": {
+   "japan": "0x040000",
+   "usa": "0x040000",
+   "record": 2,
+   "count": 416,
+   "what": "triggers of a map, offsets from C4/0000",
+   "confidence": "HIGH",
+   "evidence": "C0/BBE3",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  },
+  "npc_index": {
+   "japan": "0x041A10",
+   "usa": "0x041A10",
+   "record": 2,
+   "count": 416,
+   "what": "people of a map, offsets from C4/1A10",
+   "confidence": "HIGH",
+   "evidence": "C0/52BC",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  },
+  "exit_index": {
+   "japan": "0x1FBB00",
+   "usa": "0x1FBB00",
+   "record": 2,
+   "count": 512,
+   "what": "one-square exits of a map, offsets from DF/BB00",
+   "confidence": "HIGH",
+   "evidence": "C0/1A7D",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  },
+  "long_exit_index": {
+   "japan": "0x2DF480",
+   "usa": "0x2DF480",
+   "record": 2,
+   "count": 512,
+   "what": "line exits of a map, offsets from ED/F480",
+   "confidence": "HIGH",
+   "evidence": "C0/18EA",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "offset",
+     "key": "offset"
+    }
+   ]
+  }
+ }
+}

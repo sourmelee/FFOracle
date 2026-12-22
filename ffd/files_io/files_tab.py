@@ -30,10 +30,12 @@ from ..gui_core.base   import TabBase
 TITLES = {"ff5-android": "Final Fantasy V, Android .obb (or a folder of its raw files)",
           "ff5-snes": "Final Fantasy V, SNES .sfc (Japan, or with the RPGe translation)",
           "ff5-gba": "Final Fantasy V Advance .gba (USA)",
-          "ff5-psx": "Final Fantasy V, PlayStation .chd (Anthology, USA)"}
+          "ff5-psx": "Final Fantasy V, PlayStation .chd (Anthology, USA)",
+          "ff6-snes": "Final Fantasy VI, SNES .sfc (Japan, or USA as Final Fantasy III)"}
 #: what the file dialog offers for each, and whether a folder can take the file's place
 PATTERNS = {"ff5-android": [("OBB files", "*.obb")], "ff5-snes": [("SNES cartridges", "*.sfc *.smc")],
-            "ff5-gba": [("Advance cartridges", "*.gba")], "ff5-psx": [("CHD discs", "*.chd")]}
+            "ff5-gba": [("Advance cartridges", "*.gba")], "ff5-psx": [("CHD discs", "*.chd")],
+            "ff6-snes": [("SNES cartridges", "*.sfc *.smc")]}
 FOLDERS = {"obb", "apk", "jar", "ff5-android"}
 
 

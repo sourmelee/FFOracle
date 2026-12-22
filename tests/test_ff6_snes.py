@@ -1,0 +1,203 @@
+"""Final Fantasy VI for SNES. The synthetic tests need no game file. The retail tests read your own:
+set ``FF6_SNES_ROM`` (Japan) or ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III)."""
+import gc
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from ffd import titles
+from ffd.data.ffdata import FFData
+from ffd.titles import rom_common
+from ffd.titles.ff6rom.data import EVENTS, RomGame, game_of
+from ffd.titles.ff6rom.scripts import BY_ADDRESS, RomAiService, RomEventService
+from ffd.titles.ff6rom.tables import SOURCE, RomTables
+from ffd.titles.ffsentinel import load_json, tool
+
+ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM")}
+
+
+def cartridge(name=b"FINAL FANTASY 6", size=0x300000):
+    raw = bytearray(size)
+    raw[0xFFC0:0xFFD5] = name.ljust(21)
+    return bytes(raw)
+
+
+class DetectionTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "game.bin"
+
+    def key(self, raw):
+        self.path.write_bytes(raw)
+        found = titles.open_title(self.path)
+        return found.key if found is not None else None
+
+    def test_both_versions_are_known_by_their_contents(self):
+        self.assertEqual(self.key(cartridge()), "ff6-snes")
+        self.assertEqual(self.key(cartridge(b"FINAL FANTASY 3")), "ff6-snes")
+        self.assertEqual(self.key(bytes(0x200) + cartridge(b"FINAL FANTASY 3")), "ff6-snes")       # a copier's header
+
+    def test_other_files_are_refused(self):
+        self.assertIsNone(self.key(cartridge(size=0x200000)))
+        self.assertIsNone(self.key(cartridge(b"CHRONO TRIGGER")))
+
+
+class SchemaTests(unittest.TestCase):
+    def test_fields_have_keys_and_links_have_tables(self):
+        schema, specs = load_json("schemas/ff6_snes.json"), RomTables().specs
+        for name, table in schema["tables"].items():
+            keys = [f["key"] for f in table.get("fields", ())]
+            self.assertEqual(len(keys), len(set(keys)), name)
+            for field in table.get("fields", ()):
+                self.assertLessEqual(field["at"] + field["width"], table["record"], (name, field["key"]))
+                self.assertEqual(field["width"] % field.get("count", 1), 0, (name, field["key"]))
+                if "ref" in field:
+                    self.assertIn(field["ref"], specs, (name, field["key"]))
+                if "bits" in field:
+                    self.assertIn(field["bits"], schema["bitsets"])
+        for table in SOURCE.values():
+            self.assertIn(table, schema["tables"])
+
+    def test_every_command_list_is_complete(self):
+        d = load_json("data/ff6_snes_animation_commands.json")
+        self.assertEqual([int(o["op"], 16) for o in d["ops"]], list(range(0x80, 0x100)))
+        self.assertEqual([int(o["op"], 16) for o in load_json("data/ff6_snes_sound_commands.json")["ops"]], list(range(0xC4, 0x100)))
+
+
+class ScriptTests(unittest.TestCase):
+    """The event service over a few bytes, through the real reader of commands."""
+
+    def setUp(self):
+        module = tool("ff6_script")
+        script = module.Script.__new__(module.Script)
+        raw = bytearray(0xA2000)
+        raw[0xA0000:0xA0004] = b"\xb2\x10\x00\x00"                       # calls CA/0010
+        raw[0xA0004] = 0xFE
+        raw[0xA0010:0xA0013] = b"\x80\x05\xfe"                             # gives item 5
+        script.rom, script.d = SimpleNamespace(b=bytes(raw)), load_json("data/ff6_snes_event_commands.json")
+        script.n = {"characters": [""] * 64, "items": [f"thing {i}" for i in range(256)], "espers": [""] * 27}
+        script.entries = lambda: [(0xA0000, "field")]
+        found = {"people": [{"x": 3, "y": 4, "event": 0xA0010, "picture": 7, "flag": 1}], "triggers": [], "exits": [], "chests": []}
+        script.start_event = lambda n: 0xA0000
+        self.service = RomEventService(SimpleNamespace(
+            script=script, worlds=3, map_numbers=range(4), place=lambda n: "Town", objects=lambda n: found,
+            tables=SimpleNamespace(name=lambda *a: "name", specs=RomTables().specs)))
+
+    def test_scripts_are_found_from_their_callers(self):
+        self.assertEqual(list(self.service.starts), [0xA0000, 0xA0010])
+        self.assertEqual(self.service.place_of(0x10), (BY_ADDRESS, 0, 1))
+        self.assertEqual(self.service.usage_index()["items", 5], [(BY_ADDRESS, 0, 1, 0)])
+
+    def test_a_map_lists_its_start_and_its_people(self):
+        events = self.service.events(0, 3)["events"]
+        self.assertEqual([e["event_id"] for e in events], [0, 0x10])
+        self.assertEqual(events[1]["summary"], "person at 3,4, picture 7, shown by flag 301")
+        self.assertTrue(RomGame.starts({"x": 3, "y": 4}, events[1]["summary"]))
+        packets = self.service.packets(events[0]["scripts"])
+        self.assertEqual([p.op for p in packets], [0xB2, 0xFE])
+        self.assertEqual(packets[0].links, [("script CA+00010", "event", 0x10)])
+
+
+class PageTests(unittest.TestCase):
+    def test_pages_without_files(self):
+        import tkinter as tk
+        from ffd.gui_core import app as module
+        from ffd.gui_core import editions, registry
+        with mock.patch.object(module, "load_config", dict), mock.patch.object(module, "save_config", lambda _c: None), \
+                mock.patch.object(module, "get_last_project", lambda: None):
+            try:
+                app = module.FFDApp()
+            except tk.TclError as exc:
+                self.skipTest(str(exc))
+            errors = []
+            app.report_callback_exception = lambda *e: errors.append(e[1])
+            try:
+                app.withdraw()
+                edition = editions.BY_KEY["ff6-snes"]
+                app.choose_edition(edition)
+                for view in registry.VIEWS:
+                    for page in view.other.get(edition.family, ()):
+                        view_ = app.open_view(page.cls)
+                        self.assertIsInstance(view_, page.cls, page.target)
+                        self.assertIn("Final Fantasy VI", type(view_).__doc__)
+                        app.update()
+                self.assertIn("Load a Final Fantasy VI", app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
+                self.assertEqual(errors, [])
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+
+class Retail:
+    """Shared by the two versions; every number was counted once and is fixed here."""
+    VERSION = ""
+    NAMES = ()
+
+    @classmethod
+    def setUpClass(cls):
+        data = FFData()
+        data.set_archive("obb", ROMS[cls.VERSION])
+        cls.game = game_of(data, "ff6-snes")
+
+    def test_tables(self):
+        tables = self.game.tables
+        counts = {"monsters": 384, "formations": 576, "items": 256, "magic": 256, "espers": 27, "shops": 128, "chests": 286, "levels": 98,
+                  "map_headers": 415, "world_encounters": 512}
+        self.assertEqual({k: len(tables.rows(k)) for k in counts}, counts)
+        for key in tables.specs:
+            for row in tables.rows(key):
+                for label, table, i in row.links:
+                    self.assertIsNotNone(tables.row(table, i), (key, row.id, label, table, i))
+            tables.export(key)
+        self.assertEqual((tables.name("items", 0), tables.name("espers", 0)), self.NAMES)
+
+    def test_maps_draw(self):
+        self.assertEqual(self.game.map_image(0)[0].size, (2048, 2048))
+        for number in (2, *range(3, 415, 11)):
+            image, tile = self.game.map_image(number)
+            self.assertEqual(image.width % tile, 0)
+            rom_common.draw_objects(image, self.game.objects(number), tile, rom_common.KINDS)
+        for number in self.game.map_numbers:
+            self.game.notes(number)
+            for kind, items in self.game.objects(number).items():
+                for item in items:
+                    self.game.line(kind, item)
+
+    def test_every_script_reads(self):
+        service = RomEventService(self.game)
+        for group, _pack, number in service.maps():
+            for event in service.events(group, number)["events"]:
+                service.packets(event["scripts"])
+        index = service.usage_index()
+        self.assertTrue(index["op", 0xFE] and index["dialogue", 1] is not None)
+        self.assertTrue(all(service.place_of(at - EVENTS)[0] == BY_ADDRESS for at in list(service.starts)[::200]))
+        ai = RomAiService(self.game)
+        self.assertEqual(sum(len(ai.listing(0, slot)[1]) > 1 for slot in range(384)), 384)
+
+    def test_pictures_and_sound(self):
+        for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects"):
+            found = list(self.game.pictures(kind))
+            self.assertEqual(len({p.key for p in found}), len(found), kind)
+            self.assertTrue(all(p.make().mode == "RGBA" for p in found[::13]), kind)
+        self.assertEqual(len(self.game.songs), 86)
+        self.assertEqual(self.game.songs[-1]["make"]()[:4], b"MThd")
+        self.assertEqual(self.game.samples[0]["make"]()[:4], b"RIFF")
+
+
+@unittest.skipUnless(ROMS["japan"], "set FF6_SNES_ROM to your Final Fantasy VI .sfc")
+class JapanTests(Retail, unittest.TestCase):
+    VERSION, NAMES = "japan", ("ダガー", "ラムウ")
+
+
+@unittest.skipUnless(ROMS["usa"], "set FF6_SNES_USA_ROM to your Final Fantasy III .smc")
+class UsaTests(Retail, unittest.TestCase):
+    VERSION, NAMES = "usa", ("Dirk", "Ramuh")
+
+
+if __name__ == "__main__":
+    unittest.main()

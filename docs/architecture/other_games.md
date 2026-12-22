@@ -2,8 +2,8 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-22**. Final Fantasy V is the first one, in four editions: Android, SNES, Advance and
-PlayStation.
+Snapshot: **2026-12-23**. Final Fantasy V in four editions (Android, SNES, Advance, PlayStation) and Final
+Fantasy VI on SNES (Japan and USA).
 
 ## Rules
 
@@ -31,8 +31,10 @@ PlayStation.
 | `ffd/titles/ff5rom/data.py` | `RomGame`: one SNES, Advance or PlayStation edition behind one interface |
 | `ffd/titles/ff5rom/tables.py` | `RomTables`: 21 tables from `ff5_snes_gba.json`; byte positions follow the edition |
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
-| `ffd/titles/ff5rom/pictures.py`, `maps.py`, `export.py` | Pictures, map overlays, export; without Tk |
-| `ffd/titles/ff5rom/views.py` | Shared page classes; one set for each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
+| `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
+| `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges |
+| `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
+| `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
 FFSentinel readers that import each other by plain name are loaded with `ffsentinel.tool("ff5_psx")`.
 
@@ -43,6 +45,9 @@ FFSentinel readers that import each other by plain name are loaded with `ffsenti
 2. Its pages in `gui_core/registry.py`, for example `ff5=[...]` beside the FFD pages. A view with no
    capability in the edition stays out of the sidebar.
 3. A row in `files_io/files_tab.py` (`TITLES`, `PATTERNS`).
+
+For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it must offer are listed at the top of
+`rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.
 
 ## Final Fantasy V, Android: what is there
 
@@ -78,3 +83,20 @@ Differences between the editions that matter here:
   SNES readers work on the disc's own bytes, its corrections and its English names included.
 
 Format evidence is in FFSentinel's `docs/games/ff5-*.md`.
+
+## Final Fantasy VI on SNES: what is there
+
+One edition for both cartridges; the Maps page names the one that is loaded. Their tables are almost the same, the texts differ.
+
+| View | State |
+| --- | --- |
+| Data Browser | Monsters with steals, drops, Control and Sketch, formations with magic points, encounters by map and world square, set battles, items, spells and other actions, commands, characters, Espers, Rages, dances, shops, chests, Colosseum, levels, map headers |
+| Maps | 412 maps with layers, priorities and colour arithmetic; Balance, Ruin and the Serpent Trench at half size. Exits, triggers, people and chests can be marked, and lead to maps, scripts and tables. First frame of animated tiles, no waves or scrolling |
+| Script Tools | Every script the game can reach, by map, by address (`CA+01234` = distance from CA/0000) and the ones the program starts itself, in the four languages of the game's events; all 384 monster scripts. No interpreter |
+| Gallery | Sprites with every pose they have tiles for, portraits, window patterns, monsters and Espers, tilesets as maps use them, battle backgrounds, frames of attacks. Palettes of people: the one most maps use (MEDIUM) |
+| Text | Dialogue, battle texts, descriptions, names. Codes the game replaces are shown as `<13>` |
+| Music | 85 songs and an unused one as MIDI, 63 samples as WAV |
+| Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
+| Not yet | Save Editor (needs real saves), battle, battle animation as motion (decoded in FFSentinel) |
+
+Format evidence is in FFSentinel's `docs/games/ff6-snes.md` and `ff6-snes-media.md`.

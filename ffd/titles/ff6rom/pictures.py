@@ -1,0 +1,84 @@
+"""Pictures of Final Fantasy VI (SNES), for the gallery pages and the export."""
+from __future__ import annotations
+
+from typing import Iterator
+
+from PIL import Image
+
+from ..rom_common import Picture, picture
+from .data import RomGame
+
+KINDS = ("characters", "monsters", "tilesets", "backgrounds", "effects")
+LAYERS = (("sprite", 0), ("layer_1", 1), ("layer_3", 2))
+
+
+def pictures(game: RomGame, kind: str) -> Iterator[Picture]:
+    return {"characters": _characters, "monsters": _monsters, "tilesets": _tilesets, "backgrounds": _backgrounds,
+            "effects": _effects}[kind](game)
+
+
+def _characters(game):
+    rom, names = game.rom, game.rom.names("characters")
+    for i in range(165):
+        yield Picture(f"sprite{i:03d}", names[i] if i < 14 else "", "Party and people: poses" if i < 22 else "People and objects",
+                      lambda n=i: picture(*rom.sprite(n)))
+    for i in range(19):
+        yield Picture(f"portrait{i:02d}", names[i] if i < 14 else "", "Portraits", lambda n=i: picture(*rom.portrait(n)))
+    for i in range(8):
+        yield Picture(f"window{i}", "", "Window patterns", lambda n=i: picture(*rom.window(n), clear=None))
+
+
+def _monsters(game):
+    names = game.rom.names("monsters")
+    for i in range(416):
+        yield Picture(f"monster{i:03d}", names[i] if i < 384 else "", "Monsters" if i < 384 else "Espers and scene figures",
+                      lambda n=i: picture(*game.rom.monster_image(n)))
+
+
+def _backgrounds(game):
+    def make(i, part):
+        canvases, palette = game.rom.background(i)
+        return picture(canvases[part], palette, clear=None if part == 0 else 16)
+
+    for i in range(56):
+        row = game.rom.cut(0x270000 + 6 * i, 6)
+        for part in range(2 if row[4] not in (0xFF, row[3]) else 1):
+            yield Picture(f"background{i:02d}" + ("b" if part else ""), "", "Battle backgrounds", lambda n=i, k=part: make(n, k))
+
+
+def _tilesets(game):
+    """The 256 tiles of a layer for each combination of tileset, graphics and palette in use."""
+    seen = {}
+    for number in range(game.worlds, len(game.map_numbers)):
+        head = game.header(number)
+        for layer in (0, 1):
+            if head["tilemaps"][layer]:
+                key = head["tilesets"][layer], tuple(head["graphics"]), head["palette"], head["tile_animation"]
+                seen.setdefault(key, (layer, []))[1].append(number)
+    for (tileset, graphics, palette, moving), (layer, numbers) in sorted(seen.items()):
+        names = list(dict.fromkeys(filter(None, map(game.place, numbers))))
+        label = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        yield Picture(f"tileset{tileset:02d}_{'-'.join(map(str, graphics))}_{palette:02d}_{moving:02d}", label, f"Tileset {tileset:02d}",
+                      lambda n=numbers[0], k=layer: picture(*game.rom.tileset_image(n, k)))
+
+
+def _effects(game):
+    """One picture an attack: the frames of its sprites, of layer 1 and of layer 3 below each other."""
+    rom, names = game.rom, game.rom.names("magic")
+
+    def make(rows):
+        strips = [picture(rom.effect(n), rom.effect_palette(p), clear=8) for n, p in rows]
+        out = Image.new("RGBA", (max(s.width for s in strips), sum(s.height for s in strips)))
+        y = 0
+        for strip in strips:
+            out.paste(strip, (0, y))
+            y += strip.height
+        return out
+
+    for i in range(444):
+        a = rom.attack_animation(i)
+        rows = [(a[key] & 0x7FFF, a["palettes"][k]) for key, k in LAYERS if a[key] != 0xFFFF and a[key] & 0x7FFF < rom.effects()]
+        rows = [r for r in rows if rom.u(0x14D000 + 6 * r[0]) & 63]
+        if rows:
+            yield Picture(f"attack{i:03d}", names[i] if i < len(names) else "", "Attacks: frames in order" if i < 256 else "Items and special attacks",
+                          lambda r=rows: make(r))

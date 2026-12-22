@@ -55,7 +55,8 @@ The old command `python ffd_toolkit.py` still works.
    switches to the game when nothing else is loaded; otherwise choose the game and edition at the top.
    All of them can be loaded together. A disc in `.bin`/`.cue` form has to be converted to `.chd` first
    (`chdman createcd`).
-6. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+6. For **Final Fantasy VI**, load a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III). One of them at a time.
+7. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

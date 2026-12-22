@@ -90,6 +90,8 @@ def open_image(path) -> Optional[TitleImage]:
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
     if copier in (0, 0x200) and size - copier in (0x200000, 0x280000) and head[copier + 0xFFC0:][:15] == b"FINAL FANTASY 5":
         return TitleImage("ff5-snes", path, {path.name: size})
+    if copier in (0, 0x200) and size - copier == 0x300000 and head[copier + 0xFFC0:][:15] in (b"FINAL FANTASY 6", b"FINAL FANTASY 3"):
+        return TitleImage("ff6-snes", path, {path.name: size})
     if head[:8] == b"MComprHD":
         from .ffsentinel import tool
         chd = tool("chd")

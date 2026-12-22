@@ -1,0 +1,262 @@
+{
+ "edition": "FF6 SNES, same in both versions",
+ "note": "Monster scripts (CF/8700). A script has two parts, each closed by FF: turns, then reactions. Codes below F0 are an action of the table \"magic\". Lengths: C2/1DAA; handlers: C2/1D8A. Confidence HIGH, read from the handlers, unless a line says otherwise.",
+ "commands": {
+  "F0": [
+   4,
+   "does {0}, {1} or {2}",
+   "action action action",
+   "C2/1B1D"
+  ],
+  "F1": [
+   2,
+   "aims at {0}",
+   "target",
+   "C2/1B42"
+  ],
+  "F2": [
+   4,
+   "battle changes to formation {1} (way {0})",
+   "byte formation",
+   "C2/1B69, C2/505A"
+  ],
+  "F3": [
+   3,
+   "says battle dialogue {0}",
+   "dialogue",
+   "C2/1B61, C2/50B9"
+  ],
+  "F4": [
+   4,
+   "uses command {0}, {1} or {2}",
+   "command command command",
+   "C2/1B17"
+  ],
+  "F5": [
+   4,
+   "{1}: monsters {2}, animation {0}",
+   "byte appear monsters",
+   "C2/1B52, C2/4F7F, C2/51CC"
+  ],
+  "F6": [
+   4,
+   "{0} {1} or {2}",
+   "itemuse item item",
+   "C2/1B00"
+  ],
+  "F7": [
+   2,
+   "battle event {0}",
+   "byte",
+   "C2/1B89, C2/4F3F"
+  ],
+  "F8": [
+   3,
+   "variable {0} {1}",
+   "byte change",
+   "C2/1B6D, C2/1DF5"
+  ],
+  "F9": [
+   4,
+   "{0} bit {2} of variable {1}",
+   "bitop byte byte",
+   "C2/1B71, C2/1E15"
+  ],
+  "FA": [
+   4,
+   "animation {0} on monsters {1}, {2}",
+   "byte monsters byte",
+   "C2/1B9B, C2/6415"
+  ],
+  "FB": [
+   3,
+   "{0}",
+   "special",
+   "C2/1B65, C2/1E59"
+  ],
+  "FC": [
+   4,
+   "if {0}",
+   "condition",
+   "C2/1A8C, C2/1D50"
+  ],
+  "FD": [
+   1,
+   "waits for the next turn",
+   "",
+   "C2/1A6F"
+  ],
+  "FE": [
+   1,
+   "end if",
+   "",
+   "C2/1A76"
+  ],
+  "FF": [
+   1,
+   "end",
+   "",
+   "C2/1A76"
+  ]
+ },
+ "conditions": {
+  "01": [
+   "hit by command {0} or {1}",
+   "command command"
+  ],
+  "02": [
+   "hit by {0} or {1}",
+   "action action"
+  ],
+  "03": [
+   "hit by item {0} or {1}",
+   "item item"
+  ],
+  "04": [
+   "hit by {0}",
+   "element"
+  ],
+  "05": [
+   "hit by anyone",
+   ""
+  ],
+  "06": [
+   "HP of {0} below {1}",
+   "target hp"
+  ],
+  "07": [
+   "MP of {0} below {1}",
+   "target byte"
+  ],
+  "08": [
+   "{0} has {1}",
+   "target status"
+  ],
+  "09": [
+   "{0} is without {1}",
+   "target status"
+  ],
+  "0B": [
+   "own time is {0} or more",
+   "word"
+  ],
+  "0C": [
+   "variable {0} is below {1}",
+   "byte byte"
+  ],
+  "0D": [
+   "variable {0} is {1} or more",
+   "byte byte"
+  ],
+  "0E": [
+   "level of {0} is below {1}",
+   "target byte"
+  ],
+  "0F": [
+   "level of {0} is {1} or more",
+   "target byte"
+  ],
+  "10": [
+   "only one kind of monster is left",
+   ""
+  ],
+  "11": [
+   "monsters {0} are there",
+   "monsters"
+  ],
+  "12": [
+   "monsters {0} are gone",
+   "monsters"
+  ],
+  "13": [
+   "{0}",
+   "count"
+  ],
+  "14": [
+   "bit {1} of variable {0} is set",
+   "byte byte"
+  ],
+  "15": [
+   "bit {1} of variable {0} is clear",
+   "byte byte"
+  ],
+  "16": [
+   "battle time is {0} or more",
+   "word"
+  ],
+  "17": [
+   "{0} can be aimed at",
+   "target"
+  ],
+  "18": [
+   "Gau has not joined (1EDF bit 3 clear)",
+   ""
+  ],
+  "19": [
+   "this is monster {0}",
+   "monsters"
+  ],
+  "1A": [
+   "{0} is weak to {1}",
+   "target element"
+  ],
+  "1B": [
+   "the formation is {0}",
+   "formation"
+  ],
+  "1C": [
+   "always",
+   ""
+  ]
+ },
+ "special": [
+  "own time starts again",
+  "{t} cannot be harmed",
+  "the battle ends",
+  "Gau joins",
+  "battle time starts again",
+  "{t} can be harmed again",
+  "{t} cannot be aimed at",
+  "{t} can be aimed at again",
+  "the turn of {t} comes at once",
+  "the battle ends and Gau learns the monsters' Rages",
+  "nothing",
+  "gives itself {s}",
+  "loses {s}",
+  "disappears"
+ ],
+ "targets": {
+  "36": "itself",
+  "37": "the other monsters",
+  "38": "all monsters",
+  "39": "another monster",
+  "3A": "a monster",
+  "3B": "fallen characters",
+  "3C": "a fallen character",
+  "3D": "fallen monsters",
+  "3E": "a fallen monster",
+  "3F": "characters with Reflect",
+  "40": "a character with Reflect",
+  "41": "monsters with Reflect",
+  "42": "a monster with Reflect",
+  "43": "all characters",
+  "44": "a character",
+  "45": "whoever hit it last",
+  "46": "everyone",
+  "47": "nobody",
+  "48": "character 1",
+  "49": "character 2",
+  "4A": "character 3",
+  "4B": "character 4",
+  "4C": "itself or the other monsters",
+  "4D": "whoever it holds"
+ },
+ "appear": [
+  "appear with full HP",
+  "are removed",
+  "appear",
+  "leave",
+  "leave, the battle goes on",
+  "leave as fallen"
+ ]
+}

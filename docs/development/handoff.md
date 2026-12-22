@@ -130,6 +130,14 @@ Validation on Linux with Tk 9.0 and no Android library: 1,623 tests, 156 skipped
 same four as before this change (they need the Android library, a scratchpad path or `pytest`). The retail
 tests of the three editions pass. Windows is not tested.
 
+**Final Fantasy VI on SNES** (2026-12-23, unreleased): `ffd/titles/ff6rom/` for the Japanese and the American
+cartridge. What cartridge and disc editions share moved out of `ff5rom/` to `ffd/titles/rom_pages.py`, `rom_common.py`
+and `rom_export.py`. Set `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` to run the retail part of `tests/test_ff6_snes.py`
+(half a minute); `view_check.py --title FILE` opens 13 of 13 pages for both. Validation on Linux
+with Tk 9.0 and no Android library: 1,638 tests, 148 skipped, and the same 1 failure and 3 errors as before.
+Next: a MINOR version bump when the owner agrees, then the Advance, PlayStation and Android editions as FFSentinel
+decodes them.
+
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 
 Corrections proposed by FFArchitect's retail census and approved by the owner:

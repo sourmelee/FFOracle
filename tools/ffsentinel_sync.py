@@ -26,7 +26,10 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "tools/ff5_rom.py", "tools/ff5_script.py", "tools/ff5_snes_media.py", "tools/ff5_gba_media.py",
          "tools/ff5_psx.py", "tools/chd.py", "schemas/ff5_snes_gba.json", "data/ff5_snes_event_opcodes.json",
          "data/ff5_gba_event_opcodes.json", "data/ff5_snes_animation_commands.json", "data/ff5_snes_j_charset.json",
-         "data/ff5_snes_rpge_charset.json", "data/ff5_gba_charset.json", "data/ff5_psx_banks.json")
+         "data/ff5_snes_rpge_charset.json", "data/ff5_gba_charset.json", "data/ff5_psx_banks.json",
+         "tools/ff6_rom.py", "tools/ff6_script.py", "tools/ff6_snes_media.py", "tools/ff6_snes_anim.py", "tools/ff6_snes_sound.py",
+         "schemas/ff6_snes.json", "data/ff6_snes_ai_commands.json", "data/ff6_snes_event_commands.json", "data/ff6_snes_j_charset.json",
+         "data/ff6_snes_animation_commands.json", "data/ff6_snes_sound_commands.json")
 
 
 def content(path: Path) -> bytes:

@@ -1,0 +1,381 @@
+"""The workbench pages of games read from a cartridge or disc.
+
+Tables, scripts, pictures and music reuse the FFD / FFL views. ``make_pages`` gives every edition its own
+set of page classes (``SnesMapTab``, ``GbaMapTab``, ...) from the shared ones here. What differs between
+games comes from a ``Game`` record and from the loaded game object: ``worlds``, ``map_numbers``,
+``place``, ``objects``, ``map_image``, ``notes``, ``line``, ``starts``, ``texts``, ``pictures``, ``songs``
+and ``samples``.
+"""
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from types import ModuleType
+from typing import Callable, Mapping
+
+from ..browser.tab import MONO, DataBrowserTab
+from ..gui_core.asset_gallery import AssetGalleryTab
+from ..gui_core.base import TabBase
+from ..gui_core.image_panel import ImagePanel
+from ..gui_stub import tk, ttk
+from ..music.tab import MusicTab
+from ..scripts_view.tab import ScriptToolsTab
+from .pages import TitleExportTab, TitleTextTab
+from .rom_common import KINDS, RomPictures, draw_objects
+
+
+@dataclass(frozen=True)
+class Game:
+    title: str
+    labels: Mapping[str, str]              # edition key -> short name
+    what: Mapping[str, str]                # edition key -> the file to load
+    find: Callable                         # (data, edition key) -> the loaded game or None
+    tables: type                           # DataContext of the game; without arguments an empty one
+    events: type                           # the interface of ``services.scripts.EventService``
+    ai: type
+    export: ModuleType                     # ``PARTS`` and ``export``
+    event_id: str = "d"
+    usage_hint: str = "(a number; op: hexadecimal, such as c8)"
+    ai_note: str = "a turn part and a reaction part; each line under a condition runs when it holds"
+    sound_note: Mapping[str, str] = None   # edition key -> a sentence for the music page
+
+
+class _Rom:
+    """What every page needs to know about its edition."""
+    EDITION = ""
+    PREFIX = ""
+    GAME: Game = None
+
+    @property
+    def MISSING(self):
+        return f"Load {self.GAME.what[self.EDITION]} in Project > Sources."
+
+    def _game(self):
+        return self.GAME.find(self.data, self.EDITION)
+
+    def _page(self, name):
+        """The page class of this edition with the shared name ``name``."""
+        return getattr(sys.modules[type(self).__module__], self.PREFIX + name)
+
+
+class BrowserTab(_Rom, DataBrowserTab):
+    PLATFORM_CHOICE = None
+    HAS_CALC = HAS_RAW_FOLDER = HAS_STRUCT = False
+    ENGINE_NOTE = ""
+    UNREAD_NOTE = "red = bytes without a field"
+
+    def _build_source(self, top):
+        self.key = "monsters"
+        self.ctx = self._make_context()
+
+    def _make_context(self):
+        game = self._game()
+        return game.tables if game else self.GAME.tables()
+
+    def _missing(self):
+        return self.MISSING
+
+
+class ScriptTab(_Rom, ScriptToolsTab):
+    PLATFORM_CHOICE = None
+    HAS_STEPPER = False
+    BATTLE_TAB = "Monster scripts"
+    BANKS = ("monsters",)
+
+    def _build_platform(self):
+        """One edition, so there is nothing to choose."""
+
+    def _make_services(self):
+        game = self._game()
+        if game is None:
+            self.ctx, self.bsc, self.ev = self.GAME.tables(), None, _NoEvents()
+            return self.MISSING
+        self.ctx, self.bsc, self.ev = game.tables, self.GAME.ai(game), self.GAME.events(game)
+        return self.GAME.ai_note
+
+    def open_event(self, group, number, index, line=0):
+        """Show one event, for jumps from the Maps view and from links."""
+        self.nb.select(1)
+        iid = f"{group}/{number}"
+
+        def ready():
+            if not self.e_maps.exists(iid):                # the list loads in the background
+                self.after(100, ready)
+                return
+            self.e_maps.item(f"g{group}", open=True)
+            self.e_maps.see(iid)
+            if self.e_maps.selection() == (iid,):
+                self._load_map(hit=(index, line))
+            else:
+                self._pending_hit = (index, line)
+                self.e_maps.selection_set(iid)
+        if self.bsc is not None:
+            ready()
+
+    def _follow_link(self):
+        selected = self.e_links.selection()
+        kind, key = self._link_targets[selected[0]] if selected else (None, None)
+        if kind == "event":
+            self.open_event(*self.ev.place_of(key))
+        elif kind == "map" and self.app is not None:
+            view = self.app.open_view(self._page("MapTab"))
+            if view is not None:
+                view.goto(key)
+        elif kind in self.ctx.specs and self.app is not None:
+            view = self.app.open_view(self._page("BrowserTab"))
+            if view is not None:
+                view.goto(kind, key)
+
+
+class _NoEvents:
+    def maps(self):
+        return []
+
+    def usage_index(self):
+        return {}
+
+
+class _Gallery(_Rom, AssetGalleryTab):
+    PLATFORM_CHOICE = None
+
+    def CATALOG(self, data):
+        catalog = RomPictures(data)
+        catalog.game = self._game()
+        return catalog
+
+
+class CharacterTab(_Gallery):
+    LABEL, KIND = "Characters", "characters"
+
+
+class MonsterTab(_Gallery):
+    LABEL, KIND = "Monsters", "monsters"
+
+
+class TilesetTab(_Gallery):
+    LABEL, KIND = "Tilesets", "tilesets"
+
+
+class BackgroundTab(_Gallery):
+    LABEL, KIND = "Backgrounds", "backgrounds"
+
+
+class EffectTab(_Gallery):
+    LABEL, KIND = "Battle effects", "effects"
+
+
+class _Lazy(dict):
+    """A track whose file is made when it is first needed."""
+
+    def __missing__(self, key):
+        if key != "data":
+            raise KeyError(key)
+        self["data"] = self["make"]()
+        return self["data"]
+
+
+class SoundTab(_Rom, MusicTab):
+    LABEL = "Music"
+    PLATFORM_CHOICE = None
+    HAS_MIDI = False
+
+    def _build_source(self, top):
+        self.src_var = tk.StringVar(value="Android")            # the only list; no choice shown
+        note = (self.GAME.sound_note or {}).get(self.EDITION, "")
+        ttk.Label(top, text="Songs as MIDI, instruments and sounds as WAV. The game stores no titles; "
+                            "the places come from the map headers." + note).pack(side="left")
+
+    def _load_mobile(self):
+        return [], ""
+
+    def _load_android(self):
+        game = self._game()
+        if game is None:
+            return [], self.MISSING
+        out = []
+        for song in game.songs:
+            where = ", ".join(song["where"][:12]) or "no map names it"
+            out.append(_Lazy(name=f"{song['name']}   {', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=".mid",
+                             fname=f"{song['name']}.mid", info=f"Song {song['number']} as MIDI, two passes of its loop.\nHeard in: {where}\n"))
+        for sample in game.samples:
+            out.append(_Lazy(name=sample["name"], make=sample["make"], ext=".wav", fname=f"{sample['name']}.wav",
+                             info="One sample as WAV; a loop is stored in the file.\n"))
+        return out, ""
+
+
+class TextTab(_Rom, TitleTextTab):
+    @property
+    def FILE(self):
+        return f"{self.EDITION}_text.csv"
+
+    def _sources(self):
+        game = self._game()
+        if game is None:
+            return {}
+        return {label: lambda m=make: [[[text]] for text in m()] for label, make in game.texts().items()}
+
+
+class ExtractTab(_Rom, TitleExportTab):
+    def _module(self):
+        return self.GAME.export
+
+
+# ------------------------------------------------------------------- maps
+class MapTab(_Rom, TabBase):
+    LABEL = "Maps"
+    WANTS_APP = True
+    REFRESH_ON_OPEN = True
+
+    def __init__(self, parent, app):
+        super().__init__(parent, app)
+        self.app = app if hasattr(app, "open_view") else None
+        self.game = self.current = None
+        self._names = {}
+        self._build()
+
+    def _build(self):
+        bar = ttk.Frame(self)
+        bar.pack(fill="x", padx=8, pady=(6, 2))
+        ttk.Label(bar, text="Mark").pack(side="left")
+        self.marks = {}
+        for kind, (label, _colour) in KINDS.items():
+            self.marks[kind] = tk.BooleanVar()
+            ttk.Checkbutton(bar, text=label, variable=self.marks[kind], command=self._draw).pack(side="left", padx=(8, 0))
+        self.note = ttk.Label(bar, text="")
+        self.note.pack(side="left", padx=12)
+
+        body = ttk.Panedwindow(self, orient="horizontal")
+        body.pack(fill="both", expand=True, padx=8, pady=4)
+        left = ttk.Frame(body)
+        self.query = tk.StringVar()
+        entry = ttk.Entry(left, textvariable=self.query)
+        entry.pack(fill="x")
+        entry.bind("<KeyRelease>", lambda _e: self._fill())
+        ttk.Label(left, text="Filter by name or number").pack(anchor="w")
+        box = ttk.Frame(left)
+        box.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(box, show="tree", selectmode="browse")
+        self.tree.column("#0", width=270)
+        scroll = ttk.Scrollbar(box, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scroll.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="left", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: self._open())
+        body.add(left, weight=1)
+        self.panel = ImagePanel(body, zoom_out=True)
+        body.add(self.panel, weight=5)
+        right = ttk.Notebook(body)
+        self.info = tk.Text(right, wrap="word", width=38, font=MONO)
+        right.add(self.info, text="Map")
+        self.lists = {}
+        for kind, (label, hint, action) in {
+                "exits": ("Exits", "Double-click to open the map", self._open_exit),
+                "people": ("People", "Double-click to read the events in Script Tools", self._open_scripts),
+                "triggers": ("Triggers", "Double-click to read the events in Script Tools", self._open_scripts),
+                "chests": ("Chests", "Double-click to open the Data Browser", self._open_chest)}.items():
+            page = ttk.Frame(right)
+            tree = self.lists[kind] = ttk.Treeview(page, columns=("what",), show="tree headings", selectmode="browse")
+            tree.heading("#0", text="number, place")
+            tree.heading("what", text="what")
+            tree.column("#0", width=110, stretch=False)
+            tree.column("what", width=260)
+            tree.pack(fill="both", expand=True)
+            tree.bind("<Double-1>", lambda _e, a=action, k=kind: a(self._chosen(k)))
+            ttk.Label(page, text=hint).pack(anchor="w")
+            right.add(page, text=label)
+        body.add(right, weight=2)
+
+    def on_data_change(self):
+        self.game, self.current = self._game(), None
+        self.panel.show(None)
+        for tree in self.lists.values():
+            tree.delete(*tree.get_children())
+        self.info.delete("1.0", "end")
+        self._names = {n: self.game.place(n) for n in self.game.map_numbers} if self.game else {}
+        self.note.config(text=f"{self.game.version}: {len(self._names)} maps" if self.game else self.MISSING)
+        self._fill()
+
+    def _fill(self):
+        query, chosen, worlds = self.query.get().strip().lower(), self.tree.selection(), self.game.worlds if self.game else 0
+        self.tree.delete(*self.tree.get_children())
+        for group, label, wanted in (("w", "Worlds", lambda n: n < worlds), ("m", "Places", lambda n: n >= worlds)):
+            rows = [(n, name) for n, name in self._names.items() if wanted(n) and (not query or query in name.lower() or query in str(n))]
+            if rows:
+                self.tree.insert("", "end", iid=group, text=f"{label} ({len(rows)})", open=True)
+            for n, name in rows:
+                self.tree.insert(group, "end", iid=str(n), text=f"{n}  {name}".rstrip())
+        if chosen and self.tree.exists(chosen[0]):
+            self.tree.selection_set(chosen)
+
+    def goto(self, number):
+        """Open a map, for jumps from other views."""
+        if self.tree.exists(str(number)):
+            self.tree.see(str(number))
+            self.tree.selection_set(str(number))
+
+    def _open(self):
+        selected = self.tree.selection()
+        if not selected or not selected[0].isdigit() or self.game is None or int(selected[0]) == self.current:
+            return
+        self.current = int(selected[0])
+        self._describe()
+        self._draw()
+        self.panel.fit()
+
+    def _describe(self):
+        game, number = self.game, self.current
+        lines = [game.place(number) or "(the game shows no name)", "", f"map {number}", *game.notes(number)]
+        self.info.delete("1.0", "end")
+        self.info.insert("1.0", "\n".join(lines))
+        objects = game.objects(number)
+        for kind, tree in self.lists.items():
+            tree.delete(*tree.get_children())
+            for i, item in enumerate(objects[kind]):
+                tree.insert("", "end", iid=str(i), text=f"{i}  {item['x']},{item['y']}", values=(game.line(kind, item),))
+
+    def _draw(self):
+        if self.current is None:
+            return
+        image, tile = self.game.map_image(self.current)
+        kinds = [kind for kind, var in self.marks.items() if var.get()]
+        if kinds:
+            image = draw_objects(image, self.game.objects(self.current), tile, kinds)
+        half = ", drawn at half size" if self.current < self.game.worlds else ""
+        self.panel.show(image, f"{self.current} {self.game.place(self.current)}{half}")
+
+    # ------------------------------------------------------------- jumps
+    def _chosen(self, kind):
+        selected = self.lists[kind].selection()
+        return self.game.objects(self.current)[kind][int(selected[0])] if selected and self.game else None
+
+    def _open_exit(self, item):
+        if item:
+            self.goto(item["map"])
+
+    def _open_scripts(self, item):
+        if item is None or self.app is None:
+            return
+        view = self.app.open_view(self._page("ScriptTab"))
+        if view is not None:
+            events = view.ev.events(0, self.current)["events"]
+            index = next((i for i, e in enumerate(events) if self.game.starts(item, e["summary"])), 0)
+            view.open_event(0, self.current, index)
+
+    def _open_chest(self, item):
+        view = self.app.open_view(self._page("BrowserTab")) if item and self.app is not None else None
+        if view is not None:
+            view.goto("chests", item["number"])
+
+
+PAGES = (BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, SoundTab, TextTab, ExtractTab,
+         MapTab)
+
+
+def make_pages(module: dict, game: Game, editions: Mapping[str, str]) -> None:
+    """Add the page classes of each edition to ``module``; ``editions``: class prefix -> edition key."""
+    for prefix, key in editions.items():
+        for base in PAGES:
+            name = prefix + base.__name__
+            more = {"USAGE_KINDS": game.events.USAGE, "USAGE_HINT": game.usage_hint, "EVENT_ID": game.event_id} if base is ScriptTab else {}
+            module[name] = type(name, (base,), {"EDITION": key, "PREFIX": prefix, "GAME": game, "__module__": module["__name__"],
+                                                "__doc__": f"{base.LABEL} of {game.title}, {game.labels[key]}.", **more})

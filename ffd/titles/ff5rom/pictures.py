@@ -1,26 +1,15 @@
-"""Pictures of the FF5 console editions: a list for the export and a catalogue for the gallery pages."""
+"""Pictures of the FF5 console editions, for the gallery pages and the export."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Callable, Iterator
+from typing import Iterator
 
-from PIL import Image
-
-from ...services.graphics import GraphicsCatalog
 from ..ffsentinel import tool
-from .data import RomGame, game_of, picture
+from ..rom_common import Picture, picture
+from .data import RomGame
 
 KINDS = ("characters", "monsters", "tilesets", "backgrounds", "effects")
 CHARACTERS = ("Bartz", "Lenna", "Galuf", "Faris", "Krile")
 FRAMES = "Actions: frames in order of use"
-
-
-@dataclass(frozen=True)
-class Picture:
-    key: str                               # unique, also the file name of an export
-    name: str                              # what it shows, "" when unknown
-    group: str
-    make: Callable[[], Image.Image]
 
 
 def pictures(game: RomGame, kind: str) -> Iterator[Picture]:
@@ -94,19 +83,3 @@ def _tilesets(game):
         label = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
         yield Picture(f"tileset{tileset:02d}_{graphics:06x}_{palette:02d}", label, f"Tileset {tileset:02d}",
                       lambda n=numbers[0]: picture(*game.rom.tileset(n)))
-
-
-class RomPictures(GraphicsCatalog):
-    EDITION = ""
-    NOTE = "names come from the game's own tables."
-
-    def build(self, kind, platform="", composed=True):
-        self.assets.clear()
-        self.images.clear()
-        self.errors.clear()
-        game = game_of(self.data, self.EDITION)
-        if game is not None:
-            for p in pictures(game, kind):
-                self._add(p.key, f"{p.name or p.key}\n{p.key}" if p.name else p.key, p.group,
-                          {"identity": p.name, "source": p.group, "edition": game.version}, p.make, f"{game.key}:{game.fingerprint}:{p.key}")
-        return self.assets
