@@ -50,7 +50,7 @@ and the [testing guide](development/testing_strategy.md). A later confirmed
 correction should update the relevant specification while retaining the original
 audit's date and context.
 
-All command examples run from the repository root containing `ffd_toolkit.py`.
+All command examples run from the repository root containing `fforacle.py`.
 Older references to `Python/` name that directory, rather than a required checkout
 name. Optional sibling `Android/`, `Mobile/` and engine folders are research-layout
 conventions; configure your own files using the [path guide](user_guide/resources_and_paths.md).

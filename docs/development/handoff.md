@@ -104,8 +104,14 @@ needs the Android library, two `test_mobile.py` tests need `raw_obb` or a scratc
 Later the same day (milestone R1): Data Browser, Script Tools and the Mobile sandbox panel list the
 loaded chapters; the analysis views read the loaded OBB; Map Annotations was removed;
 `python tools/view_check.py --sp-dir … --obb …` opens every view with local files and reports failures
-and blanks. FFSeraph, FFTrainman, FFArchitect and FFSentinel now look for `../FFOracle`. Next: R2, the
-new shell.
+and blanks. FFSeraph, FFTrainman, FFArchitect and FFSentinel now look for `../FFOracle`.
+
+Milestone R2, the new window: `ffd/gui_core/registry.py` describes 20 views (6 Advanced) holding the 40
+former tabs, `editions.py` the editions, `ffd/theme.py` the light and dark themes, and `fforacle.py`
+starts it. Widgets must come from `ffd.gui_stub`, not `tkinter`, or they miss the theme. Validation on
+Linux with Tk 9.0: 1,579 tests, 138 skipped, 1 failure (the Android library again); `view_check.py` 40 of
+40 with Android data. Every page was viewed in both themes. Windows is not tested. Tk objects must be
+freed on the main thread: tests that build an app call `gc.collect()` after destroying it.
 
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 

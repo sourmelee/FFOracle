@@ -31,9 +31,9 @@ except ImportError:
     HAS_IMAGETK = False
 
 try:
-    import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox
-    from tkinter.scrolledtext import ScrolledText
+    from tkinter import filedialog, messagebox
+    # tkinter / ttk with the few widget classes that follow the light or dark theme
+    from .theme import tk, ttk, ScrolledText
     HAS_TK = True
 except ImportError:
     tk = _GuiStubModule()           # type: ignore

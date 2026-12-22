@@ -1,4 +1,4 @@
-"""Tools > FFSmith Bake and Tools > OBB Pack / Extract: the two packaging commands of
+"""Advanced > Packaging: the two packaging commands of
 ``ffd_toolkit.py`` and the OBB extractor, with what a run produced read back afterwards."""
 from __future__ import annotations
 

@@ -10,6 +10,9 @@ class TabBase(ttk.Frame):
     #: Views whose constructor does not load anything set this, so that opening one after the
     #: project was loaded fills it instead of waiting for the next change of the data.
     REFRESH_ON_OPEN = False
+    #: (variable, value for Android, value for Mobile) of a view's platform choice, so that the
+    #: edition picker can set it.
+    PLATFORM_CHOICE = None
 
     def __init__(self, parent, data):
         super().__init__(parent)
@@ -53,6 +56,16 @@ class TabBase(ttk.Frame):
             self._refresh_if_needed()
             if not was_active:
                 self.on_show()
+
+    def set_platform(self, platform):
+        """Follow the edition chosen in the window ("Android" or "Mobile")."""
+        if self.PLATFORM_CHOICE is None:
+            return
+        name, android, mobile = self.PLATFORM_CHOICE
+        variable, value = getattr(self, name), android if platform == "Android" else mobile
+        if variable.get() != value:
+            variable.set(value)
+            self.request_refresh()
 
     def on_hide(self):
         """Playback views stop their timers here; background analyses may continue."""

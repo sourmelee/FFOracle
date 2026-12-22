@@ -1351,6 +1351,9 @@ class MapTab(TabBase):
         if view is not None:
             view.ensure_rendered()
 
+    def set_platform(self, platform):
+        self.notebook.select(self.views["android" if platform == "Android" else "mobile"])
+
     def _tab_changed(self, _event=None):
         view = self.active_view()
         if view is None:

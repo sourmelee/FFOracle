@@ -1,0 +1,51 @@
+"""Games and editions the workbench can show, and what each one offers.
+
+An edition lists its capabilities; a view (``registry``) lists the ones it needs. The sidebar
+shows a view when the chosen edition has all of them. The two editions below are written by
+hand; game profiles can supply the same information later without changes to the views.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, FrozenSet
+
+
+@dataclass(frozen=True)
+class Edition:
+    key: str
+    game: str
+    label: str
+    platform: str                          # what views with a platform choice switch to
+    capabilities: FrozenSet[str]
+    loaded: Callable[[object], bool]       # is any of its data in this FFData?
+    how_to_load: str
+
+
+FFD = "Final Fantasy Dimensions / Legends"
+_SHARED = frozenset({"maps", "scripts", "gallery", "animation", "tables", "compare", "battle",
+                     "text", "audio", "ports", "characters", "genealogy", "boot"})
+
+EDITIONS = (
+    Edition("ffd-android", FFD, "Android (Dimensions)", "Android",
+            _SHARED | {"effects", "saves", "battle-scripts", "obb"},
+            lambda data: bool(data.obb_files), "an Android .obb"),
+    Edition("ffl-mobile", FFD, "i-mode (Legends)", "Mobile", _SHARED,
+            lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
+)
+BY_KEY = {e.key: e for e in EDITIONS}
+
+
+def games() -> list[str]:
+    return list(dict.fromkeys(e.game for e in EDITIONS))
+
+
+def editions_of(game: str) -> list[Edition]:
+    return [e for e in EDITIONS if e.game == game]
+
+
+def best_edition(data, preferred: Edition) -> Edition:
+    """``preferred`` when its data is loaded, else the first edition with data."""
+    if preferred.loaded(data):
+        return preferred
+    return next((e for e in EDITIONS if e.loaded(data)), preferred)

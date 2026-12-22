@@ -4,8 +4,8 @@
 
 ## Find an asset
 
-The shared gallery is used by **Graphics → Characters / Battle Effects**,
-**World → Tilesets / Backgrounds**, and **Game data → Monsters**. Existing
+The shared gallery is used by the five pages of
+**Graphics → Gallery**: Characters, Monsters, Tilesets, Backgrounds and Battle effects. Existing
 navigation entries remain separate. Load sources in **Files**, then choose **Mobile + retained OBB art** or
 **Android** using the gallery's own platform controls. Other views may use their
 own selectors or follow the workbench platform.
@@ -71,9 +71,9 @@ native-engine result.
 ## Palettes, editing and responsiveness
 
 For editable character palettes and layout conversion, use
-**Ports → Character Lab (experimental)** and its
+**Ports → Recolor (experimental)** and its
 [step-by-step guide](../development/character_lab.md). For tile conversion and
-manual mapping, use **Ports → Sprite Converter** and the
+manual mapping, use **Ports → Manual mapping** and the
 [tileset review guide](../development/tileset_review.md).
 
 The galleries use bounded memory and optional disk caches. Toggle **Disk cache**
@@ -85,7 +85,7 @@ mergers for future review; none are applied by this update.
 
 ## Character Creator
 
-Open **Graphics → Character Workshop → Character Creator**. Five blank bodies
+Open **Advanced → Character Workshop → Character Creator**. Five blank bodies
 and 27 items from four original Workshop wardrobes are available on launch.
 Choose a body type and skin palette. Select an outfit preset or click
 individual inventory rows to equip them. Filter by category, wardrobe or

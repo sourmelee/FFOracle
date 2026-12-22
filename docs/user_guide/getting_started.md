@@ -9,7 +9,7 @@ requires **Tkinter**, **Pillow** (including `PIL.ImageTk`) and **NumPy**. Headle
 parsers can be imported without opening a Tk window; individual tools may need
 additional packages or original game files.
 
-Open a terminal in the repository root, the folder containing `ffd_toolkit.py`.
+Open a terminal in the repository root, the folder containing `fforacle.py`.
 Older documents call this folder `Python/`; a standalone checkout can have any
 name and location.
 
@@ -22,22 +22,32 @@ Activate the environment with `.venv\Scripts\Activate.ps1` in PowerShell, or
 
 ```sh
 python -m pip install Pillow numpy
-python ffd_toolkit.py
+python fforacle.py
 ```
 
 If you prefer to skip activation, run `.venv\Scripts\python.exe` on Windows or
 `.venv/bin/python` elsewhere in place of `python` in these commands.
 
+The old command `python ffd_toolkit.py` still works.
+
+## The window
+
+- **Game** and **Edition** at the top choose what you are looking at. The sidebar lists only the views
+  that edition supports, and views with a platform choice follow it. When you load files, the window
+  switches to an edition that has data.
+- **Advanced** adds the research, analysis and packaging views.
+- The button at the right switches between light and dark. All three choices are remembered.
+
 ## Load the first source
 
-1. Open **Project → Files**. The **File** menu also provides the loading commands.
+1. Open **Project → Sources**. The **File** menu also provides the loading commands.
 2. Load an Android `.obb`, or choose **Load folder as Android assets
    (.obb-equivalent)** for a folder containing extracted assets. Select the folder
    containing files such as `boot_data.dat`, rather than its parent directory.
 3. For Mobile research, load each `.sp` into its matching chapter slot. Chapters
    can carry different versions of an asset with the same numeric ID.
-4. Open **Graphics → Characters**,
-   **World → Maps**, or **Game data → Data Browser**, and choose the view's
+4. Open **Graphics → Gallery**,
+   **World → Maps**, or **Data → Data Browser**, and choose the view's
    platform/source controls. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
 5. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
@@ -48,7 +58,7 @@ comes from `.sp` scratchpads. See the [input table](resources_and_paths.md#which
 
 ## Configure optional analysis tools
 
-Open **Tools → Tool Runner → Your files** to set the native library, extracted
+Open **Advanced → Tool Runner → Your files** to set the native library, extracted
 OBB folder, Mobile JAR and Java executable where needed. Loading an archive into
 Files and configuring a command-line tool's input are separate operations.
 
@@ -65,7 +75,8 @@ before interpreting oracle results.
 | `python` is unavailable | Use the installed interpreter's command, such as `py` or `python3`, consistently for both installation and launch. |
 | `No module named PIL` or `numpy` | Install dependencies with the same interpreter used to launch FFOracle. |
 | Tkinter or ImageTk is unavailable | Run `python -m tkinter`; install your distribution's Tk/ImageTk support if this fails. |
-| A view is empty | Check platform selection, loaded source type, chapter slot and whether that source contains the required file. |
+| A view is missing from the sidebar | Check the edition at the top, and turn on **Advanced** for analysis and packaging views. |
+| A view is empty | Check the edition and platform selection, loaded source type, chapter slot and whether that source contains the required file. |
 | An analyzer cannot find game data | Configure **Your files**, pass the tool's explicit input options, or use its documented environment variables. |
 | A reopened project has missing sources | Restore the relative folder layout or reload the moved inputs; consult [project portability](resources_and_paths.md#projects-and-sharing). |
 | Browsing appears stale after changing a source | Reload that source. For graphics, use **Clear caches** and select the asset again. |

@@ -56,6 +56,7 @@ class AnimationTab(TabBase):
     """
 
     LABEL = "Animation"
+    PLATFORM_CHOICE = ("src_var", "Android", "Mobile")
 
     # Common Mobile cell-size candidates, ordered by likelihood for FFL
     # character sprites (16x16 is by far the most common on feature phones).

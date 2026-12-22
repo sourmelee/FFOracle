@@ -30,6 +30,8 @@ def _fmt(v, limit=60):
 
 class DataBrowserTab(TabBase):
     LABEL = "Data Browser"
+    WANTS_APP = True
+    PLATFORM_CHOICE = ("platform", "Android", "Mobile")
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -178,9 +180,9 @@ class DataBrowserTab(TabBase):
         self.cols_var.set(', '.join(spec.columns))
         if self.ctx is None or (key != 'shops' and not self.ctx.available()):
             self.tree.delete(*self.tree.get_children())    # rows of the previous source
-            self.note.config(text='no Mobile chapter — load an .sp in Project > Files'
+            self.note.config(text='no Mobile chapter — load an .sp in Project > Sources'
                              if self.platform.get() == 'Mobile' else
-                             'boot_data.dat not found — load an .obb (Project > Files) or choose the raw folder')
+                             'boot_data.dat not found — load an .obb (Project > Sources) or choose the raw folder')
             return
         if key in self.ctx._rows:
             self._fill_rows(rebuild=True)

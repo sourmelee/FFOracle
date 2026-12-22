@@ -92,11 +92,11 @@ class TestReviewImagePaths(unittest.TestCase):
 
 class TestGenealogyNavigation(unittest.TestCase):
     def test_analysis_navigation_registers_the_new_view_once(self):
-        from ffd.gui_core.app import FFDApp
+        from ffd.gui_core import registry
         from ffd.tileset_genealogy.tab import TilesetGenealogyTab
 
-        self.assertIn(TilesetGenealogyTab, dict(FFDApp.NAV)["Analysis"])
-        self.assertEqual(FFDApp.TAB_ORDER.count(TilesetGenealogyTab), 1)
+        self.assertTrue(registry.find(TilesetGenealogyTab)[0].advanced)
+        self.assertEqual(registry.page_classes().count(TilesetGenealogyTab), 1)
         self.assertTrue(TilesetGenealogyTab.WANTS_APP)
         self.assertEqual(TilesetGenealogyTab.LABEL, "Tileset Genealogy")
 

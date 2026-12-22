@@ -1,6 +1,6 @@
 # Approved field effects
 
-The [approved catalog](../../data/approved_ports.json) enables all four reviewed recipes. Use **Ports → Port Builder → Add all approved conversions** with the original Android OBB and Chapter 1 Mobile scratchpad. The catalog uses the filename stem `Chapter1` for the FFSeraph launcher. FFOracle also resolves the workbench label `Chapter 1`.
+The [approved catalog](../../data/approved_ports.json) enables all four reviewed recipes. Use **Ports → Choose and convert → Add all approved conversions** with the original Android OBB and Chapter 1 Mobile scratchpad. The catalog uses the filename stem `Chapter1` for the FFSeraph launcher. FFOracle also resolves the workbench label `Chapter 1`.
 
 The [review snapshot](../../data/drafts/field_effects.json) remains disabled for reproducing the four previews independently of other approved recipes. No extracted sheets, remaster folder, Java runtime or existing overlay are needed to render them.
 

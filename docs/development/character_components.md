@@ -18,7 +18,7 @@ python tools/character_components.py extract --census local/character_workshop_n
 python tools/character_components.py search --library local/character_component_library.json --role identity --status pending
 ```
 
-In **Graphics → Character Workshop → Component library**, select a proposed
+In **Advanced → Character Workshop → Component library**, select a proposed
 component and a source occurrence. The window shows an original frame, mask
 overlay, and isolated pixels. Search by label, platform, member or job ID,
 sprite index, or component ID. Reviewers can enter a name, correct the role

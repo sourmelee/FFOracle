@@ -9,7 +9,7 @@ requirements differ; report which tiers actually ran.
 
 ## Run checks
 
-From the repository root containing `ffd_toolkit.py`:
+From the repository root containing `fforacle.py`:
 
 ```sh
 python tools/docs_audit.py

@@ -39,7 +39,7 @@ and Android masks. Composite decisions stay in separate review records.
 
 **2026-12-11 — Character Workshop milestone 2:** native atlas rectangles from
 Mobile field and battle animation records and Android map, battle and menu
-bindings. Graphics → Character Workshop opens a census and displays original
+bindings. Advanced → Character Workshop opens a census and displays original
 frame crops, mask overlays and isolated pixels for human review.
 
 **2026-12-11 — Character Workshop milestone 1:** headless provenance-aware chpk /
@@ -61,7 +61,7 @@ values. Source-specific rows are retained. See
 `../development/graphics_workbench_performance.md` for coverage, measured bounds,
 limitations and consolidation candidates. No engine/game-data format is changed.
 
-**Update 2026-11-21 — HIGH (implementation):** Ports → Character Lab
+**Update 2026-11-21 — HIGH (implementation):** Ports → Recolor
 (experimental) adds native field/battle palette selection, editable donor color
 transfer, source-bound recipes and main/menu asset export through existing port
 writers. See `../development/character_lab.md`. The reproducible OBB/SP audit
@@ -131,7 +131,7 @@ A Tk workbench with **40 registered views** (2026-11-21) over a headless parser 
 
 ## Command-line tools in the workbench (2026-10-12, 0.18.0)
 
-- `ffd/tools_view/`: **Tools > Tool Runner** runs every CLI tool (12 ARM oracles, the Mobile JVM oracle, `mutation_check`, the analyzers, `--bake-ffsmith`, `--pack-obb`, the OBB extractor) from forms read off each tool's `argparse` parser; requirement checks with a pip install button; background runs with streamed output. **FFSmith Bake**, **OBB Pack / Extract**, and under *Analysis* **Boot Data TOC**, **Job Learn Tables**, **BSC Checks**, **Battle Census** (`development/gui_overhaul.md`).
+- `ffd/tools_view/`: **Advanced > Tool Runner** runs every CLI tool (12 ARM oracles, the Mobile JVM oracle, `mutation_check`, the analyzers, `--bake-ffsmith`, `--pack-obb`, the OBB extractor) from forms read off each tool's `argparse` parser; requirement checks with a pip install button; background runs with streamed output. **FFSmith Bake**, **OBB Pack / Extract**, and under *Analysis* **Boot Data TOC**, **Job Learn Tables**, **BSC Checks**, **Battle Census** (`development/gui_overhaul.md`).
 - `ffd_obb_extractor.py` / `ffd.containers.obb.main` run again (the function had been truncated since a728b60).
 - `tests/test_tools_view.py`; 492 unittest cases.
 

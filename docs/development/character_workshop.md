@@ -8,8 +8,8 @@ the connected-region baseline.
 The independent `ffd.character_workshop` backend indexes original source occurrences,
 compares visible pixels and palette partitions, and proposes visible connected-region
 masks for human review. Generate a census with `tools/character_workshop.py` and
-open it in **Graphics → Character Workshop**. The census and visual review read
-source files and write new JSON reports or decisions. **Ports → Character Lab**
+open it in **Advanced → Character Workshop**. The census and visual review read
+source files and write new JSON reports or decisions. **Ports → Recolor**
 provides graphical recoloring.
 
 ## Inspection and scope
@@ -118,7 +118,7 @@ No pixels are synthesized and no inferred body layer is stored.
 
 ## Human review
 
-**Graphics → Character Workshop** opens `local/character_workshop_census.json`
+**Advanced → Character Workshop** opens `local/character_workshop_census.json`
 when present, otherwise the latest dated native census. The Open census button
 can switch to another report. Filter sheets by
 platform, source, member or layout status. Choose a sheet, frame and mask to see

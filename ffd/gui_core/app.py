@@ -1,4 +1,4 @@
-"""Top-level Tk application -- grouped navigation of lazily built views + status bar + menu."""
+"""The FFOracle window: menu, game / edition header, sidebar, views and status bar."""
 
 from __future__ import annotations
 
@@ -20,75 +20,30 @@ from ..project import (
     load_project,
     save_project,
 )
+from ..project.serialize import load_config, save_config
 
 from ..files_io.files_tab import FilesTab
-from ..files_io.extract_tab import ExtractTab
-from ..tilesets.tab import TilesetTab
-from ..characters.tab import CharacterTab
-from ..backgrounds.tab import BackgroundTab
-from ..battle_effects.tab import BattleEffectTab
-from ..monsters.tab import MonsterTab
-from ..maps.tab import MapTab
-from ..text.tab import TextTab
-from ..music.tab import MusicTab
-from ..abilities.tab import AbilityTab
-from ..items.tab import ItemTab
-from ..jobs.tab import JobTab
-from ..events.tab import EventScriptTab
-from ..animation.tab import AnimationTab
-from ..cross_ref.tab import CrossRefTab
-from ..comparison.tab import ComparisonTab
-from ..android_export.tab import AndroidExportTab
-from ..sprites.converter_tab import SpriteConverterTab
-from ..effects.tab import EffectPlayerTab
-from ..browser.tab import DataBrowserTab
-from ..scripts_view.tab import ScriptToolsTab
-from ..sandbox.tab import BattleSandboxTab
-from ..saves_view.tab import SaveEditorTab
-from ..ports.tab import PortBuilderTab, PortOutputTab
-from ..ports.effect_tab import EffectPortTab
-from ..ports.weapon_tab import WeaponPortTab
-from ..ports.ui_tab import BattleUIPortTab
-from ..ports.party_tab import PartyPortTab
-from ..ports.character_tab import CharacterRecolorTab
-from ..tools_view.tab import ToolRunnerTab
-from ..tools_view.pipeline_tabs import FFSmithBakeTab, ObbToolsTab
-from ..tools_view.analysis_tabs import BootDataTab, JobTablesTab, BscChecksTab, BattleCensusTab
-from ..tileset_genealogy.tab import TilesetGenealogyTab
-from ..character_workshop.tab import CharacterWorkshopTab
+from .. import theme
+from . import editions, registry
+from .page_host import PageHost
 
 
 class FFDApp(tk.Tk):
-    """FFOracle workbench: a grouped sidebar of views; each view is built the first time it is
-    opened (startup no longer constructs twenty tabs) and then kept alive."""
+    """FFOracle window: game and edition on top, a grouped sidebar, one view at a time. Views
+    are built the first time they are opened and then kept."""
 
-    NAV = [
-        ("Project", [FilesTab, ExtractTab, SaveEditorTab]),
-        ("Ports", [PortBuilderTab, EffectPortTab, WeaponPortTab, BattleUIPortTab, PartyPortTab, CharacterRecolorTab, PortOutputTab, SpriteConverterTab, AndroidExportTab]),
-        ("World", [MapTab, ScriptToolsTab, EventScriptTab, TilesetTab, BackgroundTab]),
-        ("Graphics", [CharacterTab, CharacterWorkshopTab, AnimationTab, BattleEffectTab, EffectPlayerTab]),
-        ("Game data", [DataBrowserTab, ItemTab, AbilityTab, JobTab, MonsterTab]),
-        ("Battle", [BattleSandboxTab]),
-        ("Text & audio", [TextTab, MusicTab]),
-        ("Analysis", [CrossRefTab, ComparisonTab, TilesetGenealogyTab, BootDataTab, JobTablesTab, BscChecksTab, BattleCensusTab]),
-        ("Tools", [ToolRunnerTab, FFSmithBakeTab, ObbToolsTab]),
-    ]
-    # flat order, kept for scripts that iterate the historical tab list
-    TAB_ORDER = [cls for _g, group in NAV for cls in group]
+    SETTINGS = "window"                    # section of the user config
 
     def __init__(self):
         super().__init__()
-        self.title(f"FFOracle v{__version__} -- FFD/FFL reverse-engineering workbench")
+        self.title(f"FFOracle v{__version__}")
         self.geometry("1500x880")
         self.minsize(900, 600)
-        style = ttk.Style()
-        for cand in ("clam", "alt", "default"):
-            if cand in style.theme_names():
-                try:
-                    style.theme_use(cand)
-                    break
-                except Exception:
-                    pass
+        saved = load_config().get(self.SETTINGS)
+        self._saved = saved if isinstance(saved, dict) else {}
+        theme.apply(self, self._saved.get("theme", "light"))
+        self.edition = editions.BY_KEY.get(self._saved.get("edition"), editions.EDITIONS[0])
+        self._preferred = self.edition     # last one chosen by hand
         self.data = FFData()
         self.data.add_listener(self._on_data_change)
         # Current project file (set by Load Project / Save Project so
@@ -100,7 +55,10 @@ class FFDApp(tk.Tk):
         # Temp dir where bundle bytes are extracted when a .ffdproj bundle
         # is loaded. Tracked so we can wipe it on shutdown / next load.
         self._bundle_temp_dir: Path | None = None
+        self.advanced_var = tk.BooleanVar(value=bool(self._saved.get("advanced")))
+        self.theme_var = tk.StringVar(value=theme.name())
         self._build_menu()
+        self._build_header()
         self._build_status()
         self._build_workspace()
         # Intercept the window-close (X button) so we can clean up the
@@ -152,12 +110,100 @@ class FFDApp(tk.Tk):
         m_file.add_separator()
         m_file.add_command(label="Quit", command=self._on_close)
         bar.add_cascade(label="File", menu=m_file)
+        m_view = tk.Menu(bar, tearoff=False)
+        for value, label in (("light", "Light theme"), ("dark", "Dark theme")):
+            m_view.add_radiobutton(label=label, value=value, variable=self.theme_var, command=self._theme_changed)
+        m_view.add_separator()
+        m_view.add_checkbutton(label="Advanced views", variable=self.advanced_var, command=self._advanced_changed)
+        bar.add_cascade(label="View", menu=m_view)
         m_help = tk.Menu(bar, tearoff=False)
         m_help.add_command(label="About", command=self._show_about)
         bar.add_cascade(label="Help", menu=m_help)
         self.config(menu=bar)
 
+    # ---- game, edition, theme ------------------------------------------
+    def _build_header(self):
+        bar = ttk.Frame(self, padding=(10, 6))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="Game").pack(side="left")
+        self.game_var = tk.StringVar(value=self.edition.game)
+        game = ttk.Combobox(bar, textvariable=self.game_var, values=editions.games(), state="readonly", width=34)
+        game.pack(side="left", padx=(4, 12))
+        game.bind("<<ComboboxSelected>>", lambda _e: self.choose_edition(
+            editions.editions_of(self.game_var.get())[0]))
+        ttk.Label(bar, text="Edition").pack(side="left")
+        self.edition_var = tk.StringVar()
+        self.edition_box = ttk.Combobox(bar, textvariable=self.edition_var, state="readonly", width=24)
+        self.edition_box.pack(side="left", padx=4)
+        self.edition_box.bind("<<ComboboxSelected>>", lambda _e: self.choose_edition(
+            editions.editions_of(self.game_var.get())[self.edition_box.current()]))
+        self.edition_note = ttk.Label(bar, style="Muted.TLabel")
+        self.edition_note.pack(side="left", padx=8)
+        self.theme_button = ttk.Button(bar, command=self._toggle_theme)
+        self.theme_button.pack(side="right")
+        ttk.Checkbutton(bar, text="Advanced", variable=self.advanced_var,
+                        command=self._advanced_changed).pack(side="right", padx=10)
+        self._show_edition()
+
+    def _show_edition(self):
+        """Header text for the current edition and theme."""
+        offered = editions.editions_of(self.edition.game)
+        self.game_var.set(self.edition.game)
+        self.edition_box.configure(values=[e.label for e in offered])
+        self.edition_var.set(self.edition.label)
+        self.edition_note.configure(text="" if self.edition.loaded(self.data) else
+                                    f"No files loaded. Load {self.edition.how_to_load} in Sources.")
+        self.theme_button.configure(text="Dark theme" if theme.name() == "light" else "Light theme")
+
+    def choose_edition(self, edition, by_hand=True):
+        """Show another edition: the sidebar and every open view follow."""
+        if by_hand:
+            self._preferred = edition
+        changed, self.edition = edition is not self.edition, edition
+        self._show_edition()
+        if not changed:
+            return
+        self._fill_nav()
+        for page in self.tabs:
+            self._follow_edition(page)
+        if by_hand:
+            self._remember(edition=edition.key)
+
+    def _follow_edition(self, page):
+        fn = getattr(page, "set_platform", None)
+        if fn is not None:
+            try:
+                fn(self.edition.platform)
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
+
+    def _remember(self, **values):
+        self._saved.update(values)
+        try:
+            save_config({**load_config(), self.SETTINGS: self._saved})
+        except OSError as exc:
+            print(f"[FFOracle] could not save window settings: {exc}", file=sys.stderr)
+
+    def _toggle_theme(self):
+        self.theme_var.set("dark" if theme.name() == "light" else "light")
+        self._theme_changed()
+
+    def _theme_changed(self):
+        theme.apply(self, self.theme_var.get())
+        self._show_edition()
+        self._style_nav()
+        self._remember(theme=theme.name())
+
+    def _advanced_changed(self):
+        self._fill_nav()
+        self._remember(advanced=self.advanced_var.get())
+
     # ---- navigation ----------------------------------------------------
+    @property
+    def TAB_ORDER(self):
+        """Every view class, in sidebar order (used by checks that open them all)."""
+        return registry.page_classes()
+
     @staticmethod
     def _label(cls):
         return getattr(cls, "LABEL", None) or getattr(cls, "TAB_LABEL", None) or cls.__name__
@@ -166,87 +212,105 @@ class FFDApp(tk.Tk):
         pw = ttk.Panedwindow(self, orient="horizontal")
         pw.pack(fill="both", expand=True)
         side = ttk.Frame(pw)
-        self.nav = ttk.Treeview(side, show="tree", selectmode="browse")
-        self.nav.column("#0", width=170)
+        self._group_font = theme.bold_font(self)
+        self.nav = ttk.Treeview(side, show="tree", selectmode="browse", style="Sidebar.Treeview")
+        self.nav.column("#0", width=190)
         self.nav.pack(fill="both", expand=True)
-        self._nav_cls = {}
-        for group, classes in self.NAV:
-            gid = "g:" + group
-            self.nav.insert("", "end", iid=gid, text=group, open=True)
-            for cls in classes:
-                iid = "v:" + cls.__name__
-                self.nav.insert(gid, "end", iid=iid, text=self._label(cls))
-                self._nav_cls[iid] = cls
         self.nav.bind("<<TreeviewSelect>>", self._on_nav)
         pw.add(side, weight=0)
         self.view_host = ttk.Frame(pw)
         pw.add(self.view_host, weight=1)
-        self.tabs = []            # built views, in build order (menu refresh loops use this)
-        self._views = {}          # cls -> container frame
-        self._view_obj = {}       # cls -> built view instance
+        self.tabs = []            # built pages, in build order (menu refresh loops use this)
+        self._hosts = {}          # view key -> PageHost
         self._current = None
-        self.nav.selection_set("v:" + FilesTab.__name__)
+        self._fill_nav()
+        self.show("sources")
+
+    def _style_nav(self):
+        self.nav.tag_configure("group", font=self._group_font, foreground="#5b6675")
+
+    def _fill_nav(self):
+        """Show the entries of the current edition; stay on the open view when it remains."""
+        shown = registry.visible(self.edition, self.advanced_var.get())
+        self.nav.delete(*self.nav.get_children())
+        self._style_nav()
+        for group in registry.groups():
+            entries = [v for v in shown if v.group == group]
+            if entries:
+                self.nav.insert("", "end", iid="g:" + group, text=group, open=True, tags=("group",))
+            for view in entries:
+                self.nav.insert("g:" + group, "end", iid="v:" + view.key, text=view.label)
+        if self._current is not None:
+            if self.nav.exists("v:" + self._current):
+                self.nav.selection_set("v:" + self._current)
+            else:
+                self.show("sources")
 
     def _on_nav(self, _e=None):
         sel = self.nav.selection()
-        if sel and sel[0] in self._nav_cls:
-            self.show_view(self._nav_cls[sel[0]])
+        if sel and sel[0].startswith("v:"):
+            self.show(sel[0][2:])
+
+    def show(self, key, page=None):
+        """Open a sidebar entry, on ``page`` when given."""
+        view = registry.BY_KEY[key]
+        host = self._hosts.get(key)
+        if host is None:
+            host = self._hosts[key] = PageHost(self.view_host, view, self._build_page)
+        if self._current != key:
+            if self._current is not None:
+                old = self._hosts[self._current]
+                old.set_visible(False)
+                old.pack_forget()
+            self._current = key
+            host.pack(fill="both", expand=True)
+            if view.advanced and not self.advanced_var.get():
+                self.advanced_var.set(True)
+                self._fill_nav()
+            iid = "v:" + key
+            if self.nav.exists(iid) and self.nav.selection() != (iid,):
+                self.nav.selection_set(iid)
+                self.nav.see(iid)
+        if page is not None:
+            host.select(page)
+        host.set_visible(True)
+        return host
 
     def open_view(self, cls):
-        """Raise ``cls`` (building it if needed), select it in the sidebar, return the instance
-        (``None`` if it failed to build) — for cross-view jumps."""
-        iid = "v:" + cls.__name__
-        if self.nav.exists(iid):
-            self.nav.selection_set(iid)
-            self.nav.see(iid)
-        self.show_view(cls)
-        return self._view_obj.get(cls)
+        """Open the entry and page that show ``cls`` and return the page (``None`` if it could
+        not be built), for jumps between views."""
+        found = registry.find(cls)
+        if found is None:
+            return None
+        view, page = found
+        return self.show(view.key, page).page(page)
 
-    def show_view(self, cls):
-        """Build ``cls`` on first use, then raise it."""
-        frame = self._views.get(cls)
-        if frame is None:
-            frame = ttk.Frame(self.view_host)
-            t0 = time.perf_counter()
-            try:
-                wants_app = getattr(cls, "WANTS_APP", False) or cls in (
-                    EffectPlayerTab, DataBrowserTab, ScriptToolsTab)
-                tab = cls(frame, self) if wants_app else cls(frame, self.data)
-                tab.pack(fill="both", expand=True)
-                self.tabs.append(tab)
-                self._view_obj[cls] = tab
-            except Exception as exc:
-                print("\n[FFOracle] FAILED to build %s: %s: %s" % (
-                    cls.__name__, type(exc).__name__, exc), file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
-                ttk.Label(
-                    frame,
-                    text=("%s failed to load.\n\n%s: %s\n\n"
-                          "See the terminal for the full traceback." %
-                          (cls.__name__, type(exc).__name__, exc)),
-                    foreground="#a00", justify="left", padding=12,
-                ).pack(anchor="nw")
-            self._views[cls] = frame
-            self.status_var.set("%s built in %.0f ms" % (self._label(cls), (time.perf_counter() - t0) * 1000))
-        if self._current is not None and self._current is not frame:
-            for old_cls, old_frame in self._views.items():
-                if old_frame is self._current:
-                    old_tab = self._view_obj.get(old_cls)
-                    if old_tab is not None and hasattr(old_tab, "set_visible"):
-                        old_tab.set_visible(False)
-                    break
-            self._current.pack_forget()
-        frame.pack(fill="both", expand=True)
-        self._current = frame
-        tab = self._view_obj.get(cls)
-        if tab is not None and hasattr(tab, "set_visible"):
-            tab.set_visible(True)
+    show_view = open_view
+
+    def _build_page(self, parent, page):
+        """Build one view inside ``parent``; a failure is shown there instead."""
+        t0 = time.perf_counter()
+        try:
+            cls = page.cls
+            view = cls(parent, self if getattr(cls, "WANTS_APP", False) else self.data)
+            view.pack(fill="both", expand=True)
+            self.tabs.append(view)
+            self._follow_edition(view)
+        except Exception as exc:
+            print(f"\n[FFOracle] FAILED to build {page.target}: {type(exc).__name__}: {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
+            ttk.Label(parent, text=(f"{page.label} failed to load.\n\n{type(exc).__name__}: {exc}\n\n"
+                                    "See the terminal for the full traceback."),
+                      foreground="#a00", justify="left", padding=12).pack(anchor="nw")
+            return None
+        self.status_var.set(f"{page.label} opened in {(time.perf_counter() - t0) * 1000:.0f} ms")
+        return view
 
     def _build_status(self):
         bar = ttk.Frame(self, relief="sunken")
         bar.pack(fill="x", side="bottom")
         self.status_var = tk.StringVar(
-            value="Ready. Use Project > Files to load .sp / .obb data.")
+            value="Ready. Load your game files in Project > Sources.")
         ttk.Label(bar, textvariable=self.status_var).pack(side="left", padx=4)
 
     def _on_data_change(self):
@@ -260,6 +324,7 @@ class FFDApp(tk.Tk):
         if archs:
             parts.append("archives: " + ", ".join(archs))
         self.status_var.set("  |  ".join(parts))
+        self.choose_edition(editions.best_edition(self.data, self._preferred), by_hand=False)
 
     def _menu_load_sp(self):
         path = filedialog.askopenfilename(
@@ -275,7 +340,7 @@ class FFDApp(tk.Tk):
             messagebox.showinfo(
                 "Choose a slot",
                 "The file name does not say which chapter this is. "
-                "Use Load… beside the right slot in Project > Files.")
+                "Use Load… beside the right slot in Project > Sources.")
             return
         try:
             self.data.set_sp(slot, path)
@@ -520,7 +585,7 @@ class FFDApp(tk.Tk):
             "About",
             f"FFOracle v{__version__}\n"
             "Final Fantasy Dimensions / Legends -- reverse-engineering workbench.\n"
-            "Pure Python 3.7+; requires Pillow.\n\n"
-            "Use Project > Files (or this File menu) to load .sp scratchpads "
+            "Python 3.11 or 3.12 with Pillow and NumPy.\n\n"
+            "Use Project > Sources (or the File menu) to load .sp scratchpads "
             "and an .obb / .apk / .jar / .jam archive, then explore via the "
             "sidebar. Views are built the first time you open them.")

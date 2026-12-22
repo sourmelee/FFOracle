@@ -5,7 +5,7 @@
 Audit snapshot: 2026-11-21. Implementation confidence: HIGH (automated palette and
 container checks); visual suitability of automatic recolors: heuristic, user-reviewed.
 
-Open **Ports → Character Lab (experimental)** in FFOracle. The workbench uses the
+Open **Ports → Recolor (experimental)** in FFOracle. The workbench uses the
 same scratchpad and Android base resolution as Party Ports / Port Output. Load a
 different OBB or scratchpad in Files, or choose the base through Port Output, then
 use **Reload sources**. No new dependency is introduced.

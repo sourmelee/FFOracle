@@ -6,6 +6,7 @@ btlanm_sp.dat, efcimg*.dat) and numpy; the GUI smoke test needs tkinter and a di
 import os
 import struct
 import sys
+import gc
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -211,11 +212,13 @@ class TestWorkbenchSmoke(unittest.TestCase):
             app.update()
             self.assertEqual(len(app.tabs), 1)               # only the start view is built
             for cls in app.TAB_ORDER:
-                app.show_view(cls)
+                self.assertIsInstance(app.open_view(cls), cls)
                 app.update()
             self.assertEqual(len(app.tabs), len(app.TAB_ORDER))
         finally:
             app.destroy()
+            del app, cls                                     # free Tk on this thread, not on a later worker
+            gc.collect()
 
 
 if __name__ == '__main__':

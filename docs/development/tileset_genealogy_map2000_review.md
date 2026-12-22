@@ -137,7 +137,7 @@ this separately authored attestation. The second consumes the reviewed manifest
 with the exact same sources as the saved fuzzy report. Source-binding checks
 remain mandatory. Generated retail reports, caches and images remain ignored.
 
-In **Analysis > Tileset Genealogy > Independent map assessment**, choose the
+In **Advanced > Tileset Genealogy > Independent map assessment**, choose the
 combined manifest as the map-pairs input. The saved assessment opens in
 **Browse report**, with images in **Visual reviews**. The auditor itself remains
 available through the existing Tool Runner. No GUI code was changed.

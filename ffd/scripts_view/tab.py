@@ -26,6 +26,8 @@ MONO = ('Consolas', 9)
 
 class ScriptToolsTab(TabBase):
     LABEL = "Script Tools"
+    WANTS_APP = True
+    PLATFORM_CHOICE = ("platform", "Android", "Mobile")
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -333,11 +335,11 @@ class ScriptToolsTab(TabBase):
     def _load_maps(self):
         self.e_maps.delete(*self.e_maps.get_children())
         self.e_note.config(text='indexing map packs…')
-        box = {}
+        box, ev = {}, self.ev
 
         def work():
             try:
-                box['maps'] = self.ev.maps()
+                box['maps'] = ev.maps()
             except Exception as e:
                 box['err'] = e
         th = threading.Thread(target=work, daemon=True)
@@ -346,6 +348,8 @@ class ScriptToolsTab(TabBase):
         def poll():
             if th.is_alive():
                 self.after(100, poll)
+                return
+            if ev is not self.ev:                          # the source changed meanwhile
                 return
             if 'err' in box:
                 self.e_note.config(text=f'{type(box["err"]).__name__}: {box["err"]}')

@@ -25,6 +25,7 @@ _MIDI_SETTINGS = "music_mld_midi"
 
 class MusicTab(TabBase):
     LABEL = "Music"
+    PLATFORM_CHOICE = ("src_var", "Android", "Mobile")
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
@@ -247,7 +248,7 @@ class MusicTab(TabBase):
         java = settings.path("java")
         if not java:
             messagebox.showerror("MLD to MIDI", "Install a Java JDK 11 or newer, then choose its "
-                                 "java executable under Tools > Tool Runner > Your files.", parent=self)
+                                 "java executable under Advanced > Tool Runner > Your files.", parent=self)
             return
 
         jar_path = os.environ.get("FFD_MLD_PLAYER") or settings.remembered(_MIDI_SETTINGS).get("jar")

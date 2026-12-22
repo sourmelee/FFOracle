@@ -3,7 +3,7 @@
 [Documentation home](../README.md) · [Development index](README.md) · [Handoff rules](handoff.md)
 
 Assessment snapshot: **2026-11-21**. Scope: the FFOracle repository containing
-`ffd_toolkit.py`. Sibling projects and local workspace notes have their own
+`fforacle.py`. Sibling projects and local workspace notes have their own
 repository boundaries. This update removes no working source assets or reviewed
 annotation data.
 

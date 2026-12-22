@@ -23,11 +23,14 @@ For current controls and limitations, use the [graphics guide](../user_guide/gra
 
 ```
 Python/
-├── ffd_toolkit.py            # Launcher + back-compat re-export shim
+├── fforacle.py               # Launcher (window and command line)
+├── ffd_toolkit.py            # Old launcher name: forwards, and re-exports the old public names
 ├── ffd_obb_extractor.py      # Back-compat alias for ffd.containers.obb; also the OBB extractor CLI
 ├── ffd/                      # The package — split by domain
 │   ├── binary.py             # BE/LE int readers + Shift-JIS pstr decoder
 │   ├── constants.py          # SP_SLOTS, KNOWN_DAT_FILES, CHARA_TABLE, …
+│   ├── cli.py                # Command-line entry point, including the FFSmith bake
+│   ├── theme.py              # Light and dark themes and the themed widget classes
 │   ├── gui_stub.py           # Lazy Tk/PIL.ImageTk import guard
 │   ├── data/                 # Central FFData model (archive holder + listeners)
 │   ├── containers/           # .sp, .obb, .apk/.jar, .jam loaders
@@ -418,7 +421,10 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 ### `gui_core/`
 
 [Source](../../ffd/gui_core/)
-- **`app.py`** — `FFDApp(tk.Tk)`. Builds the menu (File → Load .sp / .obb / .apk / .jar / .jam / folder; Help → About), the grouped sidebar (`NAV`; `TAB_ORDER` is its flat order), the lazily built views (`show_view`; `app.tabs` = views built so far) and the status bar. A view whose construction fails gets a loud `[FFOracle] FAILED to build XxxTab` banner and a red placeholder so regressions are obvious.
+- **`app.py`** — `FFDApp(tk.Tk)`: menus, the game / edition / Advanced / theme header, the sidebar, page switching and the status bar. `show(key, page)` opens a view; `open_view(cls)` opens the page that holds a view class and is what cross-view jumps use. `app.tabs` lists the pages built so far. A page whose construction fails prints a `FAILED to build` banner and shows the error in its place.
+- **`registry.py`** — `VIEWS`: one entry per sidebar view with its group, pages, whether it is Advanced, and the capabilities it needs. Add a view here.
+- **`editions.py`** — `EDITIONS`: each game edition with the capabilities it offers. A view shows when its edition offers everything the view needs.
+- **`page_host.py`** — `PageHost`: holds a view's pages (one page, or a tab strip) and builds each on first show.
 - **`base.py`** — `TabBase(ttk.Frame)`. Accepts either an `FFData` or an app instance (for tabs that need cross-view jumps).
 - **`helpers.py`** — `pil_to_photo`, `_scaled`, `open_in_default_app`, `format_element_bits`, `format_status_bits`, `hex_dump`, `_hex_dump`.
 - **`image_panel.py`** — shared zoomable image panel.
@@ -428,7 +434,7 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 
 ## Standalone tools
 
-Every tool below also runs from **Tools > Tool Runner**, except `ports.py` and `save_edit.py` (the Ports views and the Save Editor cover them) and the two `mc_overrides` / `cpk_to_mc` one-shots. `ffd_obb_extractor.py main.obb [--mode raw|proper] [--out DIR]` extracts an OBB (its `main` was cut off in an earlier cleanup and is back).
+Every tool below also runs from **Advanced > Tool Runner**, except `ports.py` and `save_edit.py` (the Ports views and the Save Editor cover them) and the two `mc_overrides` / `cpk_to_mc` one-shots. `ffd_obb_extractor.py main.obb [--mode raw|proper] [--out DIR]` extracts an OBB (its `main` was cut off in an earlier cleanup and is back).
 
 ### `tools/bsc_disasm.py`
 
@@ -539,7 +545,7 @@ Command-line section-offset and hex-preview diagnostic. Supply one or more
 le` / `be` force one. Without explicit paths it uses `FFD_BOOT`, then
 `FFD_PROPER_OBB`, then the optional sibling Android folder. Missing inputs produce
 an actionable error. The preview labels are legacy research hints; use
-`ffd/boot/sections.py` and **Analysis → Boot Data TOC** for the maintained
+`ffd/boot/sections.py` and **Advanced → Boot Data** for the maintained
 platform-specific labels.
 
 ### `tools/seed_mc_overrides_from_engine.py`

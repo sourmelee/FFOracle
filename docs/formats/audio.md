@@ -19,7 +19,7 @@ destination. Filenames from `snd.dat` retain their source, bank, and slot.
 MIDI conversion uses a local copy of **MLD Player** (`mld-player.jar`, the
 build with `bridge.midi.MidiBridgeExporter`) and **JDK 11 or newer**. Choose the
 JAR when prompted on the first run or set `FFD_MLD_PLAYER` to its path. FFOracle
-uses the Java executable configured in **Tools → Tool Runner → Your files**
+uses the Java executable configured in **Advanced → Tool Runner → Your files**
 or the standard Java lookup (`FFD_JAVA`, `JAVA_HOME`, `PATH`).
 
 Looped tracks export the full sequence, including the intro and loop material.

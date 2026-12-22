@@ -40,6 +40,7 @@ from ..gui_core.base   import TabBase
 # =============================================================================
 class EventScriptTab(TabBase):
     LABEL = "Event Scripts"
+    PLATFORM_CHOICE = ("src_var", "Android", "Mobile")
     REFRESH_ON_OPEN = True
 
     def __init__(self, parent, data):

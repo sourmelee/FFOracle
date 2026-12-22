@@ -20,6 +20,7 @@ BGS = {'dark': (0.10, 0.10, 0.12), 'black': (0.0, 0.0, 0.0), 'grey': (0.5, 0.5, 
 
 class EffectPlayerTab(TabBase):
     LABEL = "Effect Player"
+    WANTS_APP = True
 
     def __init__(self, parent, app):
         super().__init__(parent, app)

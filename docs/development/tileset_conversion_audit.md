@@ -165,7 +165,7 @@ no draft: the transparent atlases `mc34_0` and `mc60_0`, the railcar art
 
 ## Preview and build
 
-Use **Ports → Port Builder → Add all approved conversions** for the shared
+Use **Ports → Choose and convert → Add all approved conversions** for the shared
 catalog. The draft port set can be opened separately, with all items disabled.
 Load the appropriate scratchpads and original Android base before enabling an
 entry. Mixed Maps retains the Android sheet for a pending candidate when the

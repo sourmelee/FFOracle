@@ -6,14 +6,14 @@ Audit snapshot: 2026-10-21. **HIGH**: the GUI invokes the existing analysis CLI;
 the analyzer's evidence rules and limitations remain authoritative. Sources:
 `ffd/tileset_genealogy/tab.py`, `gui_model.py`, `tools/tileset_genealogy.py`.
 
-Open **Analysis → Tileset Genealogy** in FFOracle's sidebar. This is a separate
+Open **Advanced → Tileset Genealogy** in FFOracle's sidebar. This is a separate
 view from the Sprite Converter. It supports running analyses and inspecting
 existing reports without requiring the source collections to be loaded first.
 
 ## Run an analysis
 
 Choose **Loaded project** to use the scratchpad paths and original slot labels
-from Project → Files, plus the loaded Android OBB or asset-folder path. The
+from Project → Sources, plus the loaded Android OBB or asset-folder path. The
 analyzer reads these files from disk in its own background process. Alternatively,
 choose **Choose files** and select a scratchpad folder, individual `.sp` files,
 and optionally an Android OBB or decoded asset folder. An incomplete collection

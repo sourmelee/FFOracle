@@ -2,7 +2,7 @@
 
 [Character Workshop](character_workshop.md) · [Semantic components](character_components.md)
 
-Open **Graphics → Character Workshop → Party poses**. The window opens
+Open **Advanced → Character Workshop → Party poses**. The window opens
 `local/character_party_pose_coverage.json` when present. Filter looks by
 chapter, member, entry, palette or job, then choose an animation key.
 The four previews show the Mobile pose at 2×, the aligned Android pose,

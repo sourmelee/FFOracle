@@ -6,7 +6,7 @@
   requirements and builds the pip command; ``runner`` runs a tool in the background and
   streams its output; ``settings`` holds the user's file paths (toolkit config, never
   committed); ``checks`` reads a packed OBB back and summarises a bake.
-* Views: ``tab.ToolRunnerTab`` (Tools > Tool Runner), ``pipeline_tabs`` (FFSmith Bake,
+* Views: ``tab.ToolRunnerTab`` (Advanced > Tool Runner), ``pipeline_tabs`` (FFSmith Bake,
   OBB Pack / Extract) and ``analysis_tabs`` (Boot Data TOC, Job Learn Tables, BSC Checks,
   Battle Census).
 """

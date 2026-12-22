@@ -16,6 +16,7 @@ from ..gui_core.base import TabBase
 
 class ItemTab(TabBase):
     LABEL = "Items"
+    PLATFORM_CHOICE = ("src_var", "Android", "Mobile")
     REFRESH_ON_OPEN = True
 
     def __init__(self, parent, data):

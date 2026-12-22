@@ -53,7 +53,7 @@ an edit; do not present it as recovered original artwork.
 2. Inspect event scripts and cross-references in **Script Tools** or **Event
    Scripts**. Read [maps](../formats/maps.md), [events](../formats/events.md) and
    [field constants](../formats/field_constant.md) together when tracing behavior.
-3. Use **Analysis → Tileset Genealogy** for source families, palette-independent
+3. Use **Advanced → Tileset Genealogy** for source families, palette-independent
    relationships, coverage and map-context review. Start with its
    [GUI guide](../development/tileset_genealogy_gui.md).
 4. Keep visual matches, record identity and independently reviewed event evidence

@@ -1,4 +1,4 @@
-"""Tools > Tool Runner: every command-line tool of FFOracle in one place.
+"""Advanced > Tool Runner: every command-line tool of FFOracle in one place.
 
 Pick a tool on the left; its options are read from the tool itself (``introspect``) and laid
 out as a form, so a new option or a new ``tools/*.py`` appears here without changes.  Run

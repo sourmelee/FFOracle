@@ -3123,8 +3123,7 @@ class SpriteConverterTab(TabBase):
         """View / delete every stored override (routing + custom palettes +
         tileset builds) in one table. Operates on FFData's live caches; "Save"
         persists both JSON files via the truncation-guarded saver."""
-        import tkinter as tk
-        from tkinter import ttk, messagebox
+        from ..gui_stub import tk, ttk, messagebox
         from ..maps.mc_overrides import (enumerate_overrides,
                                          delete_override_row)
         routing = self._get_overrides() or {}

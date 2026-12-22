@@ -32,6 +32,7 @@ commit as the changelog entry.
 - Data Browser, Script Tools and the Battle Sandbox's Mobile page list the chapters
   loaded in the project. They used to look only in a folder beside the repository.
   Switching to a source without data clears the previous rows.
+- Script Tools no longer stops with "Item g0 already exists" when its map list is requested twice.
 - Boot Data TOC, Job Learn Tables, BSC Checks and Battle Census read the loaded
   project when no path is set; the first two fill when opened.
 - File → Load .sp into slot… loads the scratchpad into the chapter named by the file.
@@ -40,6 +41,15 @@ commit as the changelog entry.
 
 ### Added
 
+- A new window. Pick the game and edition at the top; the sidebar lists only the views that
+  edition supports, 14 by default and 6 more with **Advanced**. Views with a platform choice
+  follow the edition, and loading files switches to an edition that has data.
+- Light and dark themes, switched from the header or the View menu. Theme, edition and
+  Advanced are remembered.
+- `python fforacle.py` starts the workbench. `ffd_toolkit.py` still works, both as a command
+  and for imports.
+- `ffd/gui_core/registry.py`, `editions.py` and `page_host.py`: one entry describes a view and
+  what it needs from an edition.
 - `tools/view_check.py` opens every workbench view with your files and reports the
   ones that fail or stay blank.
 
@@ -49,6 +59,10 @@ commit as the changelog entry.
   map header. `data/mc_overrides.json` stays as a fallback.
 
 ### Changed
+
+- The 40 former tabs are pages of 20 sidebar views. Gallery holds the five image browsers, Data
+  Browser the record views, and Ports the nine conversion views. No page was removed.
+- The command-line code moved from `ffd_toolkit.py` to `ffd/cli.py`.
 
 - Recovered exact Mobile copies can be reviewed once per Android target, with
   separate previews for distinct artwork and a saved target-level decision.

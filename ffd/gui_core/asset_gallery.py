@@ -13,6 +13,7 @@ from ..services.graphics import GraphicsCatalog
 
 class AssetGalleryTab(TabBase):
     KIND = "characters"
+    PLATFORM_CHOICE = ("src", "android", "mobile")
 
     def __init__(self, parent, data):
         super().__init__(parent, data)

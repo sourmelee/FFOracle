@@ -10,7 +10,7 @@
 
 The tables call the tools' own functions in-process (``checks.tool_module``); the census
 reports run the tool itself in the background.  Inputs are the user's own files: the paths
-come from the proper OBB folder set under Tools > Tool Runner > Your files.  For the
+come from the proper OBB folder set under Advanced > Tool Runner > Your files.  For the
 in-process tables an empty path falls back to the OBB loaded in the workbench; the census
 reports need the files on disk.
 """
@@ -168,6 +168,15 @@ class BootDataTab(TabBase):
                          self.SOURCES[2] if self.data.boot_data_mobile() else self.SOURCES[0])
             self._path_state()
         if self.src.get() != 'File' or os.path.isfile(self.path.get()):
+            self._load(quiet=True)
+
+    def set_platform(self, platform):
+        wanted = self.SOURCES[1 if platform == 'Android' else 2]
+        boot = self.data.boot_data_android() if platform == 'Android' else self.data.boot_data_mobile()
+        if boot and self.src.get() != wanted:
+            self.src.set(wanted)
+            self._chosen = True
+            self._path_state()
             self._load(quiet=True)
 
     def _src_changed(self):

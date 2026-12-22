@@ -6,7 +6,7 @@ The [main portset](../../data/drafts/field_repairs.json) covers 15 individual re
 
 ## Approved selections
 
-The [approved catalog](../../data/approved_ports.json) enables these 15 targets. Use **Ports → Port Builder → Add all approved conversions** with the Android OBB and the four Mobile scratchpads listed below. The FFSeraph source launcher selects these entries from the same catalog by scratchpad filename. Packaged launchers use the FFOracle revision pinned when the launcher was built.
+The [approved catalog](../../data/approved_ports.json) enables these 15 targets. Use **Ports → Choose and convert → Add all approved conversions** with the Android OBB and the four Mobile scratchpads listed below. The FFSeraph source launcher selects these entries from the same catalog by scratchpad filename. Packaged launchers use the FFOracle revision pinned when the launcher was built.
 
 | Mobile scratchpad | Approved field IDs |
 | --- | --- |

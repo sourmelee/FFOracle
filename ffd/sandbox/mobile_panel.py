@@ -36,7 +36,7 @@ class MobilePanel(ttk.Frame):
         """Offer the chapters loaded in the project."""
         self.sp.refresh(data)
         self.note.config(text='' if self.sp.var.get() else
-                         'no Mobile chapter — load an .sp in Project > Files')
+                         'no Mobile chapter — load an .sp in Project > Sources')
 
     def _build(self):
         top = ttk.Frame(self)
@@ -64,7 +64,7 @@ class MobilePanel(ttk.Frame):
         kinds = list(ROUTINES) if self.kind.get() == 'all' else [self.kind.get()]
         boot = self.sp.assets().get('boot_data.dat')
         if boot is None:
-            self.note.config(text='no Mobile chapter — load an .sp in Project > Files')
+            self.note.config(text='no Mobile chapter — load an .sp in Project > Sources')
             return
         n, seed = self.n.get(), self.seed.get()
         self.out.delete('1.0', 'end')

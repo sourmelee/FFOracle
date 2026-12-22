@@ -279,15 +279,13 @@ class TestPackAndBake(unittest.TestCase):
 class TestViewsImport(unittest.TestCase):
     def test_views_are_wired(self):
         """The views import without a display (tkinter stubs) and are in the sidebar."""
-        from ffd.gui_core.app import FFDApp
+        from ffd.gui_core import registry
         from ffd.tools_view.tab import ToolRunnerTab
         from ffd.tools_view.pipeline_tabs import FFSmithBakeTab, ObbToolsTab
         from ffd.tools_view.analysis_tabs import BootDataTab, JobTablesTab, BscChecksTab, BattleCensusTab
-        nav = dict(FFDApp.NAV)
-        self.assertEqual(nav['Tools'], [ToolRunnerTab, FFSmithBakeTab, ObbToolsTab])
-        for cls in (BootDataTab, JobTablesTab, BscChecksTab, BattleCensusTab):
-            self.assertIn(cls, nav['Analysis'])
-        for cls in nav['Tools'] + [BootDataTab, JobTablesTab, BscChecksTab, BattleCensusTab]:
+        for cls in (ToolRunnerTab, FFSmithBakeTab, ObbToolsTab, BootDataTab, JobTablesTab,
+                    BscChecksTab, BattleCensusTab):
+            self.assertIsNotNone(registry.find(cls), cls)
             self.assertTrue(getattr(cls, 'WANTS_APP', False), cls)
 
     def test_census_sections_match_the_tool(self):

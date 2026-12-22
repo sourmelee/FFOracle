@@ -41,7 +41,7 @@ DEPS = {
               fix='Point "libjniproxy.so" at your copy under Tool Runner > Your files (or set '
                   'FFD_LIBJNIPROXY).'),
     'proper_obb': Dep('proper_obb', 'Proper OBB folder', 'your main.obb extracted in proper mode',
-                      fix='Extract main.obb in "proper" mode (Tools > OBB Pack / Extract) and '
+                      fix='Extract main.obb in "proper" mode (Advanced > Packaging) and '
                           'point "Proper OBB folder" at it under Tool Runner > Your files.'),
     'java': Dep('java', 'Java JDK 11+', 'runs the original Mobile classes (java + javac)',
                 fix='Install a JDK 11 or newer, then set JAVA_HOME or point "Java" at its java '
