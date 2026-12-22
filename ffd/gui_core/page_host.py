@@ -6,22 +6,22 @@ from ..gui_stub import ttk
 
 
 class PageHost(ttk.Frame):
-    def __init__(self, parent, view, build):
+    def __init__(self, parent, pages, build):
         """``build(parent, page)`` creates a page and returns it (``None`` when it failed)."""
         super().__init__(parent)
-        self.view, self._build = view, build
+        self.pages, self._build = tuple(pages), build
         self._pages = {}
         self._visible = False
         self._shown = None
         self.notebook = None
-        if len(view.pages) == 1:
+        if len(pages) == 1:
             self._frames = [ttk.Frame(self)]
             self._frames[0].pack(fill="both", expand=True)
         else:
             self.notebook = ttk.Notebook(self)
             self.notebook.pack(fill="both", expand=True, padx=4, pady=4)
-            self._frames = [ttk.Frame(self.notebook) for _ in view.pages]
-            for frame, page in zip(self._frames, view.pages):
+            self._frames = [ttk.Frame(self.notebook) for _ in pages]
+            for frame, page in zip(self._frames, pages):
                 self.notebook.add(frame, text=page.label)
             self.notebook.enable_traversal()
             self.notebook.bind("<<NotebookTabChanged>>", lambda _e: self._sync())
@@ -45,7 +45,7 @@ class PageHost(ttk.Frame):
         """Build the shown page on first use; tell pages when they appear and disappear."""
         shown = self.current() if self._visible else None
         if shown is not None and shown not in self._pages:
-            self._pages[shown] = self._build(self._frames[shown], self.view.pages[shown])
+            self._pages[shown] = self._build(self._frames[shown], self.pages[shown])
             self._notify(shown, True)
         elif shown != self._shown and shown is not None:
             self._notify(shown, True)

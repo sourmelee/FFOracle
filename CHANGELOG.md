@@ -41,6 +41,15 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy V, Android.** Load its `.obb` and choose the game at the top: Data Browser (21
+  record tables with links, bit names, meanings and citations, plus formations and shops), Maps
+  (all 582, drawn in the engine's order), Script Tools, Gallery, Text in 12 languages, Music, Boot
+  Data and Export. Its files are recognised by their contents and kept apart from FFD's.
+- `ffd/titles/`: support for other games. Tables come from FFSentinel's JSON schemas;
+  `tools/ffsentinel_sync.py` updates the copy and a test checks that it is unmodified.
+- Projects remember the archives of other games (`titles` in `.ffdproj`).
+- Galleries can zoom out in whole steps (1:2, 1:3, …), so Fit shows large pictures completely.
+- `tools/view_check.py --title` opens the views of other games.
 - A new window. Pick the game and edition at the top; the sidebar lists only the views that
   edition supports, 14 by default and 6 more with **Advanced**. Views with a platform choice
   follow the edition, and loading files switches to an edition that has data.

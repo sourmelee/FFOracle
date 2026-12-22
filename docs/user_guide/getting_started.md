@@ -50,7 +50,10 @@ The old command `python ffd_toolkit.py` still works.
    **World → Maps**, or **Data → Data Browser**, and choose the view's
    platform/source controls. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
-5. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+5. For **Final Fantasy V** (Android), load its `.obb` the same way or in its own row in Sources. The
+   window switches to that game when nothing else is loaded; otherwise choose it at the top. Both games
+   can be loaded together.
+6. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

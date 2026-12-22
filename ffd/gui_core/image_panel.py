@@ -5,9 +5,12 @@ from ..gui_stub import tk, ttk, filedialog, ImageTk
 
 
 class ImagePanel(ttk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, zoom_out=False):
+        """``zoom_out`` allows views below 100%. Leave it off in views that place things on the
+        canvas from ``_zoom`` alone."""
         super().__init__(parent)
         self._zoom, self._img, self._photo = 1, None, None
+        self._shrink, self._most = 1, 16 if zoom_out else 1       # shows every n-th pixel; largest n
         self._job, self._pixel, self._image_item = None, "", None
         bar = ttk.Frame(self)
         bar.pack(fill="x")
@@ -83,28 +86,32 @@ class ImagePanel(ttk.Frame):
             self._photo = None
             self.canvas.configure(scrollregion=(0,0,0,0))
             return
-        z = max(1,int(self._zoom))
+        z, n = max(1,int(self._zoom)), self._shrink
         width, height = self._img.size
-        self.canvas.configure(scrollregion=(0,0,width*z,height*z))
+        self.canvas.configure(scrollregion=(0,0,width*z//n,height*z//n))
         vw = min(4096,max(64,self.canvas.winfo_width()))
         vh = min(4096,max(64,self.canvas.winfo_height()))
-        x0 = max(0,int(self.canvas.canvasx(0))//z)
-        y0 = max(0,int(self.canvas.canvasy(0))//z)
-        x1 = min(width,x0+math.ceil(vw/z)+2)
-        y1 = min(height,y0+math.ceil(vh/z)+2)
+        x0 = max(0,int(self.canvas.canvasx(0))//z)*n
+        y0 = max(0,int(self.canvas.canvasy(0))//z)*n
+        x1 = min(width,x0+(math.ceil(vw/z)+2)*n)
+        y1 = min(height,y0+(math.ceil(vh/z)+2)*n)
         if x1 <= x0 or y1 <= y0:
             return
         display = self._img.crop((x0,y0,x1,y1))
-        if z != 1:
+        if n != 1:                                         # every n-th pixel
+            display = display.crop((0,0,math.ceil(display.width/n)*n,math.ceil(display.height/n)*n)).resize(
+                (math.ceil(display.width/n),math.ceil(display.height/n)),Image.Resampling.NEAREST)
+        elif z != 1:
             display = display.resize((display.width*z,display.height*z),Image.Resampling.NEAREST)
         self._photo = ImageTk.PhotoImage(display, master=self)
-        self._image_item = self.canvas.create_image(x0*z,y0*z,anchor="nw",image=self._photo)
-        self._zoom_lbl.configure(text=f"{z*100}%")
+        self._image_item = self.canvas.create_image(x0*z//n,y0*z//n,anchor="nw",image=self._photo)
+        self._zoom_lbl.configure(text=f"{z*100}%" if n == 1 else f"1:{n}")
 
     def _hover(self, event):
         if self._img is None:
             return
-        x,y = int(self.canvas.canvasx(event.x)//self._zoom), int(self.canvas.canvasy(event.y)//self._zoom)
+        x,y = (int(at(v)//self._zoom)*self._shrink for at,v in
+               ((self.canvas.canvasx,event.x),(self.canvas.canvasy,event.y)))
         if 0 <= x < self._img.width and 0 <= y < self._img.height:
             # Convert only one pixel when a caller passes P or RGB imagery.
             rgba = self._img.crop((x,y,x+1,y+1)).convert("RGBA").getpixel((0,0))
@@ -117,21 +124,29 @@ class ImagePanel(ttk.Frame):
             self.clipboard_append(self._pixel)
 
     def zoom_in(self):
-        self._zoom = min(16,self._zoom+1)
+        if self._shrink > 1:
+            self._shrink -= 1
+        else:
+            self._zoom = min(16,self._zoom+1)
         self._render()
 
     def zoom_out(self):
-        self._zoom = max(1,self._zoom-1)
+        """Whole steps only: 200%, 100%, then every 2nd pixel, every 3rd pixel and so on."""
+        if self._zoom > 1:
+            self._zoom -= 1
+        else:
+            self._shrink = min(self._most,self._shrink+1)
         self._render()
 
     def actual_size(self):
-        self._zoom = 1
+        self._zoom = self._shrink = 1
         self._render()
 
     def fit(self):
         if self._img is not None:
-            self._zoom = min(16,max(1,min(self.canvas.winfo_width()//self._img.width,
-                                        self.canvas.winfo_height()//self._img.height)))
+            wide, high = max(64,self.canvas.winfo_width()), max(64,self.canvas.winfo_height())
+            self._zoom = min(16,max(1,min(wide//self._img.width,high//self._img.height)))
+            self._shrink = min(self._most,max(math.ceil(self._img.width/wide),math.ceil(self._img.height/high)))
         self._render()
 
     def save_png(self):

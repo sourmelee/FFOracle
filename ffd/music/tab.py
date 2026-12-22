@@ -26,21 +26,14 @@ _MIDI_SETTINGS = "music_mld_midi"
 class MusicTab(TabBase):
     LABEL = "Music"
     PLATFORM_CHOICE = ("src_var", "Android", "Mobile")
+    HAS_MIDI = True
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
 
         # ---- Source toggle ------------------------------------------------
         top = ttk.Frame(self); top.pack(fill="x", padx=6, pady=4)
-        ttk.Label(top, text="Source:").pack(side="left")
-        self.src_var = tk.StringVar(value="Mobile")
-        for v in ("Mobile", "Android"):
-            ttk.Radiobutton(top, text=v, variable=self.src_var, value=v,
-                            command=self.refresh).pack(side="left", padx=4)
-        ttk.Label(top, text=("(Mobile = MFi/.mld melodies in snd.dat across "
-                             "all loaded chapters;  Android = snd.dat melodies "
-                             "+ streamed ogg/mp3 in the .obb)")
-                  ).pack(side="left", padx=8)
+        self._build_source(top)
 
         # ---- Body: track list + info pane ---------------------------------
         body = ttk.Frame(self); body.pack(fill="both", expand=True, padx=6, pady=4)
@@ -58,7 +51,7 @@ class MusicTab(TabBase):
 
         # ---- Action bar ---------------------------------------------------
         btns = ttk.Frame(self); btns.pack(fill="x", padx=6, pady=4)
-        self.btn_save = ttk.Button(btns, text="Save .mld...", command=self._save,
+        self.btn_save = ttk.Button(btns, text="Save...", command=self._save,
                                    state="disabled")
         self.btn_save.pack(side="left", padx=2)
         self.btn_open = ttk.Button(btns, text="Open in default app",
@@ -69,7 +62,8 @@ class MusicTab(TabBase):
         self.btn_all.pack(side="left", padx=2)
         self.btn_mid = ttk.Button(btns, text="Extract all .mld + MIDI...",
                                   command=self._export_midi, state="disabled")
-        self.btn_mid.pack(side="left", padx=2)
+        if self.HAS_MIDI:
+            self.btn_mid.pack(side="left", padx=2)
         self.note = ttk.Label(btns, text="", foreground="#a00")
         self.note.pack(side="left", padx=12)
 
@@ -77,6 +71,18 @@ class MusicTab(TabBase):
         self.entries = []
         self._converting = False
         self.on_data_change()
+
+    def _build_source(self, top):
+        """The choice of what the track list shows."""
+        ttk.Label(top, text="Source:").pack(side="left")
+        self.src_var = tk.StringVar(value="Mobile")
+        for v in ("Mobile", "Android"):
+            ttk.Radiobutton(top, text=v, variable=self.src_var, value=v,
+                            command=self.refresh).pack(side="left", padx=4)
+        ttk.Label(top, text=("(Mobile = MFi/.mld melodies in snd.dat across "
+                             "all loaded chapters;  Android = snd.dat melodies "
+                             "+ streamed ogg/mp3 in the .obb)")
+                  ).pack(side="left", padx=8)
 
     # -----------------------------------------------------------------------
     def on_data_change(self):

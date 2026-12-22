@@ -21,8 +21,8 @@ class RegistryTests(unittest.TestCase):
         classes = registry.page_classes()
         self.assertEqual(len(classes), len(set(classes)))
         for cls in classes:
-            view, page = registry.find(cls)
-            self.assertIs(view.pages[page].cls, cls)
+            view, page, family = registry.find(cls)
+            self.assertIs(view.pages_for(family or "ffd")[page].cls, cls)
 
     def test_needs_are_known_and_every_view_is_reachable(self):
         offered = frozenset().union(*(e.capabilities for e in editions.EDITIONS))

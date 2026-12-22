@@ -1,0 +1,2189 @@
+{
+ "format": "ffsentinel.schema/1",
+ "game": "Final Fantasy V",
+ "edition": "Android 1.2.5 (APK 12500, OBB 12403)",
+ "file": "boot_data_ad.dat",
+ "also_matches": [
+  "FF5 Steam PC resources/boot_data_ad.dat (byte-identical)"
+ ],
+ "evidence": {
+  "decompile": "Decomp/FFV_FFD_compare/libff5lib.so.c",
+  "dispatcher": "GameClass::LoadBootData",
+  "dispatcher_line": 178586,
+  "confidence": "HIGH for byte layout and runtime offsets (decompile read, then exact consumption on the retail file); field meanings not yet assigned"
+ },
+ "field_keys": {
+  "name": "short name; a list names each value of a repeated field",
+  "ref": "table whose record the value names (0 = none)",
+  "bits": "entry of bitsets that names the bits"
+ },
+ "toc": {
+  "section_count": 24,
+  "count_at": 0,
+  "offsets_at": 4,
+  "endian": "le",
+  "toc_byte_for_section": "offset 4 + 4*id"
+ },
+ "record_name": {
+  "length": "u8",
+  "then": "name bytes, then one byte observed as 0; the loader skips length + 2"
+ },
+ "not_loaded_by_LoadBootData": [
+  9,
+  10,
+  17,
+  23
+ ],
+ "sections": [
+  {
+   "id": 0,
+   "name": "scenario_names",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData (inline) / LoadScenarioData",
+   "line": 178656,
+   "count": "u16be",
+   "named": true,
+   "body": 0,
+   "runtime": {
+    "count": "GameClass+0x195b8",
+    "table": "GameClass+0x195c8 (count*8, not filled here)"
+   },
+   "fields": [],
+   "notes": [
+    "Records are names only; the loader skips n+2 bytes each. Also LoadScenarioData @180177."
+   ]
+  },
+  {
+   "id": 1,
+   "name": "magic",
+   "kind": "records",
+   "loader": "GameClass::LoadMagicData",
+   "line": 179419,
+   "count": "u16be",
+   "named": true,
+   "body": 60,
+   "runtime": {
+    "count": "GameClass+0x2e1e0",
+    "table": "*(GameClass+0x2e1c0)",
+    "stride": "0xa8"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "category",
+     "type": "u8",
+     "rt": "0x10",
+     "note": "category: indexes per-category counters at GameClass+0x2e1e4",
+     "meaning": "category (also the bit tested in command rt 0x1c). Retail: 0 item effects, 1 Spellblade, 2 White, 3 Black, 4 Blue, 5 Time, 6 Summon, 7 Song, 8 summon effects (Diamond Dust, Judgment Bolt), 9 Dark Arts, 10 Mix results, 11 Animals, 12 Gaia, 13 Combine results, 14-17 job-command effect sets (First Rank..., Rejuvenation..., Critical Hit!..., Open Fire), 18 monster abilities, 19 monster attacks, 20 command effects (Japanese names end in 効果, \"effect\") and blanks. Categories 6 and 8 set actor flag 0x20000000.",
+     "confidence": "HIGH for use; MEDIUM for names (record names + command masks)",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950 (copies the record into the battle actor, BTLACT); LoadMagicData 179419; GetMagicTypeFirstIndex 188470"
+    },
+    {
+     "at": 1,
+     "name": "level",
+     "type": "u8",
+     "rt": "0x14",
+     "meaning": "spell level 1-6 within the category (0 for non-magic records)",
+     "confidence": "MEDIUM (data pattern)",
+     "cite": "data pattern"
+    },
+    {
+     "at": 2,
+     "name": "price",
+     "type": "u32be",
+     "rt": "0x18",
+     "meaning": "price",
+     "confidence": "HIGH",
+     "cite": "MagicManager::calcMoney 200401, buyMagic 200430"
+    },
+    {
+     "at": 6,
+     "name": "mp_cost",
+     "type": "u8",
+     "rt": "0x1c",
+     "meaning": "MP cost; party casters pay cost x (100 - member parameter 3)/100, at least 1 when the cost is > 0",
+     "confidence": "HIGH",
+     "cite": "BattleClass::GetMagicUseLostValue 102339, CalcMagicUseLostValue 102361"
+    },
+    {
+     "at": 7,
+     "name": "hit",
+     "type": "u8",
+     "rt": "0x20",
+     "meaning": "hit rate to actor+0x68; bit 7 set (128) = never misses (0xffff); doubled under one actor condition",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950 (copies the record into the battle actor, BTLACT); CalcDmgProgHitPer 115830"
+    },
+    {
+     "at": 8,
+     "name": "field_param",
+     "type": "s16be",
+     "rt": "0x24",
+     "meaning": "item or field parameter (unread in battle)",
+     "confidence": "LOW",
+     "cite": "data pattern"
+    },
+    {
+     "at": 10,
+     "name": "use_flags",
+     "type": "u8",
+     "rt": "0x28",
+     "meaning": "use flags: 0 usable in the menu; 2 allowed for auto-battle; 3 can be reflected; 4 blocked while one side is muted by song-type effects; 5 blocked by Silence and Mute; 6 usable as a Toad",
+     "confidence": "HIGH for 0, 3, 5, 6; MEDIUM 2, 4",
+     "cite": "IsMagicUse 106081; MagicManager::isUseMagic 199983; CheckPlayerAutoCommand 95079; BattleClass::SetUseMagicParam 113832-113950"
+    },
+    {
+     "at": 11,
+     "name": "target",
+     "type": "u8",
+     "rt": "0x2c",
+     "note": "flags; loader ORs 0x100000 when rt 0x3c == 0x34",
+     "meaning": "targeting bits: 5 self, 6 everyone, 7 other side; low bits one / all of a side",
+     "confidence": "HIGH for 5-7",
+     "cite": "CalcMagicDefaultTarget 117848"
+    },
+    {
+     "at": 12,
+     "name": [
+      "power",
+      "effect_amount",
+      "song",
+      "effect_kind",
+      "damage_program",
+      "action_script",
+      "menu_script"
+     ],
+     "ref": {
+      "4": "damage_programs"
+     },
+     "type": "s16be",
+     "rt": "0x30",
+     "count": 7,
+     "meaning": "seven values; see elements",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950; AddStatus 115032; ChrActionMagic 108019; CalcAttackDamage 116185",
+     "elements": {
+      "0": "power P",
+      "1": "effect amount (percent or value for the stat effects of element 3)",
+      "3": "effect kind: 8 KO, 15 level x%, 16 level + n, 17 max HP x%, 18 attack + n, 19 defences x%, 20-22 add weak / immune / absorb, 23 element boost, 24 race, 25 status immunity, 27 Spellblade element, 37 revive, 40 banish, 45 flee, 47 return, 52 roulette, 53 Quick, 54 search, 55 random targets (Meteor)",
+      "4": "damage program index (section 12)",
+      "5": "action script in bsc.dat bank 1 (0 = none)",
+      "2": "song kept up by the singer (Singing) (HIGH, AddStatus 115141)",
+      "6": "script of the menu effect when > 0 (value - 1)"
+     }
+    },
+    {
+     "at": 26,
+     "name": "magic_type",
+     "bits": "magic_type",
+     "type": "u8",
+     "rt": "0x4c",
+     "meaning": "flags to actor+0xdc (bit 9 forced on for monsters and some cases); retail 64 White, 32 Black and Spellblade, 16 Time, 8 Summon and summon effects, 4 Song, 128 most others",
+     "confidence": "HIGH for where; MEDIUM that it is the magic type",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950 (copies the record into the battle actor, BTLACT)"
+    },
+    {
+     "at": 27,
+     "name": "element",
+     "bits": "element",
+     "type": "u8",
+     "rt": "0x50",
+     "meaning": "element (Fire 1, Ice 2, Lightning 4, Poison 8, Holy 16, Wind 32, Earth 64, Water 128)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950"
+    },
+    {
+     "at": 28,
+     "name": "race",
+     "bits": "race",
+     "type": "u8",
+     "rt": "0x54",
+     "meaning": "race bits the attack is strong against, or the race added by effect 24",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950; AddStatus 115219"
+    },
+    {
+     "at": 29,
+     "name": "unread_58",
+     "type": "u8",
+     "rt": "0x58",
+     "meaning": "unread in the functions checked",
+     "confidence": "LOW",
+     "cite": "search of GetMgcData users"
+    },
+    {
+     "at": 30,
+     "name": "status",
+     "bits": "status",
+     "type": "u32be",
+     "rt": "0x5c",
+     "meaning": "status set (bitsets.status)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950"
+    },
+    {
+     "at": 34,
+     "name": "status_time",
+     "type": "s16be",
+     "rt": "0x60",
+     "meaning": "status duration or amount (Silence 180, Constrict 240); 0 uses level: level/4 + target level/4 + a constant, 30 against Heavy",
+     "confidence": "MEDIUM",
+     "cite": "SetAttackDamage 117480-117500"
+    },
+    {
+     "at": 36,
+     "name": "status_chance",
+     "type": "s16be",
+     "rt": "0x64",
+     "meaning": "status chance term (128 in most records)",
+     "confidence": "MEDIUM",
+     "cite": "SetAttackDamage 117093"
+    },
+    {
+     "at": 38,
+     "name": "attack_flags",
+     "type": "s16be",
+     "rt": "0x68",
+     "meaning": "flags: 2 -> actor+0x118 bit 13 (sure hit), 3 ground attack (misses Float), 4 -> ignore defence, 9 blocked by Heavy, 11, 12, 13, 14 as cited",
+     "confidence": "HIGH for where; MEDIUM names",
+     "cite": "BattleClass::SetUseMagicParam 113832-113950"
+    },
+    {
+     "at": 40,
+     "name": "cast_effect",
+     "type": "s16be",
+     "rt": "0x6c",
+     "meaning": "effect 0 id + 1 (cast)",
+     "confidence": "HIGH for where; MEDIUM roles",
+     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+    },
+    {
+     "at": 42,
+     "name": "cast_variant",
+     "type": "u8",
+     "rt": "0x7c",
+     "meaning": "effect 0 variant",
+     "confidence": "HIGH for where",
+     "cite": "PlayMagicEffectInMagic 106157"
+    },
+    {
+     "at": 43,
+     "name": "party_effect",
+     "type": "s16be",
+     "rt": "0x70",
+     "meaning": "effect 1 id + 1 (party caster)",
+     "confidence": "HIGH for where; MEDIUM roles",
+     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+    },
+    {
+     "at": 45,
+     "name": "party_variant",
+     "type": "u8",
+     "rt": "0x80",
+     "meaning": "effect 1 variant",
+     "confidence": "HIGH for where",
+     "cite": "PlayMagicEffectInMagic 106157"
+    },
+    {
+     "at": 46,
+     "name": "enemy_effect",
+     "type": "s16be",
+     "rt": "0x74",
+     "meaning": "effect 2 id + 1 (enemy caster)",
+     "confidence": "HIGH for where; MEDIUM roles",
+     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+    },
+    {
+     "at": 48,
+     "name": "enemy_variant",
+     "type": "u8",
+     "rt": "0x84",
+     "meaning": "effect 2 variant",
+     "confidence": "HIGH for where",
+     "cite": "PlayMagicEffectInMagic 106157"
+    },
+    {
+     "at": 49,
+     "name": "hit_effect",
+     "type": "s16be",
+     "rt": "0x78",
+     "meaning": "effect 3 id + 1 (hit)",
+     "confidence": "HIGH for where; MEDIUM roles",
+     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+    },
+    {
+     "at": 51,
+     "name": "hit_variant",
+     "type": "u8",
+     "rt": "0x88",
+     "meaning": "effect 3 variant",
+     "confidence": "HIGH for where",
+     "cite": "PlayMagicEffectInMagic 106157"
+    },
+    {
+     "at": 52,
+     "name": "target_palette",
+     "type": "u8",
+     "rt": "0x8c",
+     "meaning": "target palette effect when > 0",
+     "confidence": "MEDIUM",
+     "cite": "ChrActionPlayMagicEffect 110611"
+    },
+    {
+     "at": 53,
+     "name": "flash_colour",
+     "type": "s8",
+     "rt": "0x90",
+     "meaning": "screen flash colour + 1",
+     "confidence": "HIGH",
+     "cite": "ChrActionPlayMagicEffect 110545-110561"
+    },
+    {
+     "at": 54,
+     "name": "flash_amount",
+     "type": "s8",
+     "rt": "0x94",
+     "meaning": "flash amount",
+     "confidence": "MEDIUM",
+     "cite": "110545"
+    },
+    {
+     "at": 55,
+     "name": "flash_param",
+     "type": "s8",
+     "rt": "0x98",
+     "meaning": "flash parameter",
+     "confidence": "MEDIUM",
+     "cite": "110546"
+    },
+    {
+     "at": 56,
+     "name": "display_flags",
+     "type": "s16be",
+     "rt": "0x9c",
+     "meaning": "presentation flags: 1 draw layer, 2/11 mirror with a back attack, 3 = use the monster's special attack when bit 7 is set (\"Special Technique\"), 5, 13 mirroring; 9 random target count",
+     "confidence": "HIGH for 7 and 11; MEDIUM others",
+     "cite": "PlayMagicEffectInMagic 106157; CheckEnemyAutoAction 95879; SetTargetMagicDamage 104384"
+    },
+    {
+     "at": 58,
+     "name": "battle_message",
+     "type": "s16be",
+     "rt": "0xa0",
+     "meaning": "battle message shown on use",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagicUse 109999"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "passive_abilities",
+   "kind": "records",
+   "loader": "GameClass::LoadPassiveAbility",
+   "line": 179940,
+   "count": "u16be",
+   "named": true,
+   "body": 22,
+   "runtime": {
+    "count": "GameClass+0x2e260",
+    "table": "*(GameClass+0x2e268)",
+    "stride": "0x58"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": [
+      "hp_bonus",
+      "mp_bonus",
+      "strength",
+      "agility",
+      "vitality",
+      "magic",
+      "group"
+     ],
+     "type": "u8",
+     "rt": "0x10",
+     "count": 7,
+     "meaning": "seven values; see elements",
+     "confidence": "per element",
+     "cite": "SetMemberEquipStatus(MEMBER_STATUS&) 183415-183489; AddPassiveAbility 184572-184660",
+     "elements": {
+      "0": "max HP bonus, percent (HIGH)",
+      "1": "max MP bonus, percent (HIGH)",
+      "2-5": "Strength, Agility, Vitality, Magic: member stat = max(stat, character base + value), best value wins; the values equal the source job's additions (Barehanded 50 = Monk Strength, Equip Swords 47 = Knight Strength) (HIGH)",
+      "6": "ability group: an ability with the same group and a higher level (rt 0x2c) replaces a lower one, e.g. White Magic levels 1-6 (HIGH)"
+     }
+    },
+    {
+     "at": 7,
+     "name": "group_level",
+     "type": "u8",
+     "rt": "0x2c",
+     "meaning": "level within the group of element 6 (magic and Spellblade levels 1-6)",
+     "confidence": "HIGH",
+     "cite": "AddPassiveAbility 184572-184660"
+    },
+    {
+     "at": 8,
+     "name": "command",
+     "ref": "command_abilities",
+     "type": "u8",
+     "rt": "0x30",
+     "note": "command ability added by SetMemberCommandAbility when > 0",
+     "meaning": "battle command granted (command-table index) when > 0; two abilities with the same command keep the one with the larger rt 0x34",
+     "confidence": "HIGH",
+     "cite": "AddPassiveAbility 184572-184660; SetMemberEquipStatus 183421-183427"
+    },
+    {
+     "at": 9,
+     "name": "command_levels",
+     "type": "s16be",
+     "rt": "0x34",
+     "meaning": "level mask for the command (retail White Magic L1 = 1 ... L6 = 63); used to rank duplicates",
+     "confidence": "HIGH for ranking; MEDIUM that it gates castable spell levels",
+     "cite": "AddPassiveAbility 184572-184660"
+    },
+    {
+     "at": 11,
+     "name": "equip_types",
+     "type": "u32be",
+     "rt": "0x38",
+     "meaning": "equipment-type bits OR-ed into member+0x1e0 (Equip Shields 0x20000, Equip Swords 0x30, Equip Rods 0x1c00; the same bits as the job masks)",
+     "confidence": "HIGH",
+     "cite": "AddPassiveAbility 184572-184660"
+    },
+    {
+     "at": 15,
+     "name": "ability_flags",
+     "type": "s16be",
+     "rt": "0x3c",
+     "meaning": "ability flags OR-ed into member+0x1e4: bit 0 Barehanded, bit 1 Two-Handed (tested by the item code), bit 2 Dual-Wield, bit 4 Long Reach, bit 5 every Equip ability, bit 8 Sprint, bit 12 Learning, bit 13 Berserk, bit 14 Magic Shell, bit 15 Undead",
+     "confidence": "HIGH for where and bit 1; MEDIUM for the other names (taken from the ability names)",
+     "cite": "AddPassiveAbility 184572-184660; SetMemberEquipStatus 183637"
+    },
+    {
+     "at": 17,
+     "name": "inherit_flags",
+     "type": "u8",
+     "rt": "0x40",
+     "meaning": "flags OR-ed into member+0x1e8: bit 7 inherited by Freelancer/Mime once the job is mastered; bit 6 set on magic and Spellblade commands (unknown)",
+     "confidence": "HIGH for bit 7",
+     "cite": "AddPassiveAbility 184572-184660; SetMemberPassiveAbility 184466"
+    },
+    {
+     "at": 18,
+     "name": "param_index",
+     "type": "u8",
+     "rt": "0x44",
+     "meaning": "parameter index: member[0x1f0 + 4*index] = max(current, rt 0x48); retail 1 Counter, 2 Cover, 7 EXP Up, 8 ABP Up (the item parameter boost uses the same array)",
+     "confidence": "HIGH for where; MEDIUM names",
+     "cite": "AddPassiveAbility 184572-184660"
+    },
+    {
+     "at": 19,
+     "name": "param_value",
+     "type": "u8",
+     "rt": "0x48",
+     "meaning": "parameter value for rt 0x44 (retail Counter 50, Cover 100, EXP Up 50, ABP Up 50)",
+     "confidence": "HIGH",
+     "cite": "AddPassiveAbility 184572-184660"
+    },
+    {
+     "at": 20,
+     "name": "support_kind",
+     "type": "s8",
+     "rt": "0x4c",
+     "meaning": "2 for support abilities (89-127), 0 for command abilities",
+     "confidence": "LOW (data pattern)",
+     "cite": "data pattern"
+    },
+    {
+     "at": 21,
+     "name": "command_kind",
+     "type": "s8",
+     "rt": "0x50",
+     "meaning": "1 for command abilities, Magic Shell and Berserk; 0 otherwise",
+     "confidence": "LOW (data pattern)",
+     "cite": "data pattern"
+    }
+   ],
+   "notes": [
+    "Despite the loader name this is the whole learnable-ability table (138): records 1-88 grant battle commands through rt 0x30 (White Magic levels 1-6 are separate records), 89-127 are support abilities. Job tables (rt 0x20 elements 5-8, 0x44, 0x74) and member ability slots index it."
+   ]
+  },
+  {
+   "id": 3,
+   "name": "command_abilities",
+   "kind": "records",
+   "loader": "GameClass::LoadCommandAbility",
+   "line": 179815,
+   "count": "u16be",
+   "named": true,
+   "body": 25,
+   "runtime": {
+    "count": "GameClass+0x2e238",
+    "table": "*(GameClass+0x2e240)",
+    "stride": "0x30",
+    "packed": true
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "menu_type",
+     "type": "u16be",
+     "rt": "0x10",
+     "meaning": "menu type: 1 Attack, 10 Items, 11 Defend, 12 Row, 2 White, 3 Black, 4 Time, 5 Summon, 6 Spellblade, 7 Blue, 0 others",
+     "confidence": "LOW (data pattern)",
+     "cite": "GetCommandAbilityData 181978; data pattern"
+    },
+    {
+     "at": 2,
+     "name": "wait",
+     "type": "u16be",
+     "rt": "0x12",
+     "meaning": "wait before acting, in ticks x 4 (Jump 10, Aim 5, Focus 60, Iainuki 60)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetCommand 95217 ((value * 120)/30 into actor+0x5d0)"
+    },
+    {
+     "at": 4,
+     "name": "act_flags",
+     "type": "u8",
+     "rt": "0x14",
+     "meaning": "bit 1 sets actor+0x690",
+     "confidence": "HIGH for where",
+     "cite": "SetCommand 95216"
+    },
+    {
+     "at": 5,
+     "name": "wait_anim",
+     "type": "u8",
+     "rt": "0x15",
+     "meaning": "waiting animation + 1",
+     "confidence": "HIGH",
+     "cite": "SetCommand 95236; ChrActionStart 107380"
+    },
+    {
+     "at": 6,
+     "name": "blocked_by",
+     "bits": "status",
+     "type": "u16be",
+     "rt": "0x16",
+     "meaning": "statuses that block the command (bitsets.status bits 0-15: most commands Zombie, Stone, KO ... ; Silence bit for spells)",
+     "confidence": "HIGH",
+     "cite": "IsAbilityUse 120086; CheckActionErrorEnd 105581"
+    },
+    {
+     "at": 8,
+     "name": "target",
+     "type": "u8",
+     "rt": "0x18",
+     "meaning": "default target (same bits as magic rt 0x2c)",
+     "confidence": "HIGH",
+     "cite": "StartSelectCommand 121964"
+    },
+    {
+     "at": 9,
+     "name": "list_flags",
+     "type": "u16be",
+     "rt": "0x1a",
+     "meaning": "list flags: bit 0 opens a list, bit 2 magic list, bits 8-12 item sources",
+     "confidence": "HIGH for 0, 2",
+     "cite": "StartSelectCommand 121958; StartBattleMenuSkill 120342"
+    },
+    {
+     "at": 11,
+     "name": "magic_categories",
+     "type": "u32be",
+     "rt": "0x1c",
+     "meaning": "for spell lists: bit n = magic category n allowed (Red Magic = White | Black, Dualcast = categories 1, 2, 3, 5, 6, Sing = 7, Dark Arts = 9); 1 for item lists",
+     "confidence": "MEDIUM-HIGH (every list command agrees with the magic categories)",
+     "cite": "GetCommandAbilityData 181978; data pattern"
+    },
+    {
+     "at": 15,
+     "name": "flags",
+     "type": "u16be",
+     "rt": "0x20",
+     "meaning": "flags: 1 shows its name, 2 name comes from the magic, 3 item keeps its target, 4 Dualcast, 6 Mix/Combine (two choices), 13 blocked by a battle rule, 14 cannot be mimicked, 15 plain Attack (weapon procs allowed)",
+     "confidence": "HIGH for 1, 2, 6, 14, 15; MEDIUM others",
+     "cite": "ChrActionStart 107370; SetMimicryCommand 105331; ChrActionAttack 107775; BattleMenuItem 122792"
+    },
+    {
+     "at": 17,
+     "name": "play_action",
+     "type": "u8",
+     "rt": "0x22",
+     "meaning": "play action number (SetPlayAction) used when rt 0x24 is 0",
+     "confidence": "HIGH",
+     "cite": "ChrActionAttack 107887; BSC_SetAction 127399"
+    },
+    {
+     "at": 18,
+     "name": "action_script",
+     "type": "u16be",
+     "rt": "0x24",
+     "meaning": "action script + 1: bsc.dat bank 1 record (value - 1), e.g. Guard 705",
+     "confidence": "HIGH",
+     "cite": "ChrActionAttack 107887-107891"
+    },
+    {
+     "at": 20,
+     "name": "magic",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "0x26",
+     "meaning": "magic record used as the command's effect (Chakra 513, Check 515, Scan 516, Recover 518, Revive 519; those records are named \"... effect\")",
+     "confidence": "HIGH (record names)",
+     "cite": "data + magic names"
+    },
+    {
+     "at": 22,
+     "name": "unread_28",
+     "type": "u8",
+     "rt": "0x28",
+     "meaning": "no reader found in the battle code (0x28/0x29 vary with lists, 0x2a 255 or 10/20)",
+     "confidence": "LOW",
+     "cite": "search of GetCommandAbilityData users"
+    },
+    {
+     "at": 23,
+     "name": "unread_29",
+     "type": "u8",
+     "rt": "0x29",
+     "meaning": "no reader found in the battle code (0x28/0x29 vary with lists, 0x2a 255 or 10/20)",
+     "confidence": "LOW",
+     "cite": "search of GetCommandAbilityData users"
+    },
+    {
+     "at": 24,
+     "name": "unread_2a",
+     "type": "u8",
+     "rt": "0x2a",
+     "meaning": "no reader found in the battle code (0x28/0x29 vary with lists, 0x2a 255 or 10/20)",
+     "confidence": "LOW",
+     "cite": "search of GetCommandAbilityData users"
+    }
+   ],
+   "notes": [
+    "Runtime fields keep their file widths (no widening to int)."
+   ]
+  },
+  {
+   "id": 4,
+   "name": "items",
+   "kind": "records",
+   "loader": "GameClass::LoadItemData",
+   "line": 179205,
+   "count": "u16be",
+   "named": true,
+   "body": 91,
+   "runtime": {
+    "count": "GameClass+0x1e458",
+    "table": "GameClass+0x1e460 (fixed, 300 slots)",
+    "stride": "0xd8"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "kind",
+     "type": "s8",
+     "rt": "0x10",
+     "note": "slot default 0x1f for all 300 entries before loading",
+     "meaning": "kind: 1-15 weapon types, 16 shield, 16-28 armour kinds, 29-31 non-equipment kinds (31 is also the loader default)",
+     "confidence": "HIGH for 1-15 / 16 / 16-28; MEDIUM for 29-31",
+     "cite": "IsEquip 182702-182725; SetMemberEquipStatus(MEMBER_STATUS&) 183367-183767 (183570); LoadItemData 179205"
+    },
+    {
+     "at": 1,
+     "name": "price",
+     "type": "u32be",
+     "rt": "0x14",
+     "meaning": "price; selling pays half (at least 1), 5 gil when flag bit 4 is set, 0 when bit 3 is set",
+     "confidence": "HIGH",
+     "cite": "ItemManager::calcSellMoney 194539, buyItem 194574"
+    },
+    {
+     "at": 5,
+     "name": "field_use",
+     "type": "s8",
+     "rt": "0x18",
+     "meaning": "field-use kind (0 none, 9 key item with an event, others potions, tents ...)",
+     "confidence": "HIGH for use; kinds open",
+     "cite": "ItemManager::isUseItem 194105, MenuItem::normalState 211155"
+    },
+    {
+     "at": 6,
+     "name": "unknown_1c",
+     "type": "u8",
+     "rt": "0x1c",
+     "meaning": "two retail records only (136, 137)",
+     "confidence": "LOW",
+     "cite": "data pattern"
+    },
+    {
+     "at": 7,
+     "name": "event",
+     "type": "s16be",
+     "rt": "0x20",
+     "meaning": "item event number, called when > 0 (common event base + 10)",
+     "confidence": "HIGH",
+     "cite": "ItemManager::callEvent 194670"
+    },
+    {
+     "at": 9,
+     "name": "use_magic",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x24",
+     "meaning": "magic record cast when the item is used",
+     "confidence": "HIGH",
+     "cite": "ItemManager::useItem 194060, ChrActionMagic 108298"
+    },
+    {
+     "at": 11,
+     "name": "use_flags",
+     "type": "u8",
+     "rt": "0x28",
+     "meaning": "use flags; bit 5 allows use where a check would refuse",
+     "confidence": "MEDIUM",
+     "cite": "ChrActionMagic 108229"
+    },
+    {
+     "at": 12,
+     "name": "target",
+     "type": "s8",
+     "rt": "0x2c",
+     "meaning": "default target in battle (same bits as magic rt 0x2c)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SelectItem 123297"
+    },
+    {
+     "at": 13,
+     "name": "menu_flags",
+     "type": "s16be",
+     "rt": "0x30",
+     "meaning": "menu flags: bit 3 needs a save point (tent), bits 0-1 usable-place checks, bit 4 tested in battle",
+     "confidence": "HIGH for bits 0, 1, 3",
+     "cite": "ItemManager::isSelectItem 193513, isTentItem 193592"
+    },
+    {
+     "at": 15,
+     "name": "slots",
+     "type": "u8",
+     "rt": "0x34",
+     "meaning": "equipment slot mask: bit 0 right hand, bit 1 left hand, bit 2 head, bit 3 body, bit 4 accessory",
+     "confidence": "HIGH for the bit test; MEDIUM for slot names (member slot order + retail values 3/4/8/16)",
+     "cite": "IsEquip 182698"
+    },
+    {
+     "at": 16,
+     "name": "flags",
+     "type": "s16be",
+     "rt": "0x38",
+     "meaning": "flags: 0 two-handed; 1 Two-Handed ability applies (attack doubled); 3 cannot be sold; 4 sells for 5 gil; 5 full damage from the back row; 6 doubled with Jump (spears); 7 can take Spellblade; 8 key item (hidden from normal lists); 9 strikes twice (Twin Lance); 10 acts first (Masamune: full ATB at the start); 11 attack = min(255, escape counter)/2 (Chicken Knife); 12 attack - counter (Brave Blade)",
+     "confidence": "HIGH",
+     "cite": "IsAtkRangeBack 104143; calcSellMoney 194547; SetUseWeaponParamForHand 113676-113692; SetStartATB 98880; CalcItemAttack 182520"
+    },
+    {
+     "at": 18,
+     "name": [
+      "attack",
+      "power",
+      "hit",
+      "critical",
+      "defence",
+      "evasion",
+      "magic_defence",
+      "magic_evasion",
+      "weight",
+      "strength",
+      "agility",
+      "vitality",
+      "magic",
+      "critical_attack",
+      "critical_mp",
+      "damage_program",
+      "replace_magic",
+      "weapon_magic",
+      "proc_magic",
+      "proc_chance",
+      "param_index",
+      "param_value"
+     ],
+     "ref": {
+      "15": "damage_programs",
+      "16": "magic",
+      "17": "magic",
+      "18": "magic"
+     },
+     "type": "s16be",
+     "rt": "0x3c",
+     "count": 22,
+     "meaning": "22 signed values; see elements",
+     "confidence": "per element",
+     "cite": "SetMemberEquipStatus 183367; BattleClass::SetMemberStatus 99333-99470; SetUseWeaponParamForHand 113600",
+     "elements": {
+      "0": "attack (HIGH)",
+      "2": "hit rate (HIGH)",
+      "8": "weight: summed into member+0x320; weight/8 slows the ATB (HIGH, CalcMyATBSpeed 97904)",
+      "9-12": "Strength, Agility, Vitality, Magic modifiers (HIGH: copied to actor +0x4c, +0x7c, +0x50, +0x54)",
+      "20": "member parameter index or weapon proc kind (bitsets.member_parameters)",
+      "21": "its value",
+      "1": "power term P of the damage formulas (staves, harps) (HIGH)",
+      "3": "critical chance: Rand(255) < value ignores defence and doubles the count (katanas) (HIGH)",
+      "4": "defence (HIGH)",
+      "5": "evasion; a shield with it can block (HIGH)",
+      "6": "magic defence (HIGH)",
+      "7": "magic evasion (HIGH)",
+      "13": "attack added when the MP cost of element 14 is paid (Rune Blade) (HIGH)",
+      "14": "MP cost of that critical (HIGH)",
+      "15": "damage program (section 12) of the weapon (HIGH)",
+      "16": "magic cast instead of the attack (rods, records named \"rod effect\") (HIGH, ChrActionAttack 107743)",
+      "17": "magic cast by the weapon under command flag bit 15 (healing staff, harps) (HIGH)",
+      "18": "proc magic (HIGH)",
+      "19": "proc chance % (HIGH, 107556)"
+     }
+    },
+    {
+     "at": 62,
+     "name": "attack_type",
+     "type": "u8",
+     "rt": "0x94",
+     "meaning": "attack type bits of the weapon (1 for most weapons, 2 bows and thrown, 4 harps and bells, 32 rods); always hits a target whose mask actor+0xe0 has the type",
+     "confidence": "HIGH for where; LOW names",
+     "cite": "SetUseWeaponParam 113794; IsAttackHitForParam 115695"
+    },
+    {
+     "at": 63,
+     "name": [
+      "element",
+      "element_boost",
+      "weak",
+      "halve",
+      "immune",
+      "absorb",
+      "race"
+     ],
+     "bits": {
+      "0": "element",
+      "1": "element",
+      "2": "element",
+      "3": "element",
+      "4": "element",
+      "5": "element",
+      "6": "race"
+     },
+     "type": "u8",
+     "rt": "0x98",
+     "count": 7,
+     "meaning": "seven bit sets; see elements",
+     "confidence": "HIGH",
+     "cite": "SetMemberEquipStatus 183537-183569; BattleClass::SetMemberStatus 99333-99470; CalcAttackDamage 116325-116380",
+     "elements": {
+      "0": "weapon element (Fire 1, Ice 2, Lightning 4, Poison 8, Holy 16, Wind 32, Earth 64, Water 128)",
+      "6": "weapons: race killed (Man-Eater human, Dragon Lance dragon); armour: race of the wearer (Bone Mail undead)",
+      "1": "element boost: attacks of these elements do x1.5 (rods)",
+      "2": "weak to",
+      "3": "halves",
+      "4": "immune to",
+      "5": "absorbs"
+     }
+    },
+    {
+     "at": 70,
+     "name": "status_immunity",
+     "bits": "status",
+     "type": "u32be",
+     "rt": "0xb4",
+     "meaning": "status immunity while worn (bitsets.status; Ribbon: Blind, Poison, Toad, Stone, KO bit, Silence, Berserk, Old)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetMemberStatus 99333-99470 (member+0x318 to actor+0xd0)"
+    },
+    {
+     "at": 74,
+     "name": "status_start",
+     "bits": "status",
+     "type": "u32be",
+     "rt": "0xb8",
+     "meaning": "status given at the start of battle (Reflect Ring Reflect, Protect Ring Regen, Hermes Sandals Haste, Cursed Ring Doom); bit 7 marks the set as present",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetMemberStatus 99333-99470 (member+0x31c to actor+0xd4); SetFirstCondition 94945"
+    },
+    {
+     "at": 78,
+     "name": [
+      "attack_effect",
+      "attack_variant",
+      "thrown_effect",
+      "attack_motion",
+      "hit_effect",
+      "hit_variant"
+     ],
+     "type": "s16be",
+     "rt": "0xbc",
+     "count": 6,
+     "meaning": "six values: [0] attack effect, [1] its variant (also the throw variant), [2] thrown-weapon effect, [3] attack motion, [4] hit effect + 1, [5] hit effect variant",
+     "confidence": "HIGH for where",
+     "cite": "EffectPlay 119099; PlayThrowItemEffect 106048; PlayAttackMotion 105880; PlayAttackEffect 105963"
+    },
+    {
+     "at": 90,
+     "name": "equip_type",
+     "type": "u8",
+     "rt": "0xd4",
+     "meaning": "equipment type: equippable when bit (type) is set in the member mask at member+0x1985c (applet-relative); also selects the type icon",
+     "confidence": "HIGH",
+     "cite": "IsEquip 182731; GetItemIconIndex 193275"
+    }
+   ],
+   "max_count": 300,
+   "notes": [
+    "Index >= 300 logs \"GetItemData Err! IndexOver\" and is dropped."
+   ]
+  },
+  {
+   "id": 5,
+   "name": "jobs",
+   "kind": "records",
+   "loader": "GameClass::LoadJobData",
+   "line": 179658,
+   "count": "u16be",
+   "named": true,
+   "body": 50,
+   "runtime": {
+    "count": "GameClass+0x4cfc0",
+    "table": "*(GameClass+0x4cfc8)",
+    "stride": "0x98"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "unknown_10",
+     "type": "u8",
+     "rt": "0x10",
+     "meaning": "unknown; 0 for jobs 0-1, then job index + 13 (15..39) for jobs 2-26",
+     "confidence": "LOW",
+     "cite": "data pattern"
+    },
+    {
+     "at": 1,
+     "name": "unknown_14",
+     "type": "u8",
+     "rt": "0x14",
+     "meaning": "unknown; 1 for every job except Freelancer (0)",
+     "confidence": "LOW",
+     "cite": "data pattern"
+    },
+    {
+     "at": 2,
+     "name": "equip_types",
+     "type": "u32be",
+     "rt": "0x18",
+     "meaning": "equipment-type mask: copied to member+0x1e0, which IsEquip tests with the item type (rt 0xd4); abilities OR more bits in",
+     "confidence": "HIGH",
+     "cite": "SetMemberEquipStatus 183393/183404; IsEquip 182731 (member+0x1e0 = applet+0x1985c - 0x1967c)"
+    },
+    {
+     "at": 6,
+     "name": "unused_1c",
+     "type": "u8",
+     "rt": "0x1c",
+     "meaning": "always 0; read with the stats in SetJobStatus and maxed for Freelancer/Mime, but never stored",
+     "confidence": "HIGH (read but unused in this build)",
+     "cite": "SetJobStatus 182894-183095"
+    },
+    {
+     "at": 7,
+     "name": [
+      "unused_20",
+      "strength",
+      "agility",
+      "vitality",
+      "magic",
+      "slot_1",
+      "slot_2",
+      "slot_3",
+      "slot_4"
+     ],
+     "ref": {
+      "5": "passive_abilities",
+      "6": "passive_abilities",
+      "7": "passive_abilities",
+      "8": "passive_abilities"
+     },
+     "type": "u8",
+     "rt": "0x20",
+     "count": 9,
+     "meaning": "nine values; see elements",
+     "confidence": "per element",
+     "cite": "SetJobStatus 182894-183095",
+     "elements": {
+      "0": "always 0; read but unused, like rt 0x1c (HIGH)",
+      "1-4": "Strength, Agility, Vitality, Magic added to the character base stats (member+0x48..0x54) into member+0x274..0x280; Freelancer/Mime take the best of mastered jobs (HIGH)",
+      "5-8": "default ability slots (ability-table indices): retail 1 Attack, the job's own ability, 0 free, 4 Items; copied to member+0x40c..0x418 on job change (HIGH)"
+     }
+    },
+    {
+     "at": 16,
+     "name": "innate",
+     "ref": "passive_abilities",
+     "type": "u8",
+     "rt": "0x44",
+     "count": 4,
+     "meaning": "four innate abilities (ability-table indices), always active for the job",
+     "confidence": "HIGH",
+     "cite": "SetMemberPassiveAbility 184466"
+    },
+    {
+     "at": 20,
+     "name": "master_level",
+     "type": "u8",
+     "rt": "0x54",
+     "note": "number of valid pairs below",
+     "meaning": "number of learnable abilities = master job level; mastered when member job level (member+0xf8 + 4*job) >= this",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus 182894-183095; IsMemberAddApEnable 185586"
+    },
+    {
+     "at": 21,
+     "name": "abp",
+     "type": "s16be",
+     "rt": "0x58",
+     "count": 7,
+     "step": 4,
+     "meaning": "ABP needed for each job level (per level; retail Knight 10, 30, 50, 100, 150, 350)",
+     "confidence": "HIGH for use; MEDIUM per-level rather than cumulative",
+     "cite": "IsMemberAddApEnable 185586-185596; AddAp 185599"
+    },
+    {
+     "at": 23,
+     "name": "learns",
+     "ref": "passive_abilities",
+     "type": "s16be",
+     "rt": "0x74",
+     "count": 7,
+     "step": 4,
+     "note": "passive ability index (pair second half)",
+     "meaning": "ability learned at each job level (ability-table index); learned into member+0xac unless already in the global set (GameClass+0x1d688)",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus 182894-183095 (183040-183060)"
+    },
+    {
+     "at": 49,
+     "name": "flags",
+     "type": "u8",
+     "rt": "0x90",
+     "meaning": "flags: bit 0 earns ABP and learns abilities (jobs 2-26); bit 1 set for all jobs but 0 (unknown); bit 2 inherits mastered jobs' best stats and their inheritable abilities (Freelancer, Mime)",
+     "confidence": "HIGH for bits 0 and 2",
+     "cite": "SetJobStatus 182894-183095; SetMemberPassiveAbility 184466; IsMemberAddApEnable 185590"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "level_table",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData (also ReadLevelData @179186)",
+   "line": 178642,
+   "runtime": {
+    "table": "GameClass+0x1d628 (raw copy)"
+   },
+   "count": "u16be",
+   "named": false,
+   "body": 8,
+   "fields": [
+    {
+     "at": 0,
+     "name": "exp",
+     "type": "u32be",
+     "rt": "+0",
+     "meaning": "cumulative experience for the level",
+     "confidence": "HIGH (increasing; 0 in the first record)",
+     "cite": "data pattern; FF5 PC FUN_00468490 (docs/history)"
+    },
+    {
+     "at": 4,
+     "name": "hp",
+     "type": "u16be",
+     "rt": "+4",
+     "meaning": "base max HP",
+     "confidence": "HIGH",
+     "cite": "SetMemberEquipStatus(MEMBER_STATUS&) 183367-183767 (183450-183462)"
+    },
+    {
+     "at": 6,
+     "name": "mp",
+     "type": "u16be",
+     "rt": "+6",
+     "meaning": "base max MP",
+     "confidence": "HIGH",
+     "cite": "SetMemberEquipStatus(MEMBER_STATUS&) 183367-183767 (183455-183470)"
+    }
+   ],
+   "notes": [
+    "Copied whole by the loader; the layout comes from its reader. Record index = member level field (member+0x1d0).",
+    "max HP = max(base + base*Vitality/32, member+0x40), then + base*HP%/100 per passive, capped 9999; max MP the same with Magic, capped 999."
+   ]
+  },
+  {
+   "id": 7,
+   "name": "monsters",
+   "kind": "records",
+   "loader": "GameClass::LoadMonsterData",
+   "line": 180226,
+   "count": "u16be",
+   "named": true,
+   "body": 67,
+   "runtime": {
+    "count": "GameClass+0x2e1b8",
+    "table": "*(GameClass+0x2e198)",
+    "stride": "0xa8"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "level",
+     "type": "s8",
+     "rt": "0x08",
+     "meaning": "level",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; GetActorLV 116990"
+    },
+    {
+     "at": 1,
+     "name": "hp",
+     "type": "u32be",
+     "rt": "0x0c",
+     "meaning": "HP: copied to actor+0x38 and +0x3c (current and maximum)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844-100960 / SetEnemyBaseParam 100733-100842"
+    },
+    {
+     "at": 5,
+     "name": "mp",
+     "type": "u32be",
+     "rt": "0x10",
+     "meaning": "MP: copied to actor+0x44 (SetBtlEnemyParam later stores 9999 at +0x44 on one path)",
+     "confidence": "MEDIUM (path not fully read)",
+     "cite": "BattleClass::SetBtlEnemyParam 100844-100960 / SetEnemyBaseParam 100733-100842"
+    },
+    {
+     "at": 9,
+     "name": "exp",
+     "type": "u32be",
+     "rt": "0x14",
+     "meaning": "EXP: battle total += EXP x (applet+0x169d8)/100, capped 9,999,999",
+     "confidence": "HIGH",
+     "cite": "BattleClass::AddEnemyDropData 101831-101845"
+    },
+    {
+     "at": 13,
+     "name": "gil",
+     "type": "u32be",
+     "rt": "0x18",
+     "meaning": "gil: battle total += gil x (applet+0x169dc)/100, capped 9,999,999; stealing gil takes max(1, gil/4)",
+     "confidence": "HIGH",
+     "cite": "AddEnemyDropData 101846; CalcStealGil 104635"
+    },
+    {
+     "at": 17,
+     "name": [
+      "attack",
+      "attack_multiplier",
+      "defence",
+      "evasion",
+      "magic_defence",
+      "magic_evasion",
+      "agility",
+      "magic",
+      "flags",
+      "race"
+     ],
+     "bits": {
+      "9": "race"
+     },
+     "type": "u8",
+     "rt": "0x1c",
+     "count": 10,
+     "meaning": "ten combat values; see elements",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; readers CalcDmgProgAttack/AttackCount/Defence/Avoid 115919-116985",
+     "elements": {
+      "0": "attack",
+      "1": "attack multiplier (count formula 11)",
+      "2": "defence",
+      "3": "evasion",
+      "4": "magic defence",
+      "5": "magic evasion",
+      "6": "agility (ATB and count formulas); varied at random for Heavy monsters",
+      "7": "magic (count formulas 5-7)",
+      "8": "flags: 0 -> actor+0x11c bit 13; 1-2 floating/untouchable by ground attacks (actor+0xfc); 4 can be controlled; 5 can be caught; 6 hidden at start and not counted",
+      "9": "race (bitsets.race)"
+     }
+    },
+    {
+     "at": 27,
+     "name": "weak",
+     "bits": "element",
+     "type": "u8",
+     "rt": "0x4c",
+     "meaning": "elements it is weak to: A x2 (Spellblade with -ra spells x3, -ga spells x4), defence ignored",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; CalcAttackDamage 116330-116370"
+    },
+    {
+     "at": 28,
+     "name": "halve",
+     "bits": "element",
+     "type": "u8",
+     "rt": "0x50",
+     "meaning": "elements it halves",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; CalcAttackDamage 116330-116370"
+    },
+    {
+     "at": 29,
+     "name": "immune",
+     "bits": "element",
+     "type": "u8",
+     "rt": "0x54",
+     "meaning": "elements it is immune to",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; CalcAttackDamage 116330-116370"
+    },
+    {
+     "at": 30,
+     "name": "absorb",
+     "bits": "element",
+     "type": "u8",
+     "rt": "0x58",
+     "meaning": "elements it absorbs",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733; CalcAttackDamage 116330-116370"
+    },
+    {
+     "at": 31,
+     "name": "always_hit_by",
+     "type": "u8",
+     "rt": "0x5c",
+     "meaning": "attack types it cannot evade (compared with the attack type bits; a match always hits)",
+     "confidence": "HIGH",
+     "cite": "IsAttackHitForParam 115695"
+    },
+    {
+     "at": 32,
+     "name": "status_immunity",
+     "bits": "status",
+     "type": "u32be",
+     "rt": "0x60",
+     "meaning": "status immunity (bitsets.status)",
+     "confidence": "HIGH",
+     "cite": "SetAttackDamage 117546-117560 (actor+0xd0)"
+    },
+    {
+     "at": 36,
+     "name": "status_start",
+     "bits": "status",
+     "type": "u32be",
+     "rt": "0x64",
+     "meaning": "status at the start of battle (bitsets.status; Killer Bee and Steel Bat float)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844, SetEnemyBaseParam 100733"
+    },
+    {
+     "at": 40,
+     "name": "special_effect",
+     "type": "u8",
+     "rt": "0x68",
+     "meaning": "special attack effect: 0 damage x1.5, 1 HP leak, 2 Confuse, 3 Paralyze, 4 Blind, 5 Poison, 6 Old, 7 ignores defence; bits 0 and 7 never miss",
+     "confidence": "HIGH",
+     "cite": "SetAttackDamage 117543-117575; CalcAttackDamage 116314-116322; IsAttackHitForParam 115701"
+    },
+    {
+     "at": 41,
+     "name": "special_attack",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x6c",
+     "meaning": "magic record naming and animating the special attack (Goblin \"Critical Attack\", Killer Bee \"Needle\")",
+     "confidence": "HIGH",
+     "cite": "PlayAttackEffect 105971; ChrActionAttack 107702"
+    },
+    {
+     "at": 43,
+     "name": "release",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x70",
+     "meaning": "magic record, probably what it does when released by a Beastmaster (Steel Bat Vampire)",
+     "confidence": "MEDIUM (data pattern; ChrActionCommandRelease 108585 not traced to it)",
+     "cite": "data pattern"
+    },
+    {
+     "at": 45,
+     "name": "control_1",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x74",
+     "meaning": "Control menu action (magic record; 0 = none); also the random action of a confused monster",
+     "confidence": "HIGH",
+     "cite": "SetBtlPlayerCommand 100576; BattleMenuMain 122216; CheckEnemyAutoAction 95858-95880"
+    },
+    {
+     "at": 47,
+     "name": "control_2",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x78",
+     "meaning": "Control menu action (magic record; 0 = none); also the random action of a confused monster",
+     "confidence": "HIGH",
+     "cite": "SetBtlPlayerCommand 100576; BattleMenuMain 122216; CheckEnemyAutoAction 95858-95880"
+    },
+    {
+     "at": 49,
+     "name": "control_3",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x7c",
+     "meaning": "Control menu action (magic record; 0 = none); also the random action of a confused monster",
+     "confidence": "HIGH",
+     "cite": "SetBtlPlayerCommand 100576; BattleMenuMain 122216; CheckEnemyAutoAction 95858-95880"
+    },
+    {
+     "at": 51,
+     "name": "control_4",
+     "ref": "magic",
+     "type": "s16be",
+     "rt": "0x80",
+     "meaning": "Control menu action (magic record; 0 = none); also the random action of a confused monster",
+     "confidence": "HIGH",
+     "cite": "SetBtlPlayerCommand 100576; BattleMenuMain 122216; CheckEnemyAutoAction 95858-95880"
+    },
+    {
+     "at": 53,
+     "name": [
+      "drop",
+      "drop_always",
+      "steal",
+      "steal_rare",
+      "sprite"
+     ],
+     "ref": {
+      "0": "items",
+      "1": "items",
+      "2": "items",
+      "3": "items"
+     },
+     "type": "s16be",
+     "rt": "0x84",
+     "count": 5,
+     "meaning": "five values; see elements",
+     "confidence": "HIGH",
+     "cite": "AddEnemyDropData 101860; ChrActionStealExec 109820",
+     "elements": {
+      "0": "random drop item: dropped when element 1 is 0 and Rand(1600) <= 100 + bonus (this+0xa824) (HIGH)",
+      "1": "guaranteed drop item when non-zero (HIGH)",
+      "2": "common steal item (96%)",
+      "3": "rare steal item: Rand(25500)/24500, about 4% (HIGH)",
+      "4": "battle graphic group, the first argument of SetBtlEnemyModel (HIGH; the same mon{group}_{variant} scheme FFOracle decoded for FFD)"
+     }
+    },
+    {
+     "at": 63,
+     "name": "sprite_variant",
+     "type": "s8",
+     "rt": "0x98",
+     "meaning": "battle graphic variant, the second argument of SetBtlEnemyModel",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetBtlEnemyParam 100844-100960 / SetEnemyBaseParam 100733-100842"
+    },
+    {
+     "at": 64,
+     "name": "parts",
+     "type": "s8",
+     "rt": "0x9c",
+     "meaning": "sub-part count: actor+0x24 = value - 1, and > 0 marks the actor (actor+0x918)",
+     "confidence": "HIGH for where; MEDIUM meaning",
+     "cite": "BattleClass::SetBtlEnemyParam 100844-100960 / SetEnemyBaseParam 100733-100842"
+    },
+    {
+     "at": 65,
+     "name": "weapon_item",
+     "ref": "items",
+     "type": "s16be",
+     "rt": "0xa0",
+     "meaning": "item drawn as its weapon (0 = none)",
+     "confidence": "HIGH for where",
+     "cite": "SetBtlEquipParam 99261"
+    }
+   ],
+   "notes": [
+    "Runtime +0x44 and +0x48 are zeroed by the loader (not from the file)."
+   ]
+  },
+  {
+   "id": 8,
+   "name": "magic_aliases",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData",
+   "line": 178694,
+   "runtime": "GameClass+0x4d060",
+   "count": "u16be",
+   "named": false,
+   "body": 4,
+   "fields": [
+    {
+     "at": 0,
+     "name": "counts_as_learned",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+0",
+     "meaning": "magic index that counts as learned ...",
+     "confidence": "HIGH",
+     "cite": "GameClass::IsLearnMagicGlobal 188284"
+    },
+    {
+     "at": 2,
+     "name": "when_learned",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+2",
+     "meaning": "... when this magic index is learned",
+     "confidence": "HIGH",
+     "cite": "GameClass::IsLearnMagicGlobal 188284"
+    }
+   ],
+   "notes": [
+    "IsLearnMagicGlobal(a) is also true when b is learned, for each record [a, b]."
+   ]
+  },
+  {
+   "id": 9,
+   "name": "empty_09",
+   "kind": "raw",
+   "loader": null,
+   "line": null,
+   "runtime": null,
+   "notes": [
+    "0 bytes in retail."
+   ]
+  },
+  {
+   "id": 10,
+   "name": "old_field_constant",
+   "kind": "raw",
+   "loader": null,
+   "line": null,
+   "runtime": null,
+   "notes": [
+    "Not loaded (no reader of offset +0x2c). 290 bytes with the same header shape as field_constant.dat (01 xx 00 ff 00 ff 00 01; 0x15 here, 0x2f in the loaded file) and identical stretches: an earlier copy of the field constants (MEDIUM)."
+   ]
+  },
+  {
+   "id": 11,
+   "name": "field_chara_anime_types",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData",
+   "line": 178718,
+   "runtime": "GameClass+0x4d0b0, copied to FieldClass2+0x10e20 (Initialize 132532, LoadConstant 132788)",
+   "count": "u16be",
+   "named": false,
+   "body": 9,
+   "fields": [
+    {
+     "at": 0,
+     "name": "first_frame",
+     "type": "u8",
+     "rt": "+0",
+     "meaning": "first frame for animation types 0-4 (GetCharaAnimeTypeTop reads byte = type for types 2-4)",
+     "confidence": "HIGH for where; MEDIUM meaning",
+     "cite": "FieldClass2::GetCharaAnimeTypeTop 147979, 148417",
+     "count": 5
+    },
+    {
+     "at": 5,
+     "name": "direction_offset",
+     "type": "u8",
+     "rt": "+5",
+     "meaning": "frame offset for each of the four facing directions (GetCharaAnimeTypeOffset reads byte 5 + direction)",
+     "confidence": "HIGH for where; MEDIUM meaning",
+     "cite": "FieldClass2::GetCharaAnimeTypeOffset 148005",
+     "count": 4
+    }
+   ],
+   "notes": [
+    "Indexed by the field character's animation-type index (FieldCharaData+0x60)."
+   ]
+  },
+  {
+   "id": 12,
+   "name": "damage_programs",
+   "kind": "records",
+   "loader": "GameClass::LoadDamageProgramData",
+   "line": 180454,
+   "count": "u16be",
+   "named": false,
+   "body": 14,
+   "runtime": {
+    "count": "GameClass+0x2e2a8",
+    "table": "*(GameClass+0x2e2b0)",
+    "stride": "0x18"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": [
+      "attack_formula",
+      "count_formula",
+      "hit_formula",
+      "defence_formula",
+      "evasion_formula"
+     ],
+     "type": "s16be",
+     "rt": "0x00",
+     "count": 5,
+     "meaning": "five formula selectors; see elements",
+     "confidence": "HIGH for where",
+     "cite": "CalcAttackDamage 116152",
+     "elements": {
+      "0": "attack formula: switch in CalcDmgProgAttack 116393 (cases 1-41; transcribed in docs/games/ff5-android-boot-data.md)",
+      "1": "attack-count formula (CalcDmgProgAttackCount 116697; table in the battle doc)",
+      "2": "hit rate: 1 given rate, 2 rate + attacker level - target level (max 100), 4 always, 5 100%, 7 target level divisible by the rate",
+      "3": "defence: 1 defence, 2 defence/4, 4 magic defence, 5 magic defence/32, 6 defence unless levels are equal (CalcDmgProgDefence 116868)",
+      "4": "evasion: 1 evasion, 2 evasion/2, 4 magic evasion (CalcDmgProgAvoid 115919)"
+     }
+    },
+    {
+     "at": 10,
+     "name": "flags",
+     "type": "u32be",
+     "rt": "0x14",
+     "meaning": "flags: 0 physical; 1 magical; 2 blocked by one battle rule; 4 HP damage; 5 MP damage; 6-7 restores; 8 cures status; 9 adds status; 11 drains to the attacker; 16 always lands on undead (Death heals them); 17 ignores defence and is critical against its race; 18 always lands on the living, rolls against undead (Raise); 19 weapon statuses apply (Mini/Toad/Berserk); 20 adds the member counter; 21 halved from the back row; 25 element boost applies; 26 x8 against its race; 28 only its race",
+     "confidence": "HIGH for 0, 1, 4, 5, 16-21, 25, 26, 28; MEDIUM 6-9, 11",
+     "cite": "CalcAttackDamage 116185-116385; IsAttackHitForParam 115660-115700; SetAttackDamage 117200-117262"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "name": "monster_book_a",
+   "kind": "records",
+   "loader": "MonsterBook::loadData",
+   "line": 241600,
+   "count": "u16be",
+   "named": false,
+   "body": 7,
+   "runtime": {
+    "count": "MonsterBook+0x00",
+    "table": "*(MonsterBook+0x08)",
+    "stride": "0x14"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "monster",
+     "ref": "monsters",
+     "type": "s16be",
+     "rt": "0x00",
+     "meaning": "monster index of this book page (getExcelIndex finds the page by monster)",
+     "confidence": "HIGH",
+     "cite": "MonsterBook::loadData 241600; getExcelIndex 241762"
+    },
+    {
+     "at": 2,
+     "name": "unknown_04",
+     "type": "u8",
+     "rt": "0x04",
+     "meaning": "unknown (0 for 315 pages; 1, 2, 4, 9 on a few)",
+     "confidence": "LOW",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 3,
+     "name": "area_group",
+     "type": "u8",
+     "rt": "0x08",
+     "meaning": "area-like group (1 for the first region's monsters, rising through the game)",
+     "confidence": "LOW (data pattern)",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 4,
+     "name": "category",
+     "type": "u8",
+     "rt": "0x0c",
+     "meaning": "unknown category (8 for 244 pages, 18 for 59, 33/40/51/52 for late pages)",
+     "confidence": "LOW (data pattern)",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 5,
+     "name": "extra_monster",
+     "ref": "monsters",
+     "type": "s16be",
+     "rt": "0x10",
+     "meaning": "extra monster index on six late pages (325-329), else 0",
+     "confidence": "LOW (data pattern)",
+     "cite": "MonsterBook::loadData 241600"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "name": "sound_player",
+   "kind": "records",
+   "loader": "SoundPlayer::loadData",
+   "line": 242449,
+   "count": "u16be",
+   "named": false,
+   "body": 7,
+   "runtime": {
+    "count": "SoundPlayer+0x08",
+    "table": "*(SoundPlayer+0x00)",
+    "stride": "0x10"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "title",
+     "type": "s16be",
+     "rt": "0x00",
+     "meaning": "title: index into system_message section 15 (music titles)",
+     "confidence": "HIGH",
+     "cite": "SoundPlayer::loadData 242449; menu::MenuSoundPlayer::pushButton 239167; SoundTitleList::create 234849"
+    },
+    {
+     "at": 2,
+     "name": "bgm",
+     "type": "s16be",
+     "rt": "0x04",
+     "meaning": "BGM id played when > 0 (SoundCtrlClass::ReserveBGM)",
+     "confidence": "HIGH",
+     "cite": "SoundPlayer::loadData 242449; menu::MenuSoundPlayer::pushButton 239167; SoundTitleList::create 234849"
+    },
+    {
+     "at": 4,
+     "name": "jingle",
+     "type": "s16be",
+     "rt": "0x08",
+     "meaning": "jingle id played when the BGM id is 0 (ReserveJINGLE)",
+     "confidence": "HIGH",
+     "cite": "SoundPlayer::loadData 242449; menu::MenuSoundPlayer::pushButton 239167; SoundTitleList::create 234849"
+    },
+    {
+     "at": 6,
+     "name": "unknown_0c",
+     "type": "u8",
+     "rt": "0x0c",
+     "meaning": "unknown (read, not used by the player menu)",
+     "confidence": "LOW",
+     "cite": "SoundPlayer::loadData 242449; menu::MenuSoundPlayer::pushButton 239167; SoundTitleList::create 234849"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "name": "mixing_a",
+   "kind": "records",
+   "loader": "GameClass::LoadMixingData",
+   "line": 180056,
+   "count": "u16be",
+   "named": false,
+   "body": 6,
+   "runtime": {
+    "count": "GameClass+0x2e288",
+    "table": "*(GameClass+0x2e290)",
+    "stride": "0x0c"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": [
+      "result",
+      "item_a",
+      "item_b"
+     ],
+     "ref": {
+      "0": "magic",
+      "1": "items",
+      "2": "items"
+     },
+     "type": "s16be",
+     "rt": "0x00",
+     "count": 3,
+     "meaning": "[result magic index, ingredient item A, ingredient item B]; Mix (Chemist): the pair matches in either order, no match returns -1 (Potion + Potion = Potion; Dragon Fang + Dark Matter = Dark Breath)",
+     "confidence": "HIGH",
+     "cite": "GameClass::CalcMixingMagic 186317"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "name": "mixing_b",
+   "kind": "records",
+   "loader": "GameClass::LoadMixingData",
+   "line": 180056,
+   "count": "u16be",
+   "named": false,
+   "body": 6,
+   "runtime": {
+    "count": "GameClass+0x2e298",
+    "table": "*(GameClass+0x2e2a0)",
+    "stride": "0x0c"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": [
+      "result",
+      "item_a",
+      "item_b"
+     ],
+     "ref": {
+      "0": "magic",
+      "1": "items",
+      "2": "items"
+     },
+     "type": "s16be",
+     "rt": "0x00",
+     "count": 3,
+     "meaning": "[result magic index, ingredient item A, ingredient item B]; Combine (Cannoneer): the pair matches in either order, no match returns -1 (Potion + Potion = Potion; Dragon Fang + Dark Matter = Dark Breath)",
+     "confidence": "HIGH",
+     "cite": "GameClass::CalcCombineMagic 186344"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "name": "achievements",
+   "kind": "raw",
+   "loader": "GameClass::LoadAchievementData (from SetGameCenterCB)",
+   "line": 186529,
+   "runtime": "GameClass+0x2e2b8 (count), +0x2e2c0 (16-byte entries)",
+   "layout": "u16 BE count (96); per record: u16 BE condition kind, u32 BE value, then three strings (u16 BE length + ASCII + 0); the engine keeps only the first string (the store achievement id) and reads and drops the other two (identical in all 96 retail records). 6,626 bytes are read; 3,168 unread bytes follow.",
+   "conditions": {
+    "1": "gil >= value",
+    "2": "monsters defeated >= value",
+    "3": "monster book percent >= value",
+    "4": "achievements earned >= value",
+    "6": "event flag (bank 4, index = value) set",
+    "8": "jobs 2-26 all mastered",
+    "9-33": "job (value) mastered",
+    "35/36/38": "character 0/1/3 level + 1 >= value",
+    "37": "character 2 or 4 level + 1 >= value",
+    "40-44": "magic learned (counts per range)",
+    "46": "every treasure box of section 23 opened"
+   },
+   "confidence": "HIGH",
+   "cite": "GameClass::LoadAchievementData 186529; CheckAchievement 89281"
+  },
+  {
+   "id": 18,
+   "name": "encounter_groups",
+   "kind": "groups",
+   "loader": "GameClass::LoadEncountGroupData",
+   "line": 180559,
+   "count": "u16be",
+   "group": {
+    "length": "s16be",
+    "cap": 4,
+    "pair": [
+     "s16be",
+     "s16be"
+    ],
+    "meaning": "pairs of [encounter id, weight]. FieldClass2::CalcEncountRateMax 157048 sums the weights of every group whose map-area record matches the map and position (a 0x18-byte record at field+0xbe0: group, map, x, y, width, height; width or height 0 = whole map); CalcEncountID 157157 rolls Rand(total*100 + 100)/100 and walks the pairs, returning the encounter id whose weight covers the roll, else -1. Retail weights 90, 90, 60, 15.",
+    "confidence": "HIGH"
+   },
+   "runtime": {
+    "count": "GameClass+0x2e2c8",
+    "table": "*(GameClass+0x2e2d0)",
+    "stride": "0x24"
+   },
+   "notes": [
+    "Stores and reads min(4, length) pairs; a length above 4 would leave the extra pairs unread and misalign the rest."
+   ]
+  },
+  {
+   "id": 19,
+   "name": "gaia_terrain",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData",
+   "line": 178700,
+   "runtime": "GameClass+0x4d068",
+   "count": "u16be",
+   "named": false,
+   "body": 8,
+   "fields": [
+    {
+     "at": 0,
+     "name": "magic",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+0",
+     "meaning": "magic index chosen by Gaia on this terrain: element 0 with probability 11%, 1 with 10%, 2 with 30%, 3 with 49% (Rand(10000) < 1100 / 2100 / 5100)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::CalcComLandMgcID 117903",
+     "count": 4
+    }
+   ],
+   "notes": [
+    "Record index = battle terrain (BattleClass+0xa740)."
+   ]
+  },
+  {
+   "id": 20,
+   "name": "dark_arts_learning",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData",
+   "line": 178706,
+   "runtime": "GameClass+0x4d070",
+   "count": "u16be",
+   "named": false,
+   "body": 14,
+   "fields": [
+    {
+     "at": 0,
+     "name": "magic",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+0",
+     "meaning": "magic learned (Dark Arts)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::CalcLearnDarkIndex 117937"
+    },
+    {
+     "at": 2,
+     "name": "monsters",
+     "ref": "monsters",
+     "type": "u16be",
+     "rt": "+2",
+     "meaning": "monster indices: defeating any of them as a Necromancer (job 22) teaches the magic if not yet learned; 0 = unused slot",
+     "confidence": "HIGH",
+     "cite": "BattleClass::CalcLearnDarkIndex 117937",
+     "count": 6
+    }
+   ],
+   "notes": [
+    "Called from AddEnemyDropData for each defeated monster (up to 8 per battle)."
+   ]
+  },
+  {
+   "id": 21,
+   "name": "predictions",
+   "kind": "records",
+   "loader": "GameClass::LoadBootData",
+   "line": 178712,
+   "runtime": "GameClass+0x4d078",
+   "count": "u16be",
+   "named": false,
+   "body": 10,
+   "fields": [
+    {
+     "at": 0,
+     "name": "magic",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+0",
+     "meaning": "magic index matched against the actor's current magic (actor+0x7e0)",
+     "confidence": "HIGH",
+     "cite": "BattleClass::ChrActionMagicUse 110014"
+    },
+    {
+     "at": 2,
+     "name": "index",
+     "type": "u8",
+     "rt": "+2",
+     "meaning": "index (not read)",
+     "confidence": "HIGH (unread in this function)",
+     "cite": "ChrActionMagicUse"
+    },
+    {
+     "at": 3,
+     "name": "enemy_share",
+     "type": "u8",
+     "rt": "+3",
+     "meaning": "share % of the power that falls on the enemies; the party takes 100 - share",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagicUse"
+    },
+    {
+     "at": 4,
+     "name": "extra_magic",
+     "ref": "magic",
+     "type": "u16be",
+     "rt": "+4",
+     "meaning": "extra magic records for enemies, then others",
+     "confidence": "MEDIUM",
+     "cite": "ChrActionMagicUse",
+     "count": 3
+    }
+   ],
+   "notes": [
+    "Oracle's Predict (magic 270-279: Cleansing, Deluge, ...). Read by ChrActionMagicUse 110014: magic hits the enemies at share % and the party at (100 - share) %, then applies the extra records."
+   ]
+  },
+  {
+   "id": 22,
+   "name": "monster_book_b",
+   "kind": "records",
+   "loader": "MonsterBook::loadData",
+   "line": 241600,
+   "count": "u16be",
+   "named": false,
+   "body": 30,
+   "runtime": {
+    "count": "MonsterBook+0x10",
+    "table": "*(MonsterBook+0x18)",
+    "stride": "0x54"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "name": "monster",
+     "ref": "monsters",
+     "type": "s16be",
+     "rt": "0x04",
+     "meaning": "base monster",
+     "confidence": "HIGH",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 2,
+     "name": "flags",
+     "type": "u8",
+     "rt": "0x00",
+     "meaning": "flags: bit 0 = do not merge kill counts",
+     "confidence": "HIGH",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 3,
+     "name": "forms",
+     "ref": "monsters",
+     "type": "s16be",
+     "rt": "0x08",
+     "count": 9,
+     "step": 3,
+     "meaning": "form monsters (file order: monster and flag bytes alternate)",
+     "confidence": "HIGH",
+     "cite": "MonsterBook::loadData 241600"
+    },
+    {
+     "at": 5,
+     "name": "form_flags",
+     "type": "u8",
+     "rt": "0x30",
+     "count": 9,
+     "step": 3,
+     "meaning": "form flags: bit 0 = the page can switch to this form",
+     "confidence": "HIGH",
+     "cite": "MonsterBook::loadData 241600"
+    }
+   ],
+   "notes": [
+    "Runtime +0x2c is set to 1 by the loader.",
+    "Groups several monster indices (forms) into one book entry. File order: u16 base monster, u8 flags (bit 0 set = forms are not merged), then 9 x (u16 form monster, u8 form flags: bit 0 = the page can switch to that form). calcKillCount adds the kill counts of the base and all forms (capped 9,999) unless flag bit 0; isViewChangeMonster / calcNextChangeMonsterID use the form flags. (HIGH; MonsterBook::loadData 241600, calcKillCount 242085, isViewChangeMonster 242187, calcNextChangeMonsterID 242240)"
+   ]
+  },
+  {
+   "id": 23,
+   "name": "treasure_boxes",
+   "kind": "records",
+   "loader": "GameClass::LoadTreasureBoxCheckData (from SetGameCenterCB, not LoadBootData)",
+   "line": 186385,
+   "runtime": "GameClass+0x4d080",
+   "count": "u16be",
+   "named": false,
+   "body": 4,
+   "fields": [
+    {
+     "at": 0,
+     "name": "flag_bank",
+     "type": "u16be",
+     "rt": "+0",
+     "meaning": "flag bank 1-6 (mapped through a 6-entry table at DAT_0033a7f0 to a FieldClass2 flag bank)",
+     "confidence": "HIGH",
+     "cite": "GameClass::IsTreasureBoxGet 186423"
+    },
+    {
+     "at": 2,
+     "name": "flag",
+     "type": "u16be",
+     "rt": "+2",
+     "meaning": "flag index: the box counts as opened when that flag is set",
+     "confidence": "HIGH",
+     "cite": "GameClass::IsTreasureBoxGet"
+    }
+   ],
+   "notes": [
+    "Used by the achievement for opening every treasure box (CalcTreasureBoxGetCount).",
+    "200 unread bytes follow the 337 records; they continue the same record pattern (bank 4, flags 0x152...)."
+   ]
+  }
+ ],
+ "names": {
+  "file": "system_message.dat in the OBB (FFOracle proper extraction names it system_message.msd)",
+  "loader": "GameClass::LoadMessageData",
+  "line": 178375,
+  "toc": "u32 LE section count (20), then count + 1 u32 LE offsets",
+  "record": "u16 BE count; per record and language: name (and description), each u16 BE length + UTF-8 + 0x00",
+  "languages": [
+   "ja",
+   "en",
+   "fr",
+   "zh-Hans",
+   "zh-Hant",
+   "de",
+   "it",
+   "es",
+   "ko",
+   "ru",
+   "pt",
+   "th"
+  ],
+  "tables": {
+   "scenario_names": {
+    "section": 11,
+    "per_language": 1
+   },
+   "magic": {
+    "section": 8,
+    "per_language": 2
+   },
+   "passive_abilities": {
+    "section": 9,
+    "per_language": 2
+   },
+   "command_abilities": {
+    "section": 5,
+    "per_language": 2
+   },
+   "items": {
+    "section": 6,
+    "per_language": 2
+   },
+   "jobs": {
+    "section": 7,
+    "per_language": 2
+   },
+   "monsters": {
+    "section": 12,
+    "per_language": 1
+   }
+  },
+  "index": "boot record index = name record index (MEDIUM: Japanese names agree for most records; the rest are spelling variants and development notes)",
+  "section_link": "HIGH: LoadMessageData stores each name table next to its data table (items +0x2e180, magic +0x2e1c8, jobs +0x4cfd0, commands +0x2e248, passives +0x2e270, monsters +0x2e1a0, scenario +0x195e0)",
+  "other_sections": {
+   "0": "system messages (GetSystemMessage reads GameClass+0x4cfe8)",
+   "3": "one string per language, applet+0x40df8",
+   "4": "one string per language, GameClass+0x1d610",
+   "15": "68 records: music player titles (matches sound_player count)"
+  }
+ },
+ "bitsets": {
+  "element": {
+   "bits": [
+    "Fire",
+    "Ice",
+    "Lightning",
+    "Poison",
+    "Holy",
+    "Wind",
+    "Earth",
+    "Water"
+   ],
+   "confidence": "HIGH (item and magic names per bit; CalcAttackDamage 116330-116370)"
+  },
+  "status": {
+   "bits": [
+    "Blind",
+    "Zombie",
+    "Poison",
+    "Float",
+    "Mini",
+    "Toad",
+    "Stone",
+    "KO",
+    "Image",
+    "Silence",
+    "Berserk",
+    "Confuse",
+    "Paralyze",
+    "Sleep",
+    "Old",
+    "Regen",
+    "(16: Invincible?)",
+    "Slow",
+    "Haste",
+    "Stop",
+    "Shell",
+    "Protect",
+    "Reflect",
+    "Near death",
+    "HP leak",
+    "Doom",
+    "Singing",
+    "(27)",
+    "(28)",
+    "Controlled",
+    "(30: effect needs magic rt 0x3c)",
+    "(31: permanent Berserk)"
+   ],
+   "confidence": "HIGH for 0-15, 17-26, 29 (names of the magic and items that carry each bit; Near death set by CheckHP 94960; Controlled read by CheckEnemyAutoAction 95890); 16, 27, 28 LOW",
+   "member": "actor+0x114"
+  },
+  "race": {
+   "bits": [
+    "Undead",
+    "(unused)",
+    "Beast",
+    "Aevis",
+    "Dragon",
+    "Heavy (bosses)",
+    "Desert",
+    "Human"
+   ],
+   "confidence": "HIGH for 0, 2-4, 7 (killer weapons), 5 (instant-death and catch checks); MEDIUM 6",
+   "member": "actor+0xa4"
+  },
+  "magic_type": {
+   "bits": [
+    "Physical",
+    "Arrow or gun",
+    "Bell or harp",
+    "(8)",
+    "Summon-type 8",
+    "Time 16/rod 32",
+    "(64)",
+    "(128)"
+   ],
+   "confidence": "LOW names; an attack whose type meets the target's mask actor+0xe0 always hits (IsAttackHitForParam 115695 jumps to the sure-hit exit)"
+  },
+  "member_parameters": {
+   "1": "Counter %",
+   "2": "Cover %",
+   "3": "MP cost reduction % (Gold Hairpin 50)",
+   "4": "First Strike %",
+   "5": "Vigilance (no back attack)",
+   "6, 9, 10": "drop bonuses (CalcDropAddPer)",
+   "7": "EXP bonus %",
+   "8": "ABP bonus %",
+   "11": "Shirahadori %",
+   "12": "knife parry %",
+   "13": "sword parry %",
+   "14": "Elven Mantle evade %",
+   "15": "Aegis Shield block %",
+   "16": "Read Ahead",
+   "17": "Lure",
+   "18": "Catch HP threshold %",
+   "19": "dance bonus",
+   "20": "Control %",
+   "21": "Steal %",
+   "23-30": "weapon proc kinds, used with the chance in item element 21",
+   "base": "member+0x1f0 + 4*index, highest value wins",
+   "confidence": "HIGH for 3, 12-15, 18, 20, 21 (consumers) and the ability records; MEDIUM 16, 17, 19"
+  }
+ }
+}

@@ -14,10 +14,12 @@ from ..services.graphics import GraphicsCatalog
 class AssetGalleryTab(TabBase):
     KIND = "characters"
     PLATFORM_CHOICE = ("src", "android", "mobile")
+    CATALOG = GraphicsCatalog
+    FIRST = None                           # picture to open with
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
-        self.catalog = GraphicsCatalog(self.data)
+        self.catalog = self.CATALOG(self.data)
         self._selected, self._pinned = None, None
         self._items = {}
         self._build()
@@ -27,14 +29,14 @@ class AssetGalleryTab(TabBase):
         top = ttk.Frame(self)
         top.pack(fill="x", padx=8, pady=5)
         self.src = tk.StringVar(value="mobile")
-        for value, label in (("mobile", "Mobile + retained OBB art"), ("android", "Android")):
+        for value, label in (("mobile", "Mobile + retained OBB art"), ("android", "Android")) if self.PLATFORM_CHOICE else ():
             ttk.Radiobutton(top, text=label, variable=self.src, value=value, command=self.on_data_change).pack(side="left", padx=3)
         self.slot = tk.StringVar(value="All sources")
         self.slot_cb = ttk.Combobox(top, textvariable=self.slot, state="readonly", width=22)
         self.slot_cb.pack(side="left", padx=6)
         self.slot_cb.bind("<<ComboboxSelected>>", lambda _e: self._filter_source())
         self.composed = tk.BooleanVar(value=True)
-        if self.KIND == "backgrounds":
+        if self.KIND == "backgrounds" and self.PLATFORM_CHOICE:
             ttk.Checkbutton(top, text="Compose background (frame 0)", variable=self.composed, command=self.on_data_change).pack(side="left")
         self.disk_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(top, text="Disk cache", variable=self.disk_var, command=self._disk_toggle).pack(side="right")
@@ -45,7 +47,7 @@ class AssetGalleryTab(TabBase):
         body.add(self.thumbs, weight=1)
         right = ttk.Frame(body)
         body.add(right, weight=4)
-        self.viewer = ImagePanel(right)
+        self.viewer = ImagePanel(right, zoom_out=True)
         self.viewer.pack(fill="both", expand=True)
         detail_frame = ttk.Frame(right)
         detail_frame.pack(fill="x",pady=4)
@@ -78,14 +80,14 @@ class AssetGalleryTab(TabBase):
             self.details.configure(state="normal")
             self.details.delete("1.0", "end")
             self.details.configure(state="disabled")
-            if previous in self._items:
-                self.thumbs._click(previous)
+            if previous in self._items or (self.FIRST in self._items and previous is None):
+                self.thumbs._click(previous or self.FIRST)
             elif self.thumbs._filtered:
                 preferred = next((key for key,_loader,_label in self.thumbs._filtered
                                   if self.KIND == "characters" and self._items[key].metadata.get("entry",
                                      self._items[key].metadata.get("model")) == 13), self.thumbs._filtered[0][0])
                 self.thumbs._click(preferred)
-            self.warn.configure(text=f"{len(self._items)} assets; chapter entries remain distinct. Search names, IDs, palettes or source. "
+            self.warn.configure(text=f"{len(self._items)} assets; {self.catalog.NOTE} Search names, IDs, palettes or source. "
                                 + ("; ".join(self.catalog.errors) if self.catalog.errors else "Thumbnails load one page at a time."))
         except Exception as exc:
             self.warn.configure(text=f"Catalogue failed: {exc}")
@@ -117,7 +119,7 @@ class AssetGalleryTab(TabBase):
         meta = dict(asset.metadata, width=image.width, height=image.height, image_mode=image.mode,
                     visible_colors=len(image.getcolors(image.width*image.height) or []),
                     decoded_cache_mib=round(self.catalog.images.bytes/1048576, 2))
-        if self.KIND == "characters":
+        if self.KIND == "characters" and self.PLATFORM_CHOICE:
             if self.src.get() == "mobile":
                 meta["layout"] = "battle job sheet" if image.size == (112,48) else "field/other sheet"
                 meta["animation_evidence"] = "Native field records: boot_data section 19; motion sets: section 20. Battle: btlanm.dat."

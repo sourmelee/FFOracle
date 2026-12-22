@@ -1,14 +1,15 @@
 """The sidebar: every entry, its group, what it needs from an edition, and its pages.
 
 An entry with several pages shows them as tabs. The pages are the existing views; when one is
-rebuilt or merged, only its line here changes. Page classes are imported when first used.
+rebuilt or merged, only its line here changes. A game with its own pages for an entry lists them
+under its edition family (``ff5=[...]``). Page classes are imported when first used.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import import_module
-from typing import FrozenSet, Optional, Tuple
+from typing import FrozenSet, Mapping, Optional, Tuple
 
 ADVANCED = "Advanced"
 
@@ -31,32 +32,48 @@ class View:
     group: str
     pages: Tuple[Page, ...]
     needs: FrozenSet[str] = frozenset()
+    other: Mapping[str, Tuple[Page, ...]] = field(default_factory=dict, compare=False)
 
     @property
     def advanced(self) -> bool:
         return self.group == ADVANCED
 
+    def pages_for(self, family: str) -> Tuple[Page, ...]:
+        """The pages an edition family uses: its own when it has any, else the common ones."""
+        return self.other.get(family, self.pages)
 
-def _view(key, label, group, *pages, needs=()):
-    return View(key, label, group, tuple(Page(*p) for p in pages), frozenset(needs))
+
+def _view(key, label, group, *pages, needs=(), **other):
+    """``other``: edition family -> pages that replace ``pages`` for it."""
+    make = lambda rows: tuple(Page(*p) for p in rows)
+    return View(key, label, group, make(pages), frozenset(needs), {k: make(v) for k, v in other.items()})
 
 
 VIEWS = (
     _view("sources", "Sources", "Project", ("Files", "files_io.files_tab:FilesTab")),
-    _view("export", "Export", "Project", ("Extract", "files_io.extract_tab:ExtractTab")),
+    _view("export", "Export", "Project", ("Extract", "files_io.extract_tab:ExtractTab"),
+          needs=("export",), ff5=[("Extract", "titles.ff5.views:Ff5ExportTab")]),
     _view("saves", "Save Editor", "Project", ("Save Editor", "saves_view.tab:SaveEditorTab"), needs=("saves",)),
 
-    _view("maps", "Maps", "World", ("Maps", "maps.tab:MapTab"), needs=("maps",)),
+    _view("maps", "Maps", "World", ("Maps", "maps.tab:MapTab"), needs=("maps",),
+          ff5=[("Maps", "titles.ff5.views:Ff5MapTab")]),
     _view("scripts", "Script Tools", "World",
           ("Scripts", "scripts_view.tab:ScriptToolsTab"),
-          ("Raw events", "events.tab:EventScriptTab"), needs=("scripts",)),
+          ("Raw events", "events.tab:EventScriptTab"), needs=("scripts",),
+          ff5=[("Scripts", "titles.ff5.views:Ff5ScriptToolsTab")]),
 
     _view("gallery", "Gallery", "Graphics",
           ("Characters", "characters.tab:CharacterTab"),
           ("Monsters", "monsters.tab:MonsterTab"),
           ("Tilesets", "tilesets.tab:TilesetTab"),
           ("Backgrounds", "backgrounds.tab:BackgroundTab"),
-          ("Battle effects", "battle_effects.tab:BattleEffectTab"), needs=("gallery",)),
+          ("Battle effects", "battle_effects.tab:BattleEffectTab"), needs=("gallery",),
+          ff5=[("Characters", "titles.ff5.views:Ff5CharacterTab"),
+               ("Monsters", "titles.ff5.views:Ff5MonsterTab"),
+               ("Tilesets", "titles.ff5.views:Ff5TilesetTab"),
+               ("Backgrounds", "titles.ff5.views:Ff5BackgroundTab"),
+               ("Battle effects", "titles.ff5.views:Ff5BattleEffectTab"),
+               ("Interface", "titles.ff5.views:Ff5InterfaceTab")]),
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",)),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",)),
@@ -67,14 +84,17 @@ VIEWS = (
           ("Abilities", "abilities.tab:AbilityTab"),
           ("Jobs", "jobs.tab:JobTab"),
           ("Cross-reference", "cross_ref.tab:CrossRefTab"),
-          ("Job learning", "tools_view.analysis_tabs:JobTablesTab"), needs=("tables",)),
+          ("Job learning", "tools_view.analysis_tabs:JobTablesTab"), needs=("tables",),
+          ff5=[("Browser", "titles.ff5.views:Ff5DataBrowserTab")]),
     _view("compare", "Compare", "Data", ("Compare", "comparison.tab:ComparisonTab"), needs=("compare",)),
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
           needs=("battle",)),
 
-    _view("text", "Text", "Text & audio", ("Text", "text.tab:TextTab"), needs=("text",)),
-    _view("music", "Music", "Text & audio", ("Music", "music.tab:MusicTab"), needs=("audio",)),
+    _view("text", "Text", "Text & audio", ("Text", "text.tab:TextTab"), needs=("text",),
+          ff5=[("Text", "titles.ff5.views:Ff5TextTab")]),
+    _view("music", "Music", "Text & audio", ("Music", "music.tab:MusicTab"), needs=("audio",),
+          ff5=[("Music", "titles.ff5.views:Ff5MusicTab")]),
 
     _view("ports", "Ports", "Ports",
           ("Choose and convert", "ports.tab:PortBuilderTab"),
@@ -91,7 +111,8 @@ VIEWS = (
           ("Character Workshop", "character_workshop.tab:CharacterWorkshopTab"), needs=("characters",)),
     _view("genealogy", "Tileset Genealogy", ADVANCED,
           ("Tileset Genealogy", "tileset_genealogy.tab:TilesetGenealogyTab"), needs=("genealogy",)),
-    _view("boot", "Boot Data", ADVANCED, ("Boot Data", "tools_view.analysis_tabs:BootDataTab"), needs=("boot",)),
+    _view("boot", "Boot Data", ADVANCED, ("Boot Data", "tools_view.analysis_tabs:BootDataTab"), needs=("boot",),
+          ff5=[("Boot Data", "titles.ff5.views:Ff5BootDataTab")]),
     _view("battle-analysis", "Battle Analysis", ADVANCED,
           ("Script checks", "tools_view.analysis_tabs:BscChecksTab"),
           ("Census", "tools_view.analysis_tabs:BattleCensusTab"), needs=("battle-scripts",)),
@@ -112,16 +133,20 @@ def visible(edition, advanced: bool) -> list[View]:
     return [v for v in VIEWS if v.needs <= edition.capabilities and (advanced or not v.advanced)]
 
 
-def find(cls) -> Optional[Tuple[View, int]]:
-    """The entry and page number that show a view class."""
+def find(cls) -> Optional[Tuple[View, int, Optional[str]]]:
+    """The entry, page number and edition family that show a view class. The family is ``None``
+    for a page every edition uses."""
     name = ":" + cls.__name__
     for view in VIEWS:
-        for i, page in enumerate(view.pages):
-            if page.target.endswith(name) and page.cls is cls:
-                return view, i
+        for family, pages in [("ffd", view.pages), *view.other.items()]:
+            for i, page in enumerate(pages):
+                if page.target.endswith(name) and page.cls is cls:
+                    return view, i, None if family == "ffd" and not view.needs else family
     return None
 
 
 def page_classes() -> list[type]:
-    """Every page class once, in sidebar order."""
-    return [page.cls for view in VIEWS for page in view.pages]
+    """Every page class once, in sidebar order, the first family's pages before the others."""
+    families = ["ffd", *dict.fromkeys(k for v in VIEWS for k in v.other)]
+    return [page.cls for f in families for view in VIEWS
+            for page in (view.pages if f == "ffd" else view.other.get(f, ()))]

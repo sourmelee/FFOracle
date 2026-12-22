@@ -1,0 +1,1680 @@
+[
+ {
+  "op": 0,
+  "name": "SetMessage",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3610,
+  "lengths": [
+   11
+  ],
+  "engine_name": "MESSAGE",
+  "operands": [
+   "text:h",
+   "box:b",
+   "arg:h",
+   "flags:b",
+   "place:b",
+   "speaker:b",
+   "auto_close:h"
+  ]
+ },
+ {
+  "op": 1,
+  "name": "ScriptSentence",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 28,
+  "lengths": [
+   25
+  ],
+  "engine_name": "SENTENCE",
+  "operands": [
+   "text:h",
+   "v3:h",
+   "v5:h",
+   "v7:b",
+   "v8:b",
+   "v9:b",
+   "v10:h",
+   "v12:h",
+   "v14:h",
+   "v16:h",
+   "v18:b",
+   "red:b",
+   "green:b",
+   "blue:b",
+   "v22:b",
+   "v23:b",
+   "v24:b"
+  ]
+ },
+ {
+  "op": 2,
+  "name": "ShowMapName",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 880,
+  "lengths": [
+   4
+  ],
+  "engine_name": "MAP_NAME",
+  "operands": [
+   "set:b",
+   "place_name:h"
+  ]
+ },
+ {
+  "op": 3,
+  "name": "SetReferenceVariable",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 4456,
+  "lengths": [
+   17
+  ],
+  "engine_name": "VARIABLE",
+  "operands": [
+   "target:b",
+   "mask:b",
+   "bank:h",
+   "index:h",
+   "calc:h",
+   "p2:h",
+   "k:h",
+   "i:i"
+  ]
+ },
+ {
+  "op": 4,
+  "name": "SetReferenceFlag",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 4449,
+  "lengths": [
+   8
+  ],
+  "engine_name": "FLAG",
+  "operands": [
+   "mask:b",
+   "bank:h",
+   "flag:h",
+   "control:h"
+  ]
+ },
+ {
+  "op": 6,
+  "name": "ScriptTimer",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 217,
+  "lengths": [
+   9
+  ],
+  "engine_name": "TIMER",
+  "operands": [
+   "mode:b",
+   "shown:b",
+   "down:b",
+   "mask:b",
+   "minutes:h",
+   "seconds:h"
+  ]
+ },
+ {
+  "op": 7,
+  "name": "AddMoney",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 21,
+  "lengths": [
+   6
+  ],
+  "engine_name": "MONEY_ADD",
+  "operands": [
+   "indirect:b",
+   "amount:i"
+  ]
+ },
+ {
+  "op": 8,
+  "name": "AddItem",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 63,
+  "lengths": [
+   6
+  ],
+  "engine_name": "ITEM_ADD",
+  "operands": [
+   "mask:b",
+   "item:h",
+   "count:h"
+  ]
+ },
+ {
+  "op": 9,
+  "name": "EquipItem",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 15,
+  "lengths": [
+   8
+  ],
+  "engine_name": "EQUIP",
+  "operands": [
+   "flag:b",
+   "slot:b",
+   "mask:b",
+   "chara:h",
+   "item:h"
+  ]
+ },
+ {
+  "op": 13,
+  "name": "LearnForgetAbility",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 127,
+  "lengths": [
+   4
+  ],
+  "engine_name": "ABILITY_CONTROL",
+  "operands": [
+   "chara:b",
+   "ability:b",
+   "flags:b"
+  ]
+ },
+ {
+  "op": 14,
+  "name": "LearnForgetMagic",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 189,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MAGIC_CONTROL",
+  "operands": [
+   "chara:b",
+   "magic:h",
+   "flags:b"
+  ]
+ },
+ {
+  "op": 16,
+  "name": "SetMemberHP",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 8,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MEMBER_HP_CONTROL",
+  "operands": [
+   "flags:b",
+   "chara:b",
+   "value:h"
+  ]
+ },
+ {
+  "op": 17,
+  "name": "SetMemberMP",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 6,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MEMBER_MP_CONTROL",
+  "operands": [
+   "flags:b",
+   "chara:b",
+   "value:h"
+  ]
+ },
+ {
+  "op": 18,
+  "name": "SetMemberCondition",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 14,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MEMBER_CONDITION_CHANGE",
+  "operands": [
+   "flags:b",
+   "chara:b",
+   "status:h"
+  ]
+ },
+ {
+  "op": 19,
+  "name": "FullHeal",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 30,
+  "lengths": [
+   2
+  ],
+  "engine_name": "RECOVER",
+  "operands": [
+   "chara:b"
+  ]
+ },
+ {
+  "op": 24,
+  "name": "AddRemovePartyMember",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 108,
+  "lengths": [
+   7
+  ],
+  "engine_name": "MEMBER_ENTRY",
+  "operands": [
+   "flags:b",
+   "mask:b",
+   "chara:b",
+   "on:b",
+   "value:b",
+   "slot:b"
+  ]
+ },
+ {
+  "op": 27,
+  "name": "CameraFollow",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 341,
+  "lengths": [
+   3
+  ],
+  "engine_name": "LOOK_CHARA_CHANGE",
+  "operands": [
+   "indirect:b",
+   "actor:b"
+  ]
+ },
+ {
+  "op": 30,
+  "name": "SetActorSpeedAnime",
+  "kind": "FF5 only",
+  "handler": "GetCharaOfEventID, CalcCharaAnimeSpeed",
+  "count": 392,
+  "lengths": [
+   10
+  ],
+  "engine_name": "SCRIPT_CHARA_MOVE",
+  "operands": [
+   "present:b",
+   "mask:b",
+   "actor:b",
+   "x:b",
+   "y:b",
+   "dx:h",
+   "dy:h"
+  ]
+ },
+ {
+  "op": 31,
+  "name": "SetCharaSpeed",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 119,
+  "lengths": [
+   3
+  ],
+  "engine_name": "CHARA_SPEED_CHANGE",
+  "operands": [
+   "actor:b",
+   "speed:b"
+  ]
+ },
+ {
+  "op": 32,
+  "name": "TeleportNPC",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3037,
+  "lengths": [
+   11
+  ],
+  "engine_name": "CHARA_POSITION_CHANGE",
+  "operands": [
+   "present:b",
+   "mask:b",
+   "actor:b",
+   "layer:b",
+   "x:b",
+   "y:b",
+   "direction:b",
+   "height:b",
+   "dx:b",
+   "dy:b"
+  ]
+ },
+ {
+  "op": 33,
+  "name": "SetNPCVisible",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3958,
+  "lengths": [
+   3
+  ],
+  "engine_name": "CHARA_VISIBLE_CHANGE",
+  "operands": [
+   "actor:b",
+   "on:b"
+  ]
+ },
+ {
+  "op": 34,
+  "name": "SetNPCOffsetX",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 46,
+  "lengths": [
+   4
+  ],
+  "engine_name": "CHARA_OFFSET_X",
+  "operands": [
+   "actor:b",
+   "offset:h"
+  ]
+ },
+ {
+  "op": 35,
+  "name": "SetNPCOffsetY",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 40,
+  "lengths": [
+   4
+  ],
+  "engine_name": "CHARA_OFFSET_Y",
+  "operands": [
+   "actor:b",
+   "offset:h"
+  ]
+ },
+ {
+  "op": 36,
+  "name": "SetNPCPassable",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 384,
+  "lengths": [
+   3
+  ],
+  "engine_name": "CHARA_HIT_CHANGE",
+  "operands": [
+   "actor:b",
+   "on:b"
+  ]
+ },
+ {
+  "op": 37,
+  "name": "AddEffect",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 262,
+  "lengths": [
+   17
+  ],
+  "engine_name": "EFFECT",
+  "operands": [
+   "effect_a:b",
+   "effect_b:b",
+   "v3:b",
+   "v4:b",
+   "v5:b",
+   "from_screen:b",
+   "from_x:h",
+   "from_y:h",
+   "to_screen:b",
+   "to_x:h",
+   "to_y:h",
+   "flags:b"
+  ]
+ },
+ {
+  "op": 38,
+  "name": "RemoveEffect",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 36,
+  "lengths": [
+   2
+  ],
+  "engine_name": "EFFECT_STOP",
+  "operands": [
+   "handle:b"
+  ]
+ },
+ {
+  "op": 39,
+  "name": "SetPaletteChange",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 615,
+  "lengths": [
+   12
+  ],
+  "engine_name": "PALETTE",
+  "operands": [
+   "mode:b",
+   "colour:i",
+   "frames:h",
+   "wait:b",
+   "v9:b",
+   "v10:b",
+   "wait2:b"
+  ]
+ },
+ {
+  "op": 42,
+  "name": "SetFade",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1017,
+  "lengths": [
+   10
+  ],
+  "engine_name": "FADE",
+  "operands": [
+   "mode:b",
+   "type:b",
+   "c1:b",
+   "c2:b",
+   "c3:b",
+   "c4:b",
+   "frames:h",
+   "wait:b"
+  ]
+ },
+ {
+  "op": 43,
+  "name": "SetBGColor",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 133,
+  "lengths": [
+   5
+  ],
+  "engine_name": "FLASH",
+  "operands": [
+   "c1:b",
+   "c2:b",
+   "c3:b",
+   "c4:b"
+  ]
+ },
+ {
+  "op": 44,
+  "name": "ScreenShake",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 696,
+  "lengths": [
+   14,
+   15,
+   16
+  ],
+  "engine_name": "SHAKE",
+  "operands": [
+   "v1:b",
+   "v2:b",
+   "v3:h",
+   "v5:b",
+   "v6:h",
+   "v8:b",
+   "v9:h",
+   "v11:b",
+   "v12:b",
+   "count:b",
+   "actors:b*"
+  ]
+ },
+ {
+  "op": 46,
+  "name": "SetTileAnim",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 211,
+  "lengths": [
+   6
+  ],
+  "engine_name": "MAP_SCROLL",
+  "operands": [
+   "layer:b",
+   "dx:b",
+   "dx_frac:b",
+   "dy:b",
+   "dy_frac:b"
+  ]
+ },
+ {
+  "op": 47,
+  "name": "FillMapRect",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 4820,
+  "lengths": [
+   13
+  ],
+  "engine_name": "MAP_WRITE",
+  "operands": [
+   "width:b",
+   "height:b",
+   "_:b",
+   "mask:b",
+   "layer:h",
+   "x:h",
+   "y:h",
+   "chip:h"
+  ]
+ },
+ {
+  "op": 48,
+  "name": "SetSkipMode",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 9,
+  "lengths": [
+   3
+  ],
+  "engine_name": "EXTRA_OBJ",
+  "operands": [
+   "on:b",
+   "_:b"
+  ]
+ },
+ {
+  "op": 49,
+  "name": "ResetMessageMode",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 11,
+  "lengths": [
+   1
+  ],
+  "engine_name": "WINDOW_CLOSE",
+  "operands": []
+ },
+ {
+  "op": 50,
+  "name": "WaitFrames",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 9378,
+  "lengths": [
+   3
+  ],
+  "engine_name": "WAIT",
+  "operands": [
+   "frames:h"
+  ]
+ },
+ {
+  "op": 52,
+  "name": "BGMFade",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 167,
+  "lengths": [
+   5
+  ],
+  "engine_name": "BGM_FADE",
+  "operands": [
+   "target:b",
+   "wait:b",
+   "frames:h"
+  ]
+ },
+ {
+  "op": 53,
+  "name": "PlayBGM",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 385,
+  "lengths": [
+   4
+  ],
+  "engine_name": "BGM_PLAY",
+  "operands": [
+   "indirect:b",
+   "id:h"
+  ]
+ },
+ {
+  "op": 54,
+  "name": "PlaySE",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1246,
+  "lengths": [
+   4
+  ],
+  "engine_name": "SE_PLAY",
+  "operands": [
+   "indirect:b",
+   "id:h"
+  ]
+ },
+ {
+  "op": 55,
+  "name": "StopBGM",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 71,
+  "lengths": [
+   1
+  ],
+  "engine_name": "BGM_STOP",
+  "operands": []
+ },
+ {
+  "op": 56,
+  "name": "PlaySEDefault",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 54,
+  "lengths": [
+   1
+  ],
+  "engine_name": "SE_STOP",
+  "operands": []
+ },
+ {
+  "op": 58,
+  "name": "SetMapData1",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 26,
+  "lengths": [
+   3
+  ],
+  "engine_name": "ENCOUNT_RATIO_CHANGE",
+  "operands": [
+   "rate:b",
+   "_:b"
+  ]
+ },
+ {
+  "op": 59,
+  "name": "YesNoDialog",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 120,
+  "lengths": [
+   6
+  ],
+  "engine_name": "YES_NO",
+  "operands": [
+   "text:h",
+   "flags:b",
+   "no_block:h"
+  ]
+ },
+ {
+  "op": 61,
+  "name": "ScriptIf",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 6189,
+  "lengths": [
+   26
+  ],
+  "engine_name": "IF",
+  "operands": [
+   "mask:b",
+   "left_mode:b",
+   "left_target:b",
+   "left_p2:h",
+   "left_k:h",
+   "left_i:i",
+   "right_mode:b",
+   "right_target:b",
+   "right_p2:h",
+   "right_k:h",
+   "right_i:i",
+   "compare:h",
+   "else_block:h"
+  ]
+ },
+ {
+  "op": 63,
+  "name": "Jump",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 947,
+  "lengths": [
+   3
+  ],
+  "engine_name": "GOTO",
+  "operands": [
+   "block:h"
+  ]
+ },
+ {
+  "op": 65,
+  "name": "MapChange",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3,
+  "lengths": [
+   16
+  ],
+  "engine_name": "MAP_CHANGE",
+  "operands": [
+   "mask:b",
+   "map:h",
+   "layer:h",
+   "x:h",
+   "y:h",
+   "direction:h",
+   "dx:h",
+   "dy:h"
+  ]
+ },
+ {
+  "op": 66,
+  "name": "ChangeViewMode",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3,
+  "lengths": [
+   1
+  ],
+  "engine_name": "VIEW_MODE_CHANGE",
+  "operands": []
+ },
+ {
+  "op": 67,
+  "name": "SetOblique",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 107,
+  "lengths": [
+   5
+  ],
+  "engine_name": "OBLIQUE",
+  "operands": [
+   "mode:b",
+   "frames:h",
+   "wait:b"
+  ]
+ },
+ {
+  "op": 79,
+  "name": "OpenShop",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 90,
+  "lengths": [
+   44
+  ],
+  "engine_name": "SHOP",
+  "operands": [
+   "type:b",
+   "title:h",
+   "ignored:h",
+   "v6:h",
+   "v8:h",
+   "v10:b",
+   "count:b",
+   "items:h*"
+  ]
+ },
+ {
+  "op": 80,
+  "name": "StartBattle",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3,
+  "lengths": [
+   23
+  ],
+  "engine_name": "ENCOUNT",
+  "operands": [
+   "i1:b",
+   "formation:h",
+   "i2:b",
+   "result_a:h",
+   "i3:b",
+   "result_b:h",
+   "i4:b",
+   "v11:h",
+   "i5:b",
+   "result_c:h",
+   "i6:b",
+   "v17:h",
+   "i7:b",
+   "flags:h",
+   "_:b"
+  ]
+ },
+ {
+  "op": 81,
+  "name": "OpenItemBag",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   1
+  ],
+  "engine_name": "SAVE",
+  "operands": []
+ },
+ {
+  "op": 84,
+  "name": "EndField",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 36,
+  "lengths": [
+   1
+  ],
+  "engine_name": "QUIT_TITLE",
+  "operands": []
+ },
+ {
+  "op": 85,
+  "name": "MovePlayer",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   16
+  ],
+  "engine_name": "GAME_CLEAR",
+  "operands": [
+   "mask:b",
+   "map:h",
+   "layer:h",
+   "x:h",
+   "y:h",
+   "direction:h",
+   "dx:h",
+   "dy:h"
+  ]
+ },
+ {
+  "op": 87,
+  "name": "ScriptEnd",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1734,
+  "lengths": [
+   1
+  ],
+  "engine_name": "EXIT",
+  "operands": []
+ },
+ {
+  "op": 90,
+  "name": "ChangeNPCSprite",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3344,
+  "lengths": [
+   9
+  ],
+  "engine_name": "EVENT_ANIME_CHANGE",
+  "operands": [
+   "source:b",
+   "set:b",
+   "mask:b",
+   "actor:b",
+   "image:b",
+   "palette:b",
+   "v7:b",
+   "anime:b"
+  ]
+ },
+ {
+  "op": 94,
+  "name": "DungeonReset",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 15,
+  "lengths": [
+   10
+  ],
+  "engine_name": "TELEPORT",
+  "operands": [
+   "mask:b",
+   "a:h",
+   "d:h",
+   "b:h",
+   "c:h"
+  ]
+ },
+ {
+  "op": 100,
+  "name": "SetMapFlags",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 74,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MAP_FLAGS_CHANGE",
+  "operands": [
+   "select:h",
+   "value:h"
+  ]
+ },
+ {
+  "op": 102,
+  "name": "CallEvent",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 4093,
+  "lengths": [
+   7
+  ],
+  "engine_name": "CALL",
+  "operands": [
+   "_:b",
+   "mask:b",
+   "event:h",
+   "block:h"
+  ]
+ },
+ {
+  "op": 103,
+  "name": "WaitKey",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 10,
+  "lengths": [
+   5
+  ],
+  "engine_name": "KEY_INPUT",
+  "operands": [
+   "keys:i"
+  ]
+ },
+ {
+  "op": 104,
+  "name": "StartEntityAction",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 11978,
+  "lengths": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37
+  ],
+  "engine_name": "CHARA_ACTION",
+  "operands": [
+   "actor:b",
+   "mode:b",
+   "indirect:b",
+   "count:b",
+   "commands:b*"
+  ]
+ },
+ {
+  "op": 105,
+  "name": "WaitEntityAction",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 6714,
+  "lengths": [
+   1
+  ],
+  "engine_name": "CHARA_ACTION_WAIT",
+  "operands": []
+ },
+ {
+  "op": 107,
+  "name": "BulkSetVars",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 2834,
+  "lengths": [
+   9,
+   15,
+   27,
+   39,
+   45,
+   51,
+   57,
+   69,
+   93,
+   183
+  ],
+  "engine_name": "VARIABLE_SET_LIST",
+  "operands": [
+   "bank:b",
+   "count:b",
+   "pairs:hi*"
+  ]
+ },
+ {
+  "op": 108,
+  "name": "NameInput",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   7
+  ],
+  "engine_name": "NAME_INPUT",
+  "operands": [
+   "chara:h",
+   "text:h",
+   "v5:b",
+   "v6:b"
+  ]
+ },
+ {
+  "op": 109,
+  "name": "LearnForgetJob",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 50,
+  "lengths": [
+   4
+  ],
+  "engine_name": "JOB_CONTROL",
+  "operands": [
+   "_:b",
+   "job:b",
+   "learn:b"
+  ]
+ },
+ {
+  "op": 112,
+  "name": "SetAppFlags",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 12,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MENU_FLAGS_CONTROL",
+  "operands": [
+   "ignored:h",
+   "_:h"
+  ]
+ },
+ {
+  "op": 114,
+  "name": "SetMapZoom",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3,
+  "lengths": [
+   5
+  ],
+  "engine_name": "MAP_ZOOM",
+  "operands": [
+   "zoom:b",
+   "frames:h",
+   "wait:b"
+  ]
+ },
+ {
+  "op": 116,
+  "name": "SetEncountEffect",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 3,
+  "lengths": [
+   4
+  ],
+  "engine_name": null,
+  "operands": [
+   "type:b",
+   "ignored:h"
+  ]
+ },
+ {
+  "op": 117,
+  "name": "PlayJingle",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 47,
+  "lengths": [
+   4
+  ],
+  "engine_name": "JINGLE_PLAY",
+  "operands": [
+   "indirect:b",
+   "id:h"
+  ]
+ },
+ {
+  "op": 118,
+  "name": "ShowHelpDialog",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   4
+  ],
+  "engine_name": "HELP",
+  "operands": [
+   "mode:b",
+   "topic:b",
+   "_:b"
+  ]
+ },
+ {
+  "op": 119,
+  "name": "OpenTextBox",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 40,
+  "lengths": [
+   2
+  ],
+  "engine_name": "SOUND_WAIT",
+  "operands": [
+   "mode:b"
+  ]
+ },
+ {
+  "op": 120,
+  "name": "WaitMessage",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 34,
+  "lengths": [
+   2
+  ],
+  "engine_name": "MESSAGE_WAIT",
+  "operands": [
+   "mode:b"
+  ]
+ },
+ {
+  "op": 121,
+  "name": "SetNPCName",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   4
+  ],
+  "engine_name": "MEMBER_NAME_CHANGE",
+  "operands": [
+   "chara:b",
+   "text:h"
+  ]
+ },
+ {
+  "op": 122,
+  "name": "SetCharaFlags",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 705,
+  "lengths": [
+   7,
+   8,
+   9,
+   10
+  ],
+  "engine_name": "CHARA_PARAM_CHANGE",
+  "operands": [
+   "indirect:b",
+   "actor:b",
+   "bits:i",
+   "values:b*"
+  ]
+ },
+ {
+  "op": 150,
+  "name": "SetScreenFilter",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 130,
+  "lengths": [
+   22
+  ],
+  "engine_name": "SCREEN_FILTER",
+  "operands": [
+   "type:b",
+   "colour1:i",
+   "value1:f",
+   "on1:b",
+   "on2:b",
+   "flag:h",
+   "colour2:i",
+   "value2:f"
+  ]
+ },
+ {
+  "op": 160,
+  "name": "AddButton",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   16
+  ],
+  "engine_name": "SCRIPT_SYSTEM_BUTTON_SET",
+  "operands": [
+   "v1:b",
+   "v2:b",
+   "bank:b",
+   "text:h",
+   "v6:h",
+   "v8:h",
+   "v10:h",
+   "v12:h",
+   "on1:b",
+   "on2:b"
+  ]
+ },
+ {
+  "op": 161,
+  "name": "RemoveButton",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   2
+  ],
+  "engine_name": "SCRIPT_SYSTEM_BUTTON_ERACE",
+  "operands": [
+   "v1:b"
+  ]
+ },
+ {
+  "op": 170,
+  "name": "OpenWorldMap",
+  "kind": "shared",
+  "handler": "as FFD",
+  "count": 1,
+  "lengths": [
+   1
+  ],
+  "engine_name": "SCRIPT_SYSTEM_VIEW_WORLD_MAP",
+  "operands": []
+ },
+ {
+  "op": 180,
+  "name": "ActorCommandB4",
+  "kind": "FF5 only",
+  "handler": "GetCharaOfEventID (shares the 0x22/0x23 case)",
+  "count": 79,
+  "lengths": [
+   4
+  ],
+  "engine_name": "CHARA_OFFSET_Z",
+  "operands": [
+   "actor:b",
+   "offset:h"
+  ]
+ },
+ {
+  "op": 181,
+  "name": "SetActorFloat",
+  "kind": "FF5 only",
+  "handler": "GetCharaOfEventID, MATH_MAXF",
+  "count": 60,
+  "lengths": [
+   13
+  ],
+  "engine_name": "CHARA_MOVE_FIX_POSITION",
+  "operands": [
+   "present:b",
+   "mask:b",
+   "actor:h",
+   "x:h",
+   "y:h",
+   "z:h",
+   "frames:h"
+  ]
+ },
+ {
+  "op": 182,
+  "name": "SetActorPositionB6",
+  "kind": "FF5 only",
+  "handler": "SetCharaPosition",
+  "count": 93,
+  "lengths": [
+   2
+  ],
+  "engine_name": "SCRIPT_RIDE_SET",
+  "operands": [
+   "ride:b"
+  ]
+ },
+ {
+  "op": 183,
+  "name": "SetActorPositionB7",
+  "kind": "FF5 only",
+  "handler": "SetCharaPosition",
+  "count": 40,
+  "lengths": [
+   15
+  ],
+  "engine_name": "SCRIPT_CHARA_POSITION_CHANGE_FIX_POSITION",
+  "operands": [
+   "present:b",
+   "mask:b",
+   "actor:h",
+   "layer:h",
+   "x:h",
+   "y:h",
+   "direction:h",
+   "z:h"
+  ]
+ },
+ {
+  "op": 184,
+  "name": "OpB8",
+  "kind": "FF5 only",
+  "handler": "word operand",
+  "count": 120,
+  "lengths": [
+   5
+  ],
+  "engine_name": null,
+  "operands": [
+   "area:h",
+   "group:h"
+  ],
+  "purpose": "encounter area group"
+ },
+ {
+  "op": 185,
+  "name": "VehicleChangeMap",
+  "kind": "FF5 only",
+  "handler": "LoadVehicleChangeMap",
+  "count": 7,
+  "lengths": [
+   5
+  ],
+  "engine_name": null,
+  "operands": [
+   "mask:b",
+   "map:h",
+   "_:b"
+  ],
+  "purpose": "vehicle map"
+ },
+ {
+  "op": 186,
+  "name": "SetActorFixPosition",
+  "kind": "FF5 only",
+  "handler": "SetCharaFixPosition",
+  "count": 21,
+  "lengths": [
+   5
+  ],
+  "engine_name": null,
+  "operands": [
+   "ride:b",
+   "warp:b",
+   "show:b",
+   "v4:b"
+  ],
+  "purpose": "board or place a vehicle"
+ },
+ {
+  "op": 187,
+  "name": "OpBB",
+  "kind": "FF5 only",
+  "handler": "word operand",
+  "count": 39,
+  "lengths": [
+   11
+  ],
+  "engine_name": null,
+  "operands": [
+   "on:b",
+   "mask:b",
+   "above_layer:h",
+   "v5:h",
+   "v7:h",
+   "v9:h"
+  ],
+  "purpose": "layer mask"
+ },
+ {
+  "op": 188,
+  "name": "AdjustCameraMove",
+  "kind": "FF5 only",
+  "handler": "SetAdjCameraMove",
+  "count": 120,
+  "lengths": [
+   13
+  ],
+  "engine_name": null,
+  "operands": [
+   "_:b",
+   "mask:b",
+   "x:h",
+   "y:h",
+   "z:h",
+   "kind:h",
+   "frames:h"
+  ],
+  "purpose": "camera offset"
+ },
+ {
+  "op": 189,
+  "name": "InheritPartyParam",
+  "kind": "FF5 only",
+  "handler": "InheritPartyParam",
+  "count": 1,
+  "lengths": [
+   3
+  ],
+  "engine_name": null,
+  "operands": [
+   "from:b",
+   "to:b"
+  ],
+  "purpose": "inherit member"
+ },
+ {
+  "op": 190,
+  "name": "PartyMemberBE",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 27,
+  "lengths": [
+   5
+  ],
+  "engine_name": null,
+  "operands": [
+   "layer0:b",
+   "layer1:b",
+   "layer2:b",
+   "layer3:b"
+  ],
+  "purpose": "layer visibility"
+ },
+ {
+  "op": 191,
+  "name": "PartyMemberBF",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 10,
+  "lengths": [
+   3
+  ],
+  "engine_name": null,
+  "operands": [
+   "slot:b",
+   "background:b"
+  ],
+  "purpose": "battle background"
+ },
+ {
+  "op": 246,
+  "name": "PartyMemberF6",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 13,
+  "lengths": [
+   1
+  ],
+  "engine_name": null,
+  "operands": [],
+  "purpose": "field flag 0x12ae1"
+ },
+ {
+  "op": 247,
+  "name": "PartyMemberF7",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 3,
+  "lengths": [
+   2
+  ],
+  "engine_name": null,
+  "operands": [
+   "on:b"
+  ],
+  "purpose": "field flag 0x12ae0"
+ },
+ {
+  "op": 248,
+  "name": "PartyMemberF8",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 1,
+  "lengths": [
+   1
+  ],
+  "engine_name": null,
+  "operands": [],
+  "purpose": "clear event state 0x116"
+ },
+ {
+  "op": 249,
+  "name": "PartyMemberF9",
+  "kind": "FF5 only",
+  "handler": "GetPartyMemberData",
+  "count": 1,
+  "lengths": [
+   1
+  ],
+  "engine_name": null,
+  "operands": [],
+  "purpose": "clear event state 0x60"
+ },
+ {
+  "op": 250,
+  "name": "ChipWaveEffectFA",
+  "kind": "FF5 only",
+  "handler": "SetChipWaveEffect",
+  "count": 11,
+  "lengths": [
+   1
+  ],
+  "engine_name": null,
+  "operands": [],
+  "purpose": "plain chips on"
+ },
+ {
+  "op": 251,
+  "name": "ChipWaveEffectFB",
+  "kind": "FF5 only",
+  "handler": "SetChipWaveEffect",
+  "count": 1,
+  "lengths": [
+   1
+  ],
+  "engine_name": null,
+  "operands": [],
+  "purpose": "wait mode 0x70000"
+ },
+ {
+  "op": 252,
+  "name": "ChipWaveEffectFC",
+  "kind": "FF5 only",
+  "handler": "SetChipWaveEffect",
+  "count": 14,
+  "lengths": [
+   9
+  ],
+  "engine_name": null,
+  "operands": [
+   "v1:h",
+   "v3:h",
+   "v5:h",
+   "v7:h"
+  ],
+  "purpose": "chip wave"
+ },
+ {
+  "op": 253,
+  "name": "SetEndingMessage",
+  "kind": "FF5 only",
+  "handler": "SetEndingMessage",
+  "count": 5,
+  "lengths": [
+   8
+  ],
+  "engine_name": null,
+  "operands": [
+   "v1:h",
+   "v3:h",
+   "v5:h",
+   "on:b"
+  ],
+  "purpose": "ending text"
+ },
+ {
+  "op": 254,
+  "name": "SetMessageFE",
+  "kind": "FF5 only",
+  "handler": "SetMessage (shares case 0x00)",
+  "count": 1,
+  "lengths": [
+   8
+  ],
+  "engine_name": null,
+  "operands": [
+   "text:h",
+   "box:b",
+   "arg:h",
+   "flags:b",
+   "place:b"
+  ],
+  "purpose": "message from the ending"
+ }
+]

@@ -174,6 +174,8 @@ def probe_byte_map(decode: Callable[[bytes], dict], bodies: List[bytes]) -> Dict
 
 # ------------------------------------------------------------ context
 class DataContext:
+    specs = SPECS                                  # the tables this source offers
+
     def __init__(self, assets: AssetSource):
         self.assets = assets
         self._rows: Dict[str, List[Row]] = {}
@@ -300,6 +302,13 @@ class DataContext:
         n = len(rows[0].body)
         read = set(o for offs in self.byte_map(key).values() for o in offs)
         return [o for o in range(n) if o not in read]
+
+    def meaning(self, key: str, name: str) -> str:
+        """What a field means, with its evidence, where the source documents it."""
+        return ''
+
+    def engine_view(self, key: str, row: Row) -> List[tuple]:
+        return engine_view(self, key, row)
 
     def export(self, key: str, fmt: str = 'json') -> str:
         rows = self.rows(key)

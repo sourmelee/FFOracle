@@ -28,6 +28,10 @@ class ScriptToolsTab(TabBase):
     LABEL = "Script Tools"
     WANTS_APP = True
     PLATFORM_CHOICE = ("platform", "Android", "Mobile")
+    HAS_STEPPER = True                                     # a reference VM can run the battle scripts
+    USAGE_KINDS = ('items', 'magic', 'abilities', 'effect', 'formation', 'op')
+    USAGE_HINT = '(effect: bank/entry, op: 0x25)'
+    BROWSER = "browser.tab:DataBrowserTab"                 # where links to tables open
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -64,29 +68,33 @@ class ScriptToolsTab(TabBase):
                   foreground='#777').pack(side='left', padx=6)
 
     # ================================================================ data
-    def on_data_change(self):
+    def _make_services(self):
+        """Set ``ctx`` (tables), ``bsc`` (battle scripts, ``None`` when unavailable) and ``ev``
+        (field events), and return a note about the battle scripts."""
         self.sp_box.refresh(self.data)
+        self.bsc, note = None, ''
         if self.platform.get() == 'Mobile':
             from ..services import mobile as M
             src = self.sp_box.assets()
             self.ctx = M.MobileDataContext(src)
             try:
                 self.bsc = M.MobileBscService(src, self.ctx)
-                self.b_note.config(text='Mobile decoder (EFFECT has 6 operand bytes); listings only')
+                note = 'Mobile decoder (EFFECT has 6 operand bytes); listings only'
             except Exception as e:
-                self.bsc = None
-                self.b_note.config(text=f'{e}')
+                note = f'{e}'
             self.ev = M.MobileEventService(src, self.ctx)
         else:
             src = AssetSource(self.data, self.raw_dir)
             self.ctx = DataContext(src)
             try:
                 self.bsc = S.BscService(src, self.ctx)
-                self.b_note.config(text='')
             except Exception as e:
-                self.bsc = None
-                self.b_note.config(text=f'{e} — load an .obb or set $FFD_RAW_OBB')
+                note = f'{e} — load an .obb or set $FFD_RAW_OBB'
             self.ev = S.EventService(src, self.ctx)
+        return note
+
+    def on_data_change(self):
+        self.b_note.config(text=self._make_services())
         self._fill_bsc_list()
         self._load_maps()
 
@@ -126,7 +134,8 @@ class ScriptToolsTab(TabBase):
 
         mid = ttk.Frame(pw)
         ctl = ttk.Frame(mid)
-        ctl.pack(fill='x')
+        if self.HAS_STEPPER:
+            ctl.pack(fill='x')
         ttk.Label(ctl, text='entry').pack(side='left')
         self.b_mode = tk.StringVar(value='main')
         ttk.Combobox(ctl, textvariable=self.b_mode, values=list(S.BscStepper.MODES), width=9,
@@ -170,7 +179,8 @@ class ScriptToolsTab(TabBase):
         self.b_frames = tk.Text(sf, font=MONO, height=8, width=44)
         self.b_frames.pack(fill='x')
         right.add(sf, text='State')
-        pw.add(right, weight=2)
+        if self.HAS_STEPPER:
+            pw.add(right, weight=2)
 
     def _fill_bsc_list(self):
         self.b_list.delete(*self.b_list.get_children())
@@ -278,14 +288,14 @@ class ScriptToolsTab(TabBase):
         top.pack(fill='x', pady=2)
         ttk.Label(top, text='find usage').pack(side='left')
         self.u_kind = tk.StringVar(value='items')
-        ttk.Combobox(top, textvariable=self.u_kind, values=('items', 'magic', 'abilities', 'effect', 'formation', 'op'),
-                     width=10, state='readonly').pack(side='left')
+        ttk.Combobox(top, textvariable=self.u_kind, values=self.USAGE_KINDS,
+                     width=max(map(len, self.USAGE_KINDS)) + 1, state='readonly').pack(side='left')
         self.u_key = tk.StringVar()
         ue = ttk.Entry(top, textvariable=self.u_key, width=12)
         ue.pack(side='left', padx=2)
         ue.bind('<Return>', lambda _e: self._find_usage())
         ttk.Button(top, text='find', command=self._find_usage).pack(side='left')
-        ttk.Label(top, text='(effect: bank/entry, op: 0x25)', foreground='#777').pack(side='left', padx=4)
+        ttk.Label(top, text=self.USAGE_HINT, foreground='#777').pack(side='left', padx=4)
         self.e_note = ttk.Label(top, text='', foreground='#555')
         self.e_note.pack(side='left', padx=8)
 
@@ -357,8 +367,8 @@ class ScriptToolsTab(TabBase):
             groups = {}
             for g, p, m in box['maps']:
                 if g not in groups:
-                    groups[g] = self.e_maps.insert('', 'end', iid=f'g{g}', text=f'group {g}')
-                self.e_maps.insert(groups[g], 'end', iid=f'{g}/{m}', text=f'map {m}  (pack {p})')
+                    groups[g] = self.e_maps.insert('', 'end', iid=f'g{g}', text=ev.group_label(g))
+                self.e_maps.insert(groups[g], 'end', iid=f'{g}/{m}', text=ev.map_label(g, p, m))
             self.e_note.config(text=f'{len(box["maps"])} maps')
         poll()
 
@@ -375,7 +385,7 @@ class ScriptToolsTab(TabBase):
         self._pk_links = {}
         for ei, evd in enumerate(res.get('events') or []):
             en = self.e_pk.insert('', 'end', iid=f'e{ei}', open=bool(hit and hit[0] == ei),
-                                  text=f'event {ei} id {evd["event_id"]:#x}', values=('', f'type {evd["type"]} boot {evd["boot"]:#x} '
+                                  text=f'event {ei} id {evd["event_id"]:#x}', values=('', evd.get('summary') or f'type {evd["type"]} boot {evd["boot"]:#x} '
                                   f'chara {evd["chara_img"]}/{evd["chara_var"]} scripts {len(evd["scripts"])}'))
             for si, s in enumerate(evd['scripts']):
                 pk = self.ev.packets([s])[0]
@@ -412,9 +422,9 @@ class ScriptToolsTab(TabBase):
             t = self.app.open_view(EffectPlayerTab)
             if t is not None:
                 t.goto(*key)
-        elif kind in ('items', 'magic', 'abilities'):
-            from ..browser.tab import DataBrowserTab
-            t = self.app.open_view(DataBrowserTab)
+        elif kind in self.ctx.specs:
+            from ..gui_core.registry import Page
+            t = self.app.open_view(Page('', self.BROWSER).cls)
             if t is not None:
                 t.goto(kind, key)
 

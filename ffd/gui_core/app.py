@@ -159,11 +159,13 @@ class FFDApp(tk.Tk):
         """Show another edition: the sidebar and every open view follow."""
         if by_hand:
             self._preferred = edition
-        changed, self.edition = edition is not self.edition, edition
+        changed, old, self.edition = edition is not self.edition, self.edition, edition
         self._show_edition()
         if not changed:
             return
         self._fill_nav()
+        if edition.family != old.family:
+            self.show(self._current)                       # the same entry with this game's pages
         for page in self.tabs:
             self._follow_edition(page)
         if by_hand:
@@ -171,7 +173,8 @@ class FFDApp(tk.Tk):
 
     def _follow_edition(self, page):
         fn = getattr(page, "set_platform", None)
-        if fn is not None:
+        # a page of another game keeps its choice: this edition says nothing about it
+        if fn is not None and page.edition_family in (None, self.edition.family):
             try:
                 fn(self.edition.platform)
             except Exception:
@@ -221,8 +224,9 @@ class FFDApp(tk.Tk):
         self.view_host = ttk.Frame(pw)
         pw.add(self.view_host, weight=1)
         self.tabs = []            # built pages, in build order (menu refresh loops use this)
-        self._hosts = {}          # view key -> PageHost
-        self._current = None
+        self._hosts = {}          # (view key, edition family) -> PageHost
+        self._current = None      # view key
+        self._shown = None        # its host
         self._fill_nav()
         self.show("sources")
 
@@ -254,15 +258,15 @@ class FFDApp(tk.Tk):
     def show(self, key, page=None):
         """Open a sidebar entry, on ``page`` when given."""
         view = registry.BY_KEY[key]
-        host = self._hosts.get(key)
+        family = self.edition.family if self.edition.family in view.other else "ffd"
+        host = self._hosts.get((key, family))
         if host is None:
-            host = self._hosts[key] = PageHost(self.view_host, view, self._build_page)
-        if self._current != key:
-            if self._current is not None:
-                old = self._hosts[self._current]
-                old.set_visible(False)
-                old.pack_forget()
-            self._current = key
+            host = self._hosts[key, family] = PageHost(self.view_host, view.pages_for(family), self._build_page)
+        if self._shown is not host:
+            if self._shown is not None:
+                self._shown.set_visible(False)
+                self._shown.pack_forget()
+            self._current, self._shown = key, host
             host.pack(fill="both", expand=True)
             if view.advanced and not self.advanced_var.get():
                 self.advanced_var.set(True)
@@ -282,7 +286,10 @@ class FFDApp(tk.Tk):
         found = registry.find(cls)
         if found is None:
             return None
-        view, page = found
+        view, page, family = found
+        if family is not None and family != self.edition.family:
+            offered = [e for e in editions.EDITIONS if e.family == family]
+            self.choose_edition(next((e for e in offered if e.loaded(self.data)), offered[0]), by_hand=False)
         return self.show(view.key, page).page(page)
 
     show_view = open_view
@@ -294,6 +301,7 @@ class FFDApp(tk.Tk):
             cls = page.cls
             view = cls(parent, self if getattr(cls, "WANTS_APP", False) else self.data)
             view.pack(fill="both", expand=True)
+            view.edition_family = registry.find(cls)[2]
             self.tabs.append(view)
             self._follow_edition(view)
         except Exception as exc:
@@ -378,7 +386,7 @@ class FFDApp(tk.Tk):
 
     def _menu_clear_all(self):
         try:
-            for kind in ("obb", "apk", "jar", "sp"):
+            for kind in ("obb", "apk", "jar", "jam", "sp", "titles"):
                 try:
                     self.data.clear(kind)
                 except Exception:

@@ -72,6 +72,7 @@ FFArchitect.
 | R0c | Archive `ffl-ffd-analysis` | Read-only, with a pointer to this repository | owner |
 | R1 | Repair what stays; views read the loaded project; `tools/view_check.py`; Map Annotations removed | Every view that needs no chosen file fills with no `Mobile/` or `Android/` folder beside the repository | done 2026-12-22 |
 | R2 | Shell: view registry, game and edition picker (FFD Android, FFL Mobile), Advanced switch, dark and light themes, `fforacle.py`; old views hosted in the new groups | Both themes checked on every view; a view declares what it needs from an edition | done 2026-12-22 |
+| R2b | Final Fantasy V, Android as the first other game (`docs/architecture/other_games.md`) | FFD views unchanged; every FF5 page fills from the retail archive | done 2026-12-22; animation, effects, saves and battle open |
 | R3 | Output hashes; map drawing without Tk (today Maps keeps a hidden Extract view to draw) | Same map images from Maps, Export and the command line | open |
 | R4 | Data: Data Browser absorbs Items, Abilities, Jobs, Cross-Ref and Job Learn Tables; Script Tools absorbs Event Scripts; the old views go | A parity list per removed view, each item found in its replacement | open |
 | R5 | Graphics: one Gallery; Export replaces Extract and the export half of Android Export | Same files and hashes from Export | open |

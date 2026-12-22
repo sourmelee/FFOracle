@@ -53,6 +53,9 @@ class FFData:
         self.jar_files: Optional[OrderedDict] = None
         self.jam_files: Optional[OrderedDict] = None
 
+        # Other games (ffd.titles): edition key -> TitleFiles
+        self.titles = {}
+
         # Android tileset overrides (loaded lazily from the same folder as
         # the .obb, or the workspace folder if no .obb is loaded yet).
         self._mc_overrides_cache = None
@@ -142,6 +145,15 @@ class FFData:
         self._notify()
 
     def set_archive(self, kind: str, path):
+        """Load an archive or folder. An ``obb`` of another game (``ffd.titles``) is recognised
+        by its contents and kept in ``titles``, never in ``obb_files``."""
+        if kind == "obb":
+            from ..titles import open_title
+            title = open_title(path)
+            if title is not None:
+                self.titles[title.key] = title
+                self._notify()
+                return
         # JAM is a manifest, not an archive
         if kind == "jam":
             files = load_jam_manifest(path)
@@ -157,6 +169,19 @@ class FFData:
             self.jam_files = files; self.jam_path = path
         self._invalidate_aux_caches()
         self._notify()
+
+    def set_title(self, key: str, path):
+        """Load the archive or folder of another game; ``ValueError`` when it is not ``key``."""
+        from ..titles import open_title
+        title = open_title(path)
+        if title is None or title.key != key:
+            raise ValueError("these are not the files of this game and edition")
+        self.titles[key] = title
+        self._notify()
+
+    def clear_title(self, key: str):
+        if self.titles.pop(key, None) is not None:
+            self._notify()
 
     def clear_archive(self, kind: str):
         if kind == "obb": self.obb_files = None; self.obb_path = None
@@ -185,6 +210,9 @@ class FFData:
             for label in list(self.sp_slots):
                 if self.sp_slots.get(label) is not None:
                     self.clear_sp(label)
+        elif kind == "titles":
+            for key in list(self.titles):
+                self.clear_title(key)
         else:
             self.clear_archive(kind)
 
@@ -254,7 +282,7 @@ class FFData:
     def has_anything(self):
         return (any(self.sp_slots.values())
                 or self.obb_files or self.apk_files
-                or self.jar_files or self.jam_files)
+                or self.jar_files or self.jam_files or self.titles)
 
     def archives_loaded(self):
         out = []
@@ -262,7 +290,7 @@ class FFData:
         if self.apk_files: out.append("apk")
         if self.jar_files: out.append("jar")
         if self.jam_files: out.append("jam")
-        return out
+        return out + sorted(self.titles)
 
     def list_obb_all(self):
         if not self.obb_files:

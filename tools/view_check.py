@@ -3,11 +3,13 @@
 
     python tools/view_check.py --sp-dir Mobile/Scratchpads --obb Android/main.obb
     python tools/view_check.py --obb Android/main.obb --mobile --only "Data Browser" "Script Tools"
+    python tools/view_check.py --title ff5.obb
 
 Each view is opened after the files are loaded, as in normal use. A view is "blank" when every
 list, table, text box and picture in it is empty. Views that need a chosen file (a save, a census) are
 expected to be blank and are listed as such. ``--mobile`` switches views with a platform choice
-to Mobile. Nothing is written except the optional ``--json`` report. Needs a display (on Linux
+to Mobile. A view of a game whose files you did not name is
+skipped. Nothing is written except the optional ``--json`` report. Needs a display (on Linux
 without one: ``xvfb-run -a python tools/view_check.py ...``). Exit code 1 when a view fails.
 """
 from __future__ import annotations
@@ -24,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 #: views that show nothing until the user opens a file or starts a run
 NEEDS_INPUT = {"SaveEditorTab", "CharacterWorkshopTab", "ExtractTab", "AndroidExportTab",
                "PortOutputTab", "BattleUIPortTab", "SpriteConverterTab", "TilesetGenealogyTab",
-               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab"}
+               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab"}
 
 
 def widgets(root):
@@ -53,6 +55,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--sp-dir", type=Path, help="folder with Mobile .sp scratchpads")
     p.add_argument("--obb", type=Path, help="Android .obb or a folder of extracted assets")
+    p.add_argument("--title", type=Path, nargs="*", default=[], metavar="OBB",
+                   help="archives of other games; recognised by their contents")
     p.add_argument("--jar", type=Path, help="Mobile .jar")
     p.add_argument("--only", nargs="*", metavar="LABEL", help="labels of the views to open")
     p.add_argument("--mobile", action="store_true", help="choose Mobile where a view offers a platform")
@@ -83,12 +87,18 @@ def main(argv=None) -> int:
     for kind in ("jar", "obb"):
         if getattr(a, kind):
             app.data.set_archive(kind, str(getattr(a, kind)))
+    for path in a.title:
+        app.data.set_archive("obb", str(path))
     pump(0.5)
 
+    from ffd.gui_core import editions, registry
+    loaded = {e.family for e in editions.EDITIONS if e.loaded(app.data)}
     rows = []
     for cls in app.TAB_ORDER:
         label = app._label(cls)
         if a.only and label not in a.only:
+            continue
+        if registry.find(cls)[2] not in {None, *loaded}:
             continue
         errors.clear()
         start = time.monotonic()

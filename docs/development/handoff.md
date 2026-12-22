@@ -113,6 +113,14 @@ Linux with Tk 9.0: 1,579 tests, 138 skipped, 1 failure (the Android library agai
 40 with Android data. Every page was viewed in both themes. Windows is not tested. Tk objects must be
 freed on the main thread: tests that build an app call `gc.collect()` after destroying it.
 
+**Final Fantasy V, Android** (owner decision 2026-12-22, before R3): read
+[other games](../architecture/other_games.md) first. Validation on Linux with Tk 9.0 and the retail
+archive: 1,598 tests, 138 skipped, 1 failure (the Android library again); `view_check.py` 53 of 53 pages
+with both games loaded; all 582 maps draw and all scripts list. Set `FF5_ANDROID_OBB` to run
+`tests/test_ff5_android.py` on the real file. Map drawing follows `SetMapChipsPrimitive`; it was compared
+with the decompile, not with a running game. Next for FF5: animation (same layout as FFD's), effects, then
+saves once a real save file is available.
+
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 
 Corrections proposed by FFArchitect's retail census and approved by the owner:

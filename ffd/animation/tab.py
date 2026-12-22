@@ -427,7 +427,7 @@ class AnimationTab(TabBase):
 
     # ---- Android loader ----------------------------------------------------
     def _load_android(self):
-        if not self.data.archives_loaded():
+        if not (self.data.obb_files or self.data.apk_files or self.data.jar_files or self.data.jam_files):
             self.note.config(
                 text=".obb not loaded — Android animations need it.")
             return

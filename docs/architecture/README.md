@@ -5,6 +5,7 @@
 | Document | Scope |
 | --- | --- |
 | [Repository relationships](repository_relationships.md) | FFOracle, FFSmith and FFSeraph responsibilities, authority rules and information flow |
+| [Other games](other_games.md) | How games other than FFD / FFL are added; what Final Fantasy V (Android) offers |
 | [Asset pipeline](asset_pipeline.md) | Authoritative generated FFSmith bundle specification |
 | [Toolkit capabilities](toolkit_status.md) | Capability history, coverage and confidence; read dated sections in context |
 

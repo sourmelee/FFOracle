@@ -24,6 +24,8 @@ class GraphicAsset:
 
 
 class GraphicsCatalog:
+    NOTE = "chapter entries remain distinct."
+
     def __init__(self, data, disk=None):
         self.data = data
         self.disk = disk or GraphicsDiskCache()

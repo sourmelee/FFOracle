@@ -1,0 +1,80 @@
+"""Games other than Final Fantasy Dimensions / Legends.
+
+Their files are kept apart from ``FFData.obb_files`` on purpose: FFD's readers accept the tables
+of the related Android games and return wrong rows without an error. A loaded archive is
+recognised by its file names and stored in ``FFData.titles`` under its edition key.
+"""
+from __future__ import annotations
+
+import os
+import struct
+from pathlib import Path
+from typing import Dict, Iterable, Optional
+
+#: edition key -> file names that together identify it
+MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat")}
+
+
+class TitleFiles(dict):
+    """File name -> raw bytes of one game edition, as stored in its archive."""
+
+    def __init__(self, key: str, path, files):
+        super().__init__(files)
+        self.key, self.path = key, str(path)
+        self._images: Dict[str, object] = {}
+
+    def image(self, stem: str):
+        """Picture ``stem`` (without extension) as RGBA, or ``None``. A few are kept decoded."""
+        if stem not in self._images:
+            from ..services.assets import decode_image_bytes
+            raw = self.get(stem + ".dat") or self.get(stem + ".png")
+            if len(self._images) >= 48:
+                self._images.pop(next(iter(self._images)))
+            self._images[stem] = decode_image_bytes(raw) if raw else None
+        return self._images[stem]
+
+
+def identify(names: Iterable[str]) -> Optional[str]:
+    names = set(names)
+    return next((key for key, marks in MARKERS.items() if names.issuperset(marks)), None)
+
+
+def archive_names(path) -> list:
+    """File names in a folder or an Android OnePack OBB, without reading the contents. Other files
+    give an empty list."""
+    path = Path(path)
+    if path.is_dir():
+        return [n for n in os.listdir(path) if (path / n).is_file()]
+    plain = bytes(x ^ 0x14 for x in range(256))
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(8)
+            count, table = struct.unpack("<2I", fh.read(8).translate(plain))
+            if not 0 < count < 1 << 16:
+                return []
+            fh.seek(table)
+            magic, _version, info, strings, _files = struct.unpack("<4s4I", fh.read(20).translate(plain))
+            if magic != b"FFDL" or not 20 <= info <= strings < 1 << 24:
+                return []
+            fh.seek(table + info)
+            blob, names, p = fh.read(strings - info).translate(plain), [], 0
+    except (OSError, struct.error):
+        return []
+    while p < len(blob):
+        end = p + 1 + blob[p]
+        names.append(blob[p + 1:end].decode("ascii", "replace"))
+        p = end + 1
+    return names
+
+
+def open_title(path) -> Optional[TitleFiles]:
+    """The files of a folder or OBB when they belong to a known title, else ``None``."""
+    key = identify(archive_names(path))
+    if key is None:
+        return None
+    path = Path(path)
+    if path.is_dir():
+        return TitleFiles(key, path, {p.name: p.read_bytes() for p in sorted(path.iterdir()) if p.is_file()})
+    from .ffsentinel.tools import onepack
+    _head, entries, data = onepack.read(path)
+    return TitleFiles(key, path, {e["name"]: data[e["start"]:e["start"] + e["size"]] for e in entries})

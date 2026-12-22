@@ -26,6 +26,10 @@ from ..gui_core.base   import TabBase
 # TAB 1 — FILES (loader)
 # ============================================================================
 
+#: other games: edition key -> row label
+TITLES = {"ff5-android": "Final Fantasy V, Android .obb (or a folder of its raw files)"}
+
+
 class FilesTab(TabBase):
     LABEL = "Files"
 
@@ -39,8 +43,8 @@ class FilesTab(TabBase):
         top.pack(fill="x", padx=8, pady=8)
         ttk.Label(top, text=(
             "Load up to 14 .sp scratchpads (mobile) and the Android "
-            ".obb / .apk plus the mobile .jar / .jam archives. Empty slots "
-            "are flagged in every viewer."
+            ".obb / .apk plus the mobile .jar / .jam archives. Files of another "
+            "game have their own row below them and never mix with these."
         ), wraplength=800, justify="left").pack(anchor="w")
 
         # Splitter: left = .sp slot table, right = archive containers
@@ -108,6 +112,7 @@ class FilesTab(TabBase):
              [("JAR files", "*.jar"), ("All files", "*.*")]),
             ("jam", "Mobile .jam (DoCoMo manifest, plain text)",
              [("JAM files", "*.jam"), ("All files", "*.*")]),
+            *((key, label, [("OBB files", "*.obb"), ("All files", "*.*")]) for key, label in TITLES.items()),
         ]):
             grp = ttk.Frame(right)
             grp.pack(fill="x", padx=4, pady=4)
@@ -157,11 +162,11 @@ class FilesTab(TabBase):
 
     def _load_arch(self, kind, exts):
         path = filedialog.askopenfilename(
-            title=f"Load .{kind}", filetypes=exts)
+            title=f"Load {TITLES.get(kind, '.' + kind)}", filetypes=exts)
         if not path:
             return
         try:
-            self.data.set_archive(kind, path)
+            self._set(kind, path)
         except Exception as e:
             messagebox.showerror(f"Load .{kind} failed",
                                  f"{Path(path).name}\n\n{e}")
@@ -172,13 +177,23 @@ class FilesTab(TabBase):
         if not folder:
             return
         try:
-            self.data.set_archive(kind, folder)
+            self._set(kind, folder)
         except Exception as e:
             messagebox.showerror(f"Load folder for .{kind} failed",
                                  f"{folder}\n\n{e}")
 
+    def _set(self, kind, path):
+        self.data.set_title(kind, path) if kind in TITLES else self.data.set_archive(kind, path)
+
     def _clear_arch(self, kind):
-        self.data.clear_archive(kind)
+        self.data.clear_title(kind) if kind in TITLES else self.data.clear_archive(kind)
+
+    def _archive(self, kind):
+        """(files or ``None``, path) of an archive row."""
+        if kind in TITLES:
+            files = self.data.titles.get(kind)
+            return files, files.path if files is not None else None
+        return getattr(self.data, f"{kind}_files"), getattr(self.data, f"{kind}_path")
 
     # ---- refresh ---------------------------------------------------------
     def on_data_change(self):
@@ -196,8 +211,7 @@ class FilesTab(TabBase):
 
         # Archives
         for kind, sv in self._arch_rows.items():
-            files = getattr(self.data, f"{kind}_files")
-            path  = getattr(self.data, f"{kind}_path")
+            files, path = self._archive(kind)
             if files is None:
                 sv.set("(not loaded)")
             else:
@@ -217,13 +231,12 @@ class FilesTab(TabBase):
         if missing:
             lines.append(f"Missing slots:  {', '.join(missing)}")
         lines.append("")
-        for kind in ("obb", "apk", "jar", "jam"):
-            files = getattr(self.data, f"{kind}_files")
-            path = getattr(self.data, f"{kind}_path")
+        for kind in ("obb", "apk", "jar", "jam", *TITLES):
+            files, path = self._archive(kind)
             if files is None:
-                lines.append(f"  [.{kind}] not loaded")
+                lines.append(f"  [{kind}] not loaded")
             else:
-                lines.append(f"  [.{kind}] {Path(path).name}  "
+                lines.append(f"  [{kind}] {Path(path).name}  "
                              f"({len(files)} files)")
 
         # Detected key files across loaded sources

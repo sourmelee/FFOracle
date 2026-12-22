@@ -237,6 +237,14 @@ class EventService:
         self._maps = None
         self._index = None
 
+    @staticmethod
+    def group_label(group: int) -> str:
+        return f'group {group}'
+
+    @staticmethod
+    def map_label(_group: int, pack: int, map_id: int) -> str:
+        return f'map {map_id}  (pack {pack})'
+
     def maps(self) -> List[Tuple[int, int, int]]:
         """[(group, pack, map id)] of every Android map with an event pack."""
         if self._maps is None:

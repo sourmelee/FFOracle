@@ -205,6 +205,14 @@ class MobileEventService:
             self._maps = all_maps(self.assets.files) if boot else {}
         return self._maps
 
+    @staticmethod
+    def group_label(group: int) -> str:
+        return f'group {group}'
+
+    @staticmethod
+    def map_label(_group: int, pack: int, map_id: int) -> str:
+        return f'map {map_id}  (pack {pack})'
+
     def maps(self) -> List[Tuple[int, int, int]]:
         m = self._all()
         return [(0, self._dir[mid][0], mid) for mid in sorted(m)]

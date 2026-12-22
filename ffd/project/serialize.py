@@ -43,6 +43,9 @@ File-format outline (JSON)::
         "apk": null,
         "jar": null,
         "jam": null
+      },
+      "titles": {                    // other games, by edition key
+        "ff5-android": { ...same shape... }
       }
     }
 
@@ -274,6 +277,8 @@ def save_project(data, project_path, *, bundle: bool = False) -> Path:
         "bundle": bool(bundle),
         "sp_slots": sp_entries,
         "archives": archives,
+        "titles": {key: _make_entry(files.path, project_dir, bundle)
+                   for key, files in getattr(data, "titles", {}).items()},
     }
 
     tmp = project_path.with_suffix(project_path.suffix + ".tmp")
@@ -420,6 +425,8 @@ def apply_project(data, manifest: Dict[str, Any], project_path
             data.clear_archive(kind)
         except Exception:
             pass
+    for key in list(getattr(data, "titles", {})):
+        data.clear_title(key)
     if hasattr(data, "sp_slots"):
         for slot in list(data.sp_slots):
             try:
@@ -454,23 +461,25 @@ def apply_project(data, manifest: Dict[str, Any], project_path
 
     # ---- Archives --------------------------------------------------------
     archives = manifest.get("archives") or {}
-    if isinstance(archives, dict):
-        for kind in _ARCHIVE_KINDS:
-            entry = archives.get(kind)
+    titles = manifest.get("titles") or {}
+    if isinstance(archives, dict) and isinstance(titles, dict):
+        # A title's archive is recognised by its contents, so it loads like an .obb.
+        for kind, name, entry in [(k, k, archives.get(k)) for k in _ARCHIVE_KINDS] + \
+                                 [("obb", key, entry) for key, entry in titles.items()]:
             if not entry:
                 continue
             path, source = _resolve_entry(entry, project_dir, tmp_root)
             if path is None:
                 result.warnings.append(
-                    f"{kind.upper()} archive: could not locate source file "
+                    f"{name.upper()} archive: could not locate source file "
                     f"(tried path_rel, path_abs, bundled).")
                 continue
             try:
                 data.set_archive(kind, str(path))
-                result.loaded_archives.append(kind)
+                result.loaded_archives.append(name)
             except Exception as exc:
                 result.warnings.append(
-                    f"{kind.upper()} archive: load failed "
+                    f"{name.upper()} archive: load failed "
                     f"({type(exc).__name__}: {exc}). Path tried: {path}.")
 
     remember_project(project_path)

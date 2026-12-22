@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Copy the readers and schemas FFOracle uses from an FFSentinel checkout, unchanged.
+
+    python tools/ffsentinel_sync.py                    # from ../FFSentinel
+    python tools/ffsentinel_sync.py --from PATH
+    python tools/ffsentinel_sync.py --check            # is the copy intact, and is it current?
+
+FFSentinel owns the multi-game research. FFOracle ships a copy so that it works without a
+second checkout. Never edit files under ``ffd/titles/ffsentinel/``: change them in FFSentinel,
+commit there, and run this again. ``SOURCE.json`` records the commit and each file's hash.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = ROOT / "ffd" / "titles" / "ffsentinel"
+FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_maps.py", "tools/ff5_bsc.py",
+         "tools/ff5_form.py", "tools/ff5_anm.py", "data/ff5_event_opcodes.json",
+         "schemas/ff5_android_boot_data_ad.json")
+
+
+def content(path: Path) -> bytes:
+    """File bytes with Unix line endings, so that a Windows checkout hashes the same."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(content(path)).hexdigest()
+
+
+def changed_here() -> list[str]:
+    """Copied files that differ from SOURCE.json."""
+    recorded = json.loads((TARGET / "SOURCE.json").read_text(encoding="utf-8"))["files"]
+    return sorted(name for name in set(FILES) | set(recorded)
+                  if not (TARGET / name).is_file() or sha(TARGET / name) != recorded.get(name))
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--from", dest="source", type=Path, default=ROOT.parent / "FFSentinel", help="FFSentinel checkout")
+    p.add_argument("--check", action="store_true", help="compare only, write nothing")
+    a = p.parse_args(argv)
+    if a.check:
+        bad = changed_here()
+        print("copy matches SOURCE.json" if not bad else "changed here: " + ", ".join(bad))
+        if a.source.is_dir():
+            old = [name for name in FILES if sha(a.source / name) != sha(TARGET / name)]
+            print("copy is current" if not old else "FFSentinel differs: " + ", ".join(old))
+        return 1 if bad else 0
+    if not a.source.is_dir():
+        p.error(f"no FFSentinel checkout at {a.source}; pass --from")
+    git = lambda *args: subprocess.run(["git", "-C", str(a.source), *args], capture_output=True, text=True,
+                                       check=True).stdout.strip()
+    if git("status", "--porcelain", "--", *FILES):
+        p.error("these FFSentinel files have uncommitted changes; commit them first")
+    record = {"repository": "https://github.com/sourmelee/FFSentinel", "commit": git("rev-parse", "HEAD"), "files": {}}
+    for name in FILES:
+        target = TARGET / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content(a.source / name))
+        record["files"][name] = sha(target)
+    (TARGET / "SOURCE.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"copied {len(FILES)} files from {record['commit'][:7]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

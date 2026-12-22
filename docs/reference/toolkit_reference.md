@@ -59,6 +59,7 @@ Python/
 │   ├── browser/              # Data Browser view
 │   ├── sandbox/              # Battle Sandbox view
 │   ├── scripts_view/         # Script Tools view
+│   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, Final Fantasy V (Android)
 │   ├── events/               # Event-script opcodes + per-platform extractors
 │   ├── mobile/               # FFL Mobile preservation models, verified against the user's jar (JVM oracle)
 │   ├── ports/                # Mobile assets -> Android OBB / FFSeraph folder / FFSmith bundle (port sets, converters, writers, Ports views)
@@ -422,7 +423,7 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 
 [Source](../../ffd/gui_core/)
 - **`app.py`** — `FFDApp(tk.Tk)`: menus, the game / edition / Advanced / theme header, the sidebar, page switching and the status bar. `show(key, page)` opens a view; `open_view(cls)` opens the page that holds a view class and is what cross-view jumps use. `app.tabs` lists the pages built so far. A page whose construction fails prints a `FAILED to build` banner and shows the error in its place.
-- **`registry.py`** — `VIEWS`: one entry per sidebar view with its group, pages, whether it is Advanced, and the capabilities it needs. Add a view here.
+- **`registry.py`** — `VIEWS`: one entry per sidebar view with its group, pages, whether it is Advanced, and the capabilities it needs. Add a view here. Pages of another game stand beside the common ones under its edition family.
 - **`editions.py`** — `EDITIONS`: each game edition with the capabilities it offers. A view shows when its edition offers everything the view needs.
 - **`page_host.py`** — `PageHost`: holds a view's pages (one page, or a tab strip) and builds each on first show.
 - **`base.py`** — `TabBase(ttk.Frame)`. Accepts either an `FFData` or an app instance (for tabs that need cross-view jumps).

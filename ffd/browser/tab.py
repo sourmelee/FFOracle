@@ -32,6 +32,11 @@ class DataBrowserTab(TabBase):
     LABEL = "Data Browser"
     WANTS_APP = True
     PLATFORM_CHOICE = ("platform", "Android", "Mobile")
+    HAS_CALC = True                                        # the AP calculator uses FFD's job model
+    HAS_RAW_FOLDER = True
+    ENGINE_NOTE = ('in-memory struct from the ARM-probed engine loader (ffd.battle.actor '
+                   'Item / Magic / Monster.from_body); body = bytes that feed it')
+    UNREAD_NOTE = 'red = no toolkit-decoded field reads this byte (probed)'
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -47,20 +52,13 @@ class DataBrowserTab(TabBase):
     def _build(self):
         top = ttk.Frame(self)
         top.pack(fill='x', padx=6, pady=(6, 2))
-        from ..gui_core.mobile_source import MobileSourceBox
-        self.platform = tk.StringVar(value='Android')
-        pcb = ttk.Combobox(top, textvariable=self.platform, values=('Android', 'Mobile'), width=8, state='readonly')
-        pcb.pack(side='left')
-        pcb.bind('<<ComboboxSelected>>', lambda _e: self.on_data_change())
-        self.sp_box = MobileSourceBox(
-            top, self.data, lambda: self.platform.get() == 'Mobile' and self.on_data_change())
-        self.sp_box.pack(side='left', padx=(2, 8))
+        self._build_source(top)
         self.table_var = tk.StringVar()
         self.table_cb = ttk.Combobox(top, textvariable=self.table_var, state='readonly', width=28,
-                                     values=[s.label for s in T.SPECS.values()])
+                                     values=[s.label for s in self._specs().values()])
         self.table_cb.pack(side='left')
         self.table_cb.bind('<<ComboboxSelected>>', lambda _e: self._select_table(
-            [k for k, s in T.SPECS.items() if s.label == self.table_var.get()][0]))
+            [k for k, s in self._specs().items() if s.label == self.table_var.get()][0]))
         ttk.Label(top, text='filter').pack(side='left', padx=(10, 2))
         self.filter_var = tk.StringVar()
         fe = ttk.Entry(top, textvariable=self.filter_var, width=40)
@@ -75,7 +73,8 @@ class DataBrowserTab(TabBase):
         ttk.Button(top, text='◀ back', command=self._back).pack(side='left', padx=4)
         ttk.Button(top, text='JSON…', command=lambda: self._export('json')).pack(side='left')
         ttk.Button(top, text='CSV…', command=lambda: self._export('csv')).pack(side='left', padx=2)
-        ttk.Button(top, text='Raw folder…', command=self._choose_dir).pack(side='left', padx=2)
+        if self.HAS_RAW_FOLDER:
+            ttk.Button(top, text='Raw folder…', command=self._choose_dir).pack(side='left', padx=2)
         self.note = ttk.Label(self, text='', foreground='#666')
         self.note.pack(fill='x', padx=6)
 
@@ -105,6 +104,8 @@ class DataBrowserTab(TabBase):
         self.ftree.pack(fill='both', expand=True)
         self.ftree.bind('<<TreeviewSelect>>', lambda _e: self._highlight())
         self.ftree.bind('<Double-1>', lambda _e: self._add_column())
+        self.meaning = ttk.Label(ff, text='', wraplength=460, justify='left')
+        self.meaning.pack(anchor='w', fill='x')
         ttk.Label(ff, text='double-click a field to add it as a column', foreground='#777').pack(anchor='w')
         right.add(ff, text='Fields')
         ef = ttk.Frame(right)
@@ -115,8 +116,7 @@ class DataBrowserTab(TabBase):
             self.etree.heading(c, text=c)
             self.etree.column(c, width=w, stretch=c == 'value')
         self.etree.pack(fill='both', expand=True)
-        ttk.Label(ef, text='in-memory struct from the ARM-probed engine loader (ffd.battle.actor '
-                           'Item / Magic / Monster.from_body); body = bytes that feed it',
+        ttk.Label(ef, text=self.ENGINE_NOTE,
                   foreground='#777', wraplength=420, justify='left').pack(anchor='w')
         right.add(ef, text='Engine struct')
         self.raw = tk.Text(right, font=MONO, wrap='none', height=20)
@@ -134,11 +134,23 @@ class DataBrowserTab(TabBase):
         right.add(lf, text='Links')
         self.text = tk.Text(right, wrap='word', height=12)
         right.add(self.text, text='Text')
-        cf = ttk.Frame(right)
-        self._build_calc(cf)
-        right.add(cf, text='AP calc')
+        if self.HAS_CALC:
+            cf = ttk.Frame(right)
+            self._build_calc(cf)
+            right.add(cf, text='AP calc')
         self.right = right
         body.add(right, weight=2)
+
+    def _build_source(self, top):
+        """The controls that choose where the tables come from."""
+        from ..gui_core.mobile_source import MobileSourceBox
+        self.platform = tk.StringVar(value='Android')
+        pcb = ttk.Combobox(top, textvariable=self.platform, values=('Android', 'Mobile'), width=8, state='readonly')
+        pcb.pack(side='left')
+        pcb.bind('<<ComboboxSelected>>', lambda _e: self.on_data_change())
+        self.sp_box = MobileSourceBox(
+            top, self.data, lambda: self.platform.get() == 'Mobile' and self.on_data_change())
+        self.sp_box.pack(side='left', padx=(2, 8))
 
     def _build_calc(self, f):
         row = ttk.Frame(f)
@@ -158,13 +170,25 @@ class DataBrowserTab(TabBase):
         ttk.Label(f, text='progression.add_ap from level 0 (ARM-verified model)', foreground='#777').pack(anchor='w')
 
     # --------------------------------------------------------------- data
-    def on_data_change(self):
+    def _specs(self):
+        return self.ctx.specs if self.ctx is not None else T.SPECS
+
+    def _make_context(self):
+        """The tables to show, or ``None`` when nothing is loaded."""
         self.sp_box.refresh(self.data)
         if self.platform.get() == 'Mobile':
             from ..services import mobile as M
-            self.ctx = M.MobileDataContext(self.sp_box.assets())
-        else:
-            self.ctx = T.DataContext(AssetSource(self.data, self.raw_dir))
+            return M.MobileDataContext(self.sp_box.assets())
+        return T.DataContext(AssetSource(self.data, self.raw_dir))
+
+    def _missing(self):
+        """What to say when the tables cannot be read."""
+        if self.platform.get() == 'Mobile':
+            return 'no Mobile chapter — load an .sp in Project > Sources'
+        return 'boot_data.dat not found — load an .obb (Project > Sources) or choose the raw folder'
+
+    def on_data_change(self):
+        self.ctx = self._make_context()
         self._select_table(self.key, keep_history=True)
 
     def _choose_dir(self):
@@ -175,14 +199,12 @@ class DataBrowserTab(TabBase):
 
     def _select_table(self, key, keep_history=False, then=None):
         self.key = key
-        spec = T.SPECS[key]
+        spec = self._specs()[key]
         self.table_var.set(spec.label)
         self.cols_var.set(', '.join(spec.columns))
         if self.ctx is None or (key != 'shops' and not self.ctx.available()):
             self.tree.delete(*self.tree.get_children())    # rows of the previous source
-            self.note.config(text='no Mobile chapter — load an .sp in Project > Sources'
-                             if self.platform.get() == 'Mobile' else
-                             'boot_data.dat not found — load an .obb (Project > Sources) or choose the raw folder')
+            self.note.config(text=self._missing())
             return
         if key in self.ctx._rows:
             self._fill_rows(rebuild=True)
@@ -248,7 +270,7 @@ class DataBrowserTab(TabBase):
             self.tree.insert('', 'end', iid=str(r.id), values=[_cell(r.get(c, '')) for c in cols])
         unread = self.ctx.unread_bytes(self.key)
         body_len = len(next((r.body for r in rows if r.body), b''))
-        self.note.config(text=f'{T.SPECS[self.key].label}: {len(rows)} / {len(self.ctx.rows(self.key))} rows'
+        self.note.config(text=f'{self._specs()[self.key].label}: {len(rows)} / {len(self.ctx.rows(self.key))} rows'
                               + (f'  |  body {body_len} B, bytes no decoded field reads: {unread}' if body_len else ''))
         if sel and self.tree.exists(sel[0]):
             self.tree.selection_set(sel[0])
@@ -283,7 +305,7 @@ class DataBrowserTab(TabBase):
         # engine struct
         self.etree.delete(*self.etree.get_children())
         try:
-            ev = T.engine_view(self.ctx, self.key, r)
+            ev = self.ctx.engine_view(self.key, r)
         except Exception as e:
             ev = [(0, f'error: {e}', '', [])]
         for off, name, val, feeds in ev:
@@ -300,9 +322,9 @@ class DataBrowserTab(TabBase):
                 self.raw.insert('end', ' ')
             self.raw.insert('end', '\n')
         if b:
-            self.raw.insert('end', '\nred = no toolkit-decoded field reads this byte (probed)\n')
+            self.raw.insert('end', '\n' + self.UNREAD_NOTE + '\n')
             try:
-                eng = set(o for _off, _n, _v, f in T.engine_view(self.ctx, self.key, r) for o in f)
+                eng = set(o for _off, _n, _v, f in self.ctx.engine_view(self.key, r) for o in f)
             except Exception:
                 eng = set()
             if eng:
@@ -321,7 +343,7 @@ class DataBrowserTab(TabBase):
                         self.links.insert('', 'end', text=f'← {label}', values=(f'{k2} {r2.id}: {r2.name}',),
                                           tags=(f'{k2}:{r2.id}',))
         self.text.insert('end', f'#{r.id}  {r.name}\n{r.jp}\n\n{r.desc}\n')
-        if self.key == 'jobs':
+        if self.HAS_CALC and self.key == 'jobs':
             self.calc_job.set(r.id)
 
     def _highlight(self):
@@ -330,6 +352,7 @@ class DataBrowserTab(TabBase):
         if not sel:
             return
         name = self.ftree.item(sel[0], 'text')
+        self.meaning.config(text=self.ctx.meaning(self.key, name))
         for o in self.ctx.byte_map(self.key).get(name, []):
             line, col = o // 16 + 1, 7 + 3 * (o % 16)
             self.raw.tag_add('sel_field', f'{line}.{col}', f'{line}.{col + 2}')

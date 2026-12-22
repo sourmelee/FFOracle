@@ -1,8 +1,8 @@
 """Games and editions the workbench can show, and what each one offers.
 
 An edition lists its capabilities; a view (``registry``) lists the ones it needs. The sidebar
-shows a view when the chosen edition has all of them. The two editions below are written by
-hand; game profiles can supply the same information later without changes to the views.
+shows a view when the chosen edition has all of them. ``family`` picks the pages a view uses:
+the two FFD / FFL editions share theirs, other games have their own (``ffd.titles``).
 """
 
 from __future__ import annotations
@@ -20,10 +20,12 @@ class Edition:
     capabilities: FrozenSet[str]
     loaded: Callable[[object], bool]       # is any of its data in this FFData?
     how_to_load: str
+    family: str = "ffd"
 
 
 FFD = "Final Fantasy Dimensions / Legends"
-_SHARED = frozenset({"maps", "scripts", "gallery", "animation", "tables", "compare", "battle",
+FF5 = "Final Fantasy V"
+_SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
 
 EDITIONS = (
@@ -32,6 +34,9 @@ EDITIONS = (
             lambda data: bool(data.obb_files), "an Android .obb"),
     Edition("ffl-mobile", FFD, "i-mode (Legends)", "Mobile", _SHARED,
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
+    Edition("ff5-android", FF5, "Android", "Android",
+            frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio", "boot"}),
+            lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),
 )
 BY_KEY = {e.key: e for e in EDITIONS}
 
