@@ -1,0 +1,2283 @@
+{
+"edition": "Final Fantasy V Advance (USA)",
+"note": "Opcode table 0x144CCC, lengths 0x144B70. snes = the SNES code with the same job, matched by handler constants, operands and use counts. Operands are little-endian.",
+"ops": [
+{
+"op": "0x00",
+"length": 1,
+"uses": 20,
+"handler": "0x0DCC80",
+"snes": "0xD0",
+"meaning": "sound driver command 0x1A",
+"confidence": "HIGH"
+},
+{
+"op": "0x01",
+"length": 1,
+"uses": 10,
+"handler": "0x0DCC68",
+"snes": "0xD0",
+"meaning": "sound driver command 0x1F",
+"confidence": "HIGH"
+},
+{
+"op": "0x02",
+"length": 1,
+"uses": 0,
+"handler": "0x0DCC50",
+"snes": "0xD0",
+"meaning": "sound driver command 0x18",
+"confidence": "HIGH"
+},
+{
+"op": "0x03",
+"length": 1,
+"uses": 0,
+"handler": "0x0DCC38",
+"snes": "0xD0",
+"meaning": "sound driver command 0x19",
+"confidence": "HIGH"
+},
+{
+"op": "0x04",
+"length": 4,
+"uses": 6,
+"handler": "0x0DCC10",
+"snes": "0xD0",
+"meaning": "sound driver command with operands, command 0x80-82 (MEDIUM)",
+"confidence": "HIGH"
+},
+{
+"op": "0x05",
+"length": 3,
+"uses": 163,
+"handler": "0x0DCBF8",
+"snes": "0xD0",
+"meaning": "sound driver command with operands, command 0xgiven",
+"confidence": "HIGH"
+},
+{
+"op": "0x06",
+"length": 3,
+"uses": 123,
+"handler": "0x0DCBD4",
+"snes": "0xD0",
+"meaning": "sound driver command with operands, command 0x81",
+"confidence": "HIGH"
+},
+{
+"op": "0x07",
+"length": 3,
+"uses": 38,
+"handler": "0x0DCBB0",
+"snes": "0xD0",
+"meaning": "sound driver command with operands, command 0x82",
+"confidence": "HIGH"
+},
+{
+"op": "0x08",
+"length": 1,
+"uses": 36,
+"handler": "0x0DCB98",
+"snes": "0xD0",
+"meaning": "sound driver command 0xF2",
+"confidence": "HIGH"
+},
+{
+"op": "0x09",
+"length": 1,
+"uses": 12,
+"handler": "0x0DCB80",
+"snes": "0xD0",
+"meaning": "sound driver command 0xF1",
+"confidence": "HIGH"
+},
+{
+"op": "0x0A",
+"length": 4,
+"uses": 127,
+"handler": "0x0DCB58",
+"snes": "0xD0",
+"meaning": "sound driver command with operands, command 0x80",
+"confidence": "HIGH"
+},
+{
+"op": "0x0B",
+"length": 1,
+"uses": 5,
+"handler": "0x0DCB3C",
+"snes": null,
+"meaning": "player sprite: layer priority 0, in front (sprite byte 0E bits 6-7 cleared)",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x0C",
+"length": 1,
+"uses": 17,
+"handler": "0x0DCB20",
+"snes": null,
+"meaning": "player sprite: layer priority 2, normal (bits 6-7 = 0x80)",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x0D",
+"length": 1,
+"uses": 22,
+"handler": "0x0DCB04",
+"snes": null,
+"meaning": "player sprite: toggle bit 3 of byte 0E",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x0E",
+"length": 1,
+"uses": 254,
+"handler": "0x0DCAEC",
+"snes": "0x10",
+"meaning": "player pose 0x10",
+"confidence": "HIGH"
+},
+{
+"op": "0x0F",
+"length": 1,
+"uses": 214,
+"handler": "0x0DCAD4",
+"snes": "0x12",
+"meaning": "player pose 0x12",
+"confidence": "HIGH"
+},
+{
+"op": "0x10",
+"length": 1,
+"uses": 376,
+"handler": "0x0DCABC",
+"snes": "0x14",
+"meaning": "player pose 0x14",
+"confidence": "HIGH"
+},
+{
+"op": "0x11",
+"length": 1,
+"uses": 158,
+"handler": "0x0DCAA4",
+"snes": "0x16",
+"meaning": "player pose 0x16",
+"confidence": "HIGH"
+},
+{
+"op": "0x12",
+"length": 1,
+"uses": 63,
+"handler": "0x0DCA90",
+"snes": "0x00",
+"meaning": "player: move or wait 0",
+"confidence": "HIGH"
+},
+{
+"op": "0x13",
+"length": 1,
+"uses": 929,
+"handler": "0x0DCA7C",
+"snes": "0x01",
+"meaning": "player: move or wait 1",
+"confidence": "HIGH"
+},
+{
+"op": "0x14",
+"length": 1,
+"uses": 397,
+"handler": "0x0DCA68",
+"snes": "0x02",
+"meaning": "player: move or wait 2",
+"confidence": "HIGH"
+},
+{
+"op": "0x15",
+"length": 1,
+"uses": 894,
+"handler": "0x0DCA54",
+"snes": "0x03",
+"meaning": "player: move or wait 3",
+"confidence": "HIGH"
+},
+{
+"op": "0x16",
+"length": 1,
+"uses": 309,
+"handler": "0x0DCA40",
+"snes": "0x04",
+"meaning": "player: move or wait 4",
+"confidence": "HIGH"
+},
+{
+"op": "0x17",
+"length": 1,
+"uses": 171,
+"handler": "0x0DCA28",
+"snes": "0x05",
+"meaning": "player pose 0x05",
+"confidence": "HIGH"
+},
+{
+"op": "0x18",
+"length": 1,
+"uses": 39,
+"handler": "0x0DCA10",
+"snes": "0x06",
+"meaning": "player pose 0x06",
+"confidence": "HIGH"
+},
+{
+"op": "0x19",
+"length": 1,
+"uses": 280,
+"handler": "0x0DC9F8",
+"snes": "0x09",
+"meaning": "player pose 0x09",
+"confidence": "HIGH"
+},
+{
+"op": "0x1A",
+"length": 1,
+"uses": 297,
+"handler": "0x0DC9E0",
+"snes": "0x0A",
+"meaning": "player pose 0x0A",
+"confidence": "HIGH"
+},
+{
+"op": "0x1B",
+"length": 1,
+"uses": 188,
+"handler": "0x0DC9C8",
+"snes": "0x0B",
+"meaning": "player pose 0x0B",
+"confidence": "HIGH"
+},
+{
+"op": "0x1C",
+"length": 1,
+"uses": 189,
+"handler": "0x0DC9B0",
+"snes": "0x0C",
+"meaning": "player pose 0x0C",
+"confidence": "HIGH"
+},
+{
+"op": "0x1D",
+"length": 1,
+"uses": 1487,
+"handler": "0x0DC99C",
+"snes": "0x70",
+"meaning": "wait 1 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x1E",
+"length": 1,
+"uses": 2338,
+"handler": "0x0DC988",
+"snes": "0x71",
+"meaning": "wait 2 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x1F",
+"length": 1,
+"uses": 759,
+"handler": "0x0DC974",
+"snes": "0x72",
+"meaning": "wait 3 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x20",
+"length": 1,
+"uses": 1349,
+"handler": "0x0DC960",
+"snes": "0x73",
+"meaning": "wait 4 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x21",
+"length": 1,
+"uses": 436,
+"handler": "0x0DC94C",
+"snes": "0x74",
+"meaning": "wait 6 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x22",
+"length": 1,
+"uses": 471,
+"handler": "0x0DC938",
+"snes": "0x75",
+"meaning": "wait 8 x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x23",
+"length": 1,
+"uses": 163,
+"handler": "0x0DC924",
+"snes": "0x76",
+"meaning": "actor speed / state 0AFA = 0",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x24",
+"length": 1,
+"uses": 116,
+"handler": "0x0DC910",
+"snes": "0x77",
+"meaning": "0AFA = 1",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x25",
+"length": 1,
+"uses": 58,
+"handler": "0x0DC8FC",
+"snes": "0x78",
+"meaning": "0AFA = 0xFF",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x26",
+"length": 1,
+"uses": 4,
+"handler": "0x0DC8E8",
+"snes": "0x79",
+"meaning": "call C0/6635",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x27",
+"length": 1,
+"uses": 1,
+"handler": "0x0DC8D4",
+"snes": "0x7A",
+"meaning": "open menu kind 5",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x28",
+"length": 1,
+"uses": 12,
+"handler": "0x0DC8C0",
+"snes": "0x7B",
+"meaning": "leave the vehicle",
+"confidence": "HIGH"
+},
+{
+"op": "0x29",
+"length": 1,
+"uses": 66,
+"handler": "0x0DC8AC",
+"snes": "0x7C",
+"meaning": "stop the event timer",
+"confidence": "HIGH"
+},
+{
+"op": "0x2A",
+"length": 1,
+"uses": 94,
+"handler": "0x0DC898",
+"snes": "0x7D",
+"meaning": "reset colour effect",
+"confidence": "HIGH"
+},
+{
+"op": "0x2B",
+"length": 1,
+"uses": 8,
+"handler": "0x0DC884",
+"snes": "0x7E",
+"meaning": "end screen effect (43)",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x2C",
+"length": 1,
+"uses": 4,
+"handler": "0x0DC870",
+"snes": "0x7F",
+"meaning": "board the vehicle",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x2D",
+"length": 2,
+"uses": 145,
+"handler": "0x0DC85C",
+"snes": "0xA0",
+"meaning": "dialogue n x 2 pointer of the current event list",
+"confidence": "HIGH"
+},
+{
+"op": "0x2E",
+"length": 2,
+"uses": 80,
+"handler": "0x0DC848",
+"snes": "0xA1",
+"meaning": "open a shop (menu kind 2, shop n)",
+"confidence": "HIGH"
+},
+{
+"op": "0x2F",
+"length": 2,
+"uses": 205,
+"handler": "0x0DC834",
+"snes": "0xA2",
+"meaning": "set event flag (bank 0A14)",
+"confidence": "HIGH"
+},
+{
+"op": "0x30",
+"length": 2,
+"uses": 35,
+"handler": "0x0DC820",
+"snes": "0xA3",
+"meaning": "clear event flag (0A14)",
+"confidence": "HIGH"
+},
+{
+"op": "0x31",
+"length": 2,
+"uses": 578,
+"handler": "0x0DC80C",
+"snes": "0xA4",
+"meaning": "set event flag (bank 0A34)",
+"confidence": "HIGH"
+},
+{
+"op": "0x32",
+"length": 2,
+"uses": 324,
+"handler": "0x0DC7F8",
+"snes": "0xA5",
+"meaning": "clear event flag (0A34)",
+"confidence": "HIGH"
+},
+{
+"op": "0x33",
+"length": 2,
+"uses": 45,
+"handler": "0x0DC7E4",
+"snes": "0xA6",
+"meaning": "set battle flag",
+"confidence": "HIGH"
+},
+{
+"op": "0x34",
+"length": 2,
+"uses": 34,
+"handler": "0x0DC7D0",
+"snes": "0xA7",
+"meaning": "clear battle flag",
+"confidence": "HIGH"
+},
+{
+"op": "0x35",
+"length": 2,
+"uses": 0,
+"handler": "0x0DC7BC",
+"snes": null,
+"meaning": "fourth flag pair, unused",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x36",
+"length": 2,
+"uses": 0,
+"handler": "0x0DC7A8",
+"snes": null,
+"meaning": "fourth flag pair, unused",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x37",
+"length": 4,
+"uses": 27,
+"handler": "0x0DC76C",
+"snes": "0xA8",
+"meaning": "restore or add HP: party member (bits 6-7), amount class (bits 0-4), bit 5 sign",
+"confidence": "HIGH"
+},
+{
+"op": "0x38",
+"length": 4,
+"uses": 8,
+"handler": "0x0DC730",
+"snes": "0xA9",
+"meaning": "the same for MP",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x39",
+"length": 3,
+"uses": 41,
+"handler": "0x0DC714",
+"snes": "0xAA",
+"meaning": "add item n",
+"confidence": "HIGH"
+},
+{
+"op": "0x3A",
+"length": 3,
+"uses": 0,
+"handler": "0x0DC6F8",
+"snes": "0xAB",
+"meaning": "remove item n",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x3B",
+"length": 2,
+"uses": 25,
+"handler": "0x0DC6E4",
+"snes": "0xAC",
+"meaning": "learn spell n",
+"confidence": "HIGH"
+},
+{
+"op": "0x3C",
+"length": 2,
+"uses": 26,
+"handler": "0x0DC6D0",
+"snes": "0xAE",
+"meaning": "cutscene effect 16AA = n",
+"confidence": "HIGH"
+},
+{
+"op": "0x3D",
+"length": 2,
+"uses": 16,
+"handler": "0x0DC6BC",
+"snes": "0xAF",
+"meaning": "add gil, class n",
+"confidence": "HIGH"
+},
+{
+"op": "0x3E",
+"length": 2,
+"uses": 1,
+"handler": "0x0DC6A8",
+"snes": "0xB0",
+"meaning": "take gil, class n",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x3F",
+"length": 2,
+"uses": 166,
+"handler": "0x0DC694",
+"snes": "0xB1",
+"meaning": "player direction or pose n",
+"confidence": "HIGH"
+},
+{
+"op": "0x40",
+"length": 2,
+"uses": 121,
+"handler": "0x0DC678",
+"snes": "0xB1",
+"meaning": "player direction or pose n + 2",
+"confidence": "HIGH"
+},
+{
+"op": "0x41",
+"length": 2,
+"uses": 1381,
+"handler": "0x0DC664",
+"snes": "0xB2",
+"meaning": "wait n ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x42",
+"length": 2,
+"uses": 179,
+"handler": "0x0DC650",
+"snes": "0xB3",
+"meaning": "wait n x 15 ticks",
+"confidence": "HIGH"
+},
+{
+"op": "0x43",
+"length": 2,
+"uses": 229,
+"handler": "0x0DC63C",
+"snes": "0xB4",
+"meaning": "play music n",
+"confidence": "HIGH"
+},
+{
+"op": "0x44",
+"length": 1,
+"uses": 53,
+"handler": "0x0DC628",
+"snes": "0xA4",
+"meaning": "set flag 0xFE of the bank of 0x31",
+"confidence": "HIGH"
+},
+{
+"op": "0x45",
+"length": 1,
+"uses": 49,
+"handler": "0x0DC614",
+"snes": "0xA5",
+"meaning": "clear flag 0xFE",
+"confidence": "HIGH"
+},
+{
+"op": "0x46",
+"length": 1,
+"uses": 0,
+"handler": "0x0DC600",
+"snes": "0xA4",
+"meaning": "set flag 0xFF",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x47",
+"length": 1,
+"uses": 0,
+"handler": "0x0DC5EC",
+"snes": "0xA5",
+"meaning": "clear flag 0xFF",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x48",
+"length": 2,
+"uses": 873,
+"handler": "0x0DC5D8",
+"snes": "0xB5",
+"meaning": "play sound n",
+"confidence": "HIGH"
+},
+{
+"op": "0x49",
+"length": 2,
+"uses": 12,
+"handler": "0x0DC5C4",
+"snes": "0xB6",
+"meaning": "run coded scene n (C3/0000), screen off",
+"confidence": "HIGH"
+},
+{
+"op": "0x4A",
+"length": 3,
+"uses": 68,
+"handler": "0x0DC5AC",
+"snes": "0xB7",
+"meaning": "party change, mode 0 (add or remove open)",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x4B",
+"length": 3,
+"uses": 68,
+"handler": "0x0DC594",
+"snes": "0xB7",
+"meaning": "party change, mode 1",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x4C",
+"length": 4,
+"uses": 32,
+"handler": "0x0DC570",
+"snes": "0xB8",
+"meaning": "fade in, speed n",
+"confidence": "HIGH"
+},
+{
+"op": "0x4D",
+"length": 4,
+"uses": 102,
+"handler": "0x0DC54C",
+"snes": "0xB9",
+"meaning": "fade out, speed n",
+"confidence": "HIGH"
+},
+{
+"op": "0x4E",
+"length": 3,
+"uses": 15,
+"handler": "0x0DC534",
+"snes": "0xBA",
+"meaning": "member: clear status",
+"confidence": "HIGH"
+},
+{
+"op": "0x4F",
+"length": 3,
+"uses": 2,
+"handler": "0x0DC51C",
+"snes": "0xBB",
+"meaning": "member: set status",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x50",
+"length": 3,
+"uses": 0,
+"handler": "0x0DC504",
+"snes": "0xBC",
+"meaning": "member: toggle status",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x51",
+"length": 3,
+"uses": 54,
+"handler": "0x0DC4E4",
+"snes": "0xBD",
+"meaning": "start battle n (event battle, returns)",
+"confidence": "HIGH"
+},
+{
+"op": "0x52",
+"length": 4,
+"uses": 102,
+"handler": "0x0DC4C4",
+"snes": "0xBD",
+"meaning": "start battle (u16) with options",
+"confidence": "HIGH"
+},
+{
+"op": "0x53",
+"length": 5,
+"uses": 706,
+"handler": "0x0DC49C",
+"snes": "0xBE",
+"meaning": "screen shake (D3)",
+"confidence": "HIGH"
+},
+{
+"op": "0x54",
+"length": 2,
+"uses": 129,
+"handler": "0x0DC430",
+"snes": "0xBF",
+"meaning": "special scene n (table C0/A5E8)",
+"confidence": "HIGH"
+},
+{
+"op": "0x55",
+"length": 2,
+"uses": 183,
+"handler": "0x0DC41C",
+"snes": "0xC0",
+"meaning": "mosaic / window effect",
+"confidence": "HIGH"
+},
+{
+"op": "0x56",
+"length": 2,
+"uses": 80,
+"handler": "0x0DC408",
+"snes": "0xC1",
+"meaning": "map reload style (A4)",
+"confidence": "HIGH"
+},
+{
+"op": "0x57",
+"length": 2,
+"uses": 4,
+"handler": "0x0DC3F4",
+"snes": "0xC2",
+"meaning": "hide vehicle n",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x58",
+"length": 2,
+"uses": 471,
+"handler": "0x0DC3E0",
+"snes": "0xC3",
+"meaning": "screen flash in",
+"confidence": "HIGH"
+},
+{
+"op": "0x59",
+"length": 2,
+"uses": 275,
+"handler": "0x0DC3CC",
+"snes": "0xC4",
+"meaning": "screen flash out",
+"confidence": "HIGH"
+},
+{
+"op": "0x5A",
+"length": 2,
+"uses": 357,
+"handler": "0x0DC3B8",
+"snes": "0xC5",
+"meaning": "colour addition effect",
+"confidence": "HIGH"
+},
+{
+"op": "0x5B",
+"length": 2,
+"uses": 26,
+"handler": "0x0DC3A4",
+"snes": "0xC6",
+"meaning": "give job n (bit in 0840)",
+"confidence": "HIGH"
+},
+{
+"op": "0x5C",
+"length": 3,
+"uses": 1821,
+"handler": "0x0DC388",
+"snes": "0xC8",
+"meaning": "dialogue n (u16)",
+"confidence": "HIGH"
+},
+{
+"op": "0x5D",
+"length": 5,
+"uses": 27,
+"handler": "0x0DC364",
+"snes": "0xC9",
+"meaning": "music with volume",
+"confidence": "HIGH"
+},
+{
+"op": "0x5E",
+"length": 2,
+"uses": 13,
+"handler": "0x0DC350",
+"snes": "0xAD",
+"meaning": "inn, price class n",
+"confidence": "HIGH"
+},
+{
+"op": "0x5F",
+"length": 3,
+"uses": 227,
+"handler": "0x0DC334",
+"snes": "0xCA",
+"meaning": "set NPC flag (0A54), u16",
+"confidence": "HIGH"
+},
+{
+"op": "0x60",
+"length": 3,
+"uses": 354,
+"handler": "0x0DC318",
+"snes": "0xCB",
+"meaning": "clear NPC flag (0A54), u16",
+"confidence": "HIGH"
+},
+{
+"op": "0x61",
+"length": 3,
+"uses": 2257,
+"handler": "0x0DC2F0",
+"snes": "0xCD",
+"meaning": "call event (u16)",
+"confidence": "HIGH"
+},
+{
+"op": "0x62",
+"length": 6,
+"uses": 866,
+"handler": "0x0DB0E4",
+"snes": "0xCE",
+"meaning": "repeat n times the part from offset start to end (u16 each, from the script start)",
+"confidence": "HIGH"
+},
+{
+"op": "0x63",
+"length": 6,
+"uses": 502,
+"handler": "0x0DB124",
+"snes": "0xCF",
+"meaning": "the same, in parallel",
+"confidence": "HIGH"
+},
+{
+"op": "0x64",
+"length": 5,
+"uses": 1009,
+"handler": "0x0DC2C0",
+"snes": "0xC7",
+"meaning": "run the part from start to end in parallel",
+"confidence": "HIGH"
+},
+{
+"op": "0x65",
+"length": 4,
+"uses": 44,
+"handler": "0x0DC2A0",
+"snes": "0xD1",
+"meaning": "start the event timer (n x 60 ticks), kind 1",
+"confidence": "HIGH"
+},
+{
+"op": "0x66",
+"length": 5,
+"uses": 4,
+"handler": "0x0DC27C",
+"snes": "0xD2",
+"meaning": "place vehicle",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x67",
+"length": 1,
+"uses": 138,
+"handler": "0x0DC268",
+"snes": "0xDB",
+"meaning": "heal the party",
+"confidence": "HIGH"
+},
+{
+"op": "0x68",
+"length": 3,
+"uses": 5,
+"handler": "0x0DC250",
+"snes": null,
+"meaning": "k, v: k = 1-4: monster held by party member k = v (0xFF none); k = 0: battle flag byte 0 = v",
+"confidence": "HIGH"
+},
+{
+"op": "0x69",
+"length": 7,
+"uses": 159,
+"handler": "0x0DC220",
+"snes": "0xE0",
+"meaning": "change map, fade",
+"confidence": "HIGH"
+},
+{
+"op": "0x6A",
+"length": 7,
+"uses": 398,
+"handler": "0x0DC1F0",
+"snes": "0xE1",
+"meaning": "change map, no fade",
+"confidence": "HIGH"
+},
+{
+"op": "0x6B",
+"length": 7,
+"uses": 251,
+"handler": "0x0DC1C0",
+"snes": "0xE3",
+"meaning": "change map, keep music",
+"confidence": "HIGH"
+},
+{
+"op": "0x6C",
+"length": 1,
+"uses": 42,
+"handler": "0x0DC1AC",
+"snes": "0xE4",
+"meaning": "wait for the music",
+"confidence": "HIGH"
+},
+{
+"op": "0x6D",
+"length": 1,
+"uses": 11,
+"handler": "0x0DC198",
+"snes": "0xE5",
+"meaning": "wait for the sound",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x6E",
+"length": 1,
+"uses": 16,
+"handler": "0x0DC184",
+"snes": "0xE6",
+"meaning": "reload the party sprite",
+"confidence": "HIGH"
+},
+{
+"op": "0x6F",
+"length": 4,
+"uses": 4,
+"handler": "0x0DC164",
+"snes": "0xE8",
+"meaning": "set encounter from world group",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x70",
+"length": 2,
+"uses": 4,
+"handler": "0x0DC150",
+"snes": "0xE9",
+"meaning": "choose the leader",
+"confidence": "MEDIUM"
+},
+{
+"op": "0x71",
+"length": 1,
+"uses": 24,
+"handler": "0x0DC13C",
+"snes": "0xEA",
+"meaning": "show the map name",
+"confidence": "HIGH"
+},
+{
+"op": "0x72",
+"length": 7,
+"uses": 34,
+"handler": "0x0DB164",
+"snes": "0xF0",
+"meaning": "question: u16 dialogue, u16 event for yes, u16 event for no; ends the script",
+"confidence": "HIGH"
+},
+{
+"op": "0x73",
+"length": 5,
+"uses": 102,
+"handler": "0x0DB19C",
+"snes": "0xF0",
+"meaning": "question: u16 dialogue, u16 event for yes; no goes on",
+"confidence": "HIGH"
+},
+{
+"op": "0x74",
+"length": 2,
+"uses": 20,
+"handler": "0x0DC0FC",
+"snes": "0xF1",
+"meaning": "random jump",
+"confidence": "HIGH"
+},
+{
+"op": "0x75",
+"length": "6 + (w + 1) x (h + 1)",
+"uses": 920,
+"handler": "0x0DC0B0",
+"snes": "0xF3",
+"meaning": "change map tiles, x y size (1 + low nibble by 1 + high nibble), tiles",
+"confidence": "HIGH"
+},
+{
+"op": "0x76",
+"length": "6 + (w + 1) x (h + 1)",
+"uses": 48,
+"handler": "0x0DC064",
+"snes": "0xF4",
+"meaning": "the same, relative to the player",
+"confidence": "HIGH"
+},
+{
+"op": "0x77",
+"length": 1,
+"uses": 2250,
+"handler": "0x0DC048",
+"snes": "0xFF",
+"meaning": "end",
+"confidence": "HIGH"
+},
+{
+"op": "0x78",
+"length": 1,
+"uses": 0,
+"handler": "0x0DC030",
+"snes": "0x11",
+"meaning": "player pose 0x11",
+"confidence": "HIGH"
+},
+{
+"op": "0x79",
+"length": 1,
+"uses": 0,
+"handler": "0x0DC018",
+"snes": "0x13",
+"meaning": "player pose 0x13",
+"confidence": "HIGH"
+},
+{
+"op": "0x7A",
+"length": 1,
+"uses": 0,
+"handler": "0x0DC000",
+"snes": "0x15",
+"meaning": "player pose 0x15",
+"confidence": "HIGH"
+},
+{
+"op": "0x7B",
+"length": 1,
+"uses": 0,
+"handler": "0x0DBFE8",
+"snes": "0x17",
+"meaning": "player pose 0x17",
+"confidence": "HIGH"
+},
+{
+"op": "0x7C",
+"length": 1,
+"uses": 23,
+"handler": "0x0DBFD0",
+"snes": "0x20",
+"meaning": "player pose 0x20",
+"confidence": "HIGH"
+},
+{
+"op": "0x7D",
+"length": 1,
+"uses": 6,
+"handler": "0x0DBFB8",
+"snes": "0x21",
+"meaning": "player pose 0x21",
+"confidence": "HIGH"
+},
+{
+"op": "0x7E",
+"length": 1,
+"uses": 11,
+"handler": "0x0DBFA0",
+"snes": "0x22",
+"meaning": "player pose 0x22",
+"confidence": "HIGH"
+},
+{
+"op": "0x7F",
+"length": 1,
+"uses": 4,
+"handler": "0x0DBF88",
+"snes": "0x23",
+"meaning": "player pose 0x23",
+"confidence": "HIGH"
+},
+{
+"op": "0x80",
+"length": 1,
+"uses": 1,
+"handler": "0x0DBF70",
+"snes": "0x24",
+"meaning": "player pose 0x24",
+"confidence": "HIGH"
+},
+{
+"op": "0x81",
+"length": 1,
+"uses": 1,
+"handler": "0x0DBF58",
+"snes": "0x25",
+"meaning": "player pose 0x25",
+"confidence": "HIGH"
+},
+{
+"op": "0x82",
+"length": 1,
+"uses": 28,
+"handler": "0x0DBF40",
+"snes": "0x26",
+"meaning": "player pose 0x26",
+"confidence": "HIGH"
+},
+{
+"op": "0x83",
+"length": 1,
+"uses": 8,
+"handler": "0x0DBF28",
+"snes": "0x27",
+"meaning": "player pose 0x27",
+"confidence": "HIGH"
+},
+{
+"op": "0x84",
+"length": 1,
+"uses": 28,
+"handler": "0x0DBF10",
+"snes": "0x28",
+"meaning": "player pose 0x28",
+"confidence": "HIGH"
+},
+{
+"op": "0x85",
+"length": 1,
+"uses": 0,
+"handler": "0x0DBEF8",
+"snes": "0x29",
+"meaning": "player pose 0x29",
+"confidence": "HIGH"
+},
+{
+"op": "0x86",
+"length": 1,
+"uses": 16,
+"handler": "0x0DBEE0",
+"snes": "0x2A",
+"meaning": "player pose 0x2A",
+"confidence": "HIGH"
+},
+{
+"op": "0x87",
+"length": 1,
+"uses": 15,
+"handler": "0x0DBEC8",
+"snes": "0x2B",
+"meaning": "player pose 0x2B",
+"confidence": "HIGH"
+},
+{
+"op": "0x88",
+"length": 1,
+"uses": 8,
+"handler": "0x0DBEB0",
+"snes": "0x2C",
+"meaning": "player pose 0x2C",
+"confidence": "HIGH"
+},
+{
+"op": "0x89",
+"length": 1,
+"uses": 19,
+"handler": "0x0DBE98",
+"snes": "0x2D",
+"meaning": "player pose 0x2D",
+"confidence": "HIGH"
+},
+{
+"op": "0x8A",
+"length": 1,
+"uses": 61,
+"handler": "0x0DBE80",
+"snes": "0x2E",
+"meaning": "player pose 0x2E",
+"confidence": "HIGH"
+},
+{
+"op": "0x8B",
+"length": 1,
+"uses": 25,
+"handler": "0x0DBE68",
+"snes": "0x2F",
+"meaning": "player pose 0x2F",
+"confidence": "HIGH"
+},
+{
+"op": "0x8C",
+"length": 1,
+"uses": 26,
+"handler": "0x0DBE50",
+"snes": "0x30",
+"meaning": "player pose 0x30",
+"confidence": "HIGH"
+},
+{
+"op": "0x8D",
+"length": 1,
+"uses": 30,
+"handler": "0x0DBE38",
+"snes": "0x31",
+"meaning": "player pose 0x31",
+"confidence": "HIGH"
+},
+{
+"op": "0x8E",
+"length": 1,
+"uses": 26,
+"handler": "0x0DBE20",
+"snes": "0x32",
+"meaning": "player pose 0x32",
+"confidence": "HIGH"
+},
+{
+"op": "0x8F",
+"length": 1,
+"uses": 10,
+"handler": "0x0DBE08",
+"snes": "0x33",
+"meaning": "player pose 0x33",
+"confidence": "HIGH"
+},
+{
+"op": "0x90",
+"length": 1,
+"uses": 17,
+"handler": "0x0DBDF0",
+"snes": "0x34",
+"meaning": "player pose 0x34",
+"confidence": "HIGH"
+},
+{
+"op": "0x91",
+"length": 1,
+"uses": 28,
+"handler": "0x0DBDD8",
+"snes": "0x35",
+"meaning": "player pose 0x35",
+"confidence": "HIGH"
+},
+{
+"op": "0x92",
+"length": 1,
+"uses": 16,
+"handler": "0x0DBDC0",
+"snes": "0x36",
+"meaning": "player pose 0x36",
+"confidence": "HIGH"
+},
+{
+"op": "0x93",
+"length": 1,
+"uses": 4,
+"handler": "0x0DBDA8",
+"snes": "0x37",
+"meaning": "player pose 0x37",
+"confidence": "HIGH"
+},
+{
+"op": "0x94",
+"length": 1,
+"uses": 34,
+"handler": "0x0DBD90",
+"snes": "0x38",
+"meaning": "player pose 0x38",
+"confidence": "HIGH"
+},
+{
+"op": "0x95",
+"length": 1,
+"uses": 58,
+"handler": "0x0DBD78",
+"snes": "0x39",
+"meaning": "player pose 0x39",
+"confidence": "HIGH"
+},
+{
+"op": "0x96",
+"length": 1,
+"uses": 80,
+"handler": "0x0DBD60",
+"snes": "0x3A",
+"meaning": "player pose 0x3A",
+"confidence": "HIGH"
+},
+{
+"op": "0x97",
+"length": 1,
+"uses": 21,
+"handler": "0x0DBD48",
+"snes": "0x3C",
+"meaning": "player pose 0x3C",
+"confidence": "HIGH"
+},
+{
+"op": "0x98",
+"length": 1,
+"uses": 50,
+"handler": "0x0DBD30",
+"snes": "0x3D",
+"meaning": "player pose 0x3D",
+"confidence": "HIGH"
+},
+{
+"op": "0x99",
+"length": 1,
+"uses": 7,
+"handler": "0x0DBD18",
+"snes": "0x3E",
+"meaning": "player pose 0x3E",
+"confidence": "HIGH"
+},
+{
+"op": "0x9A",
+"length": 1,
+"uses": 21,
+"handler": "0x0DBD00",
+"snes": "0x3F",
+"meaning": "player pose 0x3F",
+"confidence": "HIGH"
+},
+{
+"op": "0x9B",
+"length": 1,
+"uses": 28,
+"handler": "0x0DBCE8",
+"snes": "0x40",
+"meaning": "player pose 0x40",
+"confidence": "HIGH"
+},
+{
+"op": "0x9C",
+"length": 1,
+"uses": 2,
+"handler": "0x0DBCD0",
+"snes": "0x41",
+"meaning": "player pose 0x41",
+"confidence": "HIGH"
+},
+{
+"op": "0x9D",
+"length": 5,
+"uses": 2102,
+"handler": "0x0DBCAC",
+"snes": "0xD8",
+"meaning": "actor position relative to the player",
+"confidence": "HIGH"
+},
+{
+"op": "0x9E",
+"length": 6,
+"uses": 15,
+"handler": "0x0DBC84",
+"snes": "0xD4",
+"meaning": "sound command with 3 bytes",
+"confidence": "HIGH"
+},
+{
+"op": "0x9F",
+"length": 6,
+"uses": 10,
+"handler": "0x0DBC5C",
+"snes": "0xD5",
+"meaning": "sound n with volume and pan",
+"confidence": "HIGH"
+},
+{
+"op": "0xA0",
+"length": 4,
+"uses": 4,
+"handler": "0x0DBC3C",
+"snes": "0xD6",
+"meaning": "set world return position / vehicle map",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xA1",
+"length": 4,
+"uses": 5,
+"handler": "0x0DBC1C",
+"snes": "0xD7",
+"meaning": "start the event timer (n x 240 ticks), kind 2",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xA2",
+"length": 5,
+"uses": 1931,
+"handler": "0x0DBBF8",
+"snes": "0xD3",
+"meaning": "place actor: map position and direction",
+"confidence": "HIGH"
+},
+{
+"op": "0xA3",
+"length": 3,
+"uses": 62,
+"handler": "0x0DBBE0",
+"snes": "0xD9",
+"meaning": "load palette: 32 bytes from DF/FE00 + 32 b into colours 16 a",
+"confidence": "HIGH"
+},
+{
+"op": "0xA4",
+"length": 6,
+"uses": 43,
+"handler": "0x0DBBB8",
+"snes": "0xDA",
+"meaning": "place a small object on the map (3 packed bytes)",
+"confidence": "HIGH"
+},
+{
+"op": "0xA5",
+"length": 5,
+"uses": 2,
+"handler": "0x0DB1D4",
+"snes": null,
+"meaning": "start battle u16 (bit 15: no fade back); if it was lost, continue with event u16",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xA6",
+"length": 2,
+"uses": 290,
+"handler": "0x0DBBA0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0",
+"confidence": "HIGH"
+},
+{
+"op": "0xA7",
+"length": 2,
+"uses": 1751,
+"handler": "0x0DBB88",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 1",
+"confidence": "HIGH"
+},
+{
+"op": "0xA8",
+"length": 2,
+"uses": 1154,
+"handler": "0x0DBB70",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 2",
+"confidence": "HIGH"
+},
+{
+"op": "0xA9",
+"length": 2,
+"uses": 2134,
+"handler": "0x0DBB58",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 3",
+"confidence": "HIGH"
+},
+{
+"op": "0xAA",
+"length": 2,
+"uses": 1183,
+"handler": "0x0DBB40",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 4",
+"confidence": "HIGH"
+},
+{
+"op": "0xAB",
+"length": 2,
+"uses": 735,
+"handler": "0x0DBB24",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x20",
+"confidence": "HIGH"
+},
+{
+"op": "0xAC",
+"length": 2,
+"uses": 4,
+"handler": "0x0DBB08",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xA0",
+"confidence": "HIGH"
+},
+{
+"op": "0xAD",
+"length": 2,
+"uses": 1,
+"handler": "0x0DBAEC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x21",
+"confidence": "HIGH"
+},
+{
+"op": "0xAE",
+"length": 2,
+"uses": 590,
+"handler": "0x0DBAD0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x22",
+"confidence": "HIGH"
+},
+{
+"op": "0xAF",
+"length": 2,
+"uses": 6,
+"handler": "0x0DBAB4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xA2",
+"confidence": "HIGH"
+},
+{
+"op": "0xB0",
+"length": 2,
+"uses": 1069,
+"handler": "0x0DBA98",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x24",
+"confidence": "HIGH"
+},
+{
+"op": "0xB1",
+"length": 2,
+"uses": 12,
+"handler": "0x0DBA7C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xA4",
+"confidence": "HIGH"
+},
+{
+"op": "0xB2",
+"length": 2,
+"uses": 702,
+"handler": "0x0DBA60",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x26",
+"confidence": "HIGH"
+},
+{
+"op": "0xB3",
+"length": 2,
+"uses": 5,
+"handler": "0x0DBA44",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xA6",
+"confidence": "HIGH"
+},
+{
+"op": "0xB4",
+"length": 2,
+"uses": 535,
+"handler": "0x0DBA28",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x05",
+"confidence": "HIGH"
+},
+{
+"op": "0xB5",
+"length": 2,
+"uses": 87,
+"handler": "0x0DBA0C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x06",
+"confidence": "HIGH"
+},
+{
+"op": "0xB6",
+"length": 2,
+"uses": 188,
+"handler": "0x0DB9F0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x07",
+"confidence": "HIGH"
+},
+{
+"op": "0xB7",
+"length": 2,
+"uses": 137,
+"handler": "0x0DB9D4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x08",
+"confidence": "HIGH"
+},
+{
+"op": "0xB8",
+"length": 2,
+"uses": 1650,
+"handler": "0x0DB9B8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x09",
+"confidence": "HIGH"
+},
+{
+"op": "0xB9",
+"length": 2,
+"uses": 1546,
+"handler": "0x0DB99C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0A",
+"confidence": "HIGH"
+},
+{
+"op": "0xBA",
+"length": 2,
+"uses": 311,
+"handler": "0x0DB980",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0B",
+"confidence": "HIGH"
+},
+{
+"op": "0xBB",
+"length": 2,
+"uses": 486,
+"handler": "0x0DB964",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0B",
+"confidence": "HIGH"
+},
+{
+"op": "0xBC",
+"length": 2,
+"uses": 41,
+"handler": "0x0DB948",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0C",
+"confidence": "HIGH"
+},
+{
+"op": "0xBD",
+"length": 2,
+"uses": 0,
+"handler": "0x0DB92C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0D",
+"confidence": "HIGH"
+},
+{
+"op": "0xBE",
+"length": 2,
+"uses": 0,
+"handler": "0x0DB910",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0E",
+"confidence": "HIGH"
+},
+{
+"op": "0xBF",
+"length": 2,
+"uses": 1,
+"handler": "0x0DB8F4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x0F",
+"confidence": "HIGH"
+},
+{
+"op": "0xC0",
+"length": 2,
+"uses": 398,
+"handler": "0x0DB8D8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x10",
+"confidence": "HIGH"
+},
+{
+"op": "0xC1",
+"length": 2,
+"uses": 57,
+"handler": "0x0DB8BC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x11",
+"confidence": "HIGH"
+},
+{
+"op": "0xC2",
+"length": 2,
+"uses": 176,
+"handler": "0x0DB8A0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x12",
+"confidence": "HIGH"
+},
+{
+"op": "0xC3",
+"length": 2,
+"uses": 244,
+"handler": "0x0DB884",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x13",
+"confidence": "HIGH"
+},
+{
+"op": "0xC4",
+"length": 2,
+"uses": 26,
+"handler": "0x0DB868",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x16",
+"confidence": "HIGH"
+},
+{
+"op": "0xC5",
+"length": 2,
+"uses": 14,
+"handler": "0x0DB84C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x17",
+"confidence": "HIGH"
+},
+{
+"op": "0xC6",
+"length": 2,
+"uses": 35,
+"handler": "0x0DB830",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x52",
+"confidence": "HIGH"
+},
+{
+"op": "0xC7",
+"length": 2,
+"uses": 44,
+"handler": "0x0DB814",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x53",
+"confidence": "HIGH"
+},
+{
+"op": "0xC8",
+"length": 2,
+"uses": 86,
+"handler": "0x0DB7F8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x54",
+"confidence": "HIGH"
+},
+{
+"op": "0xC9",
+"length": 2,
+"uses": 38,
+"handler": "0x0DB7DC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x55",
+"confidence": "HIGH"
+},
+{
+"op": "0xCA",
+"length": 2,
+"uses": 22,
+"handler": "0x0DB7C0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x56",
+"confidence": "HIGH"
+},
+{
+"op": "0xCB",
+"length": 2,
+"uses": 3,
+"handler": "0x0DB7A4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x57",
+"confidence": "HIGH"
+},
+{
+"op": "0xCC",
+"length": 2,
+"uses": 79,
+"handler": "0x0DB788",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x58",
+"confidence": "HIGH"
+},
+{
+"op": "0xCD",
+"length": 2,
+"uses": 33,
+"handler": "0x0DB76C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x59",
+"confidence": "HIGH"
+},
+{
+"op": "0xCE",
+"length": 2,
+"uses": 37,
+"handler": "0x0DB750",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x5A",
+"confidence": "HIGH"
+},
+{
+"op": "0xCF",
+"length": 2,
+"uses": 122,
+"handler": "0x0DB734",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x5B",
+"confidence": "HIGH"
+},
+{
+"op": "0xD0",
+"length": 2,
+"uses": 46,
+"handler": "0x0DB718",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x30",
+"confidence": "HIGH"
+},
+{
+"op": "0xD1",
+"length": 2,
+"uses": 0,
+"handler": "0x0DB6FC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xB0",
+"confidence": "HIGH"
+},
+{
+"op": "0xD2",
+"length": 2,
+"uses": 23,
+"handler": "0x0DB6E0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x31",
+"confidence": "HIGH"
+},
+{
+"op": "0xD3",
+"length": 2,
+"uses": 25,
+"handler": "0x0DB6C4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x32",
+"confidence": "HIGH"
+},
+{
+"op": "0xD4",
+"length": 2,
+"uses": 1,
+"handler": "0x0DB6A8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x33",
+"confidence": "HIGH"
+},
+{
+"op": "0xD5",
+"length": 2,
+"uses": 2,
+"handler": "0x0DB68C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x34",
+"confidence": "HIGH"
+},
+{
+"op": "0xD6",
+"length": 2,
+"uses": 3,
+"handler": "0x0DB670",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x35",
+"confidence": "HIGH"
+},
+{
+"op": "0xD7",
+"length": 2,
+"uses": 13,
+"handler": "0x0DB654",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x36",
+"confidence": "HIGH"
+},
+{
+"op": "0xD8",
+"length": 2,
+"uses": 8,
+"handler": "0x0DB638",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x37",
+"confidence": "HIGH"
+},
+{
+"op": "0xD9",
+"length": 2,
+"uses": 9,
+"handler": "0x0DB61C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x38",
+"confidence": "HIGH"
+},
+{
+"op": "0xDA",
+"length": 2,
+"uses": 1,
+"handler": "0x0DB600",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x39",
+"confidence": "HIGH"
+},
+{
+"op": "0xDB",
+"length": 2,
+"uses": 8,
+"handler": "0x0DB5E4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3A",
+"confidence": "HIGH"
+},
+{
+"op": "0xDC",
+"length": 2,
+"uses": 30,
+"handler": "0x0DB5C8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3B",
+"confidence": "HIGH"
+},
+{
+"op": "0xDD",
+"length": 2,
+"uses": 4,
+"handler": "0x0DB5AC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3C",
+"confidence": "HIGH"
+},
+{
+"op": "0xDE",
+"length": 2,
+"uses": 23,
+"handler": "0x0DB590",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3D",
+"confidence": "HIGH"
+},
+{
+"op": "0xDF",
+"length": 2,
+"uses": 207,
+"handler": "0x0DB574",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3E",
+"confidence": "HIGH"
+},
+{
+"op": "0xE0",
+"length": 2,
+"uses": 69,
+"handler": "0x0DB558",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x3F",
+"confidence": "HIGH"
+},
+{
+"op": "0xE1",
+"length": 2,
+"uses": 90,
+"handler": "0x0DB53C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x40",
+"confidence": "HIGH"
+},
+{
+"op": "0xE2",
+"length": 2,
+"uses": 67,
+"handler": "0x0DB520",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x41",
+"confidence": "HIGH"
+},
+{
+"op": "0xE3",
+"length": 2,
+"uses": 84,
+"handler": "0x0DB504",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x42",
+"confidence": "HIGH"
+},
+{
+"op": "0xE4",
+"length": 2,
+"uses": 61,
+"handler": "0x0DB4E8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x43",
+"confidence": "HIGH"
+},
+{
+"op": "0xE5",
+"length": 2,
+"uses": 31,
+"handler": "0x0DB4CC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x44",
+"confidence": "HIGH"
+},
+{
+"op": "0xE6",
+"length": 2,
+"uses": 10,
+"handler": "0x0DB4B0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x45",
+"confidence": "HIGH"
+},
+{
+"op": "0xE7",
+"length": 2,
+"uses": 58,
+"handler": "0x0DB494",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x46",
+"confidence": "HIGH"
+},
+{
+"op": "0xE8",
+"length": 2,
+"uses": 30,
+"handler": "0x0DB478",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x47",
+"confidence": "HIGH"
+},
+{
+"op": "0xE9",
+"length": 2,
+"uses": 92,
+"handler": "0x0DB45C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x48",
+"confidence": "HIGH"
+},
+{
+"op": "0xEA",
+"length": 2,
+"uses": 93,
+"handler": "0x0DB440",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x49",
+"confidence": "HIGH"
+},
+{
+"op": "0xEB",
+"length": 2,
+"uses": 143,
+"handler": "0x0DB424",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x4A",
+"confidence": "HIGH"
+},
+{
+"op": "0xEC",
+"length": 2,
+"uses": 25,
+"handler": "0x0DB408",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x4C",
+"confidence": "HIGH"
+},
+{
+"op": "0xED",
+"length": 2,
+"uses": 24,
+"handler": "0x0DB3EC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x4D",
+"confidence": "HIGH"
+},
+{
+"op": "0xEE",
+"length": 2,
+"uses": 2,
+"handler": "0x0DB3D0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0xCD",
+"confidence": "HIGH"
+},
+{
+"op": "0xEF",
+"length": 2,
+"uses": 4,
+"handler": "0x0DB3B4",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x4E",
+"confidence": "HIGH"
+},
+{
+"op": "0xF0",
+"length": 2,
+"uses": 100,
+"handler": "0x0DB398",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x4F",
+"confidence": "HIGH"
+},
+{
+"op": "0xF1",
+"length": 2,
+"uses": 85,
+"handler": "0x0DB37C",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x50",
+"confidence": "HIGH"
+},
+{
+"op": "0xF2",
+"length": 2,
+"uses": 1,
+"handler": "0x0DB360",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x51",
+"confidence": "HIGH"
+},
+{
+"op": "0xF3",
+"length": 5,
+"uses": 9,
+"handler": "0x0DB33C",
+"snes": null,
+"meaning": "place vehicle: map and vehicle (bits 5-7 = number + 1), x, y packed in 4 bytes",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xF4",
+"length": 2,
+"uses": 1,
+"handler": "0x0DB320",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x23",
+"confidence": "HIGH"
+},
+{
+"op": "0xF5",
+"length": 2,
+"uses": 0,
+"handler": "0x0DB304",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x25",
+"confidence": "HIGH"
+},
+{
+"op": "0xF6",
+"length": 2,
+"uses": 0,
+"handler": "0x0DB2E8",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x27",
+"confidence": "HIGH"
+},
+{
+"op": "0xF7",
+"length": 2,
+"uses": 4,
+"handler": "0x0DB2CC",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x14",
+"confidence": "HIGH"
+},
+{
+"op": "0xF8",
+"length": 2,
+"uses": 9,
+"handler": "0x0DB2B0",
+"snes": "0x80-0x9F",
+"meaning": "actor n: action 0x15",
+"confidence": "HIGH"
+},
+{
+"op": "0xF9",
+"length": 2,
+"uses": 7,
+"handler": "0x0DB29C",
+"snes": "0xDC",
+"meaning": "open naming screen (menu kind 4)",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xFA",
+"length": 2,
+"uses": 3,
+"handler": "0x0DB25C",
+"snes": null,
+"meaning": "0: leave the field for mode 9, screen 6, then resume; 1: skip (m - 1) x 4 bytes, m = bits of the party members able to act",
+"confidence": "MEDIUM"
+},
+{
+"op": "0xFB",
+"length": 4,
+"uses": 27,
+"handler": "0x0DB22C",
+"snes": null,
+"meaning": "n, e: if spell bit 0xF3 + n is known, run event e",
+"confidence": "HIGH"
+},
+{
+"op": "0xFC",
+"length": 4,
+"uses": 17,
+"handler": "0x0DB20C",
+"snes": null,
+"meaning": "n, e: start a countdown of n seconds that ends in event e",
+"confidence": "HIGH"
+}
+]
+}

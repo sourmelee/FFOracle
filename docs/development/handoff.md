@@ -121,6 +121,15 @@ with both games loaded; all 582 maps draw and all scripts list. Set `FF5_ANDROID
 with the decompile, not with a running game. Next for FF5: animation (same layout as FFD's), effects, then
 saves once a real save file is available.
 
+**Final Fantasy V on SNES, Advance and PlayStation** (0.45.0, 2026-12-22): `ffd/titles/ff5rom/` holds one
+implementation for the three. Set `FF5_SNES_ROM`, `FF5_GBA_ROM` and `FF5_PSX_CHD` to run the retail part of
+`tests/test_ff5_roms.py` (under two minutes); `tools/view_check.py --title FILE` opens the pages, 13 of 13 fine
+for each edition. Readers and schema come from FFSentinel and are changed there first. Open: saves (real files
+needed), an interpreter for scripts, animated tiles, the PlayStation disc's recorded music streams.
+Validation on Linux with Tk 9.0 and no Android library: 1,623 tests, 156 skipped, 1 failure and 3 errors, the
+same four as before this change (they need the Android library, a scratchpad path or `pytest`). The retail
+tests of the three editions pass. Windows is not tested.
+
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 
 Corrections proposed by FFArchitect's retail census and approved by the owner:

@@ -1,0 +1,774 @@
+{
+"edition": "FF5 SNES (Japan)",
+"note": "Battle animation scripts, bank D9. Values below 0x80 show a frame. Operand counts HIGH (from the handlers; 250 of 253 scripts tile exactly, the other three hold a second part). Meanings MEDIUM; null = motion or palette step not named.",
+"ops": [
+{
+"op": "0x80",
+"operands": 1,
+"handler": "C1/DF24",
+"meaning": null
+},
+{
+"op": "0x81",
+"operands": 1,
+"handler": "C1/DEB3",
+"meaning": null
+},
+{
+"op": "0x82",
+"operands": 1,
+"handler": "C1/DEB9",
+"meaning": null
+},
+{
+"op": "0x83",
+"operands": 1,
+"handler": "C1/DC04",
+"meaning": null
+},
+{
+"op": "0x84",
+"operands": 1,
+"handler": "C1/DEBF",
+"meaning": null
+},
+{
+"op": "0x85",
+"operands": 1,
+"handler": "C1/DEC5",
+"meaning": null
+},
+{
+"op": "0x86",
+"operands": 1,
+"handler": "C1/DECB",
+"meaning": null
+},
+{
+"op": "0x87",
+"operands": 1,
+"handler": "C1/E64F",
+"meaning": "command of table C1/E665"
+},
+{
+"op": "0x88",
+"operands": 1,
+"handler": "C1/E76A",
+"meaning": "time per step = n"
+},
+{
+"op": "0x89",
+"operands": 1,
+"handler": "C1/E774",
+"meaning": "wait n steps once"
+},
+{
+"op": "0x8A",
+"operands": 1,
+"handler": "C1/E77B",
+"meaning": "wait a random time up to n"
+},
+{
+"op": "0x8B",
+"operands": 1,
+"handler": "C1/E791",
+"meaning": "command of table C1/E7B3 (high nibble)"
+},
+{
+"op": "0x8C",
+"operands": 1,
+"handler": "C1/DA13",
+"meaning": "tint the background (bits as display command F8 04)"
+},
+{
+"op": "0x8D",
+"operands": 0,
+"handler": "C1/E80F",
+"meaning": null
+},
+{
+"op": "0x8E",
+"operands": 1,
+"handler": "C1/E635",
+"meaning": null
+},
+{
+"op": "0x8F",
+"operands": 0,
+"handler": "C1/E80F",
+"meaning": null
+},
+{
+"op": "0x90",
+"operands": 0,
+"handler": "C1/E2AA",
+"meaning": null
+},
+{
+"op": "0x91",
+"operands": 0,
+"handler": "C1/E27B",
+"meaning": null
+},
+{
+"op": "0x92",
+"operands": 0,
+"handler": "C1/E30A",
+"meaning": null
+},
+{
+"op": "0x93",
+"operands": 0,
+"handler": "C1/E59A",
+"meaning": null
+},
+{
+"op": "0x94",
+"operands": 0,
+"handler": "C1/E425",
+"meaning": null
+},
+{
+"op": "0x95",
+"operands": 0,
+"handler": "C1/E46A",
+"meaning": null
+},
+{
+"op": "0x96",
+"operands": 0,
+"handler": "C1/E2DB",
+"meaning": null
+},
+{
+"op": "0x97",
+"operands": 0,
+"handler": "C1/E5CF",
+"meaning": null
+},
+{
+"op": "0x98",
+"operands": 0,
+"handler": "C1/E612",
+"meaning": null
+},
+{
+"op": "0x99",
+"operands": 0,
+"handler": "C1/E61D",
+"meaning": null
+},
+{
+"op": "0x9A",
+"operands": 0,
+"handler": "C1/E09C",
+"meaning": null
+},
+{
+"op": "0x9B",
+"operands": 0,
+"handler": "C1/E108",
+"meaning": null
+},
+{
+"op": "0x9C",
+"operands": 0,
+"handler": "C1/E0FF",
+"meaning": null
+},
+{
+"op": "0x9D",
+"operands": 0,
+"handler": "C1/E1CB",
+"meaning": null
+},
+{
+"op": "0x9E",
+"operands": 0,
+"handler": "C1/E0FF",
+"meaning": null
+},
+{
+"op": "0x9F",
+"operands": 0,
+"handler": "C1/E145",
+"meaning": null
+},
+{
+"op": "0xA0",
+"operands": 0,
+"handler": "C1/E326",
+"meaning": null
+},
+{
+"op": "0xA1",
+"operands": 0,
+"handler": "C1/E51B",
+"meaning": null
+},
+{
+"op": "0xA2",
+"operands": 0,
+"handler": "C1/FC64",
+"meaning": null
+},
+{
+"op": "0xA3",
+"operands": 0,
+"handler": "C1/FC6D",
+"meaning": null
+},
+{
+"op": "0xA4",
+"operands": 1,
+"handler": "C1/E096",
+"meaning": "play sound n"
+},
+{
+"op": "0xA5",
+"operands": 0,
+"handler": "C1/E3EC",
+"meaning": null
+},
+{
+"op": "0xA6",
+"operands": 0,
+"handler": "C1/E086",
+"meaning": null
+},
+{
+"op": "0xA7",
+"operands": 0,
+"handler": "C1/E3A4",
+"meaning": null
+},
+{
+"op": "0xA8",
+"operands": 0,
+"handler": "C1/E4DE",
+"meaning": null
+},
+{
+"op": "0xA9",
+"operands": 0,
+"handler": "C1/E058",
+"meaning": null
+},
+{
+"op": "0xAA",
+"operands": 0,
+"handler": "C1/E022",
+"meaning": null
+},
+{
+"op": "0xAB",
+"operands": 1,
+"handler": "C1/DFE0",
+"meaning": null
+},
+{
+"op": "0xAC",
+"operands": 0,
+"handler": "C1/E203",
+"meaning": null
+},
+{
+"op": "0xAD",
+"operands": 0,
+"handler": "C1/E184",
+"meaning": null
+},
+{
+"op": "0xAE",
+"operands": 2,
+"handler": "C1/DE8D",
+"meaning": "position = x, y"
+},
+{
+"op": "0xAF",
+"operands": 0,
+"handler": "C1/DE62",
+"meaning": "x += 256 (off screen)"
+},
+{
+"op": "0xB0",
+"operands": 0,
+"handler": "C1/DE08",
+"meaning": "x -= 4"
+},
+{
+"op": "0xB1",
+"operands": 1,
+"handler": "C1/DD98",
+"meaning": "x += n"
+},
+{
+"op": "0xB2",
+"operands": 1,
+"handler": "C1/DDB4",
+"meaning": "y += n"
+},
+{
+"op": "0xB3",
+"operands": 1,
+"handler": "C1/DDD0",
+"meaning": "x -= n"
+},
+{
+"op": "0xB4",
+"operands": 1,
+"handler": "C1/DDEC",
+"meaning": "y -= n"
+},
+{
+"op": "0xB5",
+"operands": 0,
+"handler": "C1/DE3B",
+"meaning": "x -= 4 (short path)"
+},
+{
+"op": "0xB6",
+"operands": 0,
+"handler": "C1/DD48",
+"meaning": "x -= 4, y += 2"
+},
+{
+"op": "0xB7",
+"operands": 0,
+"handler": "C1/DD72",
+"meaning": "x += 4, y += 2"
+},
+{
+"op": "0xB8",
+"operands": 0,
+"handler": "C1/DCDF",
+"meaning": "x -= 4, y += 4"
+},
+{
+"op": "0xB9",
+"operands": 0,
+"handler": "C1/DD15",
+"meaning": "x -= 4, y -= 4"
+},
+{
+"op": "0xBA",
+"operands": 1,
+"handler": "C1/DCA7",
+"meaning": null
+},
+{
+"op": "0xBB",
+"operands": 0,
+"handler": "C1/DC74",
+"meaning": "x -= 4 (other path)"
+},
+{
+"op": "0xBC",
+"operands": 1,
+"handler": "C1/D2D0",
+"meaning": "circular motion, n"
+},
+{
+"op": "0xBD",
+"operands": 0,
+"handler": "C1/DC4D",
+"meaning": null
+},
+{
+"op": "0xBE",
+"operands": 0,
+"handler": "C1/DC3B",
+"meaning": "position = target"
+},
+{
+"op": "0xBF",
+"operands": 0,
+"handler": "C1/E372",
+"meaning": null
+},
+{
+"op": "0xC0",
+"operands": 0,
+"handler": "C1/DBF0",
+"meaning": "offset = 0"
+},
+{
+"op": "0xC1",
+"operands": 0,
+"handler": "C1/DBD6",
+"meaning": "store the offset"
+},
+{
+"op": "0xC2",
+"operands": 0,
+"handler": "C1/DBE3",
+"meaning": "restore the offset"
+},
+{
+"op": "0xC3",
+"operands": 1,
+"handler": "C1/DBA9",
+"meaning": "frame size class = n"
+},
+{
+"op": "0xC4",
+"operands": 1,
+"handler": "C1/D2D0",
+"meaning": null
+},
+{
+"op": "0xC5",
+"operands": 2,
+"handler": "C1/DB9C",
+"meaning": "store a word at F86A"
+},
+{
+"op": "0xC6",
+"operands": 0,
+"handler": "C1/E340",
+"meaning": null
+},
+{
+"op": "0xC7",
+"operands": 0,
+"handler": "C1/E551",
+"meaning": null
+},
+{
+"op": "0xC8",
+"operands": 1,
+"handler": "C1/DB7D",
+"meaning": "repeat n times until C9"
+},
+{
+"op": "0xC9",
+"operands": 0,
+"handler": "C1/DB8D",
+"meaning": "end of C8"
+},
+{
+"op": "0xCA",
+"operands": 1,
+"handler": "C1/DB54",
+"meaning": "repeat n times until CB, frame number + 1 each pass"
+},
+{
+"op": "0xCB",
+"operands": 0,
+"handler": "C1/DB67",
+"meaning": "end of CA"
+},
+{
+"op": "0xCC",
+"operands": 0,
+"handler": "C1/DB2B",
+"meaning": null
+},
+{
+"op": "0xCD",
+"operands": 0,
+"handler": "C1/DAE4",
+"meaning": null
+},
+{
+"op": "0xCE",
+"operands": 0,
+"handler": "C1/DA59",
+"meaning": null
+},
+{
+"op": "0xCF",
+"operands": 0,
+"handler": "C1/DAC2",
+"meaning": null
+},
+{
+"op": "0xD0",
+"operands": 1,
+"handler": "C1/DA2C",
+"meaning": "random offset up to n"
+},
+{
+"op": "0xD1",
+"operands": 1,
+"handler": "C1/DA04",
+"meaning": null
+},
+{
+"op": "0xD2",
+"operands": 1,
+"handler": "C1/D9ED",
+"meaning": "n < 0x80: draw behind"
+},
+{
+"op": "0xD3",
+"operands": 0,
+"handler": "C1/D9B5",
+"meaning": null
+},
+{
+"op": "0xD4",
+"operands": 1,
+"handler": "C1/D99A",
+"meaning": null
+},
+{
+"op": "0xD5",
+"operands": 1,
+"handler": "C1/D990",
+"meaning": null
+},
+{
+"op": "0xD6",
+"operands": 0,
+"handler": "C1/D903",
+"meaning": null
+},
+{
+"op": "0xD7",
+"operands": 1,
+"handler": "C1/D8BF",
+"meaning": null
+},
+{
+"op": "0xD8",
+"operands": 1,
+"handler": "C1/D8D1",
+"meaning": null
+},
+{
+"op": "0xD9",
+"operands": 0,
+"handler": "C1/D895",
+"meaning": null
+},
+{
+"op": "0xDA",
+"operands": 1,
+"handler": "C1/D83B",
+"meaning": null
+},
+{
+"op": "0xDB",
+"operands": 0,
+"handler": "C1/D7E6",
+"meaning": null
+},
+{
+"op": "0xDC",
+"operands": 0,
+"handler": "C1/D7D0",
+"meaning": null
+},
+{
+"op": "0xDD",
+"operands": 0,
+"handler": "C1/D7AD",
+"meaning": null
+},
+{
+"op": "0xDE",
+"operands": 0,
+"handler": "C1/D789",
+"meaning": null
+},
+{
+"op": "0xDF",
+"operands": 0,
+"handler": "C1/D777",
+"meaning": "draw behind"
+},
+{
+"op": "0xE0",
+"operands": 0,
+"handler": "C1/D780",
+"meaning": "draw in front"
+},
+{
+"op": "0xE1",
+"operands": 0,
+"handler": "C1/D742",
+"meaning": null
+},
+{
+"op": "0xE2",
+"operands": 0,
+"handler": "C1/D723",
+"meaning": null
+},
+{
+"op": "0xE3",
+"operands": 0,
+"handler": "C1/D6F3",
+"meaning": null
+},
+{
+"op": "0xE4",
+"operands": 0,
+"handler": "C1/D6C1",
+"meaning": null
+},
+{
+"op": "0xE5",
+"operands": 0,
+"handler": "C1/D665",
+"meaning": null
+},
+{
+"op": "0xE6",
+"operands": 0,
+"handler": "C1/D62B",
+"meaning": null
+},
+{
+"op": "0xE7",
+"operands": 0,
+"handler": "C1/D610",
+"meaning": null
+},
+{
+"op": "0xE8",
+"operands": 0,
+"handler": "C1/D589",
+"meaning": null
+},
+{
+"op": "0xE9",
+"operands": 0,
+"handler": "C1/D5B1",
+"meaning": null
+},
+{
+"op": "0xEA",
+"operands": 1,
+"handler": "C1/D536",
+"meaning": null
+},
+{
+"op": "0xEB",
+"operands": 1,
+"handler": "C1/D4F1",
+"meaning": null
+},
+{
+"op": "0xEC",
+"operands": 1,
+"handler": "C1/D4D0",
+"meaning": null
+},
+{
+"op": "0xED",
+"operands": 1,
+"handler": "C1/D476",
+"meaning": null
+},
+{
+"op": "0xEE",
+"operands": 1,
+"handler": "C1/D41D",
+"meaning": null
+},
+{
+"op": "0xEF",
+"operands": 1,
+"handler": "C1/D3E2",
+"meaning": null
+},
+{
+"op": "0xF0",
+"operands": 1,
+"handler": "C1/D34A",
+"meaning": null
+},
+{
+"op": "0xF1",
+"operands": 1,
+"handler": "C1/D2D0",
+"meaning": null
+},
+{
+"op": "0xF2",
+"operands": 1,
+"handler": "C1/D281",
+"meaning": null
+},
+{
+"op": "0xF3",
+"operands": 1,
+"handler": "C1/D272",
+"meaning": null
+},
+{
+"op": "0xF4",
+"operands": 0,
+"handler": "C1/D5E9",
+"meaning": null
+},
+{
+"op": "0xF5",
+"operands": 1,
+"handler": "C1/D1B9",
+"meaning": "command of table C1/C76B"
+},
+{
+"op": "0xF6",
+"operands": 1,
+"handler": "C1/D1CF",
+"meaning": "command of table C1/CB06"
+},
+{
+"op": "0xF7",
+"operands": 1,
+"handler": "C1/DF9E",
+"meaning": null
+},
+{
+"op": "0xF8",
+"operands": 0,
+"handler": "C1/C75B",
+"meaning": "skip to FE for one kind of target (DB53 = 0)"
+},
+{
+"op": "0xF9",
+"operands": 1,
+"handler": "C1/C740",
+"meaning": "layer 1 map size bits"
+},
+{
+"op": "0xFA",
+"operands": 2,
+"handler": "C1/C6E3",
+"meaning": null
+},
+{
+"op": "0xFB",
+"operands": 2,
+"handler": "C1/C625",
+"meaning": null
+},
+{
+"op": "0xFC",
+"operands": 1,
+"handler": "C1/C616",
+"meaning": null
+},
+{
+"op": "0xFD",
+"operands": 1,
+"handler": "C1/C610",
+"meaning": "sound n (queue FBD9)"
+},
+{
+"op": "0xFE",
+"operands": 0,
+"handler": "C1/B745",
+"meaning": "end of F8"
+},
+{
+"op": "0xFF",
+"operands": 0,
+"handler": "C1/C48C",
+"meaning": "end; the script restarts as often as its header says"
+}
+]
+}

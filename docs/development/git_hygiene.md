@@ -16,7 +16,7 @@ annotation data.
 | `local/`, `HANDOFF.local.md` | Root-only exclusions | Optional private machine notes |
 | `*.ffdproj` | Project-file exclusion | Stores absolute-path fallbacks and can embed game content |
 | `*.ffsave` | Save-file exclusion | Local gameplay/reproduction state; reviewed synthetic fixtures need an intentional exception |
-| APK, OBB, SP, JAR and JAM files | Archive-extension exclusions | Original game inputs and locally built application archives |
+| APK, OBB, SP, JAR, JAM, SFC, SMC, GBA and CHD files | Archive-extension exclusions | Original game inputs and locally built application archives |
 | `data/cache/` | Root cache exclusion, including graphics indexes/thumbnails | Disposable derived data; not authored annotations |
 | `data/*.json.bak*`, `.corrupt*`, `.tmp` | Scoped safety-copy rules | Rotating backups, failed writes and repair evidence |
 | `baked/`, `manual/`, `exports/` | Generated/local output directories | Can contain original game content and deployment artifacts |

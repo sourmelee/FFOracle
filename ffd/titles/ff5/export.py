@@ -3,21 +3,14 @@ from __future__ import annotations
 
 import csv
 import json
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Iterable
 
 from ...services.assets import decode_image_bytes
 from ..ffsentinel.tools import msd
+from ..parts import Part, write_parts
 from . import maps
 from .data import Ff5Android, Ff5BscService, Ff5EventService, tracks
-
-
-@dataclass(frozen=True)
-class Part:
-    label: str
-    default: bool
-    files: Callable                        # game -> iterable of (relative path, writer(path))
 
 
 def write_text(path, records) -> None:
@@ -109,16 +102,4 @@ PARTS = {"tables": Part("Data tables (JSON and CSV)", True, _tables),
 
 def export(game: Ff5Android, folder: Path, parts: Iterable[str], log=print, stopped=lambda: False) -> int:
     """Write the chosen parts below ``folder``; returns the number of files written."""
-    total = 0
-    for key in parts:
-        done = 0
-        for name, write in PARTS[key].files(game):
-            if stopped():
-                return total
-            path = folder / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            write(path)
-            done += 1
-            total += 1
-        log(f"{PARTS[key].label}: {done} files")
-    return total
+    return write_parts(PARTS, game, folder, parts, log, stopped)

@@ -1,0 +1,570 @@
+{
+"edition": "FF5 SNES (Japan)",
+"note": "Codes 0x00-0x6F (1 byte) move or pose the player; 0x80-0x9F n: actor (code - 0x80) does action n. Lengths HIGH (all 1,921 scripts consume exactly); meanings from the handler code, MEDIUM unless a doc page says more.",
+"ops": [
+{
+"op": "0x70",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x71",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x72",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x73",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x74",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x75",
+"length": 1,
+"handler": "C0/BCCE",
+"meaning": "wait, fixed table C0/BCEF (x15 ticks)"
+},
+{
+"op": "0x76",
+"length": 1,
+"handler": "C0/C27C",
+"meaning": "actor speed / state 0AFA = 0"
+},
+{
+"op": "0x77",
+"length": 1,
+"handler": "C0/C28A",
+"meaning": "0AFA = 1"
+},
+{
+"op": "0x78",
+"length": 1,
+"handler": "C0/C282",
+"meaning": "0AFA = 0xFF"
+},
+{
+"op": "0x79",
+"length": 1,
+"handler": "C0/BA98",
+"meaning": "call C0/6635"
+},
+{
+"op": "0x7A",
+"length": 1,
+"handler": "C0/BD0D",
+"meaning": "open menu kind 5"
+},
+{
+"op": "0x7B",
+"length": 1,
+"handler": "C0/BAFF",
+"meaning": "leave the vehicle"
+},
+{
+"op": "0x7C",
+"length": 1,
+"handler": "C0/C56F",
+"meaning": "stop the event timer"
+},
+{
+"op": "0x7D",
+"length": 1,
+"handler": "C0/C64B",
+"meaning": "reset colour effect"
+},
+{
+"op": "0x7E",
+"length": 1,
+"handler": "C0/C6A7",
+"meaning": "end screen effect (43)"
+},
+{
+"op": "0x7F",
+"length": 1,
+"handler": "C0/BB24",
+"meaning": "board the vehicle"
+},
+{
+"op": "0xA0",
+"length": 2,
+"handler": "C0/C735",
+"meaning": "dialogue n x 2 pointer of the current event list"
+},
+{
+"op": "0xA1",
+"length": 2,
+"handler": "C0/BD1E",
+"meaning": "open a shop (menu kind 2, shop n)"
+},
+{
+"op": "0xA2",
+"length": 2,
+"handler": "C0/C758",
+"meaning": "set event flag (bank 0A14)"
+},
+{
+"op": "0xA3",
+"length": 2,
+"handler": "C0/C77C",
+"meaning": "clear event flag (0A14)"
+},
+{
+"op": "0xA4",
+"length": 2,
+"handler": "C0/C76A",
+"meaning": "set event flag (bank 0A34)"
+},
+{
+"op": "0xA5",
+"length": 2,
+"handler": "C0/C78E",
+"meaning": "clear event flag (0A34)"
+},
+{
+"op": "0xA6",
+"length": 2,
+"handler": "C0/BAEF",
+"meaning": "set battle flag (bank 09B4)"
+},
+{
+"op": "0xA7",
+"length": 2,
+"handler": "C0/BAF7",
+"meaning": "clear battle flag (bank 09B4)"
+},
+{
+"op": "0xA8",
+"length": 2,
+"handler": "C0/C04B",
+"meaning": "restore or add HP: party member (bits 6-7), amount class (bits 0-4), bit 5 sign"
+},
+{
+"op": "0xA9",
+"length": 2,
+"handler": "C0/C0E0",
+"meaning": "the same for MP"
+},
+{
+"op": "0xAA",
+"length": 2,
+"handler": "C0/BF92",
+"meaning": "add item n"
+},
+{
+"op": "0xAB",
+"length": 2,
+"handler": "C0/BFC0",
+"meaning": "remove item n"
+},
+{
+"op": "0xAC",
+"length": 2,
+"handler": "C0/BC64",
+"meaning": "learn spell n"
+},
+{
+"op": "0xAD",
+"length": 2,
+"handler": "C0/BB4C",
+"meaning": "inn, price class n"
+},
+{
+"op": "0xAE",
+"length": 2,
+"handler": "C0/BAE1",
+"meaning": "cutscene effect 16AA = n"
+},
+{
+"op": "0xAF",
+"length": 2,
+"handler": "C0/BF07",
+"meaning": "add gil, class n"
+},
+{
+"op": "0xB0",
+"length": 2,
+"handler": "C0/BF10",
+"meaning": "take gil, class n"
+},
+{
+"op": "0xB1",
+"length": 2,
+"handler": "C0/C6D4",
+"meaning": "player direction / pose 0ADA"
+},
+{
+"op": "0xB2",
+"length": 2,
+"handler": "C0/C70B",
+"meaning": "wait n ticks"
+},
+{
+"op": "0xB3",
+"length": 2,
+"handler": "C0/C71C",
+"meaning": "wait n x 15 ticks"
+},
+{
+"op": "0xB4",
+"length": 2,
+"handler": "C0/C212",
+"meaning": "play music n"
+},
+{
+"op": "0xB5",
+"length": 2,
+"handler": "C0/C25A",
+"meaning": "play sound n"
+},
+{
+"op": "0xB6",
+"length": 2,
+"handler": "C0/BAD9",
+"meaning": "run coded scene n (C3/0000), screen off"
+},
+{
+"op": "0xB7",
+"length": 2,
+"handler": "C0/BE62",
+"meaning": "add or remove a party member (n >= 0x80 removes)"
+},
+{
+"op": "0xB8",
+"length": 2,
+"handler": "C0/C67D",
+"meaning": "fade in, speed n"
+},
+{
+"op": "0xB9",
+"length": 2,
+"handler": "C0/C692",
+"meaning": "fade out, speed n"
+},
+{
+"op": "0xBA",
+"length": 3,
+"handler": "C0/BFF1",
+"meaning": "member: clear status"
+},
+{
+"op": "0xBB",
+"length": 3,
+"handler": "C0/C00F",
+"meaning": "member: set status"
+},
+{
+"op": "0xBC",
+"length": 3,
+"handler": "C0/C02D",
+"meaning": "member: toggle status"
+},
+{
+"op": "0xBD",
+"length": 3,
+"handler": "C0/BD8D",
+"meaning": "start battle n (event battle, returns)"
+},
+{
+"op": "0xBE",
+"length": 2,
+"handler": "C0/C6C4",
+"meaning": "screen shake (D3)"
+},
+{
+"op": "0xBF",
+"length": 2,
+"handler": "C0/A672",
+"meaning": "special scene n (table C0/A5E8)"
+},
+{
+"op": "0xC0",
+"length": 2,
+"handler": "C0/BC6C",
+"meaning": "mosaic / window effect"
+},
+{
+"op": "0xC1",
+"length": 2,
+"handler": "C0/C6CB",
+"meaning": "map reload style (A4)"
+},
+{
+"op": "0xC2",
+"length": 2,
+"handler": "C0/C1AA",
+"meaning": "hide vehicle n"
+},
+{
+"op": "0xC3",
+"length": 2,
+"handler": "C0/C6AC",
+"meaning": "screen flash in"
+},
+{
+"op": "0xC4",
+"length": 2,
+"handler": "C0/C6B7",
+"meaning": "screen flash out"
+},
+{
+"op": "0xC5",
+"length": 2,
+"handler": "C0/C65A",
+"meaning": "colour addition effect"
+},
+{
+"op": "0xC6",
+"length": 2,
+"handler": "C0/BEE9",
+"meaning": "give job n (bit in 0840)"
+},
+{
+"op": "0xC7",
+"length": 2,
+"handler": null,
+"meaning": "run the next n bytes in parallel"
+},
+{
+"op": "0xC8",
+"length": 3,
+"handler": "C0/C7A4",
+"meaning": "dialogue n (u16)"
+},
+{
+"op": "0xC9",
+"length": 3,
+"handler": "C0/C1ED",
+"meaning": "music with volume"
+},
+{
+"op": "0xCA",
+"length": 3,
+"handler": "C0/C9CE",
+"meaning": "set NPC flag (0A54), u16"
+},
+{
+"op": "0xCB",
+"length": 3,
+"handler": "C0/C9E4",
+"meaning": "clear NPC flag (0A54), u16"
+},
+{
+"op": "0xCD",
+"length": 3,
+"handler": null,
+"meaning": "call event (u16)"
+},
+{
+"op": "0xCE",
+"length": 3,
+"handler": null,
+"meaning": "repeat the next m bytes n times"
+},
+{
+"op": "0xCF",
+"length": 3,
+"handler": null,
+"meaning": "repeat the next m bytes n times, in parallel"
+},
+{
+"op": "0xD0",
+"length": 3,
+"handler": "C0/BCB4",
+"meaning": "sound driver command"
+},
+{
+"op": "0xD1",
+"length": 4,
+"handler": "C0/C5FB",
+"meaning": "start the event timer (n x 60 ticks), kind 1"
+},
+{
+"op": "0xD2",
+"length": 5,
+"handler": "C0/C1BB",
+"meaning": "place vehicle"
+},
+{
+"op": "0xD3",
+"length": 4,
+"handler": "C0/C5C4",
+"meaning": "place actor: map position and direction"
+},
+{
+"op": "0xD4",
+"length": 4,
+"handler": "C0/C236",
+"meaning": "sound command with 3 bytes"
+},
+{
+"op": "0xD5",
+"length": 4,
+"handler": "C0/C266",
+"meaning": "sound n with volume and pan"
+},
+{
+"op": "0xD6",
+"length": 4,
+"handler": "C0/C362",
+"meaning": "set world return position / vehicle map"
+},
+{
+"op": "0xD7",
+"length": 4,
+"handler": "C0/C623",
+"meaning": "start the event timer (n x 240 ticks), kind 2"
+},
+{
+"op": "0xD8",
+"length": 3,
+"handler": "C0/C57A",
+"meaning": "actor position relative to the player"
+},
+{
+"op": "0xD9",
+"length": 3,
+"handler": "C0/BAA8",
+"meaning": "load palette: 32 bytes from DF/FE00 + 32 b into colours 16 a"
+},
+{
+"op": "0xDA",
+"length": 4,
+"handler": "C0/B9EF",
+"meaning": "place a small object on the map (3 packed bytes)"
+},
+{
+"op": "0xDB",
+"length": 1,
+"handler": "C0/BA9E",
+"meaning": "heal the party"
+},
+{
+"op": "0xDC",
+"length": 2,
+"handler": "C0/BCF5",
+"meaning": "open naming screen (menu kind 4)"
+},
+{
+"op": "0xDD",
+"length": 4,
+"handler": "C0/B9E5",
+"meaning": "write a member byte"
+},
+{
+"op": "0xE0",
+"length": 6,
+"handler": "C0/C3D3",
+"meaning": "change map, fade"
+},
+{
+"op": "0xE1",
+"length": 6,
+"handler": "C0/C3F7",
+"meaning": "change map, no fade"
+},
+{
+"op": "0xE2",
+"length": 3,
+"handler": "C0/BDBC",
+"meaning": "start battle, options"
+},
+{
+"op": "0xE3",
+"length": 6,
+"handler": "C0/C418",
+"meaning": "change map, keep music"
+},
+{
+"op": "0xE4",
+"length": 1,
+"handler": "C0/B9D5",
+"meaning": "wait for the music"
+},
+{
+"op": "0xE5",
+"length": 1,
+"handler": "C0/B9DD",
+"meaning": "wait for the sound"
+},
+{
+"op": "0xE6",
+"length": 1,
+"handler": "C0/B9CF",
+"meaning": "reload the party sprite"
+},
+{
+"op": "0xE7",
+"length": "1 + 4 per entry",
+"handler": "C0/B991",
+"meaning": "branch by party positions"
+},
+{
+"op": "0xE8",
+"length": 3,
+"handler": "C0/BD36",
+"meaning": "set encounter from world group"
+},
+{
+"op": "0xE9",
+"length": 2,
+"handler": "C0/B8C8",
+"meaning": "choose the leader"
+},
+{
+"op": "0xEA",
+"length": 1,
+"handler": "C0/B8A0",
+"meaning": "show the map name"
+},
+{
+"op": "0xEB",
+"length": 1,
+"handler": "C0/B8B7",
+"meaning": "open the tutorial menu (kind 6)"
+},
+{
+"op": "0xF0",
+"length": 3,
+"handler": "C0/C2AF",
+"meaning": "dialogue n with yes/no"
+},
+{
+"op": "0xF1",
+"length": 2,
+"handler": "C0/C292",
+"meaning": "random jump"
+},
+{
+"op": "0xF3",
+"length": "4 + W x H",
+"handler": "C0/C504",
+"meaning": "change map tiles, x y size (1 + low nibble by 1 + high nibble), tiles"
+},
+{
+"op": "0xF4",
+"length": "4 + W x H",
+"handler": "C0/C4E0",
+"meaning": "the same, relative to the player"
+},
+{
+"op": "0xFF",
+"length": 1,
+"handler": null,
+"meaning": "end"
+}
+]
+}

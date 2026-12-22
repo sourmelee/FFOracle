@@ -31,6 +31,9 @@ class ScriptToolsTab(TabBase):
     HAS_STEPPER = True                                     # a reference VM can run the battle scripts
     USAGE_KINDS = ('items', 'magic', 'abilities', 'effect', 'formation', 'op')
     USAGE_HINT = '(effect: bank/entry, op: 0x25)'
+    EVENT_ID = '#x'                                        # how event numbers are written
+    BATTLE_TAB = 'Battle scripts (bsc.dat)'
+    BANKS = ('bank 0 (monster AI)', 'bank 1 (abilities / spells)')
     BROWSER = "browser.tab:DataBrowserTab"                 # where links to tables open
 
     def __init__(self, parent, app):
@@ -44,7 +47,7 @@ class ScriptToolsTab(TabBase):
         nb.pack(fill='both', expand=True, padx=4, pady=4)
         b = ttk.Frame(nb)
         e = ttk.Frame(nb)
-        nb.add(b, text='Battle scripts (bsc.dat)')
+        nb.add(b, text=self.BATTLE_TAB)
         nb.add(e, text='Field events')
         self.nb = nb
         self._build_bsc(b)
@@ -103,10 +106,9 @@ class ScriptToolsTab(TabBase):
         top = ttk.Frame(f)
         top.pack(fill='x', pady=2)
         self.b_bank = tk.IntVar(value=0)
-        ttk.Radiobutton(top, text='bank 0 (monster AI)', variable=self.b_bank, value=0,
-                        command=self._fill_bsc_list).pack(side='left')
-        ttk.Radiobutton(top, text='bank 1 (abilities / spells)', variable=self.b_bank, value=1,
-                        command=self._fill_bsc_list).pack(side='left', padx=6)
+        for bank, label in enumerate(self.BANKS if len(self.BANKS) > 1 else ()):
+            ttk.Radiobutton(top, text=label, variable=self.b_bank, value=bank,
+                            command=self._fill_bsc_list).pack(side='left', padx=(0, 6))
         self.b_filter = tk.StringVar()
         fe = ttk.Entry(top, textvariable=self.b_filter, width=24)
         fe.pack(side='left', padx=6)
@@ -385,7 +387,7 @@ class ScriptToolsTab(TabBase):
         self._pk_links = {}
         for ei, evd in enumerate(res.get('events') or []):
             en = self.e_pk.insert('', 'end', iid=f'e{ei}', open=bool(hit and hit[0] == ei),
-                                  text=f'event {ei} id {evd["event_id"]:#x}', values=('', evd.get('summary') or f'type {evd["type"]} boot {evd["boot"]:#x} '
+                                  text=f'event {ei} id {evd["event_id"]:{self.EVENT_ID}}', values=('', evd.get('summary') or f'type {evd["type"]} boot {evd["boot"]:#x} '
                                   f'chara {evd["chara_img"]}/{evd["chara_var"]} scripts {len(evd["scripts"])}'))
             for si, s in enumerate(evd['scripts']):
                 pk = self.ev.packets([s])[0]

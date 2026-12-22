@@ -22,7 +22,11 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "ffd" / "titles" / "ffsentinel"
 FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_maps.py", "tools/ff5_bsc.py",
          "tools/ff5_form.py", "tools/ff5_anm.py", "data/ff5_event_opcodes.json",
-         "schemas/ff5_android_boot_data_ad.json")
+         "schemas/ff5_android_boot_data_ad.json",
+         "tools/ff5_rom.py", "tools/ff5_script.py", "tools/ff5_snes_media.py", "tools/ff5_gba_media.py",
+         "tools/ff5_psx.py", "tools/chd.py", "schemas/ff5_snes_gba.json", "data/ff5_snes_event_opcodes.json",
+         "data/ff5_gba_event_opcodes.json", "data/ff5_snes_animation_commands.json", "data/ff5_snes_j_charset.json",
+         "data/ff5_snes_rpge_charset.json", "data/ff5_gba_charset.json", "data/ff5_psx_banks.json")
 
 
 def content(path: Path) -> bytes:

@@ -34,6 +34,7 @@ class DataBrowserTab(TabBase):
     PLATFORM_CHOICE = ("platform", "Android", "Mobile")
     HAS_CALC = True                                        # the AP calculator uses FFD's job model
     HAS_RAW_FOLDER = True
+    HAS_STRUCT = True                                      # the engine's in-memory record is known
     ENGINE_NOTE = ('in-memory struct from the ARM-probed engine loader (ffd.battle.actor '
                    'Item / Magic / Monster.from_body); body = bytes that feed it')
     UNREAD_NOTE = 'red = no toolkit-decoded field reads this byte (probed)'
@@ -118,7 +119,8 @@ class DataBrowserTab(TabBase):
         self.etree.pack(fill='both', expand=True)
         ttk.Label(ef, text=self.ENGINE_NOTE,
                   foreground='#777', wraplength=420, justify='left').pack(anchor='w')
-        right.add(ef, text='Engine struct')
+        if self.HAS_STRUCT:
+            right.add(ef, text='Engine struct')
         self.raw = tk.Text(right, font=MONO, wrap='none', height=20)
         self.raw.tag_configure('sel_field', background='#ffd966')
         self.raw.tag_configure('unread', foreground='#c00')

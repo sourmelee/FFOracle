@@ -27,7 +27,14 @@ from ..gui_core.base   import TabBase
 # ============================================================================
 
 #: other games: edition key -> row label
-TITLES = {"ff5-android": "Final Fantasy V, Android .obb (or a folder of its raw files)"}
+TITLES = {"ff5-android": "Final Fantasy V, Android .obb (or a folder of its raw files)",
+          "ff5-snes": "Final Fantasy V, SNES .sfc (Japan, or with the RPGe translation)",
+          "ff5-gba": "Final Fantasy V Advance .gba (USA)",
+          "ff5-psx": "Final Fantasy V, PlayStation .chd (Anthology, USA)"}
+#: what the file dialog offers for each, and whether a folder can take the file's place
+PATTERNS = {"ff5-android": [("OBB files", "*.obb")], "ff5-snes": [("SNES cartridges", "*.sfc *.smc")],
+            "ff5-gba": [("Advance cartridges", "*.gba")], "ff5-psx": [("CHD discs", "*.chd")]}
+FOLDERS = {"obb", "apk", "jar", "ff5-android"}
 
 
 class FilesTab(TabBase):
@@ -112,7 +119,7 @@ class FilesTab(TabBase):
              [("JAR files", "*.jar"), ("All files", "*.*")]),
             ("jam", "Mobile .jam (DoCoMo manifest, plain text)",
              [("JAM files", "*.jam"), ("All files", "*.*")]),
-            *((key, label, [("OBB files", "*.obb"), ("All files", "*.*")]) for key, label in TITLES.items()),
+            *((key, label, PATTERNS[key] + [("All files", "*.*")]) for key, label in TITLES.items()),
         ]):
             grp = ttk.Frame(right)
             grp.pack(fill="x", padx=4, pady=4)
@@ -125,7 +132,7 @@ class FilesTab(TabBase):
             ttk.Button(row, text="Load…", width=8,
                        command=lambda k=kind, e=exts:
                            self._load_arch(k, e)).pack(side="left", padx=2)
-            if kind != "jam":                       # a manifest is one file
+            if kind in FOLDERS:
                 ttk.Button(row, text="Folder…", width=8,
                        command=lambda k=kind:
                            self._load_arch_folder(k)).pack(side="left", padx=2)

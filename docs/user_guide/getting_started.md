@@ -50,9 +50,11 @@ The old command `python ffd_toolkit.py` still works.
    **World → Maps**, or **Data → Data Browser**, and choose the view's
    platform/source controls. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
-5. For **Final Fantasy V** (Android), load its `.obb` the same way or in its own row in Sources. The
-   window switches to that game when nothing else is loaded; otherwise choose it at the top. Both games
-   can be loaded together.
+5. For **Final Fantasy V**, use its rows in Sources: the Android `.obb`, a SNES `.sfc` (Japan, or with
+   the RPGe translation), Advance `.gba` (USA) or the PlayStation Anthology disc as `.chd`. The window
+   switches to the game when nothing else is loaded; otherwise choose the game and edition at the top.
+   All of them can be loaded together. A disc in `.bin`/`.cue` form has to be converted to `.chd` first
+   (`chdman createcd`).
 6. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile

@@ -1,0 +1,2282 @@
+{
+ "edition": "FF5 SNES (Japan), CRC32 c1bc267d; the English fan translation (RPGe) keeps the same tables",
+ "gba_only": {
+  "level_table": {
+   "at": "0x145A28",
+   "record": 8,
+   "count": 99,
+   "fields": "u32 EXP, u16 HP, u16 MP"
+  },
+  "item_prices": {
+   "at": "0x1561D8",
+   "record": 12,
+   "count": 256,
+   "fields": "u16/u32 price at 0"
+  },
+  "magic_prices": {
+   "at": "0x156ED4",
+   "record": 8,
+   "count": 128,
+   "fields": "u16 price at 0"
+  },
+  "ai": {
+   "at": "0x241380",
+   "fields": "u32 count 726, u32 offsets, scripts from 0x241EDC"
+  },
+  "events": {
+   "at": "0x3C08D4",
+   "fields": "u32 count 2208, u32 offsets, scripts from 0x3C2B58"
+  },
+  "event_op_lengths": {
+   "at": "0x144B70",
+   "count": 253
+  },
+  "event_op_handlers": {
+   "at": "0x144CCC",
+   "record": 8,
+   "count": 253
+  },
+  "text": {
+   "at": "0x36DD58",
+   "fields": "TEXT container"
+  },
+  "combine": {
+   "at": "0x12CBF0",
+   "record": 32,
+   "count": 3,
+   "fields": "u16 x 16: result per ingredient, one row per ammunition (Buckshot, 0x101, 0x102); action = other_actions row 107 + result, name = text 5714 + result"
+  }
+ },
+ "note": "GBA boss ids are 512 + n where SNES has 256 + n; boss_at gives the row of boss 0. Offsets are file offsets of the 2 MiB image without a copier header; CPU address = 0xC00000 + offset. \"gba\" is Final Fantasy V Advance (USA): order[k] = SNES byte stored at GBA byte k, null = not stored on SNES or unknown. The PlayStation disc keeps the SNES bank D0/D1 inside BTL/FF5_BTL.BIN at offset - 0x100000 + 0x4600.",
+ "names": {
+  "note": "Where each edition keeps its names. SNES: table and characters per name; Japan uses data/ff5_snes_j_charset.json (first page), RPGe data/ff5_snes_rpge_charset.json. GBA: number of the first string and count. Spells after 86 come from the second table (Japan). Places: Japan and RPGe by the map header's name index, GBA one string per map.",
+  "japan": {
+   "monsters": [
+    [
+     "0x105C00",
+     8,
+     384
+    ]
+   ],
+   "items": [
+    [
+     "0x111380",
+     9,
+     256
+    ]
+   ],
+   "spells": [
+    [
+     "0x111C80",
+     6,
+     87
+    ],
+    [
+     "0x111E8A",
+     9,
+     168
+    ]
+   ],
+   "jobs": [
+    [
+     "0x115600",
+     8,
+     22
+    ]
+   ],
+   "commands": [
+    [
+     "0x115800",
+     5,
+     96
+    ]
+   ],
+   "passives": [
+    [
+     "0x116200",
+     8,
+     33
+    ]
+   ],
+   "places": {
+    "pointers": "0x107000",
+    "text": "0x107200"
+   },
+   "dialogue": {
+    "pointers": "0x082220",
+    "record": 2,
+    "count": 2160,
+    "bank": "0x0A0000"
+   }
+  },
+  "rpge": {
+   "monsters": [
+    [
+     "0x200050",
+     10,
+     384
+    ]
+   ],
+   "items": [
+    [
+     "0x275860",
+     24,
+     256
+    ]
+   ],
+   "spells": [
+    [
+     "0x111C80",
+     6,
+     87
+    ],
+    [
+     "0x270F90",
+     12,
+     168
+    ]
+   ],
+   "jobs": [
+    [
+     "0x115600",
+     8,
+     22
+    ]
+   ],
+   "commands": [
+    [
+     "0x201150",
+     7,
+     96
+    ]
+   ],
+   "passives": [
+    [
+     "0x277060",
+     24,
+     33
+    ]
+   ],
+   "places": {
+    "pointers": "0x107000",
+    "text": "0x270000"
+   },
+   "dialogue": {
+    "pointers": "0x2013F0",
+    "record": 3,
+    "count": 2160
+   },
+   "actions": [
+    [
+     "0x270900",
+     16,
+     105
+    ]
+   ]
+  },
+  "gba": {
+   "monsters": [
+    4859,
+    405
+   ],
+   "items": [
+    3311,
+    259
+   ],
+   "spells": [
+    4579,
+    256
+   ],
+   "jobs": [
+    3597,
+    26
+   ],
+   "commands": [
+    [
+     2936,
+     83
+    ],
+    [
+     3031,
+     1
+    ],
+    [
+     3031,
+     1
+    ],
+    [
+     3031,
+     1
+    ],
+    [
+     3031,
+     1
+    ],
+    [
+     3019,
+     12
+    ]
+   ],
+   "passives": [
+    2443,
+    39
+   ],
+   "places": [
+    3758,
+    548
+   ],
+   "actions": [
+    [
+     5609,
+     97
+    ],
+    [
+     5766,
+     10
+    ],
+    [
+     5714,
+     48
+    ]
+   ]
+  }
+ },
+ "bitsets": {
+  "note": "lowest bit first; statuses from the attack types that set them and from equipment, elements and races from weapons and spells (HIGH; race Desert MEDIUM)",
+  "element": [
+   "Fire",
+   "Ice",
+   "Lightning",
+   "Poison",
+   "Holy",
+   "Earth",
+   "Wind",
+   "Water"
+  ],
+  "status_1": [
+   "Blind",
+   "Zombie",
+   "Poison",
+   "Float",
+   "Mini",
+   "Toad",
+   "Stone",
+   "KO"
+  ],
+  "status_2": [
+   "Image",
+   "Image 2",
+   "Silence",
+   "Berserk",
+   "Confuse",
+   "Paralyze",
+   "Sleep",
+   "Old"
+  ],
+  "status_3": [
+   "Regen",
+   "Invincible",
+   "Slow",
+   "Haste",
+   "Stop",
+   "Shell",
+   "Protect",
+   "Reflect"
+  ],
+  "race": [
+   "Undead",
+   "(unused)",
+   "Beast",
+   "Aevis",
+   "Dragon",
+   "Heavy",
+   "Desert",
+   "Human"
+  ]
+ },
+ "attack_types": {
+  "note": "short readings of docs/games/ff5-snes.md and ff5-gba.md (80 and up: Advance)",
+  "01": "monster attack",
+  "02": "monster special attack",
+  "03": "Spellblade: element",
+  "04": "element and status",
+  "05": "drain and others",
+  "06": "magic damage",
+  "07": "share of HP",
+  "08": "magic damage against magic defence / 32",
+  "09": "magic damage with random power",
+  "0A": "physical-style magic",
+  "0B": "magic damage plus status",
+  "0C": "magic damage plus status",
+  "0D": "drain HP",
+  "0E": "drain MP",
+  "0F": "reduce HP to a critical value",
+  "10": "cure HP",
+  "11": "stronger cure",
+  "12": "set status 1",
+  "13": "set status 2",
+  "14": "set status 3",
+  "15": "toggle status",
+  "16": "Slow and Haste, which cancel each other",
+  "17": "instant death",
+  "18": "banish",
+  "19": "heal status",
+  "1A": "raise",
+  "1B": "heal HP and remove status from the party",
+  "1C": "set a state on the actor",
+  "1D": "show target data",
+  "1E": "Speed",
+  "1F": "Mute",
+  "20": "Teleport",
+  "21": "Return",
+  "22": "Quick",
+  "23": "Earthen Wall",
+  "24": "potion",
+  "25": "ether",
+  "26": "elixir",
+  "27": "set several statuses",
+  "28": "fixed damage",
+  "29": "countdown to death",
+  "2A": "damage of a share of maximum HP",
+  "2B": "damage equal to own HP",
+  "2C": "kill or paralyse at random",
+  "2D": "magic damage that misses floating targets",
+  "2E": "attack that also kills",
+  "30": "weapon attack: fists",
+  "31": "weapon attack: swords",
+  "32": "weapon attack: knives",
+  "33": "weapon attack: spears",
+  "34": "weapon attack: axes",
+  "35": "weapon attack: bows with status",
+  "36": "weapon attack: bows with element",
+  "37": "weapon attack: katanas",
+  "38": "weapon attack: whips and thrown",
+  "39": "weapon attack: bells",
+  "3A": "weapon attack: long-reach axes",
+  "3B": "weapon attack: rods",
+  "3C": "weapon attack: Rune weapons",
+  "3D": "death claw",
+  "3F": "zombie breath",
+  "40": "change row",
+  "42": "smoke, jump, escape, catch and other commands",
+  "43": "smoke, jump, escape, catch and other commands",
+  "44": "smoke, jump, escape, catch and other commands",
+  "45": "smoke, jump, escape, catch and other commands",
+  "46": "smoke, jump, escape, catch and other commands",
+  "47": "smoke, jump, escape, catch and other commands",
+  "48": "smoke, jump, escape, catch and other commands",
+  "49": "smoke, jump, escape, catch and other commands",
+  "4A": "smoke, jump, escape, catch and other commands",
+  "4B": "works when the level is a multiple of 5, 2, 4, 3",
+  "4C": "works when the level is a multiple of 5, 2, 4, 3",
+  "4D": "works when the level is a multiple of 5, 2, 4, 3",
+  "4E": "works when the level is a multiple of 5, 2, 4, 3",
+  "50": "Goblin Punch: ×8 when both levels are equal (C2/855D)",
+  "51": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "52": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "53": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "54": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "55": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "56": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "57": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "58": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "59": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5A": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5B": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5C": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5D": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5E": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "5F": "status sets, fusion, Magic Hammer, White Wind, Moon Flute, songs that raise a statistic, Requiem",
+  "60": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "61": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "62": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "63": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "64": "Chicken Knife, Brave Blade: attack from the escape counter",
+  "65": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "66": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "67": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "68": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "69": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "6A": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "6B": "scripted actions of single bosses (item stealing, Grand Cross, targeting, end of battle)",
+  "6C": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "6D": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "6E": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "6F": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "70": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "71": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "72": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "73": "staff that hurts undead, Vampire, Delta Attack, Wormhole, level down, weapons with a race bonus",
+  "7F": "nothing here",
+  "81": "magic damage, element by character",
+  "82": "remembers its target for a later action",
+  "83": "sets one of the Oracle's countdowns",
+  "84": "Open Fire",
+  "85": "Combine shot",
+  "87": "magic damage",
+  "88": "magic damage, then status 1",
+  "89": "magic damage, then status 2",
+  "8A": "magic damage, then status 3",
+  "8B": "magic damage, then several statuses",
+  "8C": "one of 13 statuses at random",
+  "8D": "magic damage with an element, then status",
+  "8E": "rod attack with a fixed element"
+ },
+ "tables": {
+  "monsters": {
+   "snes": "0x100000",
+   "record": 32,
+   "count": 384,
+   "what": "monster records",
+   "confidence": "HIGH",
+   "evidence": "C2/4D7C, C2/4D8C",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "agility",
+     "key": "agility"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "attack",
+     "key": "attack"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "attack multiplier",
+     "key": "multiplier"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "evasion %",
+     "key": "evasion"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "defence",
+     "key": "defence"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "magic power",
+     "key": "magic"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "magic defence",
+     "key": "magic_defence"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "magic evasion %",
+     "key": "magic_evasion"
+    },
+    {
+     "at": 8,
+     "width": 2,
+     "name": "HP",
+     "key": "hp"
+    },
+    {
+     "at": 10,
+     "width": 2,
+     "name": "MP",
+     "key": "mp"
+    },
+    {
+     "at": 12,
+     "width": 2,
+     "name": "EXP",
+     "key": "exp"
+    },
+    {
+     "at": 14,
+     "width": 2,
+     "name": "gil",
+     "key": "gil"
+    },
+    {
+     "at": 16,
+     "width": 1,
+     "name": "attack picture (goes to the weapon slot, actor +13)",
+     "key": "attack_picture"
+    },
+    {
+     "at": 17,
+     "width": 1,
+     "name": "elements immune",
+     "key": "immune_elements",
+     "bits": "element"
+    },
+    {
+     "at": 18,
+     "width": 1,
+     "name": "status 1 immune",
+     "key": "immune_status_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 19,
+     "width": 1,
+     "name": "status 2 immune",
+     "key": "immune_status_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 20,
+     "width": 1,
+     "name": "status 3 immune",
+     "key": "immune_status_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 21,
+     "width": 1,
+     "name": "elements absorbed",
+     "key": "absorbed",
+     "bits": "element"
+    },
+    {
+     "at": 22,
+     "width": 1,
+     "name": "attack kinds that never miss",
+     "key": "sure_hit_kinds"
+    },
+    {
+     "at": 23,
+     "width": 1,
+     "name": "elements weak",
+     "key": "weak",
+     "bits": "element"
+    },
+    {
+     "at": 24,
+     "width": 1,
+     "name": "race bits",
+     "key": "race",
+     "bits": "race"
+    },
+    {
+     "at": 25,
+     "width": 1,
+     "name": "flags",
+     "key": "flags"
+    },
+    {
+     "at": 26,
+     "width": 1,
+     "name": "starting status 1",
+     "key": "start_status_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 27,
+     "width": 1,
+     "name": "starting status 2",
+     "key": "start_status_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 28,
+     "width": 1,
+     "name": "starting status 3",
+     "key": "start_status_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 30,
+     "width": 1,
+     "name": "number of the name",
+     "key": "name_number"
+    },
+    {
+     "at": 31,
+     "width": 1,
+     "name": "level",
+     "key": "level"
+    }
+   ],
+   "gba": {
+    "at": "0x14D228",
+    "record": 36,
+    "count": 288,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     null,
+     30,
+     null,
+     31
+    ],
+    "boss_at": "0x14B2A8",
+    "note": "byte 30 is a u16 name number; ids 256-287 and 640-725 are new"
+   }
+  },
+  "formations": {
+   "snes": "0x103000",
+   "record": 16,
+   "count": 512,
+   "what": "enemy formations",
+   "confidence": "HIGH",
+   "evidence": "C2/4D27 loads it to 3EEF; C2/5B3A, 5368, 4D4A, 505C, 4E28",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "layout and special bits (bit 7 tested at C2/4EEB, C1/0599)",
+     "key": "layout"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "escape chance %, bit 7 = no escape",
+     "key": "escape"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "ABP",
+     "key": "abp"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "slots visible at the start (bit 7 = slot 0)",
+     "key": "visible"
+    },
+    {
+     "at": 4,
+     "width": 8,
+     "name": "monster ids, 0xFF empty",
+     "key": "enemies",
+     "ref": "monsters",
+     "count": 8
+    },
+    {
+     "at": 12,
+     "width": 2,
+     "name": "two bits per slot (palette choice)",
+     "key": "palettes"
+    },
+    {
+     "at": 14,
+     "width": 1,
+     "name": "music choice, bit 7 = keep the music",
+     "key": "music"
+    },
+    {
+     "at": 15,
+     "width": 1,
+     "name": "flags: 0x20 = ids are 256+, 0x10 no back/pre-emptive roll, 0x40, 0x80, 0x04, 0x02, 0x01 tested",
+     "key": "flags"
+    }
+   ],
+   "gba": {
+    "at": "0x14FAA8",
+    "record": 28,
+    "count": 639,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     null,
+     5,
+     null,
+     6,
+     null,
+     7,
+     null,
+     8,
+     null,
+     9,
+     null,
+     10,
+     null,
+     11,
+     null,
+     12,
+     13,
+     14,
+     15,
+     null,
+     null,
+     null,
+     null
+    ],
+    "note": "the eight ids are u16"
+   }
+  },
+  "formation_positions": {
+   "snes": "0x108900",
+   "record": 8,
+   "count": 512,
+   "what": "per slot: x tile in the high nibble, y in the low nibble ",
+   "confidence": "HIGH",
+   "evidence": "C1/07A5"
+  },
+  "steal_drop": {
+   "snes": "0x105000",
+   "record": 4,
+   "count": 384,
+   "what": "steal and drop items",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "rare steal",
+     "key": "rare_steal",
+     "ref": "items"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "common steal",
+     "key": "common_steal",
+     "ref": "items"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "drop, 1 in 16",
+     "key": "rare_drop",
+     "ref": "items"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "drop, always",
+     "key": "drop",
+     "ref": "items"
+    }
+   ],
+   "gba": {
+    "at": "0x147FBC",
+    "record": 8,
+    "count": 288,
+    "order": [
+     0,
+     null,
+     1,
+     null,
+     2,
+     null,
+     3,
+     null
+    ],
+    "boss_at": "0x148FBC"
+   }
+  },
+  "control": {
+   "snes": "0x105600",
+   "record": 4,
+   "count": 384,
+   "what": "actions offered by Control",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x14A67C",
+    "record": 4,
+    "count": 288,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "boss_at": "0x14AE7C"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "actions offered by Control",
+     "count": 4,
+     "key": "actions",
+     "ref": "magic"
+    }
+   ]
+  },
+  "monster_names": {
+   "snes": "0x105C00",
+   "record": 8,
+   "count": 384,
+   "what": "monster names",
+   "confidence": "HIGH"
+  },
+  "encounter_groups": {
+   "snes": "0x106800",
+   "record": 8,
+   "count": 256,
+   "what": "four formation ids; chosen by a 0-255 roll at 90, 180, 240",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "formation 1",
+     "key": "formation_1",
+     "ref": "formations"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "formation 2",
+     "key": "formation_2",
+     "ref": "formations"
+    },
+    {
+     "at": 4,
+     "width": 2,
+     "name": "formation 3",
+     "key": "formation_3",
+     "ref": "formations"
+    },
+    {
+     "at": 6,
+     "width": 2,
+     "name": "formation 4",
+     "key": "formation_4",
+     "ref": "formations"
+    }
+   ],
+   "gba": {
+    "at": "0x140FB8",
+    "record": 8,
+    "count": null,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  "map_name_pointers": {
+   "snes": "0x107000",
+   "record": 2,
+   "count": 256,
+   "what": "offsets into the place names at 0x107200",
+   "confidence": "HIGH",
+   "evidence": "C0/92A7"
+  },
+  "world_groups": {
+   "snes": "0x107A00",
+   "record": 8,
+   "count": 192,
+   "what": "world maps: encounter group for each area of 32 x 32 tiles (64 for each of three worlds, row by row) and four kinds of terrain",
+   "confidence": "HIGH",
+   "evidence": "C0/CB77-CBF0",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "encounter group on terrain 0",
+     "key": "terrain_0",
+     "ref": "encounter_groups"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "encounter group on terrain 1",
+     "key": "terrain_1",
+     "ref": "encounter_groups"
+    },
+    {
+     "at": 4,
+     "width": 2,
+     "name": "encounter group on terrain 2",
+     "key": "terrain_2",
+     "ref": "encounter_groups"
+    },
+    {
+     "at": 6,
+     "width": 2,
+     "name": "encounter group on terrain 3",
+     "key": "terrain_3",
+     "ref": "encounter_groups"
+    }
+   ],
+   "gba": {
+    "at": "0x13A5B4",
+    "record": 8,
+    "count": 192,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  "world_rates": {
+   "snes": "0x108400",
+   "record": 1,
+   "count": 192,
+   "what": "encounter rate for each world area, 2 bits for each terrain, terrain 0 in the highest: a step adds 0x100, 0x10 or 0x180 (rate 0-2); 3 = none",
+   "confidence": "HIGH",
+   "evidence": "C0/CB9A, C0/CC3A, C0/CC4A",
+   "gba": {
+    "at": "0x13AFF8",
+    "record": 1,
+    "count": 192,
+    "order": [
+     0
+    ]
+   }
+  },
+  "map_groups": {
+   "snes": "0x108000",
+   "record": 2,
+   "count": 512,
+   "what": "encounter group per map",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x13ABB4",
+    "record": 2,
+    "count": null,
+    "order": [
+     0,
+     1
+    ]
+   }
+  },
+  "map_rates": {
+   "snes": "0x1084C0",
+   "record": 1,
+   "count": 128,
+   "what": "encounter rate per map, 2 bits each, first map lowest: a step adds 0xE0, 0x40, 0x180, 0x200 to a counter (rate 0-3); the high byte against a random byte starts a battle",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x13B0B8",
+    "record": 1,
+    "count": null,
+    "order": [
+     0
+    ]
+   },
+   "evidence": "C0/CA9E, C0/CB09"
+  },
+  "special_attack": {
+   "snes": "0x109900",
+   "record": 2,
+   "count": 384,
+   "what": "special attack bits (actor +6E, +7F)",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x146D44",
+    "record": 4,
+    "count": 288,
+    "order": [
+     0,
+     1,
+     null,
+     null
+    ],
+    "boss_at": "0x147544"
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "special attack bits (actor +6E, +7F)",
+     "key": "bits"
+    }
+   ]
+  },
+  "ai_pointers": {
+   "snes": "0x109C00",
+   "record": 2,
+   "count": 384,
+   "what": "AI script offsets in bank D0",
+   "confidence": "HIGH",
+   "evidence": "C2/27xx reads the scripts"
+  },
+  "weapons": {
+   "snes": "0x110000",
+   "record": 12,
+   "count": 128,
+   "what": "weapon records",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targeting",
+     "key": "targeting"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "attack kind bits",
+     "key": "kind_bits"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "equipment type (bits 0-4) and flags",
+     "key": "equipment_type"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "element or stat bonus",
+     "key": "element_or_bonus"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "flags (0x80 two-handed, 0x40 can be held with two hands)",
+     "key": "hands_and_hint"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "special flags",
+     "key": "special"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "byte 6",
+     "key": "byte_6"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "attack",
+     "key": "attack"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "attack type, bit 7 flag",
+     "key": "attack_type"
+    },
+    {
+     "at": 9,
+     "width": 3,
+     "name": "attack type parameters",
+     "key": "parameters",
+     "count": 3
+    }
+   ],
+   "gba": {
+    "at": "0x155810",
+    "record": 12,
+    "count": 128,
+    "order": [
+     8,
+     9,
+     10,
+     11,
+     0,
+     1,
+     4,
+     2,
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  "armour": {
+   "snes": "0x110600",
+   "record": 12,
+   "count": 96,
+   "what": "armour records",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "slot",
+     "key": "slot"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "weight",
+     "key": "weight"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "equipment type",
+     "key": "equipment_type"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "stat bonus",
+     "key": "stat_bonus"
+    },
+    {
+     "at": 4,
+     "width": 2,
+     "name": "flags",
+     "key": "flags"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "evasion",
+     "key": "evasion"
+    },
+    {
+     "at": 7,
+     "width": 1,
+     "name": "defence",
+     "key": "defence"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "magic evasion",
+     "key": "magic_evasion"
+    },
+    {
+     "at": 9,
+     "width": 1,
+     "name": "magic defence",
+     "key": "magic_defence"
+    },
+    {
+     "at": 10,
+     "width": 1,
+     "name": "element set",
+     "key": "element_set",
+     "ref": "element_sets"
+    },
+    {
+     "at": 11,
+     "width": 1,
+     "name": "status set",
+     "key": "status_set",
+     "ref": "status_sets"
+    }
+   ],
+   "gba": {
+    "at": "0x1468D0",
+    "record": 12,
+    "count": 96,
+    "order": [
+     6,
+     7,
+     8,
+     9,
+     0,
+     1,
+     4,
+     2,
+     3,
+     5,
+     10,
+     11
+    ]
+   }
+  },
+  "consumables": {
+   "snes": "0x110A80",
+   "record": 8,
+   "count": 32,
+   "what": "usable items, as actions",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targeting",
+     "key": "targeting"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "kind",
+     "key": "kind"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "byte 2",
+     "key": "byte_2"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "byte 3",
+     "key": "byte_3"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "attack type",
+     "key": "attack_type"
+    },
+    {
+     "at": 5,
+     "width": 3,
+     "name": "parameters",
+     "key": "parameters",
+     "count": 3
+    }
+   ],
+   "gba": {
+    "at": "0x1496BC",
+    "record": 8,
+    "count": 32,
+    "order": [
+     4,
+     5,
+     6,
+     7,
+     0,
+     null,
+     3,
+     2
+    ]
+   }
+  },
+  "magic": {
+   "snes": "0x110B80",
+   "record": 8,
+   "count": 256,
+   "what": "spells, enemy skills and other actions",
+   "confidence": "HIGH",
+   "evidence": "C2/3537",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targeting",
+     "key": "targeting"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "kind",
+     "key": "kind"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "byte 2",
+     "key": "byte_2"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "MP cost (bits 0-6), bit 7 = cannot be reflected",
+     "key": "mp_cost"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "attack type",
+     "key": "attack_type"
+    },
+    {
+     "at": 5,
+     "width": 3,
+     "name": "parameters",
+     "key": "parameters",
+     "count": 3
+    }
+   ],
+   "gba": {
+    "at": "0x149E7C",
+    "record": 8,
+    "count": 256,
+    "order": [
+     4,
+     5,
+     6,
+     7,
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "item_names": {
+   "snes": "0x111380",
+   "record": 9,
+   "count": 256,
+   "what": "icon and item name",
+   "confidence": "HIGH"
+  },
+  "spell_names": {
+   "snes": "0x111C80",
+   "record": 6,
+   "count": 87,
+   "what": "icon and spell name",
+   "confidence": "HIGH"
+  },
+  "long_names": {
+   "snes": "0x111E8A",
+   "record": 9,
+   "count": 168,
+   "what": "names of enemy skills and other actions",
+   "confidence": "HIGH"
+  },
+  "equip_types": {
+   "snes": "0x112480",
+   "record": 4,
+   "count": 64,
+   "what": "which jobs can wear an equipment type",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x147F40",
+    "record": 4,
+    "count": 31,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "jobs that can wear the type, bits",
+     "key": "jobs"
+    }
+   ]
+  },
+  "element_sets": {
+   "snes": "0x112580",
+   "record": 5,
+   "count": 64,
+   "what": "element sets of armour",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "absorbed",
+     "key": "absorbed",
+     "bits": "element"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "evaded",
+     "key": "evaded",
+     "bits": "element"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "immune",
+     "key": "immune",
+     "bits": "element"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "halved",
+     "key": "halved",
+     "bits": "element"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "weak",
+     "key": "weak",
+     "bits": "element"
+    }
+   ],
+   "gba": {
+    "at": "0x147E38",
+    "record": 8,
+    "count": 12,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "status_sets": {
+   "snes": "0x1126C0",
+   "record": 7,
+   "count": 64,
+   "what": "status sets of armour",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "starting status 1",
+     "key": "start_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "starting status 2",
+     "key": "start_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "starting status 3",
+     "key": "start_3",
+     "bits": "status_3"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "byte 3",
+     "key": "byte_3"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "immune 1",
+     "key": "immune_1",
+     "bits": "status_1"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "immune 2",
+     "key": "immune_2",
+     "bits": "status_2"
+    },
+    {
+     "at": 6,
+     "width": 1,
+     "name": "immune 3",
+     "key": "immune_3",
+     "bits": "status_3"
+    }
+   ],
+   "gba": {
+    "at": "0x147E98",
+    "record": 8,
+    "count": 21,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     null
+    ]
+   }
+  },
+  "stat_bonus": {
+   "snes": "0x112880",
+   "record": 2,
+   "count": 8,
+   "what": "stat bonus and malus values",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x1468C0",
+    "record": 2,
+    "count": 8,
+    "order": [
+     0,
+     1
+    ]
+   }
+  },
+  "item_prices": {
+   "snes": "0x112A00",
+   "record": 2,
+   "count": 256,
+   "what": "price = byte 1 x 10^(byte 0 & 7)",
+   "confidence": "HIGH",
+   "evidence": "value check against Android prices",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "power of ten",
+     "key": "exponent"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "digits",
+     "key": "digits"
+    }
+   ]
+  },
+  "magic_prices": {
+   "snes": "0x112C00",
+   "record": 2,
+   "count": 128,
+   "what": "price of a spell, as above",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "power of ten",
+     "key": "exponent"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "digits",
+     "key": "digits"
+    }
+   ]
+  },
+  "shops": {
+   "snes": "0x112D40",
+   "record": 9,
+   "count": 64,
+   "what": "shops",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "kind (0 magic, 1 weapons, 2 armour, 3 items; upper bits set the discount)",
+     "key": "kind"
+    },
+    {
+     "at": 1,
+     "width": 8,
+     "name": "goods, 0 = empty",
+     "key": "goods",
+     "count": 8
+    }
+   ],
+   "gba": {
+    "at": "0x1572FC",
+    "record": 20,
+    "count": 64,
+    "order": [
+     0,
+     null,
+     1,
+     null,
+     2,
+     null,
+     3,
+     null,
+     4,
+     null,
+     5,
+     null,
+     6,
+     null,
+     7,
+     null,
+     8,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "treasure_index": {
+   "snes": "0x113000",
+   "record": 1,
+   "count": 513,
+   "what": "first chest of each map, then the first one behind its last",
+   "confidence": "HIGH"
+  },
+  "treasures": {
+   "snes": "0x113210",
+   "record": 4,
+   "count": null,
+   "what": "treasures",
+   "confidence": "HIGH",
+   "evidence": "C0, chest routine",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "x",
+     "key": "x"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "y",
+     "key": "y"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "kind bits",
+     "key": "kind"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "item, spell, gil or formation",
+     "key": "value"
+    }
+   ],
+   "gba": {
+    "at": "0x142000",
+    "record": 8,
+    "count": null,
+    "order": null
+   }
+  },
+  "exp": {
+   "snes": "0x115000",
+   "record": 3,
+   "count": 99,
+   "what": "cumulative EXP per level",
+   "confidence": "HIGH"
+  },
+  "hp": {
+   "snes": "0x115129",
+   "record": 2,
+   "count": 99,
+   "what": "base HP per level",
+   "confidence": "HIGH"
+  },
+  "mp": {
+   "snes": "0x1151EF",
+   "record": 2,
+   "count": 99,
+   "what": "base MP per level",
+   "confidence": "HIGH"
+  },
+  "abp_counts": {
+   "snes": "0x1152EA",
+   "record": 1,
+   "count": 22,
+   "what": "abilities per job",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x14B1FC",
+    "record": 1,
+    "count": 26,
+    "order": [
+     0
+    ],
+    "same": 20
+   }
+  },
+  "abp_lists": {
+   "snes": "0x115300",
+   "record": 3,
+   "count": 111,
+   "what": "ABP needed and ability",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "ABP",
+     "key": "abp"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "ability",
+     "key": "ability",
+     "ref": "abilities"
+    }
+   ],
+   "gba": {
+    "at": "0x1554E8",
+    "record": 4,
+    "count": 118,
+    "order": [
+     0,
+     1,
+     2,
+     null
+    ],
+    "same": 99
+   }
+  },
+  "job_names": {
+   "snes": "0x115600",
+   "record": 8,
+   "count": 22,
+   "what": "job names",
+   "confidence": "HIGH"
+  },
+  "job_stats": {
+   "snes": "0x1156B0",
+   "record": 4,
+   "count": 22,
+   "what": "strength, agility, vitality, magic, offset 24",
+   "confidence": "HIGH",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "strength",
+     "key": "strength"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "agility",
+     "key": "agility"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "vitality",
+     "key": "vitality"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "magic",
+     "key": "magic"
+    }
+   ],
+   "gba": {
+    "at": "0x156E04",
+    "record": 4,
+    "count": 26,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "same": 20
+   }
+  },
+  "job_equipment": {
+   "snes": "0x115708",
+   "record": 4,
+   "count": 22,
+   "what": "equipment mask per job",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x156E6C",
+    "record": 4,
+    "count": 26,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "same": 20
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 4,
+     "name": "equipment types, bits",
+     "key": "types"
+    }
+   ]
+  },
+  "job_commands": {
+   "snes": "0x115760",
+   "record": 4,
+   "count": 22,
+   "what": "four command slots per job",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x15616C",
+    "record": 4,
+    "count": 26,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "same": 20
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "command 1",
+     "key": "command_1",
+     "ref": "abilities"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "command 2",
+     "key": "command_2",
+     "ref": "abilities"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "command 3",
+     "key": "command_3",
+     "ref": "abilities"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "command 4",
+     "key": "command_4",
+     "ref": "abilities"
+    }
+   ]
+  },
+  "job_innate": {
+   "snes": "0x1157B8",
+   "record": 2,
+   "count": 22,
+   "what": "innate ability bits",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x156138",
+    "record": 2,
+    "count": 26,
+    "order": [
+     0,
+     1
+    ],
+    "same": 20
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "innate ability bits",
+     "key": "bits"
+    }
+   ]
+  },
+  "command_names": {
+   "snes": "0x115800",
+   "record": 5,
+   "count": 96,
+   "what": "command names",
+   "confidence": "HIGH"
+  },
+  "passive_names": {
+   "snes": "0x116200",
+   "record": 8,
+   "count": 33,
+   "what": "names of passive abilities (ability id 128 + n)",
+   "confidence": "HIGH"
+  },
+  "command_actions": {
+   "snes": "0x1159E0",
+   "record": 8,
+   "count": 96,
+   "what": "commands as actions; same layout as magic",
+   "confidence": "HIGH",
+   "gba": {
+    "at": "0x1478D0",
+    "record": 8,
+    "count": 99,
+    "order": [
+     4,
+     5,
+     6,
+     7,
+     0,
+     null,
+     2,
+     3
+    ],
+    "same": 96
+   },
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targeting",
+     "key": "targeting"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "kind",
+     "key": "kind"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "byte 2",
+     "key": "byte_2"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "MP cost (bits 0-6), bit 7 = cannot be reflected",
+     "key": "mp_cost"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "attack type",
+     "key": "attack_type"
+    },
+    {
+     "at": 5,
+     "width": 3,
+     "name": "parameters",
+     "key": "parameters",
+     "count": 3
+    }
+   ]
+  },
+  "event_pointers": {
+   "snes": "0x083320",
+   "record": 3,
+   "count": 1940,
+   "what": "CPU address of each event script (first at C8/49DC)",
+   "confidence": "HIGH"
+  },
+  "text_pointers": {
+   "snes": "0x082220",
+   "record": 2,
+   "count": 2176,
+   "what": "dialogue offsets in bank CA",
+   "confidence": "HIGH",
+   "evidence": "C0/840C"
+  },
+  "map_headers": {
+   "snes": "0x0E9C00",
+   "record": 26,
+   "count": 512,
+   "what": "map headers",
+   "confidence": "HIGH",
+   "evidence": "C0/5B0F, 5877-58DB, 591C-5A6E, 5B62, 6B44, 6B6E",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "the map's own number",
+     "key": "number"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "place name, 0 = keep the last one",
+     "key": "place"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "bits: 0x40 and others (open)",
+     "key": "place_high"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "transparency setup (bits 0-5, table C0/5BB8)",
+     "key": "transparency"
+    },
+    {
+     "at": 5,
+     "width": 1,
+     "name": "tile property set (CF/C540)",
+     "key": "properties"
+    },
+    {
+     "at": 6,
+     "width": 2,
+     "name": "layer bits: 0-2 scroll, 6 priority, 7 follows the event layer",
+     "key": "layer_bits"
+    },
+    {
+     "at": 8,
+     "width": 1,
+     "name": "tileset (bits 0-5, CF/0000)",
+     "key": "tileset"
+    },
+    {
+     "at": 9,
+     "width": 3,
+     "name": "from bit 0: three 4-bit graphics sets and the 2-bit set of layer 3, 6 bits each (DC/2D84, DC/0000)",
+     "key": "graphics"
+    },
+    {
+     "at": 12,
+     "width": 4,
+     "name": "tilemaps of layers 1-3, 10 bits each, 1-based (CB/0000)",
+     "key": "tilemaps"
+    },
+    {
+     "at": 16,
+     "width": 4,
+     "name": "scroll offsets of layers 2 and 3",
+     "key": "scroll"
+    },
+    {
+     "at": 20,
+     "width": 1,
+     "name": "layer scroll speeds, 2 bits each",
+     "key": "scroll_speeds"
+    },
+    {
+     "at": 21,
+     "width": 1,
+     "name": "layer 2 and 3 fixed-scroll flags (bits 6, 7) and automatic scroll speeds",
+     "key": "scroll_flags"
+    },
+    {
+     "at": 22,
+     "width": 1,
+     "name": "palette (C3/BB00, 256 bytes each)",
+     "key": "palette"
+    },
+    {
+     "at": 23,
+     "width": 1,
+     "name": "colour cycle set (CD/FA40, 24 bytes each)",
+     "key": "colour_cycle"
+    },
+    {
+     "at": 24,
+     "width": 1,
+     "name": "battle background",
+     "key": "background"
+    },
+    {
+     "at": 25,
+     "width": 1,
+     "name": "music",
+     "key": "music"
+    }
+   ],
+   "gba": {
+    "at": "0x136760",
+    "record": 28,
+    "count": 548,
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     null,
+     null
+    ]
+   }
+  },
+  "map_triggers": {
+   "snes": "0x0E2400",
+   "record": 2,
+   "count": 512,
+   "what": "per map: offsets (from the table) of 4-byte event triggers: x, y, u16 event",
+   "confidence": "HIGH",
+   "evidence": "C0/0649-0674"
+  },
+  "map_exits": {
+   "snes": "0x0E36C0",
+   "record": 2,
+   "count": 512,
+   "what": "per map: offsets of 6-byte exits: x, y, u16 map (bits 0-9) and facing/flags, x, y",
+   "confidence": "HIGH",
+   "evidence": "C0/0690-0734"
+  },
+  "map_npcs": {
+   "snes": "0x0E59C0",
+   "record": 2,
+   "count": 512,
+   "what": "per map: offsets of 7-byte NPCs: u16 event (bits 0-13), sprite, x + 2 bits, y + 2 bits, movement, palette/facing",
+   "confidence": "HIGH",
+   "evidence": "C0/3E9F-3FB4"
+  },
+  "tilemap_pointers": {
+   "snes": "0x0B0000",
+   "record": 2,
+   "count": 324,
+   "what": "compressed 64x64 tilemaps, banks CB upward",
+   "confidence": "HIGH",
+   "evidence": "C0/6AE0"
+  },
+  "other_actions": {
+   "snes": "0x116AB1",
+   "record": 8,
+   "count": 105,
+   "what": "actions without a spell: Animals (0-8 and more), Gaia (73-96); same layout as magic",
+   "confidence": "HIGH",
+   "evidence": "C2/0C14, C2/11F4, C2/5D18; GBA 0x09277C, 0x093510",
+   "fields": [
+    {
+     "at": 0,
+     "width": 1,
+     "name": "targeting",
+     "key": "targeting"
+    },
+    {
+     "at": 1,
+     "width": 1,
+     "name": "kind",
+     "key": "kind"
+    },
+    {
+     "at": 2,
+     "width": 1,
+     "name": "byte 2",
+     "key": "byte_2"
+    },
+    {
+     "at": 3,
+     "width": 1,
+     "name": "MP cost (bits 0-6), bit 7 = cannot be reflected",
+     "key": "mp_cost"
+    },
+    {
+     "at": 4,
+     "width": 1,
+     "name": "attack type",
+     "key": "attack_type"
+    },
+    {
+     "at": 5,
+     "width": 3,
+     "name": "parameters",
+     "key": "parameters",
+     "count": 3
+    }
+   ],
+   "gba": {
+    "at": "0x1498DC",
+    "record": 8,
+    "count": 180,
+    "order": [
+     4,
+     5,
+     6,
+     7,
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "gaia_terrain": {
+   "snes": "0x116DF9",
+   "record": 1,
+   "count": 256,
+   "what": "Gaia: action per terrain (four each; a roll 0-99 picks: 0-10, 11-20, 21-50, 51-99)",
+   "confidence": "HIGH",
+   "evidence": "C2/11DF; GBA 0x093510",
+   "gba": {
+    "at": "0x1497DC",
+    "record": 1,
+    "count": 256,
+    "order": [
+     0
+    ]
+   }
+  },
+  "event_battles": {
+   "snes": "0x107800",
+   "record": 4,
+   "count": 128,
+   "what": "formations of battles started by events (codes BD, E2: n) and by chests (64 + n)",
+   "confidence": "HIGH",
+   "evidence": "C0/BDE6, C0/0EBC",
+   "fields": [
+    {
+     "at": 0,
+     "width": 2,
+     "name": "formation",
+     "key": "formation",
+     "ref": "formations"
+    },
+    {
+     "at": 2,
+     "width": 2,
+     "name": "second formation, 64 in 256",
+     "key": "second",
+     "ref": "formations"
+    }
+   ],
+   "gba": {
+    "at": "0x13A374",
+    "record": 4,
+    "count": 148,
+    "order": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ }
+}

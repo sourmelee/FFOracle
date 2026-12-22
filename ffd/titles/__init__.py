@@ -1,4 +1,4 @@
-"""Games other than Final Fantasy Dimensions / Legends.
+"""Games and editions other than Final Fantasy Dimensions / Legends on Android and i-mode.
 
 Their files are kept apart from ``FFData.obb_files`` on purpose: FFD's readers accept the tables
 of the related Android games and return wrong rows without an error. A loaded archive is
@@ -11,8 +11,9 @@ import struct
 from pathlib import Path
 from typing import Dict, Iterable, Optional
 
-#: edition key -> file names that together identify it
-MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat")}
+#: edition key -> file names that together identify it, in an archive, folder or disc
+MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
+           "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG")}
 
 
 class TitleFiles(dict):
@@ -32,6 +33,14 @@ class TitleFiles(dict):
                 self._images.pop(next(iter(self._images)))
             self._images[stem] = decode_image_bytes(raw) if raw else None
         return self._images[stem]
+
+
+class TitleImage(dict):
+    """A cartridge or disc image: name of a file inside -> its size. Its game reads ``path`` itself."""
+
+    def __init__(self, key: str, path, files):
+        super().__init__(files)
+        self.key, self.path = key, str(path)
 
 
 def identify(names: Iterable[str]) -> Optional[str]:
@@ -67,8 +76,43 @@ def archive_names(path) -> list:
     return names
 
 
-def open_title(path) -> Optional[TitleFiles]:
-    """The files of a folder or OBB when they belong to a known title, else ``None``."""
+def open_image(path) -> Optional[TitleImage]:
+    """A known cartridge dump or CHD disc, else ``None``."""
+    path = Path(path)
+    try:
+        size = path.stat().st_size
+        with open(path, "rb") as fh:
+            head = fh.read(0x101E0)
+    except OSError:
+        return None
+    if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
+        return TitleImage("ff5-gba", path, {path.name: size})
+    copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
+    if copier in (0, 0x200) and size - copier in (0x200000, 0x280000) and head[copier + 0xFFC0:][:15] == b"FINAL FANTASY 5":
+        return TitleImage("ff5-snes", path, {path.name: size})
+    if head[:8] == b"MComprHD":
+        from .ffsentinel import tool
+        chd = tool("chd")
+        try:
+            disc = chd.Chd(str(path))
+        except Exception:                                   # a disc this reader cannot open is not a known one
+            return None
+        try:
+            files = {name: length for name, _sector, length in chd.iso(disc)[1]}
+        except Exception:
+            return None
+        finally:
+            disc.close()
+        key = identify(files)
+        return TitleImage(key, path, files) if key else None
+    return None
+
+
+def open_title(path):
+    """The files of a folder or OBB, or a cartridge or disc image, when it is a known title, else ``None``."""
+    image = None if Path(path).is_dir() else open_image(path)
+    if image is not None:
+        return image
     key = identify(archive_names(path))
     if key is None:
         return None

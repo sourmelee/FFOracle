@@ -26,7 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 #: views that show nothing until the user opens a file or starts a run
 NEEDS_INPUT = {"SaveEditorTab", "CharacterWorkshopTab", "ExtractTab", "AndroidExportTab",
                "PortOutputTab", "BattleUIPortTab", "SpriteConverterTab", "TilesetGenealogyTab",
-               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab"}
+               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab",
+               "SnesExtractTab", "GbaExtractTab", "PsxExtractTab"}
 
 
 def widgets(root):
@@ -55,8 +56,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--sp-dir", type=Path, help="folder with Mobile .sp scratchpads")
     p.add_argument("--obb", type=Path, help="Android .obb or a folder of extracted assets")
-    p.add_argument("--title", type=Path, nargs="*", default=[], metavar="OBB",
-                   help="archives of other games; recognised by their contents")
+    p.add_argument("--title", type=Path, nargs="*", default=[], metavar="FILE",
+                   help="archives, cartridges and discs of other games; recognised by their contents")
     p.add_argument("--jar", type=Path, help="Mobile .jar")
     p.add_argument("--only", nargs="*", metavar="LABEL", help="labels of the views to open")
     p.add_argument("--mobile", action="store_true", help="choose Mobile where a view offers a platform")

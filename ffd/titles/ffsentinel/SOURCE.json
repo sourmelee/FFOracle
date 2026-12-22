@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "419b2df30ae33191f63316ce8ff25d65262b1976",
+ "commit": "46e2520842341094475915372164992efcdf09e6",
  "files": {
   "tools/boot_schema.py": "d97d2712e54538284fcf0a3bfbfc6964268c5234efbea8b0a9258a1711bdb102",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -10,6 +10,20 @@
   "tools/ff5_form.py": "7bc5b56b1d7c6787c5b3a5c7a03a6df1ab983137558ccd329f9b68a894ef7c36",
   "tools/ff5_anm.py": "6602280023ef85edfd35f62d799a9656d5ba29fe823e1ed930328c49cdf7f8bd",
   "data/ff5_event_opcodes.json": "566f096706b987fb5f42d27d0d3e41e25ee916954cbb3fc259a0dcd773449ccd",
-  "schemas/ff5_android_boot_data_ad.json": "42aea15647b018d1c74e80ee71009730248d0eb0b2899713a8211344ddcc2cfe"
+  "schemas/ff5_android_boot_data_ad.json": "42aea15647b018d1c74e80ee71009730248d0eb0b2899713a8211344ddcc2cfe",
+  "tools/ff5_rom.py": "9b7193c9be64efa6b3d20db5ff0fcff9026433152190c32a8e6e0a74b413d4e8",
+  "tools/ff5_script.py": "46128c4a5242c06c84103d86b211153b681c810cce52c767053501065f7f5088",
+  "tools/ff5_snes_media.py": "bb0fbd37b1967d093b9a5cd3082fb336b09fba56dfa1065f7b090b756a9d54da",
+  "tools/ff5_gba_media.py": "ba38ffe866aa33cfbbfcf42261aebb98fec680ecbb081d17e21810af3d08b963",
+  "tools/ff5_psx.py": "fa3f42ad4969cbef0cce4ac8dd4329547c98d94f29c78b36e3d6e34e9d9f3500",
+  "tools/chd.py": "db32fd7e63134d8b37909f35021e95f952dcecba06a797d514fddd4dc4ae4d54",
+  "schemas/ff5_snes_gba.json": "ff09108b805ab709b26869a0e9a0d388a39560906907598247ed17b437a760ed",
+  "data/ff5_snes_event_opcodes.json": "add76ee9f8bbd50e49176682235dd5701aa3fc95de531a006a7e594a06873ab9",
+  "data/ff5_gba_event_opcodes.json": "be866b97e373087ba9ec140b0237efda77b8794e37b0fdbf303f30c008bfe5ed",
+  "data/ff5_snes_animation_commands.json": "aa6fbe0682f00b2fc3d87e64063caca817bccf747b9300989a3fef1a53d0d9c0",
+  "data/ff5_snes_j_charset.json": "780b1453715ef729f112ebb5ee1e77f18f8d4521a4f5624b83e192f8008c4f7c",
+  "data/ff5_snes_rpge_charset.json": "b719737336dde5a4f332807a1263cd7bee12ebb4dd3974cfab8f2091aba1df0e",
+  "data/ff5_gba_charset.json": "ba69b5465f5f8e6246bb25458eb127dd4c6a75484fe81d1114533a3c446a1a10",
+  "data/ff5_psx_banks.json": "a883ccd32e5f8ba9b64457440e969b6e2b5485e98402e3405af94a85673bb5e3"
  }
 }

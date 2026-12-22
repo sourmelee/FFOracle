@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-22
+
 ### Fixed
 
 - Items, Abilities, Jobs, Event Scripts and Cross-Ref fill when they are first opened
@@ -41,6 +43,15 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy V for SNES, Advance and PlayStation.** Three more editions of the game, each with
+  Data Browser (21 tables with links, readings and citations), Maps (512 or 547, with exits, triggers,
+  people, chests and encounters), Script Tools (every event and monster script in words, by map or by
+  number, with Find usage), Gallery, Text, Music (songs as MIDI, samples as WAV) and Export. Load a
+  `.sfc` (Japan, or with the RPGe translation), a `.gba` (USA) or the Anthology disc as `.chd`.
+  The PlayStation edition is read from the disc's own copy of the cartridge data.
+- Links in Script Tools lead to other events and to maps, not only to tables (FF5 console editions).
+- `ffd/titles/pages.py` and `parts.py`: text and export pages that games in `ffd/titles/` share.
+- `tests/test_ff5_roms.py`; `FF5_SNES_ROM`, `FF5_GBA_ROM` and `FF5_PSX_CHD` add the retail checks.
 - **Final Fantasy V, Android.** Load its `.obb` and choose the game at the top: Data Browser (21
   record tables with links, bit names, meanings and citations, plus formations and shops), Maps
   (all 582, drawn in the engine's order), Script Tools, Gallery, Text in 12 languages, Music, Boot

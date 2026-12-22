@@ -49,6 +49,11 @@ reports
 *.apk
 *.obb
 *.sp
+*.sfc
+*.smc
+*.gba
+*.chd
+*.srm
 *.jar
 *.jam
 
