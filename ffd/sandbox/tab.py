@@ -44,7 +44,7 @@ class BattleSandboxTab(TabBase):
         self.encounter = EncounterPanel(nb, self.data)
         nb.add(self.encounter, text='Retail encounter')
         from .mobile_panel import MobilePanel
-        self.mobile = MobilePanel(nb)
+        self.mobile = MobilePanel(nb, self.data)
         nb.add(self.mobile, text='Mobile ↔ Android')
         self.nb = nb
         pw = ttk.Panedwindow(vf, orient='horizontal')
@@ -143,6 +143,8 @@ class BattleSandboxTab(TabBase):
     def on_data_change(self):
         if hasattr(self, 'encounter'):
             self.encounter.reload()
+        if hasattr(self, 'mobile'):
+            self.mobile.refresh(self.data)
 
     # ------------------------------------------------------------ library
     def _fill_lib(self):

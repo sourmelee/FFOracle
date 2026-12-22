@@ -19,6 +19,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import tempfile
 from typing import Dict, Optional
 
 from ..gui_stub import tk, ttk, filedialog, messagebox, ScrolledText
@@ -37,12 +38,32 @@ def _data_of(app):
     return getattr(app, 'data', app)
 
 
-class FilesBar(ttk.LabelFrame):
-    """Path entries for some of the proper-OBB files (``settings.DERIVED`` keys)."""
+def loaded_file(data, key: str) -> Optional[bytes]:
+    """A ``settings.DERIVED`` file from the OBB loaded in the workbench."""
+    return data.in_obb(DERIVED[key][0]) if data is not None and hasattr(data, 'in_obb') else None
 
-    def __init__(self, parent, keys, settings, mem: Optional[dict] = None, optional=()):
+
+def write_loaded(values: Dict[str, str], data, folder) -> Dict[str, str]:
+    """``values`` with every empty path filled from the loaded OBB, written under ``folder``
+    for tools that read files."""
+    out = dict(values)
+    for key, path in values.items():
+        blob = None if path else loaded_file(data, key)
+        if blob:
+            out[key] = os.path.join(str(folder), DERIVED[key][0])
+            with open(out[key], 'wb') as fh:
+                fh.write(blob)
+    return out
+
+
+class FilesBar(ttk.LabelFrame):
+    """Path entries for some of the proper-OBB files (``settings.DERIVED`` keys). An empty
+    entry means the file of that name in the loaded project."""
+
+    def __init__(self, parent, keys, settings, mem: Optional[dict] = None, optional=(), data=None):
         super().__init__(parent, text='Your files', padding=4)
         self.settings = settings
+        self.data = data
         self.keys = list(keys)
         self.entries: Dict[str, PathEntry] = {}
         mem = mem or {}
@@ -50,9 +71,20 @@ class FilesBar(ttk.LabelFrame):
         for r, k in enumerate(self.keys):
             txt = LABELS.get(k, DERIVED[k][0]) + (' (optional)' if k in optional else '')
             ttk.Label(self, text=txt).grid(row=r, column=0, sticky='w', padx=(0, 6))
-            pe = PathEntry(self, 'file', mem.get(k) or settings.derived(k), width=60)
+            saved = mem.get(k) or ''
+            pe = PathEntry(self, 'file', saved if os.path.isfile(saved) else self._default(k), width=60)
             pe.grid(row=r, column=1, sticky='ew', pady=1)
             self.entries[k] = pe
+        self.hint = ttk.Label(self, text='', foreground=HINT_FG)
+        self.hint.grid(row=len(self.keys), column=1, sticky='w')
+        self.refill()
+
+    def _default(self, key: str) -> str:
+        return '' if loaded_file(self.data, key) else self.settings.derived(key)
+
+    def available(self, key: str) -> bool:
+        path = self.entries[key].get()
+        return os.path.isfile(path) if path else loaded_file(self.data, key) is not None
 
     def values(self) -> Dict[str, str]:
         return {k: e.get() for k, e in self.entries.items()}
@@ -60,7 +92,9 @@ class FilesBar(ttk.LabelFrame):
     def refill(self):
         for k, e in self.entries.items():
             if not e.get():
-                e.set(self.settings.derived(k))
+                e.set(self._default(k))
+        self.hint.configure(text='Empty fields are read from the loaded project.' if any(
+            loaded_file(self.data, k) for k in self.keys) else '')
 
 
 def read_input(path: str, name: str, data) -> Optional[bytes]:
@@ -85,6 +119,7 @@ def _open_runner(app, key, values):
 class BootDataTab(TabBase):
     LABEL = 'Boot Data TOC'
     WANTS_APP = True
+    REFRESH_ON_OPEN = True
     SOURCES = ('File', 'Loaded OBB (Android)', 'Loaded scratchpad (Mobile)')
 
     def __init__(self, parent, app):
@@ -98,6 +133,7 @@ class BootDataTab(TabBase):
         top.pack(fill='x')
         ttk.Label(top, text='Source').pack(side='left')
         self.src = tk.StringVar(value=self.SOURCES[0])
+        self._chosen = False                  # the user picked a source; do not switch it
         cb = ttk.Combobox(top, textvariable=self.src, values=self.SOURCES, state='readonly', width=26)
         cb.pack(side='left', padx=4)
         cb.bind('<<ComboboxSelected>>', lambda e: self._src_changed())
@@ -108,7 +144,7 @@ class BootDataTab(TabBase):
         self.end_var = tk.StringVar(value='auto')
         ttk.Combobox(top, textvariable=self.end_var, values=('auto', 'le', 'be'), state='readonly',
                      width=5).pack(side='left', padx=4)
-        ttk.Button(top, text='Load', command=self._load).pack(side='left')
+        ttk.Button(top, text='Load', command=self._load_clicked).pack(side='left')
         ttk.Button(top, text='Export TOC (CSV)…', command=self._export).pack(side='left', padx=4)
         self.info = ttk.Label(self, text='Load a boot_data.dat to see its section table.', foreground=HINT_FG)
         self.info.pack(anchor='w', padx=6)
@@ -125,7 +161,26 @@ class BootDataTab(TabBase):
         self.hex.pack(fill='both', expand=True)
         pw.add(right, weight=3)
 
+    def on_data_change(self):
+        """Show the loaded project's table without asking for a file."""
+        if not self._chosen:
+            self.src.set(self.SOURCES[1] if self.data.boot_data_android() else
+                         self.SOURCES[2] if self.data.boot_data_mobile() else self.SOURCES[0])
+            self._path_state()
+        if self.src.get() != 'File' or os.path.isfile(self.path.get()):
+            self._load(quiet=True)
+
     def _src_changed(self):
+        self._chosen = True
+        self._path_state()
+        if self.src.get() != 'File':
+            self._load(quiet=True)
+
+    def _load_clicked(self):
+        self._chosen = True
+        self._load()
+
+    def _path_state(self):
         state = 'normal' if self.src.get() == 'File' else 'disabled'
         for w in self.path.winfo_children():
             try:
@@ -133,7 +188,7 @@ class BootDataTab(TabBase):
             except tk.TclError:
                 pass
 
-    def _load(self):
+    def _load(self, quiet=False):
         from ..boot.sections import detect_boot_endian, parse_boot_toc
         src = self.src.get()
         try:
@@ -153,7 +208,11 @@ class BootDataTab(TabBase):
             if not boot:
                 raise FileNotFoundError('no boot_data.dat in that source (File > Load …)')
         except OSError as exc:
-            messagebox.showerror('Boot data', str(exc))
+            self.boot, self.sections = None, []
+            self.tree.delete(*self.tree.get_children())
+            self.info.configure(text=str(exc), foreground=BAD_FG)
+            if not quiet:
+                messagebox.showerror('Boot data', str(exc))
             return
         endian = self.end_var.get()
         endian = detect_boot_endian(boot) if endian == 'auto' else endian
@@ -206,6 +265,7 @@ class BootDataTab(TabBase):
 class JobTablesTab(TabBase):
     LABEL = 'Job Learn Tables'
     WANTS_APP = True
+    REFRESH_ON_OPEN = True
     MEM = 'view:jobs'
 
     def __init__(self, parent, app):
@@ -215,7 +275,7 @@ class JobTablesTab(TabBase):
         self.settings.add_listener(lambda: self.files.refill())
         mem = self.settings.remembered(self.MEM)
         self.loaded = None
-        self.files = FilesBar(self, ('boot', 'msd'), self.settings, mem, optional=('msd',))
+        self.files = FilesBar(self, ('boot', 'msd'), self.settings, mem, optional=('msd',), data=self.data)
         self.files.pack(fill='x', padx=6, pady=4)
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=6)
@@ -223,7 +283,7 @@ class JobTablesTab(TabBase):
         ttk.Label(bar, text='Names in').pack(side='left')
         self.lang = tk.StringVar(value=mem.get('lang', 'en'))
         ttk.Combobox(bar, textvariable=self.lang, values=LANGUAGES, state='readonly', width=6).pack(side='left', padx=4)
-        ttk.Button(bar, text='Load', command=self._load).pack(side='left', padx=4)
+        ttk.Button(bar, text='Load', command=self._load_clicked).pack(side='left', padx=4)
         ttk.Button(bar, text='Export JSON…', command=self._export).pack(side='left')
         self.info = ttk.Label(bar, text='Reads your boot_data.dat; names from system_message.msd.',
                               foreground=HINT_FG)
@@ -264,11 +324,19 @@ class JobTablesTab(TabBase):
         self.checks.tag_configure('pass', foreground=OK_FG)
         fr4.pack(fill='both', expand=True)
 
+    def on_data_change(self):
+        self.files.refill()
+        if self.files.available('boot'):
+            self._load()
+
+    def _load_clicked(self):
+        self.settings.remember(self.MEM, {**self.files.values(), 'lang': self.lang.get()})
+        self.settings.save()
+        self._load()
+
     def _load(self):
         v = self.files.values()
         lang = self.lang.get()
-        self.settings.remember(self.MEM, {**v, 'lang': lang})
-        self.settings.save()
         data = self.data
 
         def work():
@@ -379,7 +447,7 @@ class BscChecksTab(TabBase):
         self.settings.add_listener(lambda: self.files.refill())
         mem = self.settings.remembered(self.MEM)
         self.files = FilesBar(self, ('bsc', 'msd', 'boot', 'form'), self.settings, mem,
-                              optional=('msd', 'boot', 'form'))
+                              optional=('msd', 'boot', 'form'), data=self.data)
         self.files.pack(fill='x', padx=6, pady=4)
         ttk.Label(self, text='Browse and step single scripts in World > Script Tools.',
                   foreground=HINT_FG).pack(anchor='w', padx=6)
@@ -411,7 +479,17 @@ class BscChecksTab(TabBase):
                   foreground=HINT_FG).pack(anchor='w')
         self.log = LogPane(cf, height=18)
         self.log.pack(fill='both', expand=True)
-        self.driver = ProcessDriver(self, self.log, lambda r: self.run_btn.configure(state='disabled' if r else 'normal'))
+        self.driver = ProcessDriver(self, self.log, self._on_running)
+        self._tmp = None
+
+    def on_data_change(self):
+        self.files.refill()
+
+    def _on_running(self, running):
+        self.run_btn.configure(state='disabled' if running else 'normal')
+        if not running and self._tmp is not None:
+            self._tmp.cleanup()
+            self._tmp = None
 
     def _remember(self):
         self.settings.remember(self.MEM, {**self.files.values(), 'op': self.op.get()})
@@ -451,11 +529,14 @@ class BscChecksTab(TabBase):
                 'census': self.op.get().split()[0]}
 
     def _census(self):
-        v = self._values()
-        if not v['bsc'] or not os.path.isfile(v['bsc']):
-            messagebox.showerror('Census', 'The census reads bsc.dat from a file: set its path.')
+        if self.driver.running:
+            return
+        if not self.files.available('bsc'):
+            messagebox.showerror('Census', 'No bsc.dat: load an .obb, or set the path.')
             return
         self._remember()
+        self._tmp = tempfile.TemporaryDirectory(prefix='fforacle-')
+        v = {**self._values(), **write_loaded(self.files.values(), self.data, self._tmp.name)}
         argv = ['--census', v['census'], '--bsc', v['bsc']]
         for k in ('msd', 'boot', 'form'):
             if v[k]:
@@ -489,7 +570,7 @@ class BattleCensusTab(TabBase):
         mem = self.settings.remembered(self.MEM)
         ttk.Label(self, text='What retail FFD uses of the reaction / escape engine (counts, ids and names only).',
                   foreground=HINT_FG).pack(anchor='w', padx=6, pady=(4, 0))
-        self.files = FilesBar(self, ('boot', 'bsc', 'form', 'msd'), self.settings, mem, optional=('form', 'msd'))
+        self.files = FilesBar(self, ('boot', 'bsc', 'form', 'msd'), self.settings, mem, optional=('form', 'msd'), data=self.data)
         self.files.pack(fill='x', padx=6, pady=4)
         sf = ttk.LabelFrame(self, text='Sections', padding=4)
         sf.pack(fill='x', padx=6)
@@ -516,6 +597,10 @@ class BattleCensusTab(TabBase):
         self.log = LogPane(self, height=20)
         self.log.pack(fill='both', expand=True, padx=6, pady=(0, 4))
         self.driver = ProcessDriver(self, self.log, self._on_running)
+        self._tmp = None
+
+    def on_data_change(self):
+        self.files.refill()
 
     def _values(self):
         v = self.files.values()
@@ -523,16 +608,21 @@ class BattleCensusTab(TabBase):
         return v
 
     def _run(self):
+        if self.driver.running:
+            return
         v = self._values()
-        missing = [LABELS[k] for k in ('boot', 'bsc') if not v[k] or not os.path.isfile(v[k])]
+        missing = [LABELS[k] for k in ('boot', 'bsc') if not self.files.available(k)]
         if missing:
-            messagebox.showerror('Battle census', 'Set the path of ' + ' and '.join(missing) + '.')
+            messagebox.showerror('Battle census', 'No ' + ' or '.join(missing)
+                                 + ': load an .obb, or set the path.')
             return
         if not v['section']:
             messagebox.showerror('Battle census', 'Tick at least one section.')
             return
         self.settings.remember(self.MEM, {**self.files.values(), 'sections': v['section'].split(',')})
         self.settings.save()
+        self._tmp = tempfile.TemporaryDirectory(prefix='fforacle-')
+        v.update(write_loaded(self.files.values(), self.data, self._tmp.name))
         argv = []
         for k in ('boot', 'bsc', 'form', 'msd'):
             if v[k]:
@@ -546,3 +636,6 @@ class BattleCensusTab(TabBase):
     def _on_running(self, running):
         self.run_btn.configure(state='disabled' if running else 'normal')
         self.stop_btn.configure(state='normal' if running else 'disabled')
+        if not running and self._tmp is not None:
+            self._tmp.cleanup()
+            self._tmp = None

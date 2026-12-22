@@ -106,7 +106,7 @@ The legacy mega-module pattern is preserved: `from ffd_toolkit import parse_ic` 
 
 ## GUI views
 
-The window is a **grouped sidebar** — *Project* (Files, Extract, Save Editor), *Ports* (Port Builder, Effect Ports, Weapon Ports, UI Ports, Party Ports, Character Lab (experimental), Port Output, Sprite Converter, Android Export), *World* (Maps, Map Annotations, Script Tools, Event Scripts, Tilesets, Backgrounds), *Graphics* (Characters, Animation, Battle Effects, Effect Player), *Game data* (Data Browser, Items, Abilities, Jobs, Monsters), *Battle* (Battle Sandbox), *Text & audio* (Text, Music), *Analysis* (Cross-Ref, Comparison, Tileset Genealogy, Boot Data TOC, Job Learn Tables, BSC Checks, Battle Census), *Tools* (Tool Runner, FFSmith Bake, OBB Pack / Extract). Each view is a `TabBase` subclass with a `LABEL`, built the first time it is opened (`FFDApp.show_view`). The overhaul plan (data browsers, script tools, battle sandbox) is in `docs/development/gui_overhaul.md`. (Two views not detailed below: **Android Export** — batch Mobile→Android asset export + ICP re-encode, see `ffd/android_export/`; **Comparison** — side-by-side Mobile/Android record diffing, see `ffd/comparison/` and `--compare`.)
+The window is a **grouped sidebar** — *Project* (Files, Extract, Save Editor), *Ports* (Port Builder, Effect Ports, Weapon Ports, UI Ports, Party Ports, Character Lab (experimental), Port Output, Sprite Converter, Android Export), *World* (Maps, Script Tools, Event Scripts, Tilesets, Backgrounds), *Graphics* (Characters, Animation, Battle Effects, Effect Player), *Game data* (Data Browser, Items, Abilities, Jobs, Monsters), *Battle* (Battle Sandbox), *Text & audio* (Text, Music), *Analysis* (Cross-Ref, Comparison, Tileset Genealogy, Boot Data TOC, Job Learn Tables, BSC Checks, Battle Census), *Tools* (Tool Runner, FFSmith Bake, OBB Pack / Extract). Each view is a `TabBase` subclass with a `LABEL`, built the first time it is opened (`FFDApp.show_view`). The overhaul plan (data browsers, script tools, battle sandbox) is in `docs/development/gui_overhaul.md`. (Two views not detailed below: **Android Export** — batch Mobile→Android asset export + ICP re-encode, see `ffd/android_export/`; **Comparison** — side-by-side Mobile/Android record diffing, see `ffd/comparison/` and `--compare`.)
 
 **Tools (Tool Runner, FFSmith Bake, OBB Pack / Extract).** Every command-line tool of FFOracle, run from the window (`ffd/tools_view/`).
 
@@ -158,8 +158,6 @@ Click a map cell, or open **Tile inspector…**, to compare its Android original
 
 
 **Seam checker…** in Maps finds equal-sized full-map/layer repetition candidates and compares native Mobile, native Android and current-port tile edges. Explicitly choose a pair to inspect extra edge contrast, trace Mobile chapter/CPK/palette/cell origins to Android destinations, visit map occurrences, and export unreviewed reconstruction suggestions. Existing sharp native boundaries are used as baselines; animation and conflicting source witnesses remain distinguishable. The checker changes no mappings or recipes. See the [seam checker guide](../development/seam_checker.md). **Combine exported reviews…** compares donor evidence across maps, avoids counting repeated dumps as distinct layouts, and preserves conflicts and authored cell edits. It validates map, graphics and current-port snapshots before combining or exporting. See the [cross-map reconstruction review](../development/seam_reconstruction.md). **Interior differences only** exposes alpha and palette-tolerant color-pattern differences that smooth tile edges can miss. Map pairs also label independent event-pattern agreement/differences. See the [method and broader-validation review](../development/reconstruction_method.md).
-
-**Map Annotations** — walks every Android map and lets you manually assign its primary `mc_id` + variant. Persisted to `Python/data/mc_overrides.json` (ships with the toolkit so annotations track in git). The tree is keyed by `(chunk[18], chunk[5])` buckets so similar maps cluster together. See **The `mc_overrides` annotation workflow** below.
 
 **Event Scripts** — disassembles per-map event scripts on both platforms using the opcode table in `ffd/events/opcodes.py`. Each opcode has a mnemonic, an operand-format string, and a description; platform-specific opcodes are tagged `[Mobile]` or `[Android]` in the description.
 
@@ -421,7 +419,7 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 
 [Source](../../ffd/gui_core/)
 - **`app.py`** — `FFDApp(tk.Tk)`. Builds the menu (File → Load .sp / .obb / .apk / .jar / .jam / folder; Help → About), the grouped sidebar (`NAV`; `TAB_ORDER` is its flat order), the lazily built views (`show_view`; `app.tabs` = views built so far) and the status bar. A view whose construction fails gets a loud `[FFOracle] FAILED to build XxxTab` banner and a red placeholder so regressions are obvious.
-- **`base.py`** — `TabBase(ttk.Frame)`. Accepts either an `FFData` or an app instance (for tabs that need cross-notebook refreshes, e.g. `MapAnnotationTab`).
+- **`base.py`** — `TabBase(ttk.Frame)`. Accepts either an `FFData` or an app instance (for tabs that need cross-view jumps).
 - **`helpers.py`** — `pil_to_photo`, `_scaled`, `open_in_default_app`, `format_element_bits`, `format_status_bits`, `hex_dump`, `_hex_dump`.
 - **`image_panel.py`** — shared zoomable image panel.
 - **`thumb_list.py`** — paged, searchable thumbnail list with incremental image loading and bounded thumbnail storage.
@@ -656,7 +654,9 @@ annotation as a complete description of a map.
 `data/mc_overrides.json` retains per-map and per-group research annotations,
 including reviewed `user_confirmed` records and engine-derived candidates.
 They are research data with provenance, rather than disposable caches. The
-**World → Map Annotations** view supports review and correction.
+Maps view reads tileset ids from the map header and uses these records only for a
+`user_confirmed` entry or when the header cannot be read. None is confirmed today;
+the former Map Annotations view was removed on 2026-12-22.
 
 `tools/seed_mc_overrides_from_engine.py` can compare the annotations against parser
 results. Start with its dry run and inspect differences; `--apply` writes the

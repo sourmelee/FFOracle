@@ -69,6 +69,7 @@ attribution are different kinds of information.
 - The workbench is being reshaped toward 1.0.0. Follow the [reshape plan](reshape_plan.md)
   and [view audit](view_audit_2026-12-22.md): six views are approved for removal once their
   unique features have moved. This replaces the earlier rule to keep every tab.
+- Images in the repository show only the interface, never game graphics or logos.
 - `sourmelee/FFOracle` is the canonical repository from 2026-12-22. Do not commit to
   `ffl-ffd-analysis`; it is archived once the sibling projects point here.
 - Balance source information, names/IDs/palettes, animation detail, inspection,
@@ -98,8 +99,13 @@ stopped the interpreter (seen on Linux with Tk 9.0; Windows not tested), and the
 bestiary export. Validation on Linux without the Android library: 1,562 tests, 141 skipped,
 1 failure and 3 errors, all in the unchanged baseline too: `test_battle.py::TestInitBtl::test_vectors`
 needs the Android library, two `test_mobile.py` tests need `raw_obb` or a scratchpad path, and
-`test_event_layouts.py` needs `pytest`. Next: milestone
-R0b in the [reshape plan](reshape_plan.md), moving the sibling projects to the new checkout.
+`test_event_layouts.py` needs `pytest`.
+
+Later the same day (milestone R1): Data Browser, Script Tools and the Mobile sandbox panel list the
+loaded chapters; the analysis views read the loaded OBB; Map Annotations was removed;
+`python tools/view_check.py --sp-dir … --obb …` opens every view with local files and reports failures
+and blanks. FFSeraph, FFTrainman, FFArchitect and FFSentinel now look for `../FFOracle`. Next: R2, the
+new shell.
 
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)
 

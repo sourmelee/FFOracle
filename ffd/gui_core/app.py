@@ -38,7 +38,6 @@ from ..events.tab import EventScriptTab
 from ..animation.tab import AnimationTab
 from ..cross_ref.tab import CrossRefTab
 from ..comparison.tab import ComparisonTab
-from ..maps.annotation_tab import MapAnnotationTab
 from ..android_export.tab import AndroidExportTab
 from ..sprites.converter_tab import SpriteConverterTab
 from ..effects.tab import EffectPlayerTab
@@ -66,7 +65,7 @@ class FFDApp(tk.Tk):
     NAV = [
         ("Project", [FilesTab, ExtractTab, SaveEditorTab]),
         ("Ports", [PortBuilderTab, EffectPortTab, WeaponPortTab, BattleUIPortTab, PartyPortTab, CharacterRecolorTab, PortOutputTab, SpriteConverterTab, AndroidExportTab]),
-        ("World", [MapTab, MapAnnotationTab, ScriptToolsTab, EventScriptTab, TilesetTab, BackgroundTab]),
+        ("World", [MapTab, ScriptToolsTab, EventScriptTab, TilesetTab, BackgroundTab]),
         ("Graphics", [CharacterTab, CharacterWorkshopTab, AnimationTab, BattleEffectTab, EffectPlayerTab]),
         ("Game data", [DataBrowserTab, ItemTab, AbilityTab, JobTab, MonsterTab]),
         ("Battle", [BattleSandboxTab]),
@@ -211,7 +210,7 @@ class FFDApp(tk.Tk):
             t0 = time.perf_counter()
             try:
                 wants_app = getattr(cls, "WANTS_APP", False) or cls in (
-                    MapAnnotationTab, EffectPlayerTab, DataBrowserTab, ScriptToolsTab)
+                    EffectPlayerTab, DataBrowserTab, ScriptToolsTab)
                 tab = cls(frame, self) if wants_app else cls(frame, self.data)
                 tab.pack(fill="both", expand=True)
                 self.tabs.append(tab)
@@ -268,8 +267,18 @@ class FFDApp(tk.Tk):
             filetypes=[("Scratchpad", "*.sp"), ("All", "*.*")])
         if not path:
             return
+        from ..constants import SP_SLOTS
+        from ..ports.session import slot_label
+        slot = slot_label(Path(path).stem)
+        if slot not in SP_SLOTS:
+            self.open_view(FilesTab)
+            messagebox.showinfo(
+                "Choose a slot",
+                "The file name does not say which chapter this is. "
+                "Use Load… beside the right slot in Project > Files.")
+            return
         try:
-            self.data.set_archive("sp", path)
+            self.data.set_sp(slot, path)
         except Exception as exc:
             messagebox.showerror("Load .sp failed", str(exc))
 

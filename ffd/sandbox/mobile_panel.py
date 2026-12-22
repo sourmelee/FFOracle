@@ -5,9 +5,9 @@ the same random inputs and lists where they disagree — the platform deltas.  A
 the authority; this page only shows how the Mobile original differs."""
 from __future__ import annotations
 
-import os
 import threading
 
+from ..gui_core.mobile_source import MobileSourceBox
 from ..gui_stub import tk, ttk
 from ..services import mobile as SM
 
@@ -27,19 +27,23 @@ ROUTINES = {
 
 
 class MobilePanel(ttk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, data=None):
         super().__init__(parent)
         self._build()
+        self.refresh(data)
+
+    def refresh(self, data):
+        """Offer the chapters loaded in the project."""
+        self.sp.refresh(data)
+        self.note.config(text='' if self.sp.var.get() else
+                         'no Mobile chapter — load an .sp in Project > Files')
 
     def _build(self):
         top = ttk.Frame(self)
         top.pack(fill='x', padx=4, pady=4)
         ttk.Label(top, text='scratchpad').pack(side='left')
-        sps = SM.scratchpads()
-        self.sp_paths = {os.path.basename(p): p for p in sps}
-        self.sp = tk.StringVar(value=os.path.basename(SM.default_scratchpad() or '') if sps else '')
-        ttk.Combobox(top, textvariable=self.sp, values=list(self.sp_paths), width=24,
-                     state='readonly').pack(side='left', padx=2)
+        self.sp = MobileSourceBox(top)
+        self.sp.pack(side='left', padx=2)
         ttk.Label(top, text='routine').pack(side='left', padx=(8, 0))
         self.kind = tk.StringVar(value='all')
         ttk.Combobox(top, textvariable=self.kind, values=['all'] + list(ROUTINES), width=10,
@@ -51,15 +55,17 @@ class MobilePanel(ttk.Frame):
         self.seed = tk.IntVar(value=20261005)
         ttk.Entry(top, textvariable=self.seed, width=10).pack(side='left')
         ttk.Button(top, text='Run', command=self._run).pack(side='left', padx=6)
-        self.note = ttk.Label(self, text='' if sps else 'no Mobile scratchpads found — set $FFL_MOBILE_SP '
-                              'or put them in <project>/Mobile/Scratchpads', foreground='#666')
+        self.note = ttk.Label(self, text='', foreground='#666')
         self.note.pack(fill='x', padx=4)
         self.out = tk.Text(self, font=MONO, wrap='none')
         self.out.pack(fill='both', expand=True, padx=4, pady=4)
 
     def _run(self):
         kinds = list(ROUTINES) if self.kind.get() == 'all' else [self.kind.get()]
-        path = self.sp_paths.get(self.sp.get())
+        boot = self.sp.assets().get('boot_data.dat')
+        if boot is None:
+            self.note.config(text='no Mobile chapter — load an .sp in Project > Files')
+            return
         n, seed = self.n.get(), self.seed.get()
         self.out.delete('1.0', 'end')
         self.note.config(text='running…')
@@ -68,7 +74,7 @@ class MobilePanel(ttk.Frame):
         def work():
             try:
                 from ..mobile.tables import parse_all
-                tables = parse_all(SM.MobileAssets(path).get('boot_data.dat'))
+                tables = parse_all(boot)
                 box['res'] = [SM.differential(k, n, seed, tables=tables) for k in kinds]
             except Exception as e:                       # noqa: BLE001
                 box['err'] = e

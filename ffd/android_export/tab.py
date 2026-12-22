@@ -262,8 +262,8 @@ class AndroidExportTab(TabBase):
             "(character_main.json by default, character_frog.json for "
             "chpk[2], character_mini.json for chpk[4], or "
             "character_battle.json for 112x48 sheets) and written as "
-            "fldchr<id>_<palette>.png in the chosen folder. Existing "
-            "files in that folder are overwritten."),
+            "fldchr<id>_<palette>.png in one subfolder per chapter. Existing "
+            "files there are overwritten."),
             wraplength=820)
         intro.pack(anchor="w", padx=4, pady=4)
 
@@ -401,6 +401,8 @@ class AndroidExportTab(TabBase):
             except Exception as e:
                 self._mc_logln(f"  parse failed: {e}")
                 continue
+            chapter_dir = os.path.join(out_path, slot_label.replace(" ", "_"))
+            os.makedirs(chapter_dir, exist_ok=True)
             for (e_idx, v_idx, ic, _raw) in entries:
                 if first_palette_only and v_idx != 0:
                     continue
@@ -418,7 +420,7 @@ class AndroidExportTab(TabBase):
                     continue
 
                 out_file = os.path.join(
-                    out_path, f"fldchr{e_idx}_{v_idx}.png")
+                    chapter_dir, f"fldchr{e_idx}_{v_idx}.png")
                 if (skip_existing
                         and os.path.exists(out_file)):
                     n_skipped += 1

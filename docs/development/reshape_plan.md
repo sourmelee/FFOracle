@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [View audit](view_audit_2026-12-22.md)
 
-Started 2026-12-22. Goal: a compact workbench and tool set that is ready to receive the games
+Started 2026-12-22, revised the same day after the owner accepted the sidebar. Goal: a compact workbench and tool set that is ready to receive the games
 decoded in FFSentinel. The game-profile layer itself waits for FFSentinel's project-format spec
 (its roadmap items F1 and O1); this phase prepares the place where profiles plug in.
 
@@ -21,45 +21,64 @@ decoded in FFSentinel. The game-profile layer itself waits for FFSentinel's proj
 | Removals | Items, Abilities, Jobs, Event Scripts, Cross-Ref, Map Annotations, after their unique features have moved |
 | Ports | The nine conversion views become one workspace |
 | Tools | `tools/` is grouped into subfolders; the old paths keep working |
+| Local-only data | Nothing is copied or moved from `Python/`. FFOracle runs without it; see below |
+| Images | Repository images and README screenshots show only the interface, never game graphics or logos. The same rule holds for every sibling repository |
 | Documentation | Short README with screenshots, per-game folders, finished investigations archived, old changelog split |
 
 This replaces the earlier rule to keep every existing tab.
 
-## Target navigation (proposal)
+## Target navigation (accepted 2026-12-22)
 
-41 views become 14, plus 6 behind Advanced.
+40 views (Map Annotations is already gone) become 14, plus 6 behind Advanced.
 
 | Group | Views | Replaces |
 | --- | --- | --- |
 | Project | Sources · Export · Save Editor | Files, Extract, Android Export (part) |
-| World | Maps · Script Tools | Maps, Map Annotations, Script Tools, Event Scripts |
+| World | Maps · Script Tools | Maps, Script Tools, Event Scripts |
 | Graphics | Gallery · Animation · Effect Player | Tilesets, Backgrounds, Characters, Battle Effects, Monsters; Animation; Effect Player |
 | Data | Data Browser · Compare | Data Browser, Items, Abilities, Jobs, Cross-Ref, Job Learn Tables, Comparison |
-| Battle | Battle Sandbox | — |
-| Text & audio | Text · Music | — |
+| Battle | Battle Sandbox | unchanged |
+| Text & audio | Text · Music | unchanged |
 | Ports | Ports | the nine conversion views |
 | Advanced | Character Workshop · Tileset Genealogy · Boot Data · Battle Analysis · Tool Runner · Packaging | BSC Checks and Battle Census; FFSmith Bake and OBB Pack / Extract |
 
+## How the work is done
+
+The first version of this plan rebuilt area by area and split the large files as its own step.
+The revised order changes four things:
+
+1. **Shell first, old views inside it.** The new window with registry, picker and themes hosts the
+   existing views unchanged. The sidebar is finished early, and every later step replaces one view
+   in a program that keeps working.
+2. **Ports becomes one workspace in two steps.** First the nine views share one page and one port
+   set. Their code is rebuilt only where the shared page shows a real problem.
+3. **No separate "split the big files" milestone.** Code leaves a view when a second user needs it.
+   The one exception comes early: map drawing without a window, because other games' maps, the
+   exporter and command-line tools all need it.
+4. **Output is compared, not assumed.** Before a view is replaced, its results are recorded as
+   hashes from the owner's files (rendered maps, exported tables, a built port set) under ignored
+   `local/`. Afterwards they must match. No game content enters Git.
+
 ## Milestones
 
-A milestone is done when its check passes. Every milestone also keeps the existing tests and
-conformance vectors unchanged, and FFSeraph, FFTrainman and FFArchitect keep importing `ffd`.
+Each milestone ends in a usable program. Every one keeps the tests and conformance vectors
+unchanged, `tools/view_check.py` clean, and `import ffd` working for FFSeraph, FFTrainman and
+FFArchitect.
 
 | ID | Work | Check | Status |
 | --- | --- | --- | --- |
 | R0a | New repository with full history | Same commit ids as the old repository | done 2026-12-22 |
-| R0b | FFSeraph, FFTrainman, FFArchitect and FFSentinel use `FFOracle/`: explicit setting first, then `../FFOracle`, then `../Python`; workflows check out `sourmelee/FFOracle` | Each project's tests pass against the new checkout | next |
-| R0c | Copy local-only data (configuration, `local/`, `baked/`, `manual/`, ignored reports) to the new checkout; archive the old repository | Port sets and reviews open from `FFOracle/`; old repository read-only | after R0b |
-| R1 | Repair what stays: audit defects 5 and 6, one shared "current sources" service, a repeatable all-views check in `tools/` | Every view fills from the loaded project with no sibling folders present | in progress (defects 1 to 3 fixed) |
-| R2 | New shell: view registry, game and edition picker (FFD Android, FFL Mobile), Advanced switch, themes, `fforacle.py` | Views are declared by the registry; both themes checked on every view | open |
-| R3 | Merge the data and graphics views; remove the six approved views | A parity list per removed view, each item found in its replacement | open |
-| R4 | One Ports workspace: choose, convert, review, build | Existing port sets give byte-identical output | open |
-| R5 | Move logic out of large views: map renderer out of `files_io/extract_tab.py` (Maps keeps a hidden Extract view to draw), `sprites/converter_tab.py` (4,137 lines), `maps/tab.py` | Renderers run without Tk; same images as before | open |
-| R6 | Group `tools/` by purpose with forwarding scripts at the old paths | Every old command still runs; Tool Runner lists the groups | open |
-| R7 | Documentation layout, archive, README, changelog split | `tools/docs_audit.py` passes; no broken links | open |
-| R8 | Release 1.0.0 | All checks above on Windows and Linux; owner approves the version | open |
-
-R5 can run beside R3 and R4. R6 and R7 are independent of the window.
+| R0b | Sibling projects use `../FFOracle`: explicit setting first, then `../FFOracle`, then `../Python` | FFTrainman, FFArchitect and FFSeraph pass their data-free tests with the new checkout | done 2026-12-22 |
+| R0c | Archive `ffl-ffd-analysis` | Read-only, with a pointer to this repository | owner |
+| R1 | Repair what stays; views read the loaded project; `tools/view_check.py`; Map Annotations removed | Every view that needs no chosen file fills with no `Mobile/` or `Android/` folder beside the repository | done 2026-12-22 |
+| R2 | Shell: view registry, game and edition picker (FFD Android, FFL Mobile), Advanced switch, dark and light themes, `fforacle.py`; old views hosted in the new groups | Both themes checked on every view; a view declares what it needs from an edition | next |
+| R3 | Output hashes; map drawing without Tk (today Maps keeps a hidden Extract view to draw) | Same map images from Maps, Export and the command line | open |
+| R4 | Data: Data Browser absorbs Items, Abilities, Jobs, Cross-Ref and Job Learn Tables; Script Tools absorbs Event Scripts; the old views go | A parity list per removed view, each item found in its replacement | open |
+| R5 | Graphics: one Gallery; Export replaces Extract and the export half of Android Export | Same files and hashes from Export | open |
+| R6 | Ports workspace, both steps | A stored port set builds byte-identical output | open |
+| R7 | `tools/` in purpose folders with forwarding scripts at the old paths | Every old command still runs; Tool Runner shows the groups | open, independent |
+| R8 | Documentation: README with interface screenshots, `docs/games/ffd/`, archive, split changelog. Moved pages leave a short pointer, because FFSeraph and FFTrainman cite the current paths | `tools/docs_audit.py` passes; paths cited by sibling projects resolve | open |
+| R9 | Release 1.0.0 | All checks on Windows and Linux; owner approves the version | open |
 
 ## Where games will plug in
 
@@ -67,13 +86,20 @@ R2 introduces one registry entry per view: label, group, whether it is Advanced,
 capabilities it needs (for example *maps*, *data tables*, *battle scripts*). The picker offers
 editions, and an edition lists the capabilities it provides. In this phase the two FFD / FFL
 editions are written directly in code. When the project-format spec is ready, profiles supply the
-same information and views need no change. Data tables follow the same idea: Data Browser already
-draws from table specifications (`ffd/services/tables.py`), which a profile can provide.
+same information and views need no change.
+
+Proposal for FFSentinel's data tables: let FFOracle read FFSentinel's JSON schemas (such as
+`ff5_android_boot_data_ad.json`) instead of a hand-written Python parser per game. Data Browser
+already draws from table specifications (`ffd/services/tables.py`), so a schema with field names,
+types and citations is enough for a first view of a new edition. To be settled with the format spec.
 
 FF5 Android shows why the edition must be explicit: FFD's readers accept its tables and return
 wrong rows without an error (FFSentinel, 2026-12-21).
 
-## Open questions for the owner
+## Local-only data
 
-1. Is the target navigation above accepted, in particular the single Gallery and the Advanced list?
-2. README screenshots show game art. Use screenshots with art, or only views without it?
+The old checkout holds about 4.5 GB that Git ignores. None of it is needed to run, test or build
+FFOracle: settings and caches are recreated, and reports can be generated again. The exception is
+unfinished graphics work: saved review verdicts (`local/asset_review/feedback`) and recreation
+drafts (`local/recreation`). Nothing is copied. If that work resumes, those two small folders can
+be copied then, or the tools given their paths.

@@ -13,7 +13,6 @@ the jar-exact map / NPC command parser with the Mobile opcode table, and the Mob
 battle-script decoder (listings only — the stepper runs the Android VM)."""
 from __future__ import annotations
 
-import os
 import threading
 
 from ..gui_stub import tk, ttk
@@ -48,7 +47,7 @@ class ScriptToolsTab(TabBase):
 
     # ============================================================ platform
     def _build_platform(self):
-        from ..services import mobile as M
+        from ..gui_core.mobile_source import MobileSourceBox
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=4, pady=(4, 0))
         ttk.Label(bar, text='platform').pack(side='left')
@@ -56,19 +55,18 @@ class ScriptToolsTab(TabBase):
         cb = ttk.Combobox(bar, textvariable=self.platform, values=('Android', 'Mobile'), width=8, state='readonly')
         cb.pack(side='left', padx=2)
         cb.bind('<<ComboboxSelected>>', lambda _e: self.on_data_change())
-        self.sp_paths = {os.path.basename(p): p for p in M.scratchpads()}
-        self.sp_var = tk.StringVar(value=os.path.basename(M.default_scratchpad() or ''))
-        sp = ttk.Combobox(bar, textvariable=self.sp_var, values=list(self.sp_paths), width=24, state='readonly')
-        sp.pack(side='left', padx=2)
-        sp.bind('<<ComboboxSelected>>', lambda _e: self.platform.get() == 'Mobile' and self.on_data_change())
+        self.sp_box = MobileSourceBox(
+            bar, self.data, lambda: self.platform.get() == 'Mobile' and self.on_data_change())
+        self.sp_box.pack(side='left', padx=2)
         ttk.Label(bar, text='Mobile = a chapter scratchpad (.sp); Android stays the authority',
                   foreground='#777').pack(side='left', padx=6)
 
     # ================================================================ data
     def on_data_change(self):
-        if getattr(self, 'platform', None) is not None and self.platform.get() == 'Mobile':
+        self.sp_box.refresh(self.data)
+        if self.platform.get() == 'Mobile':
             from ..services import mobile as M
-            src = M.MobileAssets(self.sp_paths.get(self.sp_var.get()) or M.default_scratchpad())
+            src = self.sp_box.assets()
             self.ctx = M.MobileDataContext(src)
             try:
                 self.bsc = M.MobileBscService(src, self.ctx)

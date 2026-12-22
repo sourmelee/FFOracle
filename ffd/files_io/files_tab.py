@@ -120,7 +120,8 @@ class FilesTab(TabBase):
             ttk.Button(row, text="Load…", width=8,
                        command=lambda k=kind, e=exts:
                            self._load_arch(k, e)).pack(side="left", padx=2)
-            ttk.Button(row, text="Folder…", width=8,
+            if kind != "jam":                       # a manifest is one file
+                ttk.Button(row, text="Folder…", width=8,
                        command=lambda k=kind:
                            self._load_arch_folder(k)).pack(side="left", padx=2)
             ttk.Button(row, text="Clear", width=6,

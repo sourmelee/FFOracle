@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import os
 from collections import defaultdict
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from .tables import DataContext, Row
 
@@ -74,6 +74,33 @@ class MobileAssets:
 
     def describe(self) -> str:
         return f'mobile {os.path.basename(self.path)}' if self.path else 'mobile (no scratchpad)'
+
+
+def mobile_sources(data=None) -> Dict[str, Callable[[], MobileAssets]]:
+    """Label -> loader for every Mobile chapter on offer: the scratchpads loaded in ``data``
+    (:class:`ffd.data.ffdata.FFData`) first, then files of :func:`scratchpad_dir` that are not
+    loaded already."""
+    out: Dict[str, Callable[[], MobileAssets]] = {}
+    seen = set()
+    for slot, files in (getattr(data, 'sp_slots', None) or {}).items():
+        if not files:
+            continue
+        path = (getattr(data, 'sp_paths', None) or {}).get(slot)
+        if path:
+            seen.add(os.path.basename(str(path)).lower())
+        out[f'{slot} (loaded)'] = lambda path=path, files=files: MobileAssets(path, files)
+    for path in scratchpads():
+        if os.path.basename(path).lower() not in seen:
+            out[os.path.basename(path)] = lambda path=path: MobileAssets(path)
+    return out
+
+
+def default_source(sources) -> Optional[str]:
+    """Chapter 3 when it is offered (the most complete chapter), else the first entry."""
+    for label in sources:
+        if label.lower().replace(' ', '').startswith('chapter3'):
+            return label
+    return next(iter(sources), None)
 
 
 class MobileDataContext(DataContext):

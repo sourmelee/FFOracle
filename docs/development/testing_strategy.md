@@ -72,6 +72,13 @@ The [audit](graphics_workbench_performance.md) and
 [validation record](../../reports/gui_performance_validation_2026-11-21.json)
 identify its scope and limitations.
 
+To open every workbench view with your own files and list failures and blank views
+(run it before and after any change to the window):
+
+```sh
+python tools/view_check.py --sp-dir PATH_TO_SCRATCHPADS --obb PATH_TO_OBB
+```
+
 To reproduce local graphics measurements:
 
 ```sh

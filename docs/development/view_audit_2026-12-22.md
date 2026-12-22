@@ -7,6 +7,9 @@ under a virtual display, with the six Mobile scratchpads, the Mobile JAR and the
 loaded. Each view was opened with and without data, its first records were selected, and its
 buttons were pressed with file dialogs stubbed. The decoders each view uses were then read.
 
+After the repairs, `tools/view_check.py` repeats the check: all 40 remaining views open without an
+error and none that should fill is blank, with no `Mobile/` or `Android/` folder beside the repository.
+
 Limits: this checks that controls run, not that every result is correct. The Android library, the
 APK and Windows were not part of the run. Steps that need a chosen input file (a save, a census,
 an existing port set) were only opened.
@@ -18,11 +21,12 @@ an existing port set) were only opened.
 | 1 | Items, Abilities, Jobs, Event Scripts and Cross-Ref stay blank when opened after loading a project; no message is shown | They load only on a data-change event. A forced refresh gives 640 items, 91 abilities, 31 jobs, 686 maps and 71 enemies | Fixed |
 | 2 | Extract and Android Export stopped the interpreter | Worker threads wrote to Tk widgets. Reproduced every time on Linux with Tk 9.0; Windows not tested | Fixed (`ffd/gui_core/thread_log.py`) |
 | 3 | Extract with its default options always ended in an error at the Android bestiary | `KeyError: 'sprite_id'`: the export used field names from before `decode_monster_body` | Fixed; writes 640 of 645 slots with the decoded fields |
-| 4 | Map Annotations never lists anything and takes about 7 s to open | It reads the map index as dictionaries, but `parse_mpkh_index` returns tuples | Remove (below) |
-| 5 | Data Browser, Script Tools and the Battle Sandbox's Mobile panel ignore the loaded `.sp` files | They list `Mobile/Scratchpads` beside the repository or `$FFL_MOBILE_SP` only. Choosing Mobile without that folder leaves the Android rows on screen and raises an error on selection | Open, R1 |
-| 6 | Boot Data TOC, Job Learn Tables, BSC Checks and Battle Census start by asking for file paths although a project is loaded | Opened with the OBB loaded | Open, R1 |
-| 7 | Android Export writes every chapter to the same file names | Mass convert reports 1,665 conversions but leaves 450 files; later chapters replace earlier ones | Goes away with the Ports workspace, R4 |
-| 8 | Files offers "Folder…" for the `.jam` manifest, which is a single file | Error dialog on use | Open, R2 |
+| 4 | Map Annotations never lists anything and takes about 7 s to open | It reads the map index as dictionaries, but `parse_mpkh_index` returns tuples | Removed; it had no working feature to move |
+| 5 | Data Browser, Script Tools and the Battle Sandbox's Mobile panel ignore the loaded `.sp` files | They list `Mobile/Scratchpads` beside the repository or `$FFL_MOBILE_SP` only. Choosing Mobile without that folder leaves the Android rows on screen and raises an error on selection | Fixed: loaded chapters are listed first (`ffd/gui_core/mobile_source.py`) |
+| 6 | Boot Data TOC, Job Learn Tables, BSC Checks and Battle Census start by asking for file paths although a project is loaded | Opened with the OBB loaded | Fixed: empty path fields mean the loaded project |
+| 7 | Android Export writes every chapter to the same file names | Mass convert reports 1,665 conversions but leaves 450 files; later chapters replace earlier ones | Fixed: one subfolder per chapter |
+| 8 | Files offers "Folder…" for the `.jam` manifest, which is a single file | Error dialog on use | Fixed: button removed |
+| 9 | File → Load .sp into slot… cannot load a scratchpad | It calls the ZIP loader | Fixed: the slot comes from the file name, otherwise Files opens |
 
 ## Verdict per view
 
@@ -65,6 +69,5 @@ something different from, what the project now knows.
 | Tools | Tool Runner | yes | current | keep, Advanced |
 | Tools | FFSmith Bake, OBB Pack / Extract | open; need chosen paths | current | one Packaging view, Advanced |
 
-The owner approved removing Items, Abilities, Jobs, Event Scripts, Cross-Ref and Map Annotations
-once their unique features have moved, and merging the Ports views. The other merges in the last
-column are proposals of the [reshape plan](reshape_plan.md).
+The owner approved the removals and the whole target sidebar on 2026-12-22. The order of the work is
+in the [reshape plan](reshape_plan.md).

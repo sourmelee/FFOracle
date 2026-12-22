@@ -29,6 +29,24 @@ commit as the changelog entry.
   export with `KeyError: 'sprite_id'`. `monsters.tsv` has new columns.
 - Tool Runner reads the options of tools that use `parse_intermixed_args`
   (`tools/ffsave_edit.py`).
+- Data Browser, Script Tools and the Battle Sandbox's Mobile page list the chapters
+  loaded in the project. They used to look only in a folder beside the repository.
+  Switching to a source without data clears the previous rows.
+- Boot Data TOC, Job Learn Tables, BSC Checks and Battle Census read the loaded
+  project when no path is set; the first two fill when opened.
+- File → Load .sp into slot… loads the scratchpad into the chapter named by the file.
+- Android Export's character mass convert writes one subfolder per chapter; chapters
+  no longer replace each other's sheets.
+
+### Added
+
+- `tools/view_check.py` opens every workbench view with your files and reports the
+  ones that fail or stay blank.
+
+### Removed
+
+- The Map Annotations view. It listed nothing, and Maps reads tileset ids from the
+  map header. `data/mc_overrides.json` stays as a fallback.
 
 ### Changed
 

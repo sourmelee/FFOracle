@@ -30,6 +30,12 @@ elsewhere is safe to publish. Review all new output. Do not ignore every PNG,
 JSON, report or `data/` entry globally: that would hide future synthetic fixtures,
 reviewed annotations, authored recipes and useful research documents.
 
+## Images
+
+Images in the repository, README screenshots included, show only the interface. Captures with
+graphics, logos or other content of the original games stay in ignored local folders. This owner
+rule (2026-12-22) applies to every sibling repository.
+
 ## Keep tracked
 
 - Parser/service/GUI code, tools, tests and synthetic conformance fixtures.

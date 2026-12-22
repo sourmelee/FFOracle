@@ -1,8 +1,8 @@
 """Map parsing for both the mobile (mpk/cpk) and Android (mpkh + .obb)
 builds, plus the user-managed ``mc_overrides.json`` annotation layer.
 
-Tabs (``MapTab``, ``MapAnnotationTab``) live alongside the parsers
-because both consume the same domain types.
+``MapTab`` lives alongside the parsers because it consumes the same
+domain types.
 """
 
 from .mobile import (

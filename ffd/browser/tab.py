@@ -6,7 +6,6 @@ shows a Mobile chapter scratchpad (``ffd.services.mobile``): jar-verified tables
 Android field decoders (the v8 bodies share the Android layout), Japanese boot names."""
 from __future__ import annotations
 
-import os
 import threading
 
 from ..gui_stub import tk, ttk, filedialog, messagebox
@@ -46,16 +45,14 @@ class DataBrowserTab(TabBase):
     def _build(self):
         top = ttk.Frame(self)
         top.pack(fill='x', padx=6, pady=(6, 2))
-        from ..services import mobile as M
+        from ..gui_core.mobile_source import MobileSourceBox
         self.platform = tk.StringVar(value='Android')
         pcb = ttk.Combobox(top, textvariable=self.platform, values=('Android', 'Mobile'), width=8, state='readonly')
         pcb.pack(side='left')
         pcb.bind('<<ComboboxSelected>>', lambda _e: self.on_data_change())
-        self.sp_paths = {os.path.basename(p): p for p in M.scratchpads()}
-        self.sp_var = tk.StringVar(value=os.path.basename(M.default_scratchpad() or ''))
-        scb = ttk.Combobox(top, textvariable=self.sp_var, values=list(self.sp_paths), width=22, state='readonly')
-        scb.pack(side='left', padx=(2, 8))
-        scb.bind('<<ComboboxSelected>>', lambda _e: self.platform.get() == 'Mobile' and self.on_data_change())
+        self.sp_box = MobileSourceBox(
+            top, self.data, lambda: self.platform.get() == 'Mobile' and self.on_data_change())
+        self.sp_box.pack(side='left', padx=(2, 8))
         self.table_var = tk.StringVar()
         self.table_cb = ttk.Combobox(top, textvariable=self.table_var, state='readonly', width=28,
                                      values=[s.label for s in T.SPECS.values()])
@@ -160,18 +157,12 @@ class DataBrowserTab(TabBase):
 
     # --------------------------------------------------------------- data
     def on_data_change(self):
-        if getattr(self, 'platform', None) is not None and self.platform.get() == 'Mobile':
+        self.sp_box.refresh(self.data)
+        if self.platform.get() == 'Mobile':
             from ..services import mobile as M
-            self.ctx = M.MobileDataContext(M.MobileAssets(self.sp_paths.get(self.sp_var.get())
-                                                          or M.default_scratchpad()))
-            if not self.ctx.available():
-                self.note.config(text='no Mobile scratchpad — set $FFL_MOBILE_SP or put .sp files in '
-                                      '<project>/Mobile/Scratchpads')
+            self.ctx = M.MobileDataContext(self.sp_box.assets())
         else:
             self.ctx = T.DataContext(AssetSource(self.data, self.raw_dir))
-        if not self.ctx.available():
-            if self.platform.get() != 'Mobile':
-                self.note.config(text='boot_data.dat not found — load an .obb (Project > Files) or choose the raw folder')
         self._select_table(self.key, keep_history=True)
 
     def _choose_dir(self):
@@ -186,6 +177,10 @@ class DataBrowserTab(TabBase):
         self.table_var.set(spec.label)
         self.cols_var.set(', '.join(spec.columns))
         if self.ctx is None or (key != 'shops' and not self.ctx.available()):
+            self.tree.delete(*self.tree.get_children())    # rows of the previous source
+            self.note.config(text='no Mobile chapter — load an .sp in Project > Files'
+                             if self.platform.get() == 'Mobile' else
+                             'boot_data.dat not found — load an .obb (Project > Files) or choose the raw folder')
             return
         if key in self.ctx._rows:
             self._fill_rows(rebuild=True)
@@ -195,11 +190,12 @@ class DataBrowserTab(TabBase):
         self.note.config(text=f'loading {spec.label}… {spec.note}')
         self.tree.delete(*self.tree.get_children())
         box = {}
+        ctx = self.ctx
 
         def work():
             try:
-                self.ctx.rows(key)
-                self.ctx.byte_map(key)
+                ctx.rows(key)
+                ctx.byte_map(key)
             except Exception as e:
                 box['err'] = e
 
@@ -209,6 +205,8 @@ class DataBrowserTab(TabBase):
         def poll():
             if th.is_alive():
                 self.after(100, poll)
+                return
+            if ctx is not self.ctx:                        # the source changed meanwhile
                 return
             if 'err' in box:
                 self.note.config(text=f'{spec.label}: {type(box["err"]).__name__}: {box["err"]}')
