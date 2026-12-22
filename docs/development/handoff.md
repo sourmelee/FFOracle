@@ -95,8 +95,10 @@ attribution are different kinds of information.
 Full history moved to `sourmelee/FFOracle`. All 41 views were driven with Mobile and Android data.
 Fixed: five views that stayed blank after a project load, two views whose worker threads
 stopped the interpreter (seen on Linux with Tk 9.0; Windows not tested), and the Android
-bestiary export. Validation on Linux without the Android library: 1,562 tests, 141 skipped, the
-same 2 failures and 3 errors as the unchanged baseline (they need local files). Next: milestone
+bestiary export. Validation on Linux without the Android library: 1,562 tests, 141 skipped,
+1 failure and 3 errors, all in the unchanged baseline too: `test_battle.py::TestInitBtl::test_vectors`
+needs the Android library, two `test_mobile.py` tests need `raw_obb` or a scratchpad path, and
+`test_event_layouts.py` needs `pytest`. Next: milestone
 R0b in the [reshape plan](reshape_plan.md), moving the sibling projects to the new checkout.
 
 ### Battle launcher, story text and 1.2.0 deltas (0.43.2, 2026-12-08)

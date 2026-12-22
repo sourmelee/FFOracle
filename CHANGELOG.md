@@ -27,6 +27,8 @@ commit as the changelog entry.
   with Tk 9.0.
 - Extract's Android bestiary uses the decoded monster fields and no longer ends the
   export with `KeyError: 'sprite_id'`. `monsters.tsv` has new columns.
+- Tool Runner reads the options of tools that use `parse_intermixed_args`
+  (`tools/ffsave_edit.py`).
 
 ### Changed
 

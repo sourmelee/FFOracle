@@ -128,6 +128,8 @@ def describe(target: str, cwd: str = None) -> dict:
 
     argparse.ArgumentParser.parse_args = trap              # type: ignore[assignment]
     argparse.ArgumentParser.parse_known_args = trap        # type: ignore[assignment]
+    argparse.ArgumentParser.parse_intermixed_args = trap   # type: ignore[assignment]
+    argparse.ArgumentParser.parse_known_intermixed_args = trap  # type: ignore[assignment]
     old_argv, old_path, old_cwd = list(sys.argv), list(sys.path), os.getcwd()
     try:
         if cwd:
