@@ -35,6 +35,8 @@ def data(name):
 
 
 class Rom:
+    DIALOGUES = 3084
+
     def __init__(self, path, b=None):
         """``b``: an image already in memory, taken as it is."""
         if b is None:
@@ -54,14 +56,24 @@ class Rom:
         """Another reader over an image that is already open."""
         r = cls.__new__(cls); r.open(other.b, other.edition); return r
 
+    def at(self, p):
+        """Where this edition keeps the data of a cartridge address. Same place on every SNES version; ff6_gba.py has a list of its own."""
+        return p
+
     def u(self, p, n=2): return int.from_bytes(self.b[p:p + n], 'little')
 
     def cut(self, p, n): return self.b[p:p + n]
 
     # -- tables -----------------------------------------------------------------------------------
     def table(self, name):
-        t = self.tables[name]; n = t['count'] if t['count'] is not None else self.u(0x2D82F4 + 2 * 415) // t['record']
+        t = self.tables[name]; n = t['count'] if t['count'] is not None else self.u(self.at(0x2D82F4) + 2 * 415) // t['record']
         return int(t[self.edition], 16), t.get('usa_record', t['record']) if self.usa else t['record'], t.get('usa_count', n) if self.usa else n
+
+    def where(self, name):
+        """Address of a table, as the documents write it."""
+        return self.tables[name][self.edition]
+
+    def count(self, kind): return LISTS[kind][self.usa][2]
 
     def row(self, name, i):
         at, size, _n = self.table(name); return list(self.b[at + i * size:at + (i + 1) * size])
@@ -116,7 +128,7 @@ class Rom:
         return self.words(base + self.u(at + 2 * i), kind == 'places')[0]
 
     # -- monster scripts --------------------------------------------------------------------------
-    def ai_at(self, i): return 0xF8700 + self.u(0xF8400 + 2 * i)
+    def ai_at(self, i): return self.at(0xF8700) + self.u(self.at(0xF8400) + 2 * i)
 
     def ai_bytes(self, p):
         """[(offset, bytes)] and the end offset: two parts, each closed by FF."""

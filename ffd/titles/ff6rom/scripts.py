@@ -1,4 +1,4 @@
-"""Events and monster scripts of Final Fantasy VI (SNES) for Script Tools.
+"""Events and monster scripts of Final Fantasy VI for Script Tools.
 
 Scripts have no numbers of their own; they are named by their distance from CA/0000 (``CA+01234``).
 """
@@ -13,12 +13,12 @@ BY_MAP, BY_CODE, BY_ADDRESS = 0, 1, 2      # the groups of the event tree
 BLOCK = 0x1000                             # bytes of the event area per entry of the last group
 TABLE = {"item": "items", "esper": "espers", "battle": "event_battles"}
 SPOKEN = (0x48, 0x4B)                      # field commands that open a dialogue
-SHOP, MONSTER_IN_A_BOX = 0x9B, 0x8E
+SHOP, FORMATION = 0x9B, 0x69               # 69: on the Advance only
 
 
 class RomEventService:
     """The interface of ``services.scripts.EventService``. A script line is ``(op, text, links)``."""
-    USAGE = ("items", "espers", "shops", "event_battles", "map", "event", "dialogue", "op")
+    USAGE = ("items", "espers", "shops", "event_battles", "formations", "map", "event", "dialogue", "op")
 
     def __init__(self, game: RomGame):
         self.game, self._index, self._starts = game, None, None
@@ -82,20 +82,24 @@ class RomEventService:
         if mode == "field" and raw[0] >= 0x35 and raw[0] != 0xFF:
             if raw[0] == SHOP:
                 out.append(("shops", raw[1]))
+            if raw[0] == FORMATION:
+                out.append(("formations", int.from_bytes(raw[3:5], "little")))
             k = 1
             for kind in script.d["field"]["%02X" % raw[0]][2].split():
                 number = raw[k] if k < len(raw) else 0
                 word = int.from_bytes(raw[k:k + 2], "little")
                 if kind == "dialogue":
                     out.append(("dialogue", word & 0x1FFF))
-                elif kind in ("map", "mapword") and word & 0x1FF < 415:
+                elif kind in ("map", "mapword") and word & 0x1FF in self.game.map_numbers:
                     out.append(("map", word & 0x1FF))
-                elif kind == "esper" and 54 <= number < 81:
+                elif kind == "esper" and 0 <= number - 54 < self.game.rom.table("espers")[2]:
                     out.append(("espers", number - 54))
+                elif kind == "bigitem":
+                    out.append(("items", word))
                 elif kind in ("item", "battle"):
                     out.append((TABLE[kind], number))
                 k += script.value(kind, raw, k)[1]
-        elif mode != "field" and raw[0] in (0xD2, 0xD3) and int.from_bytes(raw[1:3], "little") & 0x1FF < 415:
+        elif mode != "field" and raw[0] in (0xD2, 0xD3) and int.from_bytes(raw[1:3], "little") & 0x1FF in self.game.map_numbers:
             out.append(("map", int.from_bytes(raw[1:3], "little") & 0x1FF))
         return out + [("event", t - EVENTS) for t in script.targets(raw, mode) if t in self.starts]
 
@@ -141,7 +145,7 @@ class RomAiService:
 
     def scripts(self, _bank):
         out, seen, names = [], {}, self.game.rom.names("monsters")
-        for i in range(384):
+        for i in range(self.game.rom.table("monsters")[2]):
             same = seen.setdefault(self.game.rom.ai_at(i), i)
             out.append((i, names[i] + (f" (same as {same})" if same != i else ""), not names[i]))
         return out

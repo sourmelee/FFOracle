@@ -1,0 +1,379 @@
+{
+ "edition": "Final Fantasy VI Advance (USA), CRC32 d708f5ab",
+ "note": "Offsets in the ROM. \"at\": SNES address -> where the same data is; \"tables\": address, record, rows; \"names\" and \"lists\": (container, first string, strings). Evidence: docs/games/ff6-gba.md",
+ "events": ["0x7A0000", "0x7E9100"],
+ "at": {
+  "0x2D8F00": "0x6E1880",
+  "0x19CD90": "0x7FF3FC",
+  "0x19D1B0": "0x548446",
+  "0x1FBA00": "0x53B3E8",
+  "0x1E0000": "0x520000",
+  "0x19CD10": "0x5F589A",
+  "0x19A800": "0x75BDFC",
+  "0x9134": "0x000182",
+  "0x910A": "0x000158",
+  "0x260000": "0x540000",
+  "0x1FDA00": "0x722B9E",
+  "0x1FDB00": "0x680000",
+  "0x26CD60": "0x799300",
+  "0x268780": "0x793000",
+  "0x2DC480": "0x73AEC2",
+  "0xFE00": "0x712D9C",
+  "0xFE44": "0x712CF8",
+  "0x12EC00": "0x71CF4C",
+  "0xCD6C": "0x4E6B6A",
+  "0x270000": "0x5D0000",
+  "0x270150": "0x5D0150",
+  "0x271650": "0x5D1650",
+  "0x271848": "0x5D1848",
+  "0x14D000": "0x63E81B",
+  "0x14DF36": "0x63F7F9",
+  "0x110000": "0x630000",
+  "0x120000": "0x750000",
+  "0x12C000": "0x64C244",
+  "0x130000": "0x650858",
+  "0x187000": "0x640F04",
+  "0x107F8F": "0x098A20",
+  "0x126000": "0x6E6000",
+  "0x2D1D00": "0x5FE83E",
+  "0x2D5860": "0x5FE55E",
+  "0x2D0000": "0x6EB5B0",
+  "0x2D1C00": "0x6ED1B0",
+  "0x2D6300": "0x79E896",
+  "0x2CDCD": "0x0BBFD2",
+  "0x268000": "0x6FD8E6",
+  "0x41A10": "0x71D34C",
+  "0x40000": "0x5F5EF0",
+  "0x1FBB00": "0x735A82",
+  "0x2DF480": "0x5FD5D2",
+  "0x2D82F4": "0x62B2BC",
+  "0x2D8634": "0x62B61C",
+  "0x11FA00": "0x710B90",
+  "0xEB000": "0x75B900",
+  "0xF8400": "0x727FD8",
+  "0xF8700": "0x728326"
+ },
+ "places": {
+  "sprites low": "0x010C04",
+  "sprites high": "0x010D50",
+  "monster pictures": "0x6E7004",
+  "monster palettes": "0x6E7AD0",
+  "monster shapes": "0x6EAA90",
+  "monster tiles": "0x58FF64",
+  "trench palette": "0x5FE06A",
+  "map starts": "0x03123A",
+  "map starts end": "0x0313F0",
+  "panels": "0x0303AC",
+  "panels end": "0x030DEC",
+  "people": "0x030DEE",
+  "people end": "0x03123A",
+  "new frames": "0x670000",
+  "new frame offsets": "0x67EED2"
+ },
+ "world": {
+  "5": "0x605014",
+  "6": "0x608D2F",
+  "10": "0x60D7CC",
+  "12": "0x60FF44",
+  "13": "0x613205",
+  "14": "0x617205"
+ },
+ "tables": {
+  "monsters": ["0x73798A", 32, 423],
+  "steal_drop": ["0x71BB9C", 4, 423],
+  "monster_start_sound": ["0x5FC120", 1, 384],
+  "formation_swaps": ["0x5FC2C7", 4, 8],
+  "special_attack_picture": ["0x71C238", 1, 423],
+  "control": ["0x726B86", 4, 423],
+  "sketch": ["0x5F78EE", 2, 423],
+  "rage": ["0x5FCE18", 2, 256],
+  "encounter_groups": ["0x711190", 8, 256],
+  "event_battles": ["0x7FF88E", 4, 256],
+  "world_groups": ["0x712A70", 1, 512],
+  "map_groups": ["0x712870", 1, 512],
+  "world_rates": ["0x7378FA", 1, 128],
+  "map_rates": ["0x5F581A", 1, 128],
+  "formation_flags": ["0x61B928", 4, 645],
+  "formations": ["0x61C33C", 15, 645],
+  "ai_pointers": ["0x727FD8", 2, 423],
+  "character_ai": ["0x79F600", 24, 24],
+  "magic_points": ["0x79F400", 1, 512],
+  "colosseum": ["0x62A618", 4, 271],
+  "items": ["0x62CC64", 30, 271],
+  "espers": ["0x62A480", 11, 31],
+  "magic": ["0x62BC34", 14, 256],
+  "metamorph": ["0x62B23C", 4, 32],
+  "shops": ["0x62A000", 9, 128],
+  "treasure_index": ["0x62B2BC", 2, 432],
+  "treasures": ["0x62B61C", 5, 312],
+  "characters": ["0x62ACAC", 22, 64],
+  "experience": ["0x62ABC8", 2, 98],
+  "hp_growth": ["0x62EC28", 1, 98],
+  "mp_growth": ["0x62AA54", 1, 98],
+  "natural_magic_1": ["0x62AAFC", 2, 16],
+  "natural_magic_2": ["0x62AB1C", 2, 16],
+  "bushido_levels": ["0x62ABB8", 1, 8],
+  "blitz_levels": ["0x62ABC0", 1, 8],
+  "first_rages": ["0x62AC8C", 32, 1],
+  "commands": ["0x62A5D8", 2, 32],
+  "dances": ["0x62CC20", 4, 8],
+  "dance_grounds": ["0x62AAB8", 1, 64],
+  "map_headers": ["0x6E1880", 33, 431],
+  "trigger_index": ["0x5F5EF0", 2, 416],
+  "npc_index": ["0x71D34C", 2, 416],
+  "exit_index": ["0x735A82", 2, 512],
+  "long_exit_index": ["0x5FD5D2", 2, 512],
+  "summons": ["0x62CA34", 14, 35],
+  "tilemaps": ["0x7FF3FC", 3, 390],
+  "dance_background": ["0x62ABB0", 1, 8]
+ },
+ "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+ "text": {
+  "story": {
+   "at": "0x174458",
+   "end": "0xE",
+   "signs": {
+    "16": "!",
+    "20": "?",
+    "34": "-",
+    "A": ".",
+    "18": "'",
+    "1E": ",",
+    "19": ":",
+    "39": "\"",
+    "3B": "*",
+    "3C": "(",
+    "3D": ")",
+    "52": "+",
+    "4E": "/",
+    "4F": "%",
+    "50": "&",
+    "4D": "=",
+    "10E": "\n",
+    "139": "<15>",
+    "138": "<13>",
+    "1C": "・",
+    "31": "ー",
+    "6F": "ñ",
+    "127": "<Terra>",
+    "128": "<Locke>",
+    "129": "<Cyan>",
+    "12A": "<Shadow>",
+    "12B": "<Edgar>",
+    "12C": "<Sabin>",
+    "12D": "<Celes>",
+    "12E": "<Strago>",
+    "12F": "<Relm>",
+    "130": "<Setzer>",
+    "131": "<Mog>",
+    "132": "<Gau>",
+    "133": "<Gogo>",
+    "134": "<Umaro>"
+   }
+  },
+  "menu": {
+   "at": "0x1654FC",
+   "end": "0x4",
+   "signs": {
+    "44": "!",
+    "2F": "?",
+    "33": "-",
+    "3B": "+",
+    "42": "/",
+    "40": "%",
+    "48": "&",
+    "49": "\"",
+    "4D": "=",
+    "11": ".",
+    "2B": "'",
+    "36": ":",
+    "37": ",",
+    "9D": "\n",
+    "9E": " ",
+    "A1": "",
+    "A2": "",
+    "A3": "",
+    "A4": "",
+    "A5": "",
+    "A6": "",
+    "A7": "",
+    "A8": "",
+    "A9": "",
+    "AA": "",
+    "AB": "",
+    "AC": "",
+    "AD": "",
+    "AE": "",
+    "AF": "",
+    "B0": "",
+    "B1": "",
+    "B2": "",
+    "B3": "",
+    "B4": "",
+    "B5": ""
+   }
+  }
+ },
+ "names": {
+  "monsters": [
+   ["story", 5670, 423]
+  ],
+  "monster_attacks": [
+   ["story", 3262, 423]
+  ],
+  "items": [
+   ["story", 4558, 271]
+  ],
+  "magic": [
+   ["story", 5101, 256]
+  ],
+  "espers": [
+   ["menu", 721, 27],
+   ["menu", 2651, 4]
+  ],
+  "esper_attacks": [
+   ["story", 5357, 27],
+   ["story", 5392, 8]
+  ],
+  "commands": [
+   ["menu", 346, 32]
+  ],
+  "characters": [
+   ["menu", 282, 64]
+  ],
+  "dances": [
+   ["story", 5384, 8]
+  ],
+  "bushido": [
+   ["story", 5093, 8]
+  ],
+  "rare_items": [
+   ["menu", 1462, 2],
+   ["menu", 1464, 1],
+   ["menu", 1464, 1],
+   ["menu", 1464, 1],
+   ["menu", 1464, 17]
+  ]
+ },
+ "lists": {
+  "places": [
+   ["story", 5474, 75]
+  ],
+  "item_info": [
+   ["menu", 1529, 271]
+  ],
+  "battle_dialogue": [
+   ["story", 3685, 256]
+  ],
+  "battle_messages": [
+   ["story", 4270, 256]
+  ],
+  "battle_scenes": [
+   ["story", 4014, 256]
+  ],
+  "spell_info": [
+   ["menu", 1800, 54],
+   ["menu", 2655, 3]
+  ],
+  "bushido_info": [
+   ["menu", 1854, 8]
+  ],
+  "blitz_info": [
+   ["menu", 1862, 8]
+  ],
+  "esper_info": [
+   ["menu", 1892, 1],
+   ["menu", 1896, 1],
+   ["menu", 1897, 1],
+   ["menu", 1894, 1],
+   ["menu", 1910, 1],
+   ["menu", 1900, 1],
+   ["menu", 1899, 1],
+   ["menu", 1903, 1],
+   ["menu", 1895, 1],
+   ["menu", 1907, 1],
+   ["menu", 1909, 1],
+   ["menu", 1914, 1],
+   ["menu", 1918, 1],
+   ["menu", 1915, 1],
+   ["menu", 1912, 1],
+   ["menu", 1917, 1],
+   ["menu", 1916, 1],
+   ["menu", 1893, 1],
+   ["menu", 1905, 1],
+   ["menu", 1902, 1],
+   ["menu", 1901, 1],
+   ["menu", 1906, 1],
+   ["menu", 1904, 1],
+   ["menu", 1898, 1],
+   ["menu", 1908, 1],
+   ["menu", 1911, 1],
+   ["menu", 1913, 1],
+   ["menu", 2658, 4]
+  ],
+  "esper_bonus": [
+   ["menu", 1481, 17]
+  ],
+  "lore_info": [
+   ["menu", 1505, 24]
+  ],
+  "rare_item_info": [
+   ["menu", 1870, 22]
+  ]
+ },
+ "commands": {
+  "66": [1, "asks to save the cleared game (after a check)", "", "0x09060"],
+  "67": [1, "asks to save the cleared game", "", "0x0907C"],
+  "68": [2, "sets the program mode that the screen and sound code look at (system_mode) to {0}", "byte", "0x09190"],
+  "69": [5, "battle with formation {2}, background {1}, mode {0}", "byte byte word", "0x091B8"],
+  "83": [3, "gives the item {0}", "bigitem", "0x0B2A0"],
+  "E5": [2, "added flag {0} on", "byte", "0x0E044"],
+  "E6": [2, "added flag {0} off", "byte", "0x0E0A8"]
+ },
+ "animation": {
+  "scripts": {
+   "bank": "0x620000",
+   "table": "0x6207B2",
+   "count": 677,
+   "area": ["0x0CFC", "0x9CAA"]
+  },
+  "events": "0x670000",
+  "sub": [
+   {"op": "0x8D", "operands": 1, "handler": "0x0A1FD0", "meaning": "calls 0x146DDC with n"},
+   {"op": "0x8E", "operands": 1, "handler": "0x0A1F54", "meaning": "writes a value & n to 74AB of the object"},
+   {"op": "0x8F", "operands": 0, "handler": "0x0A1F38", "meaning": "calls 0x146D9C"},
+   {"op": "0x90", "operands": 1, "handler": "0x0A1D08", "meaning": "picks one of three ways of loading by n (1, 3, others)"},
+   {"op": "0x91", "operands": 0, "handler": "0x0A1CFC", "meaning": "calls 0x0EECAC"},
+   {"op": "0x92", "operands": 1, "handler": "0x0A1C30", "meaning": "changes the low bits of screen settings 8945 or 894F"},
+   {"op": "0x93", "operands": 0, "handler": "0x0A1C24", "meaning": "calls 0x0EA540"},
+   {"op": "0x94", "operands": 0, "handler": "0x0A1B34", "meaning": "loads the tiles 0x6FC8C6 and the palette 0x6FD8C6"},
+   {"op": "0x95", "operands": 0, "handler": "0x0A1AEC", "meaning": "screen setting 0x33 for both layers, clears 95F0 and 616A"},
+   {"op": "0x96", "operands": 0, "handler": "0x0A1AD0", "meaning": "calls 0x146E18"},
+   {"op": "0x97", "operands": 1, "handler": "0x0A1A70", "meaning": "sets the mark 0x030035EC of one of four by bits 0-1 of n - 1"},
+   {"op": "0x98", "operands": 2, "handler": "0x0A19F0", "meaning": "calls 0x1480D0 with two numbers"},
+   {"op": "0x99", "operands": 0, "handler": "0x0A190C", "meaning": "sets 80B0 to 0x11 for each party member hit"},
+   {"op": "0x9A", "operands": 1, "handler": "0x0A17F0", "meaning": "sets 0x03003640 to n and notes which way the target looks"},
+   {"op": "0x9B", "operands": 0, "handler": "0x0A1750", "meaning": "jump table by party slot (201F, 4 entries)", "table": 4},
+   {"op": "0x9C", "operands": 1, "handler": "0x0A1718", "meaning": "calls 0x14B448 with n"},
+   {"op": "0x9D", "operands": 2, "handler": "0x0A16C2", "meaning": "calls 0x144DAC with a u16"},
+   {"op": "0x9E", "operands": 0, "handler": "0x0A16A0", "meaning": "calls 0x148A5C with 0"},
+   {"op": "0x9F", "operands": 1, "handler": "0x0A1668", "meaning": "calls 0x148A00 with n"},
+   {"op": "0xA0", "operands": 1, "handler": "0x0A1604", "meaning": "calls 0x14B684 with the target and n"},
+   {"op": "0xA1", "operands": 0, "handler": "0x0A15F4", "meaning": "clears 0x03003AB2"},
+   {"op": "0xA2", "operands": 0, "handler": "0x0A1534", "meaning": "turns the target: 80B0 = 0x31 for a party member, 6190 = 0x30 for a monster"},
+   {"op": "0xA3", "operands": 0, "handler": "0x0A1520", "meaning": "adds 1 to 0x030035D8"},
+   {"op": "0xA4", "operands": 0, "handler": "0x0A14C4", "meaning": "layer 1 map to 0x2800, 629B = 4"},
+   {"op": "0xA5", "operands": 1, "handler": "0x0A1430", "meaning": "calls 0x14F830 with the target and n"},
+   {"op": "0xA6", "operands": 1, "handler": "0x0A1490", "meaning": "calls 0x14F96C with n"},
+   {"op": "0xA7", "operands": 1, "handler": "0x0A13FC", "meaning": "sets 0x03003BF0 to n"},
+   {"op": "0xA8", "operands": 0, "handler": "0x0A13B8", "meaning": "calls 0x0E0B78 and 0x0E0D24"},
+   {"op": "0xA9", "operands": 0, "handler": "0x0A137C", "meaning": "clears the low bits of 8945 when 0x03003634 is set"},
+   {"op": "0xAA", "operands": 0, "handler": "0x0A136C", "meaning": "pass counter (607F) = 0"},
+   {"op": "0xAB", "operands": 2, "handler": "0x0A1324", "meaning": "calls 0x137760 with a u16"},
+   {"op": "0xAC", "operands": 0, "handler": "0x0A12B4", "meaning": "adds the target to the mask 6282"}
+  ],
+  "ops": [
+   {"op": "0xC5", "operands": 1, "handler": "0x0ACC38", "meaning": "jump table indexed by the number of the pass (607F, + 1 each time); n is the number of the last entry", "table": "up to its first target", "counted": true}
+  ]
+ }
+}

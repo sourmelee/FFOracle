@@ -1,4 +1,4 @@
-"""Exports Final Fantasy VI (SNES, PlayStation) to a folder: tables, text, scripts, pictures, maps, music."""
+"""Exports Final Fantasy VI (SNES, PlayStation, Advance) to a folder: tables, text, scripts, pictures, maps, music."""
 from __future__ import annotations
 
 from pathlib import Path

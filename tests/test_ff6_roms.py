@@ -1,5 +1,6 @@
-"""Final Fantasy VI for SNES and PlayStation. The synthetic tests need no game file. The retail tests read your own:
-set ``FF6_SNES_ROM`` (Japan), ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III) or ``FF6_PSX_CHD`` (Anthology)."""
+"""Final Fantasy VI for SNES, PlayStation and Game Boy Advance. The synthetic tests need no game file. The retail tests read your own:
+set ``FF6_SNES_ROM`` (Japan), ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III), ``FF6_PSX_CHD`` (Anthology) or
+``FF6_GBA_ROM`` (Advance, USA)."""
 import gc
 import os
 import tempfile
@@ -16,7 +17,8 @@ from ffd.titles.ff6rom.scripts import BY_ADDRESS, RomAiService, RomEventService
 from ffd.titles.ff6rom.tables import SOURCE, RomTables
 from ffd.titles.ffsentinel import load_json, tool
 
-ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM"), "disc": os.environ.get("FF6_PSX_CHD")}
+ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM"), "disc": os.environ.get("FF6_PSX_CHD"),
+        "advance": os.environ.get("FF6_GBA_ROM")}
 
 
 def cartridge(name=b"FINAL FANTASY 6", size=0x300000):
@@ -45,6 +47,12 @@ class DetectionTests(unittest.TestCase):
         self.assertIsNone(self.key(cartridge(size=0x200000)))
         self.assertIsNone(self.key(cartridge(b"CHRONO TRIGGER")))
 
+    def test_advance_is_known_by_its_game_code(self):
+        raw = bytearray(0x800000)
+        for code, key in ((b"BZ6E", "ff6-gba"), (b"BZ5E", "ff5-gba"), (b"BZ4E", None)):
+            raw[0xAC:0xB0] = code
+            self.assertEqual(self.key(bytes(raw)), key)
+
     def test_the_discs_of_anthology_are_told_apart(self):
         for key in ("ff5-psx", "ff6-psx"):
             self.assertEqual(titles.identify(["SYSTEM.CNF", *titles.MARKERS[key]]), key)
@@ -66,6 +74,15 @@ class SchemaTests(unittest.TestCase):
                     self.assertIn(field["bits"], schema["bitsets"])
         for table in SOURCE.values():
             self.assertIn(table, schema["tables"])
+
+    def test_the_advance_has_an_address_for_every_table_of_records(self):
+        schema, advance = load_json("schemas/ff6_snes.json")["tables"], load_json("data/ff6_gba.json")
+        for name in {SOURCE.get(k, k) for k in RomTables().specs} & set(schema):
+            _at, size, count = advance["tables"][name]
+            self.assertEqual(size, schema[name]["record"], name)
+            wanted = {"character_ai": 24, "commands": 32}.get(name) or schema[name].get("count") or 0      # the rows behind them are free on the SNES
+            self.assertGreaterEqual(count, wanted, name)
+        self.assertEqual([int(o["op"], 16) for o in advance["animation"]["sub"]], list(range(0x8D, 0xAD)))
 
     def test_every_command_list_is_complete(self):
         d = load_json("data/ff6_snes_animation_commands.json")
@@ -122,7 +139,8 @@ class PageTests(unittest.TestCase):
             app.report_callback_exception = lambda *e: errors.append(e[1])
             try:
                 app.withdraw()
-                for key, asks in (("ff6-snes", "Load a Final Fantasy VI"), ("ff6-psx", "Load the Final Fantasy VI disc")):
+                for key, asks in (("ff6-snes", "Load a Final Fantasy VI"), ("ff6-psx", "Load the Final Fantasy VI disc"),
+                                  ("ff6-gba", "Load a Final Fantasy VI Advance file")):
                     edition = editions.BY_KEY[key]
                     app.choose_edition(edition)
                     for view in registry.VIEWS:
@@ -140,9 +158,11 @@ class PageTests(unittest.TestCase):
 
 
 class Retail:
-    """Shared by the two cartridges and the disc; every number was counted once and is fixed here."""
+    """Shared by every edition; every number was counted once and is fixed here."""
     VERSION, KEY, SONGS, SAMPLES = "", "ff6-snes", 86, 63
     NAMES = ()
+    COUNTS = {"monsters": 384, "formations": 576, "items": 256, "magic": 256, "espers": 27, "shops": 128, "chests": 286, "levels": 98,
+              "map_headers": 415, "world_encounters": 512}
 
     @classmethod
     def setUpClass(cls):
@@ -152,9 +172,7 @@ class Retail:
 
     def test_tables(self):
         tables = self.game.tables
-        counts = {"monsters": 384, "formations": 576, "items": 256, "magic": 256, "espers": 27, "shops": 128, "chests": 286, "levels": 98,
-                  "map_headers": 415, "world_encounters": 512}
-        self.assertEqual({k: len(tables.rows(k)) for k in counts}, counts)
+        self.assertEqual({k: len(tables.rows(k)) for k in self.COUNTS}, self.COUNTS)
         for key in tables.specs:
             for row in tables.rows(key):
                 for label, table, i in row.links:
@@ -164,7 +182,7 @@ class Retail:
 
     def test_maps_draw(self):
         self.assertEqual(self.game.map_image(0)[0].size, (2048, 2048))
-        for number in (2, *range(3, 415, 11)):
+        for number in (2, *range(3, len(self.game.map_numbers), 11)):
             image, tile = self.game.map_image(number)
             self.assertEqual(image.width % tile, 0)
             rom_common.draw_objects(image, self.game.objects(number), tile, rom_common.KINDS)
@@ -183,7 +201,7 @@ class Retail:
         self.assertTrue(index["op", 0xFE] and index["dialogue", 1] is not None)
         self.assertTrue(all(service.place_of(at - EVENTS)[0] == BY_ADDRESS for at in list(service.starts)[::200]))
         ai = RomAiService(self.game)
-        self.assertEqual(sum(len(ai.listing(0, slot)[1]) > 1 for slot in range(384)), 384)
+        self.assertEqual(sum(len(ai.listing(0, slot)[1]) > 1 for slot, _name, _empty in ai.scripts(0)), self.COUNTS["monsters"])
 
     def test_pictures_and_sound(self):
         for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects"):
@@ -221,6 +239,27 @@ class PlayStationTests(Retail, unittest.TestCase):
     def test_bonus_gallery(self):
         found = [p for p in self.game.pictures("backgrounds") if p.key.startswith("gallery")]
         self.assertEqual((len(found), found[-1].make().size), (118, (640, 480)))
+
+
+@unittest.skipUnless(ROMS["advance"], "set FF6_GBA_ROM to your Final Fantasy VI Advance .gba")
+class AdvanceTests(Retail, unittest.TestCase):
+    VERSION, KEY, NAMES, SONGS, SAMPLES = "advance", "ff6-gba", ("Dagger", "Ramuh"), 364, 250
+    COUNTS = {**Retail.COUNTS, "monsters": 423, "formations": 645, "items": 271, "espers": 31, "chests": 312, "map_headers": 431,
+              "summons": 35}
+
+    def test_what_was_added(self):
+        tables, service = self.game.tables, RomEventService(self.game)
+        self.assertEqual((tables.name("espers", 30), tables.name("items", 270), tables.name("monsters", 415)), ("Gilgamesh", "Excalipoor", "Kaiser Dragon"))
+        self.assertIn(("attack", "summons", 30), tables.row("espers", 30).links)
+        self.assertEqual((self.game.place(416), len(self.game.objects(422)["chests"])), ("Dragons' Den", 9))
+        index = service.usage_index()                       # new commands: a battle by formation, an item above 255, a new Esper
+        self.assertTrue(index["formations", 636] and index["items", 270] and index["espers", 27])
+        self.assertTrue(self.game.dialogue(2).startswith("Biggs"))
+
+    def test_pictures_of_the_new_monsters_and_espers(self):
+        found = {p.key: p.name for p in self.game.pictures("monsters")}
+        self.assertEqual((len(found), found["monster416"], found["monster419"], found["monster420"], found["monster458"]),
+                         (459, "Diabolos", "", "Armodullahan", "Glutturn"))
 
 
 if __name__ == "__main__":

@@ -88,6 +88,8 @@ def open_image(path) -> Optional[TitleImage]:
         return None
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
+    if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:
+        return TitleImage("ff6-gba", path, {path.name: size}, "USA")
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
     if copier in (0, 0x200) and size - copier in (0x200000, 0x280000) and head[copier + 0xFFC0:][:15] == b"FINAL FANTASY 5":
         return TitleImage("ff5-snes", path, {path.name: size},

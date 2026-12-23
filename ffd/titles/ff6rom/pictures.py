@@ -1,4 +1,4 @@
-"""Pictures of Final Fantasy VI (SNES, PlayStation), for the gallery pages and the export."""
+"""Pictures of Final Fantasy VI (SNES, PlayStation, Advance), for the gallery pages and the export."""
 from __future__ import annotations
 
 from typing import Iterator
@@ -10,6 +10,7 @@ from ..rom_common import Picture, picture
 from .data import RomGame
 
 KINDS = ("characters", "monsters", "tilesets", "backgrounds", "effects")
+ADDED_ESPERS = {416: 29, 417: 28, 418: 30}  # Advance: Diabolos, Cactuar, Gilgamesh; whom 419 shows is not known
 BONUS = 0x4C000                            # bytes from one gallery picture to the next
 LAYERS = (("sprite", 0), ("layer_1", 1), ("layer_3", 2))
 
@@ -24,16 +25,18 @@ def _characters(game):
     for i in range(165):
         yield Picture(f"sprite{i:03d}", names[i] if i < 14 else "", "Party and people: poses" if i < 22 else "People and objects",
                       lambda n=i: picture(*rom.sprite(n)))
-    for i in range(19):
+    for i in range(rom.PORTRAITS):
         yield Picture(f"portrait{i:02d}", names[i] if i < 14 else "", "Portraits", lambda n=i: picture(*rom.portrait(n)))
     for i in range(8):
         yield Picture(f"window{i}", "", "Window patterns", lambda n=i: picture(*rom.window(n), clear=None))
 
 
 def _monsters(game):
-    names = game.rom.names("monsters")
-    for i in range(416):
-        yield Picture(f"monster{i:03d}", names[i] if i < 384 else "", "Monsters" if i < 384 else "Espers and scene figures",
+    names, espers = game.rom.names("monsters"), game.rom.names("espers")
+    for i in range(game.rom.PICTURES):         # the Advance puts its new Espers and monsters behind the scene figures
+        added = i - 36 if i >= 420 else -1
+        name = names[i] if i < 384 else names[added] if added > 0 else espers[ADDED_ESPERS[i]] if i in ADDED_ESPERS else ""
+        yield Picture(f"monster{i:03d}", name, "Monsters" if i < 384 or added > 0 else "Espers and scene figures",
                       lambda n=i: picture(*game.rom.monster_image(n)))
 
 
@@ -43,7 +46,7 @@ def _backgrounds(game):
         return picture(canvases[part], palette, clear=None if part == 0 else 16)
 
     for i in range(56):
-        row = game.rom.cut(0x270000 + 6 * i, 6)
+        row = game.rom.cut(game.rom.at(0x270000) + 6 * i, 6)
         for part in range(2 if row[4] not in (0xFF, row[3]) else 1):
             yield Picture(f"background{i:02d}" + ("b" if part else ""), "", "Battle backgrounds", lambda n=i, k=part: make(n, k))
     if game.key == "ff6-psx":
@@ -93,10 +96,14 @@ def _effects(game):
             y += strip.height
         return out
 
-    for i in range(444):
+    summons = game.rom.names("espers") if game.key == "ff6-gba" else []       # the Advance lists them behind the attacks
+    for i in range(rom.ATTACKS):
         a = rom.attack_animation(i)
         rows = [(a[key] & 0x7FFF, a["palettes"][k]) for key, k in LAYERS if a[key] != 0xFFFF and a[key] & 0x7FFF < rom.effects()]
-        rows = [r for r in rows if rom.u(0x14D000 + 6 * r[0]) & 63]
+        rows = [r for r in rows if rom.u(rom.at(0x14D000) + 6 * r[0]) & 63]
         if rows:
-            yield Picture(f"attack{i:03d}", names[i] if i < len(names) else "", "Attacks: frames in order" if i < 256 else "Items and special attacks",
+            esper = i - 406 if summons else -1
+            name = names[i] if i < len(names) else summons[esper] if 0 <= esper < len(summons) else ""
+            group = "Attacks: frames in order" if i < 256 else "Summons" if esper >= 0 else "Items and special attacks"
+            yield Picture(f"attack{i:03d}", name, group,
                           lambda r=rows: make(r))

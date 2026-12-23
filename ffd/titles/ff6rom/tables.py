@@ -1,4 +1,4 @@
-"""Data Browser tables of Final Fantasy VI (SNES), from FFSentinel's ``ff6_snes.json``."""
+"""Data Browser tables of Final Fantasy VI, from FFSentinel's ``ff6_snes.json``."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -22,6 +22,7 @@ TABLES = {
     "commands": ("Commands", ["flags", "targets"]),
     "characters": ("Characters", ["hp", "mp", "commands", "vigor", "speed", "stamina", "magic", "equipment"]),
     "espers": ("Espers", ["teaches", "bonus"]),
+    "summons": ("Summons", ["mp", "power", "hit", "element", "targets", "special"]),
     "natural_magic": ("Spells learned by level", ["character", "level", "spell"]),
     "rage": ("Rages", ["actions"]),
     "dances": ("Dances", ["steps", "background"]),
@@ -35,7 +36,9 @@ TABLES = {
     "map_headers": ("Map headers", ["place", "tilesets", "palette", "battle_background", "song"]),
 }
 #: browser table -> table of the schema that holds its record, where the names differ
-SOURCE = {"world_encounters": "world_groups", "chests": "treasures", "levels": "experience", "natural_magic": "natural_magic_1"}
+SOURCE = {"world_encounters": "world_groups", "chests": "treasures", "levels": "experience", "natural_magic": "natural_magic_1", "summons": "magic"}
+#: a table of its own only on the Advance; elsewhere the summons are spells 54-80
+ADVANCE_ONLY = "summons"
 #: fields the browser adds: (table, field) -> meaning
 ADDED = {("monsters", "drop"): "dropped 7 times in 8 | HIGH | steal and drop table", ("monsters", "drop_rare"): "dropped 1 time in 8 | HIGH | steal and drop table",
          ("monsters", "steal"): "stolen 7 times in 8 | HIGH | C2/398E", ("monsters", "steal_rare"): "stolen 1 time in 8 | HIGH | C2/398E",
@@ -59,7 +62,12 @@ class RomTables(DataContext):
     def __init__(self, game=None):
         self.game, self._rows, self._maps, self._emaps, self._index, self._names = game, {}, {}, {}, {}, {}
         self.schema = game.rom.schema if game else {}
-        self.specs = {k: TableSpec(k, label, columns) for k, (label, columns) in TABLES.items()}
+        self.specs = {k: TableSpec(k, label, columns) for k, (label, columns) in TABLES.items()
+                      if k != ADVANCE_ONLY or game is None or self._summons}
+
+    @property
+    def _summons(self) -> bool:
+        return self.game is not None and self.game.key == "ff6-gba"
 
     def available(self) -> bool:
         return self.game is not None
@@ -76,7 +84,7 @@ class RomTables(DataContext):
         if field is None:
             return ""
         return " | ".join(x for x in (field["name"], table.get("confidence"), table.get("evidence"),
-                                      f"table at {table[self.game.rom.edition]}") if x)
+                                      f"table at {self.game.rom.where('summons' if key == ADVANCE_ONLY else SOURCE.get(key, key))}") if x)
 
     # ----------------------------------------------------------- reading
     def byte_map(self, key) -> Dict[str, List[int]]:
@@ -89,7 +97,7 @@ class RomTables(DataContext):
     def fields(self, table, i):
         """(fields, links) of record ``i`` as the schema describes them."""
         record, fields, links = self._raw(table, i), {}, []
-        for f in self.schema["tables"][table].get("fields", ()):
+        for f in self.schema["tables"]["magic" if table == ADVANCE_ONLY else table].get("fields", ()):
             count = f.get("count", 1)
             size, values = f["width"] // count, []
             for k in range(count):
@@ -107,7 +115,11 @@ class RomTables(DataContext):
         return fields, links
 
     def _holds(self, key, number) -> bool:
-        return number < self.game.rom.table(SOURCE.get(key, key))[2] and bool(self.name(key, number) or key in ("formations", "encounter_groups"))
+        return number < self.count(key) and bool(self.name(key, number) or key in ("formations", "encounter_groups"))
+
+    def count(self, key) -> int:
+        """Records of a table; the Advance has more of many."""
+        return self.game.rom.table(key if key == ADVANCE_ONLY else SOURCE.get(key, key))[2]
 
     def rows(self, key: str) -> List[Row]:
         if key not in self._rows:
@@ -131,12 +143,12 @@ class RomTables(DataContext):
         """Name of a record without building its table."""
         if key not in self._names:
             kinds = {"monsters": "monsters", "items": "items", "magic": "magic", "commands": "commands", "characters": "characters",
-                     "espers": "espers", "dances": "dances", "rage": "monsters", "colosseum": "items"}
+                     "espers": "espers", "summons": "espers", "dances": "dances", "rage": "monsters", "colosseum": "items"}
             self._names[key] = self.game.rom.names(kinds[key]) if key in kinds else {}
         names = self._names[key]
         if key == "formations":
             if i not in names:
-                found = Counter(self.name("monsters", n) for n in self.enemies(i)) if i < 576 else {}
+                found = Counter(self.name("monsters", n) for n in self.enemies(i)) if i < self.count(key) else {}
                 names[i] = ", ".join(f"{n} x{c}" if c > 1 else n for n, c in found.items())
             return names[i]
         if key == "event_battles":
@@ -150,12 +162,12 @@ class RomTables(DataContext):
         """Monster numbers of a formation; 511 marks an empty place."""
         r = self._raw("formations", formation)
         numbers = [r[2 + k] | (r[14] >> k & 1) << 8 for k in range(6)]
-        return [n for n in numbers if n < 384 and self.name("monsters", n)]
+        return [n for n in numbers if n < self.count("monsters") and self.name("monsters", n)]
 
     # ---------------------------------------------------------- battles
     def _rows_monsters(self):
         rows = []
-        for i in range(384):
+        for i in range(self.count("monsters")):
             row = self._row("monsters", i)
             for table in ("steal_drop", "control", "sketch"):
                 fields, links = self.fields(table, i)
@@ -170,7 +182,7 @@ class RomTables(DataContext):
 
     def _rows_formations(self):
         rows = []
-        for i in range(576):
+        for i in range(self.count("formations")):
             row, ids = self._row("formations", i), self.enemies(i)
             flags, links = self.fields("formation_flags", i)
             r = row.body
@@ -210,7 +222,7 @@ class RomTables(DataContext):
     # ------------------------------------------------------------- items
     def _rows_items(self):
         rows = []
-        for i in range(256):
+        for i in range(self.count("items")):
             row = self._row("items", i)
             row.fields = {"kind": Named(row.fields["type"] & 7, ITEM_KINDS[row.fields["type"] & 7]), **row.fields}
             row.desc = " ".join(self.game.rom.text("item_info", i).split())
@@ -219,13 +231,13 @@ class RomTables(DataContext):
 
     def _rows_espers(self):
         rows = []
-        for i in range(27):
+        for i in range(self.count("espers")):
             row = self._row("espers", i)
             f = row.fields
             row.fields = {"teaches": [f"{f[f'spell_{k}'].text} x{f[f'rate_{k}']}" for k in range(1, 6) if isinstance(f[f"spell_{k}"], Named)],
                           "bonus": Named(f["bonus"], " ".join(self.game.rom.text("esper_bonus", f["bonus"]).split())) if f["bonus"] < 17 else f["bonus"]}
             row.desc = " ".join(self.game.rom.text("esper_info", i).split())
-            row.links.append(("attack", "magic", 54 + i))
+            row.links.append(("attack", "summons", i) if self._summons else ("attack", "magic", 54 + i))
             rows.append(row)
         return rows
 

@@ -142,7 +142,14 @@ retail tests. A song or sample whose `ext` is `.wav` is a recording; Final Fanta
 Validation on Linux with Tk 9.0 and no Android library: every sprite, monster, background and attack picture equals the Japanese cartridge's, and
 408 of 412 maps do (the other four are explained in FFSentinel's `ff6-psx.md`); `view_check.py --title` finds every page fine; 1,653 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
-Next: the Advance and Android editions, in that order, as FFSentinel decodes them.
+
+**Final Fantasy VI on Game Boy Advance** (2026-12-23, under Unreleased; a MINOR bump waits for approval): `AdvanceGame` in
+`ffd/titles/ff6rom/data.py`. FFSentinel's `ff6_gba.py` gives the SNES readers the new addresses (`data/ff6_gba.json`), more rows and
+turned tiles, so the pages are shared; numbers that depend on the edition come from the reader (`MAPS`, `PICTURES`, `ATTACKS`, `DIALOGUES`,
+`table()`). Set `FF6_GBA_ROM` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 13 of 13 views fine, 1,661 tests,
+144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
+The Data Browser of the SNES and PlayStation editions lost 32 rows of Commands and 8 of Characters with a script that belong to other data.
+Next: the Android edition, once FFSentinel has decoded it.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

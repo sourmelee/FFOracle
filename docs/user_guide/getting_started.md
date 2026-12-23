@@ -58,7 +58,7 @@ The old command `python ffd_toolkit.py` still works.
    All of them can be loaded together. A disc in `.bin`/`.cue` form has to be converted to `.chd` first
    (`chdman createcd`).
 6. For **Final Fantasy VI**, add a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III), one of them at a time;
-   and the Final Fantasy VI disc of Anthology as `.chd`.
+   the Advance `.gba` (USA); and the Final Fantasy VI disc of Anthology as `.chd`.
 7. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
 8. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 

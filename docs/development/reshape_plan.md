@@ -76,6 +76,7 @@ FFArchitect.
 | R2c | Final Fantasy V for SNES, Advance and PlayStation (`ffd/titles/ff5rom/`) | Every page fills from the retail files; every table link resolves; FFD and Android pages unchanged | done 2026-12-22; saves and battle open |
 | R2d | Final Fantasy VI for SNES, Japan and USA (`ffd/titles/ff6rom/`); pages shared with FF5 (`rom_pages.py`) | Every page fills from both cartridges; every table link resolves; FF5 pages unchanged | done 2026-12-23; saves and battle open |
 | R2f | Final Fantasy VI for PlayStation; recordings as WAV in Music | Every page fills from the disc; pictures equal those of the cartridge | done 2026-12-23; saves and battle open |
+| R2g | Final Fantasy VI for Game Boy Advance | Every page fills from the cartridge; every table link resolves; SNES and PlayStation pages unchanged | done 2026-12-23; saves and battle open |
 | R2e | Sources: a card per edition, a field per file, files recognised by content | Every edition has a card; a file in the wrong field goes to its own | done 2026-12-23 |
 | R3 | Output hashes; map drawing without Tk (today Maps keeps a hidden Extract view to draw) | Same map images from Maps, Export and the command line | open |
 | R4 | Data: Data Browser absorbs Items, Abilities, Jobs, Cross-Ref and Job Learn Tables; Script Tools absorbs Event Scripts; the old views go | A parity list per removed view, each item found in its replacement | open |

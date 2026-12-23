@@ -20,10 +20,12 @@ FACING = ('up', 'right', 'down', 'left')
 
 
 class Script:
+    CASES = 0x3FFFF                                                          # address bits of a jump table (command BE); the case number stands above
+
     def __init__(self, rom):
-        self.rom = rom; self.d = data('data/ff6_snes_event_commands.json')
+        self.rom = rom; self.maps = getattr(rom, 'MAPS', MAPS); self.end = getattr(rom, 'EVENTS_END', EVENTS[1]); self.d = data('data/ff6_snes_event_commands.json')
         self.n = {k: rom.names(k) for k in ('characters', 'items', 'espers')}
-        self.places = [rom.text('places', i) for i in range(73)]
+        self.places = [rom.text('places', i) for i in range(getattr(rom, 'PLACES', 73))]
 
     # -- lists of a map ---------------------------------------------------------------------------
     def _list(self, at, i, size, base=None):
@@ -31,20 +33,19 @@ class Script:
         return [(base + p, self.rom.b[base + p:base + p + size]) for p in range(a, z, size)]
 
     def triggers(self, m):
-        return [{'x': r[0], 'y': r[1], 'event': 0xA0000 + int.from_bytes(r[2:5], 'little')} for _p, r in self._list(0x40000, m, 5)]
+        return [{'x': r[0], 'y': r[1], 'event': 0xA0000 + int.from_bytes(r[2:5], 'little')} for _p, r in self._list(self.rom.at(0x40000), m, 5)]
 
-    def npcs(self, m):
-        out = []
-        for _p, r in self._list(0x41A10, m, 9):
-            w = r[2] | r[3] << 8; special = r[4] & 0x80 and not r[7] & 0xC0           # bytes 0-1 then name pictures of its own (C0/547E)
-            out.append({'event': None if special else 0xA0000 + (r[0] | r[1] << 8 | (r[2] & 3) << 16), 'palette': r[2] >> 2 & 7, 'fixed_scroll': r[2] >> 5 & 1, 'flag': w >> 6, 'x': r[4] & 0x7F, 'layer_bit': r[4] >> 7,
-                        'y': r[5] & 0x3F, 'speed': r[5] >> 6, 'picture': r[6], 'moves': r[7] & 15, 'layer': r[8] >> 3 & 3, 'ride': r[7] >> 6, 'facing': r[8] & 3, 'animation': r[8] >> 5, 'raw': r})
-        return out
+    def npcs(self, m): return [self.person(r) for _p, r in self._list(self.rom.at(0x41A10), m, 9)]
+
+    def person(self, r):
+        w = r[2] | r[3] << 8; special = r[4] & 0x80 and not r[7] & 0xC0           # bytes 0-1 then name pictures of its own (C0/547E)
+        return {'event': None if special else 0xA0000 + (r[0] | r[1] << 8 | (r[2] & 3) << 16), 'palette': r[2] >> 2 & 7, 'fixed_scroll': r[2] >> 5 & 1, 'flag': w >> 6, 'x': r[4] & 0x7F, 'layer_bit': r[4] >> 7,
+                'y': r[5] & 0x3F, 'speed': r[5] >> 6, 'picture': r[6], 'moves': r[7] & 15, 'layer': r[8] >> 3 & 3, 'ride': r[7] >> 6, 'facing': r[8] & 3, 'animation': r[8] >> 5, 'raw': r}
 
     def exits(self, m):
         out = []
         for size, at in ((6, 0x1FBB00), (7, 0x2DF480)):
-            for _p, r in self._list(at, m, size):
+            for _p, r in self._list(self.rom.at(at), m, size):
                 n = r[2] if size == 7 else 0; w = r[size - 4] | r[size - 3] << 8
                 out.append({'x': r[0], 'y': r[1], 'wide': 1 + (n if n < 128 else 0), 'high': 1 + (n & 127 if n > 127 else 0), 'map': w & 0x1FF, 'to_x': r[-2], 'to_y': r[-1], 'facing': w >> 12 & 3,
                             'sets_way_back': w >> 9 & 1, 'shows_name': w >> 11 & 1, 'flags': w >> 9})
@@ -52,17 +53,17 @@ class Script:
 
     def chests(self, m):
         out = []
-        for _p, r in self._list(0x2D82F4, m, 5, 0x2D8634):
+        for _p, r in self._list(self.rom.at(0x2D82F4), m, 5, self.rom.at(0x2D8634)):
             w = r[2] | r[3] << 8; kind = 'gil' if w & 0x8000 else 'item' if w & 0x4000 else 'battle' if w & 0x2000 else 'empty'
             out.append({'x': r[0], 'y': r[1], 'flag': w & 0x1FF, 'kind': kind, 'value': r[4] * 100 if kind == 'gil' else r[4],
                         'words': '%d gil' % (r[4] * 100) if kind == 'gil' else self.n['items'][r[4]] if kind == 'item' else 'battle %d' % r[4] if kind == 'battle' else 'nothing'})
         return out
 
-    def header(self, m): return self.rom.cut(0x2D8F00 + 33 * m, 33)
+    def header(self, m): return self.rom.cut(self.rom.at(0x2D8F00) + 33 * m, 33)
 
-    def place(self, m): n = self.header(m)[0]; return self.places[n].replace('\n', ' ') if n < 73 else ''
+    def place(self, m): n = self.header(m)[0]; return self.places[n].replace('\n', ' ') if n < len(self.places) else ''
 
-    def start_event(self, m): return 0xA0000 + self.rom.u(0x11FA00 + 3 * m, 3) if m < 415 else None
+    def start_event(self, m): return 0xA0000 + self.rom.u(self.rom.at(0x11FA00) + 3 * m, 3) if m < self.maps else None
 
     # -- event scripts ----------------------------------------------------------------------------
     def length(self, p, mode='field'):
@@ -95,7 +96,7 @@ class Script:
             if 0xFD <= c < 0xFF: return False
             n = self.length(p, 'foot')
             if self.ends(self.rom.b[p:p + n], 'foot'): return True
-            if any(not EVENTS[0] <= t < EVENTS[1] for t in self.targets(self.rom.b[p:p + n], 'foot')): return False
+            if any(not EVENTS[0] <= t < self.end for t in self.targets(self.rom.b[p:p + n], 'foot')): return False
             p += n
         return False
 
@@ -131,7 +132,7 @@ class Script:
             if c == 0x7A: return [a(2)]
             if 0xC0 <= c < 0xD0: return [a(len(raw) - 3)]
             if c == 0xB6: return [a(k) for k in range(1, len(raw), 3)]
-            if c == 0xBE: return [0xA0000 + (int.from_bytes(raw[k:k + 3], 'little') & 0x3FFFF) for k in range(2, len(raw), 3)]
+            if c == 0xBE: return [0xA0000 + (int.from_bytes(raw[k:k + 3], 'little') & self.CASES) for k in range(2, len(raw), 3)]
             return []
         if 0x80 <= c < 0xC0 and (mode == 'vehicle' or c >= 0xAC): return [a(len(raw) - 3)]
         if mode == 'foot' and c == 0xD4: return [a(1)]
@@ -164,7 +165,7 @@ class Script:
     def entries(self):
         """{(offset, mode)}: triggers of the three world maps start in the language of the world map (EE/2166)."""
         out = {(e, 'field') for e in ENTRIES} | set(WORLD_ENTRIES)
-        for m in range(MAPS):
+        for m in range(self.maps):
             out |= {(t['event'], 'field' if m > 2 else 'foot') for t in self.triggers(m)}
             out |= {(n['event'], 'field') for n in self.npcs(m) if n['event'] is not None} | {(self.start_event(m), 'field')}
         return sorted(out)
@@ -173,16 +174,17 @@ class Script:
     def obj(self, c):
         n = self.n['characters']; return n[c] if c < 16 and n[c] else 'person %d' % (c - 0x10) if 0x10 <= c < 0x30 else 'the camera' if c == 0x30 else 'party member %d' % (c - 0x30) if c < 0x35 else 'nobody' if c == 0xFF else 'object %d' % c
 
-    def map_name(self, m): return 'the map before' if m >= 0x1FE else 'map %d%s' % (m, ' (%s)' % self.place(m) if m < MAPS and self.place(m) else '')
+    def map_name(self, m): return 'the map before' if m >= 0x1FE else 'map %d%s' % (m, ' (%s)' % self.place(m) if m < self.maps and self.place(m) else '')
 
     def value(self, kind, raw, k, mode='field'):
         w = lambda q: int.from_bytes(raw[q:q + 2], 'little'); c = raw[k] if k < len(raw) else 0
         if kind == 'obj': return self.obj(c), 1
         if kind == 'word': return str(w(k)), 2
+        if kind == 'bigitem': return self.n['items'][w(k)] if w(k) < len(self.n['items']) else str(w(k)), 2
         if kind == 'hex': return '%04X' % w(k), 2
         if kind == 'signed': return str(c - 256 if c > 127 else c), 1
         if kind == 'item': return self.n['items'][c], 1
-        if kind == 'esper': return self.n['espers'][c - 54] if 54 <= c < 81 else str(c), 1
+        if kind == 'esper': return self.n['espers'][c - 54] if 54 <= c < 54 + len(self.n['espers']) else str(c), 1
         if kind == 'name': n = self.n['characters']; return n[c] if c < len(n) else 'name %d' % c, 1
         if kind == 'event': return 'CA+%05X' % int.from_bytes(raw[k:k + 3], 'little'), 3
         if kind == 'song': return '%d%s' % (c & 0x7F, ' where it stopped' if c & 0x80 else ''), 1
@@ -196,7 +198,7 @@ class Script:
         if kind == 'timer': return '%d: %d frames, flags %02X, then CA+%05X' % (raw[5] >> 2 & 3, w(k), raw[5], int.from_bytes(raw[3:6], 'little') & 0x3FFFF), 5
         if kind == 'choice': return ', '.join('%d: CA+%05X' % (i + 1, int.from_bytes(raw[1 + 3 * i:4 + 3 * i], 'little')) for i in range((len(raw) - 1) // 3)), len(raw)
         if kind == 'cases':
-            t = [int.from_bytes(raw[2 + 3 * i:5 + 3 * i], 'little') for i in range(raw[1])]; return ', '.join('%d: CA+%05X' % (v >> 20, v & 0x3FFFF) for v in t), len(raw)
+            t = [int.from_bytes(raw[2 + 3 * i:5 + 3 * i], 'little') for i in range(raw[1])]; return ', '.join('%d: CA+%05X' % (v >> 20, v & self.CASES) for v in t), len(raw)
         if kind.startswith('flags'):
             n = int(kind[5:]); return ', '.join('%03X %s' % (v & 0x7FFF, 'on' if v & 0x8000 else 'off') for v in (w(k + 2 * i) for i in range(n))), 2 * n
         if kind.startswith('flag'): return '%03X' % (int(kind[4:]) << 8 | c), 1
@@ -236,16 +238,16 @@ class Script:
 def check(s):
     b = s.rom.b; res = {}; lists = 0; n = 0
     for at, size, base in ((0x40000, 5, 0), (0x41A10, 9, 0), (0x1FBB00, 6, 0), (0x2DF480, 7, 0), (0x2D82F4, 5, 0)):
-        v = [s.rom.u(at + 2 * i) for i in range(MAPS + 1)]; n += 1; lists += all(z >= a and (z - a) % size == 0 for a, z in zip(v, v[1:]))
+        v = [s.rom.u(s.rom.at(at) + 2 * i) for i in range(MAPS + 1)]; n += 1; lists += all(z >= a and (z - a) % size == 0 for a, z in zip(v, v[1:]))
     res['map lists in whole records'] = lists, n
-    seen, bad = s.walk(); cov = bytearray(EVENTS[1] - EVENTS[0]); clash = 0
+    seen, bad = s.walk(); cov = bytearray(s.end - EVENTS[0]); clash = 0
     for p, (k, _m) in seen.items():
         clash += any(cov[p - EVENTS[0]:p - EVENTS[0] + k])
         for q in range(p, p + k): cov[q - EVENTS[0]] = 1
     res['event commands reached that overlap no other'] = len(seen) - clash, len(seen)
     res['event scripts without an unknown command'] = len(s.entries()) - len(bad), len(s.entries())
-    end = EVENTS[1]
-    while b[end - 1] == b[EVENTS[1] - 1] and not cov[end - 1 - EVENTS[0]]: end -= 1
+    end = s.end
+    while b[end - 1] == b[s.end - 1] and not cov[end - 1 - EVENTS[0]]: end -= 1
     res['bytes of the event area reached'] = sum(cov), end - EVENTS[0]
     return res, seen, bad, cov
 

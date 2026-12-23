@@ -18,6 +18,19 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VI for Game Boy Advance** (`.gba`, USA) as an edition: Data Browser, Maps, Script Tools, Gallery, Text,
+  Music and Export, with what that release added: 423 monsters, 271 items, 31 Espers, 431 maps, the scripts of the
+  Dragons' Den and the Soul Shrine, and the new translation.
+- Data Browser of that edition: a Summons table, since its Espers no longer share the list of spells.
+- Script Tools: "battle with formation" on the Advance links to the formation and is counted in its usage.
+
+### Fixed
+
+- Final Fantasy VI, Data Browser: Commands ends after 32 rows and Characters with a script after 24; the rows behind
+  them belonged to other data.
+
 ## [0.47.0] - 2026-12-23
 
 ### Added

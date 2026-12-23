@@ -37,8 +37,17 @@ PORTRAIT = {**{n: ((n & 2) * 8 + (n & 1) * 8, (n & 4) * 4 + (n >> 4) * 8) for n 
 
 
 class Media(Rom):
+    MAPS, PORTRAITS, ATTACKS, PICTURES = 415, 19, 444, 416
+
+    def tiles(self, b, depth):
+        """Tiles of 8 x 8 colour numbers in the form of the edition; here SNES bit planes, 8 bytes for every bit."""
+        return tiles(b, depth)
+
+    @staticmethod
+    def tile_size(depth): return 8 * depth
+
     # -- field maps -------------------------------------------------------------------------------
-    def header(self, m): return self.cut(0x2D8F00 + 33 * m, 33)
+    def header(self, m): return self.cut(self.at(0x2D8F00) + 33 * m, 33)
 
     def map_info(self, m):
         """Header fields by name (evidence: C0/1CBF and the readers of 0520-0540)."""
@@ -49,7 +58,7 @@ class Media(Rom):
                 'offsets': [(0, 0), (h[18], h[19]), (h[20], h[21])], 'scroll': h[22], 'sizes': [(s(h[23], 6), s(h[23], 4)), (s(h[23], 2), s(h[23], 0)), (s(h[24], 6), s(h[24], 4))], 'waves': h[24] & 15,
                 'palette': h[25], 'palette_animation': h[26], 'tile_animation': h[27] & 31, 'bg3_animation': h[27] >> 5, 'song': h[28], 'unknown_1D': h[29], 'edges': (h[30], h[31]), 'maths': h[32]}
 
-    def pointer(self, table, base, i): return base + self.u(table + 3 * i, 3)
+    def pointer(self, table, base, i): return self.at(base) + self.u(self.at(table) + 3 * i, 3)
 
     def layer(self, i):
         """Tilemap i (1-based; 0 = empty), unpacked."""
@@ -59,12 +68,12 @@ class Media(Rom):
         """Tile formation: 256 tiles, for each quadrant 256 low bytes, then the same for the high bytes (C0/27DA)."""
         d = lz(self.b, self.pointer(0x1FBA00, 0x1E0000, i))[0]; return [[d[256 * q + t] | d[0x400 + 256 * q + t] << 8 for q in range(4)] for t in range(256)]
 
-    def properties(self, i): return lz(self.b, 0x19A800 + self.u(0x19CD10 + 2 * i))[0]
+    def properties(self, i): return lz(self.b, self.at(0x19A800) + self.u(self.at(0x19CD10) + 2 * i))[0]
 
     def animated(self, i, frame=0):
         """16 blocks of four tiles (C0/8E84); each has four frames."""
-        at = 0x9134 + self.moved + self.u(0x910A + self.moved + 2 * i); out = b''
-        for k in range(16): p = 0x260000 + self.u(at + 10 * k + 2 + 2 * frame); out += self.b[p:p + 128]
+        at = self.at(0x9134) + self.moved + self.u(self.at(0x910A) + self.moved + 2 * i); out = b''
+        for k in range(16): p = self.at(0x260000) + self.u(at + 10 * k + 2 + 2 * frame); out += self.b[p:p + 128]
         return out
 
     @property
@@ -78,17 +87,22 @@ class Media(Rom):
             p = self.pointer(0x1FDA00, 0x1FDB00, g[k]); part = self.b[p:p + 0x2000][:0x6000 - at]; v[at:at + len(part)] = part
         a = self.animated(i['tile_animation']); v[0x5000:0x5000 + len(a)] = a
         d = lz(self.b, self.pointer(0x26CD60, 0x268780, i['bg3_graphics']))[0]
-        return tiles(bytes(v), 4), tiles(d[0x40:0x1040], 2), d[:0x40]
+        return self.tiles(bytes(v), 4), self.tiles(d[0x40:0x40 + 256 * self.tile_size(2)], 2), d[:0x40]
+
+    @staticmethod
+    def shade3(p):
+        """What palette p adds to the colour numbers of layer 3."""
+        return p * 4
 
     def map_image(self, m, layers=7):
         """(width, height, RGB rows): layer 1 sets the size; priorities and colour arithmetic as the picture unit does them."""
-        i = self.map_info(m); T4, T2, P3 = self.map_tiles(i); pal = colours(self.cut(0x2DC480 + 256 * i['palette'], 256))
-        maths, main, sub = self.cut(0xFE00 + 3 * i['maths'], 3); main |= 1; w, h = i['sizes'][0]; W, H = 16 * w, 16 * h; planes = {}
-        rates = self.cut(0xFE44 + 8 * i['scroll'], 4)
+        i = self.map_info(m); T4, T2, P3 = self.map_tiles(i); pal = colours(self.cut(self.at(0x2DC480) + 256 * i['palette'], 256))
+        maths, main, sub = self.cut(self.at(0xFE00) + 3 * i['maths'], 3); main |= 1; w, h = i['sizes'][0]; W, H = 16 * w, 16 * h; planes = {}
+        rates = self.cut(self.at(0xFE44) + 8 * i['scroll'], 4)
         for l in range(3):
             n = i['tilemaps'][l]
             if not n or not (main | sub) >> l & 1 or not layers >> l & 1: continue
-            M = self.layer(n); lw, lh = i['sizes'][l]; T = T2 if l == 2 else T4; step = 4 if l == 2 else 16; ts = None if l == 2 else self.tileset(i['tilesets'][l]); cache = {}
+            M = self.layer(n); lw, lh = i['sizes'][l]; T = T2 if l == 2 else T4; ts = None if l == 2 else self.tileset(i['tilesets'][l]); cache = {}
             ox, oy = i['offsets'][l] if l == 0 or rates[2 * l - 2] == 16 else (0, 0); c = [Canvas(W, H), Canvas(W, H)]
             for y in range(h):
                 for x in range(w):
@@ -98,7 +112,7 @@ class Media(Rom):
                             f = t >> 6; e = ((t & 63) * 4 + (q ^ f)) | (P3[t & 63] & 0x1C) << 8 | i['bg3_priority'] << 13 | f << 14
                         else: e = ts[t][q]
                         if e not in cache:
-                            g = T[(e & 0x3FF) % len(T)]; p = (e >> 10 & 7) * step; g = g[::-1] if e & 0x8000 else g
+                            g = T[(e & 0x3FF) % len(T)]; p = self.shade3(e >> 10 & 7) if l == 2 else (e >> 10 & 7) * 16; g = g[::-1] if e & 0x8000 else g
                             cache[e] = [bytes(z and z + p for z in (r[::-1] if e & 0x4000 else r)) for r in g]
                         px = x * 16 + (q & 1) * 8; py = y * 16 + (q >> 1) * 8; dst = c[e >> 13 & 1].rows
                         for k, r in enumerate(cache[e]): dst[py + k][px:px + 8] = r
@@ -106,18 +120,22 @@ class Media(Rom):
         return W, H, mix(planes, W, H, pal, maths, main, sub)
 
     # -- world maps -------------------------------------------------------------------------------
+    def world_part(self, k): return lz(self.b, self.u(0x2EB200 + 3 * k, 3) & 0x3FFFFF)[0]
+
     def world(self, w):
         """(tiles per side, tilemap bytes, 256 tile formations of four, characters) of world 0 (Balance), 1 (Ruin) or 2 (Serpent Trench)."""
-        P = lambda k: self.u(0x2EB200 + 3 * k, 3) & 0x3FFFFF; b = self.b
-        M = lz(b, P((5, 12, 13)[w]))[0]; g = lz(b, P((6, 10, 14)[w]))[0]; n = 256 if w < 2 else 128          # EE/865A, EE/8E89
+        M = self.world_part((5, 12, 13)[w]); g = self.world_part((6, 10, 14)[w]); n = 256 if w < 2 else 128          # EE/865A, EE/8E89
+        return n, M, [g[4 * t:4 * t + 4] for t in range(256)], self.world_tiles(g)
+
+    def world_tiles(self, g):
         T = []
         for t in range(256):                                                  # 4 bits per dot; one palette nibble per tile (EE/3F49)
             q = g[0x400 + 32 * t:0x420 + 32 * t]; hi = (g[0x2400 + t // 2] >> 4 * (t & 1) & 15) << 4
             T.append([bytes(z and z | hi for c in q[4 * y:4 * y + 4] for z in (c & 15, c >> 4)) for y in range(8)])
-        return n, M, [g[4 * t:4 * t + 4] for t in range(256)], T
+        return T
 
     def world_palette(self, w):
-        return colours(lz(self.b, 0x18E6BA)[0][:256] if w == 2 else self.cut(0x12EC00 + 256 * w, 256))
+        return colours(lz(self.b, self.at(0x18E6BA))[0][:256] if w == 2 else self.cut(self.at(0x12EC00) + 256 * w, 256))
 
     def world_image(self, w):
         n, M, F, T = self.world(w); rows = []; big = {}
@@ -135,13 +153,20 @@ class Media(Rom):
             out.append((self.u(p) & 0x7FFF, at & 255, at >> 8, c, h, b[q + 3:q + 3 + c * h]))
         return out
 
+    @property
+    def poses(self): return self.at(0xCD6C) + (0xCE if self.usa else 0)
+
+    sprites_end = 0x185000
+
+    def sprite_at(self, i): m = 0xCE if self.usa else 0; return self.u(0xD024 + m + 2 * i) | (self.u(0xD16E + m + 2 * i) & 0x3F) << 16
+
     # -- people -----------------------------------------------------------------------------------
     def frame(self, sprite, f):
         """Field sprite, 16 x 24 dots: six tiles named by C0/CD6C (top, middle, bottom; read at C0/677B)."""
-        m = 0xCE if self.usa else 0; at = self.u(0xD024 + m + 2 * sprite) | (self.u(0xD16E + m + 2 * sprite) & 0x3F) << 16; c = Canvas(16, 24)
+        at = self.sprite_at(sprite); c = Canvas(16, 24)
         for k in range(6):
-            p = at + self.u(0xCD6C + m + 12 * f + 2 * k)
-            if p + 32 <= len(self.b): c.tile(tiles(self.b[p:p + 32], 4)[0], 8 * (k & 1), 8 * (k >> 1))
+            p = at + self.u(self.poses + 12 * f + 2 * k)
+            if p + 32 <= len(self.b): c.tile(self.tiles(self.b[p:p + 32], 4)[0], 8 * (k & 1), 8 * (k >> 1))
         return c
 
     # -- battle graphics --------------------------------------------------------------------------
@@ -158,76 +183,81 @@ class Media(Rom):
         for t, (x, y) in zip(T, cells): c.tile(t, 8 * x, 8 * y)
         return c, pal
 
+    def background_set(self, k):
+        p = self.u(0x271650 + 3 * k, 3) & 0x3FFFFF; return lz(self.b, p)[0] if p >= 0x270000 else self.b[p:p + 0x2000]
+
+    def background_map(self, k):
+        """1,024 words as the picture unit of the SNES reads them."""
+        m = lz(self.b, 0x270000 + self.u(0x271848 + 2 * k))[0]; return struct.unpack('<1024H', m[:2048])
+
     def background(self, i):
         """Battle background: three character blocks, two 32 x 32 tilemaps, 48 colours for palettes 5-7 (C1/1BBA)."""
-        b = self.b; q = self.cut(0x270000 + 6 * i, 6); v = bytearray(0x8000); T = []
+        q = self.cut(self.at(0x270000) + 6 * i, 6); v = bytearray(0x8000); T = []
         for k, at in enumerate((0, 0x1000, 0x7000)):
             if q[k] == 0xFF: continue
-            p = self.u(0x271650 + 3 * (q[k] & 0x7F), 3) & 0x3FFFFF; d = lz(b, p)[0] if p >= 0x270000 else b[p:p + 0x2000]
-            d = d[:0x2000 if q[k] & 0x80 else 0x1000][:0x8000 - at]; v[at:at + len(d)] = d
-        T = tiles(bytes(v), 4); pal = [(0, 0, 0)] * 80 + colours(self.cut(0x270150 + 96 * (q[5] & 0x7F), 96)); out = []
+            d = self.background_set(q[k] & 0x7F); d = d[:0x2000 if q[k] & 0x80 else 0x1000][:0x8000 - at]; v[at:at + len(d)] = d
+        T = self.tiles(bytes(v), 4); pal = [(0, 0, 0)] * 80 + colours(self.cut(self.at(0x270150) + 96 * (q[5] & 0x7F), 96)); out = []
         for k in (3, 4):
             if q[k] == 0xFF or k == 4 and q[4] == q[3]: continue
-            m = lz(b, 0x270000 + self.u(0x271848 + 2 * q[k]))[0]; c = Canvas(256, 256)
-            for n in range(1024):
-                e = m[2 * n] | m[2 * n + 1] << 8; c.tile(T[e & 0x3FF], n % 32 * 8, n // 32 * 8, (e >> 10 & 7) * 16, e & 0x4000, e & 0x8000)
+            c = Canvas(256, 256)
+            for n, e in enumerate(self.background_map(q[k])): c.tile(T[e & 0x3FF], n % 32 * 8, n // 32 * 8, (e >> 10 & 7) * 16, e & 0x4000, e & 0x8000)
             out.append(c)
         return out, pal
 
     # -- battle animations ------------------------------------------------------------------------
     @property
-    def _efx(self): return 0x14DF3C if self.usa else 0x14DF36                 # frame offsets; the effect records at D4/D000 end here
+    def _efx(self): return self.at(0x14DF3C if self.usa else 0x14DF36)                 # frame offsets; the effect records at D4/D000 end here
 
-    def effects(self): return (self._efx - 0x14D000) // 6
+    def effects(self): return (self._efx - self.at(0x14D000)) // 6
 
     def frame_cells(self, f):
         """[(x, y, tile, flips)] of animation frame f in 16 x 16 cells; ends at the next frame's offset or at FF FF (C1/A0A3)."""
-        b = self.b; p, n = self.u(self._efx + 2 * f), self.u(self._efx + 2 * f + 2); out = []
-        while p != n and b[0x110000 + p:0x110002 + p] != b'\xff\xff' and len(out) < 1024:
-            v, t = b[0x110000 + p], b[0x110001 + p]; out.append((v >> 4, v & 15, t & 63, t >> 6)); p += 2
+        b = self.b; z = self.at(0x110000); p, n = self.u(self._efx + 2 * f), self.u(self._efx + 2 * f + 2); out = []
+        while p != n and b[z + p:z + p + 2] != b'\xff\xff' and len(out) < 1024:
+            v, t = b[z + p], b[z + p + 1]; out.append((v >> 4, v & 15, t & 63, t >> 6)); p += 2
         return out, p
 
     def effect_tiles(self, n):
         """Characters of effect n: 64 per step of the tile list; bit 7 of the record = 2 bits per dot (C1/A1AB, C1/A2B4)."""
-        b = self.b; e = self.u(0x14D000 + 6 * n); two = e >> 7 & 1; lst = (0x12C000 if two else 0x120000) + 64 * (e >> 8 | (e >> 6 & 1) << 8); out = []
+        b = self.b; e = self.u(self.at(0x14D000) + 6 * n); two = e >> 7 & 1; z = self.tile_size(2 if two else 3); base = self.at(0x187000 if two else 0x130000); lst = self.at(0x12C000 if two else 0x120000) + 64 * (e >> 8 | (e >> 6 & 1) << 8); out = []
         for k in range(160):
-            v = self.u(lst + 2 * k); i = v & 0x3FFF; q = 0x187000 + 16 * i if two else 0x130000 + 24 * i; t = tiles(b[q:q + (16 if two else 24)], 2 if two else 3)
+            v = self.u(lst + 2 * k); i = v & 0x3FFF; q = base + z * i; t = self.tiles(b[q:q + z], 2 if two else 3)
             t = t[0] if t else [bytes(8)] * 8; t = t[::-1] if v & 0x8000 else t; out.append([r[::-1] for r in t] if v & 0x4000 else t)
         return out
 
     def effect(self, n):
         """Frame strip of effect n (colour numbers 0-7)."""
-        c, first, w, h = struct.unpack('<HHBB', self.cut(0x14D000 + 6 * n, 6)); c &= 63; T = self.effect_tiles(n); I = Canvas(max(1, 16 * w * c), 16 * h)
+        c, first, w, h = struct.unpack('<HHBB', self.cut(self.at(0x14D000) + 6 * n, 6)); c &= 63; T = self.effect_tiles(n); I = Canvas(max(1, 16 * w * c), 16 * h)
         for f in range(c):
             for x, y, t, flip in self.frame_cells(first + f)[0]:
                 for q in range(4):
                     k = (t & 7) * 2 + (t >> 3) * 32 + (q & 1) + (q >> 1) * 16; dx = (q & 1) ^ (flip & 1); dy = (q >> 1) ^ (flip >> 1)
-                    if k < len(T): I.tile(T[k], 16 * w * f + 16 * x + 8 * dx, 16 * y + 8 * dy, 0, flip & 1, flip >> 1)
+                    if k < len(T) and x < w and y < h: I.tile(T[k], 16 * w * f + 16 * x + 8 * dx, 16 * y + 8 * dy, 0, flip & 1, flip >> 1)
         return I
 
     def attack_animation(self, i):
         """Record i of D0/7F8F (USA D0/7FB2), 14 bytes, indexed by attack number (C1/9C61)."""
-        r = self.cut((0x107FB2 if self.usa else 0x107F8F) + 14 * i, 14); e = lambda k: r[k] | r[k + 1] << 8
+        r = self.cut(self.at(0x107FB2 if self.usa else 0x107F8F) + 14 * i, 14); e = lambda k: r[k] | r[k + 1] << 8
         return {'sprite': e(0), 'layer_1': e(2), 'layer_3': e(4), 'palettes': tuple(r[6:9]), 'sound': r[9], 'setup': r[10], 'extra': e(11), 'delay': r[13]}
 
-    def effect_palette(self, i): return colours(self.cut(0x126000 + 16 * i, 16))
+    def effect_palette(self, i): return colours(self.cut(self.at(0x126000) + 16 * i, 16))
 
     # -- menu pictures ----------------------------------------------------------------------------
     def portrait(self, i):
         """40 x 40 portrait i of 19: 25 tiles drawn as four 16 x 16 and nine 8 x 8 sprites (C3/0BFA)."""
-        T = tiles(self.cut(0x2D1D00 + 800 * i, 800), 4); c = Canvas(40, 40)
+        T = self.tiles(self.cut(self.at(0x2D1D00) + 800 * i, 800), 4); c = Canvas(40, 40)
         for n, t in enumerate(T): c.tile(t, *PORTRAIT[n])
-        return c, colours(self.cut(0x2D5860 + 32 * i, 32))
+        return c, colours(self.cut(self.at(0x2D5860) + 32 * i, 32))
 
     def window(self, i):
         """Window pattern i of 8: 28 tiles, the background (16) and the frame (12) (C0/2DF0)."""
         c = Canvas(56, 32)
-        for n, t in enumerate(tiles(self.cut(0x2D0000 + 0x380 * i, 0x380), 4)): c.tile(t, n % 7 * 8, n // 7 * 8)
-        return c, colours(self.cut(0x2D1C00 + 32 * i, 32))
+        for n, t in enumerate(self.tiles(self.cut(self.at(0x2D0000) + 0x380 * i, 0x380), 4)): c.tile(t, n % 7 * 8, n // 7 * 8)
+        return c, colours(self.cut(self.at(0x2D1C00) + 32 * i, 32))
 
     def sprite(self, i, columns=16):
         """The poses that field sprite i has tiles for, on one sheet, and its palette."""
-        size = self.sprite_span(i)[1]; at = 0xCD6C + (0xCE if self.usa else 0)
+        size = self.sprite_span(i)[1]; at = self.poses
         have = [f for f in range(58) if all(self.u(at + 12 * f + k) < size for k in range(0, 12, 2))] or [0]; c = Canvas(16 * min(len(have), columns), 24 * -(-len(have) // columns))
         for n, f in enumerate(have):
             for y, row in enumerate(self.frame(i, f).rows): c.rows[n // columns * 24 + y][n % columns * 16:n % columns * 16 + 16] = row
@@ -235,24 +265,24 @@ class Media(Rom):
 
     def sprite_palette(self, i):
         """Party members: their battle palette (C2/CDCD, colours ED/6300). Others: the one used most often on maps, else the first."""
-        if i < 22: return colours(self.cut(0x2D6300 + 32 * self.b[(0x2CE2B if self.usa else 0x2CDCD) + i], 32))
+        if i < 22: return colours(self.cut(self.at(0x2D6300) + 32 * self.b[self.at(0x2CE2B if self.usa else 0x2CDCD) + i], 32))
         if not hasattr(self, '_worn'):
             self._worn = {}
-            for p in range(0x41A10 + self.u(0x41A10), 0x41A10 + self.u(0x41A10 + 2 * 415), 9):
+            z = self.at(0x41A10)
+            for p in range(z + self.u(z), z + self.u(z + 2 * 415), 9):
                 r = self.b[p:p + 9]; k = r[6], r[2] >> 2 & 7; self._worn[k] = self._worn.get(k, 0) + 1
-        best = max([(v, -p) for (q, p), v in self._worn.items() if q == i], default=(0, 0)); return colours(self.cut(0x268000 - 32 * best[1], 32))
+        best = max([(v, -p) for (q, p), v in self._worn.items() if q == i], default=(0, 0)); return colours(self.cut(self.at(0x268000) - 32 * best[1], 32))
 
     def tileset_image(self, m, layer=0):
         """The 256 tiles of layer 1 or 2 as map m shows them, 16 in a row."""
         i = self.map_info(m); T = self.map_tiles(i)[0]; c = Canvas(256, 256)
         for t, quad in enumerate(self.tileset(i['tilesets'][layer])):
             for q, e in enumerate(quad): c.tile(T[(e & 0x3FF) % len(T)], t % 16 * 16 + (q & 1) * 8, t // 16 * 16 + (q >> 1) * 8, (e >> 10 & 7) * 16, e & 0x4000, e & 0x8000)
-        return c, colours(self.cut(0x2DC480 + 256 * i['palette'], 256))
+        return c, colours(self.cut(self.at(0x2DC480) + 256 * i['palette'], 256))
 
     def sprite_span(self, i):
         """(first byte, frames held) of field sprite i: its tiles reach to the next sprite."""
-        m = 0xCE if self.usa else 0; at = [self.u(0xD024 + m + 2 * k) | (self.u(0xD16E + m + 2 * k) & 0x3F) << 16 for k in range(165)]
-        return at[i], min([a for a in at if a > at[i]] + [0x185000]) - at[i]
+        at = [self.sprite_at(k) for k in range(165)]; return at[i], min([a for a in at if a > at[i]] + [self.sprites_end]) - at[i]
 
 
 def mix(planes, W, H, pal, maths, main, sub):
@@ -317,20 +347,20 @@ def sheet(path, items, columns, back=(40, 40, 56)):
 
 def export(r, out):
     d = lambda n: (os.makedirs(os.path.join(out, n), exist_ok=True), os.path.join(out, n))[1]
-    for m in range(3, 415): w, h, rows = r.map_image(m); png('%s/%03d.png' % (d('maps'), m), w, h, rows)
+    for m in range(3, r.MAPS): w, h, rows = r.map_image(m); png('%s/%03d.png' % (d('maps'), m), w, h, rows)
     for w in range(3): W, H, rows = r.world_image(w); png('%s/world%d.png' % (d('maps'), w), W, H, rows, (r.world_palette(w) + [(0, 0, 0)] * 256)[:256])
     for i in range(165): sheet('%s/%03d.png' % (d('sprites'), i), [r.sprite(i)], 1)
-    for i in range(416): sheet('%s/%03d.png' % (d('monsters'), i), [r.monster_image(i)], 1)
+    for i in range(r.PICTURES): sheet('%s/%03d.png' % (d('monsters'), i), [r.monster_image(i)], 1)
     for i in range(56):
         L, p = r.background(i)
         for k, c in enumerate(L): png('%s/%02d%s.png' % (d('backgrounds'), i, 'ab'[k]), c.w, c.h, c.rows, (p + [(0, 0, 0)] * 256)[:256])
     done = set()
-    for i in range(444):
+    for i in range(r.ATTACKS):
         a = r.attack_animation(i)
         for k, q in (('sprite', 0), ('layer_1', 1), ('layer_3', 2)):
             e = a[k] & 0x7FFF; key = e, a['palettes'][q]
             if a[k] != 0xFFFF and e < r.effects() and key not in done: done.add(key); sheet('%s/%03d_%02x.png' % (d('effects'), *key), [(r.effect(e), r.effect_palette(key[1]))], 1)
-    sheet(os.path.join(out, 'portraits.png'), [r.portrait(i) for i in range(19)], 10); sheet(os.path.join(out, 'windows.png'), [r.window(i) for i in range(8)], 4)
+    sheet(os.path.join(out, 'portraits.png'), [r.portrait(i) for i in range(r.PORTRAITS)], 10); sheet(os.path.join(out, 'windows.png'), [r.window(i) for i in range(8)], 4)
 
 
 def main():
@@ -343,7 +373,7 @@ def main():
     if (a.maps is not None or a.all) and not a.out: A.error('--out DIR is needed')
     if a.maps is not None:
         os.makedirs(os.path.join(a.out, 'maps'), exist_ok=True)
-        for m in a.maps or range(3, 415): w, h, rows = r.map_image(m); png(os.path.join(a.out, 'maps', '%03d.png' % m), w, h, rows)
+        for m in a.maps or range(3, r.MAPS): w, h, rows = r.map_image(m); png(os.path.join(a.out, 'maps', '%03d.png' % m), w, h, rows)
     if a.all: export(r, a.out)
 
 

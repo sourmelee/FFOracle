@@ -24,7 +24,7 @@ class Animation(Rom):
 
     def start(self, i): return self.u(0x11EAD8 + 2 * i)
 
-    bank = 0x100000                                                          # animation scripts and battle events live in D0, entrances in C2
+    SCRIPTS, AREA = SCRIPTS, (0, 0x7F8F); bank = events = 0x100000          # animation scripts and battle events live in D0, entrances in C2
 
     def step(self, p):
         """(length, meaning, operands, [targets], goes on) of the command at p in the bank."""
@@ -34,8 +34,8 @@ class Animation(Rom):
         if c in (0x80, 0xC7): o = self.lang['sub' if c == 0x80 else 'actor'][b[at + 1]]; what = o['meaning']; n = 2 + o['operands']; t = o.get('table')
         ops = b[at + 1:at + n]; to = []; on = c not in (0xFA, 0xFF, 0xC0)
         if t:
-            q = p + n; low = 0x10000
-            while (len(to) < t if isinstance(t, int) else q < low):
+            q = p + n; low = 0x10000; most = ops[0] + 1 if o.get('counted') else 1 << 16      # the Advance puts the number of the last entry first
+            while (len(to) < t if isinstance(t, int) else q < low and len(to) < most):
                 v = self.u(self.bank + q)
                 if not isinstance(t, int) and abs(v - p) > 0x1400: break           # two tables (D0/4472, D0/58D5) stop before their first target
                 to.append(v); q += 2; low = min([low] + [x for x in to if x > p])
@@ -58,9 +58,8 @@ class Animation(Rom):
 
     def event_steps(self, i):
         """[(place, command, operands)] of battle event i (table D0/9800, reader C1/FD49)."""
-        p = self.u(self.bank + 0x9800 + 2 * i); out = []
-        while self.b[self.bank + p] != 0xFF:
-            c = self.b[self.bank + p]; n = self.lang['event'][c]['operands']; out.append((p, c, self.b[self.bank + p + 1:self.bank + p + 1 + n])); p += 1 + n
+        z = self.events; p = self.u(z + 0x9800 + 2 * i); out = []
+        while self.b[z + p] != 0xFF: c = self.b[z + p]; n = self.lang['event'][c]['operands']; out.append((p, c, self.b[z + p + 1:z + p + 1 + n])); p += 1 + n
         return out, p + 1
 
     def event_scripts(self, i):
@@ -89,19 +88,20 @@ class Animation(Rom):
         return out
 
     def check(self):
-        a = self.walk({self.start(i) for i in range(SCRIPTS)}); res = []
+        a = self.walk({self.start(i) for i in range(self.SCRIPTS)}); res = []
         def cover(seen, lo, hi):
             c = bytearray(0x10000)
             for p, n in seen.items():
                 for q in range(p, p + n): c[q] += 1
             return sum(1 for q in range(lo, hi) if c[q]), sum(1 for q in range(lo, hi) if c[q] > 1)
-        end = 0x7F8F; k, o = cover(a, 0, end); res.append(('animation scripts', SCRIPTS, len(a), k, end, o))
-        e = {}; s = set()
+        lo, end = self.AREA; k, o = cover(a, lo, end); res.append(('animation scripts', self.SCRIPTS, len(a), k, end - lo, o))
+        home, self.bank = self.bank, self.events; e = {}; s = set()
         for i in range(EVENTS):
             steps, _end = self.event_steps(i); s |= set(self.event_scripts(i))
             for p, _c, ops in steps: e[p] = 1 + len(ops)
             e[_end - 1] = 1
-        self.walk(s, e); hi = 0xCF4A; k, o = cover(e, 0x9842, hi); res.append(('battle events', EVENTS, len(e), k, hi - 0x9842, o))
+        self.walk(s, e); self.bank = home; hi = 0xCF4A; k, o = cover(e, 0x9842, hi); res.append(('battle events', EVENTS, len(e), k, hi - 0x9842, o))
+        if self.gba: return res
         e = {}; s = set(); E = self.entrances(); self.bank = 0x20000
         for p in E:
             steps, end = self.entrance_steps(p); e[end - 1] = 1

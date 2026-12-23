@@ -1,7 +1,8 @@
-"""Final Fantasy VI for SNES and PlayStation: one loaded cartridge or disc.
+"""Final Fantasy VI for SNES, PlayStation and Game Boy Advance: one loaded cartridge or disc.
 
-The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff6-snes*.md`` and
-``ff6-psx.md``. The disc holds the data of the Japanese cartridge and is read as one.
+The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff6-snes*.md``, ``ff6-psx.md``
+and ``ff6-gba.md``. The disc holds the data of the Japanese cartridge and is read as one; the Advance
+cartridge keeps the same records at other addresses, with more rows.
 Nothing here needs Tk.
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ from PIL import Image
 
 from ..ffsentinel import tool
 
-LABELS = {"ff6-snes": "SNES", "ff6-psx": "PlayStation"}
+LABELS = {"ff6-snes": "SNES", "ff6-psx": "PlayStation", "ff6-gba": "Advance"}
 WORLDS = ("World of Balance", "World of Ruin", "Serpent Trench")
 EVENTS = 0xA0000                           # file offset of CA/0000; scripts are numbered from here
 
@@ -27,12 +28,15 @@ class RomGame:
     def __init__(self, key: str, path):
         self.key, self.path = key, str(path)
         self.rom = self._open()
-        self.script = tool("ff6_script").Script(self.rom)
+        self.script = self._script()
         self._objects: Dict[int, dict] = {}
         self._images: Dict[int, tuple] = {}
 
     def _open(self):
         return tool("ff6_snes_media").Media(self.path)
+
+    def _script(self):
+        return tool("ff6_script").Script(self.rom)
 
     @property
     def version(self) -> str:
@@ -50,7 +54,7 @@ class RomGame:
     # ------------------------------------------------------------- maps
     @property
     def map_numbers(self) -> range:
-        return range(415)
+        return range(self.rom.MAPS)
 
     def place(self, number: int) -> str:
         """Place name on one line; empty where the game shows none."""
@@ -61,7 +65,7 @@ class RomGame:
     def objects(self, number: int) -> dict:
         """Exits, triggers, people and chests of a map."""
         if number not in self._objects:
-            s, first = self.script, self.rom.u(0x2D82F4 + 2 * number) // 5
+            s, first = self.script, self.rom.u(self.rom.table("treasure_index")[0] + 2 * number) // 5
             people = [{**p, "x": p["x"], "y": p["y"]} for p in s.npcs(number)]
             chests = [{**c, "number": first + i} for i, c in enumerate(s.chests(number))]
             self._objects[number] = {"exits": s.exits(number), "triggers": s.triggers(number), "people": people, "chests": chests}
@@ -132,7 +136,7 @@ class RomGame:
 
     # ------------------------------------------------------------- text
     def dialogue(self, number: int) -> str:
-        return self.rom.dialogue(number) if number < 3084 else ""
+        return self.rom.dialogue(number) if number < self.rom.DIALOGUES else ""
 
     def said(self, number: int, limit: int = 150) -> str:
         text = " ".join(self.dialogue(number).split())
@@ -140,10 +144,10 @@ class RomGame:
 
     def texts(self) -> Dict[str, object]:
         """Label -> function that returns the lines."""
-        rom, out = self.rom, {"Dialogue": lambda: [self.dialogue(i) for i in range(3084)]}
+        rom, out = self.rom, {"Dialogue": lambda: [self.dialogue(i) for i in range(rom.DIALOGUES)]}
         kinds, lists = tool("ff6_rom").KINDS, tool("ff6_rom").LISTS
         for kind in lists:
-            out[kind.replace("_", " ").capitalize()] = lambda k=kind: [rom.text(k, i) for i in range(lists[k][rom.usa][2])]
+            out[kind.replace("_", " ").capitalize()] = lambda k=kind: [rom.text(k, i) for i in range(rom.count(k))]
         for kind in kinds:
             out[f"Names: {kind.replace('_', ' ')}"] = lambda k=kind: rom.names(k)
         return out
@@ -223,7 +227,32 @@ class DiscGame(RomGame):
         return out
 
 
-GAMES = {"ff6-snes": RomGame, "ff6-psx": DiscGame}
+class AdvanceGame(RomGame):
+    """Game Boy Advance: the SNES program and data moved, with added maps, monsters, items and Espers."""
+    version = "Game Boy Advance, USA"
+
+    def _open(self):
+        return tool("ff6_gba").Advance(self.path)
+
+    def _script(self):
+        return tool("ff6_gba").AdvanceScript(self.rom)
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        """0-99 keep the song numbers of the SNES; from 100 on the entries are its sound effects."""
+        where, rom, out = self.song_places(), self.rom, []
+        for i in range(rom.NSONGS):
+            if rom.song(i)[4]:
+                name = f"song{i:02d}" if i < 100 else f"effect{i - 100:03d}"
+                out.append({"number": i, "name": name, "where": where.get(i, []), "make": lambda n=i: rom.song_midi(n)})
+        return out
+
+    @cached_property
+    def samples(self) -> List[dict]:
+        return [{"name": f"sample{i:03d}", "make": lambda p=at: self.rom.sample_wav(p)} for i, at in enumerate(self.rom.samples())]
+
+
+GAMES = {"ff6-snes": RomGame, "ff6-psx": DiscGame, "ff6-gba": AdvanceGame}
 
 
 def game_of(data, key: str) -> Optional[RomGame]:
