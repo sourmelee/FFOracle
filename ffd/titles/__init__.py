@@ -143,6 +143,8 @@ def open_image(path) -> Optional[TitleImage]:
             return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
         return _ff6_android(path, size, head)
+    if head[0xAC:0xB0] == b"BZ4E" and size >= 0x800000:
+        return TitleImage("ff4-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:

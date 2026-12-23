@@ -385,7 +385,7 @@ class RomTables(DataContext):
         rows = []
         for i in range(self.rom.table("members")[2]):
             row = self._row("members", i, self.name("characters", i))
-            worn, links = self.fields("member_equipment", i)
+            worn, links = self.fields("member_equipment", self.rom.fields("members", i)["id"] - 1)          # a row for each id
             jobs = self.rom.names("jobs")
             row.fields["job"] = Named(row.fields["job"], jobs[row.fields["job"]] if row.fields["job"] < len(jobs) else "")
             row.fields.update(commands=[Named(n, self.name("commands", n)) for n in self._commands(i)], **worn)

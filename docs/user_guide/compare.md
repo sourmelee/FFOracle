@@ -38,6 +38,8 @@ FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode 
 
 ## How entries are matched
 
+- **By what both know** for Final Fantasy IV Advance and the cartridge: monsters, items, spells, formations, members, levels and encounters of the worlds by number, chests by
+  their place, maps by a list of partners that follows doors, chests and pictures. Values stand in the units of the cartridge. Commands, shops and encounters of maps go by name or by what they hold.
 - **By a table of counterparts** for Final Fantasy IV on phones and on the cartridge: maps, monsters, their scripts and pictures. The rest of these two is matched by name.
 - **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
   Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.

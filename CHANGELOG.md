@@ -18,6 +18,22 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy IV Advance** (`.gba`, USA) as an edition: Data Browser (14 tables), 495 maps and four worlds with the Cave of Trials and the Lunar Ruins, Script Tools with all 1,241
+  scripts and the monsters' own, Gallery, Text, Music (songs with the game's titles, sounds, samples), Export.
+- Data Browser of that edition: which maps each floor of the two added dungeons may get.
+- Compare: Final Fantasy IV Advance beside the Super Famicom version. Monsters, items, spells, formations, levels, learnt spells, encounters, chests and 306 maps are matched by what both
+  know, not by name, and shown in the same units.
+
+### Changed
+
+- Compare says when lists of editions with other numbers are matched by numbers or places that both know (`Side.lasting`, `Side.shared_key`).
+
+### Fixed
+
+- Final Fantasy IV on SNES, Data Browser → Members: Cecil the paladin, Cid, Edge, FuSoYa and Golbez showed the first equipment of someone else. The table has a row for each number of a member.
+
 ## [0.51.0] - 2026-12-23
 
 ### Added

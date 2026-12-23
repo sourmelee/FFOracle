@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-23**. Final Fantasy IV on SNES and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
+Snapshot: **2026-12-23**. Final Fantasy IV on SNES, Game Boy Advance and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
 SNES, Advance, PlayStation).
 
 ## Rules
@@ -36,6 +36,7 @@ SNES, Advance, PlayStation).
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
+| `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
@@ -72,6 +73,25 @@ so Compare pairs them by number. Which tables moved, and everything that differs
 | Not yet | Save Editor (needs real saves), battle, sound effects of the driver |
 
 Names in English that the games do not have (people, things and backgrounds of the maps) are given by sight: MEDIUM. The part in brackets behind a place comes from the doors that lead there.
+
+## Final Fantasy IV Advance: what is there
+
+The American release. Its program was written anew and its tables look different, but most numbers in them are those of the cartridge. Compare therefore matches monsters,
+items, spells, formations, levels and fields of encounters by number, chests by place, and maps through FFSentinel's list of partners (`ff4_gba_snes.json`): `Side.lasting`
+names such tables and `Side.shared_key` gives what both editions know. Formats and evidence: FFSentinel's `ff4-gba.md`.
+
+| View | State |
+| --- | --- |
+| Data Browser | 14 tables: monsters, 751 formations, encounters by map and by field of a world, 325 items with their help, 308 spells and actions, commands, members, spells learned, levels, shops, chests, the floors of the added dungeons with the maps each may get, map headers |
+| Maps | 495 maps and four worlds, the added dungeons included, named by dungeon and floor. Exits, triggers, people and chests lead on. The page names the same map of the Super Famicom |
+| Script Tools | All 1,241 scripts by number; by map what runs on entering and what each person or square starts, cut to the commands that can be reached; monster scripts for turns and for hits. No interpreter |
+| Gallery | 243 figures of the maps, 20 of the party in battle, portraits in 12 states, 283 monsters and 79 further pictures under the developers' names, sets of tiles, 22 backgrounds, 105 pictures of attacks |
+| Text | All 6,287 texts, names and help on their own, and names that the developers left in: Japanese places, pictures |
+| Music | 69 songs and 151 sounds as MIDI with the game's titles, 171 samples as WAV |
+| Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
+| Not yet | Save Editor (needs real saves), battle, order of the pictures in an attack; 2,265 signs of unused Japanese texts stay numbers |
+
+Names of figures are given by sight: MEDIUM. A small world that nothing was found to show is among the sets of tiles.
 
 ## Final Fantasy IV and The After Years for phones: what is there
 

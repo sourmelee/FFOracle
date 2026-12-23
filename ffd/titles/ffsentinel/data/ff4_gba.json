@@ -1,0 +1,4056 @@
+{
+"edition": "Final Fantasy IV Advance (USA)",
+"crc32": "feeebde4",
+"code": "BZ4E",
+"text": {
+"at": "0x2E3674",
+"count": 6287,
+"names": {
+"items": 3997,
+"item_help": 1949,
+"monsters": 4395,
+"spells": 4853,
+"spell_help": 4781,
+"commands": 4352,
+"members": 244,
+"places": 2327
+},
+"pages": {
+"names from string": 344,
+"faces from string": 365
+}
+},
+"letters": {
+"1": "e",
+"2": "o",
+"3": "t",
+"4": "a",
+"5": "r",
+"6": "n",
+"7": "s",
+"8": "i",
+"9": "h",
+"10": "l",
+"11": ".",
+"13": "u",
+"14": "d",
+"15": "m",
+"16": "y",
+"17": "g",
+"18": "c",
+"19": "w",
+"20": ":",
+"21": "f",
+"22": "!",
+"23": "p",
+"24": "b",
+"25": "v",
+"26": "I",
+"27": "k",
+"28": "'",
+"29": ",",
+"30": "T",
+"31": "S",
+"32": "?",
+"33": "W",
+"34": "C",
+"35": "A",
+"36": "B",
+"37": "M",
+"38": "H",
+"39": "G",
+"40": "R",
+"41": "Y",
+"42": "D",
+"43": "E",
+"44": "L",
+"45": "P",
+"46": "O",
+"47": "N",
+"48": "F",
+"49": "-",
+"50": "z",
+"52": "K",
+"55": "U",
+"56": "j",
+"57": "x",
+"63": "1",
+"64": "Z",
+"66": "0",
+"67": "q",
+"69": "2",
+"73": "3",
+"74": "V",
+"75": "\"",
+"79": "(",
+"80": ")",
+"82": "4",
+"84": "Q",
+"85": "5",
+"86": "9",
+"87": "J",
+"88": "X",
+"90": "/",
+"92": "6",
+"94": "7",
+"96": "+",
+"100": "8",
+"102": "&",
+"103": ";",
+"106": "%",
+"107": "’",
+"342": "\n"
+},
+"tables": {
+"monsters": {
+"at": "0xF9110",
+"size": 28,
+"count": 283,
+"fields": [
+[
+0,
+"level",
+"u32"
+],
+[
+4,
+"hp",
+"u32"
+],
+[
+8,
+"exp",
+"u16"
+],
+[
+10,
+"gil",
+"u16"
+],
+[
+12,
+"attack_multiplier",
+"u8"
+],
+[
+13,
+"attack",
+"u8"
+],
+[
+14,
+"attack_chance",
+"u8"
+],
+[
+15,
+"defence_multiplier",
+"u8"
+],
+[
+16,
+"defence",
+"u8"
+],
+[
+17,
+"defence_chance",
+"u8"
+],
+[
+18,
+"magic_defence_multiplier",
+"u8"
+],
+[
+19,
+"magic_defence",
+"u8"
+],
+[
+20,
+"magic_defence_chance",
+"u8"
+],
+[
+21,
+"slowest",
+"u8"
+],
+[
+22,
+"fastest",
+"u8"
+],
+[
+23,
+"speed_factor",
+"u8"
+],
+[
+24,
+"byte_24",
+"u8"
+],
+[
+25,
+"magic_power",
+"u8"
+],
+[
+26,
+"boss",
+"u8",
+"boss"
+],
+[
+27,
+"race",
+"u8",
+"race"
+]
+],
+"note": "289 rows are laid out; 283 have a name, the rest are a copy of row 0"
+},
+"monster_drops": {
+"at": "0xFB0AC",
+"size": 12,
+"count": 283,
+"fields": [
+[
+0,
+"drop_chance",
+"u8"
+],
+[
+1,
+"byte_1",
+"u8"
+],
+[
+2,
+"common",
+"u16",
+"items"
+],
+[
+4,
+"uncommon",
+"u16",
+"items"
+],
+[
+6,
+"rare",
+"u16",
+"items"
+],
+[
+8,
+"rarest",
+"u16",
+"items"
+],
+[
+10,
+"word_10",
+"u16"
+]
+]
+},
+"monster_elements": {
+"at": "0xFBE38",
+"size": 8,
+"count": 283,
+"fields": [
+[
+0,
+"resists",
+"u8",
+"resist"
+],
+[
+1,
+"weak",
+"u8",
+"weak"
+],
+[
+2,
+"attack_status",
+"u16",
+"status"
+],
+[
+4,
+"immune",
+"u16",
+"status"
+],
+[
+6,
+"word_6",
+"u16"
+]
+]
+},
+"monster_scripts": {
+"at": "0x106EA4",
+"size": 4,
+"count": 286,
+"fields": [
+[
+0,
+"script",
+"u32",
+"scripts"
+]
+],
+"note": "what the monster does in a turn"
+},
+"monster_reactions": {
+"at": "0x10731C",
+"size": 4,
+"count": 286,
+"fields": [
+[
+0,
+"place",
+"u16"
+],
+[
+2,
+"script",
+"u16",
+"scripts"
+]
+],
+"note": "where in its script it goes on when hit; 0 = no answer"
+},
+"formations": {
+"at": "0xFC740",
+"size": 8,
+"count": 751,
+"fields": [
+[
+0,
+"background",
+"u16",
+"scene"
+],
+[
+2,
+"flags",
+"u16",
+"formation"
+],
+[
+4,
+"flags_2",
+"u32",
+"formation_2"
+]
+]
+},
+"formation_monsters": {
+"at": "0xFDEB8",
+"size": 4,
+"count": 751,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "8 bytes a monster: u16 group (FF closes the list), u16 monster, u8 x, u8 y, u16"
+},
+"items": {
+"at": "0xECBE4",
+"size": 20,
+"count": 325,
+"fields": [
+[
+0,
+"kind",
+"u32",
+"item_kind"
+],
+[
+4,
+"price",
+"u32"
+],
+[
+8,
+"flags",
+"u32",
+"item"
+],
+[
+12,
+"routine",
+"u32"
+],
+[
+16,
+"spell",
+"u16",
+"spells"
+],
+[
+18,
+"targets",
+"u8",
+"targets"
+],
+[
+19,
+"byte_19",
+"u8"
+]
+]
+},
+"equipment": {
+"at": "0xE5A10",
+"size": 12,
+"count": 230,
+"fields": [
+[
+0,
+"value",
+"u16"
+],
+[
+2,
+"byte_2",
+"u8"
+],
+[
+3,
+"byte_3",
+"u8"
+],
+[
+4,
+"byte_4",
+"u8"
+],
+[
+5,
+"strength",
+"i8"
+],
+[
+6,
+"agility",
+"i8"
+],
+[
+7,
+"vitality",
+"i8"
+],
+[
+8,
+"wisdom",
+"i8"
+],
+[
+9,
+"will",
+"i8"
+],
+[
+10,
+"who",
+"u16",
+"member"
+]
+],
+"note": "rows 0-175 are items 0-175, 176-192 items 252-268, 193-227 items 278-313, 228-229 items 323 and 324. Weapons: attack, hit u16; armour: defence, evasion, magic defence, magic evasion"
+},
+"equipment_effects": {
+"at": "0xEC1BC",
+"size": 8,
+"count": 325,
+"fields": [
+[
+0,
+"element",
+"u16",
+"element"
+],
+[
+2,
+"status",
+"u32",
+"status"
+],
+[
+6,
+"race",
+"u8",
+"race"
+],
+[
+7,
+"flags",
+"u8",
+"equipment"
+]
+]
+},
+"spells": {
+"at": "0xE64F4",
+"size": 16,
+"count": 308,
+"fields": [
+[
+0,
+"mp",
+"u8"
+],
+[
+1,
+"power",
+"u8"
+],
+[
+2,
+"power_2",
+"u8"
+],
+[
+3,
+"hit",
+"u8"
+],
+[
+4,
+"casting_time",
+"u8"
+],
+[
+5,
+"flags",
+"u8",
+"spell"
+],
+[
+6,
+"element",
+"u16",
+"element"
+],
+[
+8,
+"status",
+"u32",
+"status"
+],
+[
+12,
+"targets",
+"u8",
+"targets"
+],
+[
+13,
+"byte_13",
+"u8"
+],
+[
+14,
+"word_14",
+"u16"
+]
+],
+"note": "rows of 256 and more are what the Grimoires do; 176 and more belong to items"
+},
+"members": {
+"at": "0xF2AD8",
+"size": 32,
+"count": 15,
+"fields": [
+[
+0,
+"level",
+"u8"
+],
+[
+1,
+"hand",
+"u8",
+"hand"
+],
+[
+2,
+"hp",
+"u16"
+],
+[
+4,
+"mp",
+"u16"
+],
+[
+6,
+"strength",
+"u8"
+],
+[
+7,
+"agility",
+"u8"
+],
+[
+8,
+"vitality",
+"u8"
+],
+[
+9,
+"wisdom",
+"u8"
+],
+[
+10,
+"will",
+"u8"
+],
+[
+11,
+"byte_11",
+"u8"
+],
+[
+12,
+"exp",
+"u32"
+],
+[
+16,
+"right_hand",
+"u16",
+"items"
+],
+[
+18,
+"right_count",
+"u16"
+],
+[
+20,
+"left_hand",
+"u16",
+"items"
+],
+[
+22,
+"left_count",
+"u16"
+],
+[
+24,
+"head",
+"u16",
+"items"
+],
+[
+26,
+"body",
+"u16",
+"items"
+],
+[
+28,
+"arms",
+"u16",
+"items"
+],
+[
+30,
+"word_30",
+"u16"
+]
+]
+},
+"levels": {
+"at": "0xEE5B8",
+"size": 4,
+"count": 14,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "16 bytes a level: u8 HP least, most, MP least, most; u32 experience that the level takes in all; five attributes at the level (from 71 on: what one of eight rows adds), 3 bytes 0"
+},
+"first_levels": {
+"at": "0xEE5F0",
+"size": 1,
+"count": 14,
+"fields": [
+[
+0,
+"level",
+"u8"
+]
+]
+},
+"spell_lists": {
+"at": "0xEE600",
+"size": 16,
+"count": 14,
+"fields": [
+[
+0,
+"list_0",
+"u32"
+],
+[
+4,
+"list_1",
+"u32"
+],
+[
+8,
+"list_2",
+"u32"
+],
+[
+12,
+"list_3",
+"u32"
+]
+]
+},
+"spells_learnt": {
+"at": "0xEE6E0",
+"size": 16,
+"count": 14,
+"fields": [
+[
+0,
+"list_0",
+"u32"
+],
+[
+4,
+"list_1",
+"u32"
+],
+[
+8,
+"list_2",
+"u32"
+],
+[
+12,
+"list_3",
+"u32"
+]
+]
+},
+"shops": {
+"at": "0xF0DE4",
+"size": 4,
+"count": 46,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "u16 kind (0 weapons, 1 armour, 2 items), u16 items closed by FF"
+},
+"maps": {
+"at": "0xE10B4",
+"size": 28,
+"count": 499,
+"fields": [
+[
+0,
+"look",
+"u8"
+],
+[
+1,
+"byte_1",
+"u8"
+],
+[
+2,
+"layout",
+"u16"
+],
+[
+4,
+"floor",
+"u16"
+],
+[
+6,
+"outside",
+"u8"
+],
+[
+7,
+"byte_7",
+"u8"
+],
+[
+8,
+"doors",
+"u32"
+],
+[
+12,
+"chests",
+"u16"
+],
+[
+14,
+"chests_2",
+"u16"
+],
+[
+16,
+"people",
+"u16"
+],
+[
+18,
+"people_2",
+"u16"
+],
+[
+20,
+"flags",
+"u16",
+"map"
+],
+[
+22,
+"word_22",
+"u16"
+],
+[
+24,
+"encounters",
+"u32"
+]
+]
+},
+"looks": {
+"at": "0xE4748",
+"size": 4,
+"count": 34,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "16 bytes: u16 tiles, u16 colours x 16, u16 palette ... see docs"
+},
+"people": {
+"at": "0xDBA00",
+"size": 8,
+"count": 402,
+"fields": [
+[
+0,
+"place",
+"u32"
+],
+[
+4,
+"count",
+"u32"
+]
+],
+"note": "12 bytes a person"
+},
+"chests": {
+"at": "0xDC690",
+"size": 8,
+"count": 193,
+"fields": [
+[
+0,
+"place",
+"u32"
+],
+[
+4,
+"count",
+"u32"
+]
+],
+"note": "12 bytes a chest"
+},
+"encounters_overworld": {
+"at": "0xDB070",
+"size": 16,
+"count": 64,
+"fields": [
+[
+0,
+"formation_0",
+"u16",
+"formations"
+],
+[
+2,
+"formation_1",
+"u16",
+"formations"
+],
+[
+4,
+"formation_2",
+"u16",
+"formations"
+],
+[
+6,
+"formation_3",
+"u16",
+"formations"
+],
+[
+8,
+"formation_4",
+"u16",
+"formations"
+],
+[
+10,
+"formation_5",
+"u16",
+"formations"
+],
+[
+12,
+"formation_6",
+"u16",
+"formations"
+],
+[
+14,
+"formation_7",
+"u16",
+"formations"
+]
+]
+},
+"rates_overworld": {
+"at": "0xDB470",
+"size": 1,
+"count": 64,
+"fields": [
+[
+0,
+"rate",
+"u8"
+]
+]
+},
+"encounters_underworld": {
+"at": "0xDB8F0",
+"size": 16,
+"count": 16,
+"fields": [
+[
+0,
+"formation_0",
+"u16",
+"formations"
+],
+[
+2,
+"formation_1",
+"u16",
+"formations"
+],
+[
+4,
+"formation_2",
+"u16",
+"formations"
+],
+[
+6,
+"formation_3",
+"u16",
+"formations"
+],
+[
+8,
+"formation_4",
+"u16",
+"formations"
+],
+[
+10,
+"formation_5",
+"u16",
+"formations"
+],
+[
+12,
+"formation_6",
+"u16",
+"formations"
+],
+[
+14,
+"formation_7",
+"u16",
+"formations"
+]
+]
+},
+"encounters_moon": {
+"at": "0xDB9F0",
+"size": 16,
+"count": 1,
+"fields": [
+[
+0,
+"formation_0",
+"u16",
+"formations"
+],
+[
+2,
+"formation_1",
+"u16",
+"formations"
+],
+[
+4,
+"formation_2",
+"u16",
+"formations"
+],
+[
+6,
+"formation_3",
+"u16",
+"formations"
+],
+[
+8,
+"formation_4",
+"u16",
+"formations"
+],
+[
+10,
+"formation_5",
+"u16",
+"formations"
+],
+[
+12,
+"formation_6",
+"u16",
+"formations"
+],
+[
+14,
+"formation_7",
+"u16",
+"formations"
+]
+]
+},
+"pictures": {
+"at": "0xF8018",
+"size": 12,
+"count": 362,
+"fields": [
+[
+0,
+"picture",
+"u16"
+],
+[
+2,
+"byte_2",
+"u8"
+],
+[
+3,
+"width",
+"u8"
+],
+[
+4,
+"height",
+"u8"
+],
+[
+5,
+"width_2",
+"u8"
+],
+[
+6,
+"height_2",
+"u8"
+],
+[
+7,
+"byte_7",
+"u8"
+],
+[
+8,
+"word_8",
+"u32"
+]
+]
+},
+"place_names": {
+"at": "0xE51B0",
+"size": 4,
+"count": 122,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "Shift-JIS, names of places left from the Japanese version"
+},
+"song_names": {
+"at": "0x6DC748",
+"size": 4,
+"count": 46,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "English titles in order; three songs have none"
+},
+"debug_names": {
+"at": "0x6DC968",
+"size": 4,
+"count": 422,
+"fields": [
+[
+0,
+"place",
+"u32"
+]
+],
+"note": "names of backgrounds, poses, monster pictures, ASCII"
+}
+},
+"commands": {
+"00": {
+"name": "hold",
+"words": "The player cannot move",
+"args": []
+},
+"01": {
+"name": "free",
+"words": "The player can move again",
+"args": []
+},
+"02": {
+"name": "nothing",
+"words": "Nothing",
+"args": []
+},
+"03": {
+"name": "scroll",
+"words": "Scroll the view",
+"args": [
+[
+"how_far",
+"u16"
+],
+[
+"direction",
+"u8"
+],
+[
+"value_2",
+"u8"
+],
+[
+"speed",
+"u8"
+]
+]
+},
+"04": {
+"name": "scroll_2",
+"words": "Scroll the second way",
+"args": [
+[
+"how_far",
+"u16"
+],
+[
+"direction",
+"u8"
+],
+[
+"value_2",
+"u8"
+],
+[
+"speed",
+"u8"
+]
+]
+},
+"05": {
+"name": "stay",
+"words": "Stay here for good",
+"args": []
+},
+"06": {
+"name": "shake",
+"words": "Shake the view",
+"args": [
+[
+"value",
+"u16"
+],
+[
+"value_2",
+"u16"
+]
+]
+},
+"07": {
+"name": "shake_off",
+"words": "Stop shaking the view",
+"args": []
+},
+"08": {
+"name": "window",
+"words": "Open the text window",
+"args": []
+},
+"09": {
+"name": "window_wait",
+"words": "Wait for the text window",
+"args": []
+},
+"0a": {
+"name": "window_off",
+"words": "Close the text window",
+"args": []
+},
+"0b": {
+"name": "text",
+"words": "Text in the open window",
+"args": [
+[
+"text",
+"u32",
+"text"
+]
+]
+},
+"0c": {
+"name": "text",
+"words": "Text in the open window",
+"args": [
+[
+"text",
+"u16",
+"text"
+]
+]
+},
+"0d": {
+"name": "message",
+"words": "Message with its window",
+"args": [
+[
+"text",
+"u32",
+"text"
+]
+]
+},
+"0e": {
+"name": "message",
+"words": "Message with its window",
+"args": [
+[
+"text",
+"u16",
+"text"
+]
+]
+},
+"0f": {
+"name": "message_end",
+"words": "Message, then end",
+"args": [
+[
+"text",
+"u32",
+"text"
+]
+]
+},
+"10": {
+"name": "message_end",
+"words": "Message, then end",
+"args": [
+[
+"text",
+"u16",
+"text"
+]
+]
+},
+"11": {
+"name": "message_time",
+"words": "Message that closes by itself",
+"args": [
+[
+"text",
+"u32",
+"text"
+],
+[
+"frames",
+"u16"
+]
+]
+},
+"12": {
+"name": "message_time",
+"words": "Message that closes by itself",
+"args": [
+[
+"text",
+"u16",
+"text"
+],
+[
+"frames",
+"u16"
+]
+]
+},
+"13": {
+"name": "key",
+"words": "Wait for the text and a key",
+"args": []
+},
+"14": {
+"name": "gil",
+"words": "Show the gil",
+"args": []
+},
+"15": {
+"name": "yes_no",
+"words": "Ask yes or no; jump on yes",
+"args": [
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"17": {
+"name": "pay",
+"words": "Pay gil; jump if there is enough",
+"args": [
+[
+"variable",
+"u16",
+"var"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"18": {
+"name": "pick",
+"words": "Open the list of items",
+"args": []
+},
+"19": {
+"name": "picked",
+"words": "Ask for an item",
+"args": [
+[
+"item",
+"u16",
+"item"
+],
+[
+"right",
+"u16",
+"jump"
+],
+[
+"right_script",
+"u16"
+],
+[
+"wrong",
+"u16",
+"jump"
+],
+[
+"wrong_script",
+"u16"
+],
+[
+"value",
+"u8"
+]
+]
+},
+"1a": {
+"name": "give",
+"words": "Get an item",
+"args": [
+[
+"item",
+"u16",
+"item"
+]
+]
+},
+"1b": {
+"name": "take",
+"words": "Lose an item",
+"args": [
+[
+"item",
+"u16",
+"item"
+]
+]
+},
+"1c": {
+"name": "routine",
+"words": "Run a routine of the program",
+"args": [
+[
+"routine",
+"u32"
+]
+]
+},
+"1d": {
+"name": "call",
+"words": "Go on in another script",
+"args": [
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"script"
+]
+]
+},
+"1e": {
+"name": "jump",
+"words": "Jump",
+"args": [
+[
+"to",
+"u16",
+"jump"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"1f": {
+"name": "jump_pause",
+"words": "Jump after a frame",
+"args": [
+[
+"to",
+"u16",
+"jump"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"20": {
+"name": "set",
+"words": "Set the low byte of a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+],
+[
+"value",
+"u8"
+]
+]
+},
+"21": {
+"name": "set",
+"words": "Set a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+],
+[
+"value",
+"u16"
+]
+]
+},
+"23": {
+"name": "if_bits",
+"words": "Jump by bits of a variable",
+"args": [
+[
+"wide",
+"u8"
+],
+[
+"set",
+"u8"
+],
+[
+"variable",
+"u16",
+"var"
+],
+[
+"bits",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"25": {
+"name": "if",
+"words": "Jump by a variable",
+"args": [
+[
+"wide",
+"u8"
+],
+[
+"test",
+"u8",
+"test"
+],
+[
+"variable",
+"u16",
+"var"
+],
+[
+"value",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"26": {
+"name": "wait_if",
+"words": "Wait for a variable",
+"args": [
+[
+"wide",
+"u8"
+],
+[
+"test",
+"u8",
+"test"
+],
+[
+"variable",
+"u16",
+"var"
+],
+[
+"value",
+"u16"
+]
+]
+},
+"27": {
+"name": "add",
+"words": "Add 1 to a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+]
+]
+},
+"28": {
+"name": "add",
+"words": "Add 1 to a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+]
+]
+},
+"29": {
+"name": "subtract",
+"words": "Take 1 from a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+]
+]
+},
+"2a": {
+"name": "subtract",
+"words": "Take 1 from a variable",
+"args": [
+[
+"variable",
+"u16",
+"var"
+]
+]
+},
+"2f": {
+"name": "flag",
+"words": "Set a flag",
+"args": [
+[
+"flag",
+"u16",
+"flag"
+]
+]
+},
+"30": {
+"name": "flag_off",
+"words": "Clear a flag",
+"args": [
+[
+"flag",
+"u16",
+"flag"
+]
+]
+},
+"31": {
+"name": "if_flag",
+"words": "Jump by a flag",
+"args": [
+[
+"set",
+"u8"
+],
+[
+"flag",
+"u16",
+"flag"
+],
+[
+"to",
+"u16",
+"jump"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"32": {
+"name": "wait_flag",
+"words": "Wait for a flag",
+"args": [
+[
+"set",
+"u8"
+],
+[
+"flag",
+"u16",
+"flag"
+]
+]
+},
+"33": {
+"name": "map_flag",
+"words": "Set a flag of this map",
+"args": [
+[
+"flag",
+"u16"
+]
+]
+},
+"34": {
+"name": "map_flag_off",
+"words": "Clear a flag of this map",
+"args": [
+[
+"flag",
+"u16"
+]
+]
+},
+"35": {
+"name": "if_map_flag",
+"words": "Jump by a flag of this map",
+"args": [
+[
+"set",
+"u8"
+],
+[
+"flag",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"36": {
+"name": "wait_map_flag",
+"words": "Wait for a flag of this map",
+"args": [
+[
+"set",
+"u8"
+],
+[
+"flag",
+"u16"
+]
+]
+},
+"37": {
+"name": "wait",
+"words": "Wait",
+"args": [
+[
+"frames",
+"u16"
+]
+]
+},
+"38": {
+"name": "pose",
+"words": "Pose of this person",
+"args": [
+[
+"pose",
+"u8"
+]
+]
+},
+"39": {
+"name": "animate",
+"words": "Start an animation of this person",
+"args": [
+[
+"animation",
+"u32"
+]
+]
+},
+"3a": {
+"name": "animate_off",
+"words": "Stop the animation of this person",
+"args": []
+},
+"3b": {
+"name": "walk",
+"words": "Walk",
+"args": [
+[
+"dots",
+"u8"
+],
+[
+"direction",
+"u8",
+"way"
+],
+[
+"speed",
+"u8"
+]
+]
+},
+"3c": {
+"name": "drift",
+"words": "Move freely",
+"args": [
+[
+"x",
+"i32"
+],
+[
+"y",
+"i32"
+],
+[
+"animation",
+"u16"
+],
+[
+"animation_2",
+"u16"
+]
+]
+},
+"3d": {
+"name": "blocks",
+"words": "This person blocks its square",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"3e": {
+"name": "blocks_not",
+"words": "This person no longer blocks its square",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"3f": {
+"name": "block",
+"words": "Block a square",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"level",
+"u8"
+]
+]
+},
+"40": {
+"name": "block_off",
+"words": "Free a square",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"level",
+"u8"
+]
+]
+},
+"41": {
+"name": "start",
+"words": "Start a script of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"42": {
+"name": "talk",
+"words": "Set the script of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"43": {
+"name": "become",
+"words": "Go on as another script",
+"args": [
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"other"
+]
+]
+},
+"44": {
+"name": "wait_person",
+"words": "Wait until a person has finished",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"45": {
+"name": "look_at",
+"words": "A person looks at this one",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"46": {
+"name": "hold_person",
+"words": "Stop what a person does",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"47": {
+"name": "let_go",
+"words": "A person goes on",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"49": {
+"name": "face",
+"words": "Turn a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"direction",
+"u8",
+"way"
+]
+]
+},
+"4a": {
+"name": "face",
+"words": "Turn",
+"args": [
+[
+"direction",
+"u8",
+"way"
+]
+]
+},
+"4b": {
+"name": "lead",
+"words": "Direction a person walks in",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"direction",
+"u8",
+"way"
+]
+]
+},
+"4c": {
+"name": "lead",
+"words": "Direction to walk in",
+"args": [
+[
+"direction",
+"u8",
+"way"
+]
+]
+},
+"4d": {
+"name": "turn",
+"words": "Turn a person step by step",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"direction",
+"u8",
+"way"
+],
+[
+"frames",
+"u8"
+]
+]
+},
+"4e": {
+"name": "colours",
+"words": "Give the colours back",
+"args": []
+},
+"4f": {
+"name": "tint",
+"words": "Colour the picture",
+"args": [
+[
+"colour",
+"u16"
+]
+]
+},
+"50": {
+"name": "fade",
+"words": "Fade to a colour",
+"args": [
+[
+"frames",
+"u8"
+],
+[
+"from",
+"u16"
+],
+[
+"to",
+"u16"
+]
+]
+},
+"51": {
+"name": "fade_out",
+"words": "Fade out",
+"args": [
+[
+"frames",
+"u8"
+]
+]
+},
+"52": {
+"name": "fade_in",
+"words": "Fade in",
+"args": [
+[
+"frames",
+"u8"
+]
+]
+},
+"55": {
+"name": "white_out",
+"words": "Fade to white",
+"args": [
+[
+"frames",
+"u8"
+]
+]
+},
+"56": {
+"name": "white_in",
+"words": "Fade in from white",
+"args": [
+[
+"frames",
+"u8"
+]
+]
+},
+"57": {
+"name": "flash",
+"words": "Flash",
+"args": [
+[
+"from",
+"u32"
+],
+[
+"to",
+"u32"
+],
+[
+"frames",
+"u16"
+]
+]
+},
+"58": {
+"name": "flash_wait",
+"words": "Wait for the flash",
+"args": []
+},
+"59": {
+"name": "fade_wait",
+"words": "Wait for the fade",
+"args": []
+},
+"5a": {
+"name": "map_colours",
+"words": "Load the colours of the map",
+"args": []
+},
+"5b": {
+"name": "people_off",
+"words": "Hide the people",
+"args": []
+},
+"5c": {
+"name": "people_on",
+"words": "Show the people",
+"args": []
+},
+"5d": {
+"name": "colours_off",
+"words": "Free the colours",
+"args": []
+},
+"5e": {
+"name": "person_flag",
+"words": "Mark a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"5f": {
+"name": "remove",
+"words": "Remove a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"60": {
+"name": "trait_off",
+"words": "Clear traits of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"bits",
+"u16"
+]
+]
+},
+"61": {
+"name": "trait",
+"words": "Set traits of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"bits",
+"u16"
+]
+]
+},
+"62": {
+"name": "trait_2_off",
+"words": "Clear further traits of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"bits",
+"u8"
+]
+]
+},
+"63": {
+"name": "trait_2",
+"words": "Set further traits of a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"bits",
+"u8"
+]
+]
+},
+"64": {
+"name": "lead_as",
+"words": "Show the party as this member",
+"args": [
+[
+"member",
+"u8",
+"member"
+]
+]
+},
+"65": {
+"name": "appear",
+"words": "A person appears",
+"args": [
+[
+"kind",
+"u8"
+],
+[
+"figure",
+"u8"
+],
+[
+"x",
+"i8"
+],
+[
+"y",
+"i8"
+],
+[
+"direction",
+"u8",
+"way"
+],
+[
+"value",
+"u8"
+],
+[
+"value_2",
+"u8"
+],
+[
+"value_3",
+"u8"
+],
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"other"
+],
+[
+"place_2",
+"u16"
+],
+[
+"script_2",
+"u16"
+]
+]
+},
+"66": {
+"name": "appear_hidden",
+"words": "A person appears and does not block",
+"args": [
+[
+"kind",
+"u8"
+],
+[
+"figure",
+"u8"
+],
+[
+"x",
+"i8"
+],
+[
+"y",
+"i8"
+],
+[
+"direction",
+"u8",
+"way"
+],
+[
+"value",
+"u8"
+],
+[
+"value_2",
+"u8"
+],
+[
+"value_3",
+"u8"
+],
+[
+"place",
+"u16"
+],
+[
+"script",
+"u16",
+"other"
+],
+[
+"place_2",
+"u16"
+],
+[
+"script_2",
+"u16"
+]
+]
+},
+"67": {
+"name": "if_place",
+"words": "Jump if the party stands in a field",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+],
+[
+"script",
+"u16"
+]
+]
+},
+"68": {
+"name": "wait_place",
+"words": "Wait until the party stands in a field",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+]
+]
+},
+"69": {
+"name": "if_place_not",
+"words": "Jump if the party stands outside",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"6a": {
+"name": "wait_place",
+"words": "Wait until the party is in a field",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+]
+]
+},
+"6b": {
+"name": "layout",
+"words": "Another layout for the map",
+"args": [
+[
+"asset",
+"u16"
+]
+]
+},
+"6c": {
+"name": "squares_near",
+"words": "Change squares around this person",
+"args": [
+[
+"x",
+"i8"
+],
+[
+"y",
+"i8"
+],
+[
+"layer",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"list",
+"u16"
+]
+]
+},
+"6d": {
+"name": "floor_near",
+"words": "Change the floor around this person",
+"args": [
+[
+"x",
+"i8"
+],
+[
+"y",
+"i8"
+],
+[
+"layer",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"list",
+"u16"
+]
+]
+},
+"6e": {
+"name": "squares",
+"words": "Change squares",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"layer",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"list",
+"u16"
+]
+]
+},
+"6f": {
+"name": "floor",
+"words": "Change the floor",
+"args": [
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"layer",
+"u8"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"list",
+"u16"
+]
+]
+},
+"70": {
+"name": "camera",
+"words": "The view follows a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+]
+]
+},
+"71": {
+"name": "shop",
+"words": "Open a shop",
+"args": [
+[
+"shop",
+"u8",
+"shop"
+]
+]
+},
+"72": {
+"name": "join",
+"words": "A member joins",
+"args": [
+[
+"member",
+"u8",
+"member"
+]
+]
+},
+"73": {
+"name": "leave",
+"words": "A member steps out",
+"args": [
+[
+"member",
+"u8",
+"member"
+]
+]
+},
+"74": {
+"name": "leave_for_good",
+"words": "A member leaves",
+"args": [
+[
+"member",
+"u8",
+"member"
+]
+]
+},
+"75": {
+"name": "learn",
+"words": "A member learns spells",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"school",
+"u8"
+],
+[
+"list",
+"u32"
+]
+]
+},
+"76": {
+"name": "song",
+"words": "Song",
+"args": [
+[
+"song",
+"u16",
+"song"
+]
+]
+},
+"77": {
+"name": "song_map",
+"words": "Song of this map",
+"args": [
+[
+"song",
+"u16",
+"song"
+]
+]
+},
+"78": {
+"name": "sound",
+"words": "Sound",
+"args": [
+[
+"sound",
+"u16"
+]
+]
+},
+"79": {
+"name": "song_off",
+"words": "The song fades",
+"args": []
+},
+"7a": {
+"name": "sound_off",
+"words": "Stop the sounds",
+"args": []
+},
+"7b": {
+"name": "song_keep",
+"words": "Keep the song",
+"args": []
+},
+"7c": {
+"name": "song_free",
+"words": "Songs may change again",
+"args": []
+},
+"7d": {
+"name": "keep_2",
+"words": "Keep the second state of the sound",
+"args": []
+},
+"7e": {
+"name": "free_2",
+"words": "Free the second state of the sound",
+"args": []
+},
+"7f": {
+"name": "battle",
+"words": "Battle",
+"args": [
+[
+"formation",
+"u16",
+"formation"
+]
+]
+},
+"80": {
+"name": "go",
+"words": "Go to a map",
+"args": [
+[
+"map",
+"u16",
+"map"
+],
+[
+"place_name",
+"u16"
+],
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+],
+[
+"direction",
+"u8",
+"way"
+]
+]
+},
+"81": {
+"name": "vehicle",
+"words": "Put a vehicle on the world",
+"args": [
+[
+"vehicle",
+"u8"
+],
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+]
+]
+},
+"82": {
+"name": "vehicle_off",
+"words": "Remove a vehicle",
+"args": [
+[
+"vehicle",
+"u8"
+]
+]
+},
+"83": {
+"name": "vehicle_ride",
+"words": "Put a vehicle on the world and use it",
+"args": [
+[
+"vehicle",
+"u8"
+],
+[
+"x",
+"u8"
+],
+[
+"y",
+"u8"
+]
+]
+},
+"84": {
+"name": "vehicle_hide",
+"words": "Hide a vehicle",
+"args": [
+[
+"vehicle",
+"u8"
+]
+]
+},
+"85": {
+"name": "vehicle_show",
+"words": "Show a vehicle",
+"args": [
+[
+"vehicle",
+"u8"
+]
+]
+},
+"86": {
+"name": "heal",
+"words": "Heal everybody",
+"args": []
+},
+"87": {
+"name": "bed",
+"words": "Night at the inn",
+"args": [
+[
+"value",
+"u8"
+]
+]
+},
+"88": {
+"name": "slide",
+"words": "Walk without turning",
+"args": [
+[
+"dots",
+"u8"
+],
+[
+"direction",
+"u8",
+"way"
+],
+[
+"speed",
+"u8"
+]
+]
+},
+"89": {
+"name": "black",
+"words": "Black bars or no picture on",
+"args": []
+},
+"8a": {
+"name": "black_off",
+"words": "Black bars or no picture off",
+"args": []
+},
+"8b": {
+"name": "heal_member",
+"words": "Heal a member",
+"args": [
+[
+"member",
+"u8",
+"member"
+]
+]
+},
+"8c": {
+"name": "equip",
+"words": "Equipment of a member",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"right",
+"u16",
+"item"
+],
+[
+"left",
+"u16",
+"item"
+],
+[
+"head",
+"u16",
+"item"
+],
+[
+"body",
+"u16",
+"item"
+],
+[
+"arms",
+"u16",
+"item"
+]
+]
+},
+"8d": {
+"name": "cure",
+"words": "Take a status from a member",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"status",
+"u16",
+"status"
+]
+]
+},
+"8e": {
+"name": "if_vehicle",
+"words": "Jump if riding",
+"args": [
+[
+"vehicle",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"8f": {
+"name": "rise",
+"words": "Height of this person by its place",
+"args": []
+},
+"90": {
+"name": "states_off",
+"words": "Take every status, show the party anew",
+"args": []
+},
+"91": {
+"name": "states_back",
+"words": "Give the states back, show the party anew",
+"args": []
+},
+"92": {
+"name": "states_off",
+"words": "Take every status",
+"args": []
+},
+"93": {
+"name": "states_back",
+"words": "Give the states back",
+"args": []
+},
+"94": {
+"name": "no_menu",
+"words": "The menu key does nothing this time",
+"args": []
+},
+"95": {
+"name": "status",
+"words": "Give a member a status",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"status",
+"u16",
+"status"
+]
+]
+},
+"96": {
+"name": "random",
+"words": "Random number in a variable",
+"args": [
+[
+"below",
+"u16"
+],
+[
+"variable",
+"u16",
+"var"
+]
+]
+},
+"97": {
+"name": "if_member",
+"words": "Jump if a member is there",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"98": {
+"name": "if_member_not",
+"words": "Jump if a member is not there",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"99": {
+"name": "if_near",
+"words": "Jump if the party stands near a person",
+"args": [
+[
+"person",
+"u16",
+"person"
+],
+[
+"width",
+"u8"
+],
+[
+"height",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"9a": {
+"name": "if_status",
+"words": "Jump if a member has a status",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"status",
+"u16",
+"status"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"9b": {
+"name": "name",
+"words": "Give a name",
+"args": []
+},
+"9e": {
+"name": "mp_off",
+"words": "Take MP from a member",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"mp",
+"u16"
+]
+]
+},
+"9f": {
+"name": "if_mp",
+"words": "Jump by the MP of a member",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"mp",
+"u16"
+],
+[
+"not",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"a2": {
+"name": "map_value",
+"words": "Set a value of the map",
+"args": [
+[
+"value",
+"u16"
+]
+]
+},
+"a3": {
+"name": "forget",
+"words": "A member forgets a spell",
+"args": [
+[
+"member",
+"u8",
+"member"
+],
+[
+"school",
+"u8"
+],
+[
+"spell",
+"u8",
+"spell"
+]
+]
+},
+"a5": {
+"name": "end",
+"words": "End",
+"args": []
+},
+"a6": {
+"name": "done",
+"words": "The turn is over",
+"args": []
+},
+"a7": {
+"name": "stay",
+"words": "Stay here for good",
+"args": []
+},
+"a8": {
+"name": "die",
+"words": "The battle ends: this side has lost",
+"args": []
+},
+"a9": {
+"name": "vanish",
+"words": "This monster is gone",
+"args": []
+},
+"aa": {
+"name": "rest",
+"words": "Rest a while",
+"args": []
+},
+"ab": {
+"name": "rest",
+"words": "Rest",
+"args": [
+[
+"time",
+"u8"
+]
+]
+},
+"ac": {
+"name": "prepare",
+"words": "Prepare an attack",
+"args": []
+},
+"ad": {
+"name": "by_turn",
+"words": "Go on by the number of the turn",
+"args": [
+[
+"places",
+"u16x32",
+"jump"
+]
+]
+},
+"ae": {
+"name": "next_turn",
+"words": "The next turn counts",
+"args": []
+},
+"af": {
+"name": "first_turn",
+"words": "Count from the first turn",
+"args": []
+},
+"b0": {
+"name": "routine",
+"words": "Run a routine of the battle",
+"args": [
+[
+"routine",
+"u32"
+]
+]
+},
+"b1": {
+"name": "if_status",
+"words": "Jump if this monster has a status",
+"args": [
+[
+"group",
+"u8"
+],
+[
+"bits",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"b3": {
+"name": "if_other_status",
+"words": "Jump if another monster has a status",
+"args": [
+[
+"other",
+"u8"
+],
+[
+"group",
+"u8"
+],
+[
+"bits",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"b4": {
+"name": "if_any_status",
+"words": "Jump if a member has a status",
+"args": [
+[
+"group",
+"u8"
+],
+[
+"bits",
+"u16"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"b6": {
+"name": "if_hit",
+"words": "Jump if hit by these elements",
+"args": [
+[
+"elements",
+"u16",
+"element"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"b7": {
+"name": "forget_hit",
+"words": "Forget the elements it was hit by",
+"args": [
+[
+"elements",
+"u16",
+"element"
+]
+]
+},
+"b8": {
+"name": "if_hit_by",
+"words": "Jump if hit by this kind of action",
+"args": [
+[
+"bits",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"b9": {
+"name": "forget_hit_by",
+"words": "Forget the kind of action",
+"args": [
+[
+"bits",
+"u8"
+]
+]
+},
+"ba": {
+"name": "if_hits",
+"words": "Jump if hit this often",
+"args": [
+[
+"times",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"bb": {
+"name": "forget_hits",
+"words": "Count the hits anew",
+"args": []
+},
+"bc": {
+"name": "if_hp",
+"words": "Jump if the HP are down to",
+"args": [
+[
+"hp",
+"u32"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"bd": {
+"name": "if_formation",
+"words": "Jump if this is the formation",
+"args": [
+[
+"formation",
+"u16",
+"formation"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"be": {
+"name": "target",
+"words": "Whom to aim at",
+"args": [
+[
+"target",
+"u8",
+"target"
+]
+]
+},
+"bf": {
+"name": "target_monster",
+"words": "Aim at the monster of this kind",
+"args": [
+[
+"monster",
+"u8",
+"monster"
+]
+]
+},
+"c0": {
+"name": "attack",
+"words": "Attack",
+"args": []
+},
+"c1": {
+"name": "attack_wild",
+"words": "Attack without a choice",
+"args": []
+},
+"c2": {
+"name": "action",
+"words": "Spell or attack",
+"args": [
+[
+"spell",
+"u8",
+"spell"
+]
+]
+},
+"c3": {
+"name": "animation",
+"words": "Show a spell",
+"args": [
+[
+"spell",
+"u8",
+"spell"
+]
+]
+},
+"c4": {
+"name": "line",
+"words": "Line of the monsters",
+"args": [
+[
+"line",
+"u8"
+]
+]
+},
+"c5": {
+"name": "jump",
+"words": "Jump",
+"args": [
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"c6": {
+"name": "done_then",
+"words": "The turn is over; go on there next time",
+"args": [
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"c7": {
+"name": "if_alone",
+"words": "Jump if only one monster is left",
+"args": [
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"c8": {
+"name": "if_same",
+"words": "Jump if all monsters are of this kind",
+"args": [
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"c9": {
+"name": "if_gone",
+"words": "Jump if a kind of monster is gone",
+"args": [
+[
+"kind",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"ca": {
+"name": "mark",
+"words": "Set the mark of this monster",
+"args": [
+[
+"value",
+"u8"
+]
+]
+},
+"cb": {
+"name": "if_mark",
+"words": "Jump by the mark",
+"args": [
+[
+"not",
+"u8"
+],
+[
+"value",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"cd": {
+"name": "say",
+"words": "Say",
+"args": [
+[
+"text",
+"u16",
+"text"
+]
+]
+},
+"ce": {
+"name": "said",
+"words": "Wait until it is said",
+"args": []
+},
+"cf": {
+"name": "become",
+"words": "Become another monster",
+"args": [
+[
+"monster",
+"u16",
+"monster"
+]
+]
+},
+"d0": {
+"name": "picture",
+"words": "Another picture",
+"args": [
+[
+"picture",
+"u16",
+"picture"
+]
+]
+},
+"d1": {
+"name": "picture_time",
+"words": "Another picture for a time",
+"args": [
+[
+"picture",
+"u16",
+"picture"
+],
+[
+"time",
+"u8"
+]
+]
+},
+"d2": {
+"name": "hide",
+"words": "Cannot be aimed at",
+"args": []
+},
+"d3": {
+"name": "show",
+"words": "Can be aimed at again",
+"args": []
+},
+"d4": {
+"name": "set_1E",
+"words": "Set byte 1E of the state",
+"args": [
+[
+"value",
+"u8"
+]
+]
+},
+"d5": {
+"name": "weak",
+"words": "Set what it is weak against",
+"args": [
+[
+"elements",
+"u8",
+"element"
+]
+]
+},
+"d6": {
+"name": "if_weak",
+"words": "Jump if weak against",
+"args": [
+[
+"elements",
+"u8",
+"element"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"d7": {
+"name": "speed",
+"words": "Set the speed",
+"args": [
+[
+"speed",
+"u8"
+]
+]
+},
+"d8": {
+"name": "wait_view",
+"words": "Wait for the view",
+"args": []
+},
+"d9": {
+"name": "wait_fade",
+"words": "Wait for the fade",
+"args": []
+},
+"da": {
+"name": "special_15",
+"words": "Special action 15",
+"args": []
+},
+"db": {
+"name": "special_2F",
+"words": "Special action 2F",
+"args": []
+},
+"dc": {
+"name": "special_9F",
+"words": "Special action 9F",
+"args": []
+},
+"dd": {
+"name": "special_A0",
+"words": "Special action A0",
+"args": []
+},
+"de": {
+"name": "command",
+"words": "Use a command",
+"args": [
+[
+"spell",
+"u16",
+"spell"
+],
+[
+"value",
+"u8"
+]
+]
+},
+"df": {
+"name": "command_2",
+"words": "Use a command",
+"args": [
+[
+"command",
+"u8"
+],
+[
+"value",
+"u8"
+]
+]
+},
+"e0": {
+"name": "magic",
+"words": "Set the strength of its magic",
+"args": [
+[
+"value",
+"u8"
+]
+]
+},
+"e1": {
+"name": "all_forget",
+"words": "All monsters of this kind forget",
+"args": [
+[
+"bits",
+"u8"
+],
+[
+"elements",
+"u16"
+]
+]
+},
+"e2": {
+"name": "if_routine",
+"words": "Jump by a test of the program",
+"args": [
+[
+"routine",
+"u8"
+],
+[
+"to",
+"u16",
+"jump"
+]
+]
+},
+"e4": {
+"name": "command_0D",
+"words": "Use command 0D",
+"args": []
+},
+"e5": {
+"name": "pass",
+"words": "The turn is over without an attack",
+"args": []
+}
+},
+"bits": {
+"element": [
+"fire",
+"ice",
+"lightning",
+"dark",
+"holy",
+"air",
+"drain",
+"immune"
+],
+"resist": [
+"fire",
+"ice",
+"lightning",
+"dark",
+"holy",
+"air",
+"absorbs",
+"immune"
+],
+"weak": [
+"fire",
+"ice",
+"lightning",
+"dark",
+"holy",
+"air",
+"drain",
+"double"
+],
+"status": [
+"poison",
+"blind",
+"silence",
+"pig",
+"mini",
+"toad",
+"stone",
+"fainted",
+"petrifying 1",
+"petrifying 2",
+"berserk",
+"confused",
+"asleep",
+"held",
+"floating",
+"cursed",
+"doomed",
+"in the air",
+"casting together",
+"charging",
+"defending",
+"hidden",
+"stopped",
+"",
+"weak",
+"covered",
+"with an image",
+"with an image",
+"behind a barrier",
+"reflecting",
+"",
+"hiding"
+],
+"race": [
+"dragon",
+"machine",
+"reptile",
+"spirit",
+"giant",
+"slime",
+"mage",
+"undead"
+],
+"member": [
+"Cecil (dark knight)",
+"Kain",
+"Rosa",
+"Rydia (child)",
+"Cid",
+"Tellah",
+"Edward",
+"Yang",
+"Palom",
+"Porom",
+"Edge",
+"FuSoYa",
+"Cecil (paladin)",
+"Rydia"
+],
+"equipment": {
+"0": "metal",
+"1": "can be thrown",
+"2": "full damage from the back row"
+},
+"item": {
+"0": "used in the menu",
+"1": "used in battle",
+"2": "at a save point",
+"4": "one hand",
+"5": "both hands",
+"6": "other hand free",
+"8": "used up",
+"15": "cannot be sold"
+},
+"map": {
+"0": "layer 1",
+"1": "layer 2",
+"3": "two floors"
+},
+"formation": {
+"2": "back attack",
+"15": "no surprise"
+},
+"formation_2": {
+"0": "group 1 hidden",
+"1": "group 2 hidden",
+"2": "defeat continues",
+"3": "no victory",
+"4": "boss song",
+"5": "second boss song",
+"6": "the song goes on"
+},
+"targets": [
+"one ally",
+"all allies",
+"one enemy",
+"all enemies",
+"",
+"the user",
+"starts at the party",
+"starts at the enemies"
+],
+"spell": [
+"cast in the menu too",
+"a spell of the members",
+"",
+"",
+"one roll for all hits",
+"",
+"",
+"works on bosses"
+],
+"boss": [
+"boss",
+"more than a boss",
+""
+]
+},
+"kinds": {
+"hand": [
+"right",
+"left",
+"both"
+],
+"scene": [
+"of the place",
+"plain",
+"cave",
+"desert",
+"underground water",
+"woods",
+"rocks",
+"magnetic cavern",
+"underworld",
+"underworld cave",
+"cave of summons",
+"sylvan cave",
+"moon cave",
+"moon",
+"moon core",
+"last battle",
+"airship",
+"building",
+"plain at night",
+"tower of zot",
+"giant",
+"coast",
+"town"
+],
+"item_kind": [
+"item",
+"claw",
+"rod",
+"staff",
+"dark sword",
+"sword",
+"holy sword",
+"spear",
+"knife",
+"katana",
+"shuriken",
+"boomerang",
+"axe",
+"hammer",
+"harp",
+"bow",
+"arrow",
+"17",
+"whip",
+"shield",
+"helmet",
+"armour",
+"gauntlets",
+"summon item"
+],
+"shop": [
+"weapons",
+"armour",
+"items"
+],
+"person": [
+"script of the map",
+"player",
+"stands",
+"wanders",
+"4",
+"no blocking",
+"6",
+"7",
+"no picture"
+]
+}
+}

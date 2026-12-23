@@ -53,7 +53,7 @@ class DetectionTests(unittest.TestCase):
 
     def test_advance_is_known_by_its_game_code(self):
         raw = bytearray(0x800000)
-        for code, key in ((b"BZ6E", "ff6-gba"), (b"BZ5E", "ff5-gba"), (b"BZ4E", None)):
+        for code, key in ((b"BZ6E", "ff6-gba"), (b"BZ5E", "ff5-gba"), (b"BZ4E", "ff4-gba"), (b"AAAE", None)):
             raw[0xAC:0xB0] = code
             self.assertEqual(self.key(bytes(raw)), key)
 

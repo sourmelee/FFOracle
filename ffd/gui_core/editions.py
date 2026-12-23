@@ -39,6 +39,8 @@ EDITIONS = (
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
     Edition("ff4-snes", FF4, "SNES", "SNES", _ROM, lambda data: "ff4-snes" in data.titles,
             "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
+    Edition("ff4-gba", FF4, "Advance", "Game Boy Advance", _ROM, lambda data: "ff4-gba" in data.titles,
+            "a Final Fantasy IV Advance file (.gba, USA)", "ff4gba"),
     Edition("ff4-phone", FF4, "Phones (S!-appli, i-mode)", "Phone", _ROM, lambda data: any(k.startswith("ff4-phone:") for k in data.titles),
             "the .jar of the S!-appli version of Final Fantasy IV, or i-mode scratchpads (.sp)", "ff4phone"),
     Edition("ff4ay-phone", FF4, "The After Years, phones", "Phone", _ROM, lambda data: any(k.startswith("ff4ay-phone:") for k in data.titles),

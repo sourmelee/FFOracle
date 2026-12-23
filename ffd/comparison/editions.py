@@ -17,6 +17,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
                        by_text, picture_state, plain_name, plain_text, script_state, without)
+from ..titles.schema_tables import Bits, Choice
 
 FFD, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
 PARTS = {"tables": "Tables", "texts": "Texts", "scripts": "Events", "battle": "Battle scripts", "pictures": "Pictures", "maps": "Maps"}
@@ -39,6 +40,8 @@ class Side:
     languages: Tuple[str, ...] = ("en",)   # of the texts
     has = tuple(PARTS)
     named_tables = ()                      # tables without lasting numbers, always matched by name
+    #: other word for ``numbers`` -> tables whose records these editions can still match by ``shared_key``
+    lasting: Dict[str, Tuple[str, ...]] = {}
 
     def __init__(self, key, label):
         self.key, self.label = key, label
@@ -58,6 +61,10 @@ class Side:
             return {}
 
     def row_key(self, table, row):
+        return row.id
+
+    def shared_key(self, table, row):
+        """What tells a record in the tables of ``lasting``: a number, or a place, that the other edition knows as well."""
         return row.id
 
     def names(self, table, row) -> Tuple[str, ...]:
@@ -226,6 +233,108 @@ class Ff4Side(RomSide):
     def event_lines(self, key, tables=None):
         group, number = self.event_maps()[key][1]
         return super().event_lines(key, tables) if group is not None else self._lines(key, [self.events._event(number)], tables)[1:]
+
+    def shared_key(self, table, row):
+        return (row.fields["map"], row.fields["x"], row.fields["y"]) if table == "chests" else row.id
+
+
+class Ff4AdvanceSide(RomSide):
+    """The Advance version numbers monsters, items, spells and formations like the cartridge and the phones, but not its maps, members and chests.
+    The maps are paired by FFSentinel's ``ff4_gba_snes.json``. Its scripts are another language."""
+    numbers = "ff4 advance"
+    event_code = event_operands = "ff4 advance"
+    named_tables = ("encounter_groups", "shops")
+    lasting = {"rom": ("monsters", "items", "spells", "formations", "characters", "levels", "learned", "chests", "map_headers", "world_encounters"), "ff4 phone": ("monsters",)}
+    counterparts = True
+    #: member here -> its row in the cartridge's members, in its lists of growth, and its job; ``None``: the cartridge has no row for the grown Rydia
+    MEMBERS = (0, 1, 5, 2, 10, 3, 4, 6, 7, 8, 11, 12, 9, None, 13)
+    GROWTH = (0, 1, 5, 2, 13, 3, 4, 6, 7, 8, 17, 18, 10, None)
+    LAST_SHARED_MONSTER = 222                  # the row behind it was given to another monster
+    WORLDS = {0: 1000, 1: 1001, 2: 1002}
+
+    AREAS = (0, 64, 80)                        # world -> first row of the cartridge's fields of encounters
+    LAST_SHARED_SPELL, LAST_SHARED_ITEM = 173, 251
+    #: fields that say something else than those of the cartridge with the same name
+    OWN = {"monsters": {"scripts": "script", "answers": "script_when_hit"}, "formations": {"places": "dots", "flags": "advance_flags", "flags_2": "advance_flags_2"},
+           "items": {"kind": "type", "effect": "spell", "targets": "whom"}, "spells": {"learned": "learned_by"}, "shops": {"places": "opened_in"}, "map_headers": {k: f"advance_{k}" for k in ("layout", "people", "flags", "floor")}}
+    #: whom a spell can be aimed at, as bits -> the cartridge's number
+    TARGETS = {0x20: 0, 0x05: 1, 0x02: 2, 0x0F: 3, 0x04: 4, 0x85: 5, 0x08: 6, 0x8F: 7}
+
+    def fields(self, table, row):
+        """In the units of the cartridge where it has the same."""
+        fields, links = super().fields(table, row)
+        fields = {self.OWN.get(table, {}).get(k, k): v for k, v in fields.items()}
+        if table == "monsters":
+            fields["boss"] = int(fields["boss"]) & 1
+        elif table == "spells":
+            fields.update(not_on_bosses=int(not fields["flags"] >> 7 & 1), one_roll=fields["flags"] >> 4 & 1)
+            whom = 5 if fields["targets"] == 5 and not fields["flags"] & 2 else self.TARGETS.get(fields["targets"])       # any one: for a monster that is an enemy
+            fields["targets"] = str(fields["targets"]) if whom is None else Choice(whom, self._cartridge["words"]["targets"])
+        elif table == "items" and "jobs" in fields:
+            names, jobs = self.source.rom.d["bits"]["member"], self._cartridge["bitsets"]["job"]
+            fields["flags"] = Bits(sum(0x80 >> k for k in range(3) if fields["flags"] >> k & 1), [""] * 5 + ["far", "throwable", "metal"])
+            fields["jobs"] = Bits(sum(1 << jobs.index(n) for i, n in enumerate(names) if fields["jobs"] >> i & 1), jobs)
+        elif table == "levels":
+            before = self.rows(table).get(row.id - 1)
+            fields.update(hp=fields["hp"][0], mp=fields["mp"][0], level=min(fields["level"], 71))
+            if before is None:
+                fields = {k: v for k, v in fields.items() if k in ("member", "level", "hp", "mp")}
+            else:
+                fields["exp"] -= before.fields["exp"]
+                if row.fields["level"] <= 70:
+                    fields.update({k: fields[k] - before.fields[k] for k in ("strength", "agility", "vitality", "wisdom", "will")})
+        elif table == "chests" and row.fields["map"] in self.source.partners:
+            fields.update(zip(("map", "x", "y"), self.shared_key(table, row)))
+        elif table == "world_encounters" and row.id < 200:
+            world = self.source.rom.AREAS[row.id // 100]
+            fields.update(x=(fields["x"] - world[1]) % (32 * world[3]), y=(fields["y"] - world[2]) % (32 * world[3]))
+        return fields, links
+
+    @cached_property
+    def _cartridge(self) -> dict:
+        from ..titles.ffsentinel import load_json
+        return load_json("schemas/ff4_snes.json")
+
+    def meaning(self, table, name):
+        old = {v: k for k, v in self.OWN.get(table, {}).items()}
+        return super().meaning(table, old.get(name, name))
+
+    def shared_key(self, table, row):
+        own = ("advance", row.id)
+        if table == "monsters":
+            return row.id if row.id <= self.LAST_SHARED_MONSTER else own
+        if table == "spells":
+            return row.id if row.id <= self.LAST_SHARED_SPELL else own
+        if table == "items":
+            return row.id if row.id <= self.LAST_SHARED_ITEM else own
+        if table == "world_encounters":
+            return self.AREAS[row.id // 100] + row.id % 100
+        if table == "characters":
+            return own if self.MEMBERS[row.id] is None else self.MEMBERS[row.id]
+        if table == "levels":
+            member = self.GROWTH[row.id // 100]
+            return own if member is None else 100 * member + row.id % 100
+        if table == "learned":
+            from ..titles.ff4gba.pictures import JOBS
+            return 256 * JOBS[row.id // 256] + row.id % 256
+        if table == "map_headers":
+            return self.source.partners.get(row.id, (own,))[0]
+        if table == "chests":
+            there = self.source.partners.get(row.fields["map"])
+            return (there[0], row.fields["x"] + there[1], row.fields["y"] + there[2]) if there else own
+        return row.id
+
+    def counterpart(self, part, key):
+        if part in ("maps", "scripts"):
+            return self.WORLDS.get(key) if key in self.WORLDS else self.source.partners[key][0] if key in self.source.partners else None
+        if part == "battle":
+            return key if key <= self.LAST_SHARED_MONSTER else None
+        if part == "monsters":
+            return key if key.startswith("monster") and int(key[7:]) <= self.LAST_SHARED_MONSTER else None
+        return key if part == "characters" else None
+
+    def battle_lines(self, bank, slot):
+        return [Line(line.text, line.text.strip().split(" ")[0], raw=line.raw, place=(bank, slot, i)) for i, line in enumerate(self.battle.listing(bank, slot)[1])]
 
 
 class PhoneSide(RomSide):
@@ -721,13 +830,14 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF4, "ff4rom", Ff4Side), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
+        services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
             game = module.game_of(data, key) if key in titles else None
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ")
-                out.append(side(key, f"{label}, {version}", game, name, scripts.RomEventService, scripts.RomAiService))
+                out.append(side(key, f"{label}, {version}", game, name, *services))
     return out
 
 
@@ -762,7 +872,17 @@ class Comparison:
         return [(v, ONLY_A) for k, v in left.items() if k not in right] + [(v, ONLY_B) for k, v in right.items() if k not in left]
 
     def by_names(self, table) -> bool:
-        return table in (*self.a.named_tables, *self.b.named_tables) or not self.same_numbers and table != "levels"
+        return table in (*self.a.named_tables, *self.b.named_tables) or not self.same_numbers and table != "levels" and table not in self.lasting
+
+    @cached_property
+    def lasting(self) -> Tuple[str, ...]:
+        """Tables that both editions can match by ``shared_key`` though their numbers are not all the same."""
+        return () if self.same_numbers else self.a.lasting.get(self.b.numbers) or self.b.lasting.get(self.a.numbers) or ()
+
+    def _held(self, side, table, row) -> str:
+        """The numbers of what a record without a name holds, where those last; else nothing."""
+        held = {"shops": "items", "encounter_groups": "formations"}.get(table)
+        return ",".join(str(n) for _label, t, n in row.links if t == held) if held in self.lasting else ""
 
     def table(self, key, named: Optional[bool] = None) -> List[Pair]:
         """Records of a table; ``named``: match by name, by default only where numbers do not last."""
@@ -770,8 +890,12 @@ class Comparison:
         at = ("tables", key, named)
         if at not in self._pairs:
             left, right = self.a.rows(key), self.b.rows(key)
-            if named:
-                found = by_name([(k, self.a.named_by(key, r)) for k, r in left.items()], [(k, self.b.named_by(key, r)) for k, r in right.items()])
+            if not named and key in self.lasting:
+                keys = [{side.shared_key(key, r): k for k, r in rows.items()} for side, rows in ((self.a, left), (self.b, right))]
+                found = [(keys[0].get(i), keys[1].get(j)) for i, j in by_number(list(keys[0]), list(keys[1]))]
+            elif named:
+                names = lambda side, r: (self._held(side, key, r),) if self._held(side, key, r) else side.named_by(key, r)
+                found = by_name([(k, names(self.a, r)) for k, r in left.items()], [(k, names(self.b, r)) for k, r in right.items()])
             else:
                 found = by_number(list(left), list(right), lambda k: self.a.common(key, k), lambda k: self.b.common(key, k))
             self._pairs[at] = [Pair(i, j, left[i].name if i is not None else "", right[j].name if j is not None else "") for i, j in found]
