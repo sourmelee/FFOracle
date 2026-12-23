@@ -1,0 +1,568 @@
+{
+ "about": "Event commands and points of Final Fantasy IV and The After Years for phones. Read from Field.ScriptFunc, EventDataInit and OpenTreasure of the S!-appli program. Operands: B u8, b s8, W u16, w s16, l s32, big-endian; * = the rest, ? = missing in older data (then 0).",
+ "commands": {
+  "0": {
+   "name": "message",
+   "operands": "w:message B:speed B:by_itself B:layer B:closes",
+   "words": "says {message}"
+  },
+  "1": {
+   "name": "caption",
+   "operands": "w:message B:delay B:x B:x_kind b:y B:lines B:time B:fade B:step B:wait 6B:colours",
+   "words": "caption {message}"
+  },
+  "2": {
+   "name": "map_name",
+   "operands": "B:set w:message",
+   "words": "shows the name of the map; other name {set}: {message}"
+  },
+  "3": {
+   "name": "set_number",
+   "operands": "B:bank w:number B:how B:from b:from_bank l:value",
+   "words": "{number} of bank {bank} {how} {value} (from {from}/{from_bank})"
+  },
+  "4": {
+   "name": "set_flag",
+   "operands": "B:bank w:flag B:how",
+   "words": "{how} flag {flag} of bank {bank}"
+  },
+  "5": {
+   "name": "none_5",
+   "operands": "3B:rest",
+   "words": "nothing (no reader)"
+  },
+  "6": {
+   "name": "timer",
+   "operands": "B:how B:hidden B:down w:seconds",
+   "words": "timer {how}, {seconds} seconds"
+  },
+  "7": {
+   "name": "gil",
+   "operands": "l:gil",
+   "words": "gil {gil}"
+  },
+  "8": {
+   "name": "item",
+   "operands": "w:item b:count",
+   "words": "item {item} {count}"
+  },
+  "9": {
+   "name": "equip",
+   "operands": "B:member B:place w:item B:force",
+   "words": "member {member} puts on {item} at {place}"
+  },
+  "10": {
+   "name": "replace_member",
+   "operands": "B:member B:new",
+   "words": "member {member} becomes {new}"
+  },
+  "11": {
+   "name": "title",
+   "operands": "B:member B:title",
+   "words": "member {member} gets title {title}"
+  },
+  "12": {
+   "name": "commands",
+   "operands": "B:member 5b:commands",
+   "words": "member {member} gets commands {commands}"
+  },
+  "13": {
+   "name": "command_on",
+   "operands": "B:member B:command B:on",
+   "words": "command {command} of member {member}: {on}"
+  },
+  "14": {
+   "name": "learn",
+   "operands": "B:member w:spell",
+   "words": "member {member} learns {spell}"
+  },
+  "15": {
+   "name": "forget",
+   "operands": "B:member w:spell",
+   "words": "member {member} forgets {spell}"
+  },
+  "16": {
+   "name": "none_16",
+   "operands": "B:rest",
+   "words": "nothing (no reader)"
+  },
+  "17": {
+   "name": "mp",
+   "operands": "b:member w:mp",
+   "words": "MP of member {member} {mp}"
+  },
+  "18": {
+   "name": "status",
+   "operands": "b:member B:set W:status",
+   "words": "status {status} of member {member}: {set}"
+  },
+  "19": {
+   "name": "heal",
+   "operands": "b:member",
+   "words": "heals member {member} (-1: all)"
+  },
+  "20": {
+   "name": "may_join",
+   "operands": "*:members",
+   "words": "who may be chosen: {members}"
+  },
+  "21": {
+   "name": "may_join_one",
+   "operands": "B:member B:on",
+   "words": "member {member} may be chosen: {on}"
+  },
+  "22": {
+   "name": "choose_party",
+   "operands": "",
+   "words": "opens the choice of the party"
+  },
+  "23": {
+   "name": "party",
+   "operands": "5b:members B:rows",
+   "words": "party {members}, rows {rows}"
+  },
+  "24": {
+   "name": "join",
+   "operands": "B:member B:joins",
+   "words": "member {member} joins: {joins}"
+  },
+  "25": {
+   "name": "lead",
+   "operands": "B:member",
+   "words": "member {member} leads"
+  },
+  "26": {
+   "name": "figure_of_member",
+   "operands": "B:member B:figure B:palette",
+   "words": "member {member} looks like {figure}/{palette}"
+  },
+  "27": {
+   "name": "view",
+   "operands": "b:person",
+   "words": "view follows {person}"
+  },
+  "28": {
+   "name": "act",
+   "operands": "*:pairs",
+   "words": "acts (person, act) {pairs}"
+  },
+  "29": {
+   "name": "walk",
+   "operands": "*:walks",
+   "words": "walks (wait, then person, direction, steps) {walks}"
+  },
+  "30": {
+   "name": "jump",
+   "operands": "*:jumps",
+   "words": "jumps (wait, then person, x, y, w height, w time) {jumps}"
+  },
+  "31": {
+   "name": "speed",
+   "operands": "B:person b:speed",
+   "words": "speed of {person} {speed}"
+  },
+  "32": {
+   "name": "place",
+   "operands": "B:person B:level B:x B:y B:direction",
+   "words": "{person} goes to {x},{y} level {level}, looks {direction}"
+  },
+  "33": {
+   "name": "show",
+   "operands": "B:person B:on",
+   "words": "{person} is seen: {on}"
+  },
+  "34": {
+   "name": "shift_x",
+   "operands": "B:person b:dots",
+   "words": "{person} is shifted {dots} across"
+  },
+  "35": {
+   "name": "shift_y",
+   "operands": "B:person b:dots",
+   "words": "{person} is shifted {dots} down"
+  },
+  "36": {
+   "name": "blocks",
+   "operands": "B:person B:on",
+   "words": "{person} can be walked through: {on}"
+  },
+  "37": {
+   "name": "effect",
+   "operands": "B:slot B:effect B:order B:from_kind 2B:from B:to_kind 2B:to B:wait B:deletes",
+   "words": "effect {effect} in slot {slot}, from {from} to {to}"
+  },
+  "38": {
+   "name": "effect_off",
+   "operands": "B:slot",
+   "words": "ends effect in slot {slot}"
+  },
+  "39": {
+   "name": "palette",
+   "operands": "B:how B:red B:green B:blue B:time B:legs B:kind B:which B:wait B:from_now",
+   "words": "palette {how} to {red},{green},{blue} in {time}"
+  },
+  "40": {
+   "name": "palette_back",
+   "operands": "B:kind B:which",
+   "words": "palette of {kind}/{which} back"
+  },
+  "41": {
+   "name": "palette_stop",
+   "operands": "B:kind B:which",
+   "words": "palette change of {kind}/{which} stops"
+  },
+  "42": {
+   "name": "fade",
+   "operands": "B:out_in B:kind B:red B:green B:blue B:time",
+   "words": "fade {out_in} kind {kind} in {time}"
+  },
+  "43": {
+   "name": "flash",
+   "operands": "B:red B:green B:blue B:time",
+   "words": "flash {red},{green},{blue}"
+  },
+  "44": {
+   "name": "shake",
+   "operands": "b:how B:kind B:time b:x B:x_time b:y B:y_time B:wait B:what",
+   "words": "shakes {x},{y} for {time}"
+  },
+  "45": {
+   "name": "overlay",
+   "operands": "B:kind B:how B:time B:strength B:wait B:repeat B:red B:green B:blue",
+   "words": "overlay {kind}/{how} for {time}"
+  },
+  "46": {
+   "name": "scroll",
+   "operands": "B:layer w:x w:y",
+   "words": "layer {layer} moves by itself {x},{y}"
+  },
+  "47": {
+   "name": "tiles",
+   "operands": "B:layer B:x B:y B:width B:height w:tile",
+   "words": "tiles of layer {layer} at {x},{y}, {width} x {height}: {tile}"
+  },
+  "48": {
+   "name": "windows",
+   "operands": "B:on B:which",
+   "words": "window {which}: {on}"
+  },
+  "49": {
+   "name": "windows_off",
+   "operands": "",
+   "words": "windows off"
+  },
+  "50": {
+   "name": "wait",
+   "operands": "B:time",
+   "words": "waits {time}"
+  },
+  "51": {
+   "name": "wait_key",
+   "operands": "",
+   "words": "waits for a key"
+  },
+  "52": {
+   "name": "song_fade",
+   "operands": "B:in B:wait b:song B:time",
+   "words": "song {song}: fade {in} in {time}"
+  },
+  "53": {
+   "name": "song",
+   "operands": "b:song",
+   "words": "song {song}"
+  },
+  "54": {
+   "name": "sound",
+   "operands": "B:sound",
+   "words": "sound {sound}"
+  },
+  "55": {
+   "name": "song_off",
+   "operands": "",
+   "words": "song off"
+  },
+  "56": {
+   "name": "sound_off",
+   "operands": "",
+   "words": "sound off"
+  },
+  "57": {
+   "name": "battle_song",
+   "operands": "B:song",
+   "words": "song of battles {song}"
+  },
+  "58": {
+   "name": "encounter_rate",
+   "operands": "B:rate B:world",
+   "words": "encounter rate {rate} (world: {world})"
+  },
+  "59": {
+   "name": "yes_no",
+   "operands": "w:yes w:no w:message",
+   "words": "{message}: yes line {yes}, no line {no}"
+  },
+  "60": {
+   "name": "choice",
+   "operands": "B:more *:answers",
+   "words": "choice (w message, w line) {answers}"
+  },
+  "61": {
+   "name": "if",
+   "operands": "B:about w:line *:test",
+   "words": "if {about} {test}: line {line}"
+  },
+  "62": {
+   "name": "choose_item",
+   "operands": "w:message w:then w:none B:least",
+   "words": "asks for an item: line {then}, none: line {none}"
+  },
+  "63": {
+   "name": "go",
+   "operands": "w:line",
+   "words": "goes to line {line}"
+  },
+  "64": {
+   "name": "go_random",
+   "operands": "B:count *:lines",
+   "words": "goes to one of lines {lines}"
+  },
+  "65": {
+   "name": "map",
+   "operands": "w:map B:level B:x B:y B:direction",
+   "words": "to map {map} at {x},{y} level {level}, looks {direction}"
+  },
+  "66": {
+   "name": "world_view",
+   "operands": "B:view *:rest",
+   "words": "shows view {view} {rest}"
+  },
+  "67": {
+   "name": "world_vehicle_place",
+   "operands": "6B:place",
+   "words": "world: vehicle {place}"
+  },
+  "68": {
+   "name": "world_vehicle_move",
+   "operands": "6B:rest",
+   "words": "world: vehicle and way {rest}"
+  },
+  "69": {
+   "name": "world_27",
+   "operands": "4B:rest",
+   "words": "world order 27 {rest}"
+  },
+  "70": {
+   "name": "world_scroll",
+   "operands": "5B:rest B:wait",
+   "words": "world: view moves {rest}"
+  },
+  "71": {
+   "name": "world_71",
+   "operands": "B:which 2B:rest",
+   "words": "world order {which} {rest}"
+  },
+  "72": {
+   "name": "world_palette",
+   "operands": "8B:rest",
+   "words": "world: palette {rest}"
+  },
+  "73": {
+   "name": "world_23",
+   "operands": "5B:rest",
+   "words": "world order 24 {rest}"
+  },
+  "74": {
+   "name": "world_28",
+   "operands": "4B:rest",
+   "words": "world order 28 {rest}"
+  },
+  "75": {
+   "name": "world_31",
+   "operands": "B:which 2b:by",
+   "words": "world: {which} by {by}"
+  },
+  "76": {
+   "name": "world_show",
+   "operands": "B:which B:off B:rest",
+   "words": "world: {which} off {off} {rest}"
+  },
+  "77": {
+   "name": "world_way",
+   "operands": "B:which B:off 3B:rest B:wait",
+   "words": "world: way of {which} {rest}"
+  },
+  "78": {
+   "name": "world_second",
+   "operands": "B:on *:rest",
+   "words": "world: second view {on} {rest}"
+  },
+  "79": {
+   "name": "shop",
+   "operands": "B:kind *:goods",
+   "words": "shop {kind}: {goods}"
+  },
+  "80": {
+   "name": "battle",
+   "operands": "B:background b:song B:unused B:flags w:run_line w:lose_line w:formation B:order",
+   "words": "battle {formation}, background {background}, song {song}; run: line {run_line}, lost: line {lose_line}"
+  },
+  "81": {
+   "name": "save",
+   "operands": "",
+   "words": "opens the menu for saving"
+  },
+  "82": {
+   "name": "web",
+   "operands": "*:address",
+   "words": "opens a web page {address}"
+  },
+  "83": {
+   "name": "wait_83",
+   "operands": "",
+   "words": "waits (83)"
+  },
+  "84": {
+   "name": "title_screen",
+   "operands": "",
+   "words": "back to the title"
+  },
+  "85": {
+   "name": "cleared",
+   "operands": "w:map B:level B:x B:y B:direction",
+   "words": "game cleared; the save goes on at map {map} {x},{y}"
+  },
+  "86": {
+   "name": "mark",
+   "operands": "",
+   "words": "mark (nothing)"
+  },
+  "87": {
+   "name": "end",
+   "operands": "",
+   "words": "end"
+  },
+  "88": {
+   "name": "speakers",
+   "operands": "B:count *:members",
+   "words": "order of who speaks: {members}"
+  },
+  "89": {
+   "name": "message_of_member",
+   "operands": "w:message B:speed B:by_itself B:layer B:closes B:count B?:list",
+   "words": "message {message} and following, by who is in the party ({count}, list {list})"
+  },
+  "90": {
+   "name": "figure",
+   "operands": "B:person B:from B:figure B:palette",
+   "words": "{person} looks like {from}/{figure}/{palette}"
+  },
+  "92": {
+   "name": "commands_locked",
+   "operands": "B:member B:off",
+   "words": "commands of member {member} on: {off}"
+  },
+  "93": {
+   "name": "moon",
+   "operands": "B:phase",
+   "words": "moon {phase}"
+  },
+  "94": {
+   "name": "way_back",
+   "operands": "w:map B:level B:x B:y",
+   "words": "way back out of the cave: map {map} {x},{y}"
+  },
+  "95": {
+   "name": "way_back_off",
+   "operands": "",
+   "words": "way back is taken back one step"
+  },
+  "96": {
+   "name": "yes_no_2",
+   "operands": "w:yes w:no w:message",
+   "words": "{message}, No first: yes line {yes}, no line {no}"
+  },
+  "97": {
+   "name": "download",
+   "operands": "B:what B:rest",
+   "words": "download {what}"
+  },
+  "98": {
+   "name": "party_for_now",
+   "operands": "5b:members",
+   "words": "party for now {members}"
+  },
+  "99": {
+   "name": "party_back",
+   "operands": "",
+   "words": "former party again"
+  },
+  "100": {
+   "name": "map_flags",
+   "operands": "W:flags",
+   "words": "map flags {flags}"
+  },
+  "101": {
+   "name": "event_members",
+   "operands": "",
+   "words": "list of members for the event (101)"
+  },
+  "102": {
+   "name": "event_members_2",
+   "operands": "",
+   "words": "list of members for the event (102)"
+  },
+  "103": {
+   "name": "sound_2",
+   "operands": "B:sound",
+   "words": "second sound {sound}"
+  },
+  "104": {
+   "name": "sound_2_off",
+   "operands": "",
+   "words": "second sound off"
+  },
+  "105": {
+   "name": "take_off",
+   "operands": "B:member B:place",
+   "words": "member {member} loses what is at {place}"
+  }
+ },
+ "points": {
+  "person": "0 id; 1,2 x, y; 3,4 width, height of its walk; 5 kind; 6 has a condition; 7 to 17 the condition; 18,19 picture + 1; 20 palette; 21 level; 24 how it walks; 25 direction; 26 flags; 27 speed; 28,29 start inside the walk; 30 how often",
+  "area": "21 level; 22 starts by a key only",
+  "tiles": "18,19 tile; 21 layer; 22 frames; 23 time; 24 way of moving",
+  "chest": "22,23 flag; 24 item, gil or nothing; 25,26 what; 27 layer; 28,29 tile when open; 30,31 battle; 32 sound. The After Years: 22 flag, and the rest one byte earlier",
+  "door": "21 level; 22,23 map, -1 = this one; 24 level; 25,26 x, y; 27 direction; 28 layer; 29,30 tile when open; 31 sound",
+  "start": "runs when the map opens",
+  "battle": "22 runs as script of a battle",
+  "timer": "22,23 again after seconds; 24 repeats; 25,26 seconds"
+ },
+ "conditions": [
+  "number",
+  "flag",
+  "item",
+  "place",
+  "hp",
+  "mp",
+  "in the party",
+  "download",
+  "title",
+  "wears",
+  "knows"
+ ],
+ "compare": [
+  "=",
+  "!=",
+  ">",
+  "<",
+  ">=",
+  "<="
+ ],
+ "flag_banks": [
+  "map",
+  "story",
+  "-",
+  "chest",
+  "cleared"
+ ]
+}

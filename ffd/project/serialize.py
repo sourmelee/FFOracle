@@ -463,9 +463,9 @@ def apply_project(data, manifest: Dict[str, Any], project_path
     archives = manifest.get("archives") or {}
     titles = manifest.get("titles") or {}
     if isinstance(archives, dict) and isinstance(titles, dict):
-        # A title's archive is recognised by its contents, so it loads like an .obb.
+        # A title's archive is recognised by its contents; its key is the field it stands in.
         for kind, name, entry in [(k, k, archives.get(k)) for k in _ARCHIVE_KINDS] + \
-                                 [("obb", key, entry) for key, entry in titles.items()]:
+                                 [("title", key, entry) for key, entry in titles.items()]:
             if not entry:
                 continue
             path, source = _resolve_entry(entry, project_dir, tmp_root)
@@ -475,7 +475,7 @@ def apply_project(data, manifest: Dict[str, Any], project_path
                     f"(tried path_rel, path_abs, bundled).")
                 continue
             try:
-                data.set_archive(kind, str(path))
+                data.set_title(name, str(path)) if kind == "title" else data.set_archive(kind, str(path))
                 result.loaded_archives.append(name)
             except Exception as exc:
                 result.warnings.append(

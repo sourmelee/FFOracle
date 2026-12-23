@@ -1,0 +1,235 @@
+{
+ "about": "Words for the fields of Final Fantasy IV and The After Years for phones (tools/ff4_phone.py). Bits of element, status, race, weak and absorb are those of the cartridge (ff4_snes.json): compared over the 224 monsters and 96 weapons that both have, HIGH. The words of item kinds, spell types and effects come from the records that carry a number (MEDIUM); a number without a word is not known. Flags of items, spells and monsters: from the program, Battle 1842, 2327, 4710, 6687, 7123, 7165, Menu 1619, 1646, 4571, 5389 (lines of the decompiled classes), HIGH.",
+ "bits": {
+  "monsters": {
+   "absorb": "resistance",
+   "weak": "weakness",
+   "race": "race",
+   "attack_status": "status",
+   "immune_status": "status"
+  },
+  "items": {
+   "element": "element",
+   "status": "status",
+   "race": "race",
+   "equip": "members",
+   "flags": "item_flags"
+  },
+  "spells": {
+   "element": "element",
+   "status": "status",
+   "flags": "spell_flags"
+  }
+ },
+ "bitsets": {
+  "item_flags": [
+   "usable in the menu",
+   "usable in battle",
+   "usable where one can save",
+   "",
+   "for both hands",
+   "",
+   "",
+   "cannot be sold",
+   "sells for 1 gil",
+   "metal",
+   "can be thrown",
+   "hits from afar",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "spell_flags": [
+   "usable in the menu",
+   "",
+   "",
+   "",
+   "one roll to hit",
+   "always 8 rolls",
+   "",
+   "works on bosses"
+  ]
+ },
+ "members": {
+  "ff4": [
+   "Cecil",
+   "Kain",
+   "Rosa",
+   "Rydia",
+   "Cid",
+   "Edward",
+   "Yang",
+   "Palom",
+   "Porom",
+   "Edge",
+   "FuSoYa",
+   "Cecil (dark knight)",
+   "Rydia (child)",
+   "Tellah",
+   "Golbez"
+  ],
+  "after_years": [
+   "Cecil",
+   "Hooded man",
+   "Rosa",
+   "Rydia",
+   "Cid",
+   "Edward",
+   "Yang",
+   "Palom",
+   "Porom",
+   "Edge",
+   "FuSoYa",
+   "Golbez",
+   "Ceodore",
+   "Ursula",
+   "Luca",
+   "Leonora",
+   "Harley",
+   "Kain",
+   "Gekkou",
+   "Izayoi",
+   "Zangetsu",
+   "Tsukinowa",
+   "Biggs",
+   "Wedge",
+   "Calca",
+   "Brina",
+   "Kain (dark)",
+   "Elder",
+   "Monk",
+   "Monk",
+   "Golbez (hooded)",
+   "Kain (holy)",
+   "Black mage",
+   "White mage",
+   "Palom (2)",
+   "Porom (2)",
+   "Monk",
+   "Cecil (2)",
+   "Kain (2)",
+   "Soldier"
+  ]
+ },
+ "words": {
+  "items": {
+   "kind": {
+    "0": "used in battle",
+    "1": "claw",
+    "2": "rod",
+    "3": "staff",
+    "4": "dark sword",
+    "5": "sword",
+    "6": "holy sword",
+    "7": "spear",
+    "8": "knife",
+    "9": "katana",
+    "10": "shuriken",
+    "11": "boomerang",
+    "12": "axe, dwarven",
+    "13": "axe",
+    "14": "hammer",
+    "15": "harp",
+    "16": "bow",
+    "17": "arrow",
+    "18": "whip",
+    "19": "shield",
+    "20": "helmet",
+    "21": "armour",
+    "22": "gauntlet",
+    "23": "summoning",
+    "24": "other"
+   },
+   "field_effect": {
+    "1": "HP",
+    "2": "MP",
+    "3": "HP and MP",
+    "4": "HP and MP of all",
+    "5": "revives",
+    "6": "cures a status",
+    "7": "more HP for ever",
+    "8": "more MP for ever",
+    "9": "teaches a summon",
+    "10": "tent",
+    "11": "cottage",
+    "14": "way out",
+    "15": "calls monsters",
+    "16": "shows the map"
+   }
+  },
+  "spells": {
+   "type": {
+    "0": "white",
+    "1": "black",
+    "2": "summon",
+    "3": "of monsters",
+    "4": "ninjutsu",
+    "5": "of monsters",
+    "6": "of an item",
+    "7": "not used",
+    "8": "of an item"
+   },
+   "kind": {
+    "0": "none",
+    "1": "HP",
+    "2": "MP",
+    "3": "defence",
+    "4": "magic defence",
+    "5": "speed"
+   },
+   "status_kind": {
+    "0": "none",
+    "1": "gives",
+    "2": "cures",
+    "3": "gives (attack)"
+   },
+   "special": {
+    "2": "revives fully",
+    "4": "heals fully",
+    "5": "dispels",
+    "7": "tells HP and weakness",
+    "8": "cuts in two",
+    "10": "flees",
+    "11": "flees",
+    "13": "dies with it",
+    "17": "leaves the cave",
+    "18": "one floor back",
+    "19": "shows the map"
+   }
+  },
+  "abilities": {}
+ },
+ "notes": {
+  "monsters": {
+   "attack_count": "number of blows",
+   "hit": "chance to hit in percent",
+   "drop_chance": "chance to drop in percent",
+   "drops": "from common to rare",
+   "speed_min": "speed is drawn between these two",
+   "right": "row of the picture (LOW)",
+   "flags": "2 and 4: a boss"
+  },
+  "items": {
+   "price": "gil",
+   "battle_spell": "spell when used in battle",
+   "hit_spell": "spell when it hits",
+   "hit_spell_chance": "percent",
+   "hit_or_evade": "weapons: chance to hit, armour: to evade",
+   "power": "weapons: attack, armour: defence",
+   "equip": "who may wear it, a bit for each member"
+  },
+  "spells": {
+   "wait": "casting time",
+   "power_2": "power for the second effect",
+   "param_2": "(LOW)",
+   "special_value": "value of the special effect"
+  },
+  "abilities": {
+   "wait": "time before it starts",
+   "weapons": "kinds of weapon it needs",
+   "moon_up": "what the waxing moon changes",
+   "moon_down": "what the waning moon changes"
+  }
+ }
+}

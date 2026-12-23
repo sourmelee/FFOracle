@@ -21,6 +21,8 @@ def is_world(game, number: int) -> bool:
 
 def map_title(game, number: int) -> str:
     """Number and place name; a world that the game does not count among its maps has only a name."""
+    if hasattr(game, "map_label"):
+        return game.map_label(number)
     return f"{'' if number in getattr(game, 'world_numbers', ()) else number}  {game.place(number)}".strip()
 
 

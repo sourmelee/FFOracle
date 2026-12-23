@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-23**. Final Fantasy IV on SNES; Final Fantasy V and Final Fantasy VI in four editions each (Android,
+Snapshot: **2026-12-23**. Final Fantasy IV on SNES and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
 SNES, Advance, PlayStation).
 
 ## Rules
@@ -36,6 +36,7 @@ SNES, Advance, PlayStation).
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
+| `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -71,6 +72,23 @@ so Compare pairs them by number. Which tables moved, and everything that differs
 | Not yet | Save Editor (needs real saves), battle, sound effects of the driver |
 
 Names in English that the games do not have (people, things and backgrounds of the maps) are given by sight: MEDIUM. The part in brackets behind a place comes from the doors that lead there.
+
+## Final Fantasy IV and The After Years for phones: what is there
+
+A phone kept one chapter and one scenario at a time, so a dump holds part of a game. The keys of `FFData.titles` are `ff4-phone:<chapter>` and `ff4ay-phone:<chapter>` (`S` for the complete
+S!-appli file, `more1` … for other dumps of a chapter), and `ff4-lines` / `ff4-names` for the two cartridges. `game_of(data, edition, view)` gives the joined game or one dump; the choice of the
+pages is `data.phone_views`. A map is known by its number, plus 10,000 for each other map with that number; the worlds count from 1,000,000. Pictures are told apart by what they show, because
+from one chapter to the next a number can be another figure. Formats and evidence: FFSentinel's `ff4-phone.md`.
+
+| View | State |
+| --- | --- |
+| Data Browser | Monsters, formations, items, spells and attacks, commands, members, levels, shops and inns with their places, chests, map headers, encounters of the worlds. *Dumps* names the chapters whose record is the same |
+| Maps | 606 maps of Final Fantasy IV and 327 of The After Years in the dumps known so far, and the worlds; exits, people, triggers and chests lead on. First frame of animated tiles |
+| Script Tools | Every point of a map with its commands (105 kinds) and texts, monster scripts for turn and answer. Lost texts: the same person of the cartridge (MEDIUM, 9 of 10 right where it can be checked), or all scenes of the place (LOW as to which) |
+| Gallery | Figures in poses, portraits, the party in battle, monsters in each palette, tilesets, battle backgrounds, menus. Named by who and what uses a picture in its own chapter |
+| Text | Dialogue of each chapter with its speakers, names, help texts |
+| Music | Songs and sounds of the i-mode dumps as MIDI. The SMAF files of the S!-appli version are not read |
+| Not yet | Battle effects and animation, Bands of The After Years, saves |
 
 ## Final Fantasy V, Android: what is there
 

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NamedTuple, Optional, Tuple
 
 from ..constants import KNOWN_DAT_FILES, SP_SLOTS
+from ..titles.ff4phone.data import CHAPTERS as AFTER_YEARS
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,12 @@ def _title(key, label, extensions, what, folder=False):
     return Card(key, (Field("title", key, label, extensions, what, folder),))
 
 
+def _phone(key, chapters, more, fields=()):
+    """A phone edition: a field for each chapter, spare ones for other dumps of a chapter that is loaded, then ``fields``."""
+    spare = tuple((f"more{i}", f"Another dump{f' {i}' if more > 1 else ''}") for i in range(1, more + 1))
+    return Card(key, fields, tuple(Field("title", f"{key}:{slot}", label, (".sp",) if slot != "S" else (".jar",)) for slot, label in (*chapters, *spare)))
+
+
 CARDS = (
     Card("ffd-android", (
         Field("archive", "obb", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
@@ -54,6 +61,10 @@ CARDS = (
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
     _title("ff4-snes", "Cartridge", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
+    _phone("ff4-phone", (("S", "S!-appli, complete"), *((str(i), f"i-mode, chapter {i}") for i in range(4))), 3, (
+        Field("title", "ff4-lines", "Japanese cartridge", (".sfc", ".smc"), "Its lines stand in for the dialogue of chapters 1 and 2, which nobody dumped.", optional=True),
+        Field("title", "ff4-names", "American cartridge", (".sfc", ".smc"), "English names beside the Japanese ones, also for The After Years.", optional=True))),
+    _phone("ff4ay-phone", tuple((str(i), label) for i, label in enumerate(AFTER_YEARS)), 4),
     _title("ff5-android", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
     _title("ff5-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
     _title("ff5-gba", "Cartridge", (".gba",), "American release."),
@@ -130,6 +141,10 @@ def recognise(path) -> Field:
         if _app_of_another_game(path):
             raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI.")
         return BY_KEY["archive", "apk"]
+    if not folder and extension in (".jar", ".sp"):         # a phone version of Final Fantasy IV; Legends has neither of its marks
+        title = open_title(path)
+        if title is not None:
+            return BY_KEY["title", title.key]
     if not folder and extension in (".jar", ".jam"):
         return BY_KEY["archive", extension[1:]]
     if not folder and extension == ".sp":
@@ -157,17 +172,35 @@ def add(data, path, field: Optional[Field] = None) -> Field:
     chapter, app, program or manifest goes there; game data that belongs elsewhere goes where it
     belongs."""
     if field is None or field.kind == "title" or field.key in ("obb", "apk"):
+        chosen = field
         try:
             field = recognise(path)
         except ValueError:                                 # a folder with only some of the files
             if field is None or field.kind == "title" or not Path(path).is_dir() or _app_of_another_game(Path(path)):
                 raise
+        field = _place(data, path, field, chosen)
     if field.kind == "sp":
         data.set_sp(field.key, path)
     elif field.kind == "title":
         data.set_title(field.key, path)
     else:
         data.set_archive(field.key, path)
+    return field
+
+
+def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
+    """The field for a file that ``field`` would take: the one the user chose when the file may stand there, or a spare one of
+    its card when another dump of the same chapter is loaded."""
+    from ..titles import fits, open_title
+    if field.kind != "title":
+        return field
+    if chosen is not None and chosen.kind == "title" and chosen != field and fits(chosen.key, open_title(path)):
+        return chosen
+    there = data.titles.get(field.key)
+    if chosen is None and ":" in field.key and there is not None and there.path != str(path):
+        card = next(c for c in CARDS if c.edition == EDITION_OF[field])
+        same = next((f for f in card.chapters if (t := data.titles.get(f.key)) is not None and t.path == str(path)), None)
+        return same or next((f for f in card.chapters if ":more" in f.key and f.key not in data.titles), field)
     return field
 
 

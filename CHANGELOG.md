@@ -20,8 +20,22 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy IV for phones** and **The After Years for phones**, two editions. Project → Sources has a field for the `.jar` of the S!-appli version, for each
+  i-mode chapter (`.sp`) and spare ones for other dumps of the same chapter. Every page fills: Data Browser (12 tables), Maps with the worlds, Script Tools with events and
+  monster scripts, Gallery, Text, Music (songs and sounds as MIDI, with the titles in the files), Export and Compare.
+  - **One dump, or all joined:** *Show* above every page. Joined, a record comes from the latest chapter that fills it, equal maps and pictures are listed once, and each entry
+    names the dumps that have it. In Compare every dump is a side of its own, and so is the joined view.
+  - **The lost dialogue of chapters 1 and 2:** nobody dumped it. With the Japanese cartridge loaded beside the phone version, its lines stand behind such a script, marked as
+    borrowed, with what they were matched by.
+  - **English names** beside the Japanese ones, from the American cartridge, wherever a number means the same thing in both.
+
 - Gallery of Legends: two figures that no dumped chapter has, Cocytus and the woman with blue hair, as "Recovered from FF5 Android". The archive of Final Fantasy V
   still holds one pose of each; its last two rows of dots are cut off. Each is shown as found and with a proposed repair, marked as such. Load that archive in Project → Sources to see them.
+
+### Changed
+
+- Project files remember the field that a file of another game stands in, so that spare dumps and the cartridges beside the phone version come back where they were.
+- Compare can pair two editions by a table of counterparts (`Side.counterpart`), used for the phone version and the cartridge.
 
 ### Fixed
 

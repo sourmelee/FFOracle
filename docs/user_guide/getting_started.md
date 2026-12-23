@@ -62,6 +62,9 @@ The old command `python ffd_toolkit.py` still works.
    `libFF6.so` (or the `.apk`, which holds it): its pages stay empty until both are loaded.
 7. For **Final Fantasy IV**, add a SNES `.sfc` or `.smc`: Japan, Easy Type or USA (sold as Final Fantasy II), one of them at a time. To see two
    versions side by side, open the second one with **Open another file…** in **Data → Compare**.
+   For the **phone versions** add the `.jar` of the S!-appli version and any i-mode scratchpads (`.sp`) of the game or of *The After Years*; each finds its chapter by itself.
+   **Show** above every page chooses one dump, or all joined. Two optional fields take cartridges: the Japanese one lends its lines to the
+   chapters whose dialogue was never dumped, the American one gives English names.
 8. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
 9. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 

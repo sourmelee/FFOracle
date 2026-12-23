@@ -182,10 +182,11 @@ class FilesTab(TabBase):
         """The chapters of a phone game: a short row for each, in two columns."""
         head = ttk.Frame(frame, style="CardRow.TFrame")
         head.grid(row=line, column=0, columnspan=4, sticky="ew", padx=10, pady=(7, 2))
+        extensions = tuple(dict.fromkeys(e for field in card.chapters for e in field.extensions))
         ttk.Button(head, text="Choose several…", style="Small.TButton",
-                   command=lambda: self.choose_files(card.chapters[0].extensions)).pack(side="right")
+                   command=lambda: self.choose_files(extensions)).pack(side="right")
         ttk.Label(head, text="Chapters", style="Card.TLabel", font=self.bold).pack(side="left")
-        ttk.Label(head, text=" ".join(card.chapters[0].extensions), style="CardMuted.TLabel").pack(side="left", padx=6)
+        ttk.Label(head, text=" ".join(extensions), style="CardMuted.TLabel").pack(side="left", padx=6)
         grid = ttk.Frame(frame, style="CardRow.TFrame")
         grid.grid(row=line + 1, column=0, columnspan=4, sticky="ew")
         half = len(card.chapters) if self.narrow else (len(card.chapters) + 1) // 2

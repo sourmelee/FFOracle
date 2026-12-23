@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass, field
 from types import ModuleType
-from typing import Callable, Mapping
+from typing import Callable, Mapping, Optional
 
 from ..browser.tab import MONO, DataBrowserTab
 from ..gui_core.asset_gallery import AssetGalleryTab
@@ -38,6 +38,7 @@ class Game:
     event_id: str = "d"
     usage_hint: str = "(a number; op: hexadecimal, such as c8)"
     languages: Mapping[str, tuple] = field(default_factory=dict)       # edition key -> codes, where a text has several
+    choose: Optional[Callable] = None      # (data, edition key, view): editions of several dumps, whose game has ``views`` and a ``view``
     ai_note: str = "a turn part and a reaction part; each line under a condition runs when it holds"
 
 
@@ -339,7 +340,7 @@ class MapTab(_Rom, TabBase):
 
     def _describe(self):
         game, number = self.game, self.current
-        lines = [game.place(number) or "(the game shows no name)", "", *(() if hasattr(game, "world_numbers") and is_world(game, number) else (f"map {number}",)), *game.notes(number)]
+        lines = [game.place(number) or "(the game shows no name)", "", *(() if hasattr(game, "world_numbers") and is_world(game, number) else (f"map {game.own_number(number) if hasattr(game, 'own_number') else number}",)), *game.notes(number)]
         self.info.delete("1.0", "end")
         self.info.insert("1.0", "\n".join(lines))
         objects = game.objects(number)
@@ -364,7 +365,7 @@ class MapTab(_Rom, TabBase):
         return self.game.objects(self.current)[kind][int(selected[0])] if selected and self.game else None
 
     def _open_exit(self, item):
-        if item:
+        if item and "map" in item:
             self.goto(item["map"])
 
     def _open_scripts(self, item):
@@ -382,6 +383,36 @@ class MapTab(_Rom, TabBase):
             view.goto("chests", item["number"])
 
 
+class _Viewed:
+    """A row above the page of an edition with several dumps: one of them, or all joined. Every page follows the choice."""
+
+    def __init__(self, parent, app):
+        super().__init__(parent, app)
+        first = self.pack_slaves()[:1]
+        bar = ttk.Frame(self)
+        bar.pack(fill="x", padx=8, pady=(6, 0), **({"before": first[0]} if first else {}))
+        ttk.Label(bar, text="Show").pack(side="left")
+        self.view_var = tk.StringVar()
+        self.view_box = ttk.Combobox(bar, textvariable=self.view_var, state="readonly", width=34)
+        self.view_box.pack(side="left", padx=6)
+        self.view_box.bind("<<ComboboxSelected>>", lambda _e: self.GAME.choose(self.data, self.EDITION, self.view_var.get()))
+        self.view_note = ttk.Label(bar, text="")
+        self.view_note.pack(side="left")
+        self._show_views()
+
+    def _show_views(self):
+        game = self._game()
+        views = game.views if game else []
+        self.view_box.configure(values=views)
+        self.view_var.set(game.view if game else "")
+        self.view_note.configure(text="" if game is None else "a record comes from the latest chapter that fills it; equal maps and pictures are shown once" if game.view == views[0] else "this dump alone")
+
+    def on_data_change(self):
+        super().on_data_change()
+        if hasattr(self, "view_box"):
+            self._show_views()
+
+
 PAGES = (BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, SoundTab, TextTab, ExtractTab,
          MapTab)
 
@@ -394,5 +425,5 @@ def make_pages(module: dict, game: Game, editions: Mapping[str, str]) -> None:
             more = {"USAGE_KINDS": game.events.USAGE, "USAGE_HINT": game.usage_hint, "EVENT_ID": game.event_id} if base is ScriptTab else {}
             if base is TextTab and key in game.languages:
                 more["LANGS"] = game.languages[key]
-            module[name] = type(name, (base,), {"EDITION": key, "PREFIX": prefix, "GAME": game, "__module__": module["__name__"],
+            module[name] = type(name, (_Viewed, base) if game.choose else (base,), {"EDITION": key, "PREFIX": prefix, "GAME": game, "__module__": module["__name__"],
                                                 "__doc__": f"{base.LABEL} of {game.title}, {game.labels[key]}.", **more})

@@ -108,6 +108,26 @@ def _ff6_android(path, size, head) -> Optional[TitleImage]:
     return TitleImage(LIBRARY, path, {path.name: size}) if known else None
 
 
+def _ff4_phone(path, size) -> Optional[TitleImage]:
+    """A dump of Final Fantasy IV or The After Years for phones. Its key names the edition and the chapter."""
+    from .ff4phone.data import identify as identify_dump
+    dump = identify_dump(path)
+    if dump is None:
+        return None
+    title = TitleImage(f"{'ff4ay-phone' if dump.after_years else 'ff4-phone'}:{dump.slot}", path, {path.name: size}, "all 41 scenarios" if dump.chapter < 0 else dump.title)
+    title.dump = dump
+    return title
+
+
+def fits(key: str, title) -> bool:
+    """Whether a loaded file may stand in the field ``key``: phone dumps in any field of their edition, cartridges beside them by version."""
+    from .ff4phone.data import CARTRIDGES
+    if key in CARTRIDGES:
+        edition, version = CARTRIDGES[key]
+        return title.key == edition and title.version.startswith(version) and "Easy" not in title.version
+    return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
+
+
 def open_image(path) -> Optional[TitleImage]:
     """A known cartridge dump or CHD disc, or a file of an edition that reads its own, else ``None``."""
     path = Path(path)
@@ -117,6 +137,10 @@ def open_image(path) -> Optional[TitleImage]:
             head = fh.read(0x101E0)
     except OSError:
         return None
+    if path.suffix.lower() == ".jar" or head[4:16] == b"\xff" * 12:
+        found = _ff4_phone(path, size)
+        if found is not None or path.suffix.lower() == ".jar":
+            return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
         return _ff6_android(path, size, head)
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:

@@ -186,7 +186,13 @@ through the doors; `song_uses` lists what plays a song. `browser/tab.py` now wri
 `FF4_SNES_USA_ROM` for the retail part of `tests/test_ff4_roms.py`. Validation on Linux with Tk 9.0: 1,748 tests, 38 skipped, one module not run (`pytest` missing);
 `view_check.py --title` finds every page fine for three cartridges (Compare waits for a second file). Not run on Windows.
 Tests that open a window now collect Tk objects as their last clean-up: freed later, on a worker thread of another test, they aborted Python.
-Open: saves, battle, sound effects of the driver. Next: the phone versions of the game (owner, 2026-12-23).
+Open: saves, battle, sound effects of the driver.
+
+**Final Fantasy IV and The After Years for phones** (unreleased, 2026-12-23): `ffd/titles/ff4phone/`, described in [other games](../architecture/other_games.md). One dump alone or all joined (`PhoneGame.views`,
+`_Viewed` in `rom_pages.py` puts the choice above each page). `titles.fits` says which file may stand in which field; `sources._place` finds a spare field for a second dump of a chapter. The pairs with
+the cartridge are numbers only (`ff4_phone_snes.json`, made and checked by FFSentinel's `ff4_phone_snes.py`), the words come from the user's own cartridge. Retail tests: `FF4_PHONE` and `FF4AY_PHONE`
+(folders with the dumps) for `tests/test_ff4_phone.py`. Validation on Linux with Tk 9.0: 1,764 tests, 38 skipped, one module
+not run (`pytest` missing); `view_check.py --title` finds all 25 pages of both editions fine. Not run on Windows. Open: `btl/btlefc` effects, `band.bin`, SMAF songs; 23 monsters of Final Fantasy IV (bosses such as Milon and Rubicant, most Lunar monsters) have no picture in any dump.
 Noted for later, not now (owner, 2026-12-23): raw tile sheets as a second Gallery group beside the whole poses, and a label for each pose (walking, casting …).
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a

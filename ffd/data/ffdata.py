@@ -171,10 +171,10 @@ class FFData:
         self._notify()
 
     def set_title(self, key: str, path):
-        """Load the archive or folder of another game; ``ValueError`` when it is not ``key``."""
-        from ..titles import open_title
+        """Load the archive or folder of another game; ``ValueError`` when it does not belong in the field ``key``."""
+        from ..titles import fits, open_title
         title = open_title(path)
-        if title is None or title.key != key:
+        if title is None or not fits(key, title):
             raise ValueError("these are not the files of this game and edition")
         self.titles[key] = title
         self._notify()

@@ -118,6 +118,7 @@ class Side:
     # ---------------------------------------------------------- scripts as lines
     event_code = ""                        # sides with the same word here have the same event commands ...
     event_operands = ""                    # ... and with the same word here they store the operands alike
+    counterparts = False                   # whether ``counterpart`` knows the keys of the editions with other numbers
     shared_code = False                    # whether monster scripts are the same byte code in all editions with ``numbers``
 
     def name_of(self, table, number) -> str:
@@ -128,6 +129,10 @@ class Side:
         """The number that the other editions with ``numbers`` use for a record, text (``dialogue``) or script (``event``).
         What only this edition has keeps a number of its own; ``None``: numbers are places and mean nothing elsewhere."""
         return number
+
+    def counterpart(self, part, key):
+        """What a script (``scripts``), monster script (``battle``), picture kind or map (``maps``) is called in an edition with other
+        numbers; ``None``: not known."""
 
     def command(self, op):
         """The command number that the other editions use."""
@@ -221,6 +226,86 @@ class Ff4Side(RomSide):
     def event_lines(self, key, tables=None):
         group, number = self.event_maps()[key][1]
         return super().event_lines(key, tables) if group is not None else self._lines(key, [self.events._event(number)], tables)[1:]
+
+
+class PhoneSide(RomSide):
+    """Dumps of Final Fantasy IV or The After Years for phones, one or all joined. Both games number monsters, items, spells and commands
+    alike. The cartridge has the same numbers for the first 224 monsters and so on, but the readers give it other tables, so it is matched by name."""
+    game, numbers = FF4, "ff4 phone"
+    event_code = event_operands = "ff4 phone"
+    named_tables = ("levels", "shops")
+    counterparts = True
+    #: fields under the names that the cartridge editions use
+    FIELDS = {"monsters": {"attack_count": "attack_blows", "hit": "attack_chance", "absorb": "resists", "immune_status": "immune"},
+              "spells": {"wait": "casting_time", "type": "school"}, "levels": {"intellect": "wisdom", "spirit": "will"}}
+    #: fields that say where a record is from, not what it is
+    DERIVED = ("dumps",)
+
+    def __init__(self, game, label):
+        from ..titles.ff4phone.scripts import PhoneAiService, PhoneEventService
+        super().__init__(f"{game.key}:{game.view}", label, game, FF4, PhoneEventService, PhoneAiService)
+        self.languages, self.language = ("ja",), "en" if game.usa else "ja"
+
+    def names(self, table, row):
+        return row.name, row.jp
+
+    def named_by(self, table, row):
+        found = super().named_by(table, row)
+        japan = self.source.japan
+        if japan is None or table not in ("monsters", "items", "spells"):
+            return found
+        from ..titles.ffsentinel import tool
+        there = tool("ff4_phone_snes").number_there(table, row.id)
+        return (*found, japan.names(table, plain=True)[there] if there is not None else "")
+
+    def fields(self, table, row):
+        new = self.FIELDS.get(table, {})
+        fields, links = super().fields(table, row)
+        return {new.get(k, k): v for k, v in fields.items() if k not in self.DERIVED}, links
+
+    def meaning(self, table, name):
+        old = {v: k for k, v in self.FIELDS.get(table, {}).items()}
+        return super().meaning(table, old.get(name, name))
+
+    def counterpart(self, part, key):
+        """The same map or monster of the cartridge (FFSentinel's ``ff4_phone_snes.json``)."""
+        from ..titles.ffsentinel import tool
+        pairs = tool("ff4_phone_snes")
+        if part in ("maps", "scripts"):
+            number = key if isinstance(key, int) else key[1]
+            return pairs.partner(number) if isinstance(number, int) and not self.source.later else None
+        if part == "battle":
+            return pairs.number_there("monsters", key)
+        return self._monster_pictures.get(key) if part == "monsters" else None
+
+    @cached_property
+    def _monster_pictures(self) -> dict:
+        out = {}
+        for row in self.tables.rows("monsters"):
+            if row.id < 224:
+                out.setdefault(self.source.picture_of("monsters", row)[1], f"monster{row.id:03d}")
+        return out
+
+    def battle_lines(self, bank, slot):
+        return [line for line in super().battle_lines(bank, slot) if line.raw]          # without the heads, which name the dump
+
+    def _key(self, number):
+        """Maps that share a number are told apart by their scenario, since the numbers behind them depend on what is loaded."""
+        part, own = (self.source.source(number), None) if number in self.source.world_numbers else self.source._maps[number][:2]
+        return own if own is not None and number == own else (part.name, own if own is not None else self.source.place(number))
+
+    def row_key(self, table, row):
+        return self._key(row.id) if table == "map_headers" else row.id
+
+    def common(self, table, number):
+        return self._key(number) if table in ("map", "map_headers") and isinstance(number, int) else number
+
+    def maps(self):
+        return {self._key(n): shown for n, shown in super().maps().items()}
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return {self._key(n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
 
 
 class Ff6Side(RomSide):
@@ -627,6 +712,15 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     titles = getattr(data, "titles", None) or {}
     if "ff5-android" in titles:
         out.append(Ff5AndroidSide(data))
+    if titles:
+        from ..titles.ff4phone import data as phones
+        for key, label in phones.LABELS.items():
+            game = phones.game_of(data, key, phones.JOINED)
+            if game is None:
+                continue
+            many = len(game.all_dumps) > 1
+            out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
+            out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
     for name, package, side in ((FF4, "ff4rom", Ff4Side), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         for key, label in module.LABELS.items():
@@ -668,7 +762,7 @@ class Comparison:
         return [(v, ONLY_A) for k, v in left.items() if k not in right] + [(v, ONLY_B) for k, v in right.items() if k not in left]
 
     def by_names(self, table) -> bool:
-        return table in self.a.named_tables or not self.same_numbers and table != "levels"
+        return table in (*self.a.named_tables, *self.b.named_tables) or not self.same_numbers and table != "levels"
 
     def table(self, key, named: Optional[bool] = None) -> List[Pair]:
         """Records of a table; ``named``: match by name, by default only where numbers do not last."""
@@ -796,10 +890,31 @@ class Comparison:
         return by_place * 1.2 >= sum(i is not None and j is not None for i, j in by_text(left, right))
 
     # ---------------------------------------------------------- scripts
+    def _known(self, part, left, right) -> Optional[list]:
+        """Pairs by what one side knows about the other's numbers, or ``None``."""
+        if self.same_numbers or self.a.counterparts == self.b.counterparts:
+            return None
+        flip = self.b.counterparts
+        side, own, other = (self.b, right, left) if flip else (self.a, left, right)
+        found = {}
+        for key in own:
+            there = side.counterpart(part, key)
+            if there is not None and there in other and there not in found.values():
+                found[key] = there
+        if not found:
+            return None
+        back = {v: k for k, v in found.items()}
+        pairs = [(key, back.get(key)) for key in left] if flip else [(key, found.get(key)) for key in left]
+        used = {j for _i, j in pairs}
+        return pairs + [(None, key) for key in right if key not in used]
+
     def _keyed(self, at, left, right, named=False) -> List[Pair]:
         """Pairs of two dicts key -> name."""
         if at not in self._pairs:
-            if named:
+            known = self._known(at[1] if at[0] == "pictures" else at[0], left, right) if named else None
+            if known is not None:
+                found = known
+            elif named:
                 found = by_name([(k, (n,)) for k, n in left.items()], [(k, (n,)) for k, n in right.items()])
             else:
                 found = by_number(list(left), list(right))

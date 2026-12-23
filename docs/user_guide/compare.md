@@ -12,6 +12,7 @@ FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode 
    change either, or swap them with ⇄.
 2. **Open another file…** reads a file for this page alone. Use it for two versions that share a field, such as the Japanese and
    the American cartridge, Final Fantasy IV and its Easy Type, or two dumps of one i-mode chapter.
+   The phone versions of Final Fantasy IV and The After Years offer every loaded dump by itself and all of them joined.
 3. The **overview** on the left counts, for each list, how many entries both editions have, how many differ, how many only have
    another name, and what one edition alone has. Tables, texts and scripts are compared as soon as the page opens. Pictures and
    maps take longer: open their list and press **Compare all**, or select one to compare it alone.
@@ -37,6 +38,7 @@ FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode 
 
 ## How entries are matched
 
+- **By a table of counterparts** for Final Fantasy IV on phones and on the cartridge: maps, monsters, their scripts and pictures. The rest of these two is matched by name.
 - **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
   Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.
 - **By name** where the numbers have nothing in common (Final Fantasy V for Android against the cartridges). Names are compared in
