@@ -1,4 +1,5 @@
 """Views read the files loaded in the project; no folder beside the repository is needed."""
+import gc
 import os
 import tempfile
 import unittest
@@ -54,6 +55,7 @@ class LoadedFileTests(unittest.TestCase):
 class ViewTests(unittest.TestCase):
     def setUp(self):
         import tkinter as tk
+        self.addCleanup(lambda: (self.__dict__.pop("root", None), gc.collect()))  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             self.root = tk.Tk()
         except tk.TclError as exc:

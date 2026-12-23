@@ -53,6 +53,7 @@ CARDS = (
         Field("archive", "jar", "Program", (".jar",), "Battle interface pictures for Ports.", folder=True, optional=True),
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
+    _title("ff4-snes", "Cartridge", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _title("ff5-android", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
     _title("ff5-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
     _title("ff5-gba", "Cartridge", (".gba",), "American release."),

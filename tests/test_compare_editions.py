@@ -199,6 +199,7 @@ class PageTests(unittest.TestCase):
     def test_the_page_shows_every_kind_of_list(self):
         import tkinter as tk
         from ffd.comparison import page as module
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:
@@ -235,6 +236,7 @@ class PageTests(unittest.TestCase):
     def test_the_page_says_what_is_missing(self):
         import tkinter as tk
         from ffd.comparison.page import CompareTab
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:

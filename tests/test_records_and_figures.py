@@ -1,4 +1,5 @@
 """The Data Browser page shared by all games, whole poses instead of rows of tiles, and names for pictures."""
+import gc
 import os
 import unittest
 from types import SimpleNamespace
@@ -88,6 +89,7 @@ class Thumbnails(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(lambda: (self.__dict__.pop("root", None), gc.collect()))  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             import tkinter as tk
             self.root = tk.Tk()

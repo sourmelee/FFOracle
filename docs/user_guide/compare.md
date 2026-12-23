@@ -4,14 +4,14 @@
 
 Snapshot: **2026-12-23**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
 battle script, picture and map, from an overview down to one field, one line or one pixel. It works for every game that
-FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy V and Final Fantasy VI.
+FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy IV, V and VI.
 
 ## Use it
 
 1. Load two editions in **Project → Sources**. The page takes the edition chosen at the top as **A** and another one as **B**;
    change either, or swap them with ⇄.
 2. **Open another file…** reads a file for this page alone. Use it for two versions that share a field, such as the Japanese and
-   the American cartridge, or two dumps of one i-mode chapter.
+   the American cartridge, Final Fantasy IV and its Easy Type, or two dumps of one i-mode chapter.
 3. The **overview** on the left counts, for each list, how many entries both editions have, how many differ, how many only have
    another name, and what one edition alone has. Tables, texts and scripts are compared as soon as the page opens. Pictures and
    maps take longer: open their list and press **Compare all**, or select one to compare it alone.

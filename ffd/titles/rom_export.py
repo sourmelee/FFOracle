@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from .parts import Part
+from .rom_common import is_world
 
 
 def tables(game):
@@ -45,7 +46,7 @@ def maps(game):
                                     for n in game.map_numbers], ensure_ascii=False, indent=1), encoding="utf-8")
     yield "maps/objects.json", objects
     for number in game.map_numbers:
-        name = f"world{number}" if number < game.worlds else f"map{number:03d}"
+        name = f"world{number}" if is_world(game, number) else f"map{number:03d}"
         yield f"maps/{name}.png", lambda p, n=number: game.map_image(n)[0].save(p)
 
 

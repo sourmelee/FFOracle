@@ -5,6 +5,7 @@ Tk/ImageTk or a display is unavailable; navigation still imports headlessly.
 """
 from __future__ import annotations
 
+import gc
 import json
 from pathlib import Path
 import tempfile
@@ -114,6 +115,8 @@ class TestGenealogyNativeTk(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.root.destroy()
+        del cls.root
+        gc.collect()
 
     def setUp(self):
         from ffd.tileset_genealogy.tab import TilesetGenealogyTab

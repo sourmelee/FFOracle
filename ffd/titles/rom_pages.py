@@ -2,8 +2,8 @@
 
 Tables, scripts, pictures and music reuse the FFD / FFL views. ``make_pages`` gives every edition its own
 set of page classes (``SnesMapTab``, ``GbaMapTab``, ...) from the shared ones here. What differs between
-games comes from a ``Game`` record and from the loaded game object: ``worlds``, ``map_numbers``,
-``place``, ``objects``, ``map_image``, ``notes``, ``line``, ``starts``, ``texts``, ``pictures``, ``songs``
+games comes from a ``Game`` record and from the loaded game object: ``worlds`` (or
+``world_numbers``), ``map_numbers``, ``place``, ``objects``, ``map_image``, ``notes``, ``line``, ``starts``, ``texts``, ``pictures``, ``songs``
 and ``samples``.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from ..gui_stub import tk, ttk
 from ..music.tab import MusicTab
 from ..scripts_view.tab import ScriptToolsTab
 from .pages import TitleExportTab, TitleTextTab
-from .rom_common import KINDS, RomPictures, draw_objects
+from .rom_common import KINDS, RomPictures, draw_objects, is_world, map_title
 
 
 @dataclass(frozen=True)
@@ -311,14 +311,14 @@ class MapTab(_Rom, TabBase):
         self._fill()
 
     def _fill(self):
-        query, chosen, worlds = self.query.get().strip().lower(), self.tree.selection(), self.game.worlds if self.game else 0
+        query, chosen = self.query.get().strip().lower(), self.tree.selection()
         self.tree.delete(*self.tree.get_children())
-        for group, label, wanted in (("w", "Worlds", lambda n: n < worlds), ("m", "Places", lambda n: n >= worlds)):
-            rows = [(n, name) for n, name in self._names.items() if wanted(n) and (not query or query in name.lower() or query in str(n))]
+        for group, label, wanted in (("w", "Worlds", True), ("m", "Places", False)):
+            rows = [(n, name) for n, name in self._names.items() if is_world(self.game, n) == wanted and (not query or query in name.lower() or query in str(n))]
             if rows:
                 self.tree.insert("", "end", iid=group, text=f"{label} ({len(rows)})", open=True)
-            for n, name in rows:
-                self.tree.insert(group, "end", iid=str(n), text=f"{n}  {name}".rstrip())
+            for n, _name in rows:
+                self.tree.insert(group, "end", iid=str(n), text=map_title(self.game, n))
         if chosen and self.tree.exists(chosen[0]):
             self.tree.selection_set(chosen)
 
@@ -339,7 +339,7 @@ class MapTab(_Rom, TabBase):
 
     def _describe(self):
         game, number = self.game, self.current
-        lines = [game.place(number) or "(the game shows no name)", "", f"map {number}", *game.notes(number)]
+        lines = [game.place(number) or "(the game shows no name)", "", *(() if hasattr(game, "world_numbers") and is_world(game, number) else (f"map {number}",)), *game.notes(number)]
         self.info.delete("1.0", "end")
         self.info.insert("1.0", "\n".join(lines))
         objects = game.objects(number)
@@ -355,8 +355,8 @@ class MapTab(_Rom, TabBase):
         kinds = [kind for kind, var in self.marks.items() if var.get()]
         if kinds:
             image = draw_objects(image, self.game.objects(self.current), tile, kinds)
-        half = f", drawn at {getattr(self.game, 'world_scale', 'half')} size" if self.current < self.game.worlds else ""
-        self.panel.show(image, f"{self.current} {self.game.place(self.current)}{half}")
+        half = f", drawn at {getattr(self.game, 'world_scale', 'half')} size" if is_world(self.game, self.current) else ""
+        self.panel.show(image, f"{map_title(self.game, self.current)}{half}")
 
     # ------------------------------------------------------------- jumps
     def _chosen(self, kind):

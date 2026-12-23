@@ -1,4 +1,5 @@
 """Verify custom body layer composition, project round-trip and editor actions."""
+import gc
 import json
 from pathlib import Path
 import sys
@@ -108,6 +109,7 @@ class BlankBodyTests(unittest.TestCase):
         import tkinter as tk
         from ffd.character_workshop.body_editor import BodyEditor, EDITOR_SCALE
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             app = tk.Tk()
         except tk.TclError as exc:

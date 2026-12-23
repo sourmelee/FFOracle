@@ -18,6 +18,9 @@ MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN")}
 
 
+#: name inside a cartridge of Final Fantasy IV -> its version
+FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Easy Type", b"FINAL FANTASY II": "USA 1.0", b"FINAL FANTASY 2": "USA, revision 1"}
+
 #: the second file of Final Fantasy VI for Android, kept beside the archive
 LIBRARY = "ff6-android-library"
 
@@ -121,6 +124,9 @@ def open_image(path) -> Optional[TitleImage]:
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
+    if copier in (0, 0x200) and size - copier == 0x100000:
+        version = FF4_VERSIONS.get(head[copier + 0x7FC0:][:21].rstrip())
+        return TitleImage("ff4-snes", path, {path.name: size}, version) if version else None
     if copier in (0, 0x200) and size - copier in (0x200000, 0x280000) and head[copier + 0xFFC0:][:15] == b"FINAL FANTASY 5":
         return TitleImage("ff5-snes", path, {path.name: size},
                           "Japan" if size - copier == 0x200000 else "RPGe translation")

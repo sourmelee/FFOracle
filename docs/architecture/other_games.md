@@ -2,8 +2,8 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-23**. Final Fantasy V in four editions (Android, SNES, Advance, PlayStation) and Final
-Fantasy VI on SNES (Japan and USA) and PlayStation.
+Snapshot: **2026-12-23**. Final Fantasy IV on SNES; Final Fantasy V and Final Fantasy VI in four editions each (Android,
+SNES, Advance, PlayStation).
 
 ## Rules
 
@@ -35,6 +35,7 @@ Fantasy VI on SNES (Japan and USA) and PlayStation.
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
+| `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -52,6 +53,24 @@ FFSentinel readers that import each other by plain name are loaded with `ffsenti
 
 For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it must offer are listed at the top of
 `rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.
+
+## Final Fantasy IV on SNES: what is there
+
+One edition for the Japanese cartridge, Easy Type and both American versions; the Maps page names the one that is loaded. They number everything alike,
+so Compare pairs them by number. Which tables moved, and everything that differs, is in FFSentinel's `ff4-snes-editions.md`.
+
+| View | State |
+| --- | --- |
+| Data Browser | Monsters with drops, script sets and what they answer, 512 formations with places, song and reward, encounters by map and by square of a world, items, spells and other actions with their effect in words, commands, members with equipment, spells learned, levels, shops and inns with their places, chests, who may use what, elements and statuses, map headers |
+| Maps | 384 maps with both layers and the colour arithmetic of the original, the three worlds (numbers 1000 to 1002 inside, no number on the page). Exits, triggers, people and chests can be marked, and lead to maps, scripts and tables. First frame of animated tiles, no scrolling background |
+| Script Tools | All 256 event scripts, by map with the flags that people and points ask for and the messages they say, and by number; every monster script with its conditions and messages, those of the last maps on the Moon from their own bank. No interpreter |
+| Gallery | Members and people in whole poses, the party in battle with Pig, Mini, Frog, Golbez and Anna, portraits, vehicles; monsters and the other pictures their scripts change to; tilesets with each palette in use; battle backgrounds; frames of spells and attacks, summoned figures, weapons |
+| Text | Three lists of messages, the messages of the maps, two of the battle, names |
+| Music | 63 songs as MIDI, 22 samples as WAV with loop points; what plays a song is listed |
+| Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
+| Not yet | Save Editor (needs real saves), battle, sound effects of the driver |
+
+Names in English that the games do not have (people, things and backgrounds of the maps) are given by sight: MEDIUM. The part in brackets behind a place comes from the doors that lead there.
 
 ## Final Fantasy V, Android: what is there
 

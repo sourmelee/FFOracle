@@ -33,6 +33,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "tools/ff6_psx.py", "tools/tim.py", "data/ff6_psx_banks.json",
          "tools/ff6_gba.py", "tools/mp2000.py", "data/ff6_gba.json",
          "tools/ff6_android.py", "tools/ff6_obb.py", "tools/flb.py", "tools/thumb.py", "tools/ff6_save.py", "data/ff6_android.json",
+         "tools/ff4_rom.py", "tools/ff4_snes_media.py", "schemas/ff4_snes.json", "data/ff4_snes_event_commands.json",
          "tools/dimensions.py", "tools/dimensions_lost.py", "tools/inflate_tail.py", "data/ffd_names.json", "schemas/ffd_android_boot_data.json",
          "schemas/ffl_imode_boot_data.json", "schemas/ffl_imode_boot_data_v6.json", "data/picture_names.json")
 

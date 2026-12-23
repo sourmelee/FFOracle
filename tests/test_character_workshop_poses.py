@@ -1,4 +1,5 @@
 """Party pose geometry, review binding, and the real preview workflow."""
+import gc
 import io
 import json
 from pathlib import Path
@@ -126,6 +127,7 @@ class PartyStudyTests(unittest.TestCase):
         from ffd.character_workshop.pose_view import PoseView
         from ffd.character_workshop.tab import CharacterWorkshopTab
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:

@@ -24,6 +24,7 @@ class Edition:
 
 
 FFD = "Final Fantasy Dimensions / Legends"
+FF4 = "Final Fantasy IV"
 FF5 = "Final Fantasy V"
 FF6 = "Final Fantasy VI"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
@@ -36,6 +37,8 @@ EDITIONS = (
             lambda data: bool(data.obb_files), "an Android .obb"),
     Edition("ffl-mobile", FFD, "i-mode (Legends)", "Mobile", _SHARED,
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
+    Edition("ff4-snes", FF4, "SNES", "SNES", _ROM, lambda data: "ff4-snes" in data.titles,
+            "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
     Edition("ff5-android", FF5, "Android", "Android",
             frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio", "boot"}),
             lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),

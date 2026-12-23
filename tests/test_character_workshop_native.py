@@ -1,4 +1,5 @@
 """Regression tests for layout ownership, coordinate order and visual review."""
+import gc
 import json
 from pathlib import Path
 import struct
@@ -88,6 +89,7 @@ class ReviewTests(unittest.TestCase):
         from ffd.gui_core.app import FFDApp
         from ffd.character_workshop.tab import CharacterWorkshopTab
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             app = FFDApp()
         except tk.TclError as exc:

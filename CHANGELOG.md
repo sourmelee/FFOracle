@@ -18,6 +18,20 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy IV for SNES**: the Japanese cartridge, Easy Type and both American versions (sold as Final Fantasy II). One field in Project →
+  Sources takes any of them; **Compare → Open another file…** puts a second one beside it. Data Browser with 17 tables, Maps, Script Tools, Gallery, Text,
+  Music, Export and Compare work as for Final Fantasy V and VI.
+- That edition says which town, castle or cave a room or floor belongs to: "Inn (Kaipo)", "B2F (Baron)". The doors of the game tell it, for 202 of 384 maps.
+- Its songs say what plays them: maps, worlds, vehicles, battles, events, texts and monsters.
+- Its American item names get the word for the picture in front of them where several items share a name: "Iron (shield)", "Iron (helmet)".
+- Data Browser, that edition: the picture of a weapon and of a member beside its record.
+
+### Changed
+
+- Data Browser: a list in a record shows the names of what it lists, not only the numbers.
+
 ## [0.49.0] - 2026-12-23
 
 ### Added

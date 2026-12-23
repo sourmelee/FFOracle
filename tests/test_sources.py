@@ -112,6 +112,7 @@ class PageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(module, "load_config", dict), \
                 mock.patch.object(module, "save_config", lambda _c: None), \
                 mock.patch.object(module, "get_last_project", lambda: None):
+            self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
             try:
                 app = module.FFDApp()
             except tk.TclError as exc:

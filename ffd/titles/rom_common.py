@@ -14,6 +14,16 @@ KINDS = {"exits": ("Exits", (90, 200, 255)), "triggers": ("Triggers", (255, 210,
          "people": ("People", (120, 235, 120)), "chests": ("Chests", (240, 120, 230))}
 
 
+def is_world(game, number: int) -> bool:
+    """World maps lead the list of most games; others name the numbers they gave them."""
+    return number in getattr(game, "world_numbers", range(game.worlds))
+
+
+def map_title(game, number: int) -> str:
+    """Number and place name; a world that the game does not count among its maps has only a name."""
+    return f"{'' if number in getattr(game, 'world_numbers', ()) else number}  {game.place(number)}".strip()
+
+
 def draw_objects(image, objects, tile, kinds):
     """A copy of ``image`` with a numbered box for each object; numbers follow the lists of the page."""
     out = image.copy()

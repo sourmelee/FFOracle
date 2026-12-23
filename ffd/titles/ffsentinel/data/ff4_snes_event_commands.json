@@ -1,0 +1,15 @@
+{
+ "note": "Event scripts of Final Fantasy IV for SNES, bank 12 (reader 00/E1EB, commands 00/E56E). 00 to BF: person (high half) does a step (low half). C0 to CF: the player. Then name and operands; w: 8 frames each.",
+ "person": ["step up", "step right", "step down", "step left", "face up", "face right", "face down", "face left", "appear or vanish", "9", "turn round", "spin or bow 11", "12", "13", "14", "15"],
+ "player": ["step up", "step right", "step down", "step left", "face up", "face right", "face down", "face left", "vanish", "appear", "wave", "bow", "lie", "raise arms", "keep facing: on or off", "15"],
+ "commands": {
+  "D0": ["fast steps: on or off"], "D1": ["shake for two frames"], "D2": ["mosaic"], "D3": ["show the map again"], "D4": ["title of the scene (01/8024)"], "D5": ["open the big door"],
+  "D6": ["quake"], "D7": ["half speed: on or off"], "D8": ["fade the song out"], "D9": ["save point menu (01/8018)"], "DA": ["fade the picture out or in"],
+  "DB": ["status on or off", "status"], "DC": ["inn", "price"], "DD": ["leader", "member"], "DE": ["heal HP", "tens"], "DF": ["heal MP", "tens"], "E0": ["get", "item"], "E1": ["lose", "item"],
+  "E2": ["learn", "spell_list", "spell"], "E3": ["keep only status", "status"], "E4": ["add status", "status"], "E5": ["get gil", "hundreds"], "E6": ["pay gil", "hundreds"],
+  "E7": ["joins", "member"], "E8": ["leaves", "member"], "E9": ["wait", "w"], "EA": ["fade the song in", "song"], "EC": ["battle", "formation"], "ED": ["shop", "shop"],
+  "EE": ["message of the person", "n"], "EF": ["message of the map", "n"], "F0": ["message", "message"], "F1": ["message", "message_2"], "F2": ["flag on", "flag"], "F3": ["flag off", "flag"],
+  "F4": ["person appears", "person"], "F5": ["person vanishes", "person"], "F6": ["message", "message_3"], "F7": ["ask for", "item"], "F8": ["yes or no", "message_2"], "F9": ["tint", "n"],
+  "FA": ["song", "song"], "FB": ["sound", "sound"], "FD": ["scene", "scene"], "FE": ["go to", "map", "x", "y", "how"], "FF": ["end"]
+ }
+}

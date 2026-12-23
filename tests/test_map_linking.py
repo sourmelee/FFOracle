@@ -1,4 +1,5 @@
 """Source-bound map selection, explicit ambiguity and persistent Tk views."""
+import gc
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -176,6 +177,7 @@ class ChoicePersistenceTests(unittest.TestCase):
 class MapWidgetTests(unittest.TestCase):
     def setUp(self):
         import tkinter as tk
+        self.addCleanup(lambda: (self.__dict__.pop("root", None), gc.collect()))  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             self.root = tk.Tk()
         except tk.TclError as exc:

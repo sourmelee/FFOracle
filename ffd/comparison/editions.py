@@ -18,7 +18,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
                        by_text, picture_state, plain_name, plain_text, script_state, without)
 
-FFD, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy V", "Final Fantasy VI"
+FFD, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
 PARTS = {"tables": "Tables", "texts": "Texts", "scripts": "Events", "battle": "Battle scripts", "pictures": "Pictures", "maps": "Maps"}
 PICTURES = {"characters": "Characters", "monsters": "Monsters", "tilesets": "Tilesets", "backgrounds": "Backgrounds", "effects": "Battle effects"}
 OF_TILES = ("maps", "tilesets", "backgrounds")                  # pictures with several palettes, one for each tile
@@ -203,6 +203,24 @@ class RomSide(Side):
     @lru_cache(maxsize=None)
     def event_maps(self):
         return {n if g == 0 else (g, n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+
+class Ff4Side(RomSide):
+    """Japan, Easy Type and USA number everything alike."""
+    event_code = event_operands = "ff4"
+
+    def readable(self, text):
+        return re.sub(r"<(?:wait|song) \d+>", "", super().readable(text).replace("<clear>", "\n\n")).strip()
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """The maps, then every script by its number."""
+        maps = {k: v for k, v in super().event_maps().items() if isinstance(k, int)}
+        return {**maps, **{("script", n): (f"script {n}", (None, n)) for n in range(self.source.SCRIPTS)}}
+
+    def event_lines(self, key, tables=None):
+        group, number = self.event_maps()[key][1]
+        return super().event_lines(key, tables) if group is not None else self._lines(key, [self.events._event(number)], tables)[1:]
 
 
 class Ff6Side(RomSide):
@@ -609,7 +627,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     titles = getattr(data, "titles", None) or {}
     if "ff5-android" in titles:
         out.append(Ff5AndroidSide(data))
-    for name, package, side in ((FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF4, "ff4rom", Ff4Side), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         for key, label in module.LABELS.items():
             game = module.game_of(data, key) if key in titles else None

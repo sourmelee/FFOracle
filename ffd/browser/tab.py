@@ -21,13 +21,20 @@ from ..services import tables as T
 MONO = ('Consolas', 9)
 
 
+def _words(v, short=False):
+    """A value as text, lists without brackets; ``short``: of a number in a list that has a reading, the reading alone."""
+    if not isinstance(v, (list, tuple)):
+        return str(v)
+    return ', '.join(f'({_words(x, short)})' if isinstance(x, (list, tuple)) else short and getattr(x, 'text', '') or str(x) for x in v)
+
+
 def _fmt(v, limit=60):
     if isinstance(v, (bytes, bytearray)):
         s = bytes(v).hex(' ')
     elif isinstance(v, float):
         s = f'{v:g}'
     else:
-        s = str(v)
+        s = _words(v)
     return s if len(s) <= limit else s[:limit - 1] + '…'
 
 
@@ -599,7 +606,7 @@ def thumbnail(image, side=112):
 def _cell(v):
     if isinstance(v, (bytes, bytearray)):
         return bytes(v).hex()
-    s = str(v)
+    s = _words(v, short=True)
     return s if len(s) <= 40 else s[:39] + '…'
 
 

@@ -1,4 +1,5 @@
 """Regression checks for lazy browsing, bounded caches and view lifecycle."""
+import gc
 import io
 import json
 from pathlib import Path
@@ -132,6 +133,7 @@ class ExtractTests(unittest.TestCase):
 class GuiTests(unittest.TestCase):
     def setUp(self):
         import tkinter as tk
+        self.addCleanup(lambda: (self.__dict__.pop("root", None), gc.collect()))  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             self.root = tk.Tk()
         except tk.TclError as exc:

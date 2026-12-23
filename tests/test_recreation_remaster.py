@@ -1,4 +1,5 @@
 """Synthetic external sheets only. No local game data is needed."""
+import gc
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -168,6 +169,7 @@ class ExternalReferences(unittest.TestCase):
         import tkinter as tk
         from ffd.recreation.remaster_view import Review
         report, row = self.scan()
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:

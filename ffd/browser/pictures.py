@@ -57,13 +57,21 @@ OF_RECORDS = {
 
 
 def of_game(game, table, row) -> Optional[Image.Image]:
-    """A game read from a cartridge or disc; of a figure, the first pose."""
-    page, key = OF_RECORDS.get(table, (None, None))
+    """A game read from a cartridge or disc; of a figure, the first pose. A game whose pictures have other keys has a ``picture_of``."""
+    if hasattr(game, "picture_of"):
+        page, wanted = game.picture_of(table, row) or (None, None)
+    else:
+        page, key = OF_RECORDS.get(table, (None, None))
+        wanted = key and key(row.id)
     if page is None:
         return None
-    wanted = key(row.id)
-    image = next((p.make() for p in game.pictures(page) if p.key == wanted), None)
-    if image is None or page != "characters":
+    shown = next((p for p in game.pictures(page) if p.key == wanted), None)
+    if shown is None:
+        return None
+    image = shown.make()
+    if hasattr(game, "picture_of"):
+        return image.crop((0, 0, *shown.cell)) if shown.cell else image
+    if page != "characters":
         return image
     pose = image.height // 4 if image.width // 16 == 16 and image.height % 24 else 24
     return image.crop((0, 0, pose * 2 // 3, pose))

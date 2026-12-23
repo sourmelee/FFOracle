@@ -1,4 +1,5 @@
 """Verify source-role evidence, review binding and the Creator entry point."""
+import gc
 import json
 from pathlib import Path
 import sys
@@ -109,6 +110,7 @@ class SourceReferenceTests(unittest.TestCase):
         from ffd.character_workshop.creator_view import CreatorView
         from ffd.character_workshop.source_reference_view import SourceReferenceView
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:

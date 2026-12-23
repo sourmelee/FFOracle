@@ -207,6 +207,7 @@ def _display():
 class TestWorkbenchSmoke(unittest.TestCase):
     def test_every_view_builds(self):
         from ffd.gui_core.app import FFDApp
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         app = FFDApp()
         try:
             app.update()

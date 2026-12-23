@@ -1,4 +1,5 @@
 """Verify the bundled custom wardrobe, portable characters and live creator."""
+import gc
 from collections import Counter
 import json
 from pathlib import Path
@@ -150,6 +151,7 @@ class CreatorTests(unittest.TestCase):
 
         from ffd.character_workshop.creator_view import CreatorView
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             root = tk.Tk()
         except tk.TclError as exc:

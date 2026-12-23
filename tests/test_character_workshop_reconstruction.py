@@ -1,4 +1,5 @@
 """Verify reconstruction ranking does not turn evidence into an approval."""
+import gc
 import json
 from pathlib import Path
 import sys
@@ -112,6 +113,7 @@ class ReconstructionTests(unittest.TestCase):
         from ffd.character_workshop.tab import CharacterWorkshopTab
         from ffd.data.ffdata import FFData
 
+        self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
         try:
             app = tk.Tk()
         except tk.TclError as exc:

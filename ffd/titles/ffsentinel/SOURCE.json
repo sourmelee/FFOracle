@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "7d5904661a46554d9a6b8ca69277a6f97348c627",
+ "commit": "5e6d55c79d8c5df4884c2dfc46e865419190af15",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -48,6 +48,10 @@
   "tools/thumb.py": "2bbecb9ef37dc74a13a0e34c1cf17224c923fa2ec80a33d39f690f24260aa8d9",
   "tools/ff6_save.py": "56e6ae31ea916721a312533ac00777901721a23f50183b841fbcab9ce58b91c7",
   "data/ff6_android.json": "6a286c975b65264e1451d82f6c22e010daa49ad4156702f3d543715218ddef3b",
+  "tools/ff4_rom.py": "ba33d27850624142e40e2c973ec8097cd188f32fbd2003bfac10454a8ed790fd",
+  "tools/ff4_snes_media.py": "bed78b654b6e03a4375d78d59cd63f10e045b7574c98ace62b057c08da4718c8",
+  "schemas/ff4_snes.json": "a88f098b2bd83edef8d728398a5936f8b12fd10dd764b92074591fb2dbd64d22",
+  "data/ff4_snes_event_commands.json": "3ea35821df5f46f0fc917bb65e904e3c7fdf12175617445116e31d33bbeb46d0",
   "tools/dimensions.py": "82954c9855660b7b7f44b08b2f027810acc977da6d1c7a0c7b14dbfe49c7bfa2",
   "tools/dimensions_lost.py": "2ca44ebfec708cb2a7084ca6a63fec1ea52401fd2084251bb689042983dbff5c",
   "tools/inflate_tail.py": "43d45aa2a85cde1bd81531ef8455a7d908d55ce9de6398215edda81ad0fef599",
@@ -55,6 +59,6 @@
   "schemas/ffd_android_boot_data.json": "cd27cd44847bd899d9c3b4737211a2b2857b98f71c9ebc52509f6fc73087b06e",
   "schemas/ffl_imode_boot_data.json": "df3d6ffdf10c7416bbccca5a6c77ad12f8d39fd79bac56fbb3dae4bdf6ac6bae",
   "schemas/ffl_imode_boot_data_v6.json": "8633dd6df8f7b0ff4f5018d271251760a55feaa37a7d74013d54ecaae48f38f1",
-  "data/picture_names.json": "570784c96e8294ccb4dcc842c3c984222e0207d9a780606099f8759eac3d5ef3"
+  "data/picture_names.json": "5f93dce3ce1b786a2b7a94d74fa3ca154cb089e1baeeb2d0c8677246d07ef71b"
  }
 }
