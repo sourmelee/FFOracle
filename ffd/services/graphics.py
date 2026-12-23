@@ -206,7 +206,19 @@ class GraphicsCatalog:
                                       lambda b=blob,e=e,p=p: entry_image(b,e,p), f"{pack_hash}:{e}:{p}")
             except Exception as exc:
                 self.errors.append(f"{slot}: {exc}")
+        if kind == "characters":
+            self._recovered()
         return self.assets
+
+    def _recovered(self):
+        """Figures of chapters that nobody dumped, beside the loaded ones."""
+        from ..mobile.recovered import FIGURES, figures
+        for stem, name, repaired, make, raw in figures(self.data):
+            state = "proposed repair" if repaired else "as found"
+            note = ("The last two rows of dots are a proposal, not a find: the hem of the two figures nearest in shape (80 and 181), each dot in the colour of the one above it."
+                    if repaired else "One front pose, dot for dot from the phone. Its last two rows were cut off.")
+            self._add(f"{FIGURES}|{stem}|{state}", f"{name}, {state}\n{stem} · {FIGURES}", FIGURES,
+                      {"source": FIGURES, "file": stem, "identity": name, "reconstruction": repaired, "note": note}, make, f"{self._hash(raw)}:legends:{repaired}")
 
     def _enemy_models(self, files, android=False):
         from ..monsters.parser import parse_monsters_mobile, parse_monsters_android, decode_monster_body

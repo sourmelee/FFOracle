@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import struct
 from collections import OrderedDict
-from typing import Dict, Optional
+from typing import Dict, Iterator, Optional, Tuple
 
 LABEL = "Finale 1 (recovered)"
+FIGURES = "Recovered from FF5 Android"
 TILESETS = {17, 23}
 SECTIONS = 21
 EMPTY_DIRECTORY = bytes([0, 0, 0, 0, 1, 1, 1, 0])
@@ -97,3 +98,25 @@ def chapter_slots(data) -> OrderedDict:
     if cached[1]:
         slots[LABEL] = cached[1]
     return slots
+
+
+def figures(data) -> Iterator[Tuple[str, str, bool, object, bytes]]:
+    """Figures of Legends that no dumped chapter has, from the loaded archive of Final Fantasy V for Android.
+
+    Yields (picture file, name, repaired, function that gives the image, bytes of the file): each as it was found, its last two rows of dots cut off,
+    then with these rows as FFOracle proposes them. ``ffsentinel/tools/legends_figures.py`` says how far the proposal is supported."""
+    from PIL import Image
+    from ..titles.ffsentinel import tool
+    files = (getattr(data, "titles", None) or {}).get("ff5-android")
+    reader = tool("legends_figures")
+
+    def draw(stem, repaired):
+        source = files.image(stem)
+        rows = reader.native(source.tobytes(), *source.size)
+        rows = reader.repaired(rows) if repaired else reader.cell(rows)
+        return Image.frombytes("RGBA", (reader.WIDE, reader.HIGH), reader.rgba(rows))
+
+    for stem, (_number, name) in reader.LOST.items():
+        raw = files.get(stem + ".dat") or files.get(stem + ".png") if files else None
+        for repaired in (False, True) if raw else ():
+            yield stem, name, repaired, (lambda s=stem, r=repaired: draw(s, r)), raw

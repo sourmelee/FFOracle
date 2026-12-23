@@ -236,5 +236,58 @@ class RetailImode(unittest.TestCase):
         self.assertEqual(len(tool("dimensions").songs(files["snd.dat"])), 106)
 
 
+class LostFigures(unittest.TestCase):
+    """Two figures of Legends that only the archive of Final Fantasy V for Android holds."""
+
+    def test_the_repair_adds_two_rows_and_touches_no_other(self):
+        from PIL import Image
+        from ffd.mobile.recovered import FIGURES
+        from ffd.services.graphics import GraphicsCatalog
+        reader = tool("legends_figures")
+        cell = Image.new("RGBA", (256, 64))
+        for y in range(22):
+            for x in range(16):
+                colour = (*reader.OUTLINE[:3], 255) if x in (0, 15) else (10 * y, 8 * x, 200, 255)
+                cell.paste(colour, (13 + 2 * x, 5 + 2 * y, min(15 + 2 * x, 256), min(7 + 2 * y, 48)))
+
+        class Archive(dict):
+            image = staticmethod(lambda stem: cell)
+        catalog = GraphicsCatalog(SimpleNamespace(titles={"ff5-android": Archive({stem + ".dat": b"x" for stem in reader.LOST})}, sp_slots={}, obb_files=None))
+        assets = catalog.build("characters")
+        self.assertEqual({a.source for a in assets.values()}, {FIGURES})
+        self.assertEqual(len(assets), 4)
+        found, repaired = (catalog.image(f"{FIGURES}|fldchr68_0_1|{state}") for state in ("as found", "proposed repair"))
+        self.assertEqual((found.size, repaired.size), ((16, 24), (16, 24)))
+        self.assertEqual(found.crop((0, 0, 16, 22)).tobytes(), repaired.crop((0, 0, 16, 22)).tobytes())
+        self.assertEqual(found.crop((0, 22, 16, 24)).getbbox(), None)
+        self.assertEqual("".join(".#"[repaired.getpixel((x, 23))[3] > 0] for x in range(16)), reader.HEM[1])
+        self.assertEqual(repaired.getpixel((7, 22)), found.getpixel((7, 21)))
+
+    @unittest.skipUnless(os.path.isfile(os.environ.get("FF5_ANDROID_OBB", "")) and os.path.isdir(SP), "no FF5 Android archive or no chapters")
+    def test_the_known_figures_are_those_of_the_chapters(self):
+        from ffd.mobile.images import entry_image
+        from ffd.services.mobile import MobileAssets
+        from ffd.titles import open_title
+        archive, reader, compared = open_title(os.environ["FF5_ANDROID_OBB"]), tool("legends_figures"), set()
+        chapters = [MobileAssets(os.path.join(SP, n)).files for n in sorted(os.listdir(SP)) if n.endswith(".sp")]
+        for stem, number in reader.KNOWN.items():
+            picture = archive.image(stem)
+            rows = reader.native(picture.tobytes(), *picture.size)
+            for files in filter(lambda f: "chpk.dat" in f, chapters):
+                try:
+                    sheet = entry_image(files["chpk.dat"], number, 0)
+                except (IndexError, KeyError, ValueError):
+                    sheet = None
+                if sheet is None:
+                    continue
+                sheet, wide, high = sheet.convert("RGBA"), len(rows[0]), len(rows)
+                same = lambda left, top: all(sheet.getpixel((left + x, top + y)) == c or c[3] == 0 == sheet.getpixel((left + x, top + y))[3]
+                                             for y, row in enumerate(rows) for x, c in enumerate(row))
+                if any(same(left, top) for top in range(min(4, sheet.height - high)) for left in range(min(24, sheet.width - wide))):
+                    compared.add(stem)
+                    break
+        self.assertEqual(compared, set(reader.KNOWN))
+
+
 if __name__ == "__main__":
     unittest.main()

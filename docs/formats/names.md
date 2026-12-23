@@ -49,6 +49,8 @@ called "location name pairs" (contradictions #71). Message numbers are those of 
 * **A lost chapter — HIGH.** The phone kept one chapter at a time in the same 800,000 bytes. Behind the last file of Gladiators' Hall lies the end of "Finale: Part 1"
   (scenario 11), which nobody has dumped: its last map pack (15 maps) and its sound file whole, and the second half of the pack before them as a cut zip (13 more maps, whose open cells follow from the
   Android maps). FFOracle shows them as the chapter "Finale 1 (recovered)" on Maps and Music. The Sources page says when a scratchpad holds such an end; any dump of a short chapter may.
+- **Two figures of Legends in the archive of Final Fantasy V for Android** (HIGH as found): Cocytus (166) and the woman with blue hair (207) stand in no dumped chapter. `ffd/mobile/recovered.py` reads them when that
+  archive is loaded; the gallery shows them under "Recovered from FF5 Android", also with the two lost rows of dots as proposed (MEDIUM for the shape, LOW for the colours). Evidence: FFSentinel, `docs/games/ffd.md`.
 * **An earlier "Finale: Part 2" — HIGH.** The developers' tool wrote the text table of Gladiators' Hall over that of scenario 12: messages 314 to 1320 of an earlier
   dialogue follow behind its own. 144 of the 534 with text differ from today's. On the Text page, next to today's words.
 * **Final Fantasy V — HIGH that it is there, MEDIUM which version.** Behind the last message of section 14 of `message.dat` lie 87 messages of FFV (Lenna, Galuf, Faris; the Beginner's Hall with console buttons):

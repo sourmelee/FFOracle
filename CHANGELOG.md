@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- Gallery of Legends: two figures that no dumped chapter has, Cocytus and the woman with blue hair, as "Recovered from FF5 Android". The archive of Final Fantasy V
+  still holds one pose of each; its last two rows of dots are cut off. Each is shown as found and with a proposed repair, marked as such. Load that archive in Project → Sources to see them.
+
 ### Fixed
 
 - Names given by sight, corrected by comparing pictures: field sprites 116, 120 and 166 of Dimensions / Legends are Vata, Styx and Cocytus; monster pictures

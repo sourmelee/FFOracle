@@ -124,7 +124,7 @@ def _pictures(data):
                 else:
                     folder = f"i-mode/{safe(asset.source)}"
                     group = f"{meta['pack'].split('#')[-1]}_" if "#" in str(meta.get("pack")) else ""
-                    stem = f"{group}{meta['entry']:03d}_{meta['palette']}"
+                    stem = f"{group}{meta['entry']:03d}_{meta['palette']}" if "entry" in meta else meta["file"] + "_repaired" * meta["reconstruction"]
                 yield (f"{folder}/pictures/{kind}/{_named(stem, meta.get('identity') or '')}.png",
                        lambda p, c=catalog, k=key: c.image(k).save(p))
 

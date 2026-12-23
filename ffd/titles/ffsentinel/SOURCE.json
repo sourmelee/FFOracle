@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "3a2f94fb2165aca220f61919d37cd2b33b0436cf",
+ "commit": "d09b68870fe2f781e15d77d2deb8271c1752ce77",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -54,6 +54,7 @@
   "data/ff4_snes_event_commands.json": "3ea35821df5f46f0fc917bb65e904e3c7fdf12175617445116e31d33bbeb46d0",
   "tools/dimensions.py": "82954c9855660b7b7f44b08b2f027810acc977da6d1c7a0c7b14dbfe49c7bfa2",
   "tools/dimensions_lost.py": "2ca44ebfec708cb2a7084ca6a63fec1ea52401fd2084251bb689042983dbff5c",
+  "tools/legends_figures.py": "27b097dce97c522ae0510584cdfe579142a08257af14ebcb9e9b05445abe4ed0",
   "tools/inflate_tail.py": "43d45aa2a85cde1bd81531ef8455a7d908d55ce9de6398215edda81ad0fef599",
   "data/ffd_names.json": "8e8bdf52fcfae69467c38be7252114c32b484eae7799b33a7423a96e50570ec7",
   "schemas/ffd_android_boot_data.json": "cd27cd44847bd899d9c3b4737211a2b2857b98f71c9ebc52509f6fc73087b06e",
