@@ -136,13 +136,13 @@ and `rom_export.py`. Set `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` to run the retail
 (half a minute); `view_check.py --title FILE` opens 13 of 13 pages for both. Validation on Linux
 with Tk 9.0 and no Android library: 1,646 tests, 144 skipped, and the same 1 failure and 3 errors as before.
 
-**Final Fantasy VI on PlayStation** (unreleased, 2026-12-23): `DiscGame` in `ffd/titles/ff6rom/data.py`. FFSentinel's `ff6_psx.py` rebuilds
+**Final Fantasy VI on PlayStation** (0.47.0, 2026-12-23): `DiscGame` in `ffd/titles/ff6rom/data.py`. FFSentinel's `ff6_psx.py` rebuilds
 the cartridge from the disc, so every other file is shared; only texts, songs and samples differ. Set `FF6_PSX_CHD` for the
 retail tests. A song or sample whose `ext` is `.wav` is a recording; Final Fantasy V on PlayStation uses that too.
 Validation on Linux with Tk 9.0 and no Android library: every sprite, monster, background and attack picture equals the Japanese cartridge's, and
 408 of 412 maps do (the other four are explained in FFSentinel's `ff6-psx.md`); `view_check.py --title` finds every page fine; 1,653 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
-Next: the Advance and Android editions, in that order, as FFSentinel decodes them. The version bump waits for the owner.
+Next: the Advance and Android editions, in that order, as FFSentinel decodes them.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

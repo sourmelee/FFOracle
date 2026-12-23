@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-23
+
 ### Added
 
 - **Final Fantasy VI for PlayStation** (the disc of Final Fantasy Anthology, `.chd`, USA) as an edition: Data Browser,
