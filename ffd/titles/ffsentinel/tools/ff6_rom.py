@@ -41,10 +41,18 @@ class Rom:
             with open(path, 'rb') as f: b = f.read()
         if len(b) % 0x8000 == 0x200: b = b[0x200:]                           # a copier's header
         name = b[0xFFC0:0xFFD5].rstrip()
-        self.usa = name == b'FINAL FANTASY 3'
-        if name != b'FINAL FANTASY 6' and not self.usa: raise ValueError('not an FF6 cartridge')
-        self.b = b; self.edition = 'usa' if self.usa else 'japan'; self.gba = False
+        if name not in (b'FINAL FANTASY 6', b'FINAL FANTASY 3'): raise ValueError('not an FF6 cartridge')
+        self.open(b, 'usa' if name[-1:] == b'3' else 'japan')
+
+    def open(self, b, edition):
+        """``edition``: whose offsets the image has. A disc read as a cartridge has those of Japan (ff6_psx.py)."""
+        self.b = b; self.edition = edition; self.usa = edition == 'usa'; self.gba = False
         self.schema = data('schemas/ff6_snes.json'); self.tables = self.schema['tables']
+
+    @classmethod
+    def over(cls, other):
+        """Another reader over an image that is already open."""
+        r = cls.__new__(cls); r.open(other.b, other.edition); return r
 
     def u(self, p, n=2): return int.from_bytes(self.b[p:p + n], 'little')
 

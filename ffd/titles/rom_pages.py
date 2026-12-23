@@ -37,7 +37,6 @@ class Game:
     event_id: str = "d"
     usage_hint: str = "(a number; op: hexadecimal, such as c8)"
     ai_note: str = "a turn part and a reaction part; each line under a condition runs when it holds"
-    sound_note: Mapping[str, str] = None   # edition key -> a sentence for the music page
 
 
 class _Rom:
@@ -181,9 +180,8 @@ class SoundTab(_Rom, MusicTab):
 
     def _build_source(self, top):
         self.src_var = tk.StringVar(value="Android")            # the only list; no choice shown
-        note = (self.GAME.sound_note or {}).get(self.EDITION, "")
-        ttk.Label(top, text="Songs as MIDI, instruments and sounds as WAV. The game stores no titles; "
-                            "the places come from the map headers." + note).pack(side="left")
+        ttk.Label(top, text="Songs as MIDI; recordings, instruments and sounds as WAV. The game stores no titles; "
+                            "the places come from the map headers.").pack(side="left")
 
     def _load_mobile(self):
         return [], ""
@@ -195,11 +193,14 @@ class SoundTab(_Rom, MusicTab):
         out = []
         for song in game.songs:
             where = ", ".join(song["where"][:12]) or "no map names it"
-            out.append(_Lazy(name=f"{song['name']}   {', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=".mid",
-                             fname=f"{song['name']}.mid", info=f"Song {song['number']} as MIDI, two passes of its loop.\nHeard in: {where}\n"))
+            ext = song.get("ext", ".mid")
+            what = "as MIDI, two passes of its loop" if ext == ".mid" else "as WAV, a recording of the disc"
+            out.append(_Lazy(name=f"{song['name']}   {', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=ext,
+                             fname=song["name"] + ext, info=f"Song {song['number']} {what}.\nHeard in: {where}\n"))
         for sample in game.samples:
             out.append(_Lazy(name=sample["name"], make=sample["make"], ext=".wav", fname=f"{sample['name']}.wav",
-                             info="One sample as WAV; a loop is stored in the file.\n"))
+                             info="One sample as WAV; a loop is stored in the file.\n" if sample["name"].startswith("sample") else
+                             "One recording or sample as WAV.\n"))
         return out, ""
 
 

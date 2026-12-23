@@ -125,17 +125,24 @@ saves once a real save file is available.
 implementation for the three. Set `FF5_SNES_ROM`, `FF5_GBA_ROM` and `FF5_PSX_CHD` to run the retail part of
 `tests/test_ff5_roms.py` (under two minutes); `tools/view_check.py --title FILE` opens the pages, 13 of 13 fine
 for each edition. Readers and schema come from FFSentinel and are changed there first. Open: saves (real files
-needed), an interpreter for scripts, animated tiles, the PlayStation disc's recorded music streams.
+needed), an interpreter for scripts, animated tiles.
 Validation on Linux with Tk 9.0 and no Android library: 1,623 tests, 156 skipped, 1 failure and 3 errors, the
 same four as before this change (they need the Android library, a scratchpad path or `pytest`). The retail
 tests of the three editions pass. Windows is not tested.
 
 **Final Fantasy VI on SNES** (0.46.0, 2026-12-23): `ffd/titles/ff6rom/` for the Japanese and the American
 cartridge. What cartridge and disc editions share moved out of `ff5rom/` to `ffd/titles/rom_pages.py`, `rom_common.py`
-and `rom_export.py`. Set `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` to run the retail part of `tests/test_ff6_snes.py`
+and `rom_export.py`. Set `FF6_SNES_ROM` and `FF6_SNES_USA_ROM` to run the retail part of `tests/test_ff6_roms.py`
 (half a minute); `view_check.py --title FILE` opens 13 of 13 pages for both. Validation on Linux
 with Tk 9.0 and no Android library: 1,646 tests, 144 skipped, and the same 1 failure and 3 errors as before.
-Next: the PlayStation, Advance and Android editions, in that order, as FFSentinel decodes them.
+
+**Final Fantasy VI on PlayStation** (unreleased, 2026-12-23): `DiscGame` in `ffd/titles/ff6rom/data.py`. FFSentinel's `ff6_psx.py` rebuilds
+the cartridge from the disc, so every other file is shared; only texts, songs and samples differ. Set `FF6_PSX_CHD` for the
+retail tests. A song or sample whose `ext` is `.wav` is a recording; Final Fantasy V on PlayStation uses that too.
+Validation on Linux with Tk 9.0 and no Android library: every sprite, monster, background and attack picture equals the Japanese cartridge's, and
+408 of 412 maps do (the other four are explained in FFSentinel's `ff6-psx.md`); `view_check.py --title` finds every page fine; 1,653 tests,
+144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
+Next: the Advance and Android editions, in that order, as FFSentinel decodes them. The version bump waits for the owner.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

@@ -57,6 +57,7 @@ CARDS = (
     _title("ff5-gba", "Cartridge", (".gba",), "American release."),
     _title("ff5-psx", "Disc", (".chd",), "Final Fantasy V disc of Anthology, American release."),
     _title("ff6-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or American (sold as Final Fantasy III)."),
+    _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
 )
 FIELDS = tuple(f for card in CARDS for f in card.fields + card.chapters)
 BY_KEY = {(f.kind, f.key): f for f in FIELDS}

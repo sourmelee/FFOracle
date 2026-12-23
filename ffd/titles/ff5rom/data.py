@@ -169,7 +169,7 @@ class RomGame:
     # ------------------------------------------------------------ music
     @cached_property
     def songs(self) -> List[dict]:
-        """``{number, name, where, make}``; ``make()`` returns a MIDI file."""
+        """``{number, name, where, make}``; ``make()`` returns a MIDI file, or a WAV file where ``ext`` says so."""
         where = defaultdict(list)
         for number in self.map_numbers:
             if number >= WORLDS:
@@ -177,18 +177,23 @@ class RomGame:
                 song = self.header(number)["music"]
                 if name and name not in where[song]:
                     where[song].append(name)
-        out = []
+        out, recorded = [], set()
         if self.key == "ff5-psx":
-            songs = self.rom.disc.songs()                  # 15 of the 72 numbers are recorded streams, not songs
-            for i, (source, n) in enumerate(self.rom.disc.song_numbers()):
+            disc, wav = self.rom.disc, tool("ff5_psx").wav
+            songs = disc.songs()                           # 15 of the 72 numbers are recorded streams, not songs
+            for i, (source, n) in enumerate(disc.song_numbers()):
                 if source == "seq":
-                    out.append((i, f"song{i:02d}", lambda s=songs[n][2]: self.rom.disc.midi(s)))
+                    out.append((i, f"song{i:02d}", lambda s=songs[n][2]: disc.midi(s)))
+                else:
+                    recorded.add(i)
+                    out.append((i, f"song{i:02d}", lambda f=source, c=n: wav(disc.stream(f, c), 37800, 2)))
         elif self.gba:
             count = tool("ff5_gba_media").NSONGS
             out = [(i, f"song{i:03d}", lambda n=i: self.rom.song_midi(n)) for i in range(count) if self.rom.song(i)[4]]
         else:
             out = [(i, f"song{i:02d}", lambda n=i: self.rom.song_midi(n)) for i in range(72)]
-        return [{"number": i, "name": name, "where": where.get(i, []), "make": make} for i, name, make in out]
+        return [{"number": i, "name": name, "where": where.get(i, []), "make": make, "ext": ".wav" if i in recorded else ".mid"}
+                for i, name, make in out]
 
     @cached_property
     def samples(self) -> List[dict]:

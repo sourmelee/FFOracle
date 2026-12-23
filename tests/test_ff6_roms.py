@@ -1,5 +1,5 @@
-"""Final Fantasy VI for SNES. The synthetic tests need no game file. The retail tests read your own:
-set ``FF6_SNES_ROM`` (Japan) or ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III)."""
+"""Final Fantasy VI for SNES and PlayStation. The synthetic tests need no game file. The retail tests read your own:
+set ``FF6_SNES_ROM`` (Japan), ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III) or ``FF6_PSX_CHD`` (Anthology)."""
 import gc
 import os
 import tempfile
@@ -16,7 +16,7 @@ from ffd.titles.ff6rom.scripts import BY_ADDRESS, RomAiService, RomEventService
 from ffd.titles.ff6rom.tables import SOURCE, RomTables
 from ffd.titles.ffsentinel import load_json, tool
 
-ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM")}
+ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM"), "disc": os.environ.get("FF6_PSX_CHD")}
 
 
 def cartridge(name=b"FINAL FANTASY 6", size=0x300000):
@@ -44,6 +44,11 @@ class DetectionTests(unittest.TestCase):
     def test_other_files_are_refused(self):
         self.assertIsNone(self.key(cartridge(size=0x200000)))
         self.assertIsNone(self.key(cartridge(b"CHRONO TRIGGER")))
+
+    def test_the_discs_of_anthology_are_told_apart(self):
+        for key in ("ff5-psx", "ff6-psx"):
+            self.assertEqual(titles.identify(["SYSTEM.CNF", *titles.MARKERS[key]]), key)
+        self.assertIsNone(titles.identify(["SYSTEM.CNF", *titles.MARKERS["ff6-psx"][1:]]))
 
 
 class SchemaTests(unittest.TestCase):
@@ -117,15 +122,16 @@ class PageTests(unittest.TestCase):
             app.report_callback_exception = lambda *e: errors.append(e[1])
             try:
                 app.withdraw()
-                edition = editions.BY_KEY["ff6-snes"]
-                app.choose_edition(edition)
-                for view in registry.VIEWS:
-                    for page in view.other.get(edition.family, ()):
-                        view_ = app.open_view(page.cls)
-                        self.assertIsInstance(view_, page.cls, page.target)
-                        self.assertIn("Final Fantasy VI", type(view_).__doc__)
-                        app.update()
-                self.assertIn("Load a Final Fantasy VI", app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
+                for key, asks in (("ff6-snes", "Load a Final Fantasy VI"), ("ff6-psx", "Load the Final Fantasy VI disc")):
+                    edition = editions.BY_KEY[key]
+                    app.choose_edition(edition)
+                    for view in registry.VIEWS:
+                        for page in view.other.get(edition.family, ()):
+                            view_ = app.open_view(page.cls)
+                            self.assertIsInstance(view_, page.cls, page.target)
+                            self.assertIn("Final Fantasy VI", type(view_).__doc__)
+                            app.update()
+                    self.assertIn(asks, app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
                 self.assertEqual(errors, [])
             finally:
                 app.destroy()
@@ -134,15 +140,15 @@ class PageTests(unittest.TestCase):
 
 
 class Retail:
-    """Shared by the two versions; every number was counted once and is fixed here."""
-    VERSION = ""
+    """Shared by the two cartridges and the disc; every number was counted once and is fixed here."""
+    VERSION, KEY, SONGS, SAMPLES = "", "ff6-snes", 86, 63
     NAMES = ()
 
     @classmethod
     def setUpClass(cls):
         data = FFData()
         data.set_archive("obb", ROMS[cls.VERSION])
-        cls.game = game_of(data, "ff6-snes")
+        cls.game = game_of(data, cls.KEY)
 
     def test_tables(self):
         tables = self.game.tables
@@ -184,7 +190,7 @@ class Retail:
             found = list(self.game.pictures(kind))
             self.assertEqual(len({p.key for p in found}), len(found), kind)
             self.assertTrue(all(p.make().mode == "RGBA" for p in found[::13]), kind)
-        self.assertEqual(len(self.game.songs), 86)
+        self.assertEqual((len(self.game.songs), len(self.game.samples)), (self.SONGS, self.SAMPLES))
         self.assertEqual(self.game.songs[-1]["make"]()[:4], b"MThd")
         self.assertEqual(self.game.samples[0]["make"]()[:4], b"RIFF")
 
@@ -197,6 +203,24 @@ class JapanTests(Retail, unittest.TestCase):
 @unittest.skipUnless(ROMS["usa"], "set FF6_SNES_USA_ROM to your Final Fantasy III .smc")
 class UsaTests(Retail, unittest.TestCase):
     VERSION, NAMES = "usa", ("Dirk", "Ramuh")
+
+
+@unittest.skipUnless(ROMS["disc"], "set FF6_PSX_CHD to your Final Fantasy VI disc of Anthology (.chd)")
+class PlayStationTests(Retail, unittest.TestCase):
+    VERSION, KEY, NAMES, SONGS, SAMPLES = "disc", "ff6-psx", ("Dirk", "Ramuh"), 83, 159
+
+    def test_texts_and_recordings(self):
+        for label, make in self.game.texts().items():
+            self.assertTrue(any(make()), label)
+        self.assertTrue(self.game.dialogue(2).startswith("BIGGS:"))
+        self.assertEqual([s["number"] for s in self.game.songs if s.get("ext") == ".wav"], [44, 56, 60])
+        self.assertEqual({s["number"] for s in self.game.songs} ^ set(range(88)), {0, 37, 81, 85, 87})
+        self.assertEqual(next(s for s in self.game.songs if s["number"] == 44)["make"]()[:4], b"RIFF")
+        self.assertEqual(self.game.samples[-1]["make"]()[:4], b"RIFF")
+
+    def test_bonus_gallery(self):
+        found = [p for p in self.game.pictures("backgrounds") if p.key.startswith("gallery")]
+        self.assertEqual((len(found), found[-1].make().size), (118, (640, 480)))
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ def pictures(game):
 
 def music(game):
     for song in game.songs:
-        yield f"music/{song['name']}.mid", lambda p, make=song["make"]: p.write_bytes(make())
+        yield f"music/{song['name']}{song.get('ext', '.mid')}", lambda p, make=song["make"]: p.write_bytes(make())
 
 
 def samples(game):

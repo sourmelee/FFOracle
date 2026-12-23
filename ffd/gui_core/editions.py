@@ -47,6 +47,8 @@ EDITIONS = (
             "the Final Fantasy V disc of Anthology (.chd, USA)", "ff5psx"),
     Edition("ff6-snes", FF6, "SNES", "SNES", _ROM, lambda data: "ff6-snes" in data.titles,
             "a Final Fantasy VI cartridge file (.sfc), Japanese or USA (Final Fantasy III)", "ff6snes"),
+    Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _ROM, lambda data: "ff6-psx" in data.titles,
+            "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
 )
 BY_KEY = {e.key: e for e in EDITIONS}
 

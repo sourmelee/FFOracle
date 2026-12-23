@@ -1,14 +1,16 @@
-"""Pictures of Final Fantasy VI (SNES), for the gallery pages and the export."""
+"""Pictures of Final Fantasy VI (SNES, PlayStation), for the gallery pages and the export."""
 from __future__ import annotations
 
 from typing import Iterator
 
 from PIL import Image
 
+from ..ffsentinel import tool
 from ..rom_common import Picture, picture
 from .data import RomGame
 
 KINDS = ("characters", "monsters", "tilesets", "backgrounds", "effects")
+BONUS = 0x4C000                            # bytes from one gallery picture to the next
 LAYERS = (("sprite", 0), ("layer_1", 1), ("layer_3", 2))
 
 
@@ -44,6 +46,22 @@ def _backgrounds(game):
         row = game.rom.cut(0x270000 + 6 * i, 6)
         for part in range(2 if row[4] not in (0xFF, row[3]) else 1):
             yield Picture(f"background{i:02d}" + ("b" if part else ""), "", "Battle backgrounds", lambda n=i, k=part: make(n, k))
+    if game.key == "ff6-psx":
+        yield from _bonus(game.rom.disc)
+
+
+def _bonus(disc):
+    """The picture gallery of the disc's bonus menu: 118 pictures of 640 x 480, read one at a time."""
+    def make(sector):
+        tim = tool("tim").Tim(disc.c.read(sector, BONUS))
+        image = Image.frombytes("P", (tim.width, tim.height), tim.data)
+        image.putpalette([v for colour in tim.colours[0] for v in tim.rgba(colour)[:3]])
+        return image.convert("RGBA")
+
+    for k in range(1, 6):
+        sector, size = disc.files[f"OMAKEDIR/GALLERY{k}.BIN"]
+        for i in range(size // BONUS):
+            yield Picture(f"gallery{k}_{i:02d}", "", "Bonus menu of the disc: picture gallery", lambda s=sector + i * BONUS // 2048: make(s))
 
 
 def _tilesets(game):

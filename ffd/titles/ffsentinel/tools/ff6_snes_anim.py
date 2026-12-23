@@ -18,8 +18,8 @@ BACK = 0x92, 0x96, 0xA0, 0xA1, 0xC1, 0xC6, 0xE2, 0xE3, 0xE5, 0xE6, 0xED     # se
 
 
 class Animation(Rom):
-    def __init__(self, path, b=None):
-        super().__init__(path, b); d = data('data/ff6_snes_animation_commands.json')
+    def open(self, b, edition):
+        super().open(b, edition); d = data('data/ff6_snes_animation_commands.json')
         self.lang = {k: {int(o['op'], 16): o for o in d[k]} for k in ('ops', 'sub', 'actor', 'event', 'entrance')}
 
     def start(self, i): return self.u(0x11EAD8 + 2 * i)

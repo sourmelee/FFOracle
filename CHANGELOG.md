@@ -18,6 +18,20 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VI for PlayStation** (the disc of Final Fantasy Anthology, `.chd`, USA) as an edition: Data Browser,
+  Maps, Script Tools, Gallery, Text, Music and Export. The disc holds the data of the Japanese cartridge and an edited
+  American script; it is read as a cartridge, with its own texts and sound.
+- Gallery of that edition: the 118 pictures of the disc's bonus menu, under Battle backgrounds.
+- Music: songs that are recordings on the disc, as WAV; three for Final Fantasy VI and 15 for Final Fantasy V on
+  PlayStation, where they were missing. The samples of Final Fantasy VI include its 72 recorded sound effects.
+- `FF6_PSX_CHD` adds the retail checks of the disc.
+
+### Changed
+
+- `tests/test_ff6_snes.py` is now `tests/test_ff6_roms.py`.
+
 ## [0.46.0] - 2026-12-23
 
 ### Added

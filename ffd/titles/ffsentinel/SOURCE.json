@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "b056ca1fb26a76524e60c5dce8d1dffe38cdfe69",
+ "commit": "f640baae2b95264216a96ce116e7360a065bea56",
  "files": {
   "tools/boot_schema.py": "d97d2712e54538284fcf0a3bfbfc6964268c5234efbea8b0a9258a1711bdb102",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -25,16 +25,19 @@
   "data/ff5_snes_rpge_charset.json": "b719737336dde5a4f332807a1263cd7bee12ebb4dd3974cfab8f2091aba1df0e",
   "data/ff5_gba_charset.json": "ba69b5465f5f8e6246bb25458eb127dd4c6a75484fe81d1114533a3c446a1a10",
   "data/ff5_psx_banks.json": "a883ccd32e5f8ba9b64457440e969b6e2b5485e98402e3405af94a85673bb5e3",
-  "tools/ff6_rom.py": "e3481260dce91389fc5633c1c7bdf8725ac37cb505e672776ffe8ad170ad0de5",
-  "tools/ff6_script.py": "66de22c6c54934b0ee25a0f7b96696b3b7c5cd2bae11983adb5c4f78ca7ab775",
+  "tools/ff6_rom.py": "2957e523f426875a86760abf544bfc0f6efdcfbeb44158881a7f60374a73d1c0",
+  "tools/ff6_script.py": "5e58007c3e19ed66a8f3522f22adc2cbefd7b1e98ddd7eacaa6fde39bf6b23e5",
   "tools/ff6_snes_media.py": "dbeeeec234ff38eb774fec139cba9209d7fb2ef5b4c9a877a0caf6053f49ba39",
-  "tools/ff6_snes_anim.py": "04d2260eba10c176757bc03857ede308dbe6a9ca1181933ddc15c0ddfe1ee118",
+  "tools/ff6_snes_anim.py": "ae7d0350e929b0e06ac4e2a4fd8791bea7e330e707b89e9dab7600418327f4b8",
   "tools/ff6_snes_sound.py": "bf391b7caac46596fbc0bc66e5c284b18f3f08fa419c100116e5c47bca0c6610",
   "schemas/ff6_snes.json": "54f7047f0073f75c245f8b2fbd75eb726ff7d63ab61d3a70ec91ce61ac7dd13f",
   "data/ff6_snes_ai_commands.json": "d809dab4f9f015101069613f25a07de4c0b2e81bd78d283c4c080014cfb15501",
   "data/ff6_snes_event_commands.json": "2a6fe9d7e0a7fd7c771ea6fc564713d5ecf43dea6f9fe93ef2fc7a4ff1be7781",
   "data/ff6_snes_j_charset.json": "5038d9266f9ee8c7b8c67f39730cd895663a66a74def586c13d781b07668997d",
   "data/ff6_snes_animation_commands.json": "99666ed5b23bea9b9ecc7d1e9dfd02b84bbc33e5728fb8da3dccd94991fe4c9f",
-  "data/ff6_snes_sound_commands.json": "ba0a8635ad447a2540f8362fee04b1f55dc2c2186e4fb174fc084f97c51b8eb0"
+  "data/ff6_snes_sound_commands.json": "ba0a8635ad447a2540f8362fee04b1f55dc2c2186e4fb174fc084f97c51b8eb0",
+  "tools/ff6_psx.py": "13006ee96980999fc43f2bb2d12094965d00da9d4bb0bae652f5dc2ab0c24150",
+  "tools/tim.py": "03c22fa3002a1506b06d77da7ad9d9e4cd943edf85b2604cc252b337ee0f9762",
+  "data/ff6_psx_banks.json": "64639a41dba9eee246974e40c739a2645ed892e11c6168ac6015ae6ee53b0ad3"
  }
 }

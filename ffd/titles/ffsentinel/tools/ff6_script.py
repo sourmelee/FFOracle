@@ -118,7 +118,7 @@ class Script:
 
     def count(self, raw):
         """Choices in a dialogue: codes 15."""
-        i = (raw[1] | raw[2] << 8) & 0x1FFF; p = self.rom.dialogue_at(i); return self.rom.words(p, True)[0].count('<15>')
+        return self.rom.dialogue((raw[1] | raw[2] << 8) & 0x1FFF).count('<15>')
 
     def targets(self, raw, mode='field'):
         """Addresses that a command can go to."""
@@ -183,7 +183,7 @@ class Script:
         if kind == 'signed': return str(c - 256 if c > 127 else c), 1
         if kind == 'item': return self.n['items'][c], 1
         if kind == 'esper': return self.n['espers'][c - 54] if 54 <= c < 81 else str(c), 1
-        if kind == 'name': n = self.n['characters']; at = self.rom.table('character_names')[0]; return ' '.join(self.rom.small(self.rom.cut(at + 6 * c, 6)).split()), 1
+        if kind == 'name': n = self.n['characters']; return n[c] if c < len(n) else 'name %d' % c, 1
         if kind == 'event': return 'CA+%05X' % int.from_bytes(raw[k:k + 3], 'little'), 3
         if kind == 'song': return '%d%s' % (c & 0x7F, ' where it stopped' if c & 0x80 else ''), 1
         if kind == 'ride': return ('nothing', 'a Chocobo', 'Magitek armour', 'a raft')[c >> 5 & 3], 1

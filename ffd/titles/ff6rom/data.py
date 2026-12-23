@@ -1,6 +1,7 @@
-"""Final Fantasy VI for SNES: one loaded cartridge.
+"""Final Fantasy VI for SNES and PlayStation: one loaded cartridge or disc.
 
-The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff6-snes*.md``.
+The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff6-snes*.md`` and
+``ff6-psx.md``. The disc holds the data of the Japanese cartridge and is read as one.
 Nothing here needs Tk.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ from PIL import Image
 
 from ..ffsentinel import tool
 
-LABELS = {"ff6-snes": "SNES"}
+LABELS = {"ff6-snes": "SNES", "ff6-psx": "PlayStation"}
 WORLDS = ("World of Balance", "World of Ruin", "Serpent Trench")
 EVENTS = 0xA0000                           # file offset of CA/0000; scripts are numbered from here
 
@@ -25,12 +26,13 @@ class RomGame:
 
     def __init__(self, key: str, path):
         self.key, self.path = key, str(path)
-        self.rom = tool("ff6_snes_media").Media(self.path)
+        self.rom = self._open()
         self.script = tool("ff6_script").Script(self.rom)
-        self.sound = tool("ff6_snes_sound").Sound(None, self.rom.b)
-        self.battle = tool("ff6_snes_anim").Animation(None, self.rom.b)
         self._objects: Dict[int, dict] = {}
         self._images: Dict[int, tuple] = {}
+
+    def _open(self):
+        return tool("ff6_snes_media").Media(self.path)
 
     @property
     def version(self) -> str:
@@ -153,13 +155,22 @@ class RomGame:
 
     # ------------------------------------------------------------ music
     @cached_property
-    def songs(self) -> List[dict]:
-        """``{number, name, where, make}``; ``make()`` returns a MIDI file."""
+    def sound(self):
+        return tool("ff6_snes_sound").Sound(None, self.rom.b)
+
+    def song_places(self) -> Dict[int, List[str]]:
+        """Song number -> places whose maps name it."""
         where = defaultdict(list)
         for number in range(self.worlds, len(self.map_numbers)):
             name, song = self.place(number), self.header(number)["song"]
             if name and name not in where[song]:
                 where[song].append(name)
+        return where
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        """``{number, name, where, make}``; ``make()`` returns a MIDI file, or a WAV file where ``ext`` says so."""
+        where = self.song_places()
         out = [{"number": i, "name": f"song{i:02d}", "where": where.get(i, []), "make": lambda n=i: self.sound.song_midi(n)} for i in range(85)]
         return out + [{"number": 85, "name": "song_unused", "where": [], "make": lambda: self.sound.song_midi(85)}]
 
@@ -169,11 +180,57 @@ class RomGame:
         return [{"name": f"sample{i:02d}", "make": lambda n=i: self.sound.sample_wav(n)} for i in range(63)]
 
 
+class DiscGame(RomGame):
+    """The PlayStation disc: the same tables, maps and pictures, with its own text and sound."""
+    version = "PlayStation, Anthology, USA"
+
+    def _open(self):
+        return tool("ff6_psx").Anthology(self.path)
+
+    @cached_property
+    def sound(self):
+        return tool("ff6_psx").Sounds(self.rom.disc)
+
+    def _stream(self, file: str, channel: int) -> bytes:
+        return tool("ff6_psx").wav(self.rom.disc.stream(file, channel), 37800, 2)
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        psx, sound, where = tool("ff6_psx"), self.sound, self.song_places()
+        blocks, out = {*sound.songs(), *psx.OWN}, []
+        for i in range(psx.SONGS):
+            source, n = sound.number(i)
+            song = {"number": i, "name": f"song{i:02d}", "where": where.get(i, [])}
+            if source != "seq":
+                out.append({**song, "ext": ".wav", "make": lambda f=source, c=n: self._stream(f, c)})
+            elif n in blocks and not sound.filler(n):      # 85 and 87 lead nowhere; 0, 37 and 81 to a copy of song 27
+                out.append({**song, "make": lambda b=n: sound.song(b).midi()})
+        return out
+
+    @cached_property
+    def samples(self) -> List[dict]:
+        """The instruments, and the sound effects that are recordings."""
+        psx, sound = tool("ff6_psx"), self.sound
+
+        def make(raw):
+            pcm, loop, _end = psx.adpcm(raw)
+            return psx.wav(pcm, 44100, 1, loop)
+        out = [{"name": f"sample{i:02d}", "make": lambda r=raw: make(r)} for i, raw in enumerate(sound.samples())]
+        for i in range(psx.NUMBERS):
+            file, channel = sound.number(i, psx.EFFECT_TABLE)
+            if file != "seq":
+                out.append({"name": f"effect{i:03d}", "make": lambda f=file, c=channel: self._stream(f, c)})
+        return out
+
+
+GAMES = {"ff6-snes": RomGame, "ff6-psx": DiscGame}
+
+
 def game_of(data, key: str) -> Optional[RomGame]:
     """The loaded game of an edition, shared by every view, or ``None``."""
     files = data.titles.get(key)
     if files is None:
         return None
     if getattr(files, "game", None) is None:
-        files.game = RomGame(key, files.path)
+        files.game = GAMES[key](key, files.path)
     return files.game

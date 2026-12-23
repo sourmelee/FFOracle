@@ -53,11 +53,12 @@ The old command `python ffd_toolkit.py` still works.
    platform/source controls. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
 5. For **Final Fantasy V**, add the Android `.obb`, a SNES `.sfc` (Japan, or with
-   the RPGe translation), Advance `.gba` (USA) or the PlayStation Anthology disc as `.chd`. The window
+   the RPGe translation), Advance `.gba` (USA) or the Final Fantasy V disc of Anthology (PlayStation) as `.chd`. The window
    switches to the game when nothing else is loaded; otherwise choose the game and edition at the top.
    All of them can be loaded together. A disc in `.bin`/`.cue` form has to be converted to `.chd` first
    (`chdman createcd`).
-6. For **Final Fantasy VI**, add a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III). One of them at a time.
+6. For **Final Fantasy VI**, add a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III), one of them at a time;
+   and the Final Fantasy VI disc of Anthology as `.chd`.
 7. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
 8. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 

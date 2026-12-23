@@ -3,7 +3,7 @@
 [Documentation home](../README.md) · [Architecture index](README.md)
 
 Snapshot: **2026-12-23**. Final Fantasy V in four editions (Android, SNES, Advance, PlayStation) and Final
-Fantasy VI on SNES (Japan and USA).
+Fantasy VI on SNES (Japan and USA) and PlayStation.
 
 ## Rules
 
@@ -32,7 +32,7 @@ Fantasy VI on SNES (Japan and USA).
 | `ffd/titles/ff5rom/tables.py` | `RomTables`: 21 tables from `ff5_snes_gba.json`; byte positions follow the edition |
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
-| `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges |
+| `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, and `DiscGame` for the PlayStation disc |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -84,9 +84,11 @@ Differences between the editions that matter here:
 
 Format evidence is in FFSentinel's `docs/games/ff5-*.md`.
 
-## Final Fantasy VI on SNES: what is there
+## Final Fantasy VI on SNES and PlayStation: what is there
 
-One edition for both cartridges; the Maps page names the one that is loaded. Their tables are almost the same, the texts differ.
+One SNES edition for both cartridges; the Maps page names the one that is loaded. Their tables are almost the same, the texts differ.
+The PlayStation disc holds the tables, maps, scripts and pictures of the Japanese cartridge byte for byte, so its pages are the same; its texts and its sound are its own.
+Addresses such as `CA+01234` and the engine offsets of the Data Browser are those of the cartridge there too.
 
 | View | State |
 | --- | --- |
@@ -95,8 +97,10 @@ One edition for both cartridges; the Maps page names the one that is loaded. The
 | Script Tools | Every script the game can reach, by map, by address (`CA+01234` = distance from CA/0000) and the ones the program starts itself, in the four languages of the game's events; all 384 monster scripts. No interpreter |
 | Gallery | Sprites with every pose they have tiles for, portraits, window patterns, monsters and Espers, tilesets as maps use them, battle backgrounds, frames of attacks. Palettes of people: the one most maps use (MEDIUM) |
 | Text | Dialogue, battle texts, descriptions, names. Codes the game replaces are shown as `<13>` |
-| Music | 85 songs and an unused one as MIDI, 63 samples as WAV |
+| Music | SNES: 85 songs and an unused one as MIDI, 63 samples as WAV. PlayStation: 80 songs as MIDI, 3 recordings, 87 samples and 72 recorded sound effects as WAV |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
 | Not yet | Save Editor (needs real saves), battle, battle animation as motion (decoded in FFSentinel) |
 
-Format evidence is in FFSentinel's `docs/games/ff6-snes.md` and `ff6-snes-media.md`.
+PlayStation only: the 118 pictures of the bonus menu are in the Gallery, under Battle backgrounds. Not there: films, and the 197 sound effects that are sequences (`ff6_psx.py --effects` in FFSentinel writes them as MIDI).
+
+Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md` and `ff6-psx.md`.
