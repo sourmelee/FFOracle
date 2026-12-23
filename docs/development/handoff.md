@@ -180,13 +180,14 @@ The Gallery opens a picture as large as it fits (`ImagePanel(auto=True)`) and th
 Validation: full suite 1,722 tests, 38 skipped, one module not run (`pytest` missing); every page of all editions opened with `tools/view_check.py`.
 Open: the arrangement of Hiryuu (FF5 sprites 0x67, 0x68) and of the vehicles (FF6 sprite 164); names of the effect pictures of FF5 Android that only scenes use, and of FF5 Advance actions from 256 on.
 
-**Final Fantasy IV on SNES** (Unreleased, 2026-12-23): `ffd/titles/ff4rom/`, one edition for the Japanese cartridge, Easy Type and both American versions.
+**Final Fantasy IV on SNES** (0.50.0, 2026-12-23): `ffd/titles/ff4rom/`, one edition for the Japanese cartridge, Easy Type and both American versions.
 Readers and schema come from FFSentinel (`ff4_rom.py`, `ff4_snes_media.py`, `ff4_snes.json`). The worlds are maps 1000 to 1002 inside. `RomGame.regions` finds the town or cave of a room
 through the doors; `song_uses` lists what plays a song. `browser/tab.py` now writes lists with the names of their entries in every game. Set `FF4_SNES_ROM`, `FF4_SNES_EASY_ROM` and
 `FF4_SNES_USA_ROM` for the retail part of `tests/test_ff4_roms.py`. Validation on Linux with Tk 9.0: 1,748 tests, 38 skipped, one module not run (`pytest` missing);
 `view_check.py --title` finds every page fine for three cartridges (Compare waits for a second file). Not run on Windows.
 Tests that open a window now collect Tk objects as their last clean-up: freed later, on a worker thread of another test, they aborted Python.
-Open: saves, battle, sound effects of the driver. Next: the version number of this release (a MINOR bump needs the owner), then the next edition of the game.
+Open: saves, battle, sound effects of the driver. Next: the phone versions of the game (owner, 2026-12-23).
+Noted for later, not now (owner, 2026-12-23): raw tile sheets as a second Gallery group beside the whole poses, and a label for each pose (walking, casting …).
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

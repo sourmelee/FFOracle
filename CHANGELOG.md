@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-23
+
 ### Added
 
 - **Final Fantasy IV for SNES**: the Japanese cartridge, Easy Type and both American versions (sold as Final Fantasy II). One field in Project →
