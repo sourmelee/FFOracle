@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-23
+
 ### Added
 
 - **Final Fantasy IV for phones** and **The After Years for phones**, two editions. Project → Sources has a field for the `.jar` of the S!-appli version, for each
@@ -28,7 +30,6 @@ commit as the changelog entry.
   - **The lost dialogue of chapters 1 and 2:** nobody dumped it. With the Japanese cartridge loaded beside the phone version, its lines stand behind such a script, marked as
     borrowed, with what they were matched by.
   - **English names** beside the Japanese ones, from the American cartridge, wherever a number means the same thing in both.
-
 - Gallery of Legends: two figures that no dumped chapter has, Cocytus and the woman with blue hair, as "Recovered from FF5 Android". The archive of Final Fantasy V
   still holds one pose of each; its last two rows of dots are cut off. Each is shown as found and with a proposed repair, marked as such. Load that archive in Project → Sources to see them.
 

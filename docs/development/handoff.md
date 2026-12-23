@@ -188,7 +188,7 @@ through the doors; `song_uses` lists what plays a song. `browser/tab.py` now wri
 Tests that open a window now collect Tk objects as their last clean-up: freed later, on a worker thread of another test, they aborted Python.
 Open: saves, battle, sound effects of the driver.
 
-**Final Fantasy IV and The After Years for phones** (unreleased, 2026-12-23): `ffd/titles/ff4phone/`, described in [other games](../architecture/other_games.md). One dump alone or all joined (`PhoneGame.views`,
+**Final Fantasy IV and The After Years for phones** (0.51.0, 2026-12-23): `ffd/titles/ff4phone/`, described in [other games](../architecture/other_games.md). One dump alone or all joined (`PhoneGame.views`,
 `_Viewed` in `rom_pages.py` puts the choice above each page). `titles.fits` says which file may stand in which field; `sources._place` finds a spare field for a second dump of a chapter. The pairs with
 the cartridge are numbers only (`ff4_phone_snes.json`, made and checked by FFSentinel's `ff4_phone_snes.py`), the words come from the user's own cartridge. Retail tests: `FF4_PHONE` and `FF4AY_PHONE`
 (folders with the dumps) for `tests/test_ff4_phone.py`. Validation on Linux with Tk 9.0: 1,764 tests, 38 skipped, one module
