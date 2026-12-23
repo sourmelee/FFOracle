@@ -50,8 +50,9 @@ an edit; do not present it as recovered original artwork.
 1. Open **World → Maps** and identify the map and its source. Use
    [Linked Maps](../development/linked_maps.md) and the
    [tile inspector](../development/tile_inspector.md) to follow cells to tilesets.
-2. Inspect event scripts and cross-references in **Script Tools** or **Event
-   Scripts**. Read [maps](../formats/maps.md), [events](../formats/events.md) and
+2. Inspect event scripts and cross-references in **Script Tools**: events read
+   in words there, and *Find usage* finds every chest with an item or every map
+   with a song by name. **Raw events** beside it shows the bytes. Read [maps](../formats/maps.md), [events](../formats/events.md) and
    [field constants](../formats/field_constant.md) together when tracing behavior.
 3. Use **Advanced → Tileset Genealogy** for source families, palette-independent
    relationships, coverage and map-context review. Start with its

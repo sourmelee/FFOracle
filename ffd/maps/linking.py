@@ -62,15 +62,19 @@ class MapRecord:
     slot: str = ""
     group: int | None = None
     offset: int = 0
+    scenario: int | None = None            # known from the contents: map numbers, names and sizes of a whole chapter
 
     @property
     def label(self):
+        """Number, name, size and where it belongs: "0/905  Northern Cave Entrance  33×29  Prologue"."""
         p = self.parsed
-        location = (f"[{self.slot}] mpk{self.pack}/map{self.map_id}"
-                    if self.platform == "mobile" else f"mpkh{self.group}/p{self.pack}/map{self.map_id}")
-        if self.map_id is None:
-            location = f"[{self.slot}] mpk{self.pack} @0x{self.offset:x} (unindexed)"
-        return f"{location}  {p['w']}×{p['h']}  {p.get('name', '')}".strip()
+        name = " ".join(str(p.get("name") or "").split()) or "–"
+        size = f"{p['w']}×{p['h']}"
+        if self.platform == "mobile":
+            number = self.map_id if self.map_id is not None else f"@0x{self.offset:x} (unindexed)"
+            return f"{number}  {name}  {size}  [{self.slot}] mpk{self.pack}"
+        scenario = p.get("scenario") or f"mpkh{self.group}"
+        return f"{self.group}/{self.map_id}  {name}  {size}  {scenario}"
 
 
 @dataclass
@@ -87,7 +91,9 @@ class MapCatalogue:
     def collect(cls, data):
         result = cls()
         seen = {}
-        for slot, files in data.sp_slots.items():
+        from ..mobile.recovered import chapter_slots
+        slots = chapter_slots(data)
+        for slot, files in slots.items():
             if not files:
                 continue
             chapter = source_chapter(getattr(data, "sp_paths", {}), slot)
@@ -141,8 +147,19 @@ class MapCatalogue:
                             hashlib.sha256(raw).hexdigest(), group=group, offset=off))
             except (ValueError, KeyError, IndexError, TypeError, struct.error) as exc:
                 result.warnings.append(f"{name}: {exc}")
+        if result.android:
+            from ..services.names import android_names, imode_names, scenario_of
+            names = android_names(data)
+            for record in result.android:
+                record.parsed["name"] = names.map_name(record.group, record.map_id)
+                record.parsed["scenario"] = names.group_name(record.group)
+                record.scenario = record.group
+            scenario = {slot: scenario_of(imode_names(files), names) for slot, files in slots.items()
+                        if files and "boot_data.dat" in files and any(r.slot == slot for r in result.mobile)}
+            for record in result.mobile:
+                record.scenario = scenario.get(record.slot)
         result.android.sort(key=lambda r: (r.group, r.pack, r.map_id))
-        order = {slot: index for index, slot in enumerate(data.sp_slots)}
+        order = {slot: index for index, slot in enumerate(slots)}
         result.mobile.sort(key=lambda r: (order[r.slot], r.pack, r.map_id if r.map_id is not None else r.offset))
         return result
 
@@ -217,6 +234,12 @@ class CounterpartIndex:
         for key, signature in self.layouts.items():
             if key in records and signature:
                 self.layout_buckets[signature].append(key)
+        # Both versions number the maps of a scenario alike (522 of 522 maps). A number alone is no evidence:
+        # ``scenario`` is set only when a whole chapter was recognised (services.names.scenario_of).
+        self.numbers = {}
+        for r in records.values():
+            if r.scenario is not None and r.map_id is not None:
+                self.numbers.setdefault((r.platform, r.scenario, r.map_id), r.key)
 
     @classmethod
     def build(cls, catalogue, slots, paths, obb, choices):
@@ -287,13 +310,17 @@ class CounterpartIndex:
                 for other in buckets.get(signature, []):
                     if self.records[other].platform != source.platform:
                         reasons[other].append(label)
-        priority = {"session choice": 0, "saved choice": 1, "reviewed pair": 2, "candidate": 3}
+        other = self.numbers.get(("android" if source.platform == "mobile" else "mobile", source.scenario, source.map_id))
+        if other is not None:
+            reasons[other].insert(0, "same number in the same scenario")
+            status.setdefault(other, "same number")
+        priority = {"session choice": 0, "saved choice": 1, "reviewed pair": 2, "same number": 3, "candidate": 4}
         return sorted((MapCandidate(other, tuple(why), status.get(other, "candidate"))
                        for other, why in reasons.items()), key=lambda c: (priority[c.status], c.key))
 
     def preferred(self, key):
         candidates = self.candidates(key)
-        for kind in ("session choice", "saved choice", "reviewed pair"):
+        for kind in ("session choice", "saved choice", "reviewed pair", "same number"):
             selected = [c for c in candidates if c.status == kind]
             if selected:
                 return selected[0] if len(selected) == 1 else None

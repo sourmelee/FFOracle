@@ -286,3 +286,26 @@
 **Evidence:** under the JVM oracle (`tools/mobile_screen_oracle.py`, parts `far` and `frame`), `class_10.method_378` draws the far backdrop from template `field_306` = byte 28 with palette byte 29 whenever flag bit 20 is set; the palette rotation the old label meant comes from capk word B bit 23, which no tileset of the six scratchpads sets. Flag 0x800 does not hide the map: it makes the loader skip the paletted tile sheets (`method_209(2048)`), and the map's own scripts switch the 3D view on (op 0x42) — the world maps.
 **Resolution:** `ffd/mobile/maps.py` documents bytes 28 / 29 as the far backdrop (key `far`; `pal_anim` kept as an alias) and bit 11 as a 3D map; `mobile_graphics.md` §9.3 / §9.10 describe both.
 
+## 71. Boot section 14 of the i-mode chapters as "location name pairs" (`ffd/mobile/tables.py`, `ffd/boot/sections.py`, `formats/mobile_runtime.md`) (found 2026-12-23)
+**Evidence:** the pairs are text and speaker of the chapter's dialogue. The message numbers of the event scripts index them, and 1,936 of 1,954 texts equal the Japanese ones of Android's `msg{n}.dat` at the same number. Map names stand in the map headers.
+**Resolution:** labels, docstrings and pages say "dialogue"; `ImodeNames.messages` reads it.
+
+## 72. `message.dat` as the "Mobile" dialogue with Light / Dark sections (`ffd/text/parser.py` `MESSAGE_SECTION_LABELS`, `formats/text.md`) (found 2026-12-23)
+**Evidence:** no scratchpad has the file; it lies in the Android `.obb` and is not named in the library. Its 16 sections are the scenarios in the order of `system_message` §12, with u16 count and u8 lengths; the old parser skipped empty texts and so lost the numbering.
+**Resolution:** the Text page reads it with the exact reader under the scenario titles. `parse_message` stays for old callers.
+
+## 73. i-mode event records: sprite at bytes 4 / 5 (`ffd/services/mobile.py`) (found 2026-12-23)
+**Evidence:** bytes 4 / 5 are the width and height of the event. In 5,056 events that both versions have, the sprite is u16 @43 and the palette @45 (100 %), the start condition @8 (97 %).
+**Resolution:** `MobileEventService.events` reads the Android header positions; all i-mode events had shown sprite 1/1.
+
+## 74. Android boot labels of sections 1, 7, 8 and 10–15 (`ffd/boot/sections.py`) and "Mobile has no fusion table" (`ffd/services/mobile.py`) (found 2026-12-23)
+**Evidence:** the loaders of `GameClass::LoadBootData` and exact reads of every table (FFSentinel `schemas/ffd_android_boot_data.json`). Section 12 is the list of weapon sheets that fit a battle animation (`IsWeaponAnimeSetOK`), not a "preload mc-id pack table"; 11 and 13 are unread i-mode leftovers. Section 6 of the chapters is the fusion table with the Android record.
+**Resolution:** labels corrected; the i-mode tables include fusions; the i-mode level table stops at its count (it had read an older table behind it as levels).
+
+## 75. `event_warp` read op 0x41 as map u16, x u8, y u8, facing u8 (`ffd/events/android.py`) (found 2026-12-23)
+**Evidence:** the layout is a mask byte and five words (map, layer, x, y, facing). All 15 retail uses read variables, so the wrong branch only ever returned nonsense for the common event.
+**Resolution:** literal operands are read with the layout; indirect ones are left to the caller.
+
+## 76. i-mode map header bytes 11–23 (`ffd/mobile/maps.py`) (found 2026-12-23)
+**Evidence:** compared over 522 maps of both versions: 11–12 map flags (was "default BGM"), 13–16 background colour, 17 / 18 song and battle song, 19–22 battle backgrounds on land and water with their variants (was "layer scroll parameters"), 23 encounter ratio.
+**Resolution:** the keys are `map_flags`, `background_color`, `bgm`, `battle_bgm`, `battle_bg`, `encounter_ratio`; the JVM oracle's checks run on the new names.

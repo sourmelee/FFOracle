@@ -23,6 +23,7 @@ from ..maps.android import (
 from ..maps.mc_overrides import (
     map_key, lookup_primary_mc,
 )
+from ..mobile.recovered import chapter_slots
 from ..tilesets.parser import (
     parse_mpk_index_mobile, flat_pack_index,
     MobileTilesetResolver,
@@ -534,7 +535,7 @@ class MapView(TabBase):
                 self.warn.configure(text="Loading mobile tilesets…")
                 self.update_idletasks()
                 self._mob_resolvers = {s: MobileTilesetResolver(files)
-                                       for s, files in self.data.sp_slots.items() if files}
+                                       for s, files in chapter_slots(self.data).items() if files}
                 self._mob_tiles = {}  # native sheets are rendered on demand
             img = self._render_mobile(parsed, slot)
             if img is not None:
@@ -543,7 +544,7 @@ class MapView(TabBase):
                     f"{slot} · {mpk_name} · @0x{off:x} · {parsed['name']}")
                 self.warn.configure(text=f"{parsed['w']}×{parsed['h']} · "
                     f"cpk{parsed['ts0_id']} palette {parsed['pal0']} / "
-                    f"cpk{parsed['ts1_id']} palette {parsed['pal1']}")
+                    f"cpk{parsed['ts1_id']} palette {parsed['pal1']}" + self._missing_sheets(parsed, slot))
         else:
             if idx >= len(self._and_maps): return
             mid, parsed = self._and_maps[idx]
@@ -676,7 +677,7 @@ class MapView(TabBase):
         """Build per-chapter MobileTilesetResolvers; return flat by_global dict."""
         self._mob_resolvers = {}
         out = {}
-        for slot, files in self.data.sp_slots.items():
+        for slot, files in chapter_slots(self.data).items():
             if not files:
                 continue
             res = MobileTilesetResolver(files)
@@ -751,6 +752,12 @@ class MapView(TabBase):
             return self.coordinator.mobile_tile_provider()
         from ..tilesets.substitution import mobile_tileset_provider
         return mobile_tileset_provider(self.data, with_provenance=True, use_bundled=False, use_approved=True)
+
+    def _missing_sheets(self, parsed, slot):
+        """Says which tile sheets the chapter of a map does not have (maps recovered from a lost chapter)."""
+        found = getattr(self._mob_resolvers.get(slot), "cpk_index", None) or {}
+        missing = sorted({t for t in (parsed["ts0_id"], parsed["ts1_id"]) if t != 255 and t not in found})
+        return f" · no loaded chapter has tile sheet {' or '.join(map(str, missing))}; the Android map shows the place" if missing else ""
 
     def _render_mobile(self, parsed, slot_label=None):
         # delegate to ExtractTab.render with our cached tilesets
@@ -1381,7 +1388,7 @@ class MapTab(TabBase):
             view.on_data_change()
         self.match_button.configure(state="disabled")
         self.link_status.configure(text="Indexing event and layout candidates… Android views already share map selection.")
-        slots, paths = dict(self.data.sp_slots), dict(getattr(self.data, "sp_paths", {}))
+        slots, paths = dict(chapter_slots(self.data)), dict(getattr(self.data, "sp_paths", {}))
         obb = dict(self.data.obb_files or {})
         catalogue, choices = self.catalogue, self.choices
         results = queue.SimpleQueue()
@@ -1446,7 +1453,8 @@ class MapTab(TabBase):
             preferred = self.index.preferred(key)
             if preferred:
                 label = self.catalogue.records[preferred.key].label
-                detail = " (layer alignment is limited)" if preferred.status == "reviewed pair" else " (navigation choice)"
+                detail = {"reviewed pair": " (layer alignment is limited)", "same number": " in the same scenario"}.get(
+                    preferred.status, " (navigation choice)")
                 text = f"{preferred.status.capitalize()}{detail}: {label}"
             elif candidates:
                 text = f"{len(candidates)} possible counterpart(s) — choose with Match Mobile ↔ Android. Candidates are unverified."

@@ -1,8 +1,8 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "d6f0a7616f7d61fd6718fcf409017fb26645d1a8",
+ "commit": "ddec5599d55df943f796d3b29cbfe8221c389058",
  "files": {
-  "tools/boot_schema.py": "d97d2712e54538284fcf0a3bfbfc6964268c5234efbea8b0a9258a1711bdb102",
+  "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
   "tools/onepack.py": "8c72bbf046b0f96211ea72cf3915f1b5ea957fc1dab3a8f15c61897382b57813",
   "tools/ff5_maps.py": "944aebdf4f2e5f6b8e8826400ddbe550a7c5868890ae47ef3b602dcdc7fb5ae1",
@@ -47,6 +47,13 @@
   "tools/flb.py": "44122828024f86a5e27c59c57331fdbe0d8d24394688b1058866e0a0c1ec8d1a",
   "tools/thumb.py": "2bbecb9ef37dc74a13a0e34c1cf17224c923fa2ec80a33d39f690f24260aa8d9",
   "tools/ff6_save.py": "56e6ae31ea916721a312533ac00777901721a23f50183b841fbcab9ce58b91c7",
-  "data/ff6_android.json": "6a286c975b65264e1451d82f6c22e010daa49ad4156702f3d543715218ddef3b"
+  "data/ff6_android.json": "6a286c975b65264e1451d82f6c22e010daa49ad4156702f3d543715218ddef3b",
+  "tools/dimensions.py": "82954c9855660b7b7f44b08b2f027810acc977da6d1c7a0c7b14dbfe49c7bfa2",
+  "tools/dimensions_lost.py": "2ca44ebfec708cb2a7084ca6a63fec1ea52401fd2084251bb689042983dbff5c",
+  "tools/inflate_tail.py": "43d45aa2a85cde1bd81531ef8455a7d908d55ce9de6398215edda81ad0fef599",
+  "data/ffd_names.json": "3128d6143e8be4d9f376e4a6859d9080c0c20632d0ff92c41e1ef9ab59660974",
+  "schemas/ffd_android_boot_data.json": "cd27cd44847bd899d9c3b4737211a2b2857b98f71c9ebc52509f6fc73087b06e",
+  "schemas/ffl_imode_boot_data.json": "df3d6ffdf10c7416bbccca5a6c77ad12f8d39fd79bac56fbb3dae4bdf6ac6bae",
+  "schemas/ffl_imode_boot_data_v6.json": "e0103e5e282afe51dde0eb5a754bd5305edba42dfa57f3d1accbaa3483ae264e"
  }
 }

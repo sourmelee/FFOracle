@@ -22,6 +22,18 @@ class Bits(int):
         return f"{int(self)} ({', '.join(on)})" if on else "0"
 
 
+class Choice(int):
+    """A number that prints what it stands for; still a number for filters and exports."""
+
+    def __new__(cls, value, names):
+        self = super().__new__(cls, value)
+        self.name = names.get(str(value), "")
+        return self
+
+    def __str__(self):
+        return f"{int(self)} ({self.name})" if self.name else str(int(self))
+
+
 def _pick(spec, index):
     """A ``ref`` / ``bits`` entry applies to the whole field or to listed values of it."""
     return spec if isinstance(spec, (str, type(None))) else spec.get(str(index))
@@ -55,11 +67,15 @@ class SchemaDataContext(DataContext):
 
     def localized(self, table: str) -> list:
         """[[name, description] per language] per record, in the schema's language order."""
-        if not self._names and self._messages:
+        if not self._names and self._messages and "names" in self.schema:
             self._names = boot_schema.read_names(self._messages, self.schema["names"])
         return self._names.get(table, [])
 
     # ------------------------------------------------------------- records
+    def _choice(self, name, value):
+        entry = self.schema.get("values", {}).get(name) if name else None
+        return Choice(value, entry) if entry else value
+
     def _bits(self, name, value):
         entry = self.schema["bitsets"].get(name) if name else None
         return Bits(value, entry["bits"]) if entry and value >= 0 else value
@@ -76,7 +92,7 @@ class SchemaDataContext(DataContext):
                 if ref and value > 0:
                     label = f["name"][i] if isinstance(f["name"], list) else f["name"] + (f" {i}" if len(values) > 1 else "")
                     links.append((label.replace("_", " "), ref, value))
-                values[i] = self._bits(_pick(f.get("bits"), i), value)
+                values[i] = self._choice(f.get("values"), self._bits(_pick(f.get("bits"), i), value))
             if isinstance(f["name"], list):
                 fields.update(zip(f["name"], values))
             else:
@@ -96,11 +112,13 @@ class SchemaDataContext(DataContext):
         report = next(r for r in boot_schema.walk(self.boot, self.schema, key)[1] if r["name"] == key)
         if report["errors"]:
             raise ValueError("; ".join(report["errors"]))
-        names, langs = self.localized(key), self.schema["names"]["languages"]
+        names, langs = self.localized(key), self.schema.get("names", {}).get("languages", ["en", "ja"])
         en, ja = langs.index("en"), langs.index("ja")
         rows = []
         for rec in report["rows"]:
             i = rec["index"]
+            if rec.get("empty"):                       # a slot without a record
+                continue
             if sec["kind"] == "groups":
                 size = 4 * len(rec["pairs"])
                 fields, links = {"pairs": rec["pairs"]}, []
@@ -108,9 +126,9 @@ class SchemaDataContext(DataContext):
                 size = sec["body"]
                 fields, links = self._decode(sec, rec)
             loc = names[i] if i < len(names) else None
-            own = rec.get("name", "")
+            own = " ".join(rec.get("name", "").split())
             text = lambda lang, k: loc[lang][k] if loc and k < len(loc[lang]) else ""
-            rows.append(Row(i, text(en, 0) or own, text(ja, 0) or own, text(en, 1),
+            rows.append(Row(i, text(en, 0) or own, text(ja, 0) or own, text(en, 1) or rec.get("description", ""),
                             self.boot[rec["at"]:rec["at"] + size], fields, links))
         self._finish(key, rows)
         self._rows[key] = rows

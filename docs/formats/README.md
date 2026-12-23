@@ -27,6 +27,7 @@ Practical tools: [graphics browsing](../user_guide/graphics.md),
 - [Maps](maps.md): headers, layers, chips, rendering, minimap, HUD and transitions.
 - [Events](events.md): script layout, opcodes and field VM behavior.
 - [World Map](world_map.md): op 0xaa's place list, view and drawing.
+- [Names](names.md): where the name of every map, song, sound, picture and effect comes from; scripts in words; what the files hold of a lost chapter, an earlier dialogue and FFV.
 - [Field constants](field_constant.md): reserved flags, variables and common events.
 - [Mobile runtime](mobile_runtime.md): preservation models and Android deltas.
 

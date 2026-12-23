@@ -19,8 +19,9 @@ views render a newly linked selection only when opened; switching back to an
 already rendered map does not reload it or reset the viewport.
 
 Link map selection is enabled initially. The two Android tabs use the same exact
-group/pack/map key. Mobile follows only an independently reviewed pair or your
-explicit navigation choice. Turn linking off to browse all three independently.
+group/pack/map key. Mobile follows the map with the same number in the same
+scenario (since 2026-12-23; see below), an independently reviewed pair or your
+explicit navigation choice, which comes first. Turn linking off to browse all three independently.
 Search accepts multiple terms over the map's full identity, location name where
 available, chapter and dimensions. A search does not discard the displayed map;
 following a linked map clears a filter only if needed to reveal the target row.
@@ -40,6 +41,13 @@ platforms. Each native presentation keeps its pixel scale (16px Mobile, 32px
 Android); image scaling remains integer nearest-neighbor.
 
 ## Identity and candidates
+
+**HIGH — same number in the same scenario (2026-12-23):** a map group of Android is a
+scenario, and both versions number the maps of a scenario alike (522 of 522 maps
+that both have). `services.names.scenario_of` recognises the scenario of a chapter
+from the numbers, sizes and Japanese names of all its maps, not from its file name.
+Only then does a number link two maps; a number alone is still no evidence. All
+714 maps of the available chapters are linked this way.
 
 **HIGH — implementation (`ffd/maps/linking.py`):** Mobile indexed keys include
 actual source filename stem, MPK pack number and map ID. Android keys include

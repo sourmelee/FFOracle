@@ -23,7 +23,7 @@ TABS = {
     "Items": ("ffd.items.tab", "ItemTab"),
     "Abilities": ("ffd.abilities.tab", "AbilityTab"),
     "Jobs": ("ffd.jobs.tab", "JobTab"),
-    "Text": ("ffd.text.tab", "TextTab"),
+    "Text": ("ffd.titles.dimensions.views", "DimensionsTextTab"),
     "Cross Reference": ("ffd.cross_ref.tab", "CrossRefTab"),
     "Data Browser": ("ffd.browser.tab", "DataBrowserTab"),
     "Script Tools": ("ffd.scripts_view.tab", "ScriptToolsTab"),

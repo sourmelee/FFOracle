@@ -78,6 +78,8 @@ FFArchitect.
 | R2f | Final Fantasy VI for PlayStation; recordings as WAV in Music | Every page fills from the disc; pictures equal those of the cartridge | done 2026-12-23; saves and battle open |
 | R2h | Final Fantasy VI for Android, from two files; Interface page, 12 languages | Every page fills; every table link resolves; every file of the archive that has a name can be seen or heard, except the building models | done 2026-12-23; saves and battle open |
 | R2g | Final Fantasy VI for Game Boy Advance | Every page fills from the cartridge; every table link resolves; SNES and PlayStation pages unchanged | done 2026-12-23; saves and battle open |
+| R2i | Final Fantasy Dimensions / Legends: names for everything, tables by schema, scripts in words, all texts, named export, the recovered chapter ([names](../formats/names.md)) | Every table link resolves; every command of both versions has a layout; counts in `tests/test_dimensions.py` | done 2026-12-23 |
+| R2j | A Compare page for every game with more than one edition | Tables, texts, scripts, pictures and maps of two editions side by side | open, approved 2026-12-23 |
 | R2e | Sources: a card per edition, a field per file, files recognised by content | Every edition has a card; a file in the wrong field goes to its own | done 2026-12-23 |
 | R3 | Output hashes; map drawing without Tk (today Maps keeps a hidden Extract view to draw) | Same map images from Maps, Export and the command line | open |
 | R4 | Data: Data Browser absorbs Items, Abilities, Jobs, Cross-Ref and Job Learn Tables; Script Tools absorbs Event Scripts; the old views go | A parity list per removed view, each item found in its replacement | open |

@@ -44,12 +44,15 @@ They hold synthetic inputs and the jar's outputs only. `tests/test_mobile.py` an
 ## 2. Data
 
 - **boot_data** (HIGH): Mobile §n = Android §(n+1) for n = 1..5.
-  - §0 chapter table.
+  - §0 scenarios (Android §1), §6 fusions (§7), §10 spells that count as known (§10), §13 weapon sheets per battle animation (§12), §20 field movements (§14).
   - §7 level table.
   - §8 monsters.
   - §9 / §12 map / chip pack directories.
   - §11 help pages.
-  - §14 location-name pairs.
+  - §14 the dialogue of the chapter: text and speaker per message (corrected 2026-12-23; was "location-name pairs").
+  - §7 has a count (99 rows); in the Prologue and the Ranger chapter an older table with wider rows follows.
+  - Every record table ends where its section ends (FFSentinel `schemas/ffl_imode_boot_data.json`).
+  - An event record has the Android header up to byte 45: x, y, width, height, layer, type, boot @2–8, appear block @9–39, sprite @43–44, palette @45; movement @50–56 (three bytes earlier than Android). 5,056 events of both versions agree.
   - §18 field constants: NPC speed range at 49/51, map-id range at 136/138.
 
   The labels in `ffd/boot/sections.py` now come from `ffd.mobile.tables.SECTION_LABELS` (CONTRACT CORRECTION: the old Mobile labels mis-named §0, §7, §8, §11 and §14).

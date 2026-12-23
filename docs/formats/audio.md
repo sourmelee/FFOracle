@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Section index](README.md)
 
-*Audit 2026-06-10. Parsers: `ffd/music/parser.py`; bake: `_bake_audio` (0.7.23); engine: `Engine/src/audio/`.*
+*Audit 2026-06-10; names, chiptunes and header 2026-12-23. Parsers: `ffd/music/parser.py`; bake: `_bake_audio` (0.7.23); engine: `Engine/src/audio/`.*
 
 ## Mobile + Android `snd.dat` (MFi container) — HIGH (fixed 0.4.0)
 
@@ -29,7 +29,7 @@ its raw export and records the error in `conversion-errors.txt`.
 
 ## Android OGG banks — HIGH
 
-OBB `mtxs`-wrapped OGGs (16-byte header strip) named `snd{bank}_{idx}`: bank 0 = BGM, bank 2 = SFX. `bgm_loop.dat` = per-BGM loop flags. `res.bin` carries the audio-name table (`parse_audio_names_resbin`). Map header supplies `field_bgm`/`battle_bgm` (the 7 u8s in LoadMapInfo). `ReserveSE` ids: 1 decide, 2 ok, 3 error.
+OBB `mtxs`-wrapped OGGs named `snd{bank}_{idx}`: bank 0 = songs, bank 1 = jingles, bank 2 = sound effects. The 16-byte header is the magic and three LE words: length, loop start and loop end in samples. `bgm_loop.dat` and `se_setting.dat` = u16-BE count and a repeat flag per song / sound. **`sndc{bank}_{idx}`** (46 files) is the same soundtrack as chiptunes, an option sold in the shop (`SoundCtrlClass` 205077, `IsNoPaymentUseChipTuneBGM`; HIGH). **`dbgmes.dat` names every song, jingle and sound** ([names.md](names.md)); the i-mode songs carry the same titles in their `titl` chunk. Android's sounds from 137 on are new recordings, and 13–20 moved down by one against the list. `res.bin` is the resource file of an earlier `.jar`. Map header supplies `field_bgm`/`battle_bgm` (the 7 u8s in LoadMapInfo). `ReserveSE` ids: 1 decide, 2 ok, 3 error.
 
 ## Baked form (FFSmith M8) — HIGH
 
@@ -38,6 +38,6 @@ ffmpeg transcodes OGG → **IMA-ADPCM WAV** (~2× OGG size vs ~9× PCM) as `audi
 ## Open / hypotheses
 
 - A native FFOracle MFi `trac` decoder and original handset synthesis remain open.
-- Title-screen BGM id: engine placeholder 18, unconfirmed by ear (LOW).
-- Battle SFX mapping (per weapon/spell, data-driven) — undecoded; victory jingle (`ReserveJINGLE`) unimplemented.
-- bank 1 on Android (Mobile uses banks 0/1 for BGM; Android `snd1_*` contents unexamined in docs — verify before assuming empty).
+- ~~Title-screen BGM id: engine placeholder 18~~ **RESOLVED 2026-12-23 (decompile, HIGH):** `GameClass::TitleScene` reserves song **1** ("Prelude", c:147253). Song 18 is "Town". Victory is song 37 (`BattleScaduleWin`, c:78561).
+- ~~Battle SFX mapping~~ **RESOLVED 2026-12-23 (HIGH):** the event layers of an effect record hold sound numbers and frames ([effects.md](effects.md) §6), `bsc.dat` op 0x05 plays one directly.
+- ~~bank 1 on Android~~ **RESOLVED 2026-12-23:** the jingles: 1 something important, 2 shock, 3 inn; 4–6 are spare slots.

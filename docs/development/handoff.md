@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-22**. This is the portable continuation entry point for
+Snapshot: **2026-12-23**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -154,6 +154,15 @@ The Data Browser of the SNES and PlayStation editions lost 32 rows of Commands a
 `sources.py` has two fields, and `game_of` waits for both. A `Game` record can now name languages and the line above the songs for an edition; `registry.WITH_INTERFACE`
 adds the Interface page. Set `FF6_ANDROID_OBB` and `FF6_ANDROID_LIB` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 14 of 14 views fine, 1,671 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
+
+**Final Fantasy Dimensions / Legends to the newer standard** (Unreleased, 2026-12-23): the files of both versions were analysed again in FFSentinel
+(`docs/games/ffd.md`), then every page got names. `services/names.py` is the one place that gives a map, song, sound, tile sheet, background, sprite,
+effect or formation its name ([names](../formats/names.md)); `titles/dimensions/` holds the tables (read by FFSentinel's schemas), the scripts in words,
+the texts and the named export of both versions; `mobile/recovered.py` rebuilds the lost chapter. The older readers (`services.tables`, `services.scripts`,
+`boot/`) stay as they are: the oracles and the engine baker use them. `maps/render.py` draws a map without a window. Set `FFD_RAW_OBB` (a folder of raw
+archive files) for the retail tests in `tests/test_dimensions.py`. Validation on Linux with Tk 9.0: 1,691 tests, 79 skipped, 1 error (needs `pytest`);
+41 of 41 views fine with the archive and six chapters; every one of 44,167 i-mode and 166,863 Android script lines reads in words. Windows is not tested.
+Left open: names of a few script operands (character flags, palette change, screen filter, map flags) and of the records of `field_anm.dat`.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

@@ -31,6 +31,7 @@ from ..maps.mobile import (
 from ..maps.android import (
     parse_android_map_engine, parse_android_map_chunk,
 )
+from ..maps.render import android_map, mobile_map
 from ..maps.mc_overrides import (
     map_key, lookup_primary_mc,
 )
@@ -800,11 +801,6 @@ class ExtractTab(TabBase):
             slot_label: chapter slot, used to look up resolver if not given
             resolver: MobileTilesetResolver for the chapter (preferred)
         """
-        w, h = parsed["w"], parsed["h"]
-        bpt = parsed["bpt"]
-        td = parsed["tile_data"]
-        if w <= 0 or h <= 0:
-            return None
 
         ts0_id = parsed.get("ts0_id", 255)
         ts1_id = parsed.get("ts1_id", 255)
@@ -831,57 +827,7 @@ class ExtractTab(TabBase):
                 if ts1_id != 255 and ts1_id in tile_imgs:
                     ts_imgs[1] = render_ic(tile_imgs[ts1_id])
 
-        TILE = 16
-        canvas = Image.new("RGBA", (w * TILE, h * TILE), (0, 0, 0, 255))
-
-        def place(t_id: int, px: int, py: int) -> None:
-            ts_sel   = (t_id >> 8) & 0xF
-            tile_num = t_id & 0xFF
-            if 0 <= ts_sel < 2 and ts_imgs[ts_sel] is not None:
-                ts = ts_imgs[ts_sel]
-                tx = (tile_num % 16) * TILE
-                ty = (tile_num // 16) * TILE
-                if tx + TILE > ts.width or ty + TILE > ts.height:
-                    return
-                tile = ts.crop((tx, ty, tx + TILE, ty + TILE))
-                canvas.paste(tile, (px, py), tile)
-
-        n = w * h
-        single_layer = 0 if parsed.get("layer0", True) else 1
-        if bpt != 3 and visible_layers is not None and not visible_layers[single_layer]:
-            return canvas
-        if bpt == 3:
-            for y in range(h):
-                for x in range(w):
-                    p = (y * w + x) * 3
-                    if p + 3 > len(td):
-                        continue
-                    v = (td[p] << 16) | (td[p+1] << 8) | td[p+2]
-                    if visible_layers is None or visible_layers[0]:
-                        place(v & 0xFFF, x * TILE, y * TILE)
-                    if visible_layers is None or visible_layers[1]:
-                        place((v >> 12) & 0xFFF, x * TILE, y * TILE)
-        elif bpt == 2:
-            for y in range(h):
-                for x in range(w):
-                    p = (y * w + x) * 2
-                    if p + 2 > len(td):
-                        continue
-                    v = (td[p] << 8) | td[p+1]
-                    place(v, x * TILE, y * TILE)
-        else:
-            ts_sel = 0 if ts_imgs[0] is not None else 1
-            for y in range(h):
-                for x in range(w):
-                    p = y * w + x
-                    if p >= len(td):
-                        continue
-                    place((ts_sel << 8) | td[p], x * TILE, y * TILE)
-
-        # Composite onto opaque black so saved PNGs aren't transparent
-        out = Image.new("RGBA", canvas.size, (0, 0, 0, 255))
-        out.alpha_composite(canvas)
-        return out
+        return mobile_map(parsed, ts_imgs, visible_layers)
 
     def _blit_tile(self, dest: Image.Image, cx, cy, ic: Optional[ICImage],
                    tile_num: int):
@@ -976,6 +922,13 @@ class ExtractTab(TabBase):
         else:
             get_ts = get_ts_obb
 
+        from ..services.names import android_names
+        names = android_names(self.data)
+
+        def title(group, number):
+            name = names.map_name(group, number)
+            return "__" + self._safe_filename_part(name) if name else ""
+
         # Find mpkh*.dat and mpk*_*.dat in obb
         mpkh_keys = sorted(k for k in self.data.obb_files
                            if Path(k).name.startswith("mpkh"))
@@ -1039,117 +992,12 @@ class ExtractTab(TabBase):
                     # overwriting each other. Match the Map tab's listing
                     # format: `mpkh{g}_p{p}_map{m}.png`.
                     img.save(outdir /
-                             f"mpkh{base_idx}_p{pi}_map{mid}.png")
+                             f"mpkh{base_idx}_p{pi}_map{mid}{title(group, mid)}.png")
                     count += 1
         return count
 
     def _render_android_map(self, parsed, ts_cache,
                             primary_mc_id=None, primary_variant=None,
                             slot1_mc_id=None, slot1_variant=None, render_context=None):
-        """
-        Render an Android map.
-
-        Tile word (LE u16 per cell per layer):
-          high_byte: SLOT SELECTOR. 0 = use slot-0 tileset, 1 = use slot-1
-                     tileset. (Decoded 2026-05-13 from libjniproxy.so:
-                     `LoadChipImage(slot, mc_id, variant)` is called twice
-                     during map init, once for each slot, with mc_id+variant
-                     read inline from the map header — see
-                     `parse_android_map_engine`.)
-          low_byte:  tile number (0-255) within the chosen tileset.
-
-        Callers should resolve the two slots via `parse_android_map_engine`
-        (or `mc_overrides.json` for user-confirmed overrides) and pass:
-          - `primary_mc_id` / `primary_variant`  → slot 0
-          - `slot1_mc_id`   / `slot1_variant`    → slot 1
-
-        Either slot may be None (or mc_id = -1) to mean "no tileset for this
-        slot — fall back to slot 0 for cells with that high_byte".
-
-        ts_cache: callable (mc_id, variant) -> PIL Image  OR  dict {mc_id: Image}
-        """
-        w, h = parsed["w"], parsed["h"]
-
-        if callable(ts_cache):
-            def get_ts(mc_type, variant):
-                return ts_cache(mc_type, variant)
-        else:
-            def get_ts(mc_type, variant):
-                return ts_cache.get(mc_type)
-
-        img_cache = {}  # (mc_id, variant) -> Image or None
-
-        def get_cached(mc_id, variant):
-            key = (mc_id, variant)
-            if key not in img_cache:
-                img_cache[key] = get_ts(mc_id, variant)
-            return img_cache[key]
-
-        # Normalise -1 (engine "no tileset for this slot") to None
-        s0_id = primary_mc_id if (primary_mc_id is not None and primary_mc_id >= 0) else None
-        s0_v  = primary_variant if primary_variant is not None else 0
-        s1_id = slot1_mc_id   if (slot1_mc_id   is not None and slot1_mc_id   >= 0) else None
-        s1_v  = slot1_variant if slot1_variant is not None else 0
-
-        def resolve_cell(mc_type, cell_high_byte):
-            """Pick the (mc_id, variant) for a cell. The parser stored the
-            high_byte in the `variant` slot of the cell tuple; that high_byte
-            is the slot selector. Dispatch to slot 0 or slot 1 accordingly,
-            falling back to slot 0 when slot 1 is unset."""
-            # If neither slot is configured, use the parser's raw values
-            # (legacy behaviour — renders mc0_0 for everything).
-            if s0_id is None and s1_id is None:
-                return mc_type, cell_high_byte
-            if cell_high_byte == 1 and s1_id is not None:
-                return s1_id, s1_v
-            # high_byte == 0 (or slot 1 unavailable): use slot 0
-            if s0_id is not None:
-                return s0_id, s0_v
-            # slot 0 is None but slot 1 is set — borrow slot 1
-            return s1_id, s1_v
-
-        # Detect tile size (32px for 512×512, 16px for 256×256)
-        TS = None
-        for layer in parsed["layers"]:
-            for cell in layer:
-                mc_type, variant, _ = cell
-                rmc, rv = resolve_cell(mc_type, variant)
-                img = get_cached(rmc, rv)
-                if img is not None:
-                    TS = 32 if img.width >= 512 else 16
-                    break
-            if TS is not None:
-                break
-        if TS is None:
-            TS = 32
-
-        if render_context is not None:
-            render_context.update(resolve_cell=resolve_cell, tile_size=TS)
-
-        out = Image.new("RGBA", (w * TS, h * TS), (0, 0, 0, 255))
-
-        for layer_idx, layer in enumerate(parsed["layers"]):
-            for i, (mc_type, variant, tile_num) in enumerate(layer):
-                # The engine skips any cell whose raw tile-word is 0x0000
-                # (high_byte == 0 AND low_byte == 0). See DrawMapChips around
-                # line 109856 in libjniproxy_c.c — the loop only stores a
-                # slot id when `(uVar8 & 0xff) != 0 || uVar8 >> 8 != 0`.
-                # This applies on every layer, base + overlays, since real
-                # maps never store a legitimate tile-word of zero.
-                if tile_num == 0 and variant == 0:
-                    continue
-                rmc, rv = resolve_cell(mc_type, variant)
-                ts = get_cached(rmc, rv)
-                if ts is None:
-                    continue
-                cx = (i % w) * TS
-                cy = (i // w) * TS
-                tcols = ts.width // TS
-                if tcols == 0:
-                    continue
-                tx = (tile_num % tcols) * TS
-                ty = (tile_num // tcols) * TS
-                if tx + TS > ts.width or ty + TS > ts.height:
-                    continue
-                out.alpha_composite(ts.crop((tx, ty, tx + TS, ty + TS)), (cx, cy))
-        return out
+        """See ``maps.render.android_map``. Slots come from ``parse_android_map_engine`` or ``mc_overrides.json``."""
+        return android_map(parsed, ts_cache, primary_mc_id, primary_variant, slot1_mc_id, slot1_variant, render_context)

@@ -134,7 +134,16 @@ class MobileDataContext(DataContext):
         return out
 
     def _fusions(self) -> List[Row]:
-        raise FileNotFoundError('Mobile has no fusion table (boot §7 is the level table)')
+        """§6: count, then 9-byte records with the Android layout."""
+        from ..battle.fusion import decode_fusion_body
+        from ..mobile.tables import section
+        raw, magic, rows = section(self.boot, 6), self.rows('magic'), []
+        for i in range(int.from_bytes(raw[:2], 'big')):
+            body = raw[2 + 9 * i:11 + 9 * i]
+            f = decode_fusion_body(body)
+            m = next((r for r in magic if r.id == f['magic']), None)
+            rows.append(Row(i, m.name if m else f"spell {f['magic']}", m.jp if m else '', '', body, f))
+        return rows
 
     def _shops(self) -> List[Row]:
         from ..mobile.maps import all_maps
@@ -222,8 +231,9 @@ class MobileEventService:
         evs = []
         for npc in m['npcs']:
             rec = npc['record']
-            evs.append({'event_id': int.from_bytes(rec[0:2], 'big'), 'type': rec[7], 'boot': 0,
-                        'chara_img': rec[4], 'chara_var': rec[5], 'scripts': npc['commands'], 'record': rec})
+            # the header is that of Android up to byte 45 (5,056 events of both versions, second analysis)
+            evs.append({'event_id': int.from_bytes(rec[0:2], 'big'), 'type': rec[7], 'boot': rec[8],
+                        'chara_img': int.from_bytes(rec[43:45], 'big'), 'chara_var': rec[45], 'scripts': npc['commands'], 'record': rec})
         return {'events': evs, 'name': m['name'], 'areas': m['triggers']}
 
     def packets(self, script: list):

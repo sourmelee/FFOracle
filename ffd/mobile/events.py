@@ -80,8 +80,9 @@ MOBILE_EVENT_OPCODES: Dict[int, tuple] = {
                         "dstpos s16, flags u8", 14, 15,
            "method_327..330 by (srcmode, dstmode); waits (kind 15) when the effect reports [2] bit0"),
     0x26: ("RemoveEffect", "id u8", 1, None, ""),
-    0x27: ("SetPaletteChange", "target u8, rgb 3 x u8, b5 u8, frames u8, b7 u8, b8 u8, wait u8, b10 u8", 10, 13,
-           "method_383; waits (kind 13) when wait != 0 and frames != 0"),
+    0x27: ("SetPaletteChange", "mode u8, rgb 3 x u8, frames u8, legs u8, kind u8, selection u8, wait u8, from current u8", 10, 13,
+           "method_383; waits (kind 13) when wait != 0 and frames != 0.  Names as on Android (frames s16 there); the "
+           "values of all retail commands fit them (MEDIUM)"),
     0x28: ("UpdatePaletteChange", "a u8, b u8", 2, None, "method_384(0, a, b)"),
     0x29: ("StopPaletteChange", "a u8, b u8", 2, None, "method_384(1, a, b)"),
     0x2a: ("SetFade", "a u8, b u8, rgba 4 x u8, frames u8, wait u8", 8, 3,

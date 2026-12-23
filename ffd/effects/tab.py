@@ -195,16 +195,22 @@ class EffectPlayerTab(TabBase):
     def _fill_records(self):
         if self.sess is None:
             return
+        from ..services.names import EFFECT_BANKS
+        from ..titles.dimensions.tables import dimensions_tables
+        tables = dimensions_tables(self.data, self.raw_dir)
+        names = tables.names if tables.available() else None
         flt = self.filter_var.get().strip().lower()
         self.rec.delete(*self.rec.get_children())
         for b, n in self.sess.index():
-            node = self.rec.insert('', 'end', iid=f'b{b}', text=f'bank {b}', values=(f'{n} entries',),
+            about = EFFECT_BANKS[b] if b < len(EFFECT_BANKS) else ''
+            node = self.rec.insert('', 'end', iid=f'b{b}', text=f'bank {b}', values=(f'{about}: {n} entries',),
                                    open=bool(flt))
             for e in range(n):
                 key = (b, e)
                 if key not in self._summaries:
                     try:
-                        self._summaries[key] = self.sess.summary(b, e)
+                        name = names.effect_name(b, e) if names else ''
+                        self._summaries[key] = f'{name}  ·  '.lstrip(' ·') + self.sess.summary(b, e)
                     except Exception as ex:
                         self._summaries[key] = f'! {type(ex).__name__}'
                 label = f'{b}/{e}'

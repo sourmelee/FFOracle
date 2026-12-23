@@ -66,6 +66,10 @@ Retail notes (DATA): ids 86–101 are debug-only (incl. 98 "Increase AP gain" = 
 
 | body | struct | field | use |
 |---|---|---|---|
+| 0–1 | +0x10 | `wait_percent` | wait before acting: share of the time that `wait_source` names, % (`BattleClass::SetCommand` c:70753; 2026-12-23) |
+| 2 | +0x12 | `wait_source` | 0 the actor's turn time, 1 the time of a jump, 2 the cast time of the spell |
+| 3–4 | +0x14 | `power_percent` | power factor of the action, % (Focus 50, Riposte 200) |
+| 5 | +0x16 | `wait_pose` | pose while waiting, + 1 (2 ready, 16 casting) |
 | 6–7 | +0x18 | status block mask | command unusable while `BTLACT+0xb4 & mask` (IsAbilityUse) — MEDIUM (status bit names open) |
 | 8–9 | +0x1a | weapon types | nonzero ⇒ a hand item whose type bit is set is required — MEDIUM |
 | 10 | +0x1c | target class | `BSC_SetAction` (battle_scripts.md) |

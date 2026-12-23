@@ -98,6 +98,8 @@
 | cpk→mc mapping | empirical | HIGH (tooling) | n/a | SAD + human overrides |
 | Mobile→Android converters | n/a (tooling) | HIGH | n/a | eyeball-verified output |
 | Mobile runtime (JVM oracle, 2026-10-05) | HIGH | HIGH | n/a | **JVM oracle** on the user's jar: Rand, boot tables, saves, SetJobStatus, AddAp, 8 battle routines, map loader, event dispatcher data/flow ops, sysmes — bit-exact (`formats/mobile_runtime.md`) |
+| Names of maps, songs, sounds, pictures, effects (`ffd/services/names.py`) | HIGH (labels of Android sounds from 137 on: MEDIUM, from their use) | HIGH | n/a | game texts, `dbgmes.dat`, `titl` chunks of the i-mode songs, links of tables and scripts |
+| Chapters recovered from scratchpads (`ffd/mobile/recovered.py`) | HIGH (15 maps, sounds: CRC), HIGH (cells of 13 maps: 11,226 known bytes agree), — (their event bytes) | HIGH | n/a | FFSentinel `tools/dimensions_lost.py`, `verify.py` |
 | Mobile event opcode table | HIGH | HIGH | n/a | jar dispatcher read op by op + every retail command length (`ffd/mobile/events.py`) |
 | Mobile battle scripts (bsc.dat) | HIGH (lengths) | HIGH | n/a | jar VM operand reads; all retail scripts decode on boundaries (`ffd/mobile/bsc.py`) |
 | Mobile ↔ Android battle / field-VM deltas | HIGH | HIGH | n/a | differential of jar-verified vs ARM-verified models, shared RNG (`ffd/mobile/xplat.py`) |

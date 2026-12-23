@@ -11,11 +11,12 @@ Read-only, standard library only. The schema says, per section, how the game's l
 (see schemas/*.json). A table that does not land exactly on its declared size, or runs past its
 section, is reported; nothing is guessed. Bytes after the last record are reported as an
 unexplained tail with their length and hash, never treated as padding. In a dump, `at` is the file offset of the
-record body. Dumps print values from your own file to standard output; keep them out of the repository (clean-room rule).
+record body. A section with `strings` starts each record with that many length-prefixed texts; `empty` is the byte that stands
+for a slot without a record; `toc.endian` and `toc.first_id` describe files of other platforms. Dumps print values from your own file to standard output; keep them out of the repository (clean-room rule).
 """
 import argparse, hashlib, json, struct, sys
 
-SIZE = {'u8': 1, 's8': 1, 'u16be': 2, 's16be': 2, 'u32be': 4, 's32be': 4, 'u16le': 2, 's16le': 2, 'u32le': 4}
+SIZE = {'u16be+u8': 3, 'u8': 1, 's8': 1, 'u16be': 2, 's16be': 2, 'u32be': 4, 's32be': 4, 'u16le': 2, 's16le': 2, 'u32le': 4}
 FMT = {'u8': 'B', 's8': 'b', 'u16be': '>H', 's16be': '>h', 'u32be': '>I', 's32be': '>i', 'u16le': '<H', 's16le': '<h', 'u32le': '<I'}
 
 
@@ -44,23 +45,31 @@ def check_schema(sec):
 def read_record(buf, p, sec):
     out = {}
     for f in sec['fields']:
-        n = f.get('count', 1); step = f.get('step', SIZE[f['type']]); fmt = FMT[f['type']]
-        v = [struct.unpack_from(fmt, buf, p + f['at'] + k * step)[0] for k in range(n)]
+        n = f.get('count', 1); step = f.get('step', SIZE[f['type']]); at = [p + f['at'] + k * step for k in range(n)]
+        if f['type'] == 'u16be+u8':                        # FFD: two bytes big-endian, then bits 16-23
+            v = [buf[a] << 8 | buf[a + 1] | buf[a + 2] << 16 for a in at]
+        else:
+            v = [struct.unpack_from(FMT[f['type']], buf, a)[0] for a in at]
         key = 'rt_' + f['rt'][2:] if f['rt'].startswith('0x') else 'b' + f['rt'].lstrip('+')
         out[key] = v if n > 1 else v[0]
     return out
 
 
+def section_offsets(boot, schema):
+    """[section starts, file end]. ``toc``: ``endian`` (little unless said otherwise), ``count_at`` (absent when the file has no count)."""
+    toc = schema['toc']; order = '>I' if toc.get('endian') == 'big' else '<I'; count = toc['section_count']
+    if 'count_at' in toc and struct.unpack_from(order, boot, toc['count_at'])[0] != count:
+        raise ValueError('expected %d sections, file says %d' % (count, struct.unpack_from(order, boot, toc['count_at'])[0]))
+    return [struct.unpack_from(order, boot, toc['offsets_at'] + 4 * i)[0] for i in range(count + 1)]
+
+
 def walk(boot, schema, want=None, encoding='shift_jis'):
-    toc = schema['toc']; count = struct.unpack_from('<I', boot, toc['count_at'])[0]
-    if count != toc['section_count']:
-        raise ValueError('expected %d sections, file says %d' % (toc['section_count'], count))
-    offs = [struct.unpack_from('<I', boot, toc['offsets_at'] + 4 * i)[0] for i in range(count + 1)]
+    offs = section_offsets(boot, schema); first = schema['toc'].get('first_id', 0)
     if offs[-1] != len(boot) or any(b < a for a, b in zip(offs, offs[1:])):
         raise ValueError('section offsets out of order or not ending at file end')
     report = []
     for sec in schema['sections']:
-        a, e = offs[sec['id']], offs[sec['id'] + 1]; s = boot[a:e]
+        a, e = offs[sec['id'] - first], offs[sec['id'] - first + 1]; s = boot[a:e]
         r = {'id': sec['id'], 'name': sec['name'], 'bytes': len(s), 'errors': check_schema(sec), 'rows': []}
         if sec['kind'] == 'raw':
             r['sha256'] = hashlib.sha256(s).hexdigest(); report.append(r); continue
@@ -75,7 +84,14 @@ def walk(boot, schema, want=None, encoding='shift_jis'):
                 if p + 4 * k > len(s): r['errors'].append('group %d past section' % i); break
                 row['at'] = a + p; row['length'] = ln; row['pairs'] = [list(struct.unpack_from('>hh', s, p + 4 * j)) for j in range(k)]; p += 4 * k
             else:
-                if sec['named']:
+                if 'empty' in sec and p < len(s) and s[p] == sec['empty']:      # a slot without a record
+                    p += 1; row.update(at=a + p, empty=True)
+                    if want == sec['name']: r['rows'].append(row)
+                    continue
+                if sec.get('strings'):                                       # u8 length and text, one after the other
+                    for key in sec['strings']:
+                        ln = s[p] if p < len(s) else 0; row[key] = s[p + 1:p + 1 + ln].decode(encoding, 'replace'); p += 1 + ln
+                elif sec['named']:
                     if p >= len(s): r['errors'].append('record %d: no name length' % i); break
                     ln = s[p]; row['name'] = s[p + 1:p + 1 + ln].decode(encoding, 'replace'); delims.add(s[p + 1 + ln] if p + 1 + ln < len(s) else None)
                     p += ln + 2
@@ -143,7 +159,8 @@ def main():
         extra = '' if 'count' not in r else ' count %4d consumed %6d tail %5d%s' % (r['count'], r['consumed'], r['tail'], ' delim %s' % r['name_delimiters'] if 'name_delimiters' in r else '')
         print('%2d %-19s %7d B%s %s' % (r['id'], r['name'], r['bytes'], extra, '; '.join(r['errors'])))
     for i in range(len(offs) - 1):
-        if i not in known: print('%2d %-19s %7d B (no loader in schema)' % (i, '-', offs[i + 1] - offs[i]))
+        k = i + schema['toc'].get('first_id', 0)
+        if k not in known: print('%2d %-19s %7d B (no loader in schema)' % (k, '-', offs[i + 1] - offs[i]))
     if o.check: sys.exit(bool(bad))
 
 

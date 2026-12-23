@@ -790,8 +790,8 @@ def cmd_battle(args):
 MAP_BYTES = ("j", "a", "(I)[B")           # class_20.method_1120
 MAP_LOAD = ("i", "a", "([I)Z")            # class_10.method_190
 MAP_FIELDS = {                            # class_10 statics after method_190
-    "w": "y:I", "h": "z:I", "bgm": "A:I", "flags_a": "B:I", "field_358": "D:I", "field_302": "i:I",
-    "field_299": "h:I", "flags": "C:I", "name": "a:Ljava/lang/String;",
+    "w": "y:I", "h": "z:I", "map_flags": "A:I", "background_color": "B:I", "bgm": "D:I", "battle_bgm": "i:I",
+    "encounter_ratio": "h:I", "flags": "C:I", "name": "a:Ljava/lang/String;",
     "layers": "a:[[S", "attrs": "a:[[B", "n_npcs": "F:I", "n_triggers": "g:I", "triggers": "d:[I",
     "npc_records": "b:[[B", "npc_commands": "a:[[[B", "npc_counts": "J:[I",
     "capk": "a:[[[I", "capk_trailer": "m:[[I", "tilesets": "l:[[I",
@@ -851,8 +851,9 @@ def cmd_maps(args):
                     continue
                 got = {k: jvm.get(["i", v], depth=3) for k, v in MAP_FIELDS.items()}
                 n = m["npcs"]
-                exp = {"w": m["w"], "h": m["h"], "bgm": m["bgm"], "flags_a": m["flags_a"],
-                       "field_358": m["field_358"], "field_302": m["field_302"], "field_299": m["field_299"],
+                exp = {"w": m["w"], "h": m["h"], "map_flags": m["map_flags"],
+                       "background_color": m["background_color"], "bgm": m["bgm"], "battle_bgm": m["battle_bgm"],
+                       "encounter_ratio": m["encounter_ratio"],
                        "flags": m["flags"], "name": m["name"], "n_npcs": len(n), "n_triggers": len(m["triggers"]),
                        "triggers": [v for t in m["triggers"] for v in (t["id"], t["type"], t["x0"], t["y0"], t["x1"], t["y1"])],
                        "layers": [x if x is not None else None for x in m["layers"]],

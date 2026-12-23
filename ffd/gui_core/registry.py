@@ -67,7 +67,8 @@ def _roms(*pages):
 
 VIEWS = (
     _view("sources", "Sources", "Project", ("Files", "files_io.files_tab:FilesTab")),
-    _view("export", "Export", "Project", ("Extract", "files_io.extract_tab:ExtractTab"),
+    _view("export", "Export", "Project", ("With names", "titles.dimensions.views:DimensionsExportTab"),
+          ("Raw files and maps", "files_io.extract_tab:ExtractTab"),
           needs=("export",), ff5=[("Extract", "titles.ff5.views:Ff5ExportTab")],
           **_roms(("Extract", "ExtractTab"))),
     _view("saves", "Save Editor", "Project", ("Save Editor", "saves_view.tab:SaveEditorTab"), needs=("saves",)),
@@ -113,7 +114,7 @@ VIEWS = (
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
           needs=("battle",)),
 
-    _view("text", "Text", "Text & audio", ("Text", "text.tab:TextTab"), needs=("text",),
+    _view("text", "Text", "Text & audio", ("Text", "titles.dimensions.views:DimensionsTextTab"), needs=("text",),
           ff5=[("Text", "titles.ff5.views:Ff5TextTab")],
           **_roms(("Text", "TextTab"))),
     _view("music", "Music", "Text & audio", ("Music", "music.tab:MusicTab"), needs=("audio",),

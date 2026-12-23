@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import struct
 import tempfile
 import threading
 from pathlib import Path
@@ -14,13 +16,22 @@ from ..gui_stub import (
 from ..music.parser import parse_snd
 from ..gui_core.helpers import open_in_default_app
 from ..gui_core.base import TabBase
+from ..services.names import android_names, imode_names, places
 from ..tools_view.settings import shared as tool_settings
 from .midi import MldTrack, export_mld_batch, is_mld_player_jar
 
 
 # Loose streamed audio the Android port may ship alongside snd.dat.
 _ANDROID_AUDIO_EXTS = (".ogg", ".mp3", ".wav", ".m4a", ".mid", ".mmf", ".mld")
+_GAME_SOUND = re.compile(r"(sndc?)(\d)_(\d+)\.(?:dat|ogg)", re.IGNORECASE)
+_KINDS = ("Song", "Jingle", "Sound effect")
 _MIDI_SETTINGS = "music_mld_midi"
+
+
+def _file_part(label):
+    """A name as part of a file name."""
+    plain = "".join(c for c in label if c.isalnum() or c in " -").strip()
+    return " " + plain if plain else ""
 
 
 class MusicTab(TabBase):
@@ -79,10 +90,8 @@ class MusicTab(TabBase):
         for v in ("Mobile", "Android"):
             ttk.Radiobutton(top, text=v, variable=self.src_var, value=v,
                             command=self.refresh).pack(side="left", padx=4)
-        ttk.Label(top, text=("(Mobile = MFi/.mld melodies in snd.dat across "
-                             "all loaded chapters;  Android = snd.dat melodies "
-                             "+ streamed ogg/mp3 in the .obb)")
-                  ).pack(side="left", padx=8)
+        ttk.Label(top, text="Names are the developers', in English; Mobile = MFi melodies of the chapters, "
+                            "Android = recordings and chiptunes").pack(side="left", padx=8)
 
     # -----------------------------------------------------------------------
     def on_data_change(self):
@@ -113,15 +122,21 @@ class MusicTab(TabBase):
 
     # ---- loaders ----------------------------------------------------------
     @staticmethod
-    def _snd_entries(tracks, source):
+    def _snd_entries(tracks, source, names=None):
         """List parsed snd.dat SndEntry items under a source label."""
         for e in tracks:
-            name = "%s   %s[%03d]   %s" % (source, e.bank_role, e.index, e.fmt)
-            fname = "%s__%s_%03d%s" % (
-                source.replace("/", "_"), e.bank_role, e.index, e.ext)
+            label = names.sound(e.bank, e.index) if names else ""
+            name = "%s %d   %s   %s" % (_KINDS[e.bank], e.index, label or e.fmt, source)
+            fname = "%s__%s_%03d%s%s" % (
+                source.replace("/", "_"), e.bank_role, e.index, _file_part(label), e.ext)
             extra = ""
+            if names and (e.bank, e.index) in names.sounds:
+                title, date = names.sounds[e.bank, e.index]
+                extra += "Title in the file: %s\nDate: %s\n" % (title or "none", date)
+            if names and e.bank == 0 and names.song_places.get(e.index):
+                extra += "Maps: %s\n" % places(names.song_places[e.index], 12)
             if e.fmt == "MFi":
-                extra = ("MFi (DoCoMo). Raw .mld preserves the original audio data.\n"
+                extra += ("MFi (DoCoMo). Raw .mld preserves the original audio data.\n"
                          "Use Extract all .mld + MIDI to export both formats.\n")
             yield {
                 "name": name,
@@ -151,12 +166,14 @@ class MusicTab(TabBase):
     def _load_mobile(self):
         entries = []
         errs = []
-        for slot, blob in self.data.find_in_sp_any_chapter("snd.dat"):
-            try:
-                entries.extend(self._snd_entries(parse_snd(blob), source=slot))
-            except Exception as exc:
-                errs.append("%s: %s" % (slot, exc))
-        for slot, files in self.data.sp_slots.items():
+        from ..mobile.recovered import chapter_slots
+        for slot, files in chapter_slots(self.data).items():
+            blob = (files or {}).get("snd.dat")
+            if blob:
+                try:
+                    entries.extend(self._snd_entries(parse_snd(blob), slot, imode_names(files)))
+                except Exception as exc:
+                    errs.append("%s: %s" % (slot, exc))
             if files:
                 entries.extend(self._loose_entry(fname, raw, slot) for fname, raw in files.items()
                                if fname.lower().endswith(".mld"))
@@ -169,17 +186,48 @@ class MusicTab(TabBase):
             return [], "Load the Android .obb via the Files tab."
         entries = []
         note = ""
-        # (a) MFi melodies in the Android snd.dat (identical container layout).
+        names = android_names(self.data)
+        # (a) the game's own songs, chiptunes and sounds
+        found = []
+        for fname, raw in self.data.list_obb_all():
+            m = _GAME_SOUND.fullmatch(fname.rsplit("/", 1)[-1])
+            if m and raw:
+                found.append(((int(m[2]), int(m[3]), m[1].lower()), fname, raw))
+        entries.extend(self._game_sound(names, *key, fname, raw) for key, fname, raw in sorted(found, key=lambda x: x[0]))
+        # (b) MFi melodies in the Android snd.dat, left over from the i-mode version.
         snd = self.data.in_obb("snd.dat")
         if snd:
             try:
-                entries.extend(self._snd_entries(parse_snd(snd), source="android/snd.dat"))
+                entries.extend(self._snd_entries(parse_snd(snd), "left over from i-mode", imode_names({"snd.dat": snd})))
             except Exception as exc:
                 note = "Android snd.dat parse error: %s" % exc
-        # (b) loose streamed audio assets (ogg/mp3/...).
+        # (c) other audio files.
+        own = {fname for _key, fname, _raw in found}
         entries.extend(self._loose_entry(fname, raw) for fname, raw in self.data.list_obb_all()
-                       if fname.lower().endswith(_ANDROID_AUDIO_EXTS))
+                       if fname not in own and fname.lower().endswith(_ANDROID_AUDIO_EXTS))
         return entries, note
+
+    @staticmethod
+    def _game_sound(names, bank, number, kind, fname, raw):
+        """An entry for ``snd{bank}_{number}`` or its chiptune ``sndc…``: Ogg Vorbis behind a loop header."""
+        label = names.sound(bank, number)
+        chip = " (chiptune)" if kind == "sndc" else ""
+        said = names.sound_names.get((bank, number))
+        info = [f"{label or 'No name'}{chip}", f"File: {fname}"]
+        if said and said[1]:
+            info.append(f"Developers' name: {said[1]}" + (f" / {said[2]}" if len(said) > 2 and said[2] else ""))
+        if bank == 0 and names.song_places.get(number):
+            info.append(f"Maps: {places(names.song_places[number], 12)}")
+        if bank == 2 and names.sound_users.get(number):
+            info.append("Played by: " + ", ".join(names.sound_users[number][:20]))
+        info.append("Repeats: " + ("yes" if number in names.loops(bank) else "no"))
+        if raw[:4] == b"mtxs":
+            total, start, end = struct.unpack_from("<3I", raw, 4)
+            info.append(f"Samples: {total}, loop {start} to {end}")
+            raw = raw[16:]
+        info.append(f"Size: {len(raw)} bytes")
+        return {"name": f"{_KINDS[bank]} {number}   {label or 'no name'}{chip}", "data": raw, "ext": ".ogg",
+                "fname": f"{kind}{bank}_{number}{_file_part(label)}.ogg", "info": "\n".join(info) + "\n"}
 
     # ---- selection / single export ---------------------------------------
     def _on_select(self):

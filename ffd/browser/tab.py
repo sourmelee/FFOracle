@@ -1,16 +1,16 @@
 """Data Browser — every decoded game table in one dense view: rows with chosen columns, a
-filter language (``level>60 element=4 name~dragon``), an inspector with every decoded field and
-the body bytes it reads (byte map probed from the decoder), bytes no field reads, cross-reference
-jumps between tables, JSON / CSV export and the AP calculator for jobs.  The platform switch
-shows a Mobile chapter scratchpad (``ffd.services.mobile``): jar-verified tables, the same
-Android field decoders (the v8 bodies share the Android layout), Japanese boot names."""
+filter language (``level>60 element=4 name~dragon``), an inspector with every field, its meaning and
+the body bytes it reads, links between tables in both directions, JSON / CSV export and the AP
+calculator for jobs.  The tables come from ``ffd.titles.dimensions.tables`` (FFSentinel schemas and
+the names of ``ffd.services.names``).  The platform switch shows an i-mode chapter; its records get
+their English names from the Android version when that is loaded too."""
 from __future__ import annotations
 
 import threading
 
 from ..gui_stub import tk, ttk, filedialog, messagebox
 from ..gui_core.base import TabBase
-from ..services.assets import AssetSource, default_raw_dir
+from ..services.assets import default_raw_dir
 from ..services import tables as T
 
 MONO = ('Consolas', 9)
@@ -35,9 +35,8 @@ class DataBrowserTab(TabBase):
     HAS_CALC = True                                        # the AP calculator uses FFD's job model
     HAS_RAW_FOLDER = True
     HAS_STRUCT = True                                      # the engine's in-memory record is known
-    ENGINE_NOTE = ('in-memory struct from the ARM-probed engine loader (ffd.battle.actor '
-                   'Item / Magic / Monster.from_body); body = bytes that feed it')
-    UNREAD_NOTE = 'red = no toolkit-decoded field reads this byte (probed)'
+    ENGINE_NOTE = 'record in memory of the Android program (schema of FFSentinel); body = bytes that feed it'
+    UNREAD_NOTE = 'red = no reader of this byte was found'
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -99,7 +98,7 @@ class DataBrowserTab(TabBase):
         self.ftree = ttk.Treeview(ff, columns=('value', 'bytes', 'hex'), show='tree headings', selectmode='browse')
         self.ftree.heading('#0', text='field')
         self.ftree.column('#0', width=150)
-        for c, w in (('value', 200), ('bytes', 90), ('hex', 110)):
+        for c, w in (('value', 170), ('bytes', 60), ('hex', 80)):
             self.ftree.heading(c, text=c)
             self.ftree.column(c, width=w, stretch=c == 'value')
         self.ftree.pack(fill='both', expand=True)
@@ -121,7 +120,7 @@ class DataBrowserTab(TabBase):
                   foreground='#777', wraplength=420, justify='left').pack(anchor='w')
         if self.HAS_STRUCT:
             right.add(ef, text='Engine struct')
-        self.raw = tk.Text(right, font=MONO, wrap='none', height=20)
+        self.raw = tk.Text(right, font=MONO, wrap='none', height=20, width=54)
         self.raw.tag_configure('sel_field', background='#ffd966')
         self.raw.tag_configure('unread', foreground='#c00')
         right.add(self.raw, text='Bytes')
@@ -134,7 +133,7 @@ class DataBrowserTab(TabBase):
         self.links.bind('<Double-1>', lambda _e: self._follow())
         ttk.Label(lf, text='double-click to jump; incoming links listed too', foreground='#777').pack(anchor='w')
         right.add(lf, text='Links')
-        self.text = tk.Text(right, wrap='word', height=12)
+        self.text = tk.Text(right, wrap='word', height=12, width=54)
         right.add(self.text, text='Text')
         if self.HAS_CALC:
             cf = ttk.Frame(right)
@@ -167,7 +166,7 @@ class DataBrowserTab(TabBase):
         self.calc_cap = tk.IntVar(value=20)
         ttk.Spinbox(row, from_=0, to=20, textvariable=self.calc_cap, width=4).pack(side='left')
         ttk.Button(row, text='run', command=self._calc).pack(side='left', padx=6)
-        self.calc_out = tk.Text(f, font=MONO, wrap='word')
+        self.calc_out = tk.Text(f, font=MONO, wrap='word', width=54)
         self.calc_out.pack(fill='both', expand=True)
         ttk.Label(f, text='progression.add_ap from level 0 (ARM-verified model)', foreground='#777').pack(anchor='w')
 
@@ -177,11 +176,12 @@ class DataBrowserTab(TabBase):
 
     def _make_context(self):
         """The tables to show, or ``None`` when nothing is loaded."""
+        from ..titles.dimensions.tables import dimensions_tables, legends_tables
         self.sp_box.refresh(self.data)
+        android = dimensions_tables(self.data, self.raw_dir)
         if self.platform.get() == 'Mobile':
-            from ..services import mobile as M
-            return M.MobileDataContext(self.sp_box.assets())
-        return T.DataContext(AssetSource(self.data, self.raw_dir))
+            return legends_tables(self.sp_box.assets(), android)
+        return android
 
     def _missing(self):
         """What to say when the tables cannot be read."""
@@ -200,6 +200,7 @@ class DataBrowserTab(TabBase):
             self.on_data_change()
 
     def _select_table(self, key, keep_history=False, then=None):
+        key = key if key in self._specs() else next(iter(self._specs()))      # the other platform may lack a table
         self.key = key
         spec = self._specs()[key]
         self.table_var.set(spec.label)
@@ -273,7 +274,7 @@ class DataBrowserTab(TabBase):
         unread = self.ctx.unread_bytes(self.key)
         body_len = len(next((r.body for r in rows if r.body), b''))
         self.note.config(text=f'{self._specs()[self.key].label}: {len(rows)} / {len(self.ctx.rows(self.key))} rows'
-                              + (f'  |  body {body_len} B, bytes no decoded field reads: {unread}' if body_len else ''))
+                              + (f'  |  body {body_len} B, bytes without a known use: {unread or "none"}' if body_len else ''))
         if sel and self.tree.exists(sel[0]):
             self.tree.selection_set(sel[0])
             self.tree.see(sel[0])
@@ -402,7 +403,7 @@ class DataBrowserTab(TabBase):
     def _calc(self):
         self.calc_out.delete('1.0', 'end')
         try:
-            res = T.ap_calculator(self.ctx, self.calc_job.get(), self.calc_ap.get(), self.calc_cap.get())
+            res = T.ap_calculator(self.ctx.records, self.calc_job.get(), self.calc_ap.get(), self.calc_cap.get())
         except Exception as e:
             self.calc_out.insert('end', f'{type(e).__name__}: {e}')
             return

@@ -132,7 +132,8 @@ def event_warp(ev: dict):
         a warp sets ``var0``=dest map, ``var2``=x, ``var3``=y, ``var4``=facing.
       * ``0x66`` SetEntityAction with action byte ``0x04`` executes the move-map
         using those vars (action ``0x03`` spawns an NPC/object instead).
-      * ``0x41`` MapChange is the direct (rare) form used by connection maps.
+      * ``0x41`` MapChange (mask, then map, layer, x, y, facing as words) with literal operands. Every retail
+        use reads them from variables, inside the common event 0x104.
 
     Returns ``{"map","x","y","dir","via"}`` or ``None``.
     """
@@ -142,9 +143,9 @@ def event_warp(ev: dict):
         if not s:
             continue
         op = s[0]
-        if op == 0x41 and len(s) >= 7:
-            return {"map": (s[2] << 8) | s[3], "x": s[4], "y": s[5],
-                    "dir": s[6], "via": "MapChange"}
+        if op == 0x41 and len(s) >= 12 and not s[1] & 0x1f:      # mask, then five words
+            target, _layer, x, y, facing = struct.unpack_from(">5h", s, 2)
+            return {"map": target, "x": x, "y": y, "dir": facing, "via": "MapChange"}
         if op == 0x6b and len(s) >= 3 and s[1] == 2:
             cnt = s[2]; q = 3
             for _ in range(cnt):

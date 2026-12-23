@@ -89,22 +89,22 @@ def parse_boot_toc(boot: bytes, endian=None):
 
 
 ANDROID_BOOT_SECTION_LABELS = {
-    0:  "(unused — overlaps TOC tail)",
-    1:  "16 records, Shift-JIS pascal (elements / small enum table)",
-    2:  "LoadMagicData — magic / spell records (~512)",
-    3:  "LoadPassiveAbility — passive abilities (~113)",
-    4:  "LoadCommandAbility — command abilities (~50)",
-    5:  "LoadItemData — items (~640, starts with '-' / 'none' / 'ダガー')",
-    6:  "LoadJobData — jobs (~33, starts with 'デバッガー')",
-    7:  "scenario / constants buffer (start)",
-    8:  "LoadFusionData / constants (cont.)",
-    9:  "LoadMonsterData — bestiary (645 declared, ~146 real)",
-    10: "(u16-BE count + (u16,u16) pairs — possible mc_id lookup)",
-    11: "int[][] config tables (input/control config Shift-JIS)",
-    12: "preload mc-id pack table (12 packs × 16 bytes)",
-    13: "palette / colour-ramp candidate",
-    14: "tiny fixed table (20 bytes)",
-    15: "asset / scene name pascal-string manifest",
+    0:  "(the number of sections, not a section)",
+    1:  "scenarios (16): titles, party, flags (LoadScenarioData)",
+    2:  "magic (512): body 54 (LoadMagicData)",
+    3:  "abilities (113): body 24 (LoadPassiveAbility)",
+    4:  "commands (50): body 25 (LoadCommandAbility)",
+    5:  "items (640): body 54 (LoadItemData)",
+    6:  "jobs (33): body 126 (LoadJobData)",
+    7:  "fusions: 9-byte records (LoadFusionData)",
+    8:  "levels: 99 rows of 9 bytes; behind them 396 bytes of an older, wider table",
+    9:  "monsters (645): name, body 64; 0xff = empty slot (LoadMonsterData)",
+    10: "spells that count as known when another one is: u16 pairs",
+    11: "help pages of the i-mode version (not loaded)",
+    12: "weapon sheets that fit a battle animation (IsWeaponAnimeSetOK)",
+    13: "field constants of the i-mode version (not loaded)",
+    14: "movements of field characters",
+    15: "purchases (PurchaseScene::LoadItemData)",
 }
 
 # Mobile labels: jar-verified (``tools/mobile_oracle.py tables``); single source of truth

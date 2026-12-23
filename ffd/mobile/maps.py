@@ -18,12 +18,12 @@ offset type     meaning (decompile field of ``class_10``)
 5 / 6  s8 x2    tileset ids, layer 0 / 1 (-1 none) -> ``capk.dat`` / ``cpk``
 7 / 8  u8 x2    tileset palettes
 9 / 10 u8 x2    width / height (tiles)
-11     s16      ``field_354`` (default BGM)
-13     s32      ``field_355`` (map flags A)
-17     u8       ``field_358``
-18     u8       ``field_302``
-19..22 u8 x4    ``field_300[layer][0/1]`` (layer scroll parameters)
-23     u8       ``field_299``
+11     s16      ``field_354`` map flags
+13     s32      ``field_355`` background colour, ARGB
+17     u8       ``field_358`` song
+18     u8       ``field_302`` battle song
+19..22 u8 x4    ``field_300`` battle background, the one on water, their variants
+23     u8       ``field_299`` encounter ratio
 24..27 u8 x4    default entry (x, y, direction, mode) when the caller passes -1
 28 / 29 u8 x2   the far backdrop: template (``field_306`` index) and palette
                 (flag 0x100000; key ``far``, formerly ``pal_anim``)
@@ -41,6 +41,10 @@ offset type     meaning (decompile field of ``class_10``)
                 commands (u8 length + bytes; byte 0 = opcode, see
                 :mod:`ffd.mobile.events`)
 ====== ======== ==============================================================
+
+The names of bytes 11 to 23 were corrected on 2026-12-23 by comparing the 522 maps that both
+versions have with the Android headers (song equal in 517, flags in 512, encounter ratio in 516;
+backgrounds in 170 to 172 of the 176 maps with encounters). Before, 11 was called the default BGM.
 
 The NPC section is located by the explicit offset at byte 0 — the earlier
 FFOracle extractor (``ffd.events.mobile``) recomputed it from the tile and
@@ -97,8 +101,8 @@ def parse_map(b: bytes) -> dict:
     ts = [_s8(b[5]), _s8(b[6])]
     m = {
         "npc_offset": 4 + _s32(b, 0), "show_name": b[4] != 0, "tilesets": ts, "palettes": [b[7], b[8]],
-        "w": w, "h": h, "bgm": _s16(b, 11), "flags_a": _s32(b, 13), "field_358": b[17], "field_302": b[18],
-        "scroll": [[b[19], b[21]], [b[20], b[22]]], "field_299": b[23], "entry": [b[24], b[25], b[26], b[27]],
+        "w": w, "h": h, "map_flags": _s16(b, 11), "background_color": _s32(b, 13),
+        "bgm": b[17], "battle_bgm": b[18], "battle_bg": [[b[19], b[21]], [b[20], b[22]]], "encounter_ratio": b[23], "entry": [b[24], b[25], b[26], b[27]],
         "far": [b[28], b[29]], "pal_anim": [b[28], b[29]], "flags": flags, "name": _pstr(b, 34),
     }
     p = 35 + b[34]

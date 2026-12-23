@@ -102,6 +102,9 @@ class GraphicsCatalog:
         self._monster_names.clear()
         self.errors.clear()
         self._names()
+        from .names import android_names, imode_names, places
+        self._android_named = android_names(self.data) if getattr(self.data, "obb_files", None) else None
+        self._imode_named, self._places = imode_names, places
         if platform == "android":
             self._android(kind)
             return self.assets
@@ -120,8 +123,9 @@ class GraphicsCatalog:
                         for p in range(n):
                             key = f"{slot}|background|{e}|{p}"
                             fingerprint = self._hash(files["bg.dat"])+self._hash(files["bganm.dat"])+key
-                            self._add(key, f"Background {e} · palette {p}\n{slot} · composed bganm + bg", slot,
-                                      {"source": slot, "pack": "bganm.dat + bg.dat", "entry": e, "palette": p,
+                            where = places(imode_names(files).backgrounds.get((e, p), {}), 3) if "boot_data.dat" in files else ""
+                            self._add(key, f"{where or 'Background'}\nbackground {e} · palette {p} · {slot}", slot,
+                                      {"source": slot, "identity": where, "pack": "bganm.dat + bg.dat", "entry": e, "palette": p,
                                        "palettes": n, "frame": 0, "native_canvas": [240, 184]},
                                       lambda f=files, e=e, p=p: battle_background(f, e, p), fingerprint)
                     continue
@@ -149,10 +153,15 @@ class GraphicsCatalog:
                         for p in range(n):
                             key = f"{slot}|{pack}|{e}|{p}"
                             ident = self._identity(e, p, jobs,field_names) if kind == "characters" else ""
+                            if kind == "characters" and not ident and "boot_data.dat" in files:
+                                seen = places(imode_names(files).sprite_places.get((e, p), {}), 2)
+                                ident = f"seen in {seen}" if seen else ""
                             users = enemies.get((e,p), [])
                             if users:
                                 ident = " / ".join(f"#{r['id']} {r['name']}" for r in users)
                             group = " · "+("weapons/icons", "status", "effects/other")[int(pack[-1])] if "#" in pack else ""
+                            if "#" in pack and self._android_named:       # the same numbers on both platforms
+                                ident = self._android_named.picture(f"efcimg{pack[-1]}_{e}_{p}")
                             label = f"{ident or pack} · entry {e} · palette {p}{group}\n{slot} · {encoding} · {n} palette(s)"
                             self._add(key, label, slot, {"source": slot, "pack": pack, "entry": e, "palette": p,
                                       "palettes": n, "encoding": encoding, "pack_bytes": len(blob), "identity": ident,
@@ -191,10 +200,11 @@ class GraphicsCatalog:
             if e == 255:
                 continue
             n = count_cpk_palettes(files, e)
+            where = self._places(self._imode_named(files).tilesets.get(e, {}), 3)
             for p in range(n):
                 key = f"{slot}|cpk|{e}|{p}"
-                self._add(key, f"Tileset {e} · palette {p}\n{slot} · {n} native palette(s)", slot,
-                          {"source": slot, "pack": "cpk", "entry": e, "palette": p, "palettes": n,
+                self._add(key, f"{where or 'Tileset'}\ntileset {e} · palette {p} of {n} · {slot}", slot,
+                          {"source": slot, "identity": where, "pack": "cpk", "entry": e, "palette": p, "palettes": n,
                            "index": "boot_data cpk table"}, lambda r=resolver,e=e,p=p: r.get(e,p),
                           f"{source_hash}:cpk:{e}:{p}")
 
@@ -212,10 +222,12 @@ class GraphicsCatalog:
                 # Prefer raw container metadata when both encodings are loaded.
                 if stem not in stems or name.endswith(".dat"):
                     stems[stem] = name
-        for stem, name in sorted(stems.items()):
+        for stem, name in sorted(stems.items(), key=lambda x: [int(n) for n in re.findall(r"\d+", x[0])]):
             key = "Android|"+name
             match = re.fullmatch(r"fldchr(\d+)_(\d+)(?:_(\d+))?", stem)
             ident = self._identity(int(match[1]), int(match[2]), jobs,fields) if match else ""
+            if not ident and self._android_named:
+                ident = self._android_named.picture(stem)
             meta = {"source": "Android", "file": name, "identity": ident}
             if kind == "monsters":
                 mid = re.fullmatch(r"mon(\d+)_(\d+)",stem)

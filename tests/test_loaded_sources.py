@@ -81,6 +81,7 @@ class ViewTests(unittest.TestCase):
     def test_data_browser_clears_rows_of_the_previous_source(self):
         from ffd.browser.tab import DataBrowserTab
         view = DataBrowserTab(self.root, FFData())
+        view.tree.delete(*view.tree.get_children())        # a raw folder on this machine may fill it
         view.tree["columns"] = ("id",)
         view.tree.insert("", "end", iid="1", values=("1",))
         view.platform.set("Mobile")

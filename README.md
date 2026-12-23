@@ -111,7 +111,9 @@ Android-layout sheet export. Recolors are experimental: review colors and poses;
 exporting a sheet does not unlock a job or prove runtime compatibility.
 
 Six Mobile scratchpads are available in the documented research corpus, out of
-14 chapter slots. Android retains some additional Mobile-format material, but
+14 chapter slots. One of them still holds 28 maps and the music of a chapter that
+was never dumped; the [Sources page](docs/formats/names.md) says when a scratchpad has such a rest, so
+other dumps are worth a look. Android retains some additional Mobile-format material, but
 that does not reconstruct every missing chapter. Availability and identity of a
 source, a successful decode, visual similarity and correct game behavior are
 separate claims.

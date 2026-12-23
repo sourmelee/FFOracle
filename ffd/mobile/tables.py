@@ -5,7 +5,7 @@ Every layout here is transcribed from the Mobile game's own loaders
 ``method_945`` abilities, ``method_943`` commands, ``method_941`` jobs,
 ``method_947`` §6, ``method_936`` monsters, ``method_951`` chapters,
 ``method_1117`` / ``method_1143`` map / chip pack directories, ``method_1134``
-help pages, ``method_933`` §14 string pairs) and verified record-for-record
+help pages, ``method_933`` §14 dialogue) and verified record-for-record
 against the objects the original code builds in memory, under the JVM oracle
 (``tools/mobile_oracle.py tables``; HIGH).
 
@@ -25,24 +25,24 @@ Mobile boot_data sections vs Android (HIGH, from the loaders):
 ====  =========================================  =================
 §     Mobile content (TOC byte offset)            Android section
 ====  =========================================  =================
-0     chapter table (``method_951``)  @0          — (Android has none)
+0     scenarios (``method_951``)  @0              §1
 1     magic, body 54 (``method_938``) @4           §2
 2     abilities, body 24 (``method_945``) @8       §3
 3     command abilities, body 25 (``method_943``) @12  §4
 4     items 640, body 54 (``method_853``) @16      §5
 5     jobs, body 126 (``method_941``) @20          §6
-6     9-byte records keyed by id (``method_947``) @24  (§7/§8 region)
+6     fusions, 9-byte records (``method_947``) @24  §7
 7     level table, 9-byte rows (``field_994``) @28  §8 rows
 8     monsters, body 64 (``method_936``) @32       §9
 9     map pack directory (``method_1117``) @36     —
-10    raw blob → ``j.field_1042``                  —
-11    help pages (``method_1134``) @44             —
-12    chip pack directory (``method_1143``) @48    §12 (preload packs)
-13    raw blob → ``j.field_1075``
-14    location name pairs (``method_933``) @56 → ``i.method_301``
+10    spells that count as known → ``field_1042``  §10
+11    help pages (``method_1134``) @44             §11 (not loaded)
+12    chip pack directory (``method_1143``) @48    —
+13    weapon sheets per battle animation → ``field_1075``  §12
+14    dialogue: text and speaker per message (``method_933``) @56 → ``i.method_301``; ``msg{n}.dat`` on Android
 15–18 raw blobs → ``field_1041/1044/1045/1046`` (18 = field constants)
 19    field-chara animation records → ``field_1043`` (``ffd.mobile.field_chara``)
-20    field-chara motion sets → ``field_1047`` (``ffd.mobile.field_chara``)
+20    field-chara motion sets → ``field_1047`` (``ffd.mobile.field_chara``)  §14
 ====  =========================================  =================
 """
 
@@ -51,27 +51,27 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 SECTION_LABELS = {
-    0: "chapter table (method_951): 4 names, flags, ids; the current chapter's 46-byte detail block",
+    0: "scenarios (method_951): 4 names, flags, ids; the current chapter's 46-byte detail block — Android §1",
     1: "magic / actions, body 54 (method_938) — Android §2",
     2: "abilities, body 24 (method_945) — Android §3",
     3: "command abilities, body 25 (method_943) — Android §4",
     4: "items (640), body 54 (method_853) — Android §5",
     5: "jobs, body 126 (method_941) — Android §6",
-    6: "9-byte records keyed by id (method_947 / method_949)",
-    7: "level table: u16 count?, 9-byte rows (HP u16, MP u16, base stat u8, EXP s32)",
+    6: "fusions: 9-byte records (method_947 / method_949) — Android §7",
+    7: "levels: u16 count, 9-byte rows (HP u16, MP u16, base stat u8, EXP s32); an older, wider table may follow — Android §8",
     8: "monsters, name + body 64, 0xff = empty slot (method_936) — Android §9",
     9: "map pack directory (method_1117): map id -> mpk{n}.dat offset/size",
-    10: "raw blob (j.field_1042)",
+    10: "spells that count as known when another one is: u16 pairs (j.field_1042) — Android §10",
     11: "help pages (method_1134): groups of pascal strings, 17 lines per page",
     12: "chip pack directory (method_1143): chip-set id -> cpk{n}.dat offset/size",
-    13: "raw blob (j.field_1075)",
-    14: "location name pairs (method_933) -> FieldClass.method_301",
-    15: "raw blob (j.field_1041)",
-    16: "raw blob (j.field_1044)",
-    17: "raw blob (j.field_1045)",
+    13: "weapon sheets that fit a battle animation (j.field_1075) — Android §12",
+    14: "dialogue (method_933): u16 count, text and speaker per message; the rest of an earlier table may follow",
+    15: "screen layouts (j.field_1041)",
+    16: "frames of the interface pictures (j.field_1044)",
+    17: "interface effects (j.field_1045)",
     18: "field constants (j.field_1046 = i.field_437): u8 NPC speed range at 49 / 51, s16 map id range at 136 / 138",
     19: "field-chara animation records (j.field_1043): BE s32 TOC -> class_18 blobs (ffd.mobile.field_chara)",
-    20: "field-chara motion sets (j.field_1047 = i.field_438): 2-byte head, 9-byte sets (ffd.mobile.field_chara)",
+    20: "field-chara motion sets (j.field_1047 = i.field_438): 2-byte head, 9-byte sets (ffd.mobile.field_chara) — Android §14",
 }
 
 #: TOC byte offset of each record table
@@ -313,12 +313,13 @@ def parse_table(boot: bytes, what: str, version: Optional[int] = None) -> List[O
 def parse_levels(boot: bytes) -> List[dict]:
     """§7 level table (``field_994``): rows of (HP u16, MP u16, base stat u8, EXP s32).
 
-    ``method_931(level, k)`` reads row ``2 + level·9``: k0 u16, k1 u16, k2 u8, k3 s32.
+    ``method_931(level, k)`` reads row ``2 + level·9``: k0 u16, k1 u16, k2 u8, k3 s32. The first word is the
+    number of rows (99); in the Prologue and the Ranger chapter the rest of an older table follows.
     """
     raw = section(boot, 7)
     rows = []
-    p = 2
-    while p + 9 <= len(raw):
+    p, end = 2, 2 + 9 * int.from_bytes(raw[:2], "big")
+    while p + 9 <= min(len(raw), end):
         rows.append({"hp": int.from_bytes(raw[p:p + 2], "big", signed=True),
                      "mp": int.from_bytes(raw[p + 2:p + 4], "big", signed=True),
                      "stat": raw[p + 4],
@@ -401,7 +402,7 @@ def parse_help(boot: bytes) -> List[List[str]]:
 
 
 def parse_names(boot: bytes) -> List[Tuple[str, str]]:
-    """§14 (``method_933``): u16 count, then 2·count pascal strings (pairs)."""
+    """§14 (``method_933``): u16 count, then text and speaker of each message of the dialogue (pascal strings)."""
     p = be32(boot, 56)
     n = int.from_bytes(boot[p:p + 2], "big")
     cur = Cursor(boot, p + 2)

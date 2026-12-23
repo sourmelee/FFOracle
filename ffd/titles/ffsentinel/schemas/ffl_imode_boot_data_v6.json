@@ -1,0 +1,2792 @@
+{
+ "format": "ffsentinel-boot/1",
+ "game": "Final Fantasy Legends",
+ "edition": "i-mode chapters, data version 6",
+ "file": "boot_data.dat",
+ "evidence": {
+  "loaders": "Final_Fantasy_Legends.jar 1.7.0; FFOracle mobile_runtime.md (JVM checks)",
+  "data": "every table ends exactly where its section ends"
+ },
+ "field_keys": {
+  "rt": "offset in the record of the Android program, for comparison"
+ },
+ "toc": {
+  "endian": "big",
+  "offsets_at": 0,
+  "section_count": 21,
+  "first_id": 0
+ },
+ "bitsets": {
+  "status": {
+   "bits": [
+    "Poison",
+    "Venom",
+    "Blind",
+    "Silence",
+    "Mini",
+    "Toad",
+    "Stone",
+    "KO",
+    "Petrifying",
+    "Berserk",
+    "Confuse",
+    "Sleep",
+    "Paralyze",
+    "Float",
+    "Curse",
+    "unnamed 15"
+   ],
+   "meaning": "status word (actor +0xb4)",
+   "confidence": "HIGH",
+   "cite": "FFOracle battle_resolution.md 2.4 (ARM)"
+  },
+  "timed": {
+   "bits": [
+    "Float",
+    "Haste",
+    "Slow",
+    "Stop",
+    "Regen",
+    "Sap",
+    "Attack up",
+    "Attack down",
+    "Protect",
+    "Defence down",
+    "Shell",
+    "Magic defence down",
+    "Image",
+    "Reflect",
+    "evades physical",
+    "evades magic",
+    "ATB reset",
+    "Doom"
+   ],
+   "meaning": "timed statuses, bit k = SetMagicStatus case k",
+   "confidence": "HIGH",
+   "cite": "FFOracle battle_resolution.md 2.5 (ARM)"
+  },
+  "element": {
+   "bits": [
+    "Fire",
+    "Ice",
+    "Thunder",
+    "Dark",
+    "Holy",
+    "Wind",
+    "Earth",
+    "Water"
+   ],
+   "meaning": "elements",
+   "confidence": "HIGH",
+   "cite": "FFOracle battle_resolution.md 2.3"
+  },
+  "race": {
+   "bits": [
+    "race 0",
+    "race 1",
+    "race 2",
+    "race 3",
+    "race 4",
+    "race 5",
+    "race 6",
+    "undead"
+   ],
+   "meaning": "monster families",
+   "confidence": "bit 7 HIGH, others LOW",
+   "cite": "SetNormalPhysicAttack (undead); data"
+  },
+  "equip_type": {
+   "bits": [
+    "knife",
+    "sword",
+    "holy sword",
+    "dark sword",
+    "katana",
+    "spear",
+    "axe / hammer",
+    "claw",
+    "staff / flail",
+    "rod",
+    "bow",
+    "harp",
+    "whip",
+    "thrown",
+    "shuriken",
+    "shield",
+    "cap",
+    "hat",
+    "helmet",
+    "clothes",
+    "robe",
+    "armour",
+    "accessory"
+   ],
+   "meaning": "bit t-1 = item type t",
+   "confidence": "HIGH",
+   "cite": "IsEquip"
+  },
+  "job_class": {
+   "bits": [
+    "any member without a job",
+    "Warrior",
+    "Monk",
+    "Thief",
+    "White Mage",
+    "Black Mage",
+    "Summoner",
+    "Red Mage",
+    "Dragoon",
+    "Ranger",
+    "Bard",
+    "Dark Knight",
+    "Memorist",
+    "Dancer",
+    "Paladin",
+    "Ninja",
+    "Seer",
+    "Magus"
+   ],
+   "meaning": "bit (job.equip_class + 1); bit 0 = no job needed",
+   "confidence": "HIGH",
+   "cite": "IsEquip 195057"
+  },
+  "magic_kind": {
+   "bits": [
+    "item",
+    "White Magic",
+    "Black Magic",
+    "Summon",
+    "Ninjutsu",
+    "Battle Arts",
+    "Holy Blade",
+    "Dark Blade",
+    "Dragon Arts",
+    "Martial Arts",
+    "Bardsong",
+    "Dance",
+    "Magic Blade",
+    "Aim",
+    "Res. Element",
+    "Boost Element",
+    "test and enemy",
+    "script",
+    "(18)",
+    "fusion"
+   ],
+   "meaning": "bit k = magic category k",
+   "confidence": "HIGH",
+   "cite": "MakeListToCommand"
+  },
+  "side": {
+   "bits": [
+    "Light",
+    "Dark"
+   ],
+   "meaning": "party",
+   "confidence": "HIGH",
+   "cite": "member +0x32"
+  },
+  "use_flags": {
+   "bits": [
+    "(0)",
+    "(1)",
+    "usable in battle",
+    "(3)",
+    "used up in the field",
+    "starts a field event",
+    "can be thrown",
+    "debug list 7",
+    "debug list 8",
+    "special field use"
+   ],
+   "meaning": "item use flags",
+   "confidence": "HIGH for 2, 4-6, 9",
+   "cite": "MakeListToCommand, ItemFunc 179486"
+  },
+  "item_flags": {
+   "bits": [
+    "(0)",
+    "two hands possible",
+    "dual wield possible",
+    "cannot be sold",
+    "sells for 1 gil",
+    "ranged",
+    "(6)",
+    "(7)",
+    "(8)",
+    "(9)",
+    "(10)",
+    "heals the target",
+    "drains",
+    "no back row penalty",
+    "draws attacks",
+    "breaks the damage limit"
+   ],
+   "meaning": "item flags",
+   "confidence": "HIGH except 6-10",
+   "cite": "FFOracle battle_resolution.md 3.1, shops.md"
+  },
+  "spell_flags": {
+   "bits": [
+    "reflectable",
+    "drains",
+    "always hits",
+    "misses Float",
+    "ignores magic defence",
+    "no random spread",
+    "breaks the damage limit",
+    "hits absent targets",
+    "not split over targets",
+    "Runic absorbs it",
+    "no row penalty"
+   ],
+   "meaning": "spell flags",
+   "confidence": "HIGH",
+   "cite": "FFOracle battle_resolution.md 3.2 (ARM)"
+  },
+  "cast_flags": {
+   "bits": [
+    "(0)",
+    "(1)",
+    "(2)",
+    "works on bosses",
+    "(4)",
+    "blocked by Silence",
+    "usable as a Toad"
+   ],
+   "meaning": "casting rules",
+   "confidence": "HIGH for 3, 5, 6",
+   "cite": "IsMagicUse 71397"
+  },
+  "show_flags": {
+   "bits": [
+    "dark flash first",
+    "effect behind the target",
+    "no mirroring on the party",
+    "(3)",
+    "(4)",
+    "(5)",
+    "(6)",
+    "(7)",
+    "(8)",
+    "shakes the screen",
+    "(10)"
+   ],
+   "meaning": "presentation",
+   "confidence": "HIGH except bit 10",
+   "cite": "PlayTargetMagicEffect 97025, ChrActionPlayMagicEffect 99342"
+  },
+  "wait_source": {
+   "bits": [
+    "own turn time",
+    "time of the jump",
+    "cast time of the spell"
+   ],
+   "meaning": "what the wait is a share of; none = no wait",
+   "confidence": "HIGH",
+   "cite": "BattleClass::SetCommand 70711-70747"
+  },
+  "command_flags": {
+   "bits": [
+    "shows its name",
+    "weapon effect",
+    "name of the spell",
+    "keeps the item target",
+    "two spells or items",
+    "(5)",
+    "grants boost B",
+    "guard pose",
+    "(8)",
+    "(9)",
+    "Memorandom",
+    "not at 3 charges",
+    "can be critical",
+    "weapon status",
+    "weapon specials",
+    "own element only"
+   ],
+   "meaning": "command flags",
+   "confidence": "HIGH for 4, 6, 10-15; others MEDIUM",
+   "cite": "ChrActionStart 97382-97800, IsAbilityUse 71356"
+  },
+  "list_flags": {
+   "bits": [
+    "opens a list",
+    "consumable items",
+    "magic list",
+    "(3)",
+    "(4)",
+    "(5)",
+    "(6)",
+    "(7)",
+    "items",
+    "(9)",
+    "items to throw",
+    "(11)",
+    "(12)",
+    "spells of the level bits"
+   ],
+   "meaning": "what the command lists",
+   "confidence": "HIGH for 0-2; others from data",
+   "cite": "StartSelectCommand 81378, StartBattleMenuSkill 79988"
+  },
+  "menu_flags": {
+   "bits": [
+    "in the Abilities menu",
+    "when an ability grants it",
+    "when a spell of it is known",
+    "sorted as magic"
+   ],
+   "meaning": "field menu",
+   "confidence": "HIGH for 0-2",
+   "cite": "CreateMemberMenuCommand"
+  },
+  "ability_flags": {
+   "bits": [
+    "from learned magic",
+    "innate of guests",
+    "upgrades an innate ability",
+    "hidden"
+   ],
+   "meaning": "ability list flags",
+   "confidence": "HIGH except bit 1 (data: ids 102-107)",
+   "cite": "CreateMemberSelectAbilityList"
+  },
+  "job_flags": {
+   "bits": [
+    "has job levels",
+    "shown in equipment lists"
+   ],
+   "meaning": "job flags",
+   "confidence": "HIGH",
+   "cite": "IsMemberAddApEnable; DrawItemDetail 188512"
+  },
+  "monster_flags": {
+   "bits": [
+    "no back row penalty",
+    "mini boss",
+    "boss"
+   ],
+   "meaning": "monster flags",
+   "confidence": "HIGH",
+   "cite": "SetBtlEnemyParam 88521"
+  },
+  "stat": {
+   "bits": [
+    "HP",
+    "MP",
+    "Strength",
+    "Speed",
+    "Vitality",
+    "Intellect",
+    "Mind"
+   ],
+   "meaning": "statistics raised",
+   "confidence": "MEDIUM",
+   "cite": "SetMemberPassiveAbility"
+  },
+  "scenario_flags": {
+   "bits": [
+    "(0)",
+    "(1)",
+    "(2)",
+    "title has two parts",
+    "can be continued",
+    "(5)",
+    "(6)",
+    "first of a block"
+   ],
+   "meaning": "scenario flags",
+   "confidence": "MEDIUM",
+   "cite": "CreateStoryTitleAll 164205, LoadSaveSlotInfo 168612"
+  },
+  "scenario": {
+   "bits": [
+    "Prologue",
+    "Dawn",
+    "Dragoon",
+    "Ranger",
+    "Bard",
+    "Dark Knight",
+    "Memorist",
+    "Dancer",
+    "Paladin",
+    "Ninja",
+    "Dusk",
+    "Finale 1",
+    "Finale 2",
+    "dummy",
+    "Ending",
+    "Gladiators' Hall"
+   ],
+   "meaning": "bit n = scenario n",
+   "confidence": "HIGH",
+   "cite": "data; names of system_message section 12"
+  }
+ },
+ "values": {
+  "item_type": {
+   "0": "none",
+   "1": "knife",
+   "2": "sword",
+   "3": "holy sword",
+   "4": "dark sword",
+   "5": "katana",
+   "6": "spear",
+   "7": "axe / hammer",
+   "8": "claw",
+   "9": "staff / flail",
+   "10": "rod",
+   "11": "bow",
+   "12": "harp",
+   "13": "whip",
+   "14": "thrown",
+   "15": "shuriken",
+   "16": "shield",
+   "17": "cap",
+   "18": "hat",
+   "19": "helmet",
+   "20": "clothes",
+   "21": "robe",
+   "22": "armour",
+   "23": "accessory",
+   "24": "(24)",
+   "25": "key item",
+   "26": "debug"
+  },
+  "use_category": {
+   "0": "none",
+   "1": "HP",
+   "2": "MP",
+   "3": "HP and MP",
+   "4": "everybody",
+   "5": "revives",
+   "6": "cures",
+   "17": "memory"
+  },
+  "magic_kind": {
+   "0": "item",
+   "1": "White Magic",
+   "2": "Black Magic",
+   "3": "Summon",
+   "4": "Ninjutsu",
+   "5": "Battle Arts",
+   "6": "Holy Blade",
+   "7": "Dark Blade",
+   "8": "Dragon Arts",
+   "9": "Martial Arts",
+   "10": "Bardsong",
+   "11": "Dance",
+   "12": "Magic Blade",
+   "13": "Aim",
+   "14": "Res. Element",
+   "15": "Boost Element",
+   "16": "test and enemy",
+   "17": "script",
+   "18": "(18)",
+   "19": "fusion"
+  },
+  "effect_kind": {
+   "0": "none",
+   "1": "HP",
+   "2": "MP",
+   "3": "battle parameter (song)",
+   "4": "barrier",
+   "5": "battlefield element"
+  },
+  "effect_mode": {
+   "0": "none",
+   "1": "damage",
+   "2": "recovery",
+   "3": "set to the value",
+   "4": "caster side",
+   "5": "barrier type 1",
+   "6": "barrier type 2",
+   "7": "barrier type 3",
+   "8": "barrier type 4"
+  },
+  "formula": {
+   "0": "none",
+   "1": "Intellect x power",
+   "2": "Mind x power",
+   "3": "% of maximum HP",
+   "4": "% of HP",
+   "5": "% of lost HP",
+   "6": "factor x power",
+   "7": "random + factor",
+   "8": "weapon damage %"
+  },
+  "special": {
+   "0": "none",
+   "1": "full HP",
+   "2": "full MP",
+   "3": "full HP and MP",
+   "4": "dispels",
+   "5": "status always lands"
+  },
+  "status_mode": {
+   "0": "none",
+   "1": "adds",
+   "2": "removes",
+   "3": "adds one at random"
+  },
+  "modifier": {
+   "0": "none",
+   "1": "counter chance %",
+   "2": "cover chance %",
+   "3": "HP absorbed %",
+   "4": "MP from damage taken %",
+   "5": "shorter wait %",
+   "6": "less HP cost %",
+   "7": "less MP cost %",
+   "8": "escape 8",
+   "9": "escape 9",
+   "10": "gil +%",
+   "11": "EXP +%",
+   "12": "AP +%",
+   "13": "drop chance +%",
+   "14": "rare drop +%",
+   "15": "modifier 15",
+   "17": "HP after battle %",
+   "18": "MP after battle %",
+   "19": "one-handed damage +%",
+   "20": "magic damage +%",
+   "22": "MP cost +%",
+   "23": "magic MP cost +%",
+   "24": "magic damage 2 +%",
+   "25": "steal +%",
+   "26": "damage at full HP %",
+   "27": "damage at low HP %"
+  },
+  "cost_kind": {
+   "0": "free",
+   "1": "MP",
+   "2": "MP (trance)"
+  },
+  "component": {
+   "1": "command",
+   "2": "spell"
+  },
+  "learn_kind": {
+   "0": "nothing",
+   "1": "ability",
+   "2": "spell",
+   "3": "one more ability slot"
+  }
+ },
+ "sections": [
+  {
+   "id": 0,
+   "name": "scenarios",
+   "kind": "records",
+   "loader": "method_951",
+   "count": "u16be",
+   "named": false,
+   "body": 64,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u16be",
+     "rt": "+0x0",
+     "name": "needs",
+     "bits": "scenario",
+     "meaning": "scenarios that belong to it",
+     "confidence": "MEDIUM",
+     "cite": "LoadScenarioData 150961 (GameClass +0x1a0f0)"
+    },
+    {
+     "at": 2,
+     "type": "u16be",
+     "rt": "+0x4",
+     "name": "after",
+     "bits": "scenario",
+     "meaning": "scenarios that come before it",
+     "confidence": "MEDIUM",
+     "cite": "+0x1a0f8"
+    },
+    {
+     "at": 4,
+     "type": "u16be",
+     "rt": "+0x8",
+     "name": "together",
+     "bits": "scenario",
+     "meaning": "scenarios of the same block",
+     "confidence": "LOW",
+     "cite": "+0x1a100"
+    },
+    {
+     "at": 6,
+     "type": "u8",
+     "rt": "+0xc",
+     "name": "flags",
+     "bits": "scenario_flags",
+     "meaning": "rules",
+     "confidence": "MEDIUM",
+     "cite": "LoadScenarioData, CreateStoryTitleAll 164205, LoadSaveSlotInfo 168612"
+    },
+    {
+     "at": 7,
+     "type": "u8",
+     "rt": "+0x10",
+     "name": "block",
+     "meaning": "0 Prologue and Dawn, 1 Light, 2 Dark, 3 Dusk, 4 Finale; goes into the story variables",
+     "confidence": "HIGH",
+     "cite": "LoadStoryGameData 151540"
+    },
+    {
+     "at": 8,
+     "type": "u8",
+     "rt": "+0x14",
+     "name": "title",
+     "meaning": "scenario whose name stands on the saves of the server",
+     "confidence": "HIGH",
+     "cite": "CreateStoryServerSaveTitle 163584"
+    },
+    {
+     "at": 9,
+     "type": "s32be",
+     "rt": "+0x18",
+     "name": "members",
+     "meaning": "bits",
+     "confidence": "LOW",
+     "cite": "+0x1a118"
+    },
+    {
+     "at": 13,
+     "type": "s32be",
+     "rt": "+0x1c",
+     "name": "members_2",
+     "meaning": "bits",
+     "confidence": "LOW",
+     "cite": "+0x1a120"
+    },
+    {
+     "at": 17,
+     "type": "u8",
+     "rt": "+0x20",
+     "name": "party",
+     "meaning": "0 Light, 1 Dark, 255 both",
+     "confidence": "MEDIUM",
+     "cite": "data; +0x1a128"
+    },
+    {
+     "at": 18,
+     "type": "s16be",
+     "rt": "0x1a0b0",
+     "name": "detail_1",
+     "meaning": "no reader found",
+     "confidence": "LOW"
+    },
+    {
+     "at": 20,
+     "type": "s16be",
+     "rt": "0x1a110",
+     "name": "detail_2",
+     "meaning": "no reader found",
+     "confidence": "LOW"
+    },
+    {
+     "at": 22,
+     "type": "u8",
+     "rt": "0x1a114",
+     "name": "before_story",
+     "meaning": "the program prints it as \"BeforeStory\"",
+     "confidence": "HIGH",
+     "cite": "LoadScenarioData"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x1a0d4",
+     "name": [
+      "light_leader",
+      "dark_leader",
+      "start_side",
+      "start_bag"
+     ],
+     "count": 4,
+     "meaning": "new game: first member of each party, active party, active bag",
+     "confidence": "HIGH",
+     "cite": "InitGameData 151653-151677"
+    },
+    {
+     "at": 27,
+     "type": "u8",
+     "rt": "0x1a0c0",
+     "name": "max_level",
+     "meaning": "highest level at the start",
+     "confidence": "HIGH",
+     "cite": "ReadStartData 151773"
+    },
+    {
+     "at": 28,
+     "type": "u8",
+     "rt": "0x1a0cc",
+     "name": "max_job_level",
+     "meaning": "highest job level (20)",
+     "confidence": "MEDIUM",
+     "cite": "data"
+    },
+    {
+     "at": 29,
+     "type": "s32be",
+     "rt": "0x1a0d0",
+     "name": "max_gil",
+     "meaning": "99,999",
+     "confidence": "LOW",
+     "cite": "data"
+    },
+    {
+     "at": 33,
+     "type": "u8",
+     "rt": "0x1a0c8",
+     "name": [
+      "detail_12",
+      "detail_13"
+     ],
+     "count": 2,
+     "meaning": "no reader found",
+     "confidence": "LOW"
+    },
+    {
+     "at": 35,
+     "type": "s16be",
+     "rt": "0x1a0ac",
+     "name": "start_event",
+     "meaning": "value that the title screen hands to a new game",
+     "confidence": "MEDIUM",
+     "cite": "TitleScene 147337"
+    },
+    {
+     "at": 37,
+     "type": "u8",
+     "rt": "0x1a08c",
+     "name": [
+      "slot_0",
+      "slot_1",
+      "slot_2",
+      "slot_3",
+      "slot_4",
+      "slot_5",
+      "slot_6",
+      "slot_7"
+     ],
+     "count": 8,
+     "meaning": "eight values, 255 = empty",
+     "confidence": "LOW"
+    },
+    {
+     "at": 45,
+     "type": "s32be",
+     "rt": "0x1a0b4",
+     "name": [
+      "detail_23",
+      "detail_24"
+     ],
+     "count": 2,
+     "meaning": "",
+     "confidence": "LOW"
+    },
+    {
+     "at": 53,
+     "type": "u8",
+     "rt": "0x1a060",
+     "name": [
+      "detail_25",
+      "detail_26"
+     ],
+     "count": 2,
+     "meaning": "",
+     "confidence": "LOW"
+    },
+    {
+     "at": 55,
+     "type": "u8",
+     "rt": "0x1a068",
+     "name": [
+      "mark_0",
+      "mark_1",
+      "mark_2",
+      "mark_3",
+      "mark_4",
+      "mark_5",
+      "mark_6",
+      "mark_7",
+      "mark_8"
+     ],
+     "count": 9,
+     "meaning": "three times (kind, x, y)",
+     "confidence": "LOW",
+     "cite": "data"
+    }
+   ],
+   "strings": [
+    "name",
+    "part",
+    "name_2",
+    "name_3"
+   ]
+  },
+  {
+   "id": 1,
+   "name": "magic",
+   "kind": "records",
+   "loader": "method_938",
+   "count": "u16be",
+   "named": false,
+   "body": 51,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "0x10",
+     "name": "school",
+     "values": "magic_kind",
+     "meaning": "category; bit in the category masks of the commands",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 1,
+     "type": "u8",
+     "rt": "0x11",
+     "name": "level",
+     "meaning": "level",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 2,
+     "type": "u32be",
+     "rt": "0x14",
+     "name": "price",
+     "meaning": "price",
+     "confidence": "HIGH",
+     "cite": "ShopFuncItemBuySelect 186302"
+    },
+    {
+     "at": 6,
+     "type": "u8",
+     "rt": "0x18",
+     "name": "cost_type",
+     "values": "cost_kind",
+     "meaning": "what it costs",
+     "confidence": "HIGH for 0 / not 0; 1 and 2 are treated alike",
+     "cite": "GetMagicUseLostValue"
+    },
+    {
+     "at": 7,
+     "type": "u8",
+     "rt": "0x19",
+     "name": "mp_cost",
+     "meaning": "MP cost before the member's modifiers 7, 22 and 23",
+     "confidence": "HIGH",
+     "cite": "GetMagicUseLostValue"
+    },
+    {
+     "at": 8,
+     "type": "u8",
+     "rt": "0x1a",
+     "name": "hit",
+     "meaning": "hit rate",
+     "confidence": "HIGH",
+     "cite": "IsMagicHit 93064"
+    },
+    {
+     "at": 9,
+     "type": "u8",
+     "rt": "0x1c",
+     "name": "cast_time",
+     "meaning": "cast time, % of the turn time",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 10,
+     "type": "u8",
+     "rt": "0x20",
+     "name": "target_flags",
+     "bits": "cast_flags",
+     "meaning": "casting rules",
+     "confidence": "MEDIUM"
+    },
+    {
+     "at": 11,
+     "type": "u8",
+     "rt": "0x44",
+     "name": "target_class",
+     "meaning": "target choice in the menu",
+     "confidence": "MEDIUM"
+    },
+    {
+     "at": 12,
+     "type": "u8",
+     "rt": "0x22",
+     "name": "effect_kind",
+     "values": "effect_kind",
+     "meaning": "what the number changes",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 13,
+     "type": "u8",
+     "rt": "0x24",
+     "name": "effect_cat",
+     "values": "effect_mode",
+     "meaning": "how it changes it",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 14,
+     "type": "u8",
+     "rt": "0x26",
+     "name": "hp_basis",
+     "meaning": "2: formulas 3-5 use the target's HP",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 15,
+     "type": "u8",
+     "rt": "0x28",
+     "name": "formula",
+     "values": "formula",
+     "meaning": "damage formula",
+     "confidence": "HIGH",
+     "cite": "FFOracle battle_resolution.md 7.3 (ARM)"
+    },
+    {
+     "at": 16,
+     "type": "u8",
+     "rt": "0x2a",
+     "name": "power",
+     "meaning": "power",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 17,
+     "type": "u8",
+     "rt": "0x2c",
+     "name": "factor",
+     "meaning": "factor",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 18,
+     "type": "u8",
+     "rt": "0x2e",
+     "name": "field_mask",
+     "meaning": "battle parameters a song changes",
+     "confidence": "HIGH",
+     "cite": "CalcBattleFieldParam 79239"
+    },
+    {
+     "at": 19,
+     "type": "u32be",
+     "rt": "0x38",
+     "name": "timed_mask",
+     "bits": "timed",
+     "meaning": "timed statuses",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x32",
+     "name": "timed_time",
+     "meaning": "duration of the timed statuses",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 24,
+     "type": "u8",
+     "rt": "0x34",
+     "name": "special",
+     "values": "special",
+     "meaning": "special effect",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 25,
+     "type": "u16be",
+     "rt": "0x36",
+     "name": "script",
+     "meaning": "battle script, bank 1",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 27,
+     "type": "u8",
+     "rt": "0x3c",
+     "name": "menu_use",
+     "meaning": "use in the menu (4: Teleport, the only one)",
+     "confidence": "HIGH",
+     "cite": "MagicFunc 180511"
+    },
+    {
+     "at": 28,
+     "type": "u8",
+     "rt": "0x3d",
+     "name": "element",
+     "bits": "element",
+     "meaning": "element",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 29,
+     "type": "u8",
+     "rt": "0x3e",
+     "name": "status_mode",
+     "values": "status_mode",
+     "meaning": "what happens with the statuses",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 30,
+     "type": "u16be",
+     "rt": "0x40",
+     "name": "status_mask",
+     "bits": "status",
+     "meaning": "statuses",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 32,
+     "type": "u16be",
+     "rt": "0x42",
+     "name": "flags",
+     "bits": "spell_flags",
+     "meaning": "rules",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 34,
+     "type": "u16be",
+     "rt": "0x46",
+     "name": "target_effect",
+     "meaning": "effect on the target, + 1 (bank 4)",
+     "confidence": "HIGH",
+     "cite": "PlayTargetMagicEffect 97032"
+    },
+    {
+     "at": 36,
+     "type": "u8",
+     "rt": "0x4e",
+     "name": "target_effect_variant",
+     "meaning": "its variant",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 37,
+     "type": "u16be",
+     "rt": "0x48",
+     "name": "target_effect_2",
+     "meaning": "second effect, + 1",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 39,
+     "type": "u8",
+     "rt": "0x4f",
+     "name": "target_effect_2_variant",
+     "meaning": "its variant",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 40,
+     "type": "u16be",
+     "rt": "0x4a",
+     "name": "target_effect_3",
+     "meaning": "third effect, + 1",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 42,
+     "type": "u8",
+     "rt": "0x50",
+     "name": "target_effect_3_variant",
+     "meaning": "its variant",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 43,
+     "type": "u8",
+     "rt": "0x4c",
+     "name": "cast_effect",
+     "meaning": "effect on the waiting caster, + 1",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagic 98745"
+    },
+    {
+     "at": 44,
+     "type": "u8",
+     "rt": "0x51",
+     "name": "cast_effect_variant",
+     "meaning": "its variant",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 45,
+     "type": "u8",
+     "rt": "0x52",
+     "name": "status_palette",
+     "meaning": "colours the target afterwards",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 46,
+     "type": "u8",
+     "rt": "0x53",
+     "name": "flash_colour",
+     "meaning": "colour of the flash, + 1",
+     "confidence": "HIGH",
+     "cite": "ChrActionPlayMagicEffect 99349"
+    },
+    {
+     "at": 47,
+     "type": "u8",
+     "rt": "0x54",
+     "name": "flash_strength",
+     "meaning": "strength of the flash",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 48,
+     "type": "u8",
+     "rt": "0x55",
+     "name": "flash_frames",
+     "meaning": "length of the flash",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 49,
+     "type": "u16be",
+     "rt": "0x56",
+     "name": "show_flags",
+     "bits": "show_flags",
+     "meaning": "presentation",
+     "confidence": "HIGH"
+    }
+   ],
+   "strings": [
+    "name",
+    "description"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "abilities",
+   "kind": "records",
+   "loader": "method_945",
+   "count": "u16be",
+   "named": false,
+   "body": 24,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "0x10",
+     "name": "cost",
+     "meaning": "slots it takes",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 1,
+     "type": "u8",
+     "rt": "0x11",
+     "name": "stat_mask",
+     "bits": "stat",
+     "meaning": "statistics that the next two raise",
+     "confidence": "MEDIUM"
+    },
+    {
+     "at": 2,
+     "type": "u8",
+     "rt": "0x12",
+     "name": "stat_flat",
+     "meaning": "amount added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 3,
+     "type": "u8",
+     "rt": "0x13",
+     "name": "stat_pct",
+     "meaning": "% added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 4,
+     "type": "u8",
+     "rt": "0x14",
+     "name": "category",
+     "meaning": "family of levels (6 White, 7 Black, 8 Red, 9 Summon ...)",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 5,
+     "type": "u8",
+     "rt": "0x15",
+     "name": "priority",
+     "meaning": "level in the family",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 6,
+     "type": "u8",
+     "rt": "0x16",
+     "name": "command",
+     "ref": "commands",
+     "meaning": "command that it puts in the battle menu",
+     "confidence": "HIGH",
+     "cite": "SetBtlPlayerAbility 71305"
+    },
+    {
+     "at": 7,
+     "type": "s16be",
+     "rt": "0x18",
+     "name": "rank",
+     "meaning": "spell levels, bits",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 9,
+     "type": "u32be",
+     "rt": "0x1c",
+     "name": "equip_types",
+     "bits": "equip_type",
+     "meaning": "equipment that it allows",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 13,
+     "type": "s16be",
+     "rt": "0x20",
+     "name": "flags124",
+     "meaning": "flags of the member +0x124",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 15,
+     "type": "s16be",
+     "rt": "0x22",
+     "name": "flags12c",
+     "meaning": "flags of the member +0x12c (1 one hand on two-handed grip, 2 dual wield, 3 Recollect)",
+     "confidence": "HIGH for bits 1-3"
+    },
+    {
+     "at": 17,
+     "type": "u8",
+     "rt": "0x24",
+     "name": "flags130",
+     "bits": "ability_flags",
+     "meaning": "list flags",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 18,
+     "type": "u8",
+     "rt": "0x25",
+     "name": "mod1_type",
+     "values": "modifier",
+     "meaning": "modifier 1",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 19,
+     "type": "u8",
+     "rt": "0x27",
+     "name": "mod1_value",
+     "meaning": "modifier 1: amount",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 20,
+     "type": "u8",
+     "rt": "0x26",
+     "name": "mod2_type",
+     "values": "modifier",
+     "meaning": "modifier 2",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 21,
+     "type": "u8",
+     "rt": "0x28",
+     "name": "mod2_value",
+     "meaning": "modifier 2: amount",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 22,
+     "type": "u8",
+     "rt": "0x29",
+     "name": "sort_group",
+     "meaning": "order in the menu",
+     "confidence": "HIGH",
+     "cite": "SortMemberSelectAbilityList"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x2a",
+     "name": "sort_flags",
+     "meaning": "order in the menu: 1 support",
+     "confidence": "HIGH"
+    }
+   ],
+   "strings": [
+    "name",
+    "description"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "commands",
+   "kind": "records",
+   "loader": "method_943",
+   "count": "u16be",
+   "named": false,
+   "body": 25,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u16be",
+     "rt": "0x10",
+     "name": "wait_percent",
+     "meaning": "wait before acting: share of the time that wait_source names, %",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetCommand 70753"
+    },
+    {
+     "at": 2,
+     "type": "u8",
+     "rt": "0x12",
+     "name": "wait_source",
+     "bits": "wait_source",
+     "meaning": "what the wait is a share of",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetCommand 70711"
+    },
+    {
+     "at": 3,
+     "type": "u16be",
+     "rt": "0x14",
+     "name": "power_percent",
+     "meaning": "power factor of the action, % (Focus 50, Riposte 200)",
+     "confidence": "HIGH",
+     "cite": "SetCommand 70771 (actor +0x13c)"
+    },
+    {
+     "at": 5,
+     "type": "u8",
+     "rt": "0x16",
+     "name": "wait_pose",
+     "meaning": "pose while waiting, + 1 (2 ready, 16 casting)",
+     "confidence": "HIGH",
+     "cite": "SetCommand 70805, SetChrWaitAnim"
+    },
+    {
+     "at": 6,
+     "type": "u16be",
+     "rt": "0x18",
+     "name": "status_block",
+     "bits": "status",
+     "meaning": "statuses that block it",
+     "confidence": "HIGH",
+     "cite": "IsAbilityUse 71355"
+    },
+    {
+     "at": 8,
+     "type": "u16be",
+     "rt": "0x1a",
+     "name": "weapon_types",
+     "bits": "equip_type",
+     "meaning": "weapon types that it needs",
+     "confidence": "HIGH",
+     "cite": "IsAbilityUse 71358"
+    },
+    {
+     "at": 10,
+     "type": "u8",
+     "rt": "0x1c",
+     "name": "target_class",
+     "meaning": "target choice",
+     "confidence": "HIGH",
+     "cite": "SelectItem 83610, ChrActionStart 97799"
+    },
+    {
+     "at": 11,
+     "type": "u16be",
+     "rt": "0x1e",
+     "name": "list_flags",
+     "bits": "list_flags",
+     "meaning": "what it lists",
+     "confidence": "HIGH",
+     "cite": "StartSelectCommand 81378"
+    },
+    {
+     "at": 13,
+     "type": "u32be",
+     "rt": "0x20",
+     "name": "category_mask",
+     "bits": "magic_kind",
+     "meaning": "magic categories that it lists",
+     "confidence": "HIGH",
+     "cite": "StartBattleMenuSkill 80006"
+    },
+    {
+     "at": 17,
+     "type": "u16be",
+     "rt": "0x24",
+     "name": "flags24",
+     "bits": "command_flags",
+     "meaning": "rules",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 19,
+     "type": "u8",
+     "rt": "0x26",
+     "name": "default_action",
+     "meaning": "action number",
+     "confidence": "HIGH",
+     "cite": "ChrActionStart 97797"
+    },
+    {
+     "at": 20,
+     "type": "u16be",
+     "rt": "0x28",
+     "name": "action_script",
+     "meaning": "battle script, + 1 (bank 1)",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 22,
+     "type": "u8",
+     "rt": "0x2a",
+     "name": "side_mask",
+     "bits": "side",
+     "meaning": "party that has it in the menu",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x2b",
+     "name": "menu_sort",
+     "meaning": "order in the menu",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 24,
+     "type": "u8",
+     "rt": "0x2c",
+     "name": "menu_flags",
+     "bits": "menu_flags",
+     "meaning": "menu",
+     "confidence": "HIGH"
+    }
+   ],
+   "strings": [
+    "name",
+    "description"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "items",
+   "kind": "records",
+   "loader": "method_853",
+   "count": "u16be",
+   "named": false,
+   "body": 54,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "0x10",
+     "name": "item_type",
+     "values": "item_type",
+     "meaning": "kind of item",
+     "confidence": "HIGH",
+     "cite": "FFOracle battle_resolution.md 3.1"
+    },
+    {
+     "at": 1,
+     "type": "u32be",
+     "rt": "0x14",
+     "name": "price",
+     "meaning": "price; selling pays half (shops.md)",
+     "confidence": "HIGH",
+     "cite": "FieldClass::ScriptShop"
+    },
+    {
+     "at": 5,
+     "type": "u8",
+     "rt": "0x18",
+     "name": "use_category",
+     "values": "use_category",
+     "meaning": "what it does, for the menus and automatic play",
+     "confidence": "HIGH",
+     "cite": "FFOracle battle_resolution.md 3.1"
+    },
+    {
+     "at": 6,
+     "type": "u8",
+     "rt": "0x19",
+     "name": "ability",
+     "ref": "abilities",
+     "meaning": "ability that the item grants (110 = Attack on all: Auto Crossbow, Mermaid's Harp)",
+     "confidence": "MEDIUM",
+     "cite": "data"
+    },
+    {
+     "at": 7,
+     "type": "u16be",
+     "rt": "0x1a",
+     "name": "field_event",
+     "meaning": "event started in the field, + 1",
+     "confidence": "HIGH",
+     "cite": "ItemFunc 179467, UseItem 184072"
+    },
+    {
+     "at": 9,
+     "type": "u16be",
+     "rt": "0x1c",
+     "name": "use_magic",
+     "ref": "magic",
+     "meaning": "spell cast when it is used",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagic 98790"
+    },
+    {
+     "at": 11,
+     "type": "u8",
+     "rt": "0x1e",
+     "name": "item_power",
+     "meaning": "statistic for spells with formula 1 or 2",
+     "confidence": "HIGH",
+     "cite": "FFOracle battle_resolution.md 7.3"
+    },
+    {
+     "at": 12,
+     "type": "u8",
+     "rt": "0x1f",
+     "name": "target_class",
+     "meaning": "target choice in the menu",
+     "confidence": "MEDIUM",
+     "cite": "SelectItem"
+    },
+    {
+     "at": 13,
+     "type": "u16be",
+     "rt": "0x20",
+     "name": "use_flags",
+     "bits": "use_flags",
+     "meaning": "where it can be used",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 15,
+     "type": "u16be",
+     "rt": "0x22",
+     "name": "magic_alt3",
+     "ref": "magic",
+     "meaning": "spell of action type 3 (resist an element)",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagic 98785"
+    },
+    {
+     "at": 17,
+     "type": "u16be",
+     "rt": "0x24",
+     "name": "magic_alt4",
+     "ref": "magic",
+     "meaning": "spell of action type 4 (boost an element)",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagic 98770"
+    },
+    {
+     "at": 19,
+     "type": "u16be",
+     "rt": "0x26",
+     "name": "item_flags",
+     "bits": "item_flags",
+     "meaning": "properties",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 21,
+     "type": "u8",
+     "rt": "0x28",
+     "name": "element",
+     "bits": "element",
+     "meaning": "weapon: element; armour: weakness (the loader writes the byte twice)",
+     "confidence": "HIGH",
+     "cite": "FFOracle battle_resolution.md 3.1 (ARM)"
+    },
+    {
+     "at": 22,
+     "type": "u8",
+     "rt": "0x2a",
+     "name": "elem_half",
+     "bits": "element",
+     "meaning": "elements halved",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x2b",
+     "name": "elem_null",
+     "bits": "element",
+     "meaning": "elements without effect",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 24,
+     "type": "u8",
+     "rt": "0x2c",
+     "name": "elem_absorb",
+     "bits": "element",
+     "meaning": "elements absorbed",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 25,
+     "type": "u16be",
+     "rt": "0x2e",
+     "name": "status_mask",
+     "bits": "status",
+     "meaning": "weapon: statuses it causes; armour: statuses it prevents",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 27,
+     "type": "u8",
+     "rt": "0x30",
+     "name": "add_status_rate",
+     "meaning": "chance of the status, %",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 28,
+     "type": "u8",
+     "rt": "0x31",
+     "name": "race",
+     "bits": "race",
+     "meaning": "weapon: strong against; armour: protects against",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 29,
+     "type": "u16be+u8",
+     "rt": "0x34",
+     "name": "auto_status",
+     "bits": "timed",
+     "meaning": "timed statuses that are always on (the third byte holds bits 16-23)",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 32,
+     "type": "u8",
+     "rt": "0x38",
+     "name": "primary_stat",
+     "meaning": "attack, defence, or memory points",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 33,
+     "type": "u8",
+     "rt": "0x3a",
+     "name": "accuracy",
+     "meaning": "weapon: hit rate; armour: evasion",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 34,
+     "type": "u8",
+     "rt": "0x3c",
+     "name": "mdef",
+     "meaning": "magic defence",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 35,
+     "type": "u8",
+     "rt": "0x3e",
+     "name": "mevade",
+     "meaning": "magic evasion",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 36,
+     "type": "s8",
+     "rt": "0x40",
+     "name": "str_bonus",
+     "meaning": "Strength added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 37,
+     "type": "s8",
+     "rt": "0x42",
+     "name": "spd_bonus",
+     "meaning": "Speed added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 38,
+     "type": "s8",
+     "rt": "0x44",
+     "name": "vit_bonus",
+     "meaning": "Vitality added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 39,
+     "type": "s8",
+     "rt": "0x46",
+     "name": "int_bonus",
+     "meaning": "Intellect added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 40,
+     "type": "s8",
+     "rt": "0x48",
+     "name": "mnd_bonus",
+     "meaning": "Mind added",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 41,
+     "type": "u8",
+     "rt": "0x4a",
+     "name": "mod_type",
+     "values": "modifier",
+     "meaning": "modifier: index of a value of the member",
+     "confidence": "HIGH",
+     "cite": "member +0x138 + 4 x index; SetMemberEquipStatus"
+    },
+    {
+     "at": 42,
+     "type": "u8",
+     "rt": "0x4c",
+     "name": "mod_value",
+     "meaning": "modifier: amount",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 43,
+     "type": "u8",
+     "rt": "0x4e",
+     "name": "weapon_sheet",
+     "meaning": "picture of the weapon in the hand: efcimg0_{sheet}_{palette}",
+     "confidence": "HIGH",
+     "cite": "EffectPlay 85663"
+    },
+    {
+     "at": 44,
+     "type": "u8",
+     "rt": "0x50",
+     "name": "weapon_palette",
+     "meaning": "palette of the weapon picture",
+     "confidence": "HIGH",
+     "cite": "EffectPlay 85664"
+    },
+    {
+     "at": 45,
+     "type": "u8",
+     "rt": "0x52",
+     "name": "throw_effect",
+     "meaning": "effect when it is thrown (bank 1)",
+     "confidence": "HIGH",
+     "cite": "PlayThrowItemEffect 96560"
+    },
+    {
+     "at": 46,
+     "type": "u8",
+     "rt": "0x54",
+     "name": "throw_hit_effect",
+     "meaning": "effect where it lands (bank 1; 71 in every record)",
+     "confidence": "HIGH",
+     "cite": "PlayThrowItemEffect 96570"
+    },
+    {
+     "at": 47,
+     "type": "u8",
+     "rt": "0x56",
+     "name": "swing",
+     "meaning": "motion of the attack: battle animation 2 + 2 x value + hand",
+     "confidence": "HIGH",
+     "cite": "PlayAttackMotion 96390"
+    },
+    {
+     "at": 48,
+     "type": "u16be",
+     "rt": "0x58",
+     "name": "attack_effect",
+     "meaning": "effect of a hit, + 1",
+     "confidence": "HIGH",
+     "cite": "PlayAttackEffect 96468"
+    },
+    {
+     "at": 50,
+     "type": "s8",
+     "rt": "0x5a",
+     "name": "attack_effect_variant",
+     "meaning": "variant of the motion and the effect",
+     "confidence": "HIGH",
+     "cite": "PlayAttackMotion 96389"
+    },
+    {
+     "at": 51,
+     "type": "u16be+u8",
+     "rt": "0x5c",
+     "name": "job_mask",
+     "bits": "job_class",
+     "meaning": "who can equip it: bit = equip class of the job + 1 (the third byte holds bits 16-23)",
+     "confidence": "HIGH",
+     "cite": "IsEquip 195057"
+    }
+   ],
+   "strings": [
+    "name",
+    "description"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "jobs",
+   "kind": "records",
+   "loader": "method_941",
+   "count": "u16be",
+   "named": false,
+   "body": 126,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "0x10",
+     "name": "side_mask",
+     "bits": "side",
+     "meaning": "party",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 1,
+     "type": "u8",
+     "rt": "0x11",
+     "name": "model",
+     "meaning": "sprite sheet fldchr{model}",
+     "confidence": "HIGH for the sheet, MEDIUM for the pairing"
+    },
+    {
+     "at": 2,
+     "type": "u8",
+     "rt": "0x14",
+     "name": "model_kind",
+     "meaning": "1: colours by member",
+     "confidence": "MEDIUM",
+     "cite": "data"
+    },
+    {
+     "at": 3,
+     "type": "u8",
+     "rt": "0x12",
+     "name": "battle_model",
+     "meaning": "sprite sheet in battle",
+     "confidence": "MEDIUM"
+    },
+    {
+     "at": 4,
+     "type": "u8",
+     "rt": "0x15",
+     "name": "battle_model_kind",
+     "meaning": "1: colours by member",
+     "confidence": "MEDIUM",
+     "cite": "data"
+    },
+    {
+     "at": 5,
+     "type": "u32be",
+     "rt": "0x18",
+     "name": "equip_type_mask",
+     "bits": "equip_type",
+     "meaning": "equipment types that it can use",
+     "confidence": "HIGH",
+     "cite": "DrawJob 189696"
+    },
+    {
+     "at": 9,
+     "type": "u8",
+     "rt": "0x1d",
+     "name": "hp_pct",
+     "meaning": "HP growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 10,
+     "type": "u8",
+     "rt": "0x1e",
+     "name": "mp_pct",
+     "meaning": "MP growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 11,
+     "type": "u8",
+     "rt": "0x1f",
+     "name": "str_pct",
+     "meaning": "Strength growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 12,
+     "type": "u8",
+     "rt": "0x20",
+     "name": "spd_pct",
+     "meaning": "Speed growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 13,
+     "type": "u8",
+     "rt": "0x21",
+     "name": "vit_pct",
+     "meaning": "Vitality growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 14,
+     "type": "u8",
+     "rt": "0x22",
+     "name": "int_pct",
+     "meaning": "Intellect growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 15,
+     "type": "u8",
+     "rt": "0x23",
+     "name": "mnd_pct",
+     "meaning": "Mind growth, % of the level table",
+     "confidence": "HIGH",
+     "cite": "SetJobStatus (ARM)"
+    },
+    {
+     "at": 16,
+     "type": "u8",
+     "rt": "0x1c",
+     "name": "equip_class",
+     "meaning": "its bit in the job mask of an item, - 1",
+     "confidence": "HIGH",
+     "cite": "IsEquip 195057"
+    },
+    {
+     "at": 17,
+     "type": "u8",
+     "rt": "0x24",
+     "name": "base_slots",
+     "meaning": "ability slots at the start",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 18,
+     "type": "u8",
+     "rt": "+0x25",
+     "name": [
+      "innate_1",
+      "innate_2",
+      "innate_3",
+      "innate_4",
+      "innate_5",
+      "innate_6"
+     ],
+     "count": 6,
+     "ref": "abilities",
+     "meaning": "abilities that it always has",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 24,
+     "type": "s16be",
+     "rt": "+0x2c",
+     "name": [
+      "ap_1",
+      "ap_2",
+      "ap_3",
+      "ap_4",
+      "ap_5",
+      "ap_6",
+      "ap_7",
+      "ap_8",
+      "ap_9",
+      "ap_10",
+      "ap_11",
+      "ap_12",
+      "ap_13",
+      "ap_14",
+      "ap_15",
+      "ap_16",
+      "ap_17",
+      "ap_18",
+      "ap_19",
+      "ap_20"
+     ],
+     "count": 20,
+     "step": 5,
+     "meaning": "AP for the job level",
+     "confidence": "HIGH",
+     "cite": "AddAp (ARM)"
+    },
+    {
+     "at": 26,
+     "type": "u8",
+     "rt": "+0x54",
+     "name": [
+      "learn_kind_1",
+      "learn_kind_2",
+      "learn_kind_3",
+      "learn_kind_4",
+      "learn_kind_5",
+      "learn_kind_6",
+      "learn_kind_7",
+      "learn_kind_8",
+      "learn_kind_9",
+      "learn_kind_10",
+      "learn_kind_11",
+      "learn_kind_12",
+      "learn_kind_13",
+      "learn_kind_14",
+      "learn_kind_15",
+      "learn_kind_16",
+      "learn_kind_17",
+      "learn_kind_18",
+      "learn_kind_19",
+      "learn_kind_20"
+     ],
+     "count": 20,
+     "step": 5,
+     "values": "learn_kind",
+     "meaning": "what the level teaches",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 27,
+     "type": "s16be",
+     "rt": "+0x68",
+     "name": [
+      "learn_1",
+      "learn_2",
+      "learn_3",
+      "learn_4",
+      "learn_5",
+      "learn_6",
+      "learn_7",
+      "learn_8",
+      "learn_9",
+      "learn_10",
+      "learn_11",
+      "learn_12",
+      "learn_13",
+      "learn_14",
+      "learn_15",
+      "learn_16",
+      "learn_17",
+      "learn_18",
+      "learn_19",
+      "learn_20"
+     ],
+     "count": 20,
+     "step": 5,
+     "meaning": "ability or spell learned at the level",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 124,
+     "type": "u8",
+     "rt": "0x90",
+     "name": "menu_order",
+     "meaning": "order in the job menu",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 125,
+     "type": "u8",
+     "rt": "0x91",
+     "name": "job_flags",
+     "bits": "job_flags",
+     "meaning": "flags",
+     "confidence": "HIGH"
+    }
+   ],
+   "strings": [
+    "name",
+    "description"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "fusions",
+   "kind": "records",
+   "loader": "method_947",
+   "count": "u16be",
+   "named": false,
+   "body": 9,
+   "fields": [
+    {
+     "at": 0,
+     "type": "s16be",
+     "rt": "+0x0",
+     "name": "magic",
+     "ref": "magic",
+     "meaning": "spell that comes out",
+     "confidence": "HIGH",
+     "cite": "LoadFusionData; FFOracle battle_resolution.md 8.12 (ARM)"
+    },
+    {
+     "at": 2,
+     "type": "u8",
+     "rt": "+0x2",
+     "name": "chance",
+     "meaning": "chance per use while it is not known, of 256",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 3,
+     "type": "u8",
+     "rt": "+0x3",
+     "name": "a_type",
+     "values": "component",
+     "meaning": "first part",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 4,
+     "type": "s16be",
+     "rt": "+0x4",
+     "name": "a_id",
+     "meaning": "first part: command or spell",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 6,
+     "type": "u8",
+     "rt": "+0x6",
+     "name": "b_type",
+     "values": "component",
+     "meaning": "second part",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 7,
+     "type": "s16be",
+     "rt": "+0x7",
+     "name": "b_id",
+     "meaning": "second part: command or spell",
+     "confidence": "HIGH"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "levels",
+   "kind": "records",
+   "loader": "field_994",
+   "count": "u16be",
+   "named": false,
+   "body": 9,
+   "fields": [
+    {
+     "at": 0,
+     "type": "s16be",
+     "rt": "+0x0",
+     "name": "hp",
+     "meaning": "HP before the job's growth",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 2,
+     "type": "s16be",
+     "rt": "+0x2",
+     "name": "mp",
+     "meaning": "MP before the job's growth",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 4,
+     "type": "u8",
+     "rt": "+0x4",
+     "name": "stat",
+     "meaning": "base of the five statistics",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 5,
+     "type": "s32be",
+     "rt": "+0x5",
+     "name": "exp",
+     "meaning": "EXP of the level",
+     "confidence": "HIGH",
+     "cite": "GetLevel (ARM)"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "monsters",
+   "kind": "records",
+   "loader": "method_936",
+   "count": "u16be",
+   "named": false,
+   "body": 64,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "0x08",
+     "name": "level",
+     "meaning": "level",
+     "confidence": "HIGH",
+     "cite": "SetBtlEnemyParam 88493"
+    },
+    {
+     "at": 1,
+     "type": "u8",
+     "rt": "0x09",
+     "name": "unread_9",
+     "meaning": "2 in every record; no reader found",
+     "confidence": "HIGH",
+     "cite": "search of GetEnemyData users"
+    },
+    {
+     "at": 2,
+     "type": "u32be",
+     "rt": "0x0c",
+     "name": "max_hp",
+     "meaning": "HP",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 6,
+     "type": "u32be",
+     "rt": "0x10",
+     "name": "exp",
+     "meaning": "EXP",
+     "confidence": "HIGH",
+     "cite": "AddEnemyDropData 89910"
+    },
+    {
+     "at": 10,
+     "type": "u32be",
+     "rt": "0x14",
+     "name": "gil",
+     "meaning": "gil; stealing gil takes a quarter",
+     "confidence": "HIGH",
+     "cite": "AddEnemyDropData 89911, CalcStealGil 94607"
+    },
+    {
+     "at": 14,
+     "type": "u8",
+     "rt": "0x18",
+     "name": "ap",
+     "meaning": "AP",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 15,
+     "type": "u8",
+     "rt": "0x19",
+     "name": "weapon_atk",
+     "meaning": "attack",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 16,
+     "type": "u8",
+     "rt": "0x1a",
+     "name": "power",
+     "meaning": "attack multiplier (x 64)",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 17,
+     "type": "u8",
+     "rt": "0x1b",
+     "name": "hit",
+     "meaning": "hit rate",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 18,
+     "type": "u8",
+     "rt": "0x1c",
+     "name": "defense",
+     "meaning": "defence",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 19,
+     "type": "u8",
+     "rt": "0x1d",
+     "name": "evade",
+     "meaning": "evasion",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 20,
+     "type": "u8",
+     "rt": "0x1e",
+     "name": "mdef",
+     "meaning": "magic defence",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 21,
+     "type": "u8",
+     "rt": "0x1f",
+     "name": "mevade",
+     "meaning": "magic evasion",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 22,
+     "type": "u8",
+     "rt": "0x20",
+     "name": "phys_taken_pct",
+     "meaning": "physical damage taken, %",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 23,
+     "type": "u8",
+     "rt": "0x21",
+     "name": "mag_taken_pct",
+     "meaning": "magic damage taken, %",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 24,
+     "type": "u8",
+     "rt": "0x22",
+     "name": "spd_min",
+     "meaning": "speed, lowest",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 25,
+     "type": "u8",
+     "rt": "0x23",
+     "name": "spd_max",
+     "meaning": "speed, highest",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 26,
+     "type": "u8",
+     "rt": "0x24",
+     "name": "magic_stat",
+     "meaning": "Intellect and Mind",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 27,
+     "type": "u8",
+     "rt": "0x25",
+     "name": "flags",
+     "bits": "monster_flags",
+     "meaning": "rules",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 28,
+     "type": "u8",
+     "rt": "0x26",
+     "name": "race",
+     "bits": "race",
+     "meaning": "family",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 29,
+     "type": "u8",
+     "rt": "0x27",
+     "name": "elem_weak",
+     "bits": "element",
+     "meaning": "weak against",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 30,
+     "type": "u8",
+     "rt": "0x28",
+     "name": "elem_half",
+     "bits": "element",
+     "meaning": "halves",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 31,
+     "type": "u8",
+     "rt": "0x29",
+     "name": "elem_null",
+     "bits": "element",
+     "meaning": "immune to",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 32,
+     "type": "u8",
+     "rt": "0x2a",
+     "name": "elem_absorb",
+     "bits": "element",
+     "meaning": "absorbs",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 33,
+     "type": "u16be",
+     "rt": "0x2c",
+     "name": "add_status",
+     "bits": "status",
+     "meaning": "statuses that its attacks cause",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 35,
+     "type": "u8",
+     "rt": "0x2e",
+     "name": "add_status_rate",
+     "meaning": "chance of them, %",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 36,
+     "type": "u16be",
+     "rt": "0x30",
+     "name": "status_immune",
+     "bits": "status",
+     "meaning": "statuses it cannot have",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 38,
+     "type": "u32be",
+     "rt": "0x34",
+     "name": "timed_immune",
+     "bits": "timed",
+     "meaning": "timed statuses it cannot have",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 42,
+     "type": "u32be",
+     "rt": "0x38",
+     "name": "auto_timed",
+     "bits": "timed",
+     "meaning": "timed statuses that are always on",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 46,
+     "type": "u8",
+     "rt": "0x3c",
+     "name": "drop_rate",
+     "meaning": "chance of a drop, of 255",
+     "confidence": "HIGH",
+     "cite": "AddEnemyDropData 89923"
+    },
+    {
+     "at": 47,
+     "type": "u8",
+     "rt": "0x3d",
+     "name": "drop_common_weight",
+     "meaning": "weight of the common drop",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 48,
+     "type": "u16be",
+     "rt": "0x40",
+     "name": "drop_common_item",
+     "ref": "items",
+     "meaning": "common drop",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 50,
+     "type": "u8",
+     "rt": "0x3e",
+     "name": "drop_rare_weight",
+     "meaning": "weight of the rare drop",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 51,
+     "type": "u16be",
+     "rt": "0x42",
+     "name": "drop_rare_item",
+     "ref": "items",
+     "meaning": "rare drop",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 53,
+     "type": "u8",
+     "rt": "0x3f",
+     "name": "steal_rate",
+     "meaning": "chance to steal, %",
+     "confidence": "HIGH",
+     "cite": "SetBtlEnemyParam 88558"
+    },
+    {
+     "at": 54,
+     "type": "u16be",
+     "rt": "0x44",
+     "name": "steal_item",
+     "ref": "items",
+     "meaning": "item to steal",
+     "confidence": "HIGH",
+     "cite": "CalcSteal 94631"
+    },
+    {
+     "at": 56,
+     "type": "u16be",
+     "rt": "0x46",
+     "name": "model_id",
+     "meaning": "picture: mon{model}_{variant}",
+     "confidence": "HIGH",
+     "cite": "SetBtlEnemyParam 88571"
+    },
+    {
+     "at": 58,
+     "type": "u8",
+     "rt": "0x48",
+     "name": "model_variant",
+     "meaning": "palette of the picture",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 59,
+     "type": "u8",
+     "rt": "0x49",
+     "name": "model_sub",
+     "meaning": "parts of the picture, + 1",
+     "confidence": "HIGH",
+     "cite": "SetBtlEnemyParam 88579"
+    },
+    {
+     "at": 60,
+     "type": "u16be",
+     "rt": "+0x4a",
+     "name": [
+      "hand_item_1",
+      "hand_item_2"
+     ],
+     "count": 2,
+     "ref": "items",
+     "meaning": "items in its hands",
+     "confidence": "HIGH",
+     "cite": "SetBtlEquipParam 83712"
+    }
+   ],
+   "strings": [
+    "name"
+   ],
+   "empty": 255
+  },
+  {
+   "id": 9,
+   "name": "map_packs",
+   "kind": "raw",
+   "loader": "method_1117",
+   "notes": [
+    "map number -> place in mpk{n}.dat"
+   ]
+  },
+  {
+   "id": 10,
+   "name": "magic_links",
+   "kind": "records",
+   "loader": "field_1042",
+   "count": "u16be",
+   "named": false,
+   "body": 4,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u16be",
+     "rt": "+0x0",
+     "name": "magic",
+     "ref": "magic",
+     "meaning": "spell of an enemy or item",
+     "confidence": "HIGH"
+    },
+    {
+     "at": 2,
+     "type": "u16be",
+     "rt": "+0x2",
+     "name": "known_with",
+     "ref": "magic",
+     "meaning": "counts as known when this spell is known",
+     "confidence": "HIGH",
+     "cite": "IsMagicLearn (ARM)"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "help",
+   "kind": "raw",
+   "loader": "method_1134",
+   "notes": [
+    "help pages"
+   ]
+  },
+  {
+   "id": 12,
+   "name": "chip_packs",
+   "kind": "raw",
+   "loader": "method_1143",
+   "notes": [
+    "tile set -> place in cpk{n}.dat"
+   ]
+  },
+  {
+   "id": 13,
+   "name": "weapon_motions",
+   "kind": "records",
+   "loader": "field_1075",
+   "count": "u16be",
+   "named": false,
+   "body": 16,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "+0x0",
+     "name": [
+      "sheet_0",
+      "sheet_1",
+      "sheet_2",
+      "sheet_3",
+      "sheet_4",
+      "sheet_5",
+      "sheet_6",
+      "sheet_7",
+      "sheet_8",
+      "sheet_9",
+      "sheet_10",
+      "sheet_11",
+      "sheet_12",
+      "sheet_13",
+      "sheet_14",
+      "sheet_15"
+     ],
+     "count": 16,
+     "meaning": "weapon sheet (weapon_sheet of the items) + 1 that has pictures for this battle animation; 0 ends the list",
+     "confidence": "HIGH",
+     "cite": "BattleClass::IsWeaponAnimeSetOK 86603"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "name": "messages",
+   "kind": "records",
+   "loader": "method_933",
+   "count": "u16be",
+   "named": false,
+   "body": 0,
+   "fields": [],
+   "strings": [
+    "text",
+    "speaker"
+   ],
+   "notes": [
+    "the dialogue: SetMessage and the choices of the event scripts give the number of a message; what follows the last one is the rest of an earlier, longer table"
+   ]
+  },
+  {
+   "id": 15,
+   "name": "layouts",
+   "kind": "raw",
+   "loader": "field_1041",
+   "notes": [
+    "screen layouts"
+   ]
+  },
+  {
+   "id": 16,
+   "name": "interface_frames",
+   "kind": "raw",
+   "loader": "field_1044",
+   "notes": [
+    "frames of the interface pictures"
+   ]
+  },
+  {
+   "id": 17,
+   "name": "interface_effects",
+   "kind": "raw",
+   "loader": "field_1045",
+   "notes": [
+    ""
+   ]
+  },
+  {
+   "id": 18,
+   "name": "field_constants",
+   "kind": "raw",
+   "loader": "field_1046",
+   "notes": [
+    "field constants"
+   ]
+  },
+  {
+   "id": 19,
+   "name": "field_animations",
+   "kind": "raw",
+   "loader": "field_1043",
+   "notes": [
+    "animation records of the field characters"
+   ]
+  },
+  {
+   "id": 20,
+   "name": "motions",
+   "kind": "records",
+   "loader": "field_1047",
+   "count": "u16be",
+   "named": false,
+   "body": 9,
+   "fields": [
+    {
+     "at": 0,
+     "type": "u8",
+     "rt": "+0x0",
+     "name": [
+      "value_0",
+      "value_1",
+      "value_2",
+      "value_3",
+      "value_4",
+      "value_5",
+      "value_6",
+      "value_7",
+      "value_8"
+     ],
+     "count": 9,
+     "meaning": "frames of a movement of a field character",
+     "confidence": "MEDIUM",
+     "cite": "FFOracle ffd.mobile.field_chara"
+    }
+   ]
+  }
+ ]
+}

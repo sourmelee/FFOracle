@@ -31,7 +31,7 @@ Mapped since (noted 2026-12-09; `ffd/battle/actor.py`, `derive.enemy_to_btlact`,
 on-hit status mask → BTLACT +0x8c, [35] its rate → +0x90, [36–37] status immunity → +0x94,
 [38–41] timed-status immunity → +0x98, [42–45] timed statuses applied at battle start → +0x9c
 (bit0 also sets status 0x2000), [60–61] / [62–63] the hand items `SetBtlEquipParam` reads (its
-weapons). Still open: body[1] (struct +0x09); no reader of it was found (MEDIUM).
+weapons). body[1] (struct +0x09) is 2 in all 645 records and has no reader (HIGH, 2026-12-23).
 
 **Verified on all 645 Android records:** drop_rate = 10 for 454 monsters (≈3.9 %), 0 for 156, 255 for 7, plus a few 5/6/8/50/100. `common+rare` weights are **75/25 or 100/0 and sum to exactly 100** wherever a drop exists. Item ids max at 462/487/462 — inside the ~640-entry item table. body[53] takes only {100, 0, 50, 10, 20, 25} — a clean percentage. 149 of the 160 distinct `model_id` values resolve to an existing `mon<id>_*.png`; the 11 that don't are all ≥ 516 (a second model namespace, consistent with `SetBtlEnemyModel`'s low-range fallbacks 0x42/0x52/0x53).
 

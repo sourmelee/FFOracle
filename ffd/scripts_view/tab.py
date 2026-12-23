@@ -18,7 +18,6 @@ import threading
 from ..gui_stub import tk, ttk
 from ..gui_core.base import TabBase
 from ..services.assets import AssetSource, default_raw_dir
-from ..services.tables import DataContext
 from ..services import scripts as S
 
 MONO = ('Consolas', 9)
@@ -29,9 +28,9 @@ class ScriptToolsTab(TabBase):
     WANTS_APP = True
     PLATFORM_CHOICE = ("platform", "Android", "Mobile")
     HAS_STEPPER = True                                     # a reference VM can run the battle scripts
-    USAGE_KINDS = ('items', 'magic', 'abilities', 'effect', 'formation', 'op')
-    USAGE_HINT = '(effect: bank/entry, op: 0x25)'
-    EVENT_ID = '#x'                                        # how event numbers are written
+    USAGE_KINDS = ('items', 'magic', 'abilities', 'jobs', 'songs', 'sounds', 'jingles', 'maps', 'formations', 'effect', 'op')
+    USAGE_HINT = '(a number or a name; effect: bank/entry, op: 0x25)'
+    EVENT_ID = 'd'                                         # how event numbers are written
     BATTLE_TAB = 'Battle scripts (bsc.dat)'
     BANKS = ('bank 0 (monster AI)', 'bank 1 (abilities / spells)')
     BROWSER = "browser.tab:DataBrowserTab"                 # where links to tables open
@@ -74,26 +73,29 @@ class ScriptToolsTab(TabBase):
     def _make_services(self):
         """Set ``ctx`` (tables), ``bsc`` (battle scripts, ``None`` when unavailable) and ``ev``
         (field events), and return a note about the battle scripts."""
+        from ..titles.dimensions.scripts import DimensionsEvents, LegendsEvents
+        from ..titles.dimensions.tables import dimensions_tables, legends_tables
         self.sp_box.refresh(self.data)
         self.bsc, note = None, ''
         if self.platform.get() == 'Mobile':
             from ..services import mobile as M
             src = self.sp_box.assets()
-            self.ctx = M.MobileDataContext(src)
+            android = dimensions_tables(self.data, self.raw_dir)
+            self.ctx = legends_tables(src, android)
             try:
                 self.bsc = M.MobileBscService(src, self.ctx)
                 note = 'Mobile decoder (EFFECT has 6 operand bytes); listings only'
             except Exception as e:
                 note = f'{e}'
-            self.ev = M.MobileEventService(src, self.ctx)
+            self.ev = LegendsEvents(src, self.ctx, android.names if android.available() else None)
         else:
             src = AssetSource(self.data, self.raw_dir)
-            self.ctx = DataContext(src)
+            self.ctx = dimensions_tables(self.data, self.raw_dir)
             try:
-                self.bsc = S.BscService(src, self.ctx)
+                self.bsc = S.BscService(src, self.ctx.records)
             except Exception as e:
                 note = f'{e} — load an .obb or set $FFD_RAW_OBB'
-            self.ev = S.EventService(src, self.ctx)
+            self.ev = DimensionsEvents(src, self.ctx)
         return note
 
     def on_data_change(self):
@@ -430,6 +432,17 @@ class ScriptToolsTab(TabBase):
             if t is not None:
                 t.goto(kind, key)
 
+    def _number(self, table, text):
+        """A record by its number or by its name."""
+        try:
+            return int(text, 0)
+        except ValueError:
+            for exact in (True, False):
+                for r in self.ctx.rows(table) if table in self.ctx.specs else ():
+                    if r.name and (r.name.lower() == text.lower() if exact else text.lower() in r.name.lower()):
+                        return r.id
+            raise
+
     def _find_usage(self):
         k, q = self.u_kind.get(), self.u_key.get().strip()
         try:
@@ -439,19 +452,25 @@ class ScriptToolsTab(TabBase):
             elif k == 'op':
                 key = ('op', int(q, 16) if not q.startswith('0x') else int(q, 0))
             else:
-                key = (k, int(q, 0))
+                key = (k, self._number(k, q))
         except ValueError:
-            self.e_note.config(text='bad key')
+            self.e_note.config(text=f'{q!r} is not a number' + (' or a name' if k in self.ctx.specs else ''))
             return
         self.e_note.config(text='building usage index (first time only)…')
         self.update_idletasks()
         hits = self.ev.usage_index().get(key, [])
         self.e_usage.delete(*self.e_usage.get_children())
         for n, (g, m, ei, si) in enumerate(hits):
-            self.e_usage.insert('', 'end', iid=str(n), text=f'group {g} map {m}  event {ei} script {si}',
+            self.e_usage.insert('', 'end', iid=str(n), text=f'{self._map_text(g, m)}  event {ei} line {si}',
                                 tags=(f'{g}:{m}:{ei}:{si}',))
         self.e_note.config(text=f'{len(hits)} use(s) of {key}')
         self.e_right.select(1)
+
+    def _map_text(self, g, m):
+        """The name of a map in the list on the left."""
+        iid = f'{g}/{m}'
+        name = ' '.join(self.e_maps.item(iid, 'text').split()) if self.e_maps.exists(iid) else f'map {m}'
+        return f'{g}/{name}' if len(self.e_maps.get_children()) > 1 else name
 
     def _open_usage(self):
         sel = self.e_usage.selection()

@@ -8,6 +8,7 @@ every edition has one.
 from __future__ import annotations
 
 import re
+import struct
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -185,6 +186,23 @@ def remove(data, field: Field) -> None:
     {"sp": data.clear_sp, "title": data.clear_title, "archive": data.clear_archive}[field.kind](field.key)
 
 
+def lost_chapters(data) -> list:
+    """Scratchpads that still hold the end of an earlier, longer chapter: the phone kept one at a time in the same place."""
+    from ..titles.ffsentinel import tool
+    out = []
+    for slot, path in data.sp_paths.items():
+        if not (path and data.sp_slots.get(slot)):
+            continue
+        try:
+            found = tool("dimensions").Chapter(str(path)).left_over()
+        except (OSError, ValueError, IndexError, KeyError, struct.error):
+            continue
+        if found:
+            out.append(f"{Path(path).name} also holds the end of an earlier chapter: {len(found)} whole files "
+                       f"({sum(len(b) for _at, b in found):,} bytes). What FFOracle can use of it is on the pages Maps and Music.")
+    return out
+
+
 def details(data, edition: str) -> str:
     """Longer account of the loaded files of an edition; empty when there is nothing to add."""
     lines = []
@@ -194,6 +212,7 @@ def details(data, edition: str) -> str:
         shown += sorted(n for n in present if n.startswith(("cpk", "mpk")))
         if shown:
             lines.append("Data files in the loaded chapters: " + ", ".join(shown))
+        lines += lost_chapters(data)
     elif edition == "ffd-android" and data.obb_files:
         names = [Path(k).name for k in data.obb_files]
         count = lambda start, but="\0": sum(n.startswith(start) and but not in n for n in names)

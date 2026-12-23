@@ -445,7 +445,10 @@ layers (kind 4) are skipped by the preview (§5).
 
 ## 6. Seams and open points
 
-* **Presentation-only, not modelled**: event layers (battle's MtxEfcEventCtrl), nested-effect
+* **Event layers (type 1) — read 2026-12-23, HIGH:** the second track is a **sound** at a frame: its keys index section 22, whose s16 is the number of `snd2_{n}` (all of them exist).
+  The fourth track is the colour of the battle background (`MtxEfcData::SetViewParam`, taken up in `BattleClass::BattleMain`).
+  `ffd.services.names.effect_parts` reads both. The first and third track have no retail key with a meaning found yet.
+* **Presentation-only, not modelled**: the playing of event layers (battle's MtxEfcEventCtrl), nested-effect
   (kind 4) drawing and variant environment colours (both read from the ARM code: §3.4), the
   MtxObjCtrl updates `SetViewParam` makes for layers bound to the base / target object. Drawing
   in the 3D field mode is modelled (`maps.md` "The frame", family `mapfield`).

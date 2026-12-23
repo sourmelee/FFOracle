@@ -35,7 +35,7 @@ class TitleTextTab(TabBase):
         bar = ttk.Frame(self)
         bar.pack(fill="x", padx=8, pady=(6, 2))
         self.source = tk.StringVar()
-        self.source_box = ttk.Combobox(bar, textvariable=self.source, state="readonly", width=36)
+        self.source_box = ttk.Combobox(bar, textvariable=self.source, state="readonly", width=44)
         self.source_box.pack(side="left")
         self.source_box.bind("<<ComboboxSelected>>", lambda _e: self._fill())
         many = len(self.LANGS) > 1
@@ -47,7 +47,7 @@ class TitleTextTab(TabBase):
             box.bind("<<ComboboxSelected>>", lambda _e: self._fill())
         ttk.Label(bar, text="Search").pack(side="left", padx=(10, 2))
         self.query = tk.StringVar()
-        entry = ttk.Entry(bar, textvariable=self.query, width=28)
+        entry = ttk.Entry(bar, textvariable=self.query, width=20)
         entry.pack(side="left")
         entry.bind("<Return>", lambda _e: self._fill())
         ttk.Button(bar, text="Find", command=self._fill).pack(side="left", padx=2)
@@ -98,7 +98,8 @@ class TitleTextTab(TabBase):
             pool = record if self.everywhere.get() else (record[lang],)
             if query and not any(query in s.lower() for strings in pool for s in strings):
                 continue
-            self.tree.insert("", "end", iid=str(i), text=str(i), values=(self._line(record[lang]),))
+            strings = record[lang] if any(record[lang]) else next((x for x in record if any(x)), ())     # a text of one language
+            self.tree.insert("", "end", iid=str(i), text=str(i), values=(self._line(strings),))
             shown += 1
         tail = f" Select one to read it in all {len(self.LANGS)} languages." if len(self.LANGS) > 1 else ""
         self.note.config(text=f"{shown} of {len(self._rows)} records.{tail}")
@@ -109,6 +110,8 @@ class TitleTextTab(TabBase):
             return
         self.detail.delete("1.0", "end")
         for lang, strings in zip(self.LANGS, self._rows[int(selected[0])]):
+            if not any(strings):
+                continue
             self.detail.insert("end", (f"[{lang}]\n" if len(self.LANGS) > 1 else "") + "\n".join(s.replace("\r", "") for s in strings if s) + "\n\n")
 
     def _save(self):

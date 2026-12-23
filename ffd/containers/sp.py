@@ -55,15 +55,16 @@ def parse_sp(path) -> "OrderedDict[str, bytes]":
         e = 2 + i * 13
         name_off  = be_u32(dir_data, e)
         data_off  = be_u32(dir_data, e + 4)
+        size      = be_u32(dir_data, e + 8)       # unpacked
         flags     = dir_data[e + 12]
-        entries.append((name_off, data_off, flags))
+        entries.append((name_off, data_off, flags, size))
 
     file_data_region_start = DIR_POS + 9 + dir_size
     file_data_region = data[file_data_region_start:]
 
     # name_data_offset values are relative to the start of dir_data
     files = OrderedDict()
-    for i, (name_off, data_off, flags) in enumerate(entries):
+    for i, (name_off, data_off, flags, size) in enumerate(entries):
         if i + 1 < n_files:
             name_end = entries[i + 1][0]
             data_end = entries[i + 1][1]
@@ -90,6 +91,8 @@ def parse_sp(path) -> "OrderedDict[str, bytes]":
                     raw_blob = zf.read(zf.namelist()[0])
             except Exception:
                 pass
+        elif i + 1 == n_files and size:
+            raw_blob = raw_blob[:size]             # what lies behind the last file is not part of it
 
         files[name] = raw_blob
 

@@ -27,10 +27,38 @@ commit as the changelog entry.
   12 languages side by side with a search over every language, songs as recordings, and an **Interface** page in the Gallery
   with 1,430 pictures of menus, the bestiary, icons and the event album.
 - Gallery, Battle effects of that edition: the frames of its 688 effect films.
+- **Final Fantasy Dimensions and Legends to the same standard, after a second analysis of their files.** Every page names what it
+  shows: maps, songs, jingles, sounds, tile sets, battle backgrounds, field sprites, weapon and effect pictures, effects and
+  formations ([names](docs/formats/names.md)).
+- Data Browser: tables read by schema, so every byte has a field, numbers have words ("2 (sword)") and every number of another
+  record is a link. New tables: scenarios, levels, formations, maps, songs, jingles, sound effects, tile sets, backgrounds, battle
+  effects, movements. The i-mode chapters have the same tables, fusions included.
+- Script Tools: field events in words. Messages show speaker and text, doors where they lead, chests what is in them, shops what they
+  sell, conditions what they test; events say where they are and how they start. The i-mode chapters read the same way.
+  *Find usage* takes a name as well as a number, and also finds songs, sounds, maps, jobs and formations.
+- Text: the dialogue of every scenario in six languages, system texts, battle messages, help and names, the dialogue of
+  the i-mode chapters, the unused i-mode texts in the `.obb`, and an earlier dialogue of "Finale: Part 2" next to today's.
+- Export, **With names**: tables, texts, scripts in words, pictures and music with their names in the file names. The older page is **Raw files and maps**.
+- **A lost chapter:** 28 maps and the music of "Finale: Part 1", which nobody has dumped, read from what is left of it in the scratchpad
+  of Gladiators' Hall (Maps and Music, "Finale 1 (recovered)"). Sources says when a scratchpad holds the end of another chapter.
+- Music: the soundtrack of Dimensions as chiptunes, the maps that play a song and what plays a sound.
 
 ### Changed
 
 - Extract: "Music" and "Maps" name what they write in every edition; texts in several languages get a column for each.
+- Maps: a Mobile map follows the Android map with the same number in the same scenario, so all 714 maps of the chapters are linked.
+  A chapter is recognised by its maps, not by its file name.
+- Effect Player: records are listed with the spells, items and scenes that play them.
+- Keys of `ffd.mobile.maps`: `map_flags`, `background_color`, `bgm`, `battle_bgm`, `battle_bg` and `encounter_ratio` replace
+  names that were wrong.
+
+### Fixed
+
+- i-mode events showed the width and height of an event as its sprite, and no start condition.
+- The i-mode level table read an older table behind it as further levels.
+- Boot Data: names of the Android sections 1, 7, 8 and 10 to 15; section 14 of the chapters is the dialogue.
+- `event_warp` read the operands of command 0x41 in a wrong place.
+- The last file of a scratchpad no longer includes what lies behind it.
 
 ## [0.48.0] - 2026-12-23
 

@@ -204,7 +204,7 @@ class TestTables(unittest.TestCase):
         struct.pack_into('>i', rec, 0, len(rec) - 4)
         rec += bytes([1]) + npc
         m = M.parse_map(bytes(rec))
-        self.assertEqual((m['w'], m['h'], m['name'], m['bgm'], m['tilesets']), (4, 2, 'テスト', 7, [3, -1]))
+        self.assertEqual((m['w'], m['h'], m['name'], m['map_flags'], m['tilesets']), (4, 2, 'テスト', 7, [3, -1]))
         self.assertEqual(m['layers'][0], list(range(8)))
         self.assertIsNone(m['layers'][1])
         self.assertEqual(M.tile_attribute(m, 0, 1, 0), 2)

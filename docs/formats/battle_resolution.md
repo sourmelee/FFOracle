@@ -222,7 +222,10 @@ bit0 hit / bit1 miss / bit2 reflected (HIGH) · bit3 HP down, bit4 HP change, bi
 | 32 / 33 / 34 / 35 | +0x38 / +0x3a / +0x3c / +0x3e | ATK or DEF / hit % or EVA / MDEF / MEVA |
 | 36–40 (s8) | +0x40..+0x48 | STR, SPD, VIT, INT, MND bonus |
 | 41 / 42 | +0x4a / +0x4c | member modifier type / value (types 26/27 take max, others add) |
-| 48–49 BE, 50 (s8) | +0x58, +0x5a | (open) |
+| 43 / 44 | +0x4e / +0x50 | weapon sheet and palette in the hand: `efcimg0_{sheet}_{palette}` (2026-12-23) |
+| 45 / 46 | +0x52 / +0x54 | effect of the weapon thrown (bank 1) and where it lands |
+| 47 | +0x56 | motion of the swing |
+| 48–49 BE, 50 (s8) | +0x58, +0x5a | hit effect + 1 (bank 4) and its variant (2026-12-23; was open) |
 | 51–53 | +0x5c | job mask |
 
 ### 3.2 Magic body (54 B) → MGC_DATA (0x58 B at `*(GameClass+0x343c0) + id·0x58`)
@@ -231,6 +234,8 @@ bit0 hit / bit1 miss / bit2 reflected (HIGH) · bit3 HP down, bit4 HP change, bi
 |---|---|---|
 | 0 / 1 | +0x10 / +0x11 | category (1 white, 2 black, 3 summon, 0 item, 17 enemy…) / level |
 | 7 / 8 | +0x19 / +0x1a | MP cost / hit % |
+| 9–10 BE | +0x1c | **cast time**, % of the caster's turn time; for two spells the longer one or 1.25 × the average (`BattleClass::SetCommand` c:70728; 2026-12-23) |
+| 11–12 BE | +0x1e | power factor, % |
 | 13 | +0x20 | target flags (bit3: works on boss-class targets, +0xa4 ≠ 0; 11 retail spells lack it: Mini, Toad, Teleport, Tornado, …) |
 | 14 | +0x44 | menu target class (as item body[12]) |
 | 15 | +0x22 | effect kind: 1 HP, 2 MP, 3 field parameter, 4 element barrier, 5 battlefield element |
