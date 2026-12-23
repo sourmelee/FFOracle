@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..ffsentinel import tool
 from ..rom_common import Picture, picture
-from .data import RomGame
+from .data import AdvanceGame, RomGame
 
 KINDS = ("characters", "monsters", "tilesets", "backgrounds", "effects")
 ADDED_ESPERS = {416: 29, 417: 28, 418: 30}  # Advance: Diabolos, Cactuar, Gilgamesh; whom 419 shows is not known
@@ -96,7 +96,7 @@ def _effects(game):
             y += strip.height
         return out
 
-    summons = game.rom.names("espers") if game.key == "ff6-gba" else []       # the Advance lists them behind the attacks
+    summons = game.rom.names("espers") if isinstance(game, AdvanceGame) else []       # the Advance lists them behind the attacks
     for i in range(rom.ATTACKS):
         a = rom.attack_animation(i)
         rows = [(a[key] & 0x7FFF, a["palettes"][k]) for key, k in LAYERS if a[key] != 0xFFFF and a[key] & 0x7FFF < rom.effects()]

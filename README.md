@@ -7,7 +7,7 @@ Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Brows
 and extract assets, compare both versions, inspect game data and scripts, convert
 Mobile graphics, and test recovered engine behavior against executable reference
 models. The same parsers support the desktop workbench and Python scripts. It also reads
-**Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (SNES, Game Boy Advance,
+**Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (Android, SNES, Game Boy Advance,
 PlayStation), the first of
 [more games](docs/architecture/other_games.md).
 

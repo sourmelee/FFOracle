@@ -149,7 +149,11 @@ turned tiles, so the pages are shared; numbers that depend on the edition come f
 `table()`). Set `FF6_GBA_ROM` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 13 of 13 views fine, 1,661 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
 The Data Browser of the SNES and PlayStation editions lost 32 rows of Commands and 8 of Characters with a script that belong to other data.
-Next: the Android edition, once FFSentinel has decoded it.
+
+**Final Fantasy VI on Android** (Unreleased, 2026-12-23): `ffd/titles/ff6rom/android.py`. The first edition with two files: `titles.open_image` knows both, the card in
+`sources.py` has two fields, and `game_of` waits for both. A `Game` record can now name languages and the line above the songs for an edition; `registry.WITH_INTERFACE`
+adds the Interface page. Set `FF6_ANDROID_OBB` and `FF6_ANDROID_LIB` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 14 of 14 views fine, 1,671 tests,
+144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

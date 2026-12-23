@@ -54,7 +54,7 @@ class Media(Rom):
         h = self.header(m); v = int.from_bytes(h[7:18], 'little'); f = lambda at, n: v >> at & (1 << n) - 1
         s = lambda c, at: SIZES[c >> at & 3]
         return {'place': h[0], 'flags': h[1], 'battle_background': h[2] & 0x7F, 'bg3_priority': h[2] >> 7, 'window': h[3], 'tile_properties': h[4], 'encounters': h[5] >> 7, 'unknown_5': h[5] & 0x7F, 'unknown_6': h[6],
-                'graphics': [f(0, 7), f(7, 7), f(14, 7), f(21, 7)], 'bg3_graphics': f(28, 6), 'tilesets': [f(34, 7), f(41, 7)], 'tilemaps': [f(48, 10), f(58, 10), f(68, 10)],
+                'graphics': [f(0, 7), f(7, 7), f(14, 7), f(21, 7)], 'bg3_graphics': f(28, 6), 'tilesets': [f(34, 7), f(41, 7)], 'tilemaps': [f(48, 10), f(58, 10), f(68, 10)], 'overlay': h[17],
                 'offsets': [(0, 0), (h[18], h[19]), (h[20], h[21])], 'scroll': h[22], 'sizes': [(s(h[23], 6), s(h[23], 4)), (s(h[23], 2), s(h[23], 0)), (s(h[24], 6), s(h[24], 4))], 'waves': h[24] & 15,
                 'palette': h[25], 'palette_animation': h[26], 'tile_animation': h[27] & 31, 'bg3_animation': h[27] >> 5, 'song': h[28], 'unknown_1D': h[29], 'edges': (h[30], h[31]), 'maths': h[32]}
 

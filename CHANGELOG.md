@@ -18,6 +18,20 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VI for Android** as an edition. It needs two files, the `.obb` and `libFF6.so` (or the `.apk` that holds it); the
+  Sources page has a field for each. Data Browser, Maps, Script Tools, Gallery, Text, Music and Export show the data as the
+  program uses it, after the corrections it makes to its own scripts and formations at the start.
+- That edition has what the others lack: maps at twice the size, a name for every named map (394 of 431) and song, all texts in
+  12 languages side by side with a search over every language, songs as recordings, and an **Interface** page in the Gallery
+  with 1,430 pictures of menus, the bestiary, icons and the event album.
+- Gallery, Battle effects of that edition: the frames of its 688 effect films.
+
+### Changed
+
+- Extract: "Music" and "Maps" name what they write in every edition; texts in several languages get a column for each.
+
 ## [0.48.0] - 2026-12-23
 
 ### Added

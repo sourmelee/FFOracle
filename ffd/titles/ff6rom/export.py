@@ -1,4 +1,4 @@
-"""Exports Final Fantasy VI (SNES, PlayStation, Advance) to a folder: tables, text, scripts, pictures, maps, music."""
+"""Exports Final Fantasy VI (Android, SNES, PlayStation, Advance) to a folder: tables, text, scripts, pictures, maps, music."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,7 +13,7 @@ from .scripts import BY_ADDRESS, BY_MAP, RomAiService, RomEventService
 
 def _text(game):
     for label, make in game.texts().items():
-        yield f"text/{label.lower().replace(': ', '_').replace(' ', '_')}.csv", lambda p, m=make: write_csv(p, m())
+        yield f"text/{label.lower().replace(': ', '_').replace(' ', '_')}.csv", lambda p, m=make: write_csv(p, m(), getattr(game, "languages", ("text",)))
 
 
 def _scripts(game):

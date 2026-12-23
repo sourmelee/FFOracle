@@ -7,6 +7,7 @@ from typing import Dict, List
 from ...services.tables import DataContext, Row, TableSpec
 from ..rom_common import Named
 from ..schema_tables import Bits
+from .data import AdvanceGame
 
 ITEM_KINDS = ("tool", "weapon", "armour", "shield", "hat", "relic", "usable item", "?")
 SHOP_KINDS = {1: "weapons", 2: "armour", 3: "items", 4: "relics", 5: "vendor"}
@@ -37,7 +38,7 @@ TABLES = {
 }
 #: browser table -> table of the schema that holds its record, where the names differ
 SOURCE = {"world_encounters": "world_groups", "chests": "treasures", "levels": "experience", "natural_magic": "natural_magic_1", "summons": "magic"}
-#: a table of its own only on the Advance; elsewhere the summons are spells 54-80
+#: a table of its own on the Advance and Android; elsewhere the summons are spells 54-80
 ADVANCE_ONLY = "summons"
 #: fields the browser adds: (table, field) -> meaning
 ADDED = {("monsters", "drop"): "dropped 7 times in 8 | HIGH | steal and drop table", ("monsters", "drop_rare"): "dropped 1 time in 8 | HIGH | steal and drop table",
@@ -67,7 +68,7 @@ class RomTables(DataContext):
 
     @property
     def _summons(self) -> bool:
-        return self.game is not None and self.game.key == "ff6-gba"
+        return isinstance(self.game, AdvanceGame)
 
     def available(self) -> bool:
         return self.game is not None

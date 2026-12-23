@@ -32,7 +32,10 @@ class Advance(Mp2000, Media):
     def __init__(self, path):
         with open(path, 'rb') as f: rom = f.read()
         if rom[0xAC:0xB0] != b'BZ6E': raise ValueError('not Final Fantasy VI Advance (USA)')
-        self.d = data('data/ff6_gba.json'); x = lambda s: int(s, 16); a, z = map(x, self.d['events'])
+        self.load(rom, data('data/ff6_gba.json'))
+
+    def load(self, rom, d):
+        self.d = d; x = lambda s: int(s, 16); a, z = map(x, self.d['events'])
         self.EVENTS_END = EVENTS[0] + z - a; image = bytearray(ROM); image[EVENTS[0]:self.EVENTS_END] = rom[a:z]
         self.places = {x(k): ROM + x(v) for k, v in self.d['at'].items()}; self.sizes = {k: (ROM + x(v[0]), v[1], v[2]) for k, v in self.d['tables'].items()}
         self.open(bytes(image) + rom, 'japan'); self.gba = True; self.rom = rom

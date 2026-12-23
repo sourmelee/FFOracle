@@ -75,8 +75,9 @@ class Named(int):
         return f"{int(self)} ({self.text})" if self.text else str(int(self))
 
 
-def write_csv(path, lines) -> None:
+def write_csv(path, lines, languages=("text",)) -> None:
+    """One line a text; ``lines`` holds texts, or a list of them for several ``languages``."""
     with open(path, "w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.writer(fh)
-        writer.writerow(["number", "text"])
-        writer.writerows(enumerate(lines))
+        writer.writerow(["number", *languages])
+        writer.writerows([i, *([line] if isinstance(line, str) else line)] for i, line in enumerate(lines))

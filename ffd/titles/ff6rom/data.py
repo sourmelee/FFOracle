@@ -1,4 +1,4 @@
-"""Final Fantasy VI for SNES, PlayStation and Game Boy Advance: one loaded cartridge or disc.
+"""Final Fantasy VI for SNES, PlayStation and Game Boy Advance: one loaded cartridge or disc. Android: ``android.py``.
 
 The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff6-snes*.md``, ``ff6-psx.md``
 and ``ff6-gba.md``. The disc holds the data of the Japanese cartridge and is read as one; the Advance
@@ -14,9 +14,10 @@ from typing import Dict, List, Optional
 
 from PIL import Image
 
+from .. import LIBRARY
 from ..ffsentinel import tool
 
-LABELS = {"ff6-snes": "SNES", "ff6-psx": "PlayStation", "ff6-gba": "Advance"}
+LABELS = {"ff6-android": "Android", "ff6-snes": "SNES", "ff6-psx": "PlayStation", "ff6-gba": "Advance"}
 WORLDS = ("World of Balance", "World of Ruin", "Serpent Trench")
 EVENTS = 0xA0000                           # file offset of CA/0000; scripts are numbered from here
 
@@ -24,9 +25,10 @@ EVENTS = 0xA0000                           # file offset of CA/0000; scripts are
 class RomGame:
     """Reads one cartridge. Parsed parts are kept."""
     worlds = len(WORLDS)
+    kept = 24                              # map pictures in memory
 
     def __init__(self, key: str, path):
-        self.key, self.path = key, str(path)
+        self.key, self.path = key, path
         self.rom = self._open()
         self.script = self._script()
         self._objects: Dict[int, dict] = {}
@@ -75,20 +77,22 @@ class RomGame:
         return self.rom.map_info(number)
 
     def map_image(self, number: int):
-        """(image, pixels per tile). World maps are drawn at half size, 8 pixels a tile."""
+        """(image, pixels per tile). World maps are drawn smaller, 8 pixels a tile."""
         if number not in self._images:
-            if number < self.worlds:
-                w, h, rows = self.rom.world_image(number)
-                image = Image.frombytes("P", (w, h), b"".join(bytes(r) for r in rows))
-                image.putpalette([v for c in list(self.rom.world_palette(number))[:256] for v in c])
-                result = image.convert("RGB").resize((w // 2, h // 2), Image.Resampling.BOX), 8
-            else:
-                w, h, rows = self.rom.map_image(number)
-                result = Image.frombytes("RGB", (w, h), b"".join(bytes(r) for r in rows)), 16
-            if len(self._images) >= 24:
+            result = self._make_map(number)
+            if len(self._images) >= self.kept:
                 self._images.pop(next(iter(self._images)))
             self._images[number] = result
         return self._images[number]
+
+    def _make_map(self, number: int):
+        if number < self.worlds:
+            w, h, rows = self.rom.world_image(number)
+            image = Image.frombytes("P", (w, h), b"".join(bytes(r) for r in rows))
+            image.putpalette([v for c in list(self.rom.world_palette(number))[:256] for v in c])
+            return image.convert("RGB").resize((w // 2, h // 2), Image.Resampling.BOX), 8
+        w, h, rows = self.rom.map_image(number)
+        return Image.frombytes("RGB", (w, h), b"".join(bytes(r) for r in rows)), 16
 
     def encounters(self, number: int) -> Optional[tuple]:
         """(encounter group, rate 0-3) of a map with random battles; world maps choose by square and terrain."""
@@ -258,6 +262,15 @@ GAMES = {"ff6-snes": RomGame, "ff6-psx": DiscGame, "ff6-gba": AdvanceGame}
 def game_of(data, key: str) -> Optional[RomGame]:
     """The loaded game of an edition, shared by every view, or ``None``."""
     files = data.titles.get(key)
+    if key == "ff6-android":                                # reads two files
+        from .android import AndroidGame
+        library = data.titles.get(LIBRARY)
+        if files is None or library is None:
+            return None
+        paths = files.path, library.path
+        if getattr(files, "game", None) is None or files.game.path != paths:
+            files.game = AndroidGame(key, paths)
+        return files.game
     if files is None:
         return None
     if getattr(files, "game", None) is None:

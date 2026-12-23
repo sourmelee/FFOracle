@@ -1,16 +1,19 @@
-"""Final Fantasy VI for SNES, PlayStation and Game Boy Advance. The synthetic tests need no game file. The retail tests read your own:
-set ``FF6_SNES_ROM`` (Japan), ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III), ``FF6_PSX_CHD`` (Anthology) or
-``FF6_GBA_ROM`` (Advance, USA)."""
+"""Final Fantasy VI for Android, SNES, PlayStation and Game Boy Advance. The synthetic tests need no game file. The retail tests read your own:
+set ``FF6_SNES_ROM`` (Japan), ``FF6_SNES_USA_ROM`` (sold as Final Fantasy III), ``FF6_PSX_CHD`` (Anthology) ,
+``FF6_GBA_ROM`` (Advance, USA), or ``FF6_ANDROID_OBB`` with ``FF6_ANDROID_LIB`` (``libFF6.so`` or the app)."""
 import gc
 import os
+import struct
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 from ffd import titles
 from ffd.data.ffdata import FFData
+from ffd.gui_core.editions import BY_KEY
 from ffd.titles import rom_common
 from ffd.titles.ff6rom.data import EVENTS, RomGame, game_of
 from ffd.titles.ff6rom.scripts import BY_ADDRESS, RomAiService, RomEventService
@@ -18,7 +21,8 @@ from ffd.titles.ff6rom.tables import SOURCE, RomTables
 from ffd.titles.ffsentinel import load_json, tool
 
 ROMS = {"japan": os.environ.get("FF6_SNES_ROM"), "usa": os.environ.get("FF6_SNES_USA_ROM"), "disc": os.environ.get("FF6_PSX_CHD"),
-        "advance": os.environ.get("FF6_GBA_ROM")}
+        "advance": os.environ.get("FF6_GBA_ROM"), "android": os.environ.get("FF6_ANDROID_OBB")}
+ANDROID_LIB = os.environ.get("FF6_ANDROID_LIB")
 
 
 def cartridge(name=b"FINAL FANTASY 6", size=0x300000):
@@ -52,6 +56,24 @@ class DetectionTests(unittest.TestCase):
         for code, key in ((b"BZ6E", "ff6-gba"), (b"BZ5E", "ff5-gba"), (b"BZ4E", None)):
             raw[0xAC:0xB0] = code
             self.assertEqual(self.key(bytes(raw)), key)
+
+    def test_the_program_of_the_android_game_is_known(self):
+        self.assertEqual(self.key(b"\x7fELF\x01" + bytes(99) + b"_binary_sp_all_mes_msg_bin\0"), titles.LIBRARY)
+        self.assertIsNone(self.key(b"\x7fELF\x02" + bytes(99) + b"_binary_sp_all_mes_msg_bin\0"))      # 64 bit
+        self.path = self.path.with_suffix(".apk")
+        for member, wanted in (("lib/armeabi-v7a/libFF6.so", titles.LIBRARY), ("lib/arm64-v8a/libFF6.so", None), ("lib/armeabi/other.so", None)):
+            with zipfile.ZipFile(self.path, "w") as app:
+                app.writestr(member, b"")
+            found = titles.open_title(self.path)
+            self.assertEqual(found.key if found else None, wanted, member)
+
+    def test_the_android_game_needs_both_files(self):
+        data = FFData()
+        data.titles["ff6-android"] = titles.TitleImage("ff6-android", "a.obb", {})
+        self.assertIsNone(game_of(data, "ff6-android"))
+        self.assertFalse(BY_KEY["ff6-android"].loaded(data))
+        data.titles[titles.LIBRARY] = titles.TitleImage(titles.LIBRARY, "b.so", {})
+        self.assertTrue(BY_KEY["ff6-android"].loaded(data))
 
     def test_the_discs_of_anthology_are_told_apart(self):
         for key in ("ff5-psx", "ff6-psx"):
@@ -124,6 +146,35 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(packets[0].links, [("script CA+00010", "event", 0x10)])
 
 
+def film():
+    """An FLB film of two frames: a red dot of 2 x 2 at the origin, then the same with half its red and light added."""
+    chunk = lambda name, items: name + struct.pack("<2I", 12 + 4 * len(items), len(items)) + struct.pack(
+        f"<{len(items)}I", *(sum(map(len, items[:i])) for i in range(len(items)))) + b"".join(items)
+    image = bytes(20) + struct.pack("<I2H", 1, 2, 2) + bytes((200, 0, 0, 255)) * 4
+    shape = struct.pack("<2I", 2, 1) + struct.pack("<2H2I4f2i8i", 1, 1, 0xFFFFFFFF, 1, 40, 40, 0, 0, 0, 0, 80, 0, 80, 80, 0, 80, 0, 0)
+    parts = [struct.pack("<2H", 2, 1), struct.pack("<II4f2i", 1, 0, 1, 1, 0, 0, 0, 0), struct.pack("<I16h", 2, *(256,) * 4, *(0,) * 4, 128, 256, 256, 256, *(0,) * 4),
+             struct.pack("<I", 0), struct.pack("<I14hBB", 2, 0x0E, 2, 1, 0, 0, 0, -1, 0, 0x209, 0, 1, 0, 0, 1, 0, 0)[:36], struct.pack("<I", 0), struct.pack("<I", 0),
+             struct.pack("<I8h", 4, 26, 0, 1, -1, 70, 1, 1, -1), struct.pack("<I2h", 2, 1, 2)]
+    parts[4] = struct.pack("<I", 2) + struct.pack("<7hBB", 0x0E, 2, 1, 0, 0, 0, -1, 0, 0) + struct.pack("<7hBB", 0x209, 0, 1, 0, 0, 1, -1, 8, 0)
+    chunks = [chunk(b"IMCH", [image]), chunk(b"SHCH", [shape]), chunk(b"SPCH", []), chunk(b"BTCH", []), chunk(b"ANCH", parts)]
+    return b"FLBD0101" + struct.pack("<3I", 40, 5, 0) + struct.pack("<5I", *(sum(map(len, chunks[:i])) for i in range(5))) + b"".join(chunks)
+
+
+class FilmTests(unittest.TestCase):
+    def test_a_film_is_drawn_frame_by_frame(self):
+        from ffd.titles.ff6rom.films import Film
+        sheet = Film(film()).sheet()
+        self.assertEqual(sheet.size, (4, 2))
+        self.assertEqual((sheet.getpixel((0, 0)), sheet.getpixel((2, 0))), ((200, 0, 0, 255), (100, 0, 0, 100)))
+
+    def test_the_reader_of_the_sentinel_draws_the_same(self):
+        flb = tool("flb")
+        f = flb.Film(film())
+        played = list(f.play())
+        w, h, rows = flb.paint(f, played[0], flb.bounds(played))
+        self.assertEqual((w, h, bytes(rows[0][:4])), (2, 2, bytes((200, 0, 0, 255))))
+
+
 class PageTests(unittest.TestCase):
     def test_pages_without_files(self):
         import tkinter as tk
@@ -140,7 +191,7 @@ class PageTests(unittest.TestCase):
             try:
                 app.withdraw()
                 for key, asks in (("ff6-snes", "Load a Final Fantasy VI"), ("ff6-psx", "Load the Final Fantasy VI disc"),
-                                  ("ff6-gba", "Load a Final Fantasy VI Advance file")):
+                                  ("ff6-gba", "Load a Final Fantasy VI Advance file"), ("ff6-android", "Load the .obb of Final Fantasy VI")):
                     edition = editions.BY_KEY[key]
                     app.choose_edition(edition)
                     for view in registry.VIEWS:
@@ -168,6 +219,8 @@ class Retail:
     def setUpClass(cls):
         data = FFData()
         data.set_archive("obb", ROMS[cls.VERSION])
+        if cls.VERSION == "android":
+            data.set_title(titles.LIBRARY, ANDROID_LIB)
         cls.game = game_of(data, cls.KEY)
 
     def test_tables(self):
@@ -260,6 +313,32 @@ class AdvanceTests(Retail, unittest.TestCase):
         found = {p.key: p.name for p in self.game.pictures("monsters")}
         self.assertEqual((len(found), found["monster416"], found["monster419"], found["monster420"], found["monster458"]),
                          (459, "Diabolos", "", "Armodullahan", "Glutturn"))
+
+
+@unittest.skipUnless(ROMS["android"] and ANDROID_LIB, "set FF6_ANDROID_OBB and FF6_ANDROID_LIB to the files of Final Fantasy VI for Android")
+class AndroidTests(Retail, unittest.TestCase):
+    VERSION, KEY, NAMES = "android", "ff6-android", ("Dagger", "Ramuh")
+    COUNTS = AdvanceTests.COUNTS
+
+    def test_pictures_and_sound(self):
+        counts = {"characters": 247, "monsters": 422, "tilesets": 421, "backgrounds": 141, "effects": 688, "interface": 1430}
+        for kind, wanted in counts.items():
+            found = list(self.game.pictures(kind))
+            self.assertEqual((len(found), len({p.key for p in found})), (wanted, wanted), kind)
+            self.assertTrue(all(p.make().mode == "RGBA" for p in found[::37]), kind)
+        songs = {s["name"]: s for s in self.game.songs}
+        self.assertEqual((len(songs), songs["song05"]["title"]), (366, "Terra's Theme"))
+        self.assertEqual((songs["song05"]["make"]()[:4], songs["effect100"]["make"]()[:4]), (b"OggS", b"RIFF"))
+
+    def test_texts_have_twelve_languages(self):
+        from ffd.titles.ff6rom.android import LANGUAGES
+        texts = self.game.texts()
+        self.assertEqual(texts["Names: items"]()[0][:2], ["Dagger", "ダガー"])
+        for label, make in texts.items():
+            self.assertTrue(all(len(record) == len(LANGUAGES) for record in make()), label)
+
+    def test_every_map_that_the_game_names_has_its_name(self):
+        self.assertEqual((self.game.place(20), self.game.place(417), sum(bool(self.game.place(n)) for n in self.game.map_numbers)), ("Narshe", "Burning Labyrinth", 394))
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ and ``samples``.
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import ModuleType
 from typing import Callable, Mapping
 
@@ -34,8 +34,10 @@ class Game:
     events: type                           # the interface of ``services.scripts.EventService``
     ai: type
     export: ModuleType                     # ``PARTS`` and ``export``
+    sound_notes: Mapping[str, str] = field(default_factory=dict)       # edition key -> line above the songs, where it differs
     event_id: str = "d"
     usage_hint: str = "(a number; op: hexadecimal, such as c8)"
+    languages: Mapping[str, tuple] = field(default_factory=dict)       # edition key -> codes, where a text has several
     ai_note: str = "a turn part and a reaction part; each line under a condition runs when it holds"
 
 
@@ -163,6 +165,10 @@ class EffectTab(_Gallery):
     LABEL, KIND = "Battle effects", "effects"
 
 
+class InterfaceTab(_Gallery):
+    LABEL, KIND = "Interface", "interface"
+
+
 class _Lazy(dict):
     """A track whose file is made when it is first needed."""
 
@@ -180,8 +186,8 @@ class SoundTab(_Rom, MusicTab):
 
     def _build_source(self, top):
         self.src_var = tk.StringVar(value="Android")            # the only list; no choice shown
-        ttk.Label(top, text="Songs as MIDI; recordings, instruments and sounds as WAV. The game stores no titles; "
-                            "the places come from the map headers.").pack(side="left")
+        ttk.Label(top, text=self.GAME.sound_notes.get(self.EDITION, "Songs as MIDI; recordings, instruments and sounds as WAV. The game stores no "
+                            "titles; the places come from the map headers.")).pack(side="left")
 
     def _load_mobile(self):
         return [], ""
@@ -194,9 +200,10 @@ class SoundTab(_Rom, MusicTab):
         for song in game.songs:
             where = ", ".join(song["where"][:12]) or "no map names it"
             ext = song.get("ext", ".mid")
-            what = "as MIDI, two passes of its loop" if ext == ".mid" else "as WAV, a recording of the disc"
-            out.append(_Lazy(name=f"{song['name']}   {', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=ext,
-                             fname=song["name"] + ext, info=f"Song {song['number']} {what}.\nHeard in: {where}\n"))
+            what = "as MIDI, two passes of its loop" if ext == ".mid" else f"as {ext[1:].upper()}, a recording of the game"
+            title = song.get("title", "")
+            out.append(_Lazy(name=f"{song['name']}   {title or ', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=ext,
+                             fname=song["name"] + ext, info=(f"{title}\n" if title else "") + f"Song {song['number']} {what}.\nHeard in: {where}\n"))
         for sample in game.samples:
             out.append(_Lazy(name=sample["name"], make=sample["make"], ext=".wav", fname=f"{sample['name']}.wav",
                              info="One sample as WAV; a loop is stored in the file.\n" if sample["name"].startswith("sample") else
@@ -213,6 +220,8 @@ class TextTab(_Rom, TitleTextTab):
         game = self._game()
         if game is None:
             return {}
+        if len(self.LANGS) > 1:
+            return {label: lambda m=make: [[[text] for text in record] for record in m()] for label, make in game.texts().items()}
         return {label: lambda m=make: [[[text]] for text in m()] for label, make in game.texts().items()}
 
 
@@ -341,7 +350,7 @@ class MapTab(_Rom, TabBase):
         kinds = [kind for kind, var in self.marks.items() if var.get()]
         if kinds:
             image = draw_objects(image, self.game.objects(self.current), tile, kinds)
-        half = ", drawn at half size" if self.current < self.game.worlds else ""
+        half = f", drawn at {getattr(self.game, 'world_scale', 'half')} size" if self.current < self.game.worlds else ""
         self.panel.show(image, f"{self.current} {self.game.place(self.current)}{half}")
 
     # ------------------------------------------------------------- jumps
@@ -368,7 +377,7 @@ class MapTab(_Rom, TabBase):
             view.goto("chests", item["number"])
 
 
-PAGES = (BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, SoundTab, TextTab, ExtractTab,
+PAGES = (BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, SoundTab, TextTab, ExtractTab,
          MapTab)
 
 
@@ -378,5 +387,7 @@ def make_pages(module: dict, game: Game, editions: Mapping[str, str]) -> None:
         for base in PAGES:
             name = prefix + base.__name__
             more = {"USAGE_KINDS": game.events.USAGE, "USAGE_HINT": game.usage_hint, "EVENT_ID": game.event_id} if base is ScriptTab else {}
+            if base is TextTab and key in game.languages:
+                more["LANGS"] = game.languages[key]
             module[name] = type(name, (base,), {"EDITION": key, "PREFIX": prefix, "GAME": game, "__module__": module["__name__"],
                                                 "__doc__": f"{base.LABEL} of {game.title}, {game.labels[key]}.", **more})

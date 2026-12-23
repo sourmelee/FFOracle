@@ -71,6 +71,6 @@ def parts(text, scripts) -> dict:
             "text": Part("Text and names (CSV)", True, text),
             "scripts": Part("Event and monster scripts (text)", True, scripts),
             "pictures": Part("Pictures (PNG)", True, pictures),
-            "maps": Part("Maps (PNG; world maps at half size) and their objects (JSON)", False, maps),
-            "music": Part("Music (MIDI)", True, music),
+            "maps": Part("Maps (PNG; world maps smaller) and their objects (JSON)", False, maps),
+            "music": Part("Music (MIDI, or the recordings of the edition)", True, music),
             "samples": Part("Instrument and sound samples (WAV)", False, samples)}

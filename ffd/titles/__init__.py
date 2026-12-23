@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import struct
+import zipfile
 from pathlib import Path
 from typing import Dict, Iterable, Optional
 
@@ -15,6 +16,10 @@ from typing import Dict, Iterable, Optional
 MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN")}
+
+
+#: the second file of Final Fantasy VI for Android, kept beside the archive
+LIBRARY = "ff6-android-library"
 
 
 class TitleFiles(dict):
@@ -77,8 +82,31 @@ def archive_names(path) -> list:
     return names
 
 
+def _ff6_android(path, size, head) -> Optional[TitleImage]:
+    """The two files of Final Fantasy VI for Android: the archive, and the program library (or the app that holds it)."""
+    if head[:4] == b"XBB\x01":
+        from .ffsentinel import tool
+        try:
+            archive = tool("ff6_android").Obb(str(path))
+        except Exception:
+            return None
+        with archive.f:
+            return TitleImage("ff6-android", path, enumerate(e[1] for e in archive.e)) if archive.has("misc/rom.bin.gz") else None
+    known = False
+    if head[:5] == b"\x7fELF\x01":
+        with open(path, "rb") as fh:
+            known = b"_binary_sp_all_mes_msg_bin" in fh.read()
+    elif head[:2] == b"PK" and path.suffix.lower() == ".apk":
+        try:
+            with zipfile.ZipFile(path) as app:
+                known = any(n.endswith("/libFF6.so") and "arm" in n and "64" not in n for n in app.namelist())
+        except (OSError, zipfile.BadZipFile):
+            pass
+    return TitleImage(LIBRARY, path, {path.name: size}) if known else None
+
+
 def open_image(path) -> Optional[TitleImage]:
-    """A known cartridge dump or CHD disc, else ``None``."""
+    """A known cartridge dump or CHD disc, or a file of an edition that reads its own, else ``None``."""
     path = Path(path)
     try:
         size = path.stat().st_size
@@ -86,6 +114,8 @@ def open_image(path) -> Optional[TitleImage]:
             head = fh.read(0x101E0)
     except OSError:
         return None
+    if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
+        return _ff6_android(path, size, head)
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:

@@ -1,0 +1,62 @@
+{
+ "edition": "FF6 Android (21701): the Japanese Advance ROM inside the .obb, texts of libFF6.so",
+ "note": "Only what differs from data/ff6_gba.json. Addresses are offsets in misc/rom.bin.gz.",
+ "events": ["0x7A0000", "0x7E92B0"],
+ "at": {
+  "0x2DC480": "0x73AEDE",
+  "0xCD6C": "0x5096A2",
+  "0x107F8F": "0x098AE0",
+  "0x2CDCD": "0x0BC092",
+  "0x1FBB00": "0x735A9E"
+ },
+ "places": {
+  "sprites low": "0x010C18",
+  "sprites high": "0x010D64",
+  "map starts": "0x031252",
+  "map starts end": "0x031408",
+  "panels": "0x0303C4",
+  "panels end": "0x030E04",
+  "people": "0x030E06",
+  "people end": "0x031252"
+ },
+ "tables": {
+  "monsters": ["0x7379A6", 32, 423],
+  "world_rates": ["0x737916", 1, 128],
+  "exit_index": ["0x735A9E", 2, 512]
+ },
+ "languages": ["Japanese", "English", "", "German", "French", "Italian", "Spanish", "Chinese (simplified)", "Chinese (traditional)", "Korean", "Thai", "Russian", "Portuguese"],
+ "names": {
+  "monsters": [[5221, 423]],
+  "monster_attacks": [[3277, 423]],
+  "items": [[4469, 271]],
+  "magic": [[4748, 256]],
+  "espers": [[6526, 27], [8384, 4]],
+  "esper_attacks": [[5004, 27], [5039, 8]],
+  "commands": [[5123, 32]],
+  "characters": [[6086, 64]],
+  "dances": [[5031, 8]],
+  "bushido": [[4740, 8]],
+  "places": [[5047, 75]],
+  "maps": [[7802, 434]],
+  "songs": [[8284, 97]],
+  "statuses": [[7721, 32]],
+  "rare_items": [[7267, 2], [7269, 1], [7269, 1], [7269, 1], [7269, 1], [7270, 16]]
+ },
+ "lists": {
+  "item_info": [[7334, 271]],
+  "battle_dialogue": [[3700, 257]],
+  "battle_scenes": [[3957, 256]],
+  "battle_messages": [[4213, 256]],
+  "spell_info": [[7605, 54], [8388, 3]],
+  "bushido_info": [[8411, 8]],
+  "blitz_info": [[7659, 8]],
+  "lore_info": [[7310, 24]],
+  "esper_bonus": [[7286, 17]],
+  "rare_item_info": [[7667, 22]],
+  "esper_info": [[7689, 1], [7693, 1], [7694, 1], [7691, 1], [7707, 1], [7697, 1], [7696, 1], [7700, 1], [7692, 1], [7704, 1], [7706, 1], [7711, 1], [7715, 1], [7712, 1], [7709, 1], [7714, 1], [7713, 1], [7690, 1], [7702, 1], [7699, 1], [7698, 1], [7703, 1], [7701, 1], [7695, 1], [7705, 1], [7708, 1], [7710, 1], [8391, 4]],
+  "event_titles": [[8446, 75]],
+  "event_summaries": [[8521, 75]],
+  "hints": [[8596, 120]],
+  "menu": [[5660, 426]]
+ }
+}

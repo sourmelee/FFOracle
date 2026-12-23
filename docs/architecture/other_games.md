@@ -32,7 +32,7 @@ Fantasy VI on SNES (Japan and USA) and PlayStation.
 | `ffd/titles/ff5rom/tables.py` | `RomTables`: 21 tables from `ff5_snes_gba.json`; byte positions follow the edition |
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
-| `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc and `AdvanceGame` for Game Boy Advance |
+| `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -84,7 +84,7 @@ Differences between the editions that matter here:
 
 Format evidence is in FFSentinel's `docs/games/ff5-*.md`.
 
-## Final Fantasy VI on SNES, PlayStation and Game Boy Advance: what is there
+## Final Fantasy VI on Android, SNES, PlayStation and Game Boy Advance: what is there
 
 One SNES edition for both cartridges; the Maps page names the one that is loaded. Their tables are almost the same, the texts differ.
 The PlayStation disc holds the tables, maps, scripts and pictures of the Japanese cartridge byte for byte, so its pages are the same; its texts and its sound are its own.
@@ -107,4 +107,16 @@ Every script is named by its distance from the start of the script area, so the 
 
 PlayStation only: the 118 pictures of the bonus menu are in the Gallery, under Battle backgrounds. Not there: films, and the 197 sound effects that are sequences (`ff6_psx.py --effects` in FFSentinel writes them as MIDI).
 
-Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md`, `ff6-psx.md` and `ff6-gba.md`.
+**Android** reads two files: the `.obb` (`data.titles["ff6-android"]`) and `libFF6.so` or the `.apk` (`titles.LIBRARY`); `game_of` returns nothing until both are there.
+The archive holds the Japanese Advance cartridge, so tables, scripts and monster scripts are those pages again. The program corrects 770 bytes of it at the start;
+the reader runs those two routines from the owner's library (`thumb.py`) and shows the corrected data. Its own are:
+
+| View | Android |
+| --- | --- |
+| Maps | 32 dots a tile, from the redrawn characters, replaced tiles and painted layers; worlds from the ground pictures at a quarter of their size, without the 3D buildings. How strong the painted clouds are mixed is MEDIUM |
+| Gallery | Sprites with their other colours, monsters, new tiles of every map, battle backgrounds and painted layers, 16 frames of each effect film, and the Interface page. Pictures that another edition also has keep its key (`monster005`, `sprite020`) |
+| Text | 31 lists with 12 languages |
+| Music | 76 Ogg files and 290 recordings as WAV; titles from the game |
+| Not there | The 43 building models and the 215 saves of the developers (`ff6_android.py --file`, `ff6_save.py --states` in FFSentinel) |
+
+Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md`, `ff6-psx.md`, `ff6-gba.md` and `ff6-android.md`.

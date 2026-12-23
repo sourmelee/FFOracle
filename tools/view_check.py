@@ -24,10 +24,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 #: views that show nothing until the user opens a file or starts a run
-NEEDS_INPUT = {"SaveEditorTab", "CharacterWorkshopTab", "ExtractTab", "AndroidExportTab",
+NEEDS_INPUT = {"SaveEditorTab", "CharacterWorkshopTab", "AndroidExportTab",
                "PortOutputTab", "BattleUIPortTab", "SpriteConverterTab", "TilesetGenealogyTab",
-               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab",
-               "SnesExtractTab", "GbaExtractTab", "PsxExtractTab"}
+               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab"}
 
 
 def widgets(root):
@@ -111,7 +110,7 @@ def main(argv=None) -> int:
         pump(a.wait)
         filled = content(view) if view is not None else 0
         state = ("failed" if view is None or errors else "ok" if filled else
-                 "needs input" if cls.__name__ in NEEDS_INPUT else "blank")
+                 "needs input" if cls.__name__ in NEEDS_INPUT or cls.__name__.endswith("ExtractTab") else "blank")
         rows.append({"view": label, "class": cls.__name__, "state": state, "filled": filled,
                      "open_seconds": round(built, 2), "errors": list(dict.fromkeys(errors))})
         print(f"{state:<12} {built:6.2f} s  {label}" + "".join(f"\n    {e}" for e in rows[-1]["errors"]),

@@ -56,6 +56,9 @@ CARDS = (
     _title("ff5-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
     _title("ff5-gba", "Cartridge", (".gba",), "American release."),
     _title("ff5-psx", "Disc", (".chd",), "Final Fantasy V disc of Anthology, American release."),
+    Card("ff6-android", (
+        Field("title", "ff6-android", "Game data", (".obb",), "Maps, pictures, music and the data tables."),
+        Field("title", "ff6-android-library", "Program", (".so", ".apk"), "libFF6.so, or the app: every text, in 12 languages."))),
     _title("ff6-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or American (sold as Final Fantasy III)."),
     _title("ff6-gba", "Cartridge", (".gba",), "American release."),
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
@@ -119,8 +122,11 @@ def recognise(path) -> Field:
     if not path.exists():
         raise ValueError("The file is not there any more.")
     if extension == ".apk" or folder and (path / "AndroidManifest.xml").is_file():
+        title = None if folder else open_title(path)
+        if title is not None:
+            return BY_KEY["title", title.key]
         if _app_of_another_game(path):
-            raise ValueError("This is the app of another game. FFOracle uses only the app of Final Fantasy Dimensions.")
+            raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI.")
         return BY_KEY["archive", "apk"]
     if not folder and extension in (".jar", ".jam"):
         return BY_KEY["archive", extension[1:]]
