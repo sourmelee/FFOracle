@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-24
+
 ### Added
 
 - **Final Fantasy IV Advance** (`.gba`, USA) as an edition: Data Browser (14 tables), 495 maps and four worlds with the Cave of Trials and the Lunar Ruins, Script Tools with all 1,241

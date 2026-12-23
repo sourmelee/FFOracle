@@ -195,13 +195,13 @@ the cartridge are numbers only (`ff4_phone_snes.json`, made and checked by FFSen
 not run (`pytest` missing); `view_check.py --title` finds all 25 pages of both editions fine. Not run on Windows. Open: `btl/btlefc` effects, `band.bin`, SMAF songs; 23 monsters of Final Fantasy IV (bosses such as Milon and Rubicant, most Lunar monsters) have no picture in any dump.
 Noted for later, not now (owner, 2026-12-23): raw tile sheets as a second Gallery group beside the whole poses, and a label for each pose (walking, casting …).
 
-**Final Fantasy IV Advance** (unreleased, 2026-12-23): `ffd/titles/ff4gba/`, described in [other games](../architecture/other_games.md). Readers and schema come from FFSentinel
+**Final Fantasy IV Advance** (0.52.0, 2026-12-24): `ffd/titles/ff4gba/`, described in [other games](../architecture/other_games.md). Readers and schema come from FFSentinel
 (`ff4_gba.py`, `ff4_gba_media.py`, `ff4_gba_snes.py`, `mp2000.py`). Compare got `Side.lasting` and `Side.shared_key`: editions with other numbers can still match a table by a number or place that both know;
 `Ff4AdvanceSide.fields` turns a record into the units of the cartridge. That comparison showed a mistake in the SNES edition, now fixed: first equipment goes by the id of a member. Retail tests:
 `FF4_GBA_ROM` for `tests/test_ff4_gba.py`. Validation on Linux with Tk 9.0: 1,777 tests, 38 skipped, one module
 not run (`pytest` missing); `view_check.py --title` with this file and the cartridge finds all 25 pages fine. Not run on Windows. Open: saves, order of the pictures in an attack, a few unnamed bits.
 
-**Final Fantasy IV for PlayStation** (unreleased, 2026-12-23): `DiscGame` in `ffd/titles/ff4rom/data.py`, read by FFSentinel's `ff4_psx.py`, which puts the disc's data back in the places of the
+**Final Fantasy IV for PlayStation** (0.52.0, 2026-12-24): `DiscGame` in `ffd/titles/ff4rom/data.py`, read by FFSentinel's `ff4_psx.py`, which puts the disc's data back in the places of the
 cartridge. Retail tests: `FF4_PSX_DISC` for `tests/test_ff4_roms.py`. Validation on Linux with Tk 9.0: 1,785 tests, 38 skipped, one module
 not run (`pytest` missing);
 `view_check.py --title` with the disc, the cartridge and the Advance file finds all 36 pages fine. Not run on Windows.

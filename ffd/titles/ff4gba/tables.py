@@ -39,7 +39,7 @@ HIDDEN = {"monsters": ("slowest", "fastest", "common", "uncommon", "rare", "rare
 MADE_OF = {"monsters": {"speed": ("slowest", "fastest"), "drops": ("common", "uncommon", "rare", "rarest")},
            "items": {"attack": ("value",), "hit": ("byte_2",), "defence": ("value",), "evasion": ("byte_2",), "magic_defence": ("byte_3",), "magic_evasion": ("byte_4",), "jobs": ("who",)}}
 #: what the schema has no words for: (table, field) -> meaning
-MEANING = {("monsters", "defence_chance"): "chance to dodge. 0 in every record: no monster can evade | HIGH", ("monsters", "magic_chance"): "chance to dodge a spell. 0 in every record, and the program clears the number of tries too | HIGH | 8F1DC",
+MEANING = {("monsters", "defence_chance"): "chance to dodge. 0 in every record, as already on WonderSwan Color: no monster can evade | HIGH", ("monsters", "magic_chance"): "chance to dodge a spell. 0 in every record, and the program clears the number of tries too | HIGH | 8F1DC",
            ("monsters", "drops"): "common, uncommon, rare, rarest", ("monsters", "scripts"): "script for its turns, see Script Tools | 106EA4", ("monsters", "answers"): "place in that script where its answer to a hit begins | HIGH | 10731C",
            ("monsters", "speed"): "agility is drawn between these two", ("formations", "enemies"): "each with its place on the screen, in dots | FDEB8", ("formations", "background"): "0: that of the place",
            ("encounter_groups", "formations"): "met 43, 43, 43, 43, 32, 32, 16 and 4 times in 256 | HIGH | E5598", ("encounter_groups", "rate"): "a battle at a step in so many of 256 cases | HIGH",
