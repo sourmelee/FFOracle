@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-23
+
 ### Added
 
 - **Final Fantasy VI for Game Boy Advance** (`.gba`, USA) as an edition: Data Browser, Maps, Script Tools, Gallery, Text,

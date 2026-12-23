@@ -143,7 +143,7 @@ Validation on Linux with Tk 9.0 and no Android library: every sprite, monster, b
 408 of 412 maps do (the other four are explained in FFSentinel's `ff6-psx.md`); `view_check.py --title` finds every page fine; 1,653 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
 
-**Final Fantasy VI on Game Boy Advance** (2026-12-23, under Unreleased; a MINOR bump waits for approval): `AdvanceGame` in
+**Final Fantasy VI on Game Boy Advance** (0.48.0, 2026-12-23): `AdvanceGame` in
 `ffd/titles/ff6rom/data.py`. FFSentinel's `ff6_gba.py` gives the SNES readers the new addresses (`data/ff6_gba.json`), more rows and
 turned tiles, so the pages are shared; numbers that depend on the edition come from the reader (`MAPS`, `PICTURES`, `ATTACKS`, `DIALOGUES`,
 `table()`). Set `FF6_GBA_ROM` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 13 of 13 views fine, 1,661 tests,
