@@ -150,12 +150,12 @@ turned tiles, so the pages are shared; numbers that depend on the edition come f
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
 The Data Browser of the SNES and PlayStation editions lost 32 rows of Commands and 8 of Characters with a script that belong to other data.
 
-**Final Fantasy VI on Android** (Unreleased, 2026-12-23): `ffd/titles/ff6rom/android.py`. The first edition with two files: `titles.open_image` knows both, the card in
+**Final Fantasy VI on Android** (0.49.0, 2026-12-23): `ffd/titles/ff6rom/android.py`. The first edition with two files: `titles.open_image` knows both, the card in
 `sources.py` has two fields, and `game_of` waits for both. A `Game` record can now name languages and the line above the songs for an edition; `registry.WITH_INTERFACE`
 adds the Interface page. Set `FF6_ANDROID_OBB` and `FF6_ANDROID_LIB` for the retail tests. Validation on Linux with Tk 9.0 and no Android library: 14 of 14 views fine, 1,671 tests,
 144 skipped, and the same 1 failure and 3 errors as before. Not tested on Windows.
 
-**Final Fantasy Dimensions / Legends to the newer standard** (Unreleased, 2026-12-23): the files of both versions were analysed again in FFSentinel
+**Final Fantasy Dimensions / Legends to the newer standard** (0.49.0, 2026-12-23): the files of both versions were analysed again in FFSentinel
 (`docs/games/ffd.md`), then every page got names. `services/names.py` is the one place that gives a map, song, sound, tile sheet, background, sprite,
 effect or formation its name ([names](../formats/names.md)); `titles/dimensions/` holds the tables (read by FFSentinel's schemas), the scripts in words,
 the texts and the named export of both versions; `mobile/recovered.py` rebuilds the lost chapter. The older readers (`services.tables`, `services.scripts`,
@@ -164,13 +164,21 @@ archive files) for the retail tests in `tests/test_dimensions.py`. Validation on
 41 of 41 views fine with the archive and six chapters; every one of 44,167 i-mode and 166,863 Android script lines reads in words. Windows is not tested.
 Left open: names of a few script operands (character flags, palette change, screen filter, map flags) and of the records of `field_anm.dat`.
 
-**Compare for every game** (Unreleased, 2026-12-23): `ffd/comparison/{editions,matching,page}.py`, `tools/compare_editions.py`, guide in `docs/user_guide/compare.md`.
+**Compare for every game** (0.49.0, 2026-12-23): `ffd/comparison/{editions,matching,page}.py`, `tools/compare_editions.py`, guide in `docs/user_guide/compare.md`.
 The page is shared by all editions (`registry._for_all`), follows the edition at the top through `set_edition`, and compares tables, texts and scripts in a thread as
 soon as it opens. Its first runs found four reader errors ([contradictions](../reverse_engineering/contradictions.md) 77 to 80). Retail tests in `tests/test_compare_editions.py`
 use `FF5_SNES_ROM` with `FF5_GBA_ROM`, and `FF6_SNES_ROM` with `FF6_SNES_USA_ROM`. What the editions changed is
 written down in FFSentinel's game pages. Next: Final Fantasy IV, Japanese cartridge first; compare its editions as soon as two can be read.
 Checked: full suite with retail files 1,711 tests, 38 skipped, no failure but the module that needs `pytest`; `view_check.py` 42 of 42 (Dimensions / Legends) and 69 of 69 (Final Fantasy V and VI)
 views; `docs_audit.py` one known missing target. Not run on Windows.
+
+**Whole poses, names for pictures, one Data Browser** (0.49.0, 2026-12-23, after the owner's screenshots): the figures of FF5 and FF6 are put together with the games' own pose
+tables (`Figures` in FFSentinel's `ff5_snes_media.py`, `POSES_OF` in `ff6_snes_media.py`; [contradictions](../reverse_engineering/contradictions.md) 81 to 83). Names that no table has stand in FFSentinel's
+`data/picture_names.json` (given by sight and by the maps that use a picture, MEDIUM), those of dropped i-mode records in `data/ffd_names.json` under `imode_records`.
+`browser/tab.py` is the page of every game; an edition gives it tables, and `record_picture` the picture of a record (`browser/pictures.py`). Tests: `tests/test_records_and_figures.py`.
+The Gallery opens a picture as large as it fits (`ImagePanel(auto=True)`) and the list shows the first figure of a sheet (`first_figure`, `Picture.cell`).
+Validation: full suite 1,722 tests, 38 skipped, one module not run (`pytest` missing); every page of all editions opened with `tools/view_check.py`.
+Open: the arrangement of Hiryuu (FF5 sprites 0x67, 0x68) and of the vehicles (FF6 sprite 164); names of the effect pictures of FF5 Android that only scenes use, and of FF5 Advance actions from 256 on.
 
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers

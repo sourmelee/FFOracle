@@ -5,7 +5,7 @@ from typing import Iterator
 
 from PIL import Image
 
-from ..ffsentinel import tool
+from ..ffsentinel import picture_names, tool
 from ..rom_common import Picture, picture
 from .data import AdvanceGame, RomGame
 
@@ -21,21 +21,33 @@ def pictures(game: RomGame, kind: str) -> Iterator[Picture]:
 
 
 def _characters(game):
-    rom, names = game.rom, game.rom.names("characters")
+    rom, names, seen = game.rom, game.rom.names("characters"), picture_names("ff6")
+    faces = seen["advance_portraits" if isinstance(game, AdvanceGame) else "portraits"]
     for i in range(165):
-        yield Picture(f"sprite{i:03d}", names[i] if i < 14 else "", "Party and people: poses" if i < 22 else "People and objects",
-                      lambda n=i: picture(*rom.sprite(n)))
+        yield Picture(f"sprite{i:03d}", names[i] if i < 14 else seen["field_sprites"].get(str(i), ""), "Party and people: poses" if i < 22 else "People and objects",
+                      lambda n=i: picture(*rom.sprite(n)), (16, 24) if rom.sprite_span(i)[1] // 32 in rom.POSES_OF else None)
     for i in range(rom.PORTRAITS):
-        yield Picture(f"portrait{i:02d}", names[i] if i < 14 else "", "Portraits", lambda n=i: picture(*rom.portrait(n)))
+        yield Picture(f"portrait{i:02d}", names[i] if i < 14 else faces.get(str(i), ""), "Portraits", lambda n=i: picture(*rom.portrait(n)))
     for i in range(8):
-        yield Picture(f"window{i}", "", "Window patterns", lambda n=i: picture(*rom.window(n), clear=None))
+        yield Picture(f"window{i}", f"Window {i + 1}", "Window patterns", lambda n=i: picture(*rom.window(n), clear=None))
+
+
+def figure_name(espers, i, advance) -> str:
+    """Battle pictures behind the monsters: the 27 Espers in the order of their table (all looked at), then figures of scenes."""
+    if 384 <= i < 384 + 27:
+        return espers[i - 384]
+    if advance and i in ADDED_ESPERS:
+        return espers[ADDED_ESPERS[i]]
+    if advance and i == 415:
+        return "Leviathan"
+    return picture_names("ff6")["battle_figures"].get(str(i), "Record without a name" if i < 384 else "")
 
 
 def _monsters(game):
     names, espers = game.rom.names("monsters"), game.rom.names("espers")
     for i in range(game.rom.PICTURES):         # the Advance puts its new Espers and monsters behind the scene figures
         added = i - 36 if i >= 420 else -1
-        name = names[i] if i < 384 else names[added] if added > 0 else espers[ADDED_ESPERS[i]] if i in ADDED_ESPERS else ""
+        name = (names[i] if i < 384 else names[added] if added > 0 else "") or figure_name(espers, i, isinstance(game, AdvanceGame))
         yield Picture(f"monster{i:03d}", name, "Monsters" if i < 384 or added > 0 else "Espers and scene figures",
                       lambda n=i: picture(*game.rom.monster_image(n)))
 
@@ -48,7 +60,7 @@ def _backgrounds(game):
     for i in range(56):
         row = game.rom.cut(game.rom.at(0x270000) + 6 * i, 6)
         for part in range(2 if row[4] not in (0xFF, row[3]) else 1):
-            yield Picture(f"background{i:02d}" + ("b" if part else ""), "", "Battle backgrounds", lambda n=i, k=part: make(n, k))
+            yield Picture(f"background{i:02d}" + ("b" if part else ""), picture_names("ff6")["backgrounds"][i] + (", second part" if part else ""), "Battle backgrounds", lambda n=i, k=part: make(n, k))
     if game.key == "ff6-psx":
         yield from _bonus(game.rom.disc)
 
@@ -64,7 +76,7 @@ def _bonus(disc):
     for k in range(1, 6):
         sector, size = disc.files[f"OMAKEDIR/GALLERY{k}.BIN"]
         for i in range(size // BONUS):
-            yield Picture(f"gallery{k}_{i:02d}", "", "Bonus menu of the disc: picture gallery", lambda s=sector + i * BONUS // 2048: make(s))
+            yield Picture(f"gallery{k}_{i:02d}", f"Gallery {k}, picture {i + 1}", "Bonus menu of the disc: picture gallery", lambda s=sector + i * BONUS // 2048: make(s))
 
 
 def _tilesets(game):
@@ -78,9 +90,20 @@ def _tilesets(game):
                 seen.setdefault(key, (layer, []))[1].append(number)
     for (tileset, graphics, palette, moving), (layer, numbers) in sorted(seen.items()):
         names = list(dict.fromkeys(filter(None, map(game.place, numbers))))
-        label = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        label = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "") or "Maps without a name"
         yield Picture(f"tileset{tileset:02d}_{'-'.join(map(str, graphics))}_{palette:02d}_{moving:02d}", label, f"Tileset {tileset:02d}",
                       lambda n=numbers[0], k=layer: picture(*game.rom.tileset_image(n, k)))
+
+
+def _item_attacks(game) -> dict:
+    """Attack record -> the item that is used or thrown with it (C1/BC18: items from 0xE0 on, u16 offsets at D1/0000)."""
+    rom, items, out = game.rom, game.rom.names("items"), {}
+    if not isinstance(game, AdvanceGame):
+        for k in range(32):
+            at = rom.u(rom.at(0x110000) + 2 * k)
+            if at != 0xFFFF and at % 14 == 0 and 0xE0 + k < len(items):
+                out[at // 14] = f"{items[0xE0 + k]} (item)"
+    return out
 
 
 def _effects(game):
@@ -96,6 +119,7 @@ def _effects(game):
             y += strip.height
         return out
 
+    used = _item_attacks(game)
     summons = game.rom.names("espers") if isinstance(game, AdvanceGame) else []       # the Advance lists them behind the attacks
     for i in range(rom.ATTACKS):
         a = rom.attack_animation(i)
@@ -103,7 +127,7 @@ def _effects(game):
         rows = [r for r in rows if rom.u(rom.at(0x14D000) + 6 * r[0]) & 63]
         if rows:
             esper = i - 406 if summons else -1
-            name = names[i] if i < len(names) else summons[esper] if 0 <= esper < len(summons) else ""
+            name = (names[i].strip() if i < len(names) else summons[esper] if 0 <= esper < len(summons) else "") or used.get(i, "")
             group = "Attacks: frames in order" if i < 256 else "Summons" if esper >= 0 else "Items and special attacks"
             yield Picture(f"attack{i:03d}", name, group,
                           lambda r=rows: make(r))

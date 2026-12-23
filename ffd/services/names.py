@@ -225,6 +225,12 @@ class AndroidNames:
         rows = self.tables.sysmsg().get("MapName") or []
         return rows[name_id]["ja"].strip() if 0 < name_id < len(rows) else ""
 
+    @cached_property
+    def english_places(self) -> Dict[str, str]:
+        """Japanese map name without spaces -> English name."""
+        return {"".join(row["ja"].split()): " ".join(row["en"].split())
+                for row in self.tables.sysmsg().get("MapName") or [] if row["ja"].strip() and row["en"].strip()}
+
     def where(self, key) -> str:
         """A map as a place: its name, or its number and scenario ("map 10, Prologue/Dawn")."""
         return self.maps[key].name or f"map {key[1]}, {self.group_name(key[0])}"
@@ -472,8 +478,9 @@ class AndroidNames:
 class ImodeNames:
     """Names of the numbered things of a chapter (or of what is left of one: ``maps_raw`` and ``sounds_raw``)."""
 
-    def __init__(self, files):
-        self.files, self.labels = files, _labels()
+    def __init__(self, files, english=None):
+        """``english``: Japanese map name without spaces -> English name (:func:`places_in_english`)."""
+        self.files, self.english, self.labels = files, english or {}, _labels()
 
     @cached_property
     def _chapter(self):
@@ -510,6 +517,7 @@ class ImodeNames:
     def where(self, number) -> str:
         """A map as a place: its name or number."""
         name = self.maps[number]["name"] if number in self.maps else ""
+        name = self.english.get("".join(name.split()), name)
         return name if name and name != "-" else f"map {number}"
 
     @cached_property
@@ -570,13 +578,18 @@ def android_names(data) -> AndroidNames:
 _IMODE = {}
 
 
-def imode_names(files) -> ImodeNames:
+def places_in_english(data) -> Dict[str, str]:
+    """Japanese map name without spaces -> its English name, from the Android version when that is loaded."""
+    return android_names(data).english_places if getattr(data, "obb_files", None) else {}
+
+
+def imode_names(files, english=None) -> ImodeNames:
     """The names of an i-mode chapter, built once per set of files."""
-    key = id(files)
+    key = id(files), bool(english)
     if key not in _IMODE or _IMODE[key].files is not files:
         if len(_IMODE) > 12:
             _IMODE.clear()
-        _IMODE[key] = ImodeNames(files)
+        _IMODE[key] = ImodeNames(files, english)
     return _IMODE[key]
 
 

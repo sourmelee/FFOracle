@@ -61,7 +61,69 @@ class Canvas:
             self.rows[y + k][x:x + 8] = bytes(c and c + base for c in r) if base else r
 
 
-class Media(Rom):
+def NPC_BLOCKS(i):
+    """(first sprite, address, blocks of 0x200 bytes a sprite) of the group that field sprite i belongs to."""
+    return next(q for q in ((0x67, 0x1B2A00, 4), (0x52, 0x1B0000, 1), (0x4B, 0x1AC800, 4), (0x32, 0x1A6400, 2), (0, 0x1A0000, 1)) if i >= q[0])
+
+
+class Figures:
+    """Whole poses of the people. Their poses share tiles (heads, feet), so the tiles alone, in a row, look cut into pieces.
+
+    Battle (C1/7213, 723C): D4/B997 has six tile numbers for each pose, FF = none; D8/DE36 and DE4E have their places, two columns of
+    three or, for the fallen member, three of two. Field (C0/24AC): C0/2A95 has 16 bytes a pose, four times x, y, tile, flips."""
+    POSES, FIELD_POSES, LYING, PEOPLE, MAPS, JOB = 0x14B997, 0x2A95, (0, 1, 2, 3, 4, 5), 0xE59C0, 512, 21
+    NOT_WHOLE = 0x32, 0x36, 0x38, 0x3A                                       # in the field table too, but no whole figure
+
+    def poses(self, first, count): return [self.b[self.POSES + 6 * k:self.POSES + 6 * k + 6] for k in range(first, first + count)]
+
+    def posed(self, T, poses, more=0):
+        c = Canvas(16 * len(poses) + more, 24)
+        for n, pose in enumerate(poses):
+            for k, t in enumerate(pose):
+                if t != 0xFF: c.tile(T[t], n * 16 + (k & 1) * 8, (k >> 1) * 8)
+        return c
+
+    def character(self, who, job):
+        """A member in battle: 11 poses of 16 x 24 and the fallen one, 24 x 16, side by side."""
+        T = self.party_tiles(who, job); P = self.poses(0, 12); c = self.posed(T, P[:11], 24)
+        for k, t in zip(self.LYING, P[11]): c.tile(T[t], 176 + k % 3 * 8, 8 + k // 3 * 8)
+        return c, self.party_palette(who, job)
+
+    def small(self, who, frog):
+        """A member as Mini (10 poses) or Frog (8), in the colours of the Freelancer (C1/2638)."""
+        return self.posed(self.small_tiles(frog), self.poses(12, 8 if frog else 10)), self.party_palette(who, self.JOB)
+
+    def field_poses(self):
+        """The different poses of a figure with 64 tiles (party, Mini, Frog), mirrored ones left out: four (x, y, tile, flip) each."""
+        out = []; seen = set(); p = self.FIELD_POSES
+        for f in [*range(4, 12), *range(0x10, 0x3C)]:
+            q = [(x, (y + 4) & 255, t, a & 0xC0) for x, y, t, a in (self.b[p + 16 * f + 4 * k:p + 16 * f + 4 * k + 4] for k in range(4))]
+            key = tuple((t, a) for _x, _y, t, a in q); twin = tuple((key[k][0], key[k][1] ^ 0x40) for k in (1, 0, 3, 2))
+            if f not in self.NOT_WHOLE and key not in seen and twin not in seen: seen.add(key); out.append(q)
+        return out
+
+    def npc(self, i):
+        """Frames of field sprite i, 16 x 16; of 0x4B to 0x51 (Mini, Frog, party), which share tiles, the poses."""
+        T = self.npc_tiles(i)
+        if 0x4B <= i <= 0x51:
+            F = self.field_poses(); c = Canvas(256, 16 * -(-len(F) // 16))
+            for n, f in enumerate(F):
+                for x, y, t, a in f: c.tile(T[t], n % 16 * 16 + x, n // 16 * 16 + y, 0, a & 0x40, a & 0x80)
+            return c
+        c = Canvas(len(T) * 4, 16)
+        for k, t in enumerate(T): c.tile(t, k // 4 * 16 + (k & 1) * 8, (k % 4 >> 1) * 8)
+        return c
+
+    def npc_palette(self, i):
+        """The 16 colours that sprite i has most often on the maps (bits 0-1 of byte 6 of an NPC)."""
+        if not hasattr(self, '_worn'):
+            self._worn = {}
+            for m in range(self.MAPS):
+                for q in range(self.u(self.PEOPLE + 2 * m), self.u(self.PEOPLE + 2 * m + 2), 7): r = self.b[self.PEOPLE + q:self.PEOPLE + q + 7]; k = r[2], r[6] & 3; self._worn[k] = self._worn.get(k, 0) + 1
+        return self.npc_colours(-max([(v, -q) for (s, q), v in self._worn.items() if s == i], default=(0, 0))[1])
+
+
+class Media(Figures, Rom):
     # -- field maps -------------------------------------------------------------------------------
     def header(self, m): return self.b[0xE9C00 + 26 * m:0xE9C00 + 26 * m + 26]
 
@@ -199,18 +261,19 @@ class Media(Rom):
             c.tile(T[v & 127], n % 32 * 8, n // 32 * 8, 16 if v & 0x80 else 0, H[n >> 3] >> bit & 1, V[n >> 3] >> bit & 1)
         return c, colours(b[0x14BB31 + 32 * r[1]:0x14BB51 + 32 * r[1]]) + colours(b[0x14BB31 + 32 * r[2]:0x14BB51 + 32 * r[2]])
 
-    def character(self, who, job):
-        """8 poses of 16 x 24, side by side (48 tiles at D2/0000 + 0x8400 who + 0x600 job)."""
-        a = 0x120000 + 0x8400 * who + 0x600 * job; p = 0x14A3C0 + 0x2C0 * who + 32 * job; c = Canvas(128, 24)
-        for k, t in enumerate(tiles(self.b[a:a + 0x600], 4)): c.tile(t, k // 6 * 16 + (k % 6 & 1) * 8, k % 6 // 2 * 8)
-        return c, colours(self.b[p:p + 32])
+    def party_tiles(self, who, job):
+        """48 tiles of the job (D2/0000 + 0x8400 who + 0x600 job) and six of the fallen member (D4/9400 + 0xC0 who; C1/24A3)."""
+        a = 0x120000 + 0x8400 * who + 0x600 * job; z = 0x149400 + 0xC0 * who; return tiles(self.b[a:a + 0x600] + self.b[z:z + 0xC0], 4)
 
-    def npc(self, i):
-        """Frames of 16 x 16. Five groups with 1, 2 or 4 blocks of 0x200 bytes (C0/3DAA)."""
-        first, at, n = next(q for q in ((0x67, 0x1B2A00, 4), (0x52, 0x1B0000, 1), (0x4B, 0x1AC800, 4), (0x32, 0x1A6400, 2), (0, 0x1A0000, 1)) if i >= q[0])
-        a = at + (i - first) * 0x200 * n; T = tiles(self.b[a:a + 0x200 * n], 4); c = Canvas(64 * n, 16)
-        for k, t in enumerate(T): c.tile(t, k // 4 * 16 + (k & 1) * 8, (k % 4 >> 1) * 8)
-        return c
+    def party_palette(self, who, job): p = 0x14A3C0 + 0x2C0 * who + 32 * job; return colours(self.b[p:p + 32])
+
+    def small_tiles(self, frog): a = 0x149B50 if frog else 0x1497C0; return tiles(self.b[a:a + 0x390], 3)             # C1/2680
+
+    def npc_tiles(self, i):
+        """Tiles of field sprite i. Five groups with 1, 2 or 4 blocks of 0x200 bytes (C0/3DAA)."""
+        first, at, n = NPC_BLOCKS(i); a = at + (i - first) * 0x200 * n; return tiles(self.b[a:a + 0x200 * n], 4)
+
+    def npc_colours(self, p): return colours(self.b[0x1FFC00 + 32 * p:0x1FFC20 + 32 * p])
 
     # -- battle animations ------------------------------------------------------------------------
     def script_at(self, i): return 0x190000 + self.u(0x197D42 + 2 * i)
@@ -413,9 +476,9 @@ def main():
                 if i != 31: c, p = r.background(i); png('%s/%02d.png' % (d, i), c.w, c.h, c.rows, p)
         if k == 'characters':
             for i in range(110): c, p = r.character(i // 22, i % 22); png('%s/char%d_job%02d.png' % (d, i // 22, i % 22), c.w, c.h, c.rows, p, 16)
+            for i in range(10): c, p = r.small(i >> 1, i & 1); png('%s/char%d_%s.png' % (d, i >> 1, ('mini', 'frog')[i & 1]), c.w, c.h, c.rows, p, 16)
         if k == 'npcs':
-            p = colours(r.b[0x1FFC00:0x1FFC80])
-            for i in range(0x69): c = r.npc(i); png('%s/%02x.png' % (d, i), c.w, c.h, c.rows, p, 16)
+            for i in range(0x69): c = r.npc(i); png('%s/%02x.png' % (d, i), c.w, c.h, c.rows, r.npc_palette(i), 16)
         if k == 'effects':
             for i in range(18, 256):
                 e = r.effect(i)

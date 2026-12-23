@@ -325,3 +325,19 @@
 ## 80. Final Fantasy VI, American cartridge: opening quotation marks as ">" (`ffd/titles/ffsentinel/tools/ff6_rom.py`) (found 2026-12-23)
 **Evidence:** each of the 227 signs 0x73 of the dialogue stands before a word that a closing mark 0x62 ends. The glyphs of D2 to D7 are = “ ↑ → ↙ ×; the note before the opera lines is D1.
 **Resolution:** the character table; the texts of the SNES (USA) and PlayStation editions read right.
+
+## 81. Figures cut into pieces (`ffd/titles/ffsentinel/tools/{ff5_snes_media,ff5_gba_media,ff6_snes_media}.py`, 0.45.0 to 0.48.0) (found 2026-12-23)
+**Evidence:** a sheet was drawn as its tiles in a row. The programs put a pose together from tiles that poses share: FF5 battle D4/B997 (C1/7213) and maps C0/2A95 (C0/24AC), on the Advance 0x1322EB and
+0x125800; FF6 C0/CD6C, where the size of a sprite decides which of the 58 poses are its own. Drawn so, 109 of 110 members and jobs are equal on SNES and Advance, and the poses of each size of an FF6 sprite use every tile once
+or more and none behind it.
+**Resolution:** `Figures` in `ff5_snes_media.py`, `POSES_OF` in `ff6_snes_media.py`. Two sheets stay rows of squares, because their arrangement is not known: Hiryuu (FF5, sprites 0x67 and 0x68) and the vehicles (FF6, sprite 164).
+
+## 82. Final Fantasy V, Android: names of the figures (`ffd/titles/ff5/pictures.py`, up to 0.48.0) (found 2026-12-23)
+**Evidence:** `svchr{a}_{b}_1` was read as job a, member b. `GameClass::CalcPlayerJobModelPattern` uses 1 for a Frog, 2 for Mini, byte 0 of the job record (15 to 39), or the member's own figure (10 to 14) when that byte is 0. All 140
+pictures were looked at.
+**Resolution:** the figure number; the field is now called `figure` in the schema.
+
+## 83. Final Fantasy V Advance: pictures of summons named "Goblin" (`ffd/titles/ff5rom/pictures.py`, 0.45.0 to 0.48.0) (found 2026-12-23)
+**Evidence:** the records 624 to 639 hold only a picture, for summons and scenes; their name number is 0, which is the Goblin.
+**Resolution:** names by sight in `picture_names.json`.
+

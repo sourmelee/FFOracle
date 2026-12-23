@@ -1,12 +1,17 @@
-"""Data Browser — every decoded game table in one dense view: rows with chosen columns, a
-filter language (``level>60 element=4 name~dragon``), an inspector with every field, its meaning and
-the body bytes it reads, links between tables in both directions, JSON / CSV export and the AP
-calculator for jobs.  The tables come from ``ffd.titles.dimensions.tables`` (FFSentinel schemas and
-the names of ``ffd.services.names``).  The platform switch shows an i-mode chapter; its records get
+"""Data Browser — every decoded table of a game: the tables at the left, their records with chosen
+columns, a filter language (``level>60 element=4 name~dragon``), and for the chosen record its picture, name and
+description, every field with its meaning and the bytes it reads, links between tables in both directions,
+JSON / CSV export and the AP calculator for jobs.
+
+All games use this page. For Dimensions / Legends the tables come from ``ffd.titles.dimensions.tables`` (FFSentinel
+schemas and the names of ``ffd.services.names``); the i-mode edition adds a choice of chapter, and its records get
 their English names from the Android version when that is loaded too."""
 from __future__ import annotations
 
+import re
 import threading
+
+from PIL import Image, ImageTk
 
 from ..gui_stub import tk, ttk, filedialog, messagebox
 from ..gui_core.base import TabBase
@@ -21,8 +26,6 @@ def _fmt(v, limit=60):
         s = bytes(v).hex(' ')
     elif isinstance(v, float):
         s = f'{v:g}'
-    elif isinstance(v, int) and not isinstance(v, bool) and v > 255:
-        s = f'{v} (0x{v:x})'
     else:
         s = str(v)
     return s if len(s) <= limit else s[:limit - 1] + '…'
@@ -44,6 +47,7 @@ class DataBrowserTab(TabBase):
         self.ctx = None
         self.key = 'items'
         self.history = []
+        self._pictures, self._photo, self._reading = {}, None, None
         self._sort = (None, False)
         self._build()
         self.on_data_change()
@@ -53,33 +57,37 @@ class DataBrowserTab(TabBase):
         top = ttk.Frame(self)
         top.pack(fill='x', padx=6, pady=(6, 2))
         self._build_source(top)
-        self.table_var = tk.StringVar()
-        self.table_cb = ttk.Combobox(top, textvariable=self.table_var, state='readonly', width=28,
-                                     values=[s.label for s in self._specs().values()])
-        self.table_cb.pack(side='left')
-        self.table_cb.bind('<<ComboboxSelected>>', lambda _e: self._select_table(
-            [k for k, s in self._specs().items() if s.label == self.table_var.get()][0]))
-        ttk.Label(top, text='filter').pack(side='left', padx=(10, 2))
+        ttk.Label(top, text='Filter').pack(side='left', padx=(0, 4))
         self.filter_var = tk.StringVar()
-        fe = ttk.Entry(top, textvariable=self.filter_var, width=40)
-        fe.pack(side='left')
+        fe = ttk.Entry(top, textvariable=self.filter_var, width=34)
+        fe.pack(side='left', fill='x', expand=True)
         fe.bind('<Return>', lambda _e: self._fill_rows())
         fe.bind('<KeyRelease>', lambda _e: self.after_idle(self._fill_rows))
-        ttk.Label(top, text='columns').pack(side='left', padx=(10, 2))
-        self.cols_var = tk.StringVar()
-        ce = ttk.Entry(top, textvariable=self.cols_var, width=40)
-        ce.pack(side='left', fill='x', expand=True)
-        ce.bind('<Return>', lambda _e: self._fill_rows(rebuild=True))
-        ttk.Button(top, text='◀ back', command=self._back).pack(side='left', padx=4)
-        ttk.Button(top, text='JSON…', command=lambda: self._export('json')).pack(side='left')
-        ttk.Button(top, text='CSV…', command=lambda: self._export('csv')).pack(side='left', padx=2)
+        ttk.Button(top, text='Clear', width=6, command=lambda: (self.filter_var.set(''), self._fill_rows())).pack(side='left', padx=(2, 10))
+        ttk.Button(top, text='◀ Back', width=8, command=self._back).pack(side='left')
+        ttk.Button(top, text='Save JSON…', command=lambda: self._export('json')).pack(side='left', padx=(10, 2))
+        ttk.Button(top, text='Save CSV…', command=lambda: self._export('csv')).pack(side='left')
+        second = ttk.Frame(self)
+        second.pack(fill='x', padx=6)
+        self.note = ttk.Label(second, text='', style='Muted.TLabel')
+        self.note.pack(side='left')
         if self.HAS_RAW_FOLDER:
-            ttk.Button(top, text='Raw folder…', command=self._choose_dir).pack(side='left', padx=2)
-        self.note = ttk.Label(self, text='', foreground='#666')
-        self.note.pack(fill='x', padx=6)
+            ttk.Button(second, text='Raw folder…', command=self._choose_dir).pack(side='right', padx=(4, 0))
+        self.cols_var = tk.StringVar()
+        ce = ttk.Entry(second, textvariable=self.cols_var, width=52)
+        ce.pack(side='right')
+        ce.bind('<Return>', lambda _e: self._fill_rows(rebuild=True))
+        ttk.Label(second, text='Columns').pack(side='right', padx=(10, 4))
 
         body = ttk.Panedwindow(self, orient='horizontal')
         body.pack(fill='both', expand=True, padx=6, pady=4)
+        self.tables = ttk.Treeview(body, show='tree', selectmode='browse')
+        self.tables.column('#0', width=200, minwidth=90)
+        self.tables.bind('<<TreeviewSelect>>', lambda _e: self._pick_table())
+        body.add(self.tables, weight=0)
+        body.bind('<Configure>', self._first_layout)
+        self.body = body
+
         left = ttk.Frame(body)
         self.tree = ttk.Treeview(left, show='headings', selectmode='browse')
         ys = ttk.Scrollbar(left, orient='vertical', command=self.tree.yview)
@@ -93,65 +101,89 @@ class DataBrowserTab(TabBase):
         self.tree.bind('<<TreeviewSelect>>', lambda _e: self._inspect())
         body.add(left, weight=3)
 
-        right = ttk.Notebook(body)
+        side = ttk.Frame(body)
+        head = ttk.Frame(side)                             # who or what the record is
+        head.pack(fill='x', pady=(0, 4))
+        self.picture = ttk.Label(head)
+        self.picture.pack(side='left', padx=(0, 8))
+        words = ttk.Frame(head)
+        words.pack(side='left', fill='both', expand=True)
+        self.title = ttk.Label(words, text='', font=('TkDefaultFont', 13, 'bold'), wraplength=360, justify='left')
+        self.title.pack(anchor='w')
+        self.subtitle = ttk.Label(words, text='', wraplength=360, justify='left')
+        self.subtitle.pack(anchor='w', fill='x')
+        side.bind('<Configure>', lambda e: [w.config(wraplength=max(120, e.width - 150)) for w in (self.title, self.subtitle)])
+        right = ttk.Notebook(side)
+        right.pack(fill='both', expand=True)
         ff = ttk.Frame(right)
+        self.meaning = ttk.Label(ff, text='', wraplength=460, justify='left')
+        self.meaning.pack(side='bottom', anchor='w', fill='x')
+        ff.bind('<Configure>', lambda e: self.meaning.config(wraplength=max(120, e.width - 8)))
         self.ftree = ttk.Treeview(ff, columns=('value', 'bytes', 'hex'), show='tree headings', selectmode='browse')
-        self.ftree.heading('#0', text='field')
-        self.ftree.column('#0', width=150)
-        for c, w in (('value', 170), ('bytes', 60), ('hex', 80)):
-            self.ftree.heading(c, text=c)
+        self.ftree.heading('#0', text='Field')
+        self.ftree.column('#0', width=140)
+        for c, t, w in (('value', 'Value', 140), ('bytes', 'Bytes', 52), ('hex', 'Hex', 74)):
+            self.ftree.heading(c, text=t)
             self.ftree.column(c, width=w, stretch=c == 'value')
         self.ftree.pack(fill='both', expand=True)
         self.ftree.bind('<<TreeviewSelect>>', lambda _e: self._highlight())
         self.ftree.bind('<Double-1>', lambda _e: self._add_column())
-        self.meaning = ttk.Label(ff, text='', wraplength=460, justify='left')
-        self.meaning.pack(anchor='w', fill='x')
-        ttk.Label(ff, text='double-click a field to add it as a column', foreground='#777').pack(anchor='w')
         right.add(ff, text='Fields')
-        ef = ttk.Frame(right)
-        self.etree = ttk.Treeview(ef, columns=('name', 'value', 'body'), show='tree headings', selectmode='browse')
-        self.etree.heading('#0', text='struct +')
-        self.etree.column('#0', width=70, stretch=False)
-        for c, w in (('name', 150), ('value', 150), ('body', 100)):
-            self.etree.heading(c, text=c)
-            self.etree.column(c, width=w, stretch=c == 'value')
-        self.etree.pack(fill='both', expand=True)
-        ttk.Label(ef, text=self.ENGINE_NOTE,
-                  foreground='#777', wraplength=420, justify='left').pack(anchor='w')
-        if self.HAS_STRUCT:
-            right.add(ef, text='Engine struct')
-        self.raw = tk.Text(right, font=MONO, wrap='none', height=20, width=54)
-        self.raw.tag_configure('sel_field', background='#ffd966')
-        self.raw.tag_configure('unread', foreground='#c00')
-        right.add(self.raw, text='Bytes')
         lf = ttk.Frame(right)
         self.links = ttk.Treeview(lf, columns=('target',), show='tree headings', selectmode='browse')
-        self.links.heading('#0', text='link')
-        self.links.heading('target', text='target')
+        self.links.heading('#0', text='Link')
+        self.links.heading('target', text='Record')
         self.links.column('#0', width=140)
+        ttk.Label(lf, text='Double-click to jump. ← are records that name this one.', style='Muted.TLabel').pack(side='bottom', anchor='w')
         self.links.pack(fill='both', expand=True)
         self.links.bind('<Double-1>', lambda _e: self._follow())
-        ttk.Label(lf, text='double-click to jump; incoming links listed too', foreground='#777').pack(anchor='w')
         right.add(lf, text='Links')
         self.text = tk.Text(right, wrap='word', height=12, width=54)
         right.add(self.text, text='Text')
+        self.raw = tk.Text(right, font=MONO, wrap='none', height=20, width=54)
+        self.raw.tag_configure('sel_field', background='#ffd966', foreground='#000')
+        self.raw.tag_configure('unread', foreground='#d33')
+        right.add(self.raw, text='Bytes')
+        ef = ttk.Frame(right)
+        self.etree = ttk.Treeview(ef, columns=('name', 'value', 'body'), show='tree headings', selectmode='browse')
+        self.etree.heading('#0', text='At')
+        self.etree.column('#0', width=70, stretch=False)
+        for c, t, w in (('name', 'Name', 150), ('value', 'Value', 150), ('body', 'From bytes', 100)):
+            self.etree.heading(c, text=t)
+            self.etree.column(c, width=w, stretch=c == 'value')
+        ttk.Label(ef, text=self.ENGINE_NOTE, style='Muted.TLabel', wraplength=420, justify='left').pack(side='bottom', anchor='w')
+        self.etree.pack(fill='both', expand=True)
+        if self.HAS_STRUCT:
+            right.add(ef, text='In memory')
         if self.HAS_CALC:
-            cf = ttk.Frame(right)
-            self._build_calc(cf)
-            right.add(cf, text='AP calc')
+            self.calc = ttk.Frame(right)
+            self._build_calc(self.calc)
+            right.add(self.calc, text='AP calculator')
         self.right = right
-        body.add(right, weight=2)
+        body.add(side, weight=2)
+
+    def _first_layout(self, event):
+        """Once, when the page has its size: the records get the larger part."""
+        if event.width > 400:
+            self.body.unbind('<Configure>')
+            self.after_idle(lambda: (self.body.sashpos(0, 204), self.body.sashpos(1, 204 + int((event.width - 204) * 0.58))))
 
     def _build_source(self, top):
-        """The controls that choose where the tables come from."""
+        """The controls that choose where the tables come from: the chapter, in the i-mode edition."""
         from ..gui_core.mobile_source import MobileSourceBox
-        self.platform = tk.StringVar(value='Android')
-        pcb = ttk.Combobox(top, textvariable=self.platform, values=('Android', 'Mobile'), width=8, state='readonly')
-        pcb.pack(side='left')
-        pcb.bind('<<ComboboxSelected>>', lambda _e: self.on_data_change())
-        self.sp_box = MobileSourceBox(
-            top, self.data, lambda: self.platform.get() == 'Mobile' and self.on_data_change())
-        self.sp_box.pack(side='left', padx=(2, 8))
+        self.platform = tk.StringVar(value='Android')      # follows the edition at the top of the window
+        self.source_row = ttk.Frame(top)
+        self.source_row.pack(side='left')
+        ttk.Label(self.source_row, text='Chapter').pack(side='left', padx=(0, 4))
+        self.sp_box = MobileSourceBox(self.source_row, self.data, self.on_data_change)
+        self.sp_box.pack(side='left', padx=(0, 10))
+
+    def _show_chapters(self):
+        if self.PLATFORM_CHOICE:
+            if self.platform.get() == 'Mobile':
+                self.source_row.pack(side='left', before=self.source_row.master.winfo_children()[1])
+            else:
+                self.source_row.pack_forget()
 
     def _build_calc(self, f):
         row = ttk.Frame(f)
@@ -191,7 +223,17 @@ class DataBrowserTab(TabBase):
 
     def on_data_change(self):
         self.ctx = self._make_context()
+        self._pictures.clear()
+        self._show_chapters()
+        self.tables.delete(*self.tables.get_children())
+        for key, spec in self._specs().items():
+            self.tables.insert('', 'end', iid=key, text=_table_name(spec.label))
         self._select_table(self.key, keep_history=True)
+
+    def _pick_table(self):
+        chosen = self.tables.selection()
+        if chosen and chosen[0] != self.key:
+            self._select_table(chosen[0])
 
     def _choose_dir(self):
         d = filedialog.askdirectory(title='Folder with boot_data.dat / system_message / map packs')
@@ -203,18 +245,21 @@ class DataBrowserTab(TabBase):
         key = key if key in self._specs() else next(iter(self._specs()))      # the other platform may lack a table
         self.key = key
         spec = self._specs()[key]
-        self.table_var.set(spec.label)
+        if self.tables.exists(key) and self.tables.selection() != (key,):
+            self.tables.selection_set(key)
+            self.tables.see(key)
         self.cols_var.set(', '.join(spec.columns))
         if self.ctx is None or (key != 'shops' and not self.ctx.available()):
             self.tree.delete(*self.tree.get_children())    # rows of the previous source
             self.note.config(text=self._missing())
+            self._inspect()
             return
         if key in self.ctx._rows:
             self._fill_rows(rebuild=True)
             if then:
                 then()
             return
-        self.note.config(text=f'loading {spec.label}… {spec.note}')
+        self.note.config(text=f'Reading {_table_name(spec.label)}… {spec.note}')
         self.tree.delete(*self.tree.get_children())
         box = {}
         ctx = self.ctx
@@ -254,8 +299,8 @@ class DataBrowserTab(TabBase):
         if rebuild or list(self.tree['columns']) != cols:
             self.tree['columns'] = cols
             for c in cols:
-                self.tree.heading(c, text=c, command=lambda c=c: self._sort_by(c))
-                self.tree.column(c, width=48 if c == 'id' else (180 if c == 'name' else 90),
+                self.tree.heading(c, text=_title(c), command=lambda c=c: self._sort_by(c))
+                self.tree.column(c, width=48 if c == 'id' else (180 if c == 'name' else max(80, 24 + 7 * len(_title(c)))),
                                  minwidth=40, stretch=False)
         rows = self.ctx.rows(self.key)
         q = self.filter_var.get().strip()
@@ -270,14 +315,48 @@ class DataBrowserTab(TabBase):
         sel = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         for r in rows:
-            self.tree.insert('', 'end', iid=str(r.id), values=[_cell(r.get(c, '')) for c in cols])
+            self.tree.insert('', 'end', iid=str(r.id), values=[_name(r) if c == 'name' else _cell(r.get(c, '')) for c in cols])
         unread = self.ctx.unread_bytes(self.key)
         body_len = len(next((r.body for r in rows if r.body), b''))
-        self.note.config(text=f'{self._specs()[self.key].label}: {len(rows)} / {len(self.ctx.rows(self.key))} rows'
-                              + (f'  |  body {body_len} B, bytes without a known use: {unread or "none"}' if body_len else ''))
-        if sel and self.tree.exists(sel[0]):
-            self.tree.selection_set(sel[0])
-            self.tree.see(sel[0])
+        count, whole = len(rows), len(self.ctx.rows(self.key))
+        self.note.config(text=f'{self._specs()[self.key].label}: {count} record{"" if count == 1 else "s"}'
+                              + (f' of {whole}' if count != whole else '')
+                              + (f'  ·  {body_len} bytes each, without a known use: {unread or "none"}' if body_len else ''))
+        shown = self.tree.get_children()
+        keep = sel[0] if sel and self.tree.exists(sel[0]) else next((i for i in shown if self.ctx.row(self.key, int(i)).name not in ('', '-')), None)
+        if keep is not None:
+            self.tree.selection_set(keep)
+            if sel:
+                self.tree.see(keep)
+        else:
+            self._inspect()
+        self._read_the_rest()
+
+    def _read_the_rest(self):
+        """The other tables, in the background, so that the links show every record that names this one."""
+        ctx = self.ctx
+        if self._reading is ctx:
+            return
+        self._reading = ctx
+        waiting = [k for k in self._specs() if k not in ctx._rows]
+        if not waiting:
+            return
+
+        def work():
+            for key in waiting:
+                try:
+                    ctx.rows(key)
+                except Exception:                          # the table says so when it is chosen
+                    pass
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+
+        def poll():
+            if thread.is_alive():
+                self.after(300, poll)
+            elif ctx is self.ctx:
+                self._fill_links()
+        self.after(300, poll)
 
     def _sort_by(self, c):
         k, rev = self._sort
@@ -295,13 +374,15 @@ class DataBrowserTab(TabBase):
         self.links.delete(*self.links.get_children())
         self.raw.delete('1.0', 'end')
         self.text.delete('1.0', 'end')
+        self.meaning.config(text='Choose a field to read what it means; double-click it to make it a column.' if r else '')
+        self._show_head(r)
         if r is None:
             return
         bm = self.ctx.byte_map(self.key)
         for k, v in r.fields.items():
             offs = bm.get(k, [])
             hx = ' '.join(f'{r.body[o]:02x}' for o in offs[:8] if o < len(r.body))
-            iid = self.ftree.insert('', 'end', text=k, values=(_fmt(v, 200), _ranges(offs), hx))
+            iid = self.ftree.insert('', 'end', iid=f'f:{k}', text=_title(k), values=(_fmt(v, 200), _ranges(offs), hx))
             if isinstance(v, (list, tuple)) and v and len(v) <= 40 and not isinstance(v, (bytes, bytearray)):
                 for i, x in enumerate(v):
                     self.ftree.insert(iid, 'end', text=f'[{i}]', values=(_fmt(x, 200), '', ''))
@@ -334,28 +415,71 @@ class DataBrowserTab(TabBase):
                 gap = sorted(set(unread) & eng)
                 if gap:
                     self.raw.insert('end', f'read by the engine loader but not by the toolkit decoder: {gap}\n')
-        # links, outgoing then incoming
+        self._fill_links()
+        self.text.insert('end', '\n\n'.join(dict.fromkeys(filter(None, (r.name, r.jp, r.desc)))) + '\n')
+        if self.HAS_CALC:
+            self.right.tab(self.calc, state='normal' if self.key == 'jobs' else 'hidden')
+            if self.key == 'jobs':
+                self.calc_job.set(r.id)
+
+    def _show_head(self, r):
+        """Name, what the game says about it, and its picture where the edition has one."""
+        self.title.config(text=f'{_name(r)}' if r else '')
+        self.subtitle.config(text='' if r is None else '  ·  '.join(filter(None, (
+            f'{_table_name(self._specs()[self.key].label)} {r.id}', r.jp if r.jp != r.name else '', ' '.join(r.desc.split())))))
+        image = None
+        if r is not None:
+            key = self.key, r.id
+            if key not in self._pictures:
+                try:
+                    self._pictures[key] = thumbnail(self.record_picture(self.key, r))
+                except Exception:                          # a picture is a help, never a reason to fail
+                    self._pictures[key] = None
+                if len(self._pictures) > 200:
+                    self._pictures.pop(next(iter(self._pictures)))
+            image = self._pictures[key]
+        self._photo = ImageTk.PhotoImage(image, master=self) if image is not None else None
+        self.picture.config(image=self._photo or '')
+
+    def record_picture(self, table, row):
+        """The picture (PIL) that shows a record, or ``None``."""
+        from .pictures import dimensions, legends
+        if self.platform.get() == 'Mobile':
+            return legends(self.sp_box.assets(), table, row)
+        return dimensions(self.ctx.files, table, row)
+
+    def _fill_links(self):
+        """Links of the record, outgoing then incoming."""
+        r = self._cur()
+        self.links.delete(*self.links.get_children())
+        if r is None:
+            return
         for label, tab, i in r.links:
             t = self.ctx.row(tab, i)
-            self.links.insert('', 'end', text=f'→ {label}', values=(f'{tab} {i}: {t.name if t else "?"}',),
+            self.links.insert('', 'end', text=f'→ {label}', values=(f'{self._table_label(tab)} {i}: {_name(t) if t else "?"}',),
                               tags=(f'{tab}:{i}',))
         for k2, rows in list(self.ctx._rows.items()):
             for r2 in rows:
                 for label, tab, i in r2.links:
                     if tab == self.key and i == r.id:
-                        self.links.insert('', 'end', text=f'← {label}', values=(f'{k2} {r2.id}: {r2.name}',),
+                        self.links.insert('', 'end', text=f'← {label}', values=(f'{self._table_label(k2)} {r2.id}: {_name(r2)}',),
                                           tags=(f'{k2}:{r2.id}',))
-        self.text.insert('end', f'#{r.id}  {r.name}\n{r.jp}\n\n{r.desc}\n')
-        if self.HAS_CALC and self.key == 'jobs':
-            self.calc_job.set(r.id)
+
+    def _table_label(self, key):
+        spec = self._specs().get(key)
+        return _table_name(spec.label) if spec else key
+
+    def _field(self, iid):
+        """The key of a line of the field list; a part of a list belongs to its field."""
+        return (self.ftree.parent(iid) or iid)[2:]
 
     def _highlight(self):
         self.raw.tag_remove('sel_field', '1.0', 'end')
         sel = self.ftree.selection()
         if not sel:
             return
-        name = self.ftree.item(sel[0], 'text')
-        self.meaning.config(text=self.ctx.meaning(self.key, name))
+        name = self._field(sel[0])
+        self.meaning.config(text=self.ctx.meaning(self.key, name) or 'No note about this field.')
         for o in self.ctx.byte_map(self.key).get(name, []):
             line, col = o // 16 + 1, 7 + 3 * (o % 16)
             self.raw.tag_add('sel_field', f'{line}.{col}', f'{line}.{col + 2}')
@@ -364,7 +488,7 @@ class DataBrowserTab(TabBase):
         sel = self.ftree.selection()
         if not sel or self.ftree.parent(sel[0]):
             return
-        name = self.ftree.item(sel[0], 'text')
+        name = self._field(sel[0])
         cols = [c.strip() for c in self.cols_var.get().split(',') if c.strip()]
         if name not in cols:
             cols.append(name)
@@ -429,6 +553,47 @@ class DataBrowserTab(TabBase):
                 fh.write(self.ctx.export(self.key, fmt))
         except Exception as e:
             messagebox.showerror('Export failed', str(e))
+
+
+#: words of field keys that are written in capitals
+CAPITALS = {'id': 'ID', 'hp': 'HP', 'mp': 'MP', 'ap': 'AP', 'abp': 'ABP', 'exp': 'EXP', 'ai': 'AI', 'ko': 'KO', 'sfx': 'SFX', 'xp': 'XP'}
+#: short words of field keys in full
+IN_FULL = {'elem': 'element', 'str': 'strength', 'spd': 'speed', 'vit': 'vitality', 'int': 'intellect', 'mnd': 'mind', 'atk': 'attack', 'def': 'defence',
+           'mdef': 'magic defence', 'mevade': 'magic evasion', 'mdefense': 'magic defense', 'mblock': 'magic block', 'pct': '%', 'phys': 'physical', 'mag': 'magic', 'mod': 'modifier', 'mod1': 'modifier 1',
+           'mod2': 'modifier 2'}
+
+
+def _title(key):
+    """``magic_defence`` -> "Magic defence"."""
+    words = [CAPITALS.get(w) or IN_FULL.get(w, w) for w in str(key).split('_')]
+    return ' '.join([words[0][:1].upper() + words[0][1:], *words[1:]])
+
+
+def _table_name(label):
+    """"Items (section 5)" -> "Items"; where a table stands in the file is in the line above the rows."""
+    return re.sub(r' \((?:section|form\.bin|event op).*\)$', '', label)
+
+
+def _name(row):
+    """The name of a record; the games mark removed records with a word or a dash."""
+    return {'削除': '(removed)', '-': '(empty)', '': '(no name)'}.get(row.name.strip(), row.name)
+
+
+def thumbnail(image, side=112):
+    """The picture without its empty edges, enlarged by whole numbers up to ``side``."""
+    if image is None:
+        return None
+    image = image.convert('RGBA')
+    box = image.getchannel('A').getbbox()
+    if box is None:
+        return None
+    image = image.crop(box)
+    n = side // max(image.size)
+    if n > 1:
+        return image.resize((image.width * n, image.height * n), Image.Resampling.NEAREST)
+    if n < 1:
+        image.thumbnail((side, side), Image.Resampling.LANCZOS)
+    return image
 
 
 def _cell(v):

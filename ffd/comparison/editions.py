@@ -262,13 +262,12 @@ class Ff5Side(RomSide):
         if self.advance and kind == "monsters":
             new = lambda n: f"monster{self.common('monsters', n):03d}" if n < 256 or 512 <= n < 640 else f"new monster {n}"
             found = {new(int(re.sub(r"\D", "", key))): shown for key, shown in found.items()}
-        if self.advance and kind == "characters":                               # one number for member and job
-            jobs, out = len(self.source.tables.rows("jobs")), {}
-            for key, shown in found.items():
-                n = int(key[5:]) if key.startswith("party") else 0
-                job = self.common("jobs", n % jobs)
-                out[key if not key.startswith("party") else f"party{n // jobs}_{job:02d}" if job >= 0 else f"party{n // jobs} new job {-job}"] = shown
-            found = out
+        if self.advance and kind == "characters":                               # new jobs stand before the Mime and the Freelancer
+            def shared(key):
+                member = re.fullmatch(r"party(\d)_(\d+)", key)
+                job = self.common("jobs", int(member[2])) if member else 0
+                return key if not member else f"party{member[1]}_{job:02d}" if job >= 0 else f"party{member[1]} new job {-job}"
+            found = {shared(key): shown for key, shown in found.items()}
         return found
 
     @cached_property

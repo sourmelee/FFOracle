@@ -20,6 +20,7 @@ class AssetGalleryTab(TabBase):
     def __init__(self, parent, data):
         super().__init__(parent, data)
         self.catalog = self.CATALOG(self.data)
+        self.catalog.sheets = self.KIND == "characters"
         self._selected, self._pinned = None, None
         self._items = {}
         self._build()
@@ -47,7 +48,7 @@ class AssetGalleryTab(TabBase):
         body.add(self.thumbs, weight=1)
         right = ttk.Frame(body)
         body.add(right, weight=4)
-        self.viewer = ImagePanel(right, zoom_out=True)
+        self.viewer = ImagePanel(right, zoom_out=True, auto=True)
         self.viewer.pack(fill="both", expand=True)
         detail_frame = ttk.Frame(right)
         detail_frame.pack(fill="x",pady=4)

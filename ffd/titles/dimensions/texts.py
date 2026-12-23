@@ -52,6 +52,16 @@ def _developers(names) -> Records:
     return out
 
 
+def _battle_messages(raw) -> Records:
+    """``bem.dat``: what battle scripts show; u16 count, then texts behind their length. Two dumps end with the last line of a
+    longer, older list."""
+    p, out = 2, []
+    for _ in range(struct.unpack_from(">H", raw, 0)[0]):
+        out.append(raw[p + 1:p + 1 + raw[p]].decode("cp932", "replace"))
+        p += 1 + raw[p]
+    return _japanese(out)
+
+
 def _sysmes(raw) -> Records:
     from ...mobile.text import parse_sysmes
     return _japanese(parse_sysmes(raw))
@@ -81,6 +91,9 @@ def android_sources(data) -> Dict[str, Callable[[], Records]]:
     raw = names.files.get("sysmes.dat")
     if raw:
         out["Unused: i-mode system texts"] = lambda: _sysmes(raw)
+    battle = names.files.get("bem.dat")
+    if battle:
+        out["Unused: i-mode battle messages"] = lambda: _battle_messages(battle)
     return out
 
 
@@ -113,6 +126,8 @@ def imode_sources(data) -> Dict[str, Callable[[], Records]]:
             slots[slot] = files
     for slot, files in slots.items():
         out[f"{slot}: dialogue"] = lambda f=files: _japanese((speaker, text) for text, speaker in imode_names(f).messages)
+        if files.get("bem.dat"):
+            out[f"{slot}: battle messages"] = lambda f=files: _battle_messages(f["bem.dat"])
     if slots:
         first = next(iter(slots.values()))
         out["Help"] = lambda: _japanese(["\n".join(page)] for page in parse_help(first["boot_data.dat"]))

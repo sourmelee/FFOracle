@@ -12,7 +12,7 @@ from typing import Dict, Iterator, List
 
 from PIL import Image
 
-from ..ffsentinel import tool
+from ..ffsentinel import picture_names, tool
 from ..rom_common import Picture
 from .data import WORLDS, AdvanceGame
 from .films import Film
@@ -146,19 +146,20 @@ class AndroidGame(AdvanceGame):
         return names[number] if 0 <= number < len(names) else ""
 
     def _characters(self):
+        seen = picture_names("ff6")
         for name in sorted(self.rom.files):
             found = re.fullmatch(r"character/char([0-9a-f]{2})(\w*)\.bmp\.gz", name)
             if found:
                 i = int(found[1], 16)
-                yield self._picture(name, self._named("characters", i) if i < 14 else "", "Party and people: other colours" if found[2] else
+                yield self._picture(name, self._named("characters", i) if i < 14 else seen["field_sprites"].get(str(i)) or seen["android_field_sprites"].get(str(i), ""), "Party and people: other colours" if found[2] else
                                     "Party and people: poses" if i < 22 else "People and objects", f"sprite{i:03d}" + (f"_{found[2].strip('_')}" if found[2] else ""))
         for i in range(23):
-            yield self._picture(f"Graphic/Ui/Face_L/F_{i:02x}000.png", self._named("characters", i) if i < 14 else "", "Portraits", f"portrait{i:02d}")
+            yield self._picture(f"Graphic/Ui/Face_L/F_{i:02x}000.png", self._named("characters", i) if i < 14 else seen["android_portraits"].get(str(i), ""), "Portraits", f"portrait{i:02d}")
 
     def _monster_label(self, i):
-        from .pictures import ADDED_ESPERS
+        from .pictures import figure_name
         added = i - 36 if i >= 420 else -1
-        name = self._named("monsters", i if i < 384 else added) or (self._named("espers", ADDED_ESPERS[i]) if i in ADDED_ESPERS else "")
+        name = self._named("monsters", i if i < 384 else added) or figure_name(self.rom.names("espers"), i, True)
         return name, "Monsters" if i < 384 or added > 0 else "Espers and scene figures"
 
     def _monsters(self):
@@ -191,7 +192,7 @@ class AndroidGame(AdvanceGame):
     def _backgrounds(self):
         for name in sorted(self.rom.files):
             if name.startswith("battle/bg/"):
-                yield self._picture(name, "", "Battle backgrounds", f"background{int(name[14:17]):02d}" + name[17:].split(".")[0])
+                yield self._picture(name, picture_names("ff6")["backgrounds"].get(int(name[14:17]), ""), "Battle backgrounds", f"background{int(name[14:17]):02d}" + name[17:].split(".")[0])
             elif name.startswith("field/screen/"):
                 yield self._picture(name, self.place(int(name[22:25])), "Painted map layers")
             elif name.startswith("field/bg/"):

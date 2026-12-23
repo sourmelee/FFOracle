@@ -11,7 +11,7 @@ from functools import cached_property
 from typing import Dict, List
 
 from ...services.assets import FileMap
-from ...services.names import AndroidNames, ImodeNames, places, unique
+from ...services.names import AndroidNames, ImodeNames, _labels, places, unique
 from ...services.tables import DataContext, Row, TableSpec
 from ..ffsentinel import load_json
 from ..schema_tables import SchemaDataContext
@@ -83,6 +83,11 @@ class _Tables(SchemaDataContext):
         return self.records.sysmsg()
 
     def _finish(self, key, rows):
+        ours = _labels().get("imode_records", {}).get(key)
+        if ours:                                         # records without an English name in any version
+            for r in rows:
+                if r.name == r.jp:
+                    r.name = ours.get("".join(r.jp.split()), r.name)
         if key == "jobs":
             for r in rows:
                 for level in range(1, 21):
@@ -324,27 +329,31 @@ class LegendsTables(_Tables):
 
     @cached_property
     def names(self) -> ImodeNames:
-        return ImodeNames(self.files)
+        return ImodeNames(self.files, self.english.names.english_places if self.english is not None else None)
 
     def _finish(self, key, rows):
         if key == "scenarios":
             for r in rows:
                 r.name = r.jp
         if self.english is not None and key in ("items", "magic", "abilities", "commands", "jobs", "monsters"):
-            try:
-                other = {r.id: r for r in self.english.rows(key)}
+            try:                                           # by the Japanese name: many records have moved since
+                other = {(r.id, "".join(r.jp.split())): r for r in self.english.rows(key)}
             except (FileNotFoundError, ValueError, KeyError):
                 other = {}
+            anywhere = {}
+            for (_i, word), r in other.items():
+                anywhere.setdefault(word, r)
             for r in rows:
-                o = other.get(r.id)
-                if o and "".join(o.jp.split()) == "".join(r.jp.split()):
+                word = "".join(r.jp.split())
+                o = other.get((r.id, word)) or anywhere.get(word)
+                if o and word:
                     r.name, r.desc = o.name, r.desc or o.desc
         super()._finish(key, rows)
 
     def _place_of(self, sites):
         numbers = _word(sites or "")
         info = self.names.maps.get(numbers[0]) if numbers else None
-        return info["name"] if info else ""
+        return self.names.where(numbers[0]) if info else ""
 
     @cached_property
     def _map_ids(self):
@@ -357,7 +366,7 @@ class LegendsTables(_Tables):
             links = [("song", "songs", m["bgm"])] if 0 < m["bgm"] < 255 else []
             links += [("battle song", "songs", m["battle_bgm"])] if 0 < m["battle_bgm"] < 255 else []
             links += [("tileset", "tilesets", t) for t in m["tilesets"] if t >= 0]
-            rows.append(Row(i, m["name"], m["name"], fields={
+            rows.append(Row(i, self.names.where(number) if m["name"] else "", m["name"], fields={
                 "map": number, "size": f"{m['width']} x {m['height']}", "song": m["bgm"], "song_name": self.names.sound(0, m["bgm"]),
                 "battle_song": m["battle_bgm"], "encounters": m["encounters"], "flags": m["flags"],
                 "tilesets": ", ".join(f"{t}_{p}" for t, p in zip(m["tilesets"], m["palettes"]) if t >= 0)}, links=links))

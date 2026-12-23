@@ -12,7 +12,7 @@ output is the game's own art and music. Formats and evidence: docs/games/ff5-gba
 import argparse, os, struct, sys
 
 from ff5_rom import Rom, data
-from ff5_snes_media import Canvas, png
+from ff5_snes_media import NPC_BLOCKS, Canvas, Figures, png
 from mp2000 import Mp2000
 
 RAM = 0x708678                                             # file offset of the initialised data the game copies to 0x02000000
@@ -21,6 +21,7 @@ T_MAP, T_GFX, T_PAL, T_SET, T_WGFX, T_WPAL, T_WSET = (0x70871C + 4 * k for k in 
 HEADERS, PRIORITY, PROPS, LAYERS = 0x136760, 0x11E400, 0x133960, 0x13C038
 ANIMATED, MOVING = 0x11D6F8, 0x2992E8                       # 28 x 12 u16: animated tiles of a block set, in tiles from the second address
 BACKS, MON, MON_SIZE, SHEETS, FACES, NPCS = 0x1305F8, 0x130790, 0x145D40, 0x130008, 0x1446E8, 0x708FD8
+NPC_COLOURS = 0x315F6C
 SCRIPTS, FRAMES, E_GFX, E_PAL, E_SPELL = 0x1122A4, 0x115630, 0x11795C, 0x1184B0, 0x118858
 SONGS, NSONGS, WAVES = 0x3F2CB4, 290, (0x3F35C4, 0x6A7318)
 SIZES = ((8, 8), (16, 16), (32, 32), (64, 64)), ((16, 8), (32, 8), (32, 16), (64, 32)), ((8, 16), (8, 32), (16, 32), (32, 64))
@@ -116,7 +117,7 @@ def unpack70(b, p):
     return bytes(o), r.p, mode
 
 
-class Advance(Mp2000, Rom):
+class Advance(Figures, Mp2000, Rom):
     SONGS, NSONGS, WAVES = SONGS, NSONGS, WAVES
 
     def ptr(self, t, i=0): return self.u(t + 4 * i, 4) & 0x1FFFFFF
@@ -235,11 +236,18 @@ class Advance(Mp2000, Rom):
         g, m, p = (self.ptr(BACKS, 3 * i + k) for k in range(3))
         return self.picture(self.tiles(g), self.tilemap(m)), self.palette(p)
 
-    def character(self, i):
-        """Sheet i = 26 x character + job: 9 poses of 16 x 24 and three more tiles."""
-        T = self.tiles(self.ptr(SHEETS, i)); c = Canvas(160, 24)
-        for k, t in enumerate(T): c.tile(t, k // 6 * 16 + (k % 6 & 1) * 8, k % 6 // 2 * 8)
-        return c, self.palette(self.ptr(SHEETS, 140 + min(i, 129)))
+    # The poses are the SNES ones (Figures); each table was only cut anew because this edition stores the shared tiles twice.
+    POSES, FIELD_POSES, LYING, PEOPLE, MAPS, SMALL = 0x1322EB, 0x125800, (0, 3, 1, 2, 4, 5), 0x3B6514, 547, 0x240704
+
+    def party_tiles(self, who, job): return self.tiles(self.ptr(SHEETS, 26 * who + job)) + self.tiles(self.ptr(SHEETS, 130 + who))
+    def party_palette(self, who, job): return self.palette(self.ptr(SHEETS, 140 + 26 * who + job))
+    JOB = 25                                                             # the Freelancer
+    def small_tiles(self, frog): return self.tiles(self.SMALL)[40 * frog:][:40]
+    def npc_tiles(self, i):
+        first, at, n = NPC_BLOCKS(i); t = (at - 0x1A0000) // 32 + 16 * n * (i - first)
+        if not hasattr(self, '_npcs'): self._npcs = [t for k in range(3) for t in self.tiles(self.ptr(NPCS, k))]
+        return self._npcs[t:t + 16 * n]
+    def npc_colours(self, p): return self.palette(NPC_COLOURS)[16 * p:16 * p + 16]
 
     def portrait(self, i, version):
         c = Canvas(32, 40)
@@ -349,13 +357,10 @@ def main():
         if k == 'backgrounds':
             for i in range(34): save('%s/%02d.png' % (d, i), r.background(i))
         if k == 'characters':
-            for i in range(140): save('%s/char%d_job%02d.png' % (d, i // 26, i % 26), r.character(i), 16)
+            for i in range(130): save('%s/char%d_job%02d.png' % (d, i // 26, i % 26), r.character(i // 26, i % 26), 16)
+            for i in range(10): save('%s/char%d_%s.png' % (d, i >> 1, ('mini', 'frog')[i & 1]), r.small(i >> 1, i & 1), 16)
         if k == 'npcs':
-            p = r.palette(0x315F6C)
-            for i in range(3):
-                T = r.tiles(r.ptr(NPCS, i)); c = Canvas(256, 256)
-                for n, t in enumerate(T): c.tile(t, n // 4 % 16 * 16 + (n & 1) * 8, n // 64 * 16 + (n >> 1 & 1) * 8)
-                png('%s/sheet%d.png' % (d, i), c.w, c.h, c.rows, p[:16], 16)
+            for i in range(0x69): save('%s/%02x.png' % (d, i), (r.npc(i), r.npc_palette(i)), 16)
         if k == 'portraits':
             for i in range(14):
                 for v in range(3): save('%s/%02d_%s.png' % (d, i, ('colour', 'grey', 'blue')[v]), r.portrait(i, v), 16)

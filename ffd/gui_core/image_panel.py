@@ -5,12 +5,14 @@ from ..gui_stub import tk, ttk, filedialog, ImageTk
 
 
 class ImagePanel(ttk.Frame):
-    def __init__(self, parent, zoom_out=False):
+    def __init__(self, parent, zoom_out=False, auto=False):
         """``zoom_out`` allows views below 100%. Leave it off in views that place things on the
-        canvas from ``_zoom`` alone."""
+        canvas from ``_zoom`` alone. ``auto`` shows every picture as large as it fits, until a zoom is chosen;
+        **Fit** goes back to that."""
         super().__init__(parent)
         self._zoom, self._img, self._photo = 1, None, None
         self._shrink, self._most = 1, 16 if zoom_out else 1       # shows every n-th pixel; largest n
+        self._auto, self._fits = auto, auto
         self._job, self._pixel, self._image_item = None, "", None
         bar = ttk.Frame(self)
         bar.pack(fill="x")
@@ -40,7 +42,7 @@ class ImagePanel(ttk.Frame):
         body.rowconfigure(0, weight=1)
         self.pixel_info = ttk.Label(self, text="Move over the image to inspect source coordinates and RGBA.")
         self.pixel_info.pack(fill="x")
-        self.canvas.bind("<Configure>", lambda _e: self._schedule())
+        self.canvas.bind("<Configure>", lambda _e: self._resized())
         self.canvas.bind("<Motion>", self._hover)
         self.canvas.bind("<MouseWheel>", self._wheel)
         self.canvas.bind("<Button-4>", lambda _e: self._scroll("y", "scroll", -1, "units"))
@@ -75,7 +77,16 @@ class ImagePanel(ttk.Frame):
         self.canvas.xview_moveto(0)
         self.canvas.yview_moveto(0)
         self._pixel = ""
-        self._render()
+        if self._fits:
+            self.fit()
+        else:
+            self._render()
+
+    def _resized(self):
+        if self._fits and self._img is not None:
+            self.fit()
+        else:
+            self._schedule()
 
     def _render(self):
         if self._job:
@@ -124,6 +135,7 @@ class ImagePanel(ttk.Frame):
             self.clipboard_append(self._pixel)
 
     def zoom_in(self):
+        self._fits = False
         if self._shrink > 1:
             self._shrink -= 1
         else:
@@ -132,6 +144,7 @@ class ImagePanel(ttk.Frame):
 
     def zoom_out(self):
         """Whole steps only: 200%, 100%, then every 2nd pixel, every 3rd pixel and so on."""
+        self._fits = False
         if self._zoom > 1:
             self._zoom -= 1
         else:
@@ -139,10 +152,12 @@ class ImagePanel(ttk.Frame):
         self._render()
 
     def actual_size(self):
+        self._fits = False
         self._zoom = self._shrink = 1
         self._render()
 
     def fit(self):
+        self._fits = self._auto
         if self._img is not None:
             wide, high = max(64,self.canvas.winfo_width()), max(64,self.canvas.winfo_height())
             self._zoom = min(16,max(1,min(wide//self._img.width,high//self._img.height)))

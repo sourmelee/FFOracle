@@ -255,12 +255,27 @@ class Media(Rom):
         for n, t in enumerate(self.tiles(self.cut(self.at(0x2D0000) + 0x380 * i, 0x380), 4)): c.tile(t, n % 7 * 8, n // 7 * 8)
         return c, colours(self.cut(self.at(0x2D1C00) + 32 * i, 32))
 
+    # Which of the 58 poses belong to a sprite follows from its size: in every row, the poses together use each tile (32 bytes) of
+    # such a sprite and none behind it. Read with other poses, its tiles look cut into pieces.
+    STEPS = tuple(range(9)); PARTY = tuple(range(0x28))
+    POSES_OF = {181: (*PARTY, 0x2E, 0x2F), 171: PARTY, 55: (*STEPS, 0x2A, 0x2B, 0x2C, 0x29), 56: (*STEPS, 0x2D, 0x36, 0x37), 46: (*STEPS, 0x2D), 40: STEPS,
+                11: (0, 0x30, 0x31), 10: (0, 1), 6: (0,), 17: (0x32, 0x33, 0x34, 0x35), 9: (0x32, 0x33), 5: (0x32,)}
+    FALLEN = range(87, 93)                                               # in battle: three columns of two; no pose of the table has them
+
     def sprite(self, i, columns=16):
-        """The poses that field sprite i has tiles for, on one sheet, and its palette."""
-        size = self.sprite_span(i)[1]; at = self.poses
-        have = [f for f in range(58) if all(self.u(at + 12 * f + k) < size for k in range(0, 12, 2))] or [0]; c = Canvas(16 * min(len(have), columns), 24 * -(-len(have) // columns))
-        for n, f in enumerate(have):
-            for y, row in enumerate(self.frame(i, f).rows): c.rows[n // columns * 24 + y][n % columns * 16:n % columns * 16 + 16] = row
+        """Every pose of field sprite i on one sheet, and its palette. Sprites of 4, 8 and 16 tiles are objects without poses: one or two
+        squares of 16 x 16, or one of 32 x 32; the last one (264 tiles) is a set of such squares."""
+        at, size = self.sprite_span(i); n = size // 32; P = self.POSES_OF.get(n)
+        if P:
+            c = Canvas(16 * min(len(P), columns), 24 * -(-len(P) // columns))
+            if P[0x27:]:
+                x, y = len(P) % columns * 16, len(P) // columns * 24 + 8
+                for k, t in enumerate(self.FALLEN): c.tile(self.tiles(self.b[at + 32 * t:at + 32 * t + 32], 4)[0], x + k % 3 * 8, y + k // 3 * 8)
+            for k, f in enumerate(P):
+                for y, row in enumerate(self.frame(i, f).rows): c.rows[k // columns * 24 + y][k % columns * 16:k % columns * 16 + 16] = row
+        else:
+            T = self.tiles(self.b[at:at + size], 4); w = 4 if n == 16 else 2; q = max(1, n // (w * w)); c = Canvas(8 * w * min(q, columns), 8 * w * -(-q // columns))
+            for k, t in enumerate(T[:q * w * w]): s = k // (w * w); m = k % (w * w); c.tile(t, s % columns * 8 * w + m % w * 8, s // columns * 8 * w + m // w * 8)
         return c, self.sprite_palette(i)
 
     def sprite_palette(self, i):

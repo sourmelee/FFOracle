@@ -20,11 +20,8 @@ TABS = {
     "Backgrounds": ("ffd.backgrounds.tab", "BackgroundTab"),
     "Tilesets": ("ffd.tilesets.tab", "TilesetTab"),
     "Monsters": ("ffd.monsters.tab", "MonsterTab"),
-    "Items": ("ffd.items.tab", "ItemTab"),
-    "Abilities": ("ffd.abilities.tab", "AbilityTab"),
-    "Jobs": ("ffd.jobs.tab", "JobTab"),
+    "Music": ("ffd.music.tab", "MusicTab"),
     "Text": ("ffd.titles.dimensions.views", "DimensionsTextTab"),
-    "Cross Reference": ("ffd.cross_ref.tab", "CrossRefTab"),
     "Data Browser": ("ffd.browser.tab", "DataBrowserTab"),
     "Script Tools": ("ffd.scripts_view.tab", "ScriptToolsTab"),
 }

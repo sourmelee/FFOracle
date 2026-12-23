@@ -16,7 +16,7 @@ from ..gui_stub import (
 from ..music.parser import parse_snd
 from ..gui_core.helpers import open_in_default_app
 from ..gui_core.base import TabBase
-from ..services.names import android_names, imode_names, places
+from ..services.names import android_names, imode_names, places, places_in_english
 from ..tools_view.settings import shared as tool_settings
 from .midi import MldTrack, export_mld_batch, is_mld_player_jar
 
@@ -171,7 +171,7 @@ class MusicTab(TabBase):
             blob = (files or {}).get("snd.dat")
             if blob:
                 try:
-                    entries.extend(self._snd_entries(parse_snd(blob), slot, imode_names(files)))
+                    entries.extend(self._snd_entries(parse_snd(blob), slot, imode_names(files, places_in_english(self.data))))
                 except Exception as exc:
                     errs.append("%s: %s" % (slot, exc))
             if files:

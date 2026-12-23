@@ -56,14 +56,13 @@ Python/
 │   ├── ui/                   # the original UI's data: layout.dat (the menus' element table)
 │   ├── effects/              # image effects: field lifecycle (0x25 / wait 15 / 0x26) + per-tick layer evaluation and draw (ARM-verified); anime.py (MtxAnmData), render.py (software MtxGraphics3D), archive.py (btlefc_sp / btlanm_sp read + write), tab.py (Effect Player)
 │   ├── services/             # headless services behind the GUI views (assets.py: file sources + image decoding; effects.py: effect player; tables.py: data browser tables, byte maps, engine structs, AP calc; scripts.py: bsc stepper + event links / usage index; battle.py: vector library + step-by-step sessions + probe; encounter.py: retail encounter builder)
-│   ├── browser/              # Data Browser view
+│   ├── browser/              # Data Browser page of every game (`tab.py`) and the picture of a record (`pictures.py`)
 │   ├── sandbox/              # Battle Sandbox view
 │   ├── scripts_view/         # Script Tools view
 │   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, shared pages; ff5/ is Final Fantasy V on Android, ff5rom/ on SNES, Advance and PlayStation, ff6rom/ is Final Fantasy VI on Android, SNES, Advance and PlayStation
 │   ├── events/               # Event-script opcodes + per-platform extractors
 │   ├── mobile/               # FFL Mobile preservation models, verified against the user's jar (JVM oracle)
 │   ├── ports/                # Mobile assets -> Android OBB / FFSeraph folder / FFSmith bundle (port sets, converters, writers, Ports views)
-│   ├── cross_ref/            # Cross-reference tab (enemy ↔ sprite ↔ formation)
 │   ├── files_io/             # Files + Extract tabs
 │   ├── tools_view/           # Tools views (Tool Runner, FFSmith Bake, OBB Pack / Extract) + the analyzer views; tool catalog, argparse introspection, runner
 │   └── gui_core/             # FFDApp window, TabBase, shared widgets
@@ -132,13 +131,13 @@ The window is a **grouped sidebar** — *Project* (Files, Extract, Save Editor),
 - *Port Output.* Check the set, then write a repacked `main.obb` (verified by reading it back), an FFSeraph data folder, and/or an FFSmith bundle.
 - Pixel art is only ever scaled by whole numbers.
 
-**Platform switch (Data Browser, Script Tools, Battle Sandbox).** A *platform* box (Android | Mobile) plus a chapter scratchpad picker shows the original Mobile game instead (`ffd/services/mobile.py`; scratchpads from `<project>/Mobile/Scratchpads` or `$FFL_MOBILE_SP`). Android remains the authority; Mobile is preserved alongside.
+**Platform switch (Script Tools, Battle Sandbox).** The Data Browser follows the edition at the top and offers the chapters in the i-mode one. In the others a *platform* box (Android | Mobile) plus a chapter scratchpad picker shows the original Mobile game instead (`ffd/services/mobile.py`; scratchpads from `<project>/Mobile/Scratchpads` or `$FFL_MOBILE_SP`). Android remains the authority; Mobile is preserved alongside.
 
-- Data Browser: the same tables for a chapter, read by schema; Japanese names, with the English ones where an `.obb` is loaded too; Mobile shops and AP calculator.
+- Data Browser: the same tables for a chapter, read by schema; Japanese names, with the English ones where an `.obb` is loaded too (found by the Japanese name, because many records moved between the chapters; names that Android dropped are translated in `ffd_names.json`); Mobile shops and AP calculator.
 - Script Tools: events in words as on Android, plus Mobile battle-script listings. There is no stepper: its VM is Android's.
 - Battle Sandbox: a *Mobile ↔ Android* page runs the model differential and lists the platform deltas.
 
-**Data Browser** — every table of the game (`ffd/titles/dimensions/tables.py`: the records of `boot_data.dat` by FFSentinel schema, formations, shops, maps, songs, jingles, sounds, tile sets, backgrounds, effects, with links between them) in one view with English names, chosen columns, a filter language (`level>60 element=4 name~dragon`), sorting and JSON / CSV export. The inspector shows each decoded field with the body bytes it reads (probed from the decoder), the in-memory **engine struct** from the ARM-probed loaders (`ffd.battle.actor` `from_body`; unnamed struct bytes in red), a hex view flagging bytes no toolkit field reads, outgoing / incoming cross-references with back navigation, and an AP calculator (`progression.add_ap`).
+**Data Browser** — one page for every game. Left: the tables. Middle: the records with chosen columns, a filter language (`level>60 element=4 name~dragon`), sorting and JSON / CSV export. Right: the chosen record with its picture (monster, job, weapon, character, tileset, background), its English and Japanese name and its description, then *Fields* (each with its meaning, the body bytes it reads and their values), *Links* in both directions (the other tables are read in the background, so "which formations have this monster" is complete), *Text*, *Bytes* (red = no reader known) and, where it is known, the record *In memory*. Dimensions / Legends adds an AP calculator for jobs. Its tables (`ffd/titles/dimensions/tables.py`) are the records of `boot_data.dat` by FFSentinel schema, formations, shops, maps, songs, jingles, sounds, tile sets, backgrounds and effects. The older pages Items, Abilities, Jobs and Cross-reference are gone: this page shows what they did. *Job learning* is under Advanced → Boot Data.
 
 **Script Tools** — *Battle scripts*: `bsc.dat` banks 0 (monster AI) / 1 (spell and command scripts), named disassembly, and a stepper on the reference VM `ffd.bsc.vm` (one *Exec* = one `BattleScriptExec`, executed lines highlighted, editable flags / values / status / hit-by / learned / actors, seeded or forced RNG, frame stack and effect log). *Field events*: the events of every map in words (`ffd/titles/dimensions/scripts.py`): where an event is and how it starts, what it says, where a door leads, what a chest holds, with links to the tables and the Effect Player, and a *Find usage* index over all maps that takes numbers or names.
 
@@ -413,11 +412,6 @@ Mobile assets into the Android data set, then into FFSeraph and FFSmith (`docs/d
 - **`build.py`** — plan + the OBB / FFSeraph / FFSmith writers.
 - **`effects.py`** — Mobile battle effects -> Android `btlefc_sp` / `btlanm_sp` records + `efcimg` textures (trace, conversion, the spell pairing, previews, the Android-model comparison).
 - **`session.py`** / **`tab.py`** / **`effect_tab.py`** — the Workbench views.
-
-### `cross_ref/tab.py`
-
-[Source](../../ffd/cross_ref/tab.py)
-Cross-reference browser. Subject = enemies or characters, filtered live, with sprite render, stat dump, and "appears in formations" list pulled from `form.bin`.
 
 ### `files_io/`
 

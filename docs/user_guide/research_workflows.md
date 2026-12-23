@@ -64,8 +64,8 @@ an edit; do not present it as recovered original artwork.
 
 ## Game data and battle behavior
 
-Use **Data Browser** for structured records and byte-level context, then the
-specialized Items, Jobs, Abilities or Monsters view for domain-specific detail.
+Use **Data Browser**: choose a table at the left and a record in the middle; at the
+right stand its picture, name, fields with their meaning, and links to and from other records.
 Follow [battle formats](../formats/README.md#battle-and-progression) from data
 records into the runtime models. A displayed monster model/palette is a graphics
 relationship, not the monster's level or full combat identity.

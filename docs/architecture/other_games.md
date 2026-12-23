@@ -22,6 +22,8 @@ Fantasy VI on SNES (Japan and USA) and PlayStation.
 | --- | --- |
 | `ffd/titles/__init__.py` | Recognises an archive, folder, cartridge or disc by its contents (`open_title`) |
 | `ffd/titles/schema_tables.py` | `SchemaDataContext`: Data Browser tables from any schema |
+| `ffd/browser/` | The Data Browser page of every game; `record_picture` gives the picture of a record |
+| `ffd/titles/ffsentinel/data/picture_names.json` | Names of pictures that no table names, one group a game |
 | `ffd/titles/pages.py`, `parts.py` | Text and export pages and the export loop, shared by the games |
 | `ffd/titles/ff5/data.py` | `Ff5Android`: text, maps, formations, shops, event and battle script services, tracks |
 | `ffd/titles/ff5/maps.py` | Map drawing in the engine's order, without Tk |
@@ -58,7 +60,7 @@ For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it
 | Data Browser | 21 record tables of `boot_data_ad.dat`, plus formations and shops |
 | Maps | All 582 maps: chips, water, shadow and light planes, floor data, events, encounter areas. Still pictures: no animated chips, far layer or moving background |
 | Script Tools | All field events and both battle-script banks, with links and Find usage. No interpreter |
-| Gallery | 1,861 pictures. Member numbers of the menu figures: MEDIUM |
+| Gallery | 1,861 pictures, named by the tables that use them or by sight |
 | Text | Every message table in 12 languages |
 | Music | 264 files; 68 with titles, loop points listed |
 | Export | Tables, text, scripts, pictures, maps, music, raw files |
@@ -71,7 +73,7 @@ For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it
 | Data Browser | Monsters with steals, drops and Control actions, formations, encounters by map and world area, set battles, items and equipment, spells, jobs with what they learn, shops, chests, levels, map headers |
 | Maps | 512 maps (Advance 547) with layers, priorities and colour arithmetic of the original; five world maps at half size. Exits, triggers, people and chests can be marked, and lead to maps, events and tables. First frame of animated tiles only |
 | Script Tools | Every event script in words with its texts and names, by map (with the conditions of people and triggers) and by number; every monster script. No interpreter |
-| Gallery | Party in all jobs, field sprites, monsters, tilesets as maps use them, battle backgrounds, frames of battle animations; portraits on Advance |
+| Gallery | Party in all jobs, as Mini and as Frog, in whole poses, field sprites with names, monsters, tilesets as maps use them, battle backgrounds, frames of battle animations; portraits on Advance |
 | Text | Dialogue and all name lists; on Advance the whole text container |
 | Music | Songs as MIDI, samples as WAV with loop points. Titles are not stored in the games; the places that play a song are listed |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
@@ -98,7 +100,7 @@ Addresses such as `CA+01234` and the engine offsets of the Data Browser are thos
 | Data Browser | Monsters with steals, drops, Control and Sketch, formations with magic points, encounters by map and world square, set battles, items, spells and other actions, commands, characters, Espers, Rages, dances, shops, chests, Colosseum, levels, map headers |
 | Maps | 412 maps with layers, priorities and colour arithmetic; Balance, Ruin and the Serpent Trench at half size. Exits, triggers, people and chests can be marked, and lead to maps, scripts and tables. First frame of animated tiles, no waves or scrolling |
 | Script Tools | Every script the game can reach, by map, by address (`CA+01234` = distance from CA/0000) and the ones the program starts itself, in the four languages of the game's events; all 384 monster scripts. No interpreter |
-| Gallery | Sprites with every pose they have tiles for, portraits, window patterns, monsters and Espers, tilesets as maps use them, battle backgrounds, frames of attacks. Palettes of people: the one most maps use (MEDIUM) |
+| Gallery | Sprites with every pose of theirs, with names, portraits, window patterns, monsters and Espers, tilesets as maps use them, battle backgrounds, frames of attacks. Palettes of people: the one most maps use (MEDIUM) |
 | Text | Dialogue, battle texts, descriptions, names. Codes the game replaces are shown as `<13>` |
 | Music | SNES: 85 songs and an unused one as MIDI, 63 samples as WAV. Advance: 93 songs and 271 sound effects as MIDI, 250 samples as WAV. PlayStation: 80 songs as MIDI, 3 recordings, 87 samples and 72 recorded sound effects as WAV |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |

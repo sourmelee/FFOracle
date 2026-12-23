@@ -79,28 +79,28 @@ class WindowTests(unittest.TestCase):
         return [nav.item(i, "text") for g in nav.get_children() for i in nav.get_children(g)]
 
     def test_pages_are_built_when_opened_and_told_when_hidden(self):
-        from ffd.items.tab import ItemTab
-        from ffd.jobs.tab import JobTab
+        from ffd.music.tab import MusicTab
+        from ffd.effects.tab import EffectPlayerTab
         self.assertEqual(len(self.app.tabs), 1)
-        items = self.app.open_view(ItemTab)
+        music = self.app.open_view(MusicTab)
         self.app.update()
-        self.assertIsInstance(items, ItemTab)
-        self.assertTrue(items._active)
-        jobs = self.app.open_view(JobTab)
+        self.assertIsInstance(music, MusicTab)
+        self.assertTrue(music._active)
+        effects = self.app.open_view(EffectPlayerTab)
         self.app.update()
-        self.assertFalse(items._active)
-        self.assertTrue(jobs._active)
+        self.assertFalse(music._active)
+        self.assertTrue(effects._active)
         self.app.show("sources")
-        self.assertFalse(jobs._active)
-        self.assertIs(self.app.open_view(ItemTab), items)
+        self.assertFalse(effects._active)
+        self.assertIs(self.app.open_view(MusicTab), music)
 
     def test_edition_changes_sidebar_and_views(self):
-        from ffd.items.tab import ItemTab
-        items = self.app.open_view(ItemTab)
-        self.assertEqual(items.src_var.get(), "Android")
+        from ffd.music.tab import MusicTab
+        music = self.app.open_view(MusicTab)
+        self.assertEqual(music.src_var.get(), "Android")
         self.app.show("effects")
         self.app.choose_edition(MOBILE)
-        self.assertEqual(items.src_var.get(), "Mobile")
+        self.assertEqual(music.src_var.get(), "Mobile")
         self.assertNotIn("Effect Player", self.entries())
         self.assertEqual(self.app._current, "sources")
         self.assertEqual(self.config["window"]["edition"], "ffl-mobile")

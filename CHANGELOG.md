@@ -18,8 +18,25 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-23
+
 ### Added
 
+- **Whole poses instead of rows of tiles.** The figures of Final Fantasy V (SNES, PlayStation, Advance) and VI share heads and feet between
+  poses; shown tile after tile they looked cut into pieces. The Gallery now puts every pose together as the games do: 12 battle poses with the
+  fallen one, 29 poses on the maps, every pose of each of the 165 sprites of Final Fantasy VI. Colours are those worn most on the maps.
+- Gallery, Final Fantasy V: every member as Mini and as Frog, Syldra put together from her nine parts, and for the Advance the same 105 field
+  sprites as the others in place of three sheets.
+- **A name for every figure, portrait, monster picture and battle background** of Final Fantasy V and VI in all editions, and for the people and
+  things on the maps of Dimensions / Legends. Where no table has one, it was given by sight together with the maps that use the picture.
+  Weapon and spell pictures of Final Fantasy V for Android name the weapons and spells that use them; item effects of Final Fantasy VI name the item.
+- **Data Browser, one page for every game, laid out anew:** the tables in a list, the picture, name and description of the chosen record, field
+  names in words, its meaning at a click, links in both directions without opening the other tables first. Dimensions / Legends has the same page
+  as Final Fantasy V and VI; it follows the edition at the top.
+- Gallery: a picture opens as large as it fits, in whole steps, until a zoom is chosen; the list shows the first pose of a figure instead of its
+  whole sheet at the size of a stamp.
+- i-mode chapters with an `.obb` loaded: English names also for records that moved to another number, for maps, and for records that Android dropped.
+- Text: battle messages of the i-mode chapters (`bem.dat`), and those left in the `.obb`.
 - **Compare, for every game** (Data → Compare, [guide](docs/user_guide/compare.md)): two editions side by side in tables, texts, event and
   battle scripts, pictures and maps, with an overview that counts what is the same, renamed, different or in one edition only. Changed words,
   lines and pixels are marked. **Open another file…** puts a second version of the same edition beside the loaded one, such as the
@@ -58,8 +75,16 @@ commit as the changelog entry.
 - Keys of `ffd.mobile.maps`: `map_flags`, `background_color`, `bgm`, `battle_bgm`, `battle_bg` and `encounter_ratio` replace
   names that were wrong.
 
+### Removed
+
+- Data Browser of Dimensions / Legends: the older pages Items, Abilities, Jobs and Cross-reference. Browser shows what they did, with links and
+  pictures. Job learning moved to Advanced → Boot Data.
+
 ### Fixed
 
+- Final Fantasy V for Android: the figures of the menus had wrong names. Figure 11 was called "Bartz, White Mage", but it is Lenna without a job: the
+  number in the file name is that of the figure, not of the job.
+- Final Fantasy V Advance: sixteen pictures of summons were all called "Goblin", the name of the first record.
 - **Final Fantasy V Advance: Maps and Script Tools showed the events of other places.** The event lists of that edition hold the numbers of
   the SNES scripts; the reader now translates them. "Place actor" and "actor beside the player" were swapped, and countdowns name
   the script that they start.

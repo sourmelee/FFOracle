@@ -96,11 +96,12 @@ def mobile_sources(data=None) -> Dict[str, Callable[[], MobileAssets]]:
 
 
 def default_source(sources) -> Optional[str]:
-    """Chapter 3 when it is offered (the most complete chapter), else the first entry."""
-    for label in sources:
+    """Chapter 3 (the most complete chapter) when it is loaded, else the first loaded chapter, else the same among the files."""
+    loaded = [label for label in sources if label.endswith('(loaded)')]
+    for label in loaded or sources:
         if label.lower().replace(' ', '').startswith('chapter3'):
             return label
-    return next(iter(sources), None)
+    return next(iter(loaded or sources), None)
 
 
 class MobileDataContext(DataContext):

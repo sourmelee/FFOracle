@@ -35,6 +35,11 @@ class Ff5DataBrowserTab(DataBrowserTab):
     def _missing(self):
         return MISSING
 
+    def record_picture(self, table, row):
+        from ...browser.pictures import ff5_android
+        game = game_of(self.data)
+        return ff5_android(game.files, table, row) if game else None
+
 
 class Ff5ScriptToolsTab(ScriptToolsTab):
     PLATFORM_CHOICE = None

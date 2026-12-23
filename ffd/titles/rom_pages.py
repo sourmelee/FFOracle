@@ -76,6 +76,11 @@ class BrowserTab(_Rom, DataBrowserTab):
     def _missing(self):
         return self.MISSING
 
+    def record_picture(self, table, row):
+        from ..browser.pictures import of_game
+        game = self._game()
+        return of_game(game, table, row) if game else None
+
 
 class ScriptTab(_Rom, ScriptToolsTab):
     PLATFORM_CHOICE = None

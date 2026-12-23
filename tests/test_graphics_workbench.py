@@ -195,8 +195,7 @@ class GuiTests(unittest.TestCase):
     def test_views_without_constructor_loading_fill_on_first_open(self):
         from importlib import import_module
         from ffd.data.ffdata import FFData
-        for module,name in (("items","ItemTab"),("abilities","AbilityTab"),("jobs","JobTab"),
-                            ("events","EventScriptTab"),("cross_ref","CrossRefTab")):
+        for module,name in (("events","EventScriptTab"),):
             with self.subTest(name):
                 cls = getattr(import_module(f"ffd.{module}.tab"),name)
                 calls = []

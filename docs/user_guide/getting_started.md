@@ -49,8 +49,8 @@ The old command `python ffd_toolkit.py` still works.
 3. For Mobile research, add the `.sp` chapters. A name such as `Chapter3.sp` tells the chapter; for other names
    use the field of the chapter. Chapters can carry different versions of an asset with the same numeric ID.
 4. Open **Graphics → Gallery**,
-   **World → Maps**, or **Data → Data Browser**, and choose the view's
-   platform/source controls. A source that lacks
+   **World → Maps**, or **Data → Data Browser**. The edition at the top of the
+   window decides what they show; the i-mode edition also asks for a chapter. A source that lacks
    the needed file can produce an empty view without indicating a broken install.
 5. For **Final Fantasy V**, add the Android `.obb`, a SNES `.sfc` (Japan, or with
    the RPGe translation), Advance `.gba` (USA) or the Final Fantasy V disc of Anthology (PlayStation) as `.chd`. The window

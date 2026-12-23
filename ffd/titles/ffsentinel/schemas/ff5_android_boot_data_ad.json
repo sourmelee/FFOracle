@@ -960,21 +960,21 @@
    "fields": [
     {
      "at": 0,
-     "name": "unknown_10",
+     "name": "figure",
      "type": "u8",
      "rt": "0x10",
-     "meaning": "unknown; 0 for jobs 0-1, then job index + 13 (15..39) for jobs 2-26",
-     "confidence": "LOW",
-     "cite": "data pattern"
+     "meaning": "number of the figure (fldchr{n}_{member}, svchr{n}_{member}_1); 0 = the member's own (10 to 14). Frog is 1 and Mini 2 whatever the job",
+     "confidence": "HIGH",
+     "cite": "CalcPlayerJobModelPattern 193129; LoadCharaImage 193030; 140 pictures looked at"
     },
     {
      "at": 1,
-     "name": "unknown_14",
+     "name": "figure_animation",
      "type": "u8",
      "rt": "0x14",
-     "meaning": "unknown; 1 for every job except Freelancer (0)",
-     "confidence": "LOW",
-     "cite": "data pattern"
+     "meaning": "animation set of the figure (given back next to its number); 1 for every job, 0 = the Freelancer's",
+     "confidence": "MEDIUM",
+     "cite": "CalcPlayerJobModelPattern 193129"
     },
     {
      "at": 2,

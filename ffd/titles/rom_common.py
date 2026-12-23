@@ -44,6 +44,7 @@ class Picture:
     name: str                              # what it shows, "" when unknown
     group: str
     make: Callable[[], Image.Image]
+    cell: Optional[tuple] = None           # size of a pose on a sheet, for the thumbnail
 
 
 class RomPictures(GraphicsCatalog):
@@ -58,7 +59,7 @@ class RomPictures(GraphicsCatalog):
         if self.game is not None:
             for p in self.game.pictures(kind):
                 self._add(p.key, f"{p.name or p.key}\n{p.key}" if p.name else p.key, p.group,
-                          {"identity": p.name, "source": p.group, "edition": self.game.version}, p.make,
+                          {"identity": p.name, "source": p.group, "edition": self.game.version, **({"cell": p.cell} if p.cell else {})}, p.make,
                           f"{self.game.key}:{self.game.fingerprint}:{p.key}")
         return self.assets
 

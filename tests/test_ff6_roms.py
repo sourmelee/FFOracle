@@ -312,7 +312,7 @@ class AdvanceTests(Retail, unittest.TestCase):
     def test_pictures_of_the_new_monsters_and_espers(self):
         found = {p.key: p.name for p in self.game.pictures("monsters")}
         self.assertEqual((len(found), found["monster416"], found["monster419"], found["monster420"], found["monster458"]),
-                         (459, "Diabolos", "", "Armodullahan", "Glutturn"))
+                         (459, "Diabolos", "Green winged figure", "Armodullahan", "Glutturn"))
 
 
 @unittest.skipUnless(ROMS["android"] and ANDROID_LIB, "set FF6_ANDROID_OBB and FF6_ANDROID_LIB to the files of Final Fantasy VI for Android")

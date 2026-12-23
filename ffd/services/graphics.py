@@ -7,10 +7,12 @@ import hashlib
 from pathlib import Path
 import re
 
+import numpy as np
 from PIL import Image
 from .cache import ByteLRU, GraphicsDiskCache
 from ..mobile.images import (iter_entries, entry_image, bip_groups,
                              battle_background_ids, battle_background)
+from ..titles.ffsentinel import picture_names
 
 
 @dataclass
@@ -23,8 +25,34 @@ class GraphicAsset:
     fingerprint: str = ""
 
 
+def first_figure(image) -> Image.Image:
+    """What a thumbnail of a sheet shows: its first figure, because a row of twenty is only dots at that size.
+
+    Rows and columns of transparent pixels part the figures. Where poses touch, a figure is taken to be two thirds as wide as high.
+    A picture with one figure, and a sheet without transparent pixels, stay whole."""
+    alpha = image.getchannel("A") if image.mode == "RGBA" else None
+    if alpha is None or alpha.getextrema()[0] or not alpha.getbbox():
+        return image
+
+    def first(cells, least):
+        start = next(i for i, used in enumerate(cells) if used)
+        end = start
+        while end < len(cells) and (cells[end] or end - start < least):
+            end += 1
+        return start, end
+    solid = np.asarray(alpha) > 0
+    top, bottom = first(solid.any(axis=1), 12)
+    left, right = first(solid[top:bottom].any(axis=0), 8)
+    if right - left > 1.6 * (bottom - top) and image.width >= 4 * (bottom - top):
+        right = left + max(8, round((bottom - top) * 2 / 3))
+    if (right - left) * 2 > image.width and (bottom - top) * 2 > image.height:
+        return image
+    return image.crop((left, top, right, bottom))
+
+
 class GraphicsCatalog:
     NOTE = "chapter entries remain distinct."
+    sheets = False                         # whether a picture holds many figures: its thumbnail shows the first
 
     def __init__(self, data, disk=None):
         self.data = data
@@ -67,7 +95,7 @@ class GraphicsCatalog:
                     name = "Dark Knight"
                 for k in (1, 3):
                     if len(body) > k and body[k]:
-                        result.setdefault(body[k], []).append(f"job {job['id']}: {name}")
+                        result.setdefault(body[k], []).append(name)
         self._jobs[slot] = result
         return result
 
@@ -86,10 +114,16 @@ class GraphicsCatalog:
         text = list(dict.fromkeys(jobs.get(entry, [])))
         if text:
             member = next((r[2] for r in CHARA_TABLE[:8] if r[4] == palette), None)
-            return "/".join(text) + (f" · palette slot {palette} ({member})" if member else "")
+            return (f"{member}, " if member else "") + " / ".join(text) + ("" if member else f", look {palette}")
         if fields is not None:
             return fields.get((entry,palette),"")
         return next((r[2] for r in CHARA_TABLE if r[3] == entry), "")
+
+    @staticmethod
+    def _seen(entry, where) -> str:
+        """A field figure that no table names: what it shows (both editions number them alike) and the maps it stands on."""
+        name = picture_names("ffd")["field_characters"].get(str(entry), "")
+        return f"{name} ({where})" if name and where else name or (f"seen in {where}" if where else "")
 
     def _add(self, key, label, source, meta, loader, fingerprint):
         self.assets[key] = GraphicAsset(key, label, source, meta, loader, fingerprint)
@@ -102,9 +136,10 @@ class GraphicsCatalog:
         self._monster_names.clear()
         self.errors.clear()
         self._names()
-        from .names import android_names, imode_names, places
+        from .names import android_names, imode_names, places, places_in_english
         self._android_named = android_names(self.data) if getattr(self.data, "obb_files", None) else None
-        self._imode_named, self._places = imode_names, places
+        english = places_in_english(self.data)
+        self._imode_named, self._places = (lambda files: imode_names(files, english)), places
         if platform == "android":
             self._android(kind)
             return self.assets
@@ -113,6 +148,7 @@ class GraphicsCatalog:
         leftovers = {n: obb[n] for n in ("bg.dat", "bganm.dat", "bip.dat", "feimg.dat") if n in obb}
         if leftovers:
             slots["Android leftovers"] = leftovers
+        android_enemies = self._enemy_models(obb, android=True) if kind == "monsters" and obb else {}
         for slot, files in slots.items():
             try:
                 if kind == "tilesets":
@@ -123,7 +159,7 @@ class GraphicsCatalog:
                         for p in range(n):
                             key = f"{slot}|background|{e}|{p}"
                             fingerprint = self._hash(files["bg.dat"])+self._hash(files["bganm.dat"])+key
-                            where = places(imode_names(files).backgrounds.get((e, p), {}), 3) if "boot_data.dat" in files else ""
+                            where = places(self._imode_named(files).backgrounds.get((e, p), {}), 3) if "boot_data.dat" in files else ""
                             self._add(key, f"{where or 'Background'}\nbackground {e} · palette {p} · {slot}", slot,
                                       {"source": slot, "identity": where, "pack": "bganm.dat + bg.dat", "entry": e, "palette": p,
                                        "palettes": n, "frame": 0, "native_canvas": [240, 184]},
@@ -153,12 +189,13 @@ class GraphicsCatalog:
                         for p in range(n):
                             key = f"{slot}|{pack}|{e}|{p}"
                             ident = self._identity(e, p, jobs,field_names) if kind == "characters" else ""
-                            if kind == "characters" and not ident and "boot_data.dat" in files:
-                                seen = places(imode_names(files).sprite_places.get((e, p), {}), 2)
-                                ident = f"seen in {seen}" if seen else ""
+                            if kind == "characters" and not ident:
+                                ident = self._seen(e, places(self._imode_named(files).sprite_places.get((e, p), {}), 2) if "boot_data.dat" in files else "")
                             users = enemies.get((e,p), [])
                             if users:
-                                ident = " / ".join(f"#{r['id']} {r['name']}" for r in users)
+                                ident = " / ".join(f"#{r['id']} {r['name']}" for r in users if r["name"])
+                            elif kind == "monsters" and android_enemies.get((e, p)):       # a chapter holds pictures of later ones
+                                ident = " / ".join(r["name"] for r in android_enemies[e, p] if r["name"]) + " (named by Android)"
                             group = " · "+("weapons/icons", "status", "effects/other")[int(pack[-1])] if "#" in pack else ""
                             if "#" in pack and self._android_named:       # the same numbers on both platforms
                                 ident = self._android_named.picture(f"efcimg{pack[-1]}_{e}_{p}")
@@ -228,11 +265,13 @@ class GraphicsCatalog:
             ident = self._identity(int(match[1]), int(match[2]), jobs,fields) if match else ""
             if not ident and self._android_named:
                 ident = self._android_named.picture(stem)
+                if match:
+                    ident = self._seen(int(match[1]), ident.removeprefix("seen in "))
             meta = {"source": "Android", "file": name, "identity": ident}
             if kind == "monsters":
                 mid = re.fullmatch(r"mon(\d+)_(\d+)",stem)
                 users = enemies.get((int(mid[1]),int(mid[2])),[]) if mid else []
-                ident = " / ".join(f"#{r['id']} {r['name']}" for r in users)
+                ident = " / ".join(f"#{r['id']} {r['name']}" for r in users if r["name"])
                 meta.update(identity=ident,enemy_records=users,relationship="boot model_id + model_variant")
             if match:
                 meta.update(model=int(match[1]), palette=int(match[2]), companion=bool(match[3]))
@@ -260,10 +299,17 @@ class GraphicsCatalog:
 
     def thumbnail(self, key, size=64):
         asset = self.assets[key]
-        cache_key = f"thumb:{asset.fingerprint}:{size}"
+        cache_key = f"thumb2:{asset.metadata.get('cell') if self.sheets else 0}:{asset.fingerprint}:{size}"
         hit = self.disk.get_image(cache_key)
         if hit is None:
-            hit = self.image(key).copy()
+            hit = self.image(key)
+            if self.sheets:
+                cell = asset.metadata.get("cell")
+                hit = hit.crop((0, 0, *cell)) if cell and hit.size != tuple(cell) else first_figure(hit)
+            hit = hit.copy()
+            grow = size // max(hit.size)
+            if grow > 1:
+                hit = hit.resize((hit.width * grow, hit.height * grow), Image.Resampling.NEAREST)
             hit.thumbnail((size,size), Image.Resampling.NEAREST)
             self.disk.put_image(cache_key, hit)
         return hit

@@ -16,6 +16,13 @@ def load_json(name: str):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=None)
+def picture_names(game: str) -> dict:
+    """Names given by sight to pictures that no table names (``data/picture_names.json``): kind -> number -> name."""
+    groups = load_json("data/picture_names.json")[game]
+    return {kind: dict(enumerate(names)) if isinstance(names, list) else names for kind, names in groups.items()}
+
+
 def tool(name: str):
     """A copied reader that imports its neighbours by their plain names, such as ``ff5_psx``."""
     folder = str(ROOT / "tools")
