@@ -52,7 +52,7 @@ def _view(key, label, group, *pages, needs=(), **other):
 
 
 #: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
-ROMS = {"ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears",
+ROMS = {"ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4psx": "titles.ff4rom.views:Psx", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
 #: those whose menus are pictures of their own

@@ -23,6 +23,8 @@ commit as the changelog entry.
 - **Final Fantasy IV Advance** (`.gba`, USA) as an edition: Data Browser (14 tables), 495 maps and four worlds with the Cave of Trials and the Lunar Ruins, Script Tools with all 1,241
   scripts and the monsters' own, Gallery, Text, Music (songs with the game's titles, sounds, samples), Export.
 - Data Browser of that edition: which maps each floor of the two added dungeons may get.
+- **Final Fantasy IV for PlayStation** (`.chd`, the disc of *Final Fantasy Chronicles*, USA) as an edition with every page of the cartridge: its American text, 67 recorded songs with
+  loops and 136 tones of sound effects as WAV. Compare shows that its tables, scripts, maps and pictures are those of the Japanese cartridge.
 - Compare: Final Fantasy IV Advance beside the Super Famicom version. Monsters, items, spells, formations, levels, learnt spells, encounters, chests and 306 maps are matched by what both
   know, not by name, and shown in the same units.
 

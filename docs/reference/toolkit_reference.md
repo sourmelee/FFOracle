@@ -59,7 +59,7 @@ Python/
 │   ├── browser/              # Data Browser page of every game (`tab.py`) and the picture of a record (`pictures.py`)
 │   ├── sandbox/              # Battle Sandbox view
 │   ├── scripts_view/         # Script Tools view
-│   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, shared pages; ff4rom/ is Final Fantasy IV on SNES, ff4phone/ the phone versions, ff5/ is Final Fantasy V on Android, ff5rom/ on SNES, Advance and PlayStation, ff6rom/ is Final Fantasy VI on Android, SNES, Advance and PlayStation
+│   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, shared pages; ff4rom/ is Final Fantasy IV on SNES and PlayStation, ff4gba/ on Advance, ff4phone/ the phone versions, ff5/ is Final Fantasy V on Android, ff5rom/ on SNES, Advance and PlayStation, ff6rom/ is Final Fantasy VI on Android, SNES, Advance and PlayStation
 │   ├── events/               # Event-script opcodes + per-platform extractors
 │   ├── mobile/               # FFL Mobile preservation models, verified against the user's jar (JVM oracle)
 │   ├── ports/                # Mobile assets -> Android OBB / FFSeraph folder / FFSmith bundle (port sets, converters, writers, Ports views)

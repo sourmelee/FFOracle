@@ -218,7 +218,7 @@ class RomSide(Side):
 
 
 class Ff4Side(RomSide):
-    """Japan, Easy Type and USA number everything alike."""
+    """Japan, Easy Type, USA and the PlayStation number everything alike."""
     event_code = event_operands = "ff4"
 
     def readable(self, text):

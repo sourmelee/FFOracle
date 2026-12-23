@@ -459,14 +459,19 @@ def main():
     want = [k for k in KINDS if q.all or getattr(q, k)]; maps = range(384) if q.all or q.maps == [] else q.maps or ()
     if not want and not maps: return
     if not q.out: sys.exit('--out DIR is needed')
-    def save(kind, name, canvas, pal): os.makedirs(os.path.join(q.out, kind), exist_ok=True); png(os.path.join(q.out, kind, name + '.png'), canvas.w, canvas.h, canvas.rows, (list(pal) + [(0, 0, 0)] * 256)[:256], 16)
+    export(r, q.out, want, maps)
+
+
+def export(r, out, want, maps=()):
+    """Pictures, songs and samples of the kinds in ``want`` into folders of ``out``."""
+    def save(kind, name, canvas, pal): os.makedirs(os.path.join(out, kind), exist_ok=True); png(os.path.join(out, kind, name + '.png'), canvas.w, canvas.h, canvas.rows, (list(pal) + [(0, 0, 0)] * 256)[:256], 16)
     def raw(kind, name, data):
-        os.makedirs(os.path.join(q.out, kind), exist_ok=True)
-        with open(os.path.join(q.out, kind, name), 'wb') as f: f.write(data)
-    for m in maps: os.makedirs(os.path.join(q.out, 'maps'), exist_ok=True); png(os.path.join(q.out, 'maps', 'map%03d.png' % m), 512, 512, r.map_image(m))
+        os.makedirs(os.path.join(out, kind), exist_ok=True)
+        with open(os.path.join(out, kind, name), 'wb') as f: f.write(data)
+    for m in maps: os.makedirs(os.path.join(out, 'maps'), exist_ok=True); png(os.path.join(out, 'maps', 'map%03d.png' % m), 512, 512, r.map_image(m))
     for k in want:
         if k == 'worlds':
-            for w in range(3): os.makedirs(os.path.join(q.out, k), exist_ok=True); W, H, rows = r.world_image(w); png(os.path.join(q.out, k, r.WORLDS[w][0] + '.png'), W, H, rows)
+            for w in range(3): os.makedirs(os.path.join(out, k), exist_ok=True); W, H, rows = r.world_image(w); png(os.path.join(out, k, r.WORLDS[w][0] + '.png'), W, H, rows)
         elif k == 'figures': [save(k, 'figure%02x' % i, r.figure(i), r.figure_colours(i)) for i in range(r.FIGURES)]
         elif k == 'vehicles': [save(k, r.VEHICLES[i][0].lower().replace(' ', '_'), *r.vehicle(i)) for i in range(len(r.VEHICLES))]
         elif k == 'party': [save(k, 'sheet%02d' % i, r.battle_poses(i), r.job_colours(i if i < 14 else {15: 14, 16: 15}.get(i, 0))) for i in range(17)]; [save(k, n, r.tiny_poses(f), r.job_colours(0)) for f, n in enumerate(('mini', 'frog'))]

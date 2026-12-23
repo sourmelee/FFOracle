@@ -62,6 +62,7 @@ CARDS = (
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
     _title("ff4-snes", "Cartridge", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _title("ff4-gba", "Cartridge", (".gba",), "American release."),
+    _title("ff4-psx", "Disc", (".chd",), "Final Fantasy IV disc of Final Fantasy Chronicles, American release."),
     _phone("ff4-phone", (("S", "S!-appli, complete"), *((str(i), f"i-mode, chapter {i}") for i in range(4))), 3, (
         Field("title", "ff4-lines", "Japanese cartridge", (".sfc", ".smc"), "Its lines stand in for the dialogue of chapters 1 and 2, which nobody dumped.", optional=True),
         Field("title", "ff4-names", "American cartridge", (".sfc", ".smc"), "English names beside the Japanese ones, also for The After Years.", optional=True))),

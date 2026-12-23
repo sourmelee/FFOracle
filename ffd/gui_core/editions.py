@@ -41,6 +41,8 @@ EDITIONS = (
             "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
     Edition("ff4-gba", FF4, "Advance", "Game Boy Advance", _ROM, lambda data: "ff4-gba" in data.titles,
             "a Final Fantasy IV Advance file (.gba, USA)", "ff4gba"),
+    Edition("ff4-psx", FF4, "PlayStation (Chronicles)", "PlayStation", _ROM, lambda data: "ff4-psx" in data.titles,
+            "the Final Fantasy IV disc of Final Fantasy Chronicles (.chd, USA)", "ff4psx"),
     Edition("ff4-phone", FF4, "Phones (S!-appli, i-mode)", "Phone", _ROM, lambda data: any(k.startswith("ff4-phone:") for k in data.titles),
             "the .jar of the S!-appli version of Final Fantasy IV, or i-mode scratchpads (.sp)", "ff4phone"),
     Edition("ff4ay-phone", FF4, "The After Years, phones", "Phone", _ROM, lambda data: any(k.startswith("ff4ay-phone:") for k in data.titles),

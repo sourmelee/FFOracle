@@ -1,6 +1,7 @@
-"""Final Fantasy IV for SNES: one loaded cartridge, Japanese, Easy Type or American (Final Fantasy II).
+"""Final Fantasy IV for SNES (Japanese, Easy Type or American cartridge) and for PlayStation (Final Fantasy Chronicles).
 
-The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff4-snes*.md``. The cartridge counts
+The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff4-snes*.md`` and
+``ff4-psx.md``: the disc holds the Japanese cartridge with another text and sound. The cartridge counts
 384 maps from 0 and keeps its three worlds apart, so they get numbers of their own from ``WORLD`` on.
 Nothing here needs Tk.
 """
@@ -16,7 +17,7 @@ from PIL import Image
 
 from ..ffsentinel import picture_names, tool
 
-LABELS = {"ff4-snes": "SNES"}
+LABELS = {"ff4-snes": "SNES", "ff4-psx": "PlayStation"}
 WORLDS = ("Overworld", "Underworld", "Moon")
 WORLD, MAPS = 1000, 384
 MOON = (*range(346, 349), *range(359, 383))     # maps with a second bank of monster scripts (00/898B)
@@ -42,9 +43,12 @@ class RomGame:
 
     def __init__(self, key: str, path):
         self.key, self.path = key, str(path)
-        self.rom = tool("ff4_snes_media").Media(self.path)
+        self.rom = self._open()
         self._objects: Dict[int, dict] = {}
         self._images: Dict[int, tuple] = {}
+
+    def _open(self):
+        return tool("ff4_snes_media").Media(self.path)
 
     @property
     def version(self) -> str:
@@ -265,11 +269,40 @@ class RomGame:
         return [{"name": f"sample{i:02d}", "make": lambda n=i: self.rom.sample_wav(n)} for i in range(1, self.rom.SAMPLES + 1)]
 
 
+class DiscGame(RomGame):
+    """The PlayStation disc: tables, maps, scripts and pictures of the Japanese cartridge, with its own text and sound."""
+    version = "PlayStation, Chronicles, USA"
+    #: songs that stand in for a sound effect of the cartridge
+    EFFECT_SONGS = {0x45: 0x12, 0x46: 0x2F, 0x47: 0x4B, 0x48: 0x5C, 0x49: 0x5D, 0x4A: 0x60, 0x4B: 0x7F, 0x4D: 0x7D}
+
+    def _open(self):
+        return tool("ff4_psx").Media(self.path)
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        """Recordings under the numbers of the cartridge's songs. An event that asks for 69 gets nothing here: the program catches it (80186120)."""
+        where = lambda i: [f"sound effect {self.EFFECT_SONGS[i]}"] if i in self.EFFECT_SONGS else self.song_uses.get(i, [])
+        return [{"number": i, "name": f"song{i:02d}", "where": where(i), "ext": ".wav", "make": lambda n=i: self.rom.song_wav(n)}
+                for i in range(tool("ff4_psx").SONG_ROWS) if self.rom.stream_song(i)]
+
+    @cached_property
+    def samples(self) -> List[dict]:
+        """The tones of the sound effects, with the effects that play them."""
+        uses = defaultdict(list)
+        for i in range(tool("ff4_psx").EFFECT_ROWS):
+            for tone in (self.rom.sound_effect(i) or {"tones": ()})["tones"]:
+                uses[tone].append(i)
+        return [{"name": f"tone{i:03d}" + "".join(f"_effect{n:03d}" for n in uses[i]), "make": lambda n=i: self.rom.tone_wav(n)} for i in range(len(self.rom.tones()))]
+
+
+GAMES = {"ff4-snes": RomGame, "ff4-psx": DiscGame}
+
+
 def game_of(data, key: str) -> Optional[RomGame]:
     """The loaded game of an edition, shared by every view, or ``None``."""
     files = data.titles.get(key)
     if files is None:
         return None
     if getattr(files, "game", None) is None:
-        files.game = RomGame(key, files.path)
+        files.game = GAMES[key](key, files.path)
     return files.game

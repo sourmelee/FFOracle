@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-23**. Final Fantasy IV on SNES, Game Boy Advance and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
+Snapshot: **2026-12-23**. Final Fantasy IV on SNES, Game Boy Advance, PlayStation and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
 SNES, Advance, PlayStation).
 
 ## Rules
@@ -73,6 +73,19 @@ so Compare pairs them by number. Which tables moved, and everything that differs
 | Not yet | Save Editor (needs real saves), battle, sound effects of the driver |
 
 Names in English that the games do not have (people, things and backgrounds of the maps) are given by sight: MEDIUM. The part in brackets behind a place comes from the doors that lead there.
+
+## Final Fantasy IV on PlayStation: what is there
+
+The disc of *Final Fantasy Chronicles* (USA) holds the Japanese cartridge with an American text and recorded music, so it is a `DiscGame` of a few lines in `ff4rom/` and every page above
+applies. Compare finds no difference in tables, scripts, maps and pictures; only wording. Its own parts:
+
+| View | State |
+| --- | --- |
+| Text | The American text, in the lists of the cartridge |
+| Music | 67 recordings as WAV (44,100 a second, stereo) with loop points under the cartridge's numbers; eight of them stand in for sound effects. 136 tones as WAV, each file names the effects that play it. The speed of the tones is worked out from their key: MEDIUM. Exporting all songs takes about three minutes and 400 MB |
+| Not yet | Films (skipped for now), Save Editor, pictures of the memory-card screens |
+
+Formats and evidence: FFSentinel's `ff4-psx.md`.
 
 ## Final Fantasy IV Advance: what is there
 

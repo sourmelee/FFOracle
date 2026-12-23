@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional
 
 #: edition key -> file names that together identify it, in an archive, folder or disc
-MARKERS = {"ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
+MARKERS = {"ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
+           "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN")}
 

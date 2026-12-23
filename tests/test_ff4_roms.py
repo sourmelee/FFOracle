@@ -1,5 +1,6 @@
-"""Final Fantasy IV for SNES. The synthetic tests need no game file. The retail tests read your own cartridges: set ``FF4_SNES_ROM``
-(Japan), ``FF4_SNES_EASY_ROM`` (Easy Type) and ``FF4_SNES_USA_ROM`` (sold as Final Fantasy II, either revision)."""
+"""Final Fantasy IV for SNES and PlayStation. The synthetic tests need no game file. The retail tests read your own cartridges: set ``FF4_SNES_ROM``
+(Japan), ``FF4_SNES_EASY_ROM`` (Easy Type) and ``FF4_SNES_USA_ROM`` (sold as Final Fantasy II, either revision), and your disc:
+``FF4_PSX_DISC`` (Final Fantasy IV of Final Fantasy Chronicles, .chd)."""
 import gc
 import os
 import tempfile
@@ -16,7 +17,7 @@ from ffd.titles.ff4rom.scripts import BY_MAP, BY_NUMBER, RomAiService, RomEventS
 from ffd.titles.ff4rom.tables import REFERENCES, SOURCE, RomTables
 from ffd.titles.ffsentinel import load_json, picture_names
 
-ROMS = {"japan": os.environ.get("FF4_SNES_ROM"), "easy": os.environ.get("FF4_SNES_EASY_ROM"), "usa": os.environ.get("FF4_SNES_USA_ROM")}
+ROMS = {"japan": os.environ.get("FF4_SNES_ROM"), "easy": os.environ.get("FF4_SNES_EASY_ROM"), "usa": os.environ.get("FF4_SNES_USA_ROM"), "disc": os.environ.get("FF4_PSX_DISC")}
 
 
 def cartridge(name=b"FINAL FANTASY 4", size=0x100000) -> bytearray:
@@ -43,6 +44,10 @@ class DetectionTests(Files):
                 found = titles.open_title(self.write(copier + cartridge(name)))
                 self.assertEqual((found.key, found.version), ("ff4-snes", version))
                 self.assertTrue(RomGame("ff4-snes", self.path).version.endswith(version.replace("USA", "USA (Final Fantasy II)")), version)
+
+    def test_the_disc_is_known_by_its_files(self):
+        self.assertEqual(titles.identify(["SYSTEM.CNF", *titles.MARKERS["ff4-psx"]]), "ff4-psx")
+        self.assertIsNone(titles.identify(titles.MARKERS["ff4-psx"][1:]))
 
     def test_other_files_are_refused(self):
         self.assertIsNone(titles.open_title(self.write(cartridge(size=0x200000))))
@@ -139,15 +144,16 @@ class PageTests(unittest.TestCase):
             app.report_callback_exception = lambda *e: errors.append(e[1])
             try:
                 app.withdraw()
-                edition = editions.BY_KEY["ff4-snes"]
-                app.choose_edition(edition)
-                for view in registry.VIEWS:
-                    for page in view.other.get(edition.family, ()):
-                        shown = app.open_view(page.cls)
-                        self.assertIsInstance(shown, page.cls, page.target)
-                        self.assertIn("Final Fantasy IV", type(shown).__doc__)
-                        app.update()
-                self.assertIn("Load a Final Fantasy IV", app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
+                for key, asks in (("ff4-snes", "Load a Final Fantasy IV"), ("ff4-psx", "Load the Final Fantasy IV disc")):
+                    edition = editions.BY_KEY[key]
+                    app.choose_edition(edition)
+                    for view in registry.VIEWS:
+                        for page in view.other.get(edition.family, ()):
+                            shown = app.open_view(page.cls)
+                            self.assertIsInstance(shown, page.cls, page.target)
+                            self.assertIn("Final Fantasy IV", type(shown).__doc__)
+                            app.update()
+                    self.assertIn(asks, app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
                 self.assertEqual(errors, [])
             finally:
                 app.destroy()
@@ -166,10 +172,11 @@ class Retail:
     VERSION, NAMES, PLACES = "", (), ()
     COUNTS = {"monsters": 224, "formations": 512, "encounter_groups": 93, "world_encounters": 84, "items": 256, "spells": 192, "characters": 14, "levels": 832, "chests": 403, "map_headers": 384}
     LEARNED = 101
+    KEY, SOUNDS = "ff4-snes", (63, 22, b"MThd")
 
     @classmethod
     def setUpClass(cls):
-        cls.game = game_of(load(ROMS[cls.VERSION]), "ff4-snes")
+        cls.game = game_of(load(ROMS[cls.VERSION]), cls.KEY)
 
     def test_tables(self):
         tables = self.game.tables
@@ -219,8 +226,8 @@ class Retail:
             found = list(self.game.pictures(kind))
             self.assertEqual((len(found), len({p.key for p in found})), (wanted, wanted), kind)
             self.assertTrue(all(p.make().mode == "RGBA" for p in found[::13]), kind)
-        self.assertEqual((len(self.game.songs), len(self.game.samples)), (63, 22))
-        self.assertEqual((self.game.songs[-1]["make"]()[:4], self.game.samples[0]["make"]()[:4]), (b"MThd", b"RIFF"))
+        self.assertEqual((len(self.game.songs), len(self.game.samples)), self.SOUNDS[:2])
+        self.assertEqual((self.game.songs[-1]["make"]()[:4], self.game.samples[0]["make"]()[:4]), (self.SOUNDS[2], b"RIFF"))
         for label, make in self.game.texts().items():
             self.assertTrue(any(make()), label)
 
@@ -241,6 +248,26 @@ class EasyTypeTests(Retail, unittest.TestCase):
 class UsaTests(Retail, unittest.TestCase):
     VERSION = "usa"
     NAMES, PLACES = ("Iron (shield)", "Rubicant", "Fire1"), ("Inn (Kaipo)", "Baron", "Underworld")
+
+
+@unittest.skipUnless(ROMS["disc"], "set FF4_PSX_DISC to your Final Fantasy IV disc of Final Fantasy Chronicles (.chd)")
+class DiscTests(Retail, unittest.TestCase):
+    VERSION, KEY, LEARNED, SOUNDS = "disc", "ff4-psx", 107, (67, 136, b"RIFF")
+    NAMES, PLACES = ("Iron (shield)", "Rubicant", "Fire1"), ("Inn (Kaipo)", "Castle Baron", "Underworld")
+
+    def test_songs_keep_their_numbers(self):
+        songs = {s["number"]: s for s in self.game.songs}
+        self.assertEqual((songs[0x45]["where"], songs[1]["ext"]), (["sound effect 18"], ".wav"))
+        self.assertTrue({self.game.header(n)["song"] for n in range(MAPS)} - set(songs) <= {0, 7, 11, 26, 39})
+
+    @unittest.skipUnless(ROMS["japan"], "set FF4_SNES_ROM")
+    def test_the_data_is_that_of_the_japanese_cartridge(self):
+        data = load(ROMS["japan"])
+        data.set_archive("obb", ROMS["disc"])
+        both = Comparison(*sides(data))
+        self.assertTrue(both.same_numbers)
+        for table in ("monsters", "formations", "items", "spells", "characters", "levels", "learned", "chests", "encounter_groups", "world_encounters"):
+            self.assertEqual({both.check_row(table, p).state for p in both.table(table)} - {"same", "wording"}, set(), table)
 
 
 @unittest.skipUnless(ROMS["japan"] and ROMS["usa"], "set FF4_SNES_ROM and FF4_SNES_USA_ROM")

@@ -34,7 +34,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "tools/ff6_gba.py", "tools/mp2000.py", "data/ff6_gba.json",
          "tools/ff6_android.py", "tools/ff6_obb.py", "tools/flb.py", "tools/thumb.py", "tools/ff6_save.py", "data/ff6_android.json",
          "tools/ff4_rom.py", "tools/ff4_snes_media.py", "schemas/ff4_snes.json", "data/ff4_snes_event_commands.json",
-         "tools/ff4_gba.py", "tools/ff4_gba_media.py", "tools/ff4_gba_snes.py", "data/ff4_gba.json", "data/ff4_gba_snes.json",
+         "tools/ff4_psx.py", "tools/ff4_gba.py", "tools/ff4_gba_media.py", "tools/ff4_gba_snes.py", "data/ff4_gba.json", "data/ff4_gba_snes.json",
          "tools/ff4_phone.py", "tools/ff4_phone_media.py", "tools/ff4_phone_battle.py", "tools/ff4_phone_snes.py", "tools/mfi.py",
          "data/ff4_phone_event_commands.json", "data/ff4_phone_fields.json", "data/ff4_phone_snes.json",
          "tools/dimensions.py", "tools/dimensions_lost.py", "tools/legends_figures.py", "tools/inflate_tail.py", "data/ffd_names.json", "schemas/ffd_android_boot_data.json",

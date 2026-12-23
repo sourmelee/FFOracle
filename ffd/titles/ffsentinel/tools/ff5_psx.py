@@ -42,7 +42,7 @@ def unpack(b, p=0):
 def wav(pcm, rate, channels=1, loop=None):
     d = struct.pack('<%dh' % len(pcm), *pcm); s = b''
     if loop is not None:
-        s = b'smpl' + struct.pack('<16I', 60, 0, 0, 10 ** 9 // rate, 60, 0, 0, 0, 1, 0, 0, 0, loop, len(pcm) - 1, 0, 0)
+        s = b'smpl' + struct.pack('<16I', 60, 0, 0, 10 ** 9 // rate, 60, 0, 0, 0, 1, 0, 0, 0, loop, len(pcm) // channels - 1, 0, 0)
     f = b'fmt ' + struct.pack('<IHHIIHH', 16, 1, channels, rate, rate * 2 * channels, 2 * channels, 16) + b'data' + struct.pack('<I', len(d)) + d + s
     return b'RIFF' + struct.pack('<I', len(f) + 4) + b'WAVE' + f
 

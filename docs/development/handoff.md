@@ -201,6 +201,11 @@ Noted for later, not now (owner, 2026-12-23): raw tile sheets as a second Galler
 `FF4_GBA_ROM` for `tests/test_ff4_gba.py`. Validation on Linux with Tk 9.0: 1,777 tests, 38 skipped, one module
 not run (`pytest` missing); `view_check.py --title` with this file and the cartridge finds all 25 pages fine. Not run on Windows. Open: saves, order of the pictures in an attack, a few unnamed bits.
 
+**Final Fantasy IV for PlayStation** (unreleased, 2026-12-23): `DiscGame` in `ffd/titles/ff4rom/data.py`, read by FFSentinel's `ff4_psx.py`, which puts the disc's data back in the places of the
+cartridge. Retail tests: `FF4_PSX_DISC` for `tests/test_ff4_roms.py`. Validation on Linux with Tk 9.0: 1,785 tests, 38 skipped, one module
+not run (`pytest` missing);
+`view_check.py --title` with the disc, the cartridge and the Advance file finds all 36 pages fine. Not run on Windows.
+
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers
 both. The page was viewed in both themes and at 900 x 600.
