@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- Names given by sight, corrected by comparing pictures: field sprites 116, 120 and 166 of Dimensions / Legends are Vata, Styx and Cocytus; monster pictures
+  223 and 301 of Final Fantasy V for Android are the Super Famicom's Undead Husk and Gilgamesh.
+
 ## [0.50.0] - 2026-12-23
 
 ### Added
