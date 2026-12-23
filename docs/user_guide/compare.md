@@ -1,0 +1,67 @@
+# Compare two editions
+
+[User guides](README.md) · [Toolkit README](../../README.md)
+
+Snapshot: **2026-12-23**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
+battle script, picture and map, from an overview down to one field, one line or one pixel. It works for every game that
+FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy V and Final Fantasy VI.
+
+## Use it
+
+1. Load two editions in **Project → Sources**. The page takes the edition chosen at the top as **A** and another one as **B**;
+   change either, or swap them with ⇄.
+2. **Open another file…** reads a file for this page alone. Use it for two versions that share a field, such as the Japanese and
+   the American cartridge, or two dumps of one i-mode chapter.
+3. The **overview** on the left counts, for each list, how many entries both editions have, how many differ, how many only have
+   another name, and what one edition alone has. Tables, texts and scripts are compared as soon as the page opens. Pictures and
+   maps take longer: open their list and press **Compare all**, or select one to compare it alone.
+4. Pick a list, filter it (*What differs*, *Only in A* …) or search it, and select an entry:
+   - a **record** shows its fields; without *only what differs*, also the equal ones and those that one edition alone has;
+   - a **text** shows both versions with the changed words marked; choose the language where an edition has several;
+   - a **script** shows both side by side, line against line;
+   - a **picture** or **map** shows both and their difference: pixels that differ are magenta.
+5. Select an entry that only A has and, with Ctrl, one that only B has: they are shown as a pair.
+6. **Save differences…** writes the overview and everything that differs as CSV and text files. They hold texts of the game, so keep
+   them to yourself. `python tools/compare_editions.py --a FILE --b FILE --out FOLDER` does the same without a window.
+
+## What the states mean
+
+| State | Meaning |
+| --- | --- |
+| same | Nothing differs. Addresses and positions in a script do not count, because they move whenever something is added. |
+| other name | The record is the same and only its name differs. Names in two languages are not compared. |
+| other words | The content is the same in another language, a text has other line breaks, or a script line names a renamed record. |
+| other colours | The picture has the same drawing in another palette. Maps, tilesets and backgrounds have a palette for each tile, so their colours are matched tile by tile. The number counts pixels that no change of colours explains. |
+| other size | The pictures have different sizes. Whole-number scales are compared pixel for pixel; others are only shown. |
+| different | Something else differs; the number counts fields, lines or pixels. |
+
+## How entries are matched
+
+- **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
+  Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.
+- **By name** where the numbers have nothing in common (Final Fantasy V for Android against the cartridges). Names are compared in
+  every language that both have. Formations, encounter groups and shops have no names and are matched by what they hold.
+- **By content** for dialogue without common numbers and for the scripts of Final Fantasy VI, which are numbered by address: equal ones are found
+  first, and those between two equal ones are paired in order.
+- An i-mode chapter finds the maps of its scenario when the Android archive is loaded, by [its map numbers and names](../formats/names.md).
+
+A field that holds the number of another record is compared by that record, not by the number.
+
+## Limits
+
+- Scripts are compared where the editions share a script language. The Advance version of Final Fantasy V has the commands of the SNES
+  under other codes with other operands, so lines are matched by command and by the records they name; its other operands are shown, not
+  compared. Final Fantasy V for Android has a language of its own: its scripts stand beside the others without marks.
+- The i-mode version counts half as many frames a second as Android, on a screen with half the pixels across. Waits, fades and shifts are doubled
+  before they are compared. Android made small maps larger; positions on them are compared after that move.
+- Fields that exist in one edition only are listed as such. Where two editions use one name for different things, the Android field of Final
+  Fantasy V has `_remake` in its name.
+- Songs are compared as records (titles, places), not as sound.
+
+## In code
+
+`ffd/comparison/editions.py` turns every loaded edition into a `Side` with the same five things (tables, texts, scripts, pictures, maps)
+and compares two of them in `Comparison`; `matching.py` holds the rules above without any game; `page.py` shows the result. A new edition
+needs a `Side` there. A comparison is also a test of the readers: when two editions differ in a place where the games cannot,
+one of the readers is wrong. That is how the events and the water of Final Fantasy V Advance and the spells of the i-mode Prologue were
+[corrected](../reverse_engineering/contradictions.md).

@@ -8,6 +8,7 @@
 | [Resources, paths and sharing](resources_and_paths.md) | Which files each feature needs; how projects, configuration and caches behave |
 | [Research workflows](research_workflows.md) | How to follow a question from an asset or record to evidence |
 | [Graphics browsing](graphics.md) | Search, source metadata, palettes, comparisons, exports and playback |
+| [Compare two editions](compare.md) | See what differs between two editions of a game, down to a field, a line or a pixel |
 | [Character Lab](../development/character_lab.md) | Experimental character recoloring and Mobile-to-Android conversion |
 | [Linked Maps](../development/linked_maps.md) | Compare maps and trace their tile sources |
 | [Tileset Genealogy](../development/tileset_genealogy_gui.md) | Run and inspect cross-chapter tileset analysis |

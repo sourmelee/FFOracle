@@ -23,6 +23,11 @@ WORLDS = ("World 1", "World 2", "World 3")
 START = ("called", "talk", "bumped into", "touched", "automatic", "parallel", "on entering the area",
          "while in the area", "action in the area", "vehicle")           # record byte 10, ff5_maps.BOOT
 SHOP_TYPES = {0: "items", 1: "magic"}
+#: section of ``system_message.dat`` -> what it holds
+TEXT_SECTIONS = {0: "System messages", 1: "Track titles (not read by the game)", 2: "Help", 3: "Battle messages",
+            4: "Character names", 5: "Commands", 6: "Items", 7: "Jobs", 8: "Magic", 9: "Abilities", 10: "Map names",
+            11: "Scenario names", 12: "Monsters", 15: "Music player titles", 16: "Speaker names",
+            17: "Achievements", 19: "Help (Android TV)"}
 
 
 @dataclass(frozen=True)
@@ -76,6 +81,14 @@ class Ff5Android:
 
     def story_text(self, index: int, lang: str = "en") -> str:
         return self.story[index][msd.LANGS.index(lang)][0] if 0 <= index < len(self.story) else ""
+
+    def texts(self) -> dict:
+        """Label -> function that returns the records: per language a list of texts."""
+        out = {"Story text": lambda: self.story,
+               "Story text (Android TV)": lambda: msd.load(self.files["msg_tv0.dat"])[0]["data"]}
+        for number, label in TEXT_SECTIONS.items():
+            out[label] = lambda n=number: self.system[n]["data"]
+        return out
 
     @cached_property
     def tables(self) -> "Ff5DataContext":

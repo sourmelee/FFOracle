@@ -892,31 +892,42 @@
     },
     {
      "at": 9,
-     "type": "u8",
+     "type": "u16be",
      "rt": "0x1c",
      "name": "cast_time",
-     "meaning": "cast time, % of the turn time",
-     "confidence": "HIGH"
+     "meaning": "cast time, % of the caster's turn time; two spells: the longer one or 1.25 x the average",
+     "confidence": "HIGH",
+     "cite": "BattleClass::SetCommand 70728"
     },
     {
-     "at": 10,
+     "at": 11,
+     "type": "u16be",
+     "rt": "0x1e",
+     "name": "power_percent",
+     "meaning": "multiplies the actor's power factor, %",
+     "confidence": "HIGH",
+     "cite": "ChrActionMagic 98747"
+    },
+    {
+     "at": 13,
      "type": "u8",
      "rt": "0x20",
      "name": "target_flags",
      "bits": "cast_flags",
      "meaning": "casting rules",
-     "confidence": "MEDIUM"
+     "confidence": "HIGH"
     },
     {
-     "at": 11,
+     "at": 14,
      "type": "u8",
      "rt": "0x44",
      "name": "target_class",
      "meaning": "target choice in the menu",
-     "confidence": "MEDIUM"
+     "confidence": "MEDIUM",
+     "cite": "SelectItem 83593"
     },
     {
-     "at": 12,
+     "at": 15,
      "type": "u8",
      "rt": "0x22",
      "name": "effect_kind",
@@ -925,7 +936,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 13,
+     "at": 16,
      "type": "u8",
      "rt": "0x24",
      "name": "effect_cat",
@@ -934,7 +945,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 14,
+     "at": 17,
      "type": "u8",
      "rt": "0x26",
      "name": "hp_basis",
@@ -942,7 +953,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 15,
+     "at": 18,
      "type": "u8",
      "rt": "0x28",
      "name": "formula",
@@ -952,7 +963,7 @@
      "cite": "FFOracle battle_resolution.md 7.3 (ARM)"
     },
     {
-     "at": 16,
+     "at": 19,
      "type": "u8",
      "rt": "0x2a",
      "name": "power",
@@ -960,7 +971,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 17,
+     "at": 20,
      "type": "u8",
      "rt": "0x2c",
      "name": "factor",
@@ -968,7 +979,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 18,
+     "at": 21,
      "type": "u8",
      "rt": "0x2e",
      "name": "field_mask",
@@ -977,7 +988,7 @@
      "cite": "CalcBattleFieldParam 79239"
     },
     {
-     "at": 19,
+     "at": 22,
      "type": "u32be",
      "rt": "0x38",
      "name": "timed_mask",
@@ -986,7 +997,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 23,
+     "at": 26,
      "type": "u8",
      "rt": "0x32",
      "name": "timed_time",
@@ -994,7 +1005,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 24,
+     "at": 27,
      "type": "u8",
      "rt": "0x34",
      "name": "special",
@@ -1003,7 +1014,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 25,
+     "at": 28,
      "type": "u16be",
      "rt": "0x36",
      "name": "script",
@@ -1011,7 +1022,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 27,
+     "at": 30,
      "type": "u8",
      "rt": "0x3c",
      "name": "menu_use",
@@ -1020,7 +1031,7 @@
      "cite": "MagicFunc 180511"
     },
     {
-     "at": 28,
+     "at": 31,
      "type": "u8",
      "rt": "0x3d",
      "name": "element",
@@ -1029,7 +1040,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 29,
+     "at": 32,
      "type": "u8",
      "rt": "0x3e",
      "name": "status_mode",
@@ -1038,7 +1049,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 30,
+     "at": 33,
      "type": "u16be",
      "rt": "0x40",
      "name": "status_mask",
@@ -1047,7 +1058,7 @@
      "confidence": "HIGH"
     },
     {
-     "at": 32,
+     "at": 35,
      "type": "u16be",
      "rt": "0x42",
      "name": "flags",
@@ -1056,8 +1067,8 @@
      "confidence": "HIGH"
     },
     {
-     "at": 34,
-     "type": "u16be",
+     "at": 37,
+     "type": "u8",
      "rt": "0x46",
      "name": "target_effect",
      "meaning": "effect on the target, + 1 (bank 4)",
@@ -1065,7 +1076,7 @@
      "cite": "PlayTargetMagicEffect 97032"
     },
     {
-     "at": 36,
+     "at": 38,
      "type": "u8",
      "rt": "0x4e",
      "name": "target_effect_variant",
@@ -1073,15 +1084,15 @@
      "confidence": "HIGH"
     },
     {
-     "at": 37,
-     "type": "u16be",
+     "at": 39,
+     "type": "u8",
      "rt": "0x48",
      "name": "target_effect_2",
      "meaning": "second effect, + 1",
      "confidence": "HIGH"
     },
     {
-     "at": 39,
+     "at": 40,
      "type": "u8",
      "rt": "0x4f",
      "name": "target_effect_2_variant",
@@ -1089,8 +1100,8 @@
      "confidence": "HIGH"
     },
     {
-     "at": 40,
-     "type": "u16be",
+     "at": 41,
+     "type": "u8",
      "rt": "0x4a",
      "name": "target_effect_3",
      "meaning": "third effect, + 1",

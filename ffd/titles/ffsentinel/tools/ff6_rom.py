@@ -16,7 +16,7 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.dirname(HERE)
 AI_LENGTH = (4, 2, 4, 3, 4, 4, 4, 2, 3, 4, 4, 3, 4, 1, 1, 1)                  # F0 to FF, C2/1DAA
 SMALL = {**{0x80 + i: chr(65 + i) for i in range(26)}, **{0x9A + i: chr(97 + i) for i in range(26)}, **{0xB4 + i: chr(48 + i) for i in range(10)},
-         **dict(zip(range(0xBE, 0xD8), ('!', '?', '/', ':', '"', "'", '-', '.', ',', '...', ';', '#', '+', '(', ')', '%', '~', '*', '', '=', '"', '>', '<', '', '', 'x'))), 0xFE: ' ', 0xFF: ' '}
+         **dict(zip(range(0xBE, 0xD8), ('!', '?', '/', ':', '\u201d', "'", '-', '.', ',', '...', ';', '#', '+', '(', ')', '%', '~', '*', '@', '\u266a', '=', '\u201c', '\u2191', '\u2192', '\u2199', '\u00d7'))), 0xFE: ' ', 0xFF: ' '}
 KINDS = {'monsters': ['monster_names'], 'monster_attacks': ['monster_attack_names'], 'items': ['item_names'], 'magic': ['spell_names', 'esper_names', 'attack_names'],
          'espers': ['esper_names'], 'esper_attacks': ['esper_attack_names'], 'commands': ['command_names'], 'characters': ['character_names'], 'dances': ['dance_names'],
          'bushido': ['bushido_names'], 'rare_items': ['rare_item_names']}

@@ -97,8 +97,8 @@
 "length": 4,
 "uses": 127,
 "handler": "0x0DCB58",
-"snes": "0xD0",
-"meaning": "sound driver command with operands, command 0x80",
+"snes": "0x80",
+"meaning": "actor 0: action 0x20 + operand",
 "confidence": "HIGH"
 },
 {
@@ -106,27 +106,27 @@
 "length": 1,
 "uses": 5,
 "handler": "0x0DCB3C",
-"snes": null,
-"meaning": "player sprite: layer priority 0, in front (sprite byte 0E bits 6-7 cleared)",
-"confidence": "MEDIUM"
+"snes": "0x80",
+"meaning": "actor 0: action 0x0D: sprite in front (sprite byte 0E bits 6-7 cleared)",
+"confidence": "HIGH"
 },
 {
 "op": "0x0C",
 "length": 1,
 "uses": 17,
 "handler": "0x0DCB20",
-"snes": null,
-"meaning": "player sprite: layer priority 2, normal (bits 6-7 = 0x80)",
-"confidence": "MEDIUM"
+"snes": "0x80",
+"meaning": "actor 0: action 0x0E: sprite at the normal layer (bits 6-7 = 0x80)",
+"confidence": "HIGH"
 },
 {
 "op": "0x0D",
 "length": 1,
 "uses": 22,
 "handler": "0x0DCB04",
-"snes": null,
-"meaning": "player sprite: toggle bit 3 of byte 0E",
-"confidence": "MEDIUM"
+"snes": "0x80",
+"meaning": "actor 0: action 0x0B: toggles bit 3 of sprite byte 0E",
+"confidence": "HIGH"
 },
 {
 "op": "0x0E",
@@ -845,7 +845,7 @@
 "uses": 27,
 "handler": "0x0DC364",
 "snes": "0xC9",
-"meaning": "music with volume",
+"meaning": "play the song kept at its $1D09 again; start byte, volume",
 "confidence": "HIGH"
 },
 {
@@ -917,7 +917,7 @@
 "uses": 44,
 "handler": "0x0DC2A0",
 "snes": "0xD1",
-"meaning": "start the event timer (n x 60 ticks), kind 1",
+"meaning": "n, e: start a countdown of n x 60 ticks that ends in event e (kind 1)",
 "confidence": "HIGH"
 },
 {
@@ -943,7 +943,7 @@
 "length": 3,
 "uses": 5,
 "handler": "0x0DC250",
-"snes": null,
+"snes": "0xDD",
 "meaning": "k, v: k = 1-4: monster held by party member k = v (0xFF none); k = 0: battle flag byte 0 = v",
 "confidence": "HIGH"
 },
@@ -1420,8 +1420,8 @@
 "length": 5,
 "uses": 2102,
 "handler": "0x0DBCAC",
-"snes": "0xD8",
-"meaning": "actor position relative to the player",
+"snes": "0xD3",
+"meaning": "place actor: map position and direction",
 "confidence": "HIGH"
 },
 {
@@ -1465,8 +1465,8 @@
 "length": 5,
 "uses": 1931,
 "handler": "0x0DBBF8",
-"snes": "0xD3",
-"meaning": "place actor: map position and direction",
+"snes": "0xD8",
+"meaning": "actor position relative to the player",
 "confidence": "HIGH"
 },
 {
@@ -2194,9 +2194,9 @@
 "length": 5,
 "uses": 9,
 "handler": "0x0DB33C",
-"snes": null,
+"snes": "0xD2",
 "meaning": "place vehicle: map and vehicle (bits 5-7 = number + 1), x, y packed in 4 bytes",
-"confidence": "MEDIUM"
+"confidence": "HIGH"
 },
 {
 "op": "0xF4",
@@ -2257,7 +2257,7 @@
 "length": 2,
 "uses": 3,
 "handler": "0x0DB25C",
-"snes": null,
+"snes": "0xEB",
 "meaning": "0: leave the field for mode 9, screen 6, then resume; 1: skip (m - 1) x 4 bytes, m = bits of the party members able to act",
 "confidence": "MEDIUM"
 },
@@ -2275,7 +2275,7 @@
 "length": 4,
 "uses": 17,
 "handler": "0x0DB20C",
-"snes": null,
+"snes": "0xD1",
 "meaning": "n, e: start a countdown of n seconds that ends in event e",
 "confidence": "HIGH"
 }

@@ -20,6 +20,10 @@ commit as the changelog entry.
 
 ### Added
 
+- **Compare, for every game** (Data → Compare, [guide](docs/user_guide/compare.md)): two editions side by side in tables, texts, event and
+  battle scripts, pictures and maps, with an overview that counts what is the same, renamed, different or in one edition only. Changed words,
+  lines and pixels are marked. **Open another file…** puts a second version of the same edition beside the loaded one, such as the
+  Japanese and the American cartridge. **Save differences…** and `tools/compare_editions.py` write everything that differs.
 - **Final Fantasy VI for Android** as an edition. It needs two files, the `.obb` and `libFF6.so` (or the `.apk` that holds it); the
   Sources page has a field for each. Data Browser, Maps, Script Tools, Gallery, Text, Music and Export show the data as the
   program uses it, after the corrections it makes to its own scripts and formations at the start.
@@ -45,6 +49,8 @@ commit as the changelog entry.
 
 ### Changed
 
+- The old Compare page of FFD / FFL is now Advanced → **Raw Records**.
+- Maps of FFD / FFL are drawn by `ffd/maps/render.py`, without a window.
 - Extract: "Music" and "Maps" name what they write in every edition; texts in several languages get a column for each.
 - Maps: a Mobile map follows the Android map with the same number in the same scenario, so all 714 maps of the chapters are linked.
   A chapter is recognised by its maps, not by its file name.
@@ -54,6 +60,13 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy V Advance: Maps and Script Tools showed the events of other places.** The event lists of that edition hold the numbers of
+  the SNES scripts; the reader now translates them. "Place actor" and "actor beside the player" were swapped, and countdowns name
+  the script that they start.
+- Final Fantasy V Advance: water, torches and other animated tiles of the maps showed stripes of wrong tiles.
+- Final Fantasy VI, SNES (USA) and PlayStation: opening quotation marks, notes and arrows in texts.
+- Final Fantasy V: "play music" named the volume byte of the command that starts the earlier song again.
+- The spells of the i-mode Prologue lacked cast time and power and had wrong values in the fields after them.
 - i-mode events showed the width and height of an event as its sprite, and no start condition.
 - The i-mode level table read an older table behind it as further levels.
 - Boot Data: names of the Android sections 1, 7, 8 and 10 to 15; section 14 of the chapters is the dialogue.

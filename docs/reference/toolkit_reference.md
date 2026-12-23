@@ -110,7 +110,9 @@ The legacy mega-module pattern is preserved: `from ffd_toolkit import parse_ic` 
 
 ## GUI views
 
-The window is a **grouped sidebar** — *Project* (Files, Extract, Save Editor), *Ports* (Port Builder, Effect Ports, Weapon Ports, UI Ports, Party Ports, Character Lab (experimental), Port Output, Sprite Converter, Android Export), *World* (Maps, Script Tools, Event Scripts, Tilesets, Backgrounds), *Graphics* (Characters, Animation, Battle Effects, Effect Player), *Game data* (Data Browser, Items, Abilities, Jobs, Monsters), *Battle* (Battle Sandbox), *Text & audio* (Text, Music), *Analysis* (Cross-Ref, Comparison, Tileset Genealogy, Boot Data TOC, Job Learn Tables, BSC Checks, Battle Census), *Tools* (Tool Runner, FFSmith Bake, OBB Pack / Extract). Each view is a `TabBase` subclass with a `LABEL`, built the first time it is opened (`FFDApp.show_view`). The overhaul plan (data browsers, script tools, battle sandbox) is in `docs/development/gui_overhaul.md`. (Two views not detailed below: **Android Export** — batch Mobile→Android asset export + ICP re-encode, see `ffd/android_export/`; **Comparison** — side-by-side Mobile/Android record diffing, see `ffd/comparison/` and `--compare`.)
+The window is a **grouped sidebar** — *Project* (Files, Extract, Save Editor), *Ports* (Port Builder, Effect Ports, Weapon Ports, UI Ports, Party Ports, Character Lab (experimental), Port Output, Sprite Converter, Android Export), *World* (Maps, Script Tools, Event Scripts, Tilesets, Backgrounds), *Graphics* (Characters, Animation, Battle Effects, Effect Player), *Game data* (Data Browser, Items, Abilities, Jobs, Monsters), *Battle* (Battle Sandbox), *Text & audio* (Text, Music), *Analysis* (Cross-Ref, Comparison, Tileset Genealogy, Boot Data TOC, Job Learn Tables, BSC Checks, Battle Census), *Tools* (Tool Runner, FFSmith Bake, OBB Pack / Extract). Each view is a `TabBase` subclass with a `LABEL`, built the first time it is opened (`FFDApp.show_view`). The overhaul plan (data browsers, script tools, battle sandbox) is in `docs/development/gui_overhaul.md`. (Two views not detailed below: **Android Export** — batch Mobile→Android asset export + ICP re-encode, see `ffd/android_export/`; **Raw Records** — Mobile / Android records of FFD / FFL with their bytes, see `ffd/comparison/tab.py` and `--compare`.)
+
+**Compare** (`ffd/comparison/page.py`). Two editions of any game side by side: see the [guide](../user_guide/compare.md). `editions.py` gives every loaded edition the same five things (tables, texts, scripts, pictures, maps), `matching.py` holds the rules for what belongs together and what counts as a difference.
 
 **Tools (Tool Runner, FFSmith Bake, OBB Pack / Extract).** Every command-line tool of FFOracle, run from the window (`ffd/tools_view/`).
 
@@ -441,6 +443,12 @@ Cross-reference browser. Subject = enemies or characters, filtered live, with sp
 ## Standalone tools
 
 Every tool below also runs from **Advanced > Tool Runner**, except `ports.py` and `save_edit.py` (the Ports views and the Save Editor cover them) and the two `mc_overrides` / `cpk_to_mc` one-shots. `ffd_obb_extractor.py main.obb [--mode raw|proper] [--out DIR]` extracts an OBB (its `main` was cut off in an earlier cleanup and is back).
+
+### `tools/compare_editions.py`
+
+The Compare page without a window: `--a FILE… --b FILE… [--out FOLDER] [--part tables texts scripts battle pictures maps]`. Prints how many entries of each list are the same, renamed, different or in one edition only, and writes what differs as CSV and text files. The files hold names and texts of the game.
+
+---
 
 ### `tools/bsc_disasm.py`
 

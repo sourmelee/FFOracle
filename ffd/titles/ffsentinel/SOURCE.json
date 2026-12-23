@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "ddec5599d55df943f796d3b29cbfe8221c389058",
+ "commit": "66bcf4da78221ec0b3a5bb46cf3c8675d8fc6e2c",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -11,21 +11,21 @@
   "tools/ff5_anm.py": "6602280023ef85edfd35f62d799a9656d5ba29fe823e1ed930328c49cdf7f8bd",
   "data/ff5_event_opcodes.json": "566f096706b987fb5f42d27d0d3e41e25ee916954cbb3fc259a0dcd773449ccd",
   "schemas/ff5_android_boot_data_ad.json": "42aea15647b018d1c74e80ee71009730248d0eb0b2899713a8211344ddcc2cfe",
-  "tools/ff5_rom.py": "9b7193c9be64efa6b3d20db5ff0fcff9026433152190c32a8e6e0a74b413d4e8",
-  "tools/ff5_script.py": "46128c4a5242c06c84103d86b211153b681c810cce52c767053501065f7f5088",
+  "tools/ff5_rom.py": "f39297bf75b17836cea53972294f08c49bcd274da0f0562cb4ac893eddc5d88d",
+  "tools/ff5_script.py": "9e2fc594ce1bee7800d18921ce36aa64f1c4d184baa09aeeb36c66e6fd592b27",
   "tools/ff5_snes_media.py": "66cc71e7060cf4b50b4a64d052cb21ce7feb430ea8f7a9f44191cc82dc6bd80c",
-  "tools/ff5_gba_media.py": "5ca8f7ba119d8de77ce8973cdbaffb594e2cb36108314621436306f3c777a56c",
+  "tools/ff5_gba_media.py": "9797e6007a1e3dda08f0515f22c0edd091efe4cded50b4ddc884f7f502abb9d7",
   "tools/ff5_psx.py": "fa3f42ad4969cbef0cce4ac8dd4329547c98d94f29c78b36e3d6e34e9d9f3500",
   "tools/chd.py": "db32fd7e63134d8b37909f35021e95f952dcecba06a797d514fddd4dc4ae4d54",
   "schemas/ff5_snes_gba.json": "ff09108b805ab709b26869a0e9a0d388a39560906907598247ed17b437a760ed",
-  "data/ff5_snes_event_opcodes.json": "add76ee9f8bbd50e49176682235dd5701aa3fc95de531a006a7e594a06873ab9",
-  "data/ff5_gba_event_opcodes.json": "be866b97e373087ba9ec140b0237efda77b8794e37b0fdbf303f30c008bfe5ed",
+  "data/ff5_snes_event_opcodes.json": "711be6f61fce137c7a11c6f47c0b4323aa151b2629070aa6952c8e94c08371b7",
+  "data/ff5_gba_event_opcodes.json": "864cca252d715a25644f4fb962ac02c6d508fc896019dc23aa913bb8906a1a1f",
   "data/ff5_snes_animation_commands.json": "aa6fbe0682f00b2fc3d87e64063caca817bccf747b9300989a3fef1a53d0d9c0",
   "data/ff5_snes_j_charset.json": "780b1453715ef729f112ebb5ee1e77f18f8d4521a4f5624b83e192f8008c4f7c",
   "data/ff5_snes_rpge_charset.json": "b719737336dde5a4f332807a1263cd7bee12ebb4dd3974cfab8f2091aba1df0e",
   "data/ff5_gba_charset.json": "ba69b5465f5f8e6246bb25458eb127dd4c6a75484fe81d1114533a3c446a1a10",
   "data/ff5_psx_banks.json": "a883ccd32e5f8ba9b64457440e969b6e2b5485e98402e3405af94a85673bb5e3",
-  "tools/ff6_rom.py": "ac28ef34adbdbc9d41f2557e5188b039ce1b0305f079443d5f1d2b8f24f904fa",
+  "tools/ff6_rom.py": "e203961df7871b596fc23464ac1fc0637dd9bee014e3a1dc2be54f586d7fe271",
   "tools/ff6_script.py": "5e6776c7e590b8d91e10773b42cc7ba3d85327df531188b3d03aa670de728e29",
   "tools/ff6_snes_media.py": "561d2989c1830ef60043ee7e8ed7c4e19ec8e21c8457b15cb766bb2320d4138d",
   "tools/ff6_snes_anim.py": "cfa6da998eb1dceae26b6e618357252a9b5416c973470dccdfdcdd0e0cbc9e1c",
@@ -54,6 +54,6 @@
   "data/ffd_names.json": "3128d6143e8be4d9f376e4a6859d9080c0c20632d0ff92c41e1ef9ab59660974",
   "schemas/ffd_android_boot_data.json": "cd27cd44847bd899d9c3b4737211a2b2857b98f71c9ebc52509f6fc73087b06e",
   "schemas/ffl_imode_boot_data.json": "df3d6ffdf10c7416bbccca5a6c77ad12f8d39fd79bac56fbb3dae4bdf6ac6bae",
-  "schemas/ffl_imode_boot_data_v6.json": "e0103e5e282afe51dde0eb5a754bd5305edba42dfa57f3d1accbaa3483ae264e"
+  "schemas/ffl_imode_boot_data_v6.json": "8633dd6df8f7b0ff4f5018d271251760a55feaa37a7d74013d54ecaae48f38f1"
  }
 }

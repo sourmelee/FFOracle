@@ -18,7 +18,7 @@ SIZE = {0xF2: 3, 0xF3: 2, 0xF4: 2, 0xF5: 4, 0xF6: 1, 0xF7: 2, 0xF8: 4, 0xF9: 5, 
 FACING = ('up', 'right', 'down', 'left')
 # SNES code -> what its operand points at. Advance codes name their SNES counterpart in data/ff5_gba_event_opcodes.json.
 POINTS = {0xA1: 'shops', 0xAA: 'items', 0xAB: 'items', 0xAC: 'magic', 0xBD: 'event_battles', 0xE2: 'event_battles', 0xC6: 'jobs', 0xC8: 'dialogue', 0xF0: 'dialogue',
-          0xCD: 'event', 0xE0: 'map', 0xE1: 'map', 0xE3: 'map', 0xB4: 'song', 0xC9: 'song'}
+          0xCD: 'event', 0xE0: 'map', 0xE1: 'map', 0xE3: 'map', 0xB4: 'song'}
 SELECT = {0x0D: 'itself', 0x0E: 'every other enemy', 0x0F: 'every enemy', 0x10: 'the other enemies', 0x11: 'the enemies', 0x12: 'every member in front', 0x13: 'every member in the back',
           0x14: 'the front row', 0x15: 'the back row', 0x16: 'members with bit 0x08', 0x17: 'members without bit 0x08', 0x18: 'members with bit 0x08', 0x19: 'members without bit 0x08',
           0x1A: 'every KO member', 0x1B: 'KO members', 0x1C: 'every enemy with Reflect', 0x1D: 'enemies with Reflect', 0x1E: 'every enemy with status 4 bit 0x02',
@@ -41,7 +41,8 @@ class Script:
     def __init__(self, rom):
         self.r = rom; self.n = {}; ops = data('data/ff5_%s_event_opcodes.json' % ('gba' if rom.gba else 'snes'))['ops']
         self.ops = {int(o['op'], 16): o for o in ops}
-        self.maps = 547 if rom.gba else 512; self.lists = 1152 if rom.gba else 922; self.events = len(rom.event_offsets()) if rom.gba else 1940
+        self.maps = 547 if rom.gba else 512; self.lists = 1152 if rom.gba else 922
+        self.events = len(rom.event_offsets()) + 1 if rom.gba else 1940                    # Advance scripts count from 1
 
     def name(self, kind, i):
         """Name of an item, spell, monster, ... or '' (Advance monster ids from 512 are the bosses)."""
@@ -66,11 +67,12 @@ class Script:
         return a, 0x3C08D2 if self.r.gba and i + 1 == self.lists else at + self.r.u(at + 2 * i + 2)
 
     def event_list(self, i):
-        """(rows of (conditions, event), dialogue numbers, bytes left)."""
+        """(rows of (conditions, event), dialogue numbers, bytes left). The Advance lists keep the numbers of the SNES scripts;
+        routine 0x0A3BF4 turns them into its own with the table at 0x142C58."""
         b = self.r.b; p, z = self.list_at(i); rows = []; cond = []; talk = []
         while p < z:
             c = b[p]
-            if c == 0xFF: rows.append((cond, self.r.u(p + 1))); cond = []; p += 3
+            if c == 0xFF: rows.append((cond, self.own_event(self.r.u(p + 1)))); cond = []; p += 3
             elif c == 0xF0: talk = [self.r.u(q) for q in range(p + 1, z - 1, 2)]; p = p + 1 + 2 * len(talk); break
             elif c in SIZE: cond.append(b[p:p + SIZE[c]]); p += SIZE[c]
             else: break
@@ -120,11 +122,16 @@ class Script:
         return {'what': 'gil', 'id': q[3] * 10 ** (k & 7)}
 
     # -- events -----------------------------------------------------------------------------------
+    def own_event(self, i):
+        """The number of the script that has the SNES number ``i``."""
+        return self.r.u(0x142C58 + 2 * i) if self.r.gba and i < self.events - 1 else i
+
     def event(self, i):
         """[(offset in the script, bytes, text, [(kind, id)])]"""
         r = self.r; o = r.event_offsets()
         if not hasattr(self, '_ends'): u = sorted(set(o)); self._ends = dict(zip(u, u[1:]))
-        a = o[i]; out = []
+        if r.gba and not i: return []                       # numbers from 1 on
+        a = o[i - 1 if r.gba else i]; out = []
         if r.gba and a not in self._ends: return out        # the seven last numbers point behind the data
         for p, c in r.event(a, self._ends.get(a)): out.append((p - a, c) + self.command(c))
         return out
@@ -156,7 +163,8 @@ class Script:
         elif code in (0xD3, 0xDA) and len(arg) > 2:
             k = len(arg) - 3 if not self.r.gba else 1
             text = 'actor %d to %d,%d' % (arg[0] & 0x7F, arg[k + 1 if not self.r.gba else 1] & 63, arg[k + 2 if not self.r.gba else 2] & 63) if code == 0xD3 else text + '  ' + arg.hex(' ')
-        elif self.r.gba and op in (0xFB, 0xFC, 0xA5):
+        elif self.r.gba and op == 0x0A: text = 'actor 0: action 0x%02X' % (0x20 + arg[1] + arg[2])
+        elif not self.r.gba and op == 0xD1 or self.r.gba and op in (0x65, 0xFB, 0xFC, 0xA5):
             links.append(('event', w(1) if op != 0xA5 else w(2))); text += '  ' + arg.hex(' ')
         elif arg and not (code is not None and 0x80 <= code < 0xA0) and not (self.r.gba and o and o['snes'] == '0x80-0x9F'):
             text += '  ' + arg[:12].hex(' ') + (' ... (%d bytes)' % len(arg) if len(arg) > 12 else '')

@@ -189,7 +189,7 @@ class PageTests(unittest.TestCase):
                     edition = editions.BY_KEY[key]
                     app.choose_edition(edition)
                     nav = [app.nav.item(i, "text") for g in app.nav.get_children() for i in app.nav.get_children(g)]
-                    self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Data Browser", "Text", "Music"])
+                    self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Data Browser", "Compare", "Text", "Music"])
                     for view in registry.VIEWS:
                         for page in view.other.get(edition.family, ()):
                             view_ = app.open_view(page.cls)

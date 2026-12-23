@@ -348,7 +348,7 @@
 "op": "0xC9",
 "length": 3,
 "handler": "C0/C1ED",
-"meaning": "music with volume"
+"meaning": "play the song kept at $1D09 again; start byte, volume"
 },
 {
 "op": "0xCA",
@@ -390,7 +390,7 @@
 "op": "0xD1",
 "length": 4,
 "handler": "C0/C5FB",
-"meaning": "start the event timer (n x 60 ticks), kind 1"
+"meaning": "n, e: start a countdown of n x 60 ticks that ends in event e (kind 1)"
 },
 {
 "op": "0xD2",

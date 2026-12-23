@@ -258,7 +258,7 @@ class PageTests(unittest.TestCase):
                 self.assertIsNot(app._shown, ffd_page)              # same entry, FF5's own page
                 self.assertEqual(app._current, "data")
                 nav = [app.nav.item(i, "text") for g in app.nav.get_children() for i in app.nav.get_children(g)]
-                self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Data Browser", "Text", "Music"])
+                self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Data Browser", "Compare", "Text", "Music"])
                 for view in registry.VIEWS:
                     for page in view.other.get("ff5", ()):
                         self.assertIsInstance(app.open_view(page.cls), page.cls, page.target)

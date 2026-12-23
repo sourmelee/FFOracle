@@ -164,6 +164,14 @@ archive files) for the retail tests in `tests/test_dimensions.py`. Validation on
 41 of 41 views fine with the archive and six chapters; every one of 44,167 i-mode and 166,863 Android script lines reads in words. Windows is not tested.
 Left open: names of a few script operands (character flags, palette change, screen filter, map flags) and of the records of `field_anm.dat`.
 
+**Compare for every game** (Unreleased, 2026-12-23): `ffd/comparison/{editions,matching,page}.py`, `tools/compare_editions.py`, guide in `docs/user_guide/compare.md`.
+The page is shared by all editions (`registry._for_all`), follows the edition at the top through `set_edition`, and compares tables, texts and scripts in a thread as
+soon as it opens. Its first runs found four reader errors ([contradictions](../reverse_engineering/contradictions.md) 77 to 80). Retail tests in `tests/test_compare_editions.py`
+use `FF5_SNES_ROM` with `FF5_GBA_ROM`, and `FF6_SNES_ROM` with `FF6_SNES_USA_ROM`. What the editions changed is
+written down in FFSentinel's game pages. Next: Final Fantasy IV, Japanese cartridge first; compare its editions as soon as two can be read.
+Checked: full suite with retail files 1,711 tests, 38 skipped, no failure but the module that needs `pytest`; `view_check.py` 42 of 42 (Dimensions / Legends) and 69 of 69 (Final Fantasy V and VI)
+views; `docs_audit.py` one known missing target. Not run on Windows.
+
 **Sources page** (0.46.0, 2026-12-23): `ffd/files_io/sources.py` lists what can be loaded and finds the field of a
 file by its contents; `files_tab.py` shows it. A new edition needs a `Card` there. `tests/test_sources.py` covers
 both. The page was viewed in both themes and at 900 x 600.

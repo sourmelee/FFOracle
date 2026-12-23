@@ -309,3 +309,19 @@
 ## 76. i-mode map header bytes 11–23 (`ffd/mobile/maps.py`) (found 2026-12-23)
 **Evidence:** compared over 522 maps of both versions: 11–12 map flags (was "default BGM"), 13–16 background colour, 17 / 18 song and battle song, 19–22 battle backgrounds on land and water with their variants (was "layer scroll parameters"), 23 encounter ratio.
 **Resolution:** the keys are `map_flags`, `background_color`, `bgm`, `battle_bgm`, `battle_bg`, `encounter_ratio`; the JVM oracle's checks run on the new names.
+
+## 77. Final Fantasy V Advance: the events of maps, people and triggers (`ffd/titles/ffsentinel/tools/ff5_script.py`, shown in 0.45.0 to 0.48.0) (found 2026-12-23)
+**Evidence:** the event lists of the Advance hold the script numbers of the SNES, and its 2,208 scripts stand in another order and count from 1. Routine 0x0A3BF4 turns a list's number into the own one with a table at 0x142C58. Read without it, a map showed scripts of other places. With it, 2,362 of 2,363 calls in paired scripts name the pair of the script that the SNES calls. Found because the Compare page showed 426 of 439 maps as different.
+**Resolution:** `Script.own_event`; Maps, Script Tools and the export of that edition show the right scripts. Eight event commands were named wrong and are corrected from the same pairing: 0x9D and 0xA2 were swapped, 0x0A to 0x0D are actions of the first actor.
+
+## 78. Spells of the i-mode Prologue without cast time and power (`ffl_imode_boot_data_v6.json`) (found 2026-12-23)
+**Evidence:** the 51 bytes of an older spell record begin like the 54 of the newer one. The three missing bytes are the high bytes of three effect numbers, not the cast time and the power. Read that way, 255 of 396 spells equal those of the Ranger chapter; before, one did.
+**Resolution:** the schema is corrected in FFSentinel and synchronised.
+
+## 79. Final Fantasy V Advance: maps without their animated tiles (`ffd/titles/ffsentinel/tools/ff5_gba_media.py`, 0.45.0 to 0.48.0) (found 2026-12-23)
+**Evidence:** seas, moats and torches of 111 maps showed stripes of other tiles. The game writes twelve groups of four animated tiles over the graphics of a map (routine 0x0262F0, tables 0x11D5A8 and 0x11D6F8, pictures from 0x2992E8), as the SNES does; the reader left them out. All 107 groups in use equal the SNES pictures. Found because the Compare page showed 135 of 512 maps as different; afterwards all 512 are the same drawing in other colours, but for one blank tile.
+**Resolution:** `Advance.map_tiles`; Maps, tilesets and the export show them.
+
+## 80. Final Fantasy VI, American cartridge: opening quotation marks as ">" (`ffd/titles/ffsentinel/tools/ff6_rom.py`) (found 2026-12-23)
+**Evidence:** each of the 227 signs 0x73 of the dialogue stands before a word that a closing mark 0x62 ends. The glyphs of D2 to D7 are = “ ↑ → ↙ ×; the note before the opera lines is D1.
+**Resolution:** the character table; the texts of the SNES (USA) and PlayStation editions read right.

@@ -45,6 +45,8 @@ FFSentinel readers that import each other by plain name are loaded with `ffsenti
 2. Its pages in `gui_core/registry.py`, for example `ff5=[...]` beside the FFD pages. A view with no
    capability in the edition stays out of the sidebar.
 3. A card in `files_io/sources.py` (`CARDS`).
+4. A `Side` in `comparison/editions.py`, so that Compare can put it beside the others. Compare it with a known edition before
+   anything else: a difference where the games cannot differ is an error of the reader.
 
 For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it must offer are listed at the top of
 `rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.

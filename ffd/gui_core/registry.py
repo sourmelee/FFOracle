@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from importlib import import_module
 from typing import FrozenSet, Mapping, Optional, Tuple
 
+from .editions import EDITIONS
+
 ADVANCED = "Advanced"
 
 
@@ -109,7 +111,7 @@ VIEWS = (
           ("Job learning", "tools_view.analysis_tabs:JobTablesTab"), needs=("tables",),
           ff5=[("Browser", "titles.ff5.views:Ff5DataBrowserTab")],
           **_roms(("Browser", "BrowserTab"))),
-    _view("compare", "Compare", "Data", ("Compare", "comparison.tab:ComparisonTab"), needs=("compare",)),
+    _view("compare", "Compare", "Data", ("Compare", "comparison.page:CompareTab"), needs=("compare",)),
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
           needs=("battle",)),
@@ -138,6 +140,7 @@ VIEWS = (
           ("Tileset Genealogy", "tileset_genealogy.tab:TilesetGenealogyTab"), needs=("genealogy",)),
     _view("boot", "Boot Data", ADVANCED, ("Boot Data", "tools_view.analysis_tabs:BootDataTab"), needs=("boot",),
           ff5=[("Boot Data", "titles.ff5.views:Ff5BootDataTab")]),
+    _view("records", "Raw Records", ADVANCED, ("Raw Records", "comparison.tab:ComparisonTab"), needs=("records",)),
     _view("battle-analysis", "Battle Analysis", ADVANCED,
           ("Script checks", "tools_view.analysis_tabs:BscChecksTab"),
           ("Census", "tools_view.analysis_tabs:BattleCensusTab"), needs=("battle-scripts",)),
@@ -158,6 +161,11 @@ def visible(edition, advanced: bool) -> list[View]:
     return [v for v in VIEWS if v.needs <= edition.capabilities and (advanced or not v.advanced)]
 
 
+def _for_all(view) -> bool:
+    """Whether every edition shows the same pages of an entry."""
+    return not view.other and all(view.needs <= e.capabilities for e in EDITIONS)
+
+
 def find(cls) -> Optional[Tuple[View, int, Optional[str]]]:
     """The entry, page number and edition family that show a view class. The family is ``None``
     for a page every edition uses."""
@@ -166,7 +174,7 @@ def find(cls) -> Optional[Tuple[View, int, Optional[str]]]:
         for family, pages in [("ffd", view.pages), *view.other.items()]:
             for i, page in enumerate(pages):
                 if page.target.endswith(name) and page.cls is cls:
-                    return view, i, None if family == "ffd" and not view.needs else family
+                    return view, i, None if family == "ffd" and _for_all(view) else family
     return None
 
 

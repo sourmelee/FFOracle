@@ -19,6 +19,7 @@ RAM = 0x708678                                             # file offset of the 
 MAPS, WORLDS = 548, (0x279BAC, 0x280EA8, 0x28760C, 0x2908E4, 0x293CA0)
 T_MAP, T_GFX, T_PAL, T_SET, T_WGFX, T_WPAL, T_WSET = (0x70871C + 4 * k for k in (0, 380, 436, 480, 508, 512, 515))
 HEADERS, PRIORITY, PROPS, LAYERS = 0x136760, 0x11E400, 0x133960, 0x13C038
+ANIMATED, MOVING = 0x11D6F8, 0x2992E8                       # 28 x 12 u16: animated tiles of a block set, in tiles from the second address
 BACKS, MON, MON_SIZE, SHEETS, FACES, NPCS = 0x1305F8, 0x130790, 0x145D40, 0x130008, 0x1446E8, 0x708FD8
 SCRIPTS, FRAMES, E_GFX, E_PAL, E_SPELL = 0x1122A4, 0x115630, 0x11795C, 0x1184B0, 0x118858
 SONGS, NSONGS, WAVES = 0x3F2CB4, 290, (0x3F35C4, 0x6A7318)
@@ -147,11 +148,22 @@ class Advance(Mp2000, Rom):
     def header(self, m): return self.b[HEADERS + 28 * m:HEADERS + 28 * m + 28]
     def layer(self, i): return unpack70(self.b, self.ptr(T_MAP, i))[0]
 
+    def map_tiles(self, h):
+        """Tiles of layers 1-2 (768) and layer 3 (256), with the first frame of animated tiles (routine 0x0262F0)."""
+        w = lambda k: h[k] | h[k + 1] << 8; T = []; full = lambda t: t[:256] + [[bytes(8)] * 8] * (256 - len(t))
+        for k in (h[9] & 63, w(9) >> 6 & 63, w(10) >> 4 & 63): T += full(self.tiles(self.ptr(T_GFX, k)))
+        T2 = full(self.tiles(self.ptr(T_GFX, 39 + (w(10) >> 10 & 63))))
+        if not h[4] & 0x80:
+            for k in range(12):
+                a = MOVING + 32 * self.u(ANIMATED + 24 * (h[8] & 63) + 2 * k); g = self.b[a:a + 128]
+                t = [[bytes(v for c in g[o + 4 * y:o + 4 * y + 4] for v in (c & 15, c >> 4)) for y in range(8)] for o in range(0, 128, 32)]
+                if k < 8: T[0x2E0 + 4 * k:0x2E4 + 4 * k] = t
+                else: T2[0xF0 + 4 * (k - 8):0xF4 + 4 * (k - 8)] = t
+        return T, T2
+
     def tileset(self, m):
         """The 256 tiles that layers 1 and 2 of a map can place, with its graphics and palette."""
-        h = self.header(m); w = lambda k: h[k] | h[k + 1] << 8; T = []
-        for k in (h[9] & 63, w(9) >> 6 & 63, w(10) >> 4 & 63):
-            t = self.tiles(self.ptr(T_GFX, k)); T += t[:256] + [[bytes(8)] * 8] * (256 - len(t))
+        h = self.header(m); T = self.map_tiles(h)[0]
         ts = self.tilemap(self.ptr(T_SET, h[8] & 63))[2]; c = Canvas(256, 256)
         for n, e in enumerate(ts[:1024]):
             if e & 0x3FF < len(T): c.tile(T[e & 0x3FF], n % 32 * 8, n // 32 * 8, (e >> 12) * 16, e >> 10 & 1, e >> 11 & 1)
@@ -159,10 +171,7 @@ class Advance(Mp2000, Rom):
 
     def map_image(self, m):
         """1024 x 1024 RGB rows. The header is the SNES record plus two bytes; tile priority is a table of its own."""
-        b = self.b; h = self.header(m); w = lambda k: h[k] | h[k + 1] << 8; T4 = []
-        for k in (h[9] & 63, w(9) >> 6 & 63, w(10) >> 4 & 63):
-            t = self.tiles(self.ptr(T_GFX, k)); T4 += t[:256] + [[bytes(8)] * 8] * (256 - len(t))
-        T2 = self.tiles(self.ptr(T_GFX, 39 + (w(10) >> 10 & 63)))
+        b = self.b; h = self.header(m); T4, T2 = self.map_tiles(h)
         pal = self.palette(self.ptr(T_PAL, h[0x16])); s = h[8] & 63; _w, _h, ts = self.tilemap(self.ptr(T_SET, s))
         pr = b[PRIORITY + 1024 * s:PRIORITY + 1024 * s + 1024]; v = int.from_bytes(h[12:16], 'little'); main, sub = b[LAYERS + 3 * (h[4] & 63) + 1:][:2]; main |= 1
         planes = {}

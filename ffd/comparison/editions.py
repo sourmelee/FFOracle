@@ -1,0 +1,953 @@
+"""The loaded editions of a game as ``Side`` objects that the Compare page and ``tools/compare_editions.py`` put next to each other.
+
+A side gives the same five things for every game: data tables, texts, scripts, pictures and maps, each under keys that mean
+the same in the other editions of that game. What differs from game to game is in the subclasses here; how two sides are
+matched and compared is in ``matching.py``. No Tk.
+"""
+from __future__ import annotations
+
+import csv
+import re
+from collections import Counter
+from importlib import import_module
+from dataclasses import dataclass, replace
+from functools import cached_property, lru_cache
+from pathlib import Path
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
+
+from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
+                       by_text, picture_state, plain_name, plain_text, script_state, without)
+
+FFD, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy V", "Final Fantasy VI"
+PARTS = {"tables": "Tables", "texts": "Texts", "scripts": "Events", "battle": "Battle scripts", "pictures": "Pictures", "maps": "Maps"}
+PICTURES = {"characters": "Characters", "monsters": "Monsters", "tilesets": "Tilesets", "backgrounds": "Backgrounds", "effects": "Battle effects"}
+OF_TILES = ("maps", "tilesets", "backgrounds")                  # pictures with several palettes, one for each tile
+
+
+@dataclass(frozen=True)
+class Shown:
+    """A picture or map: ``make()`` draws it."""
+    name: str
+    make: Callable
+
+
+class Side:
+    """One edition. Keys of tables, fields, maps and pictures are those that all editions of the game share."""
+    game = ""
+    numbers = ""                           # sides with the same word here number their records, maps and pictures alike
+    language = "en"                        # of names in tables and scripts
+    languages: Tuple[str, ...] = ("en",)   # of the texts
+    has = tuple(PARTS)
+    named_tables = ()                      # tables without lasting numbers, always matched by name
+
+    def __init__(self, key, label):
+        self.key, self.label = key, label
+
+    # ---------------------------------------------------------- tables
+    tables = None                          # DataContext
+
+    def table_list(self) -> Dict[str, str]:
+        return {key: spec.label for key, spec in self.tables.specs.items() if self.rows(key)}
+
+    @lru_cache(maxsize=None)
+    def rows(self, table) -> dict:
+        """Key -> record."""
+        try:
+            return {self.row_key(table, row): row for row in self.tables.rows(table)}
+        except (FileNotFoundError, KeyError):
+            return {}
+
+    def row_key(self, table, row):
+        return row.id
+
+    def names(self, table, row) -> Tuple[str, ...]:
+        """What a record is called, once per language."""
+        return (row.name,)
+
+    def named_by(self, table, row) -> Tuple[str, ...]:
+        """Names to match a record by. Records without a name of their own are known by what they hold."""
+        if table in ("shops", "encounter_groups") or table == "formations" and row.fields.get("enemies"):
+            into, seen = {"shops": None, "formations": "monsters", "encounter_groups": "formations"}[table], []
+            ids = row.fields["enemies"] if table == "formations" else [n for _label, _t, n in row.links]
+            for t, n in zip([into] * len(ids) if into else [t for _l, t, _n in row.links], ids):
+                held = self.rows(t).get(n)
+                seen.append(self.named_by(t, held) if held else ("",))
+            per = max(map(len, seen), default=0)
+            if table == "encounter_groups":
+                seen = [x for i, x in enumerate(seen) if x not in seen[:i]]
+            return tuple(",".join(x[k] if k < len(x) else "" for x in seen) for k in range(per))
+        return self.names(table, row)
+
+    def fields(self, table, row) -> tuple:
+        return dict(row.fields), row.links
+
+    def meaning(self, table, name) -> str:
+        return self.tables.meaning(table, name) if hasattr(self.tables, "meaning") else ""
+
+    packed: Dict[tuple, Callable] = {}     # (table, field) -> function that takes the value out of a field that holds more
+
+    # ---------------------------------------------------------- others
+    text_kinds: Dict[str, str] = {}        # label of texts -> table that ``common`` knows their numbers under
+
+    def texts(self) -> Dict[str, Callable[[], list]]:
+        """Label -> function that returns records: per language a list of texts."""
+        return {}
+
+    def readable(self, text) -> str:
+        """A text for the eye: control codes of lines and pages as line breaks."""
+        return text.replace("\r", "")
+
+    def spoken(self, strings) -> str:
+        """What a record of texts says, for matching: without who says it where another edition keeps that apart."""
+        return " ".join(map(self.readable, strings))
+
+    events = None                          # interface of services.scripts.EventService
+    battle = None                          # the same of BscService
+    battle_banks: Dict[int, str] = {0: "monsters"}
+
+    def event_maps(self) -> dict:
+        """Map key -> (label, group and number for ``events``)."""
+        return {(g, n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+    def pictures(self, kind) -> Dict[object, Shown]:
+        return {}
+
+    def maps(self) -> Dict[object, Shown]:
+        return {}
+
+    # ---------------------------------------------------------- scripts as lines
+    event_code = ""                        # sides with the same word here have the same event commands ...
+    event_operands = ""                    # ... and with the same word here they store the operands alike
+    shared_code = False                    # whether monster scripts are the same byte code in all editions with ``numbers``
+
+    def name_of(self, table, number) -> str:
+        row = self.rows(table).get(number)
+        return row.name if row else ""
+
+    def common(self, table, number):
+        """The number that the other editions with ``numbers`` use for a record, text (``dialogue``) or script (``event``).
+        What only this edition has keeps a number of its own; ``None``: numbers are places and mean nothing elsewhere."""
+        return number
+
+    def command(self, op):
+        """The command number that the other editions use."""
+        return op
+
+    def unit(self, text) -> str:
+        """A script line with its numbers in the units of the other editions."""
+        return text
+
+    def title(self, text) -> str:
+        """The title of an event as it is compared."""
+        return self.unit(text)
+
+    def event_lines(self, key, tables=None) -> List[Line]:
+        """The events of a map. ``tables``: those the other edition has too; a line names records of no others."""
+        group, number = self.event_maps()[key][1]
+        return self._lines(key, self.events.events(group, number).get("events") or [], tables)
+
+    def _lines(self, key, events, tables) -> List[Line]:
+        out = []
+        for i, event in enumerate(events):
+            title = f"event {i}: {event.get('summary', '')}"
+            out.append(Line(title, "event", True, bare=self.title(title), place=(key, i, None)))
+            for p in self.events.packets(event["scripts"]):
+                bare = without(p.text, [self.name_of(t, n) for _label, t, n in p.links])
+                links = [x[1:] for x in p.links if x[1] != "map"]           # maps have the same numbers, and the text gives them
+                moved = [(t, self.common(t, n)) for t, n in links]
+                for (table, n), (_table, m) in zip(links, moved):
+                    if table in ("event", "dialogue") or isinstance(m, int) and m != n:
+                        bare = re.sub(rf"\b{n}\b", "@", bare)
+                ids = tuple(x for x in moved if x[1] is not None and (tables is None or x[0] in tables or x[0] in ("event", "dialogue")))
+                out.append(Line(p.text, self.command(p.op), ids=ids, bare=self.unit(bare), place=(key, i, p.index)))
+        return out
+
+    def battle_lines(self, bank, slot) -> List[Line]:
+        return [Line(line.text, line.text.strip().split(" ")[0], raw=line.raw if self.shared_code else "", place=(bank, slot, i))
+                for i, line in enumerate(self.battle.listing(bank, slot)[1])]
+
+
+# ------------------------------------------------------------------ cartridges, discs, Final Fantasy VI for Android
+class RomSide(Side):
+    numbers, shared_code = "rom", True
+
+    def __init__(self, key, label, game, game_name, events, battle):
+        super().__init__(key, label)
+        self.source, self.game, self.tables = game, game_name, game.tables
+        self._events, self._battle = events, battle
+        self.languages = getattr(game, "languages", None) or (("ja",) if "Japan" in game.version else ("en",))
+        self.language = self.languages[0]
+
+    @cached_property
+    def events(self):
+        return self._events(self.source)
+
+    @cached_property
+    def battle(self):
+        return self._battle(self.source)
+
+    def texts(self):
+        many = len(self.languages) > 1
+        return {label: lambda m=make: [[[t] for t in record] if many else [[record]] for record in m()]
+                for label, make in self.source.texts().items()}
+
+    def pictures(self, kind):
+        return {p.key: Shown(p.name, p.make) for p in self.source.pictures(kind)}
+
+    def maps(self):
+        return {n: Shown(self.source.place(n), lambda n=n: self.source.map_image(n)[0]) for n in self.source.map_numbers}
+
+    def name_of(self, table, number):
+        return self.source.place(number) if table == "map" else super().name_of(table, number)
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return {n if g == 0 else (g, n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+
+class Ff6Side(RomSide):
+    event_code = event_operands = "ff6"
+
+    def readable(self, text):
+        return super().readable(text).replace("<13>", "\n\n").strip()          # the next page
+
+    def common(self, table, number):
+        return None if table == "event" else number            # an address
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """The maps and what the program starts; ``scripts`` has everything else."""
+        return {k: v for k, v in super().event_maps().items() if v[1][0] < 2}
+
+    @cached_property
+    def scripts(self) -> Dict[tuple, List[Line]]:
+        """Every script by address. The addresses move, so two editions pair them by content."""
+        blocks = sorted(n for g, _p, n in self.events.maps() if g == 2)
+        return {("script", e["event_id"]): self._lines(("script", e["event_id"]), [e], None)[1:] for n in blocks for e in self.events.events(2, n)["events"]}
+
+    def script_label(self, key):
+        return f"CA+{key[1]:05X}"
+
+    def event_lines(self, key, tables=None):
+        return self.scripts[key] if key in self.scripts else super().event_lines(key, tables)
+
+
+ADVANCE_CODES = {"<c28e>": "\n", "<c2b7>": "\n\n", "<c387>": "\u2014", "<c2b3>": "Bartz"}
+
+
+class Ff5Side(RomSide):
+    """SNES, PlayStation and Advance. The Advance has the same scripts in another order and the same commands under other codes."""
+    event_code = "ff5"
+    packed = {("magic", "mp_cost"): lambda v: int(v) & 0x7F,               # the top bit: Reflect does not stop it
+              ("formations", "escape"): lambda v: 0 if int(v) & 0x80 else int(v)}                  # the top bit: no escape
+    text_kinds = {"All text": "dialogue", "Dialogue": "dialogue", "Names: jobs": "jobs"}
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.advance = self.source.gba
+        self.event_operands = "advance" if self.advance else "snes"
+
+    def readable(self, text):
+        if self.advance:
+            for code, sign in ADVANCE_CODES.items():
+                text = text.replace(code, sign)
+            text = re.sub(r"<c2a[5-9ab]>|<c2b0>|<c391>", "", text)                 # colours of a speaker
+        return super().readable(text).strip()
+
+    def spoken(self, strings):
+        return re.sub(r"^(?:[A-Z][\w'. ]{0,20}: |[^「」]{1,9}「)", "", super().spoken(strings))
+
+    def pictures(self, kind):
+        found = super().pictures(kind)
+        if self.advance and kind == "monsters":
+            new = lambda n: f"monster{self.common('monsters', n):03d}" if n < 256 or 512 <= n < 640 else f"new monster {n}"
+            found = {new(int(re.sub(r"\D", "", key))): shown for key, shown in found.items()}
+        if self.advance and kind == "characters":                               # one number for member and job
+            jobs, out = len(self.source.tables.rows("jobs")), {}
+            for key, shown in found.items():
+                n = int(key[5:]) if key.startswith("party") else 0
+                job = self.common("jobs", n % jobs)
+                out[key if not key.startswith("party") else f"party{n // jobs}_{job:02d}" if job >= 0 else f"party{n // jobs} new job {-job}"] = shown
+            found = out
+        return found
+
+    @cached_property
+    def _scripts(self) -> dict:
+        """Own number of a script -> its SNES number."""
+        script = self.source.script
+        return {script.own_event(i): i for i in range(script.events - 1)} if self.advance else {i: i for i in range(script.events)}
+
+    @cached_property
+    def _commands(self) -> dict:
+        table = {}
+        for op, row in self.source.script.ops.items():
+            code = str(row.get("snes") or "")
+            table[op] = "actor" if "-" in code else int(code, 16) if code else f"new {op:02x}"
+        return table
+
+    def common(self, table, number):
+        if self.advance and table == "event":
+            return self._scripts.get(number, -number)
+        if self.advance and table == "monsters" and number > 255:
+            return number - 256 if 512 <= number < 640 else -number        # the bosses; the others are new
+        if self.advance and table == "jobs" and number > 19:
+            return number - 4 if number in (24, 25) else -number            # Mime and Freelancer; four are new
+        if self.advance and table == "dialogue":
+            number &= 0x7FFF                                   # the SNES texts begin at 87; three new ones stand before its 2,009th
+            return number - 90 if number > 2098 else number - 87
+        return number & 0x7FFF if table == "dialogue" else number
+
+    def command(self, op):
+        if op == -1:
+            return op
+        return self._commands.get(op, op) if self.advance else "actor" if 0x80 <= op < 0xA0 else op
+
+    def battle_lines(self, bank, slot):
+        out = super().battle_lines(bank, slot)                 # a choice of three actions is code FC on the Advance, FD on the SNES
+        return [replace(x, raw="fd" + x.raw[2:]) if self.advance and x.raw.startswith("fc") and "one of" in x.text else x for x in out]
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """The maps, then every script by its SNES number."""
+        maps = {k: v for k, v in super().event_maps().items() if isinstance(k, int)}
+        return {**maps, **{("script", common): (f"script {own}", (None, own)) for own, common in sorted(self._scripts.items(), key=lambda x: x[1])}}
+
+    def event_lines(self, key, tables=None):
+        group, number = self.event_maps()[key][1]
+        return super().event_lines(key, tables) if group is not None else self._lines(key, [self.events._event(number, "")], tables)[1:]
+
+
+# ------------------------------------------------------------------ Final Fantasy V for Android
+class Ff5AndroidSide(Side):
+    """The remake: other numbers than the cartridges, so its records are matched by name. Names of tables and fields are
+    those of the cartridge editions where the content is the same (matched over all records with equal names, 2026-12-23)."""
+    game, numbers = FF5, "remake"
+    event_code = event_operands = "ff5 remake"
+    TABLES = {"abilities": "passive_abilities", "levels": "level_table", "command_actions": "command_abilities",
+              "weapons": "items", "armour": "items", "consumables": "items"}
+    FIELDS = {"monsters": {"attack_multiplier": "multiplier", "immune": "immune_elements", "absorb": "absorbed", "steal": "common_steal",
+                           "steal_rare": "rare_steal", "drop": "rare_drop", "drop_always": "drop"}}
+    #: fields that mean something else than the cartridges' field of that name
+    OWN = {"monsters": ("flags",), "weapons": ("attack_type",), "consumables": ("attack_type", "kind"), "armour": ("flags",), "items": ("kind",),
+           "jobs": ("innate",), "formations": ("layout", "flags", "positions"), "shops": ("kind", "title", "count")}
+    KINDS = {"weapons": range(1, 16), "armour": range(16, 29), "consumables": (0, 29)}         # item kinds
+
+    def __init__(self, data):
+        super().__init__("ff5-android", "Android")
+        from ..titles.ff5.data import game_of
+        self.data, self.source = data, game_of(data)
+        self.tables = self.source.tables
+        from ..titles.ff5.data import Ff5BscService, Ff5EventService, msd
+        self.languages, self._make = tuple(msd.LANGS), (Ff5EventService, Ff5BscService)
+
+    def table_list(self):
+        used = set(self.TABLES.values()) - {"items"}
+        labels = {"weapons": "Weapons", "armour": "Armour", "consumables": "Usable items"}
+        out = {key: spec.label for key, spec in self.tables.specs.items() if key not in used}
+        return {**out, **{key: labels.get(key) or self.tables.specs[own].label for key, own in self.TABLES.items()}}
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        own, kinds = self.TABLES.get(table, table), self.KINDS.get(table)
+        try:
+            return {row.id + (table == "levels"): row for row in self.tables.rows(own) if kinds is None or row.fields["kind"] in kinds}
+        except (FileNotFoundError, KeyError):
+            return {}
+
+    def names(self, table, row):
+        return row.name, row.jp
+
+    def fields(self, table, row):
+        new = {**self.FIELDS.get(table, {}), **{name: f"{name}_remake" for name in self.OWN.get(table, ())}}
+        back = {v: k for k, v in self.TABLES.items() if v != "items"}
+        links = [(new.get(label.replace(" ", "_"), label), back.get(t, t), i) for label, t, i in row.links]
+        return {new.get(k, k): v for k, v in row.fields.items()}, links
+
+    def meaning(self, table, name):
+        old = {v: k for k, v in self.FIELDS.get(table, {}).items()}
+        return self.tables.meaning(self.TABLES.get(table, table), old.get(name, name.replace("_remake", "")))
+
+    @cached_property
+    def events(self):
+        return self._make[0](self.source)
+
+    @cached_property
+    def battle(self):
+        return self._make[1](self.source)
+
+    def texts(self):
+        return self.source.texts()
+
+    def readable(self, text):
+        return super().readable(text).replace("(P)", "\n\n")
+
+    def spoken(self, strings):
+        return self.readable(strings[0]) if strings else ""
+
+    def pictures(self, kind):
+        from ..titles.ff5.pictures import Ff5Pictures
+        catalog = Ff5Pictures(self.data)
+        return {key: Shown(_first_name(asset.metadata.get("identity")), lambda c=catalog, k=key: c.image(k))
+                for key, asset in catalog.build(kind).items()}
+
+    def maps(self):
+        from ..titles.ff5.maps import render
+        return {key: Shown(self.source.map_name(*key), lambda k=key: render(self.source, self.source.map(*k))[0])
+                for key in self.source.map_refs}
+
+
+def _first_name(identity) -> str:
+    """"#5 Goblin / #7 Goblin" -> "Goblin"."""
+    return re.sub(r"^#\d+\s*", "", str(identity or "").split(" / ")[0]).strip()
+
+
+# ------------------------------------------------------------------ Final Fantasy Dimensions / Legends
+class _Dimensions(Side):
+    game, numbers = FFD, "dimensions"
+    event_code = event_operands = "dimensions"
+    battle_banks = {0: "monsters", 1: "actions"}
+    named_tables = ("shops",)
+    scenario = None
+
+    def row_key(self, table, row):
+        if table == "maps":
+            return row.fields.get("group", self.scenario), row.fields["map"]
+        return row.id
+
+    def names(self, table, row):
+        return row.name, row.jp
+
+    def unit(self, text):
+        return re.sub(r"\b(go to) \d+", r"\1 @", text, flags=re.I)              # a place in the script
+
+    def title(self, text):
+        """Without what the event does: its commands follow, and they are compared one by one."""
+        return re.sub(r"^(event \d+: [^:]*): .*?(, if (?:(?!, if ).)*)?$", lambda m: m[1] + (m[2] or ""), self.unit(text), flags=re.S)
+
+    #: fields that sum up what else is on the pages, not what is in the record
+    DERIVED = {"songs": ("maps",), "jingles": ("maps",), "tilesets": ("maps",), "backgrounds": ("maps",), "shops": ("sites",)}
+
+    def fields(self, table, row):
+        fields, links = super().fields(table, row)
+        return {k: v for k, v in fields.items() if k not in self.DERIVED.get(table, ())}, links
+
+    def common(self, table, number):
+        if table == "maps" and isinstance(number, int):                        # a link gives the row
+            return self.row_key(table, self.tables.rows(table)[number])
+        return number
+
+    def name_of(self, table, number):
+        return super().name_of(table, self.common(table, number))
+
+    def _catalog(self, data, kind, platform):
+        from ..services.graphics import GraphicsCatalog
+        catalog = GraphicsCatalog(data)
+        return catalog, catalog.build(kind, platform)
+
+
+class DimensionsSide(_Dimensions):
+    def battle_lines(self, bank, slot):
+        """An effect has one more operand here, 255 where the i-mode has none."""
+        return [replace(x, bare=x.text.replace(" p7=255", "")) for x in super().battle_lines(bank, slot)]
+
+    def __init__(self, data):
+        super().__init__("ffd-android", "Android (Dimensions)")
+        from ..services.names import LANGUAGES
+        from ..titles.dimensions.tables import dimensions_tables
+        self.data, self.tables, self.languages = data, dimensions_tables(data), LANGUAGES
+
+    @cached_property
+    def events(self):
+        from ..titles.dimensions.scripts import DimensionsEvents
+        return DimensionsEvents(self.tables.assets, self.tables)
+
+    @cached_property
+    def battle(self):
+        from ..services.scripts import BscService
+        return BscService(self.tables.assets, self.tables.records)
+
+    def texts(self):
+        from ..titles.dimensions.texts import android_sources
+        return android_sources(self.data)
+
+    def pictures(self, kind):
+        catalog, found = self._catalog(self.data, kind, "android")
+        return {Path(a.metadata["file"]).stem: Shown(_first_name(a.metadata.get("identity")), lambda c=catalog, k=key: c.image(k))
+                for key, a in found.items()}
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return super().event_maps()
+
+    @cached_property
+    def _sheets(self):
+        from ..maps.render import android_sheets
+        return android_sheets(self.data.obb_files)
+
+    def _draw(self, key):
+        from ..maps.android import parse_android_map_engine
+        from ..maps.linking import android_preview_map
+        from ..maps.render import android_map
+        self.events.maps()
+        raw = bytes(self.events._maps[key][1])
+        head = parse_android_map_engine(raw)
+        return android_map(android_preview_map(raw), self._sheets, head["mc_id_slot0"], head["variant_slot0"], head["mc_id_slot1"], head["variant_slot1"])
+
+    def maps(self):
+        names = self.tables.names
+        return {key: Shown(names.map_name(*key), lambda k=key: self._draw(k)) for key in self.event_maps()}
+
+
+class LegendsSide(_Dimensions):
+    """One i-mode chapter. Its maps get the number of the scenario that the chapter is, when the archive is there to tell."""
+    language, languages = "ja", ("ja",)
+    #: picture kind -> (pack, name of the same picture on Android); entries and palettes have the same numbers
+    STEMS = {"characters": "fldchr{entry}_{palette}", "monsters": "mon{entry}_{palette}", "tilesets": "mc{entry}_{palette}",
+             "backgrounds": "btlbg{entry}_{palette}", "effects": "efcimg{bank}_{entry}_{palette}"}
+
+    def __init__(self, data, slot, files, android: Optional[DimensionsSide], whole=True):
+        super().__init__(f"ffl-mobile:{slot}", f"i-mode: {slot}")
+        from ..services.mobile import MobileAssets
+        from ..services.names import imode_names, scenario_of
+        from ..titles.dimensions.tables import legends_tables
+        self.data, self.slot, self.files, self.android, self._map = data, slot, files, android, None
+        self.tables = legends_tables(MobileAssets(files=files), android.tables if android else None)
+        self.scenario = scenario_of(imode_names(files), android.tables.names) if android else None
+        self._names = imode_names(files)
+        if not whole:                      # recovered: of half of its maps only the picture is left
+            self.has = ("maps",)
+
+    def unit(self, text):
+        """The phone ran half as many frames a second on a screen with half the pixels across. Android made small maps
+        larger, which moved everything on them."""
+        text = re.sub(r"\b(\d+)(?= (?:frames|pixels)\b)|(?<=\bframes )(\d+)", lambda m: str(2 * int(m[0])), super().unit(text))
+
+        def moved(m):
+            dx, dy = self._widened(int(m[2]) if m[2] else self._map)
+            return f"{m[1] or ''}{int(m[3]) + dx},{int(m[4]) + dy}"
+        return re.sub(r"(\(map (\d+)\) at )?\b(\d+),(\d+)\b", moved, text)
+
+    @lru_cache(maxsize=None)
+    def _widened(self, number) -> Tuple[int, int]:
+        """How far Android moved the content of a map that it made larger: as far as most of its events."""
+        key = self.scenario, number
+        both = [side.rows("maps").get(key) for side in (self, self.android)] if self.android else [None]
+        if None in both or both[0].fields["size"] == both[1].fields["size"]:
+            return 0, 0
+        spots = [[tuple(map(int, m.groups())) if (m := re.match(r"(\d+),(\d+)", e["summary"])) else None for e in side.events.events(*at)["events"]]
+                 for side, at in ((self, (0, number)), (self.android, key))]
+        votes = Counter((x[0] - w[0], x[1] - w[1]) for w, x in zip(*spots) if w and x and w != (0, 0))
+        return votes.most_common(1)[0][0] if votes else (0, 0)
+
+    def event_lines(self, key, tables=None):
+        self._map = key[1]
+        return super().event_lines(key, tables)
+
+    @cached_property
+    def events(self):
+        from ..titles.dimensions.scripts import LegendsEvents
+        return LegendsEvents(self.tables.assets, self.tables, self.android.tables.names if self.android else None)
+
+    @cached_property
+    def battle(self):
+        from ..services.mobile import MobileBscService
+        try:
+            return MobileBscService(self.tables.assets, self.tables)
+        except FileNotFoundError:
+            return None
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return {(self.scenario, n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+    def texts(self):
+        from ..services.names import imode_names
+        from ..titles.dimensions.texts import _japanese
+        return {"Dialogue": lambda: _japanese((speaker, text) for text, speaker in imode_names(self.files).messages)}
+
+    def pictures(self, kind):
+        catalog, found = self._catalog(self.data, kind, "mobile")
+        out = {}
+        for key, a in found.items():
+            if a.source == self.slot:
+                m = a.metadata
+                stem = self.STEMS[kind].format(entry=m["entry"], palette=m["palette"], bank=str(m.get("pack")).split("#")[-1])
+                out[stem] = Shown(_first_name(m.get("identity")), lambda c=catalog, k=key: c.image(k))
+        return out
+
+    @cached_property
+    def _sheets(self):
+        from ..tilesets.parser import MobileTilesetResolver
+        return MobileTilesetResolver(self.files)
+
+    def _draw(self, number):
+        from ..maps.mobile import parse_mobile_map_chunk
+        from ..maps.render import mobile_map
+        from ..mobile.tables import parse_pack_directory
+        pack, at, size = parse_pack_directory(self.files["boot_data.dat"])[number]
+        m = parse_mobile_map_chunk(bytes(self.files[f"mpk{pack}.dat"][at:at + size]))
+        sheets = [self._sheets.get(m[f"ts{i}_id"], m[f"pal{i}"]) if m[f"ts{i}_id"] != 255 else None for i in (0, 1)]
+        return mobile_map(m, sheets)
+
+    def maps(self):
+        return {(self.scenario, n): Shown(m["name"], lambda n=n: self._draw(n)) for n, m in sorted(self._names.maps.items())}
+
+
+# ------------------------------------------------------------------ what is loaded
+def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
+    """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
+    is, when ``data`` has none."""
+    out = []
+    own = DimensionsSide(data) if getattr(data, "obb_files", None) else None
+    if own and own.tables.available():
+        out.append(own)
+        android = own
+    if any((getattr(data, "sp_slots", None) or {}).values()):
+        from ..mobile.recovered import LABEL, chapter_slots
+        for slot, files in chapter_slots(data).items():
+            if files and files.get("boot_data.dat"):
+                out.append(LegendsSide(data, slot, files, android, slot != LABEL))
+    titles = getattr(data, "titles", None) or {}
+    if "ff5-android" in titles:
+        out.append(Ff5AndroidSide(data))
+    for name, package, side in ((FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+        module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
+        for key, label in module.LABELS.items():
+            game = module.game_of(data, key) if key in titles else None
+            if game is not None:
+                version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ")
+                out.append(side(key, f"{label}, {version}", game, name, scripts.RomEventService, scripts.RomAiService))
+    return out
+
+
+# ------------------------------------------------------------------ two sides
+#: labels of the same texts in editions that call them differently
+SAME_TEXTS = ({"Dialogue", "All text", "Story text"},)
+
+
+class Comparison:
+    """Two sides of one game. Every list is made once; ``check`` fills in the state of a pair."""
+
+    def __init__(self, a: Side, b: Side):
+        if a.game != b.game:
+            raise ValueError("Two editions of the same game are needed.")
+        self.a, self.b = a, b
+        self.same_numbers = a.numbers == b.numbers
+        self.same_language = a.language == b.language
+        self._pairs: Dict[tuple, List[Pair]] = {}
+
+    def parts(self) -> List[str]:
+        return [p for p in PARTS if p in self.a.has and p in self.b.has and (p != "battle" or self.a.battle and self.b.battle)]
+
+    # ---------------------------------------------------------- tables
+    def tables(self) -> Dict[str, str]:
+        """Tables that both have, key -> label."""
+        left, right = self.a.table_list(), self.b.table_list()
+        return {k: label for k, label in left.items() if k in right}
+
+    def single_tables(self) -> List[Tuple[str, str]]:
+        """(label, side) of tables that only one edition has."""
+        left, right = self.a.table_list(), self.b.table_list()
+        return [(v, ONLY_A) for k, v in left.items() if k not in right] + [(v, ONLY_B) for k, v in right.items() if k not in left]
+
+    def by_names(self, table) -> bool:
+        return table in self.a.named_tables or not self.same_numbers and table != "levels"
+
+    def table(self, key, named: Optional[bool] = None) -> List[Pair]:
+        """Records of a table; ``named``: match by name, by default only where numbers do not last."""
+        named = self.by_names(key) if named is None else named
+        at = ("tables", key, named)
+        if at not in self._pairs:
+            left, right = self.a.rows(key), self.b.rows(key)
+            if named:
+                found = by_name([(k, self.a.named_by(key, r)) for k, r in left.items()], [(k, self.b.named_by(key, r)) for k, r in right.items()])
+            else:
+                found = by_number(list(left), list(right), lambda k: self.a.common(key, k), lambda k: self.b.common(key, k))
+            self._pairs[at] = [Pair(i, j, left[i].name if i is not None else "", right[j].name if j is not None else "") for i, j in found]
+        return self._pairs[at]
+
+    @lru_cache(maxsize=None)
+    def _numbers_of(self, table, named) -> dict:
+        return {p.a: p.b for p in self.table(table, named) if p.a is not None}
+
+    def fields(self, table, pair, named=None) -> List[FieldDiff]:
+        """The fields of a matched pair, or those of the one that is there."""
+        row_a = self.a.rows(table).get(pair.a) if pair.a is not None else None
+        row_b = self.b.rows(table).get(pair.b) if pair.b is not None else None
+        if row_a is None or row_b is None:
+            side, row, state = (self.a, row_a, ONLY_A) if row_a is not None else (self.b, row_b, ONLY_B)
+            return [FieldDiff(k, v if row_a is not None else None, v if row_a is None else None, state) for k, v in side.fields(table, row)[0].items()]
+        compare = RowCompare(self._common, lambda k, t, n: (self.a, self.b)[k].name_of(t, n), self.same_language, self.same_numbers)
+        return compare.fields(self._loose(table, self.a, row_a), self._loose(table, self.b, row_b))
+
+    def _common(self, side, table, number):
+        if self.same_numbers:
+            return (self.a, self.b)[side].common(table, number)
+        return number if side else self._numbers_of(table, self.by_names(table)).get(number)
+
+    def _loose(self, table, side, row):
+        """Fields and links of a record. Between unlike editions a field that packs more than its value gives the value alone."""
+        fields, links = side.fields(table, row)
+        if not self.same_numbers:
+            fields.update({k: change(fields[k]) for (t, k), change in side.packed.items() if t == table and fields.get(k) is not None})
+        return fields, links
+
+    def same_name(self, table, pair) -> bool:
+        """Whether both names agree, as far as the languages let us tell."""
+        left, right = self.a.names(table, self.a.rows(table)[pair.a]), self.b.names(table, self.b.rows(table)[pair.b])
+        both = [(x, y) for x, y in zip(left[1:], right[1:]) if x and y] or ([(left[0], right[0])] if self.same_language and left[0] and right[0] else [])
+        return all(plain_name(x) == plain_name(y) for x, y in both)
+
+    def check_row(self, table, pair, named=None) -> Pair:
+        """Fills in the state; it stays empty when the records have no field in common."""
+        if pair.state:
+            return pair
+        fields = [f for f in self.fields(table, pair, named) if f.state not in (ONLY_A, ONLY_B)]
+        pair.count = sum(f.state == DIFFERENT for f in fields)
+        pair.state = "" if not fields else DIFFERENT if pair.count else SAME if self.same_name(table, pair) else RENAMED
+        return pair
+
+    # ---------------------------------------------------------- texts
+    @cached_property
+    def text_labels(self) -> Tuple[dict, dict]:
+        return self.a.texts(), self.b.texts()
+
+    def text_partner(self, label) -> Optional[str]:
+        """The texts of B that belong to texts of A."""
+        theirs = self.text_labels[1]
+        plain = lambda s: re.sub(r"^names: ", "", s.lower()).replace("abilities", "passives")
+        scenario = re.match(r"(?:Dialogue (\d+):|Dialogue$)", label)
+        if scenario and self.a.game == FFD:
+            number = scenario[1] or str(self.a.scenario)
+            return next((t for t in theirs if t.startswith(f"Dialogue {number}:") or t == "Dialogue" and str(self.b.scenario) == number), None)
+        for group in SAME_TEXTS:
+            if label in group:
+                return next((t for t in theirs if t in group), None)
+        return next((t for t in theirs if t == label), None) or next((t for t in theirs if plain(t) == plain(label)), None)
+
+    def default_languages(self) -> Tuple[str, str]:
+        a, b = self.a.languages, self.b.languages
+        common = next((x for x in ("en", "ja", *a) if x in a and x in b), None)
+        return (common, common) if common else (a[0], b[0])
+
+    def _said(self, k, label, language) -> List[Tuple[str, str]]:
+        """(text to show, plain text to match) of every record; two empty ones where there is none."""
+        side, at = (self.a, self.b)[k], ("said", k, label, language)
+        if at not in self._pairs:
+            n = side.languages.index(language)
+            self._pairs[at] = [(" | ".join(side.readable(s) for s in record[n] if s), plain_text(side.spoken(record[n]))) if n < len(record) else ("", "")
+                               for record in self.text_labels[k][label]() or []]
+        return self._pairs[at]
+
+    def text(self, label_a, label_b, language_a, language_b, numbered: Optional[bool] = None) -> List[Pair]:
+        """Texts next to each other. ``numbered``: by number; by default where the numbers agree better than chance."""
+        at = ("texts", label_a, label_b, language_a, language_b, numbered)
+        if at in self._pairs:
+            return self._pairs[at]
+        left, right = self._said(0, label_a, language_a), self._said(1, label_b, language_b)
+        if numbered is None:
+            numbered = self.numbered(label_a, label_b, language_a, language_b)
+        if numbered:
+            numbers = (self._text_number(side, label) for side, label in ((self.a, label_a), (self.b, label_b)))
+            found = by_number(range(len(left)), range(len(right)), *numbers)
+        else:
+            found = by_text([plain for _t, plain in left], [plain for _t, plain in right])
+        out = []
+        for i, j in found:
+            i = i if i is not None and left[i][0] else None
+            j = j if j is not None and right[j][0] else None
+            if i is None and j is None:
+                continue
+            pair = Pair(i, j, left[i][0] if i is not None else "", right[j][0] if j is not None else "")
+            if not pair.state:
+                pair.state = SAME if left[i][0] == right[j][0] else WORDING if language_a != language_b or left[i][1] == right[j][1] else DIFFERENT
+            out.append(pair)
+        self._pairs[at] = out
+        return out
+
+    def _text_number(self, side, label):
+        kind = side.text_kinds.get(label) if self.same_numbers else None
+        return (lambda i: side.common(kind, i)) if kind else (lambda i: i)
+
+    def numbered(self, label_a, label_b, language_a, language_b) -> bool:
+        """Whether the numbers of two lists of texts belong together."""
+        if self.same_numbers and self.text_partner(label_a) == label_b or language_a != language_b:
+            return True
+        left, right = self._said(0, label_a, language_a), self._said(1, label_b, language_b)
+        left, right = [plain for _t, plain in left], [plain for _t, plain in right]
+        by_place = sum(a == b != "" for a, b in zip(left, right))
+        return by_place * 1.2 >= sum(i is not None and j is not None for i, j in by_text(left, right))
+
+    # ---------------------------------------------------------- scripts
+    def _keyed(self, at, left, right, named=False) -> List[Pair]:
+        """Pairs of two dicts key -> name."""
+        if at not in self._pairs:
+            if named:
+                found = by_name([(k, (n,)) for k, n in left.items()], [(k, (n,)) for k, n in right.items()])
+            else:
+                found = by_number(list(left), list(right))
+            self._pairs[at] = [Pair(i, j, left[i] if i is not None else "", right[j] if j is not None else "") for i, j in found]
+        return self._pairs[at]
+
+    def scripts(self) -> List[Pair]:
+        """Maps with their events."""
+        left, right = ({k: label for k, (label, _at) in side.event_maps().items()} for side in (self.a, self.b))
+        if self.same_numbers:
+            pairs = self._keyed(("scripts",), left, right)
+            if hasattr(self.a, "scripts") and hasattr(self.b, "scripts") and not any(isinstance(p.a or p.b, tuple) and (p.a or p.b)[0] == "script" for p in pairs):
+                sides_ = [list(side.scripts.items()) for side in (self.a, self.b)]
+                exact, loose = ([[repr([getattr(x, how) for x in lines]) for _key, lines in found] for found in sides_] for how in ("frame", "kind"))
+                for i, j in by_text(*exact, loose):
+                    a, b = (found[k][0] if k is not None else None for found, k in zip(sides_, (i, j)))
+                    pairs.append(Pair(a, b, self.a.script_label(a) if a else "", self.b.script_label(b) if b else ""))
+            return pairs
+        tail = lambda found: {k: re.sub(r"^(?:map )?\d+\s*", "", v) for k, v in found.items()}
+        return self._keyed(("scripts",), tail(left), tail(right), True)
+
+    def battle(self, bank) -> List[Pair]:
+        """Battle scripts of a bank; empty ones are left out."""
+        left, right = ({slot: label for slot, label, empty in side.battle.scripts(bank) if not empty} for side in (self.a, self.b))
+        if self.same_numbers or self.a.battle_banks.get(bank) != "monsters":
+            at, table = ("battle", bank), self.a.battle_banks.get(bank)
+            if at not in self._pairs:
+                found = by_number(list(left), list(right), lambda k: self.a.common(table, k), lambda k: self.b.common(table, k))
+                self._pairs[at] = [Pair(i, j, left.get(i, ""), right.get(j, "")) for i, j in found]
+            return self._pairs[at]
+        return self._keyed(("battle", bank), left, right, True)
+
+    def lines(self, pair, bank=None) -> tuple:
+        """(lines of A, lines of B, rows of ``align``, or ``None`` when the editions have different script languages)."""
+        shared = set(self.tables())
+
+        def read(side, key):
+            return [] if key is None else side.event_lines(key, shared) if bank is None else side.battle_lines(bank, key)
+        left, right = read(self.a, pair.a), read(self.b, pair.b)
+        if bank is None and self.a.event_code != self.b.event_code or bank is not None and not self.same_numbers:
+            return left, right, None
+        return left, right, align(left, right, bank is None and self.a.event_operands != self.b.event_operands)
+
+    def check_script(self, pair, bank=None) -> Pair:
+        if not pair.state:
+            rows = self.lines(pair, bank)[2]
+            if rows is not None:
+                pair.state, pair.count = script_state(rows)
+        return pair
+
+    # ---------------------------------------------------------- pictures and maps
+    @lru_cache(maxsize=None)
+    def shown(self, kind) -> Tuple[dict, dict]:
+        """Pictures of a kind, or maps (kind ``maps``), of both sides."""
+        return tuple(side.maps() if kind == "maps" else side.pictures(kind) for side in (self.a, self.b))
+
+    def pictures(self, kind) -> List[Pair]:
+        left, right = ({k: s.name for k, s in found.items()} for found in self.shown(kind))
+        return self._keyed(("pictures", kind), left, right, not self.same_numbers)
+
+    def images(self, kind, pair) -> tuple:
+        left, right = self.shown(kind)
+        return (left[pair.a].make() if pair.a is not None else None, right[pair.b].make() if pair.b is not None else None)
+
+    def check_picture(self, kind, pair, images=None) -> Pair:
+        if not pair.state:
+            a, b = images or self.images(kind, pair)
+            pair.state, pair.count = picture_state(a, b, kind in OF_TILES) if a is not None and b is not None else (DIFFERENT, 0)
+        return pair
+
+    # ---------------------------------------------------------- everything
+    def sections(self) -> Iterator[Tuple[str, object, str, Callable[[], List[Pair]], Callable[[Pair], Pair]]]:
+        """(part, key, label, function that returns the pairs, function that checks one)."""
+        parts = self.parts()
+        if "tables" in parts:
+            for key, label in self.tables().items():
+                yield "tables", key, label, lambda k=key: self.table(k), lambda p, k=key: self.check_row(k, p)
+        if "texts" in parts:
+            languages = self.default_languages()
+            for label in self.text_labels[0]:
+                partner = self.text_partner(label)
+                if partner:
+                    yield "texts", (label, partner), label, lambda x=label, y=partner: self.text(x, y, *languages), lambda p: p
+        if "scripts" in parts:
+            yield "scripts", None, "Events of the maps", self.scripts, self.check_script
+        if "battle" in parts:
+            for bank, name in self.a.battle_banks.items():
+                if bank in self.b.battle_banks:
+                    yield "battle", bank, f"Battle scripts: {name}", lambda n=bank: self.battle(n), lambda p, n=bank: self.check_script(p, n)
+        if "pictures" in parts:
+            for kind, label in PICTURES.items():
+                yield "pictures", kind, label, lambda k=kind: self.pictures(k), lambda p, k=kind: self.check_picture(k, p)
+        if "maps" in parts:
+            yield "maps", "maps", "Maps as pictures", lambda: self.pictures("maps"), lambda p: self.check_picture("maps", p)
+
+
+def tally(pairs) -> Dict[str, int]:
+    """How many pairs are in each state; "" counts those not compared yet."""
+    out = dict.fromkeys((*STATES, ""), 0)
+    for pair in pairs:
+        out[pair.state] += 1
+    return out
+
+
+def write_differences(comparison, folder, parts=("tables", "texts", "scripts", "battle"), log=print, stopped=lambda: False) -> int:
+    """What differs, as CSV and text files in ``folder``; returns the number of files."""
+    folder, written, overview = Path(folder), 0, []
+    name = lambda text: re.sub(r"[^\w.-]+", "_", str(text)).strip("_")
+    for part, key, label, make, check in comparison.sections():
+        if part not in parts or stopped():
+            continue
+        pairs = [check(p) for p in make()]
+        overview.append((PARTS[part], label, pairs))
+        changed = [p for p in pairs if p.state not in (SAME, WORDING)]
+        log(f"{label}: {len(changed)} of {len(pairs)} differ")
+        if not changed:
+            continue
+        path = folder / part / name(label)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if part in ("scripts", "battle"):
+            with open(path.with_suffix(".txt"), "w", encoding="utf-8") as fh:
+                for p in changed:
+                    _write_script(fh, comparison, p, key if part == "battle" else None)
+        else:
+            with open(path.with_suffix(".csv"), "w", encoding="utf-8-sig", newline="") as fh:
+                _write_pairs(csv.writer(fh), comparison, part, key, changed)
+        written += 1
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(folder / "overview.csv", "w", encoding="utf-8-sig", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["part", "list", "A", "B", *STATES])
+        for part, label, pairs in overview:
+            count = tally(pairs)
+            writer.writerow([part, label, sum(p.a is not None for p in pairs), sum(p.b is not None for p in pairs), *(count[s] for s in STATES)])
+    return written + 1
+
+
+def _write_pairs(writer, comparison, part, key, pairs):
+    if part != "tables":
+        writer.writerow(["A", "B", "state", "text or name in A", "text or name in B"])
+        writer.writerows([p.a, p.b, p.state, p.name_a, p.name_b] for p in pairs)
+        return
+    writer.writerow(["A", "B", "name in A", "name in B", "field", comparison.a.label, comparison.b.label])
+    for p in pairs:
+        head = [p.a, p.b, p.name_a, p.name_b]
+        if p.state != DIFFERENT:
+            writer.writerow([*head, f"({p.state})", "", ""])
+        else:
+            writer.writerows([*head, f.name, f.a, f.b] for f in comparison.fields(key, p) if f.state == DIFFERENT)
+
+
+def _write_script(fh, comparison, pair, bank):
+    fh.write(f"\n=== {pair.name_a or pair.a} | {pair.name_b or pair.b} ({pair.state})\n")
+    if pair.state in (ONLY_A, ONLY_B):
+        return
+    left, right, rows = comparison.lines(pair, bank)
+    head = ""
+    for i, j, state in rows:
+        if i is not None and left[i].head:
+            head = left[i].text
+        if state in (DIFFERENT, ONLY_A, ONLY_B):
+            if head:
+                fh.write(f"@@ {head}\n")
+                head = ""
+            if i is not None:
+                fh.write(f"- {left[i].text}\n")
+            if j is not None:
+                fh.write(f"+ {right[j].text}\n")

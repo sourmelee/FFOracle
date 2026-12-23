@@ -331,7 +331,7 @@ def main():
         for k, x in r.ai(a.ai)[0]:
             print('%-8s %s' % (k, x.hex(' ')))
     if a.event is not None:
-        for p, x in r.event(r.event_offsets()[a.event]):
+        for p, x in r.event(r.event_offsets()[a.event - bool(r.gba)]):
             m = r.meaning(x[0])
             print('%06x %-24s %s' % (p, x[:8].hex(' ') + (' ...' if len(x) > 8 else ''), m or ''))
     if a.text is not None:

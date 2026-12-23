@@ -160,13 +160,16 @@ class FFDApp(tk.Tk):
             self._remember(edition=edition.key)
 
     def _follow_edition(self, page):
-        fn = getattr(page, "set_platform", None)
         # a page of another game keeps its choice: this edition says nothing about it
-        if fn is not None and page.edition_family in (None, self.edition.family):
-            try:
-                fn(self.edition.platform)
-            except Exception:
-                traceback.print_exc(file=sys.stderr)
+        if page.edition_family not in (None, self.edition.family):
+            return
+        for name, value in (("set_platform", self.edition.platform), ("set_edition", self.edition)):
+            fn = getattr(page, name, None)
+            if fn is not None:
+                try:
+                    fn(value)
+                except Exception:
+                    traceback.print_exc(file=sys.stderr)
 
     def _remember(self, **values):
         self._saved.update(values)

@@ -343,10 +343,6 @@ class Ff5MapTab(TabBase):
 
 
 # ------------------------------------------------------------------- text
-SECTIONS = {0: "System messages", 1: "Track titles (not read by the game)", 2: "Help", 3: "Battle messages",
-            4: "Character names", 5: "Commands", 6: "Items", 7: "Jobs", 8: "Magic", 9: "Abilities", 10: "Map names",
-            11: "Scenario names", 12: "Monsters", 15: "Music player titles", 16: "Speaker names",
-            17: "Achievements", 19: "Help (Android TV)"}
 
 
 class Ff5TextTab(TitleTextTab):
@@ -356,11 +352,7 @@ class Ff5TextTab(TitleTextTab):
         game = game_of(self.data)
         if game is None:
             return {}
-        out = {"Story text": lambda: game.story,
-               "Story text (Android TV)": lambda: msd.load(game.files["msg_tv0.dat"])[0]["data"]}
-        for number, label in SECTIONS.items():
-            out[label] = lambda n=number: game.system[n]["data"]
-        return out
+        return game.texts()
 
     def _write(self, path, records):
         from .export import write_text
