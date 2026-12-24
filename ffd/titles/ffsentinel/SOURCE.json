@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "d53cd191a7c1b0a2c45683340db0aa295a0a3baa",
+ "commit": "010f841ff9a9c01b0dd2a0be70aaf81a950976e4",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -67,7 +67,8 @@
   "tools/ff3_nes.py": "36fe5c3fd2a1c03a21027672a8c837cf63387b2e241b1ef039a1dbc637f6d35f",
   "tools/ff3_nes_media.py": "00e16f175b6e8c340da907e63b95b7c5464cf530fd4ac593c35613d1be9d2712",
   "tools/ff3_nes_sound.py": "05c63adfef04bcc75a1e351bb697a6fdaf8642f01fc61a3c541ed017a02c482e",
-  "tools/ff3_nes_rules.py": "21e2c86a059bd5dd418ecf68122beba91fac9d2267ad657ee6f6b81d9bb81c06",
+  "tools/ff3_nes_rules.py": "78edda15673286599f52c10086484f9d4ab46ac441894a81d1a69881aabde80d",
+  "tools/mos6502.py": "650299b603349056838a4345e472b8260a120610c6c3af6a3ba8126aac735c61",
   "data/ff3_nes.json": "d24f7c2e6eea7144d1a71a09637b9f1d1be201abf038fe5ca5bcc982adababbc",
   "tools/ff4_phone.py": "189c54acb399a7ccbb3de7e4fc81d3aeb6f98bde0508db39d46a93d766698a29",
   "tools/ff4_phone_media.py": "66640d97455ce06b20d8fca1cf4e0429dee2f80a1841bdfa7026f52a6ef9e8a8",

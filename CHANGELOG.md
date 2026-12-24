@@ -18,8 +18,19 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-24
+
+### Fixed
+
+- Final Fantasy III (Famicom): the copy of the rules (`ffd/titles/ffsentinel/tools/ff3_nes_rules.py`) had four errors, found by running the
+  cartridge's own routines beside them: with bow and arrows the other hand has no hits; the attack of a toad or tiny attacker is set to 1 in its low
+  byte only; a member's spell on a member is not lessened by magic defence; the two poison spells do nothing to a target that is poisoned already or
+  worse, and nothing in a boss battle. No page of the program shows these numbers, so nothing on screen changes.
+
 ### Added
 
+- `ffd/titles/ffsentinel/tools/mos6502.py`: a 6502 in plain Python with a bench for single routines of a Famicom cartridge (MMC3 switch included).
+  `ff3_nes_rules.py --bench ROM.nes` uses it to run a member's numbers, the first hand's blow and spells of plain damage beside the rules.
 - `.github/workflows/tag-release.yml`: when a push to `main` changes the version in `ffd/__init__.py`, GitHub gives the pushed commit the annotated
   tag `vX.Y.Z`, unless it is there already. The workflow can be started by hand too. It writes nothing else.
 

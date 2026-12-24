@@ -2,12 +2,14 @@
 """Final Fantasy III (Famicom): the rules of the game as the program works them out, written so that they can be run.
 
   python3 -B tools/ff3_nes_rules.py ROM.nes --check
+  python3 -B tools/ff3_nes_rules.py ROM.nes --bench [--cases 400 --seed 1]
+      # the owner's program run beside the rules on tools/mos6502.py: a member's numbers, a blow, a spell of plain damage
   python3 -B tools/ff3_nes_rules.py ROM.nes --numbers JOB LEVEL JOB_LEVEL STR AGI VIT INT SPI HEAD BODY ARMS RIGHT LEFT
       # the numbers of a member with these stats and this equipment (items by number, 0 for none; levels as shown, from 1)
 
 Every function names the routine it follows. Read-only; standard library only. Docs: docs/games/ff3-nes.md, "Rules".
 """
-import argparse, collections, os, sys
+import argparse, collections, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff3_nes                                                    # noqa: E402
@@ -50,7 +52,7 @@ def numbers(rom, job, level, job_level, stats, head=0, body=0, arms=0, right=0, 
     two = {'element': 0 if L[7] & 0x80 else L[0], 'hits': hits, 'chance': 0, 'attack': 0, 'status': 0}
     if fights == BOWS:                                            # the chance of the bow; the arrow's attack and half the bow's
         bow, arrow = (R, L) if holds_r == BOW else (L, R)
-        one['chance'] = min(99, bow[1] + quick + skill); one['attack'] = (strength >> 2) + arrow[2] + (bow[2] >> 1) & 0xFF; two['attack'] = 0
+        one['chance'] = min(99, bow[1] + quick + skill); one['attack'] = (strength >> 2) + arrow[2] + (bow[2] >> 1) & 0xFF; two['attack'] = two['hits'] = 0   # the other hand has no hits (found on the bench)
     else:
         one['chance'] = 0 if shield_r else min(99, R[1] + quick + skill)
         two['chance'] = 0 if shield_l else min(99, L[1] + quick + skill)
@@ -126,10 +128,10 @@ def strike(hand, target, rnd, attacker_blind=False, attacker_small=False, attack
     multiplier = 4 if target['weak'] & element else 1 if target['resists'] == 2 or target['resists'] & element else 2
     power = attack + extra; defence = target['defence']
     if target_guards: defence = 255 if defence >= 0x80 else defence * 2
-    if attacker_small: power = 1
+    if attacker_small: power = power & 0x300 | 1                 # only the low byte is set to 1: what the weapons add may have carried past it (found on the bench)
     if target_small or target_builds: power *= 2; defence = 0
     crit = rnd(99) < critical[0] and not attacker_small
-    v = damage(power & 0xFF | power & 0x100, multiplier, critical[1] if crit else 0, defence, landed, rnd, defended=not same_side)
+    v = damage(power, multiplier, critical[1] if crit else 0, defence, landed, rnd, defended=not same_side)
     if builds: v = v * (builds + 1) & 0xFFFF
     gives = 0 if not status or target['immune'] & status else max(0, chance - target['evade_chance'])
     return landed, max(1, v), crit, gives
@@ -170,15 +172,23 @@ def magic_evaded(hits, target, rnd, blind=False, small=False):
     return max(0, hits - count(0 if small else target['magic_evades'], chance, rnd))
 
 
-def magic_damage(spell, hits, intellect, spirit, target, rnd, targets=1, small=False, builds=False):
+def magic_refused(spell, target_states, boss=False):
+    """Whether a spell of kind 0 that also gives a state does nothing (31:B18D, found on the bench): with bit 0 or 1 in its byte of states never in a
+    boss battle; with bit 1 (the two poisons) not on a target whose first byte of states is not below that byte: poisoned already, or worse."""
+    s = spell[3]
+    return bool(s & 3 and boss) or bool(s & 2 and target_states >= s)
+
+
+def magic_damage(spell, hits, intellect, spirit, target, rnd, targets=1, small=False, builds=False, same_side=False):
     """Damage of a spell of kind 0 on one target (31:B17C): (stat / 2 + the spell's power), by weakness, less the magic defence, times the hits,
-    shared among the targets unless the spell's byte 5 has bit 6. None means the target takes it in as life."""
+    shared among the targets unless the spell's byte 5 has bit 6. None means the target takes it in as life. ``same_side``: a member's spell on
+    a member, which the magic defence does not lessen (31:BB91, found on the bench)."""
     element = spell[0]
     if target['immune'] & 1 and target['resists'] & element: return None
     multiplier = 4 if target['weak'] & element else 1 if target['resists'] & element or target['resists'] == 2 else 2
     power = ((spirit if spell[5] & 0x10 else intellect) >> 1) + spell[2]; defence = target['magic_defence']
     if small or builds: power *= 2; defence = 0
-    return max(1, damage(power, multiplier, 0, defence, hits, rnd, parts=1 if spell[5] & 0x40 else targets))
+    return max(1, damage(power, multiplier, 0, defence, hits, rnd, parts=1 if spell[5] & 0x40 else targets, defended=not same_side))
 
 
 DROP_SLOTS = (0x30, 0x60, 0x90, 0xC0, 0xD8, 0xF0, 0xFC, 0x100)   # 35:BC8F: which of the eight things of a row of drops, by a number from 0 to 255
@@ -322,13 +332,142 @@ def checks(rom):
              + rom.said(1024 + 0x58).startswith('<60>'), 4 + 13 + 1)]
 
 
+# ---- the program beside the rules -------------------------------------------------------------------------------------------------------
+FIGHTERS, MONSTERS, DRAWN = 0x7575, 0x7675, 0x7BE3               # 64 bytes a fighter: four members, eight monsters; the 256 numbers the program draws from
+
+
+class Draws:
+    """``rnd`` for the functions above that takes its numbers as 3F:FBEF does: from 256 bytes in order; none is taken for "0 to 0"."""
+
+    def __init__(self, numbers): self.numbers = numbers; self.taken = 0
+
+    def __call__(self, high):
+        if not high: return 0
+        n = self.numbers[self.taken & 0xFF]; self.taken += 1; p = high * (n * 256 + 128); return (p >> 16) + (p >> 15 & 1) & 0xFF
+
+
+class Oracle:
+    """The owner's program on the bench of tools/mos6502.py: banks 30 and 31 (the rules of battle) with the two fixed banks behind them."""
+
+    def __init__(self, rom):
+        import mos6502
+        self.rom = rom; self.mos = mos6502
+
+    def machine(self):
+        b = self.mos.Bench(); write = b.mmc3(self.rom.b)
+        for register, bank in ((6, 0x30), (7, 0x31)): write(0x8000, register); write(0x8001, bank)
+        m = b.mem; m[0xAB] = 0x18; m[0x21] = 1                    # the pair of banks; which of the program's counters of drawn numbers is used
+        for zp, v in ((0x57, 0x6100), (0x59, 0x6200), (0x5B, FIGHTERS)): m[zp], m[zp + 1] = v & 0xFF, v >> 8
+        return b
+
+    @staticmethod
+    def place(i): return FIGHTERS + 0x40 * i if i < 4 else MONSTERS + 0x40 * (i - 4)
+
+    def member(self, job, level, job_level, stats, head=0, body=0, arms=0, right=0, left=0, n=0):
+        """31:AA16 for member ``n``: (its 64 bytes, the 64 of what it wears, its 64 in battle)."""
+        b = self.machine(); m = b.mem; m[0x52] = n; a, e = 0x6100 + 0x40 * n, 0x6200 + 0x40 * n; m[a], m[a + 1], m[a + 0x10] = job, level, job_level
+        b.lay(a + 0x12, bytes(stats))
+        for k, v in zip((0, 1, 2, 3, 5), (head, body, arms, right, left)): m[e + k] = v
+        b.call(0xAA16); f = self.place(n); return bytes(m[a:a + 0x40]), bytes(m[e:e + 0x40]), bytes(m[f:f + 0x40])
+
+    def fight(self, by, to, who, whom, numbers, hands=(0, 0), guard=0):
+        b = self.machine(); m = b.mem; a, c = self.place(who), self.place(whom); b.lay(a, by); b.lay(c, to); b.lay(DRAWN, numbers)
+        m[0x6E], m[0x6F], m[0x70], m[0x71] = a & 0xFF, a >> 8, c & 0xFF, c >> 8
+        if who < 4: m[0x6200 + 0x40 * who + 3], m[0x6200 + 0x40 * who + 5] = hands
+        if whom < 4: m[0x7CE4 + whom] = guard
+        b.call(0xA2BA); return b                                 # 31:A2BA notes who strikes whom and copies their states
+
+    def strike(self, by, to, who, whom, numbers, hands=(0, 0), guard=0):
+        """The first hand's blow, 30:9ED5 as far as 31:A0C0: (hits that landed, damage, critical or not, numbers drawn)."""
+        b = self.fight(by, to, who, whom, numbers, hands, guard); m = b.mem; seen = []
+        b.hooks[0xA0C0] = lambda bench: seen.append(True); b.hooks[0xA139] = lambda bench: seen.append(False); b.call(0x9ED5)
+        return (m[0x7C], max(1, m[0x1C] | m[0x1D] << 8), bool(m[0x29]), m[0x16]) if seen[0] else (m[0x7C], 0, False, m[0x16])
+
+    def cast(self, by, to, who, whom, numbers, spell, targets=1):
+        """A spell of kind 0 on one target, 31:B069 as far as its damage: ('hit', hits, damage), ('miss', 0) or ('other',) when the target takes
+        the element in; then the numbers drawn and the tries."""
+        b = self.fight(by, to, who, whom, numbers); m = b.mem; b.lay(0x7400, spell); m[0x2A] = targets; seen = []
+        for at, tag in ((0xB211, 'hit'), (0xB21C, 'miss'), (0xB0D6, 'other')): b.hooks[at] = lambda bench, tag=tag: seen.append(tag)
+        b.call(0xB069); what = seen[0]
+        return (('hit', m[0x7C], m[0x78] | m[0x79] << 8) if what == 'hit' else ('miss', 0) if what == 'miss' else ('other',)), m[0x16], m[0x38]
+
+
+def fighter(rnd, monster, slot):
+    """A fighter's 64 bytes with numbers drawn the way they occur, and the edges among them."""
+    r = bytearray(0x40); pick = lambda *v: rnd.choice(v)
+    r[0] = rnd.randrange(99); r[1] = pick(0, 0, 0, 0, 4, 8, 0x20, 0x28, 0x02); r[2] = pick(0, 0, 0, 1); r[3:7] = bytes((200, 1, 255, 3)); r[0x0F] = pick(0, 31, 64, 98)
+    r[0x10] = pick(1, 20, 60, 99); r[0x11] = pick(1, 20, 60, 99); r[0x12] = pick(0, 0, 8, 0x10, 0x40); r[0x13] = pick(0, 0, 1, 3); r[0x14] = pick(0, 30, 60, 99); r[0x15] = pick(0, 5, 40, 200)
+    r[0x16:0x1B] = bytes((pick(0, 0, 8, 0x10, 0x02), pick(1, 1, 2, 5, 12, 16), pick(0, 40, 70, 99), pick(1, 10, 60, 200, 255), pick(0, 0, 4, 0x20)))
+    r[0x1B:0x20] = bytes((pick(0, 8), pick(0, 1, 3), pick(0, 50, 99), pick(0, 5, 90), 0))
+    r[0x20:0x25] = bytes((pick(0, 0, 2, 8, 0x10, 0x48), pick(0, 0, 1, 3, 8), pick(0, 20, 60, 99), pick(0, 5, 40, 130, 255), pick(0, 0, 1, 4, 0x20)))
+    r[0x27] = pick(0, 0, 0, 1, 2); r[0x28] = pick(0, 5, 30, 100); r[0x29] = pick(0, 10, 100); r[0x2C] = (0x80 if monster else 0) | slot; r[0x33] = pick(0, 0, 1)
+    if not monster: r[0x31] = pick(0, 1, 1, 0x80, 2, 8); r[0x32] = pick(0, 0, 1, 0x80, 4); r[0x33] = pick(0, 0, 1, 4, 5, 2); r[0x38] = pick(0, 0, 0x7F); r[0x39] = pick(0, 0, 0x7F)
+    return r
+
+
+def reaches(by, hands, member):
+    """Whether a member's first hand reaches from and into the back row (31:A397): a harp in either hand, or one of the items 3F to 41 in the hand
+    that strikes. Monsters never do."""
+    if not member: return False
+    if (by[0x31] | by[0x32]) & HARP: return True
+    right, left = hands; both = (by[0x31] & 0x81 == 1 and by[0x32] & 0x81 == 1) or not by[0x31] | by[0x32]
+    if not right | left: return False
+    return 0x3F <= (right if both or 0 < right < 0x57 else left) < 0x42
+
+
+def bench(rom, cases=400, seed=1):
+    """[(what, how many agree, of how many, the first that does not)]: the functions above against the program, for cases drawn by chance."""
+    rnd = random.Random(seed); oracle = Oracle(rom); out = []; say = lambda *a: out.append(a); things = [0] + list(range(0x62, 0x98))
+    good = 0; first = None
+    for _ in range(cases):
+        a = (rnd.randrange(22), rnd.randrange(99), rnd.randrange(99), [rnd.choice((1, 5, 20, 50, 99, rnd.randint(1, 99))) for _ in range(5)],
+             rnd.choice(things), rnd.choice(things), rnd.choice(things), rnd.choice([0, 0] + list(range(1, 0x62))), rnd.choice([0, 0] + list(range(1, 0x62))))
+        m, _e, f = oracle.member(*a); n = numbers(rom, *a); same = record(n) == m[0x1C:0x30] == f[0x12:0x26] and bytes(n['stats']) == m[0x17:0x1C] and bytes(n['holds']) == f[0x31:0x33]; good += same
+        if not same and first is None: first = (a, record(n).hex(), m[0x1C:0x30].hex())
+    say('members whose 20 numbers, stats and hands the rules work out as the program does (31:AA16)', good, cases, first)
+
+    def two():
+        who = rnd.choice((0, 3, 4, 11)); whom = rnd.choice((0, 2, 5, 10)) if rnd.random() < 0.85 else who ^ 1; whom = (who + 1) % 12 if whom == who else whom
+        return who, whom, fighter(rnd, who >= 4, who % 4 if who < 4 else who - 4), fighter(rnd, whom >= 4, whom if whom < 4 else whom - 4), bytes(rnd.randrange(256) for _ in range(256))
+    good = 0; first = None
+    for _ in range(cases):
+        who, whom, by, to, drawn = two(); hands = (rnd.choice((0, 1, 0x20, 0x3F, 0x40, 0x41)), rnd.choice((0, 0, 0x30, 0x3F))); guard = rnd.choice((0, 0, 1)); want = oracle.strike(by, to, who, whom, drawn, hands, guard)
+        d = Draws(drawn); target = dict(weak=to[0x12], resists=to[0x20], evades=to[0x21], evade_chance=to[0x22], defence=to[0x23], immune=to[0x24])
+        got = strike(tuple(by[0x16:0x1B]), target, d, attacker_blind=bool(by[1] & 4), attacker_small=bool(by[1] & 0x28), attacker_back=bool(by[0x33] & 1), far=bool(by[0x33] & 4) or reaches(by, hands, who < 4),
+                     target_blind=bool(to[1] & 4), target_small=bool(to[1] & 0x28), target_back=bool(to[0x33] & 1), target_guards=bool(guard) and whom < 4, target_builds=bool(to[0x27]),
+                     critical=(by[0x28], by[0x29]), builds=by[0x27], extra=by[0x38] + by[0x39] if who < 4 else 0, same_side=who < 4 and whom < 4)
+        same = (got[0], got[1], got[2], d.taken & 0xFF) == want; good += same
+        if not same and first is None: first = (by.hex(), to.hex(), hands, guard, got[:3], d.taken, want)
+    say('first blows whose hits, damage, critical hit and numbers drawn are the same (30:9ED5 to 31:A0C0)', good, cases, first)
+    T = ff3_nes.BOOK['tables']['spells']; at = int(T['at'], 16); plain = [bytes(rom.b[at + 8 * i:at + 8 * i + 8]) for i in range(T['count']) if rom.b[at + 8 * i + 4] == 0]
+    good = 0; first = None; seen = set()
+    for _ in range(cases):
+        who, whom, by, to, drawn = two(); by[0x33] &= 0x1F; to[0x26] = 0; spell = rnd.choice(plain); targets = rnd.choice((1, 1, 2, 4)); want = oracle.cast(by, to, who, whom, drawn, spell, targets); seen.add(spell)
+        d = Draws(drawn); h, tries = magic_hits(spell, by[0], by[0x0F], by[0x10], by[0x11], d, blind=bool(by[1] & 4)); same_side = who < 4 and whom < 4
+        target = dict(immune=to[0x24], resists=to[0x20], weak=to[0x12], magic_defence=to[0x15], magic_evades=to[0x13], magic_evade_chance=to[0x14])
+        if to[0x24] & 1 and to[0x20] & spell[0]: got = ('other',)
+        else:
+            if not (same_side and h): h = magic_evaded(h, target, d, blind=bool(to[1] & 4), small=bool(to[1] & 0x28))
+            if not h or magic_refused(spell, to[1]): got = ('miss', 0)
+            else: got = ('hit', h, magic_damage(spell, h, by[0x10], by[0x11], target, d, targets=targets, small=bool(to[1] & 0x28), builds=bool(to[0x27]), same_side=same_side))
+        same = got == want[0] and tries == want[2] and (got == ('other',) or d.taken & 0xFF == want[1]); good += same
+        if not same and first is None: first = (spell.hex(), by.hex(), to.hex(), targets, got, tries, d.taken, want)
+    say('spells of plain damage (%d of the %d there are) whose tries, hits and damage are the same (31:B069 to 31:B211)' % (len(seen), len(plain)), good, cases, first)
+    return out
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0]); a.add_argument('rom'); a.add_argument('--check', action='store_true')
+    a.add_argument('--bench', action='store_true', help='run the program beside the rules'); a.add_argument('--cases', type=int, default=400); a.add_argument('--seed', type=int, default=1)
     a.add_argument('--numbers', nargs=13, type=lambda v: int(v, 0), metavar='N')
     a = a.parse_args(); rom = ff3_nes.Rom(a.rom); bad = 0
     if a.check:
         for what, got, wanted in checks(rom):
             print('%-4s  %s  %s' % ('ok' if got == wanted else 'open', what, '' if got == wanted else '(%r, not %r)' % (got, wanted))); bad += got != wanted
+    if a.bench:
+        for what, good, of, first in bench(rom, a.cases, a.seed):
+            print('%-4s  %d of %d  %s' % ('ok' if good == of else 'open', good, of, what)); bad += good != of
+            if first: print('      first difference: %r' % (first,))
     if a.numbers:
         n = a.numbers; out = numbers(rom, n[0], n[1] - 1, n[2] - 1, n[3:8], *n[8:13])
         for k, v in out.items(): print('%-20s %s' % (k, v))

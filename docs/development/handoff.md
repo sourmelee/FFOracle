@@ -203,6 +203,9 @@ Validation on Linux with Tk 9.0: 1,862 tests, 49 skipped, one module not run (`p
 `view_check.py --title` finds every page fine for both cartridges. A patched copy was read for all eight cartridge editions with a one-byte IPS; no real BPS or UPS hack was at hand.
 Open: a `Side` for the WonderSwan Color in Compare, bit names for its tables, what `ff3-nes.md` leaves open, Final Fantasy II and I next.
 
+**0.54.1, 2026-12-24:** the copy of Final Fantasy III's rules corrected in four places that a run of the cartridge's own routines showed (see the changelog), and
+`mos6502.py`, the bench that does such runs, added to the copied files. Nothing on screen changes; `tests.test_ff3_nes` as before.
+
 **Release tags** (2026-12-24): `.github/workflows/tag-release.yml` tags the pushed commit `vX.Y.Z` when a push to `main` changes `__version__`; a tag that exists is left alone.
 A release therefore needs the version bump, the changelog section and the badge in one push, and nothing more. By hand, if the workflow ever fails:
 `git pull && git tag -a vX.Y.Z -m "FFOracle X.Y.Z" && git push origin vX.Y.Z`.
