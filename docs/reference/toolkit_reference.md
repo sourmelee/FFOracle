@@ -59,7 +59,7 @@ Python/
 │   ├── browser/              # Data Browser page of every game (`tab.py`) and the picture of a record (`pictures.py`)
 │   ├── sandbox/              # Battle Sandbox view
 │   ├── scripts_view/         # Script Tools view
-│   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, shared pages; patches.py lays IPS, BPS and UPS patches over cartridges; ff3nes/ is Final Fantasy III on the Famicom; ff4rom/ is Final Fantasy IV on SNES and PlayStation, ff4gba/ on Advance, ff4wsc/ on the WonderSwan Color, ff4phone/ the phone versions and The After Years of the PSP disc, ff4psp/ Final Fantasy IV of that disc, ff5/ is Final Fantasy V on Android, ff5rom/ on SNES, Advance and PlayStation, ff6rom/ is Final Fantasy VI on Android, SNES, Advance and PlayStation
+│   ├── titles/               # Other games: detection, schema tables, FFSentinel copy, shared pages; patches.py lays IPS, BPS and UPS patches over cartridges; ff2nes/ is Final Fantasy II and ff3nes/ Final Fantasy III on the Famicom; ff4rom/ is Final Fantasy IV on SNES and PlayStation, ff4gba/ on Advance, ff4wsc/ on the WonderSwan Color, ff4phone/ the phone versions and The After Years of the PSP disc, ff4psp/ Final Fantasy IV of that disc, ff5/ is Final Fantasy V on Android, ff5rom/ on SNES, Advance and PlayStation, ff6rom/ is Final Fantasy VI on Android, SNES, Advance and PlayStation
 │   ├── events/               # Event-script opcodes + per-platform extractors
 │   ├── mobile/               # FFL Mobile preservation models, verified against the user's jar (JVM oracle)
 │   ├── ports/                # Mobile assets -> Android OBB / FFSeraph folder / FFSmith bundle (port sets, converters, writers, Ports views)

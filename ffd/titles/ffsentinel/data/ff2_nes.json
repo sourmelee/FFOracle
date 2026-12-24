@@ -1,0 +1,1567 @@
+{
+ "_": "Final Fantasy II for the Famicom (Japan, 1988): places of texts and the letters. Offsets are in the program data, after the 16 bytes of the file's header; a bank is 16 KiB (bank n at n * 4000), bank 0F is fixed at C000, the others stand at 8000. Evidence: docs/games/ff2-nes.md.",
+ "prg_crc32": "d29db3c7",
+ "size": 262144,
+ "letters": {
+  "78": "(",
+  "79": ")",
+  "7A": "/",
+  "7B": "を",
+  "7C": "っ",
+  "7D": "ゃ",
+  "7E": "ゅ",
+  "7F": "ょ",
+  "80": "0",
+  "81": "1",
+  "82": "2",
+  "83": "3",
+  "84": "4",
+  "85": "5",
+  "86": "6",
+  "87": "7",
+  "88": "8",
+  "89": "9",
+  "8A": "あ",
+  "8B": "い",
+  "8C": "う",
+  "8D": "え",
+  "8E": "お",
+  "8F": "か",
+  "90": "き",
+  "91": "く",
+  "92": "け",
+  "93": "こ",
+  "94": "さ",
+  "95": "し",
+  "96": "す",
+  "97": "せ",
+  "98": "そ",
+  "99": "た",
+  "9A": "ち",
+  "9B": "つ",
+  "9C": "て",
+  "9D": "と",
+  "9E": "な",
+  "9F": "に",
+  "A0": "ぬ",
+  "A1": "ね",
+  "A2": "の",
+  "A3": "は",
+  "A4": "ひ",
+  "A5": "ふ",
+  "A6": "へ",
+  "A7": "ほ",
+  "A8": "ま",
+  "A9": "み",
+  "AA": "む",
+  "AB": "め",
+  "AC": "も",
+  "AD": "や",
+  "AE": "ゆ",
+  "AF": "よ",
+  "B0": "ら",
+  "B1": "り",
+  "B2": "る",
+  "B3": "れ",
+  "B4": "ろ",
+  "B5": "わ",
+  "B6": "ん",
+  "B7": "ァ",
+  "B8": "ィ",
+  "B9": "「",
+  "BA": "ェ",
+  "BB": "ォ",
+  "BC": "ッ",
+  "BD": "ャ",
+  "BE": "ュ",
+  "BF": "ョ",
+  "C0": "、",
+  "C1": "。",
+  "C2": "ー",
+  "C3": "‥",
+  "C4": "！",
+  "C5": "？",
+  "C6": "％",
+  "C7": "M",
+  "C8": "H",
+  "C9": "P",
+  "CA": "ア",
+  "CB": "イ",
+  "CC": "ウ",
+  "CD": "エ",
+  "CE": "オ",
+  "CF": "カ",
+  "D0": "キ",
+  "D1": "ク",
+  "D2": "ケ",
+  "D3": "コ",
+  "D4": "サ",
+  "D5": "シ",
+  "D6": "ス",
+  "D7": "セ",
+  "D8": "ソ",
+  "D9": "タ",
+  "DA": "チ",
+  "DB": "ツ",
+  "DC": "テ",
+  "DD": "ト",
+  "DE": "ナ",
+  "DF": "ニ",
+  "E0": "ヌ",
+  "E1": "ネ",
+  "E2": "ノ",
+  "E3": "ハ",
+  "E4": "ヒ",
+  "E5": "フ",
+  "E6": "ヘ",
+  "E7": "ホ",
+  "E8": "マ",
+  "E9": "ミ",
+  "EA": "ム",
+  "EB": "メ",
+  "EC": "モ",
+  "ED": "ヤ",
+  "EE": "ユ",
+  "EF": "ヨ",
+  "F0": "ラ",
+  "F1": "リ",
+  "F2": "ル",
+  "F3": "レ",
+  "F4": "ロ",
+  "F5": "ワ",
+  "F6": "ン",
+  "FF": "　"
+ },
+ "_letters": "Tiles 7B on are letters as they are; the font is 16 bytes a tile at 24320 + 16 * tile (bank 09). C0 and C1 are the two marks of voiced letters, set in the row above, and stand for comma and stop in a line.",
+ "marked": {
+  "first": "3B",
+  "count": 51,
+  "letter": "3EEE2",
+  "mark": "3EF15",
+  "_": "codes 3B to 6D: a letter with a mark above it; two lists of 51 tiles in the fixed bank (0F:EEE2 the letter, 0F:EF15 the mark: C0 voiced, C1 half-voiced). Code 3B is empty."
+ },
+ "pictures_in_text": {
+  "6A": "helmet",
+  "6B": "armour of the arms",
+  "6C": "armour",
+  "6D": "boots",
+  "6E": "glove",
+  "6F": "shield",
+  "70": "knife",
+  "71": "staff",
+  "72": "spear",
+  "73": "sword",
+  "74": "axe",
+  "75": "bow",
+  "76": "a picture, left half",
+  "77": "a picture, right half"
+ },
+ "with_a_number": [
+  16,
+  48
+ ],
+ "codes": {
+  "00": "end",
+  "01": "next line",
+  "02": "name of the thing in the chest (its number from 0:8C00 + the chest)",
+  "03": "a number: what the chest holds in gil",
+  "04": "the number in 61 and 62 (a price)",
+  "0F": "tiles 76 and 77 side by side",
+  "10": "of member 1: the number says what (2 the name, 0 and 1 states, from 20 on a number of the member)",
+  "11": "of member 2 likewise",
+  "12": "of member 3 likewise",
+  "13": "of member 4 likewise",
+  "14": "go on at column n",
+  "15": "a place for the cursor, list 0, at column n",
+  "16": "a place for the cursor, list 1",
+  "17": "a place for the cursor, list 2",
+  "18": "name n (text 256 + n of the lines of bank 0A)",
+  "19": "a number, variable n",
+  "1A": "name of what is in place n of the things carried (6060 + n)",
+  "1B": "name of word n that was learnt (6080 + n)",
+  "3B": "an empty place: tile 00 in both rows (the first entry of the marked letters); menus leave four of them where a name is drawn"
+ },
+ "texts": {
+  "lines": {
+   "bank": "06",
+   "at": "8000",
+   "count": 256,
+   "note": "what people say, texts 0 to 255 | 0E:9794 reads a number of 7500 and takes bank 06 below 60, bank 0A from there on | HIGH for the table, MEDIUM for which bank a number takes"
+  },
+  "more": {
+   "bank": "0A",
+   "at": "8000",
+   "count": 256,
+   "note": "what people say, second table | HIGH"
+  },
+  "names": {
+   "bank": "0A",
+   "at": "8200",
+   "count": 256,
+   "note": "names: 01 to 0F things of the story, 10 to 2E things, 2F Fynn, 30 the bare hand, 31 to 39 shields, 3A to 6F weapons, 70 to 97 armour, 98 to BF books of spells, C0 to E7 spells, E8 to EA words of the menu, EB to F0 people, F1 to FF words one can learn and ask about | code 18 and 0F:DAF1 read it | HIGH"
+  },
+  "menus": {
+   "bank": "0A",
+   "at": "8400",
+   "count": 78,
+   "note": "menus, shops, what things do, the opening | 0E:95F2, 0F:CB58 | HIGH"
+  },
+  "scenes": {
+   "bank": "0D",
+   "at": "BF00",
+   "count": 81,
+   "note": "what is said in scenes | 0F:E8AA | HIGH"
+  },
+  "monsters": {
+   "bank": "05",
+   "at": "AC44",
+   "count": 128,
+   "note": "names of monsters | 0C:9683 sets the list, 0C:9AAB fetches a text of bank 05 | HIGH"
+  },
+  "attacks": {
+   "bank": "05",
+   "at": "B0BB",
+   "count": 70,
+   "note": "what is done in battle, by name: 0 to 39 the spells, 40 to 49 what things do, 50 and 51 'ability', 52 to 69 what monsters and weapons do | 0C:ACF3 | HIGH"
+  },
+  "battle": {
+   "bank": "05",
+   "at": "B295",
+   "count": 116,
+   "note": "words and messages of battle | 0C:972F, 0C:ACE1 | HIGH"
+  }
+ },
+ "prototype": {
+  "prg_crc32": "93a2eefb",
+  "name": "the unreleased American version of 1991 (prototype)",
+  "_": "The same five tables at the same places, in English. Codes 30 to 7F are two letters each (80 pairs of tiles at 0F:F760, 0F:EB20); tiles from 80 on are letters as they are. Letters read from the tiles and checked on words.",
+  "pairs": {
+   "first": "30",
+   "count": 80,
+   "at": "3F760"
+  },
+  "letters": {
+   "80": "0",
+   "81": "1",
+   "82": "2",
+   "83": "3",
+   "84": "4",
+   "85": "5",
+   "86": "6",
+   "87": "7",
+   "88": "8",
+   "89": "9",
+   "A9": "A",
+   "AA": "B",
+   "AB": "C",
+   "AC": "D",
+   "AD": "E",
+   "AE": "F",
+   "AF": "G",
+   "B0": "I",
+   "B1": "J",
+   "B2": "K",
+   "B3": "L",
+   "B4": "N",
+   "B5": "O",
+   "B6": "Q",
+   "B7": "R",
+   "B8": "S",
+   "B9": "T",
+   "BA": "U",
+   "BB": "V",
+   "BC": "W",
+   "BD": "X",
+   "BE": "Y",
+   "BF": "Z",
+   "C0": ",",
+   "C1": ".",
+   "C2": "-",
+   "C3": "..",
+   "C4": "!",
+   "C5": "?",
+   "C6": "%",
+   "C7": "M",
+   "C8": "H",
+   "C9": "P",
+   "CA": "/",
+   "CB": "'",
+   "D9": "a",
+   "DA": "b",
+   "DB": "c",
+   "DC": "d",
+   "DD": "e",
+   "DE": "f",
+   "DF": "g",
+   "E0": "h",
+   "E1": "i",
+   "E2": "j",
+   "E3": "k",
+   "E4": "l",
+   "E5": "m",
+   "E6": "n",
+   "E7": "o",
+   "E8": "p",
+   "E9": "q",
+   "EA": "r",
+   "EB": "s",
+   "EC": "t",
+   "ED": "u",
+   "EE": "v",
+   "EF": "w",
+   "F0": "x",
+   "F1": "y",
+   "F2": "z",
+   "F3": "[",
+   "F4": "]",
+   "F5": "“",
+   "F6": "”",
+   "FF": " "
+  },
+  "pictures_in_text": {
+   "9C": "bottle",
+   "CC": "glove",
+   "CD": "shield",
+   "CE": "knife",
+   "CF": "staff",
+   "D0": "spear",
+   "D1": "sword",
+   "D2": "axe",
+   "D3": "bow",
+   "D8": "book",
+   "9F": "an empty place",
+   "A0": "heart",
+   "D4": "helmet",
+   "D5": "glove",
+   "D6": "clothes",
+   "D7": "breastplate",
+   "A1": "the word Fight, part 1 of 4",
+   "A2": "the word Fight, part 2 of 4",
+   "A3": "the word Fight, part 3 of 4",
+   "A4": "the word Fight, part 4 of 4",
+   "A5": "the word Magic, part 1 of 4",
+   "A6": "the word Magic, part 2 of 4",
+   "A7": "the word Magic, part 3 of 4",
+   "A8": "the word Magic, part 4 of 4"
+  }
+ },
+ "tables": {
+  "_": "Each field: name, type (u8), and for some a kind: hex, thing (a name of the list names), spell (1 to 70, a name of the list attacks), use (a row of uses), bits of elements, kinds or states, two (two halves of a byte, each a place in one of the lists of sixteen under values). named: the list of texts and the number of the text of row 0.",
+  "armour": {
+   "at": "30000",
+   "size": 6,
+   "count": 41,
+   "named": [
+    "names",
+    "6F"
+   ],
+   "note": "row 0 is no armour, row n the thing 6F + n | 00:BEC0 sets the list (0C:8000, rows of 6, first thing 70), 00:BF2C finds the row, 0F:FBE6 copies it out of bank 0C; the three rows worn are worked in at 00:99DC to 00:9B33 | HIGH",
+   "fields": [
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8",
+     "elements"
+    ],
+    [
+     "raises",
+     "u8",
+     "hex"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ]
+   ]
+  },
+  "weapons": {
+   "at": "300F6",
+   "size": 9,
+   "count": 64,
+   "named": [
+    "names",
+    "30"
+   ],
+   "note": "row n is the thing 30 + n: the bare hand, nine shields, 54 weapons | 00:98D7 sets the list (0C:80F6, rows of 9, first thing 30), 00:BFBA spreads a row over 4A to 5B, 00:98FC to 00:9B33 work it in; the use at 0C:A16C | HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "elements"
+    ],
+    [
+     "strong_against",
+     "u8",
+     "kinds"
+    ],
+    [
+     "touch",
+     "u8",
+     "hex"
+    ],
+    [
+     "use",
+     "u8",
+     "use"
+    ]
+   ]
+  },
+  "uses": {
+   "at": "30336",
+   "size": 5,
+   "count": 135,
+   "note": "what a thing does when it is used in battle, and what a monster does: rows 2 to 32 the things 10 to 2E, rows 33 to 72 the forty books 98 to BF, the rest for weapons (their last byte) and for monsters (their acts) | 0C:A141 (things: number less 0E, books: less 77, weapons: byte 8), 0C:A478 (monsters: the act less 1) | HIGH",
+   "fields": [
+    [
+     "spell",
+     "u8",
+     "spell"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "used_up",
+     "u8"
+    ]
+   ]
+  },
+  "spells": {
+   "at": "305D9",
+   "size": 7,
+   "count": 70,
+   "named": [
+    "attacks",
+    "00"
+   ],
+   "note": "the forty spells and thirty other things done in battle, named by the list attacks | 0C:B41F (members), 0C:A4B8 (monsters) | HIGH | bytes 5 and 6 are the row of colours and the look of the show (0C:B457 to 0C:B45F: 7CB1, 7CB0), HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "elements"
+    ],
+    [
+     "states",
+     "u8",
+     "hex"
+    ],
+    [
+     "colours",
+     "u8",
+     "hex"
+    ],
+    [
+     "look",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "monsters": {
+   "at": "307C3",
+   "size": 10,
+   "count": 128,
+   "named": [
+    "monsters",
+    "00"
+   ],
+   "note": "ten bytes a monster; all but the first three are two halves that pick a value from a list of sixteen | 0C:9953 to 0C:9A2E builds the 48 bytes a monster has in battle | HIGH",
+   "fields": [
+    [
+     "acts",
+     "u8",
+     "hex"
+    ],
+    [
+     "hp",
+     "u8"
+    ],
+    [
+     "mp",
+     "u8"
+    ],
+    [
+     "hits_accuracy",
+     "u8",
+     "two"
+    ],
+    [
+     "attack_touch",
+     "u8",
+     "two"
+    ],
+    [
+     "evades",
+     "u8",
+     "two"
+    ],
+    [
+     "defence_magic",
+     "u8",
+     "two"
+    ],
+    [
+     "magic_kinds",
+     "u8",
+     "two"
+    ],
+    [
+     "resists_weak",
+     "u8",
+     "two"
+    ],
+    [
+     "fear_absorbs",
+     "u8",
+     "two"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "30D73",
+   "size": 8,
+   "count": 58,
+   "note": "eight things a monster may do: 0 its attack, n the row n - 1 of uses; the place is drawn with 100 against the chances under values | 0C:A437 to 0C:A478 | HIGH; row 27 belongs to no monster: it is the list of chances that a passing state ends (0C:AE54) | HIGH",
+   "fields": [
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "act_4",
+     "u8"
+    ],
+    [
+     "act_5",
+     "u8"
+    ],
+    [
+     "act_6",
+     "u8"
+    ],
+    [
+     "act_7",
+     "u8"
+    ]
+   ]
+  },
+  "ranks": {
+   "at": "17700",
+   "size": 1,
+   "count": 128,
+   "named": [
+    "monsters",
+    "00"
+   ],
+   "note": "a monster's rank, 1 to 7; the mean of those met goes into what the members learn | 05:A48D | HIGH",
+   "fields": [
+    [
+     "rank",
+     "u8"
+    ]
+   ]
+  },
+  "rewards_of": {
+   "at": "17780",
+   "size": 1,
+   "count": 128,
+   "named": [
+    "monsters",
+    "00"
+   ],
+   "note": "the row of rewards of a monster | 05:A9D6 | HIGH",
+   "fields": [
+    [
+     "row",
+     "u8"
+    ]
+   ]
+  },
+  "rewards": {
+   "at": "17800",
+   "size": 8,
+   "count": 60,
+   "note": "eight rewards; F0 to FF is one of the sixteen sums of gil, anything else a thing; the place is drawn as for acts | 05:A9DB to 05:AA36 | HIGH",
+   "fields": [
+    [
+     "reward_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "map_chance": {
+   "at": "2C000",
+   "size": 1,
+   "count": 256,
+   "note": "by map: a battle begins when the number drawn is below this | 0F:D12A, 0F:CF6B | HIGH",
+   "fields": [
+    [
+     "below",
+     "u8"
+    ]
+   ]
+  },
+  "map_group": {
+   "at": "2C100",
+   "size": 1,
+   "count": 256,
+   "note": "by map: the row of groups | 0F:CF79 | HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "world_zones": {
+   "at": "2C200",
+   "size": 1,
+   "count": 128,
+   "note": "the world in 8 by 8 fields of 32 squares, twice (the second half when bit 6 of 6012 is set): the row of groups | 0F:C54F to 0F:C576 | HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "groups": {
+   "at": "2C280",
+   "size": 8,
+   "count": 116,
+   "note": "eight formations (bit 7: the other row of numbers and the monsters in reverse order); the place is drawn from 64: 12, 12, 12, 12, 6, 6, 3, 1 | 0F:C579 to 0F:C5A5, list at 0F:C5C8 | HIGH",
+   "fields": [
+    [
+     "formation_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "2C620",
+   "size": 8,
+   "count": 128,
+   "note": "0B:987D to 0B:9913 | HIGH: bits 7 to 4 of the first byte give each of the four kinds one of the two rows of colours, bit 3 forbids running (7B4B), bits 2 to 0 name the set of tiles (7B4C); the next two bytes are four halves, a size of picture for each kind (lists 0B:8DBE, 0B:8DCE; 9 and more fills the field alone); two bytes name the rows of colours (7B56, 7B57; lists 00:9700, 00:9780, 00:9800)",
+   "fields": [
+    [
+     "flags",
+     "u8",
+     "hex"
+    ],
+    [
+     "sizes_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "sizes_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "colours_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "colours_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "monsters",
+     "u8"
+    ],
+    [
+     "numbers",
+     "u8"
+    ],
+    [
+     "numbers_other",
+     "u8"
+    ]
+   ]
+  },
+  "ready_first": {
+   "at": "2CA20",
+   "size": 1,
+   "count": 128,
+   "note": "by formation: the monsters are ready first when this is above a number drawn from 0 to 99 and the first member's agility is not above another | 0B:983D to 0B:987A | HIGH",
+   "fields": [
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "monster_sets": {
+   "at": "2CAA0",
+   "size": 4,
+   "count": 64,
+   "note": "the four kinds of monster of a formation | 0B:98AB | HIGH",
+   "fields": [
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ]
+   ]
+  },
+  "numbers": {
+   "at": "2CBA0",
+   "size": 4,
+   "count": 122,
+   "note": "how many of each kind: the high half the most, the low half the fewest | 0B:9898, 0B:98C2 | HIGH",
+   "fields": [
+    [
+     "number_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "number_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "number_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "number_3",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "weapon_colours": {
+   "at": "2CD88",
+   "size": 1,
+   "count": 54,
+   "note": "the row of colours of a weapon's stroke, by row of weapons less 10 (0B:B443: to the third row of the figures' colours) | HIGH",
+   "fields": [
+    [
+     "picture",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "chest_things": {
+   "at": "00C00",
+   "size": 1,
+   "count": 256,
+   "note": "the thing a chest holds, by the chest's number; chests E0 to FF hold a battle instead, the formation the number and 1F | code 02 of a text reads 00:8C00 + the number in 45 (0F:EB41); 0F:EF56 to 0F:EF71 | HIGH for the place; the count is not checked",
+   "fields": [
+    [
+     "thing",
+     "u8",
+     "thing"
+    ]
+   ]
+  },
+  "shops": {
+   "at": "3860D",
+   "size": 8,
+   "count": 28,
+   "note": "four wares each: the thing and the number of its price among the 256 words at 0E:8000; a person of kind C0 to DB is the shop of that number less C0 | 0E:8EEF to 0E:8EB5 (the list begins where the word at 0E:8380 says), the price at 0E:8F6E, the thing into the bag at 0E:8F84 | HIGH",
+   "fields": [
+    [
+     "thing_0",
+     "u8",
+     "thing"
+    ],
+    [
+     "price_0",
+     "u8",
+     "price"
+    ],
+    [
+     "thing_1",
+     "u8",
+     "thing"
+    ],
+    [
+     "price_1",
+     "u8",
+     "price"
+    ],
+    [
+     "thing_2",
+     "u8",
+     "thing"
+    ],
+    [
+     "price_2",
+     "u8",
+     "price"
+    ],
+    [
+     "thing_3",
+     "u8",
+     "thing"
+    ],
+    [
+     "price_3",
+     "u8",
+     "price"
+    ]
+   ]
+  }
+ },
+ "values": {
+  "_": "Lists that the tables point into. Evidence beside each.",
+  "words": {
+   "at": "30CC3",
+   "count": 32,
+   "note": "HP and MP of monsters by their bytes 1 and 2 | 0C:996E to 0C:99AE | HIGH"
+  },
+  "lists": {
+   "count": [
+    "30D03",
+    "how many times: hits, evasions, the count of magic defence"
+   ],
+   "percent": [
+    "30D13",
+    "chances in 100"
+   ],
+   "amount": [
+    "30D23",
+    "attack, defence, fear"
+   ],
+   "touch": [
+    "30D33",
+    "what the attack leaves behind"
+   ],
+   "kinds": [
+    "30D43",
+    "kinds of monster"
+   ],
+   "resists": [
+    "30D53",
+    "elements"
+   ],
+   "elements": [
+    "30D63",
+    "elements: weak to, takes in"
+   ]
+  },
+  "two": {
+   "hits_accuracy": [
+    "count",
+    "percent",
+    "hits",
+    "accuracy"
+   ],
+   "attack_touch": [
+    "amount",
+    "touch",
+    "attack",
+    "touch"
+   ],
+   "evades": [
+    "count",
+    "percent",
+    "evade_count",
+    "evade_chance"
+   ],
+   "defence_magic": [
+    "amount",
+    "count",
+    "defence",
+    "magic_count"
+   ],
+   "magic_kinds": [
+    "percent",
+    "kinds",
+    "magic_chance",
+    "kinds"
+   ],
+   "resists_weak": [
+    "resists",
+    "elements",
+    "resists",
+    "weak"
+   ],
+   "fear_absorbs": [
+    "amount",
+    "elements",
+    "fear",
+    "absorbs"
+   ]
+  },
+  "gil": {
+   "at": "179E0",
+   "count": 16,
+   "note": "05:AA12 | HIGH"
+  },
+  "chances": {
+   "at": [
+    "32718",
+    "16A4F"
+   ],
+   "count": 8,
+   "note": "the place in a row of acts (0C:A718) or of rewards (05:AA4F): place 7 when the number drawn from 0 to 99 is 5 or less, 6 up to 10, 5 up to 20, 4 up to 30, 3 up to 40, 2 up to 60, 1 up to 80, else 0 | HIGH"
+  },
+  "recover": {
+   "at": "30E4B",
+   "count": 8,
+   "note": "by bit of the passing states: the chance in 100 at the end of a round that it ends | 0C:AE44 | HIGH"
+  },
+  "growth": {
+   "at": "16C35",
+   "count": 16,
+   "note": "the numbers of 05:A47C: 0 weapons, 1 spells, 2 evasion, 3 magic defence, 4 HP, 5 MP, 6 strength, 7 intelligence, 8 spirit, 9 agility, 10 stamina, 11 magic power, 12 to 14 the chance that another number falls; 15 open | HIGH but for the last"
+  },
+  "prices": {
+   "at": "38000",
+   "count": 256,
+   "note": "words: 00 to BF by thing, what selling it brings (things below 10 cannot be sold); C0 to FF a list of prices that shops and others point into | 0E:9044, 0E:9067, selling at 0E:8FCE to 0E:900E | HIGH"
+  },
+  "airship": {
+   "at": "386ED",
+   "count": 4,
+   "size": 4,
+   "note": "Cid's airship (kind DD): four places, each across, down and the price as a word; read as rows 1C and 1D of the shops' list | 0E:8C3A, 0E:8C67 to 0E:8C8D | HIGH"
+  },
+  "ferry": {
+   "at": "386FD",
+   "note": "the ferry's price, a word (kind DC), read as row 1E of the shops' list | 0E:8E0B, 0E:8E1B | HIGH"
+  },
+  "after_ferry": {
+   "at": "386FF",
+   "pairs": "38700",
+   "end": "387AA",
+   "note": "one byte EB, then 85 pairs of a thing and the number of its price: an earlier list of the shops' wares, one after the other (83 stand in the shops at the same price, 2 at another); then the 18 bytes of the airship's places and the ferry's price once more (0E:87AA), zeros and FF up to the program at 0E:8800. No code found reads any of it | MEDIUM that it is a leftover; the byte EB unknown"
+  },
+  "party": {
+   "at": "00F80",
+   "count": 9,
+   "size": 128,
+   "note": "nine blocks of 128 bytes: the three who begin (to 6100, 6140, 6180 and 6200, 6240, 6280: 00:9C51) and the guests 4 to 9 (118 bytes to 61C0 and 62C0, through the places at 00:9C45: 00:9C0C). 64 bytes of the member, then 64 of what it has learnt; the last ten of a beginner are the game's (see the page), of a guest zero and not copied | HIGH",
+   "member": {
+    "00": "low half who (0 to 8), bit 7 leads with the left hand",
+    "01": "states",
+    "02": "name, six letters (empty for the three who begin and guest 9: the names the player gave)",
+    "08": "HP",
+    "0A": "most HP",
+    "0C": "MP",
+    "0E": "most MP",
+    "10": "strength, agility, stamina, intelligence, spirit, magic power",
+    "16": "hits, accuracy and attack of the leading hand, as worked (00:98A2)",
+    "19": "head, body, arms",
+    "1C": "right hand, left hand",
+    "1E": "two things for battle",
+    "20": "the six numbers as worked",
+    "26": "ten bytes the menu shows",
+    "30": "sixteen spells (the thing C0 to E7)"
+   },
+   "learnt": {
+    "00": "eight weapon kinds: level, points",
+    "10": "sixteen spells: level, points",
+    "30": "evasion: level, points",
+    "32": "magic defence: level, points",
+    "34": "open",
+    "35": "bit 0 the front row, bit 7 not there",
+    "36": "ten bytes of the game (beginners only)"
+   }
+  }
+ },
+ "bits": {
+  "elements": [
+   "change",
+   "fire",
+   "mind",
+   "lightning",
+   "death",
+   "poison",
+   "nerve",
+   "cold"
+  ],
+  "kinds": [
+   "in the air",
+   "in the water",
+   "of the earth",
+   "giant",
+   "of magic",
+   "dragon",
+   "were",
+   "undead"
+  ],
+  "states": [
+   "",
+   "blind",
+   "poison",
+   "curse",
+   "forgot magic",
+   "toad",
+   "stone",
+   "dead"
+  ],
+  "passing": [
+   "",
+   "HP low",
+   "venom",
+   "asleep",
+   "silenced",
+   "small",
+   "paralysed",
+   "confused"
+  ],
+  "_": "bit 0 first. elements: the names of messages 82 to 89 of the list battle; which bit is which follows the spells (Fire 02, Thunder 08, Blizzard 80, the cloud 20, Death 10) | HIGH. kinds: bit 7 by the program (0C:B161), the others by the weapons named after them and the monsters that have them | MEDIUM. states (byte 8) and passing (byte 9): messages 25 to 37 (0C:BF5C) | HIGH"
+ },
+ "spell_kinds": {
+  "0": "harm",
+  "1": "harm",
+  "2": "heal (harm to the undead)",
+  "3": "a state",
+  "4": "a passing state",
+  "5": "fewer hits",
+  "6": "more hits",
+  "7": "fear",
+  "8": "states healed",
+  "9": "passing states healed",
+  "10": "defence up",
+  "11": "elements kept off",
+  "12": "strong against kinds",
+  "13": "elements kept off taken away",
+  "14": "evasions up",
+  "15": "magic defence up",
+  "16": "the dead back (a state to the undead)",
+  "17": "MP divided",
+  "18": "HP and MP changed with the target",
+  "19": "HP drawn",
+  "20": "MP drawn",
+  "21": "attack up",
+  "22": "a wall against black magic",
+  "23": "one state healed",
+  "24": "harm to all, double to some kinds",
+  "25": "harm to the undead only",
+  "27": "HP and MP healed",
+  "28": "Ultima",
+  "29": "blowing up",
+  "30": "MP healed",
+  "31": "a number set",
+  "32": "attack up, evasion down",
+  "33": "harm"
+ },
+ "whom": {
+  "0": "anyone of the twelve, by chance",
+  "1": "all of the other side",
+  "2": "one of the other side",
+  "5": "the one who does it",
+  "6": "all of the own side",
+  "7": "one of the own side (monsters only)"
+ },
+ "people": {
+  "at": "38200",
+  "count": 192,
+  "first": "38382",
+  "end": "3860D",
+  "lists": [
+   "lines",
+   "more"
+  ],
+  "second_from": 96,
+  "note": "192 kinds of person: a place for each (0E:8200, two bytes) of a row of bytes, numbers of lines (kinds 00 to 5F in the list lines, 60 to BF in the list more); 24 bytes are copied to 7B00, the answers at 7B20 to 7B3F cleared, and the kind's own routine is called through the lists of places at 0E:9923 (kinds 00 to 7F) and 0E:9A23 (80 to BF); it returns the line to say | 0E:9794 to 0E:97FB | HIGH. What each routine says and does: tools/ff2_nes_people.py, run beside the program. Kinds C0 to DB are the 28 shops, DC to DF four more services (0E:8ED0), E0 and up things that stand in a map",
+  "talk": {
+   "speak": "0F:CBC7",
+   "enter": "0E:97A0",
+   "long_talk": "0E:9145",
+   "ask": "0E:9204",
+   "learn": "0E:933B",
+   "item": "0E:9381",
+   "after_word": "0E:9251",
+   "after_thing": "0E:93CD",
+   "answers": {
+    "words": "7B21 to 7B2F, by word 1 to 15 (the names F1 to FF)",
+    "things": "7B31 to 7B3F, by story thing 01 to 0F"
+   },
+   "calls": {
+    "0E:989E": "is flag Y set",
+    "0E:98C7": "flag Y set and the person appears",
+    "0E:9907": "flag Y cleared and the person leaves",
+    "0E:98B1": "flag Y set",
+    "0E:98EF": "flag Y cleared",
+    "0E:9873": "the party gets thing A",
+    "0E:9573": "the party gets thing A if it does not hold it",
+    "0E:958C": "thing A is taken",
+    "0E:9863": "is there a free place among the 32 things",
+    "0E:9597": "word A is learnt",
+    "0E:98E1": "a battle with formation A when the talk is over",
+    "0E:98E8": "through entrance A of the world when the talk is over",
+    "0E:9821": "the fourth member changes places with the one put away",
+    "0E:97FF": "the fourth member is put away",
+    "0F:C018": "guest 61 takes the fourth place (00:9C0C, places at 00:9C45)",
+    "0F:F308": "are the first three members all dead, stone or toads",
+    "0E:A1BD": "a number of one member rises by 10"
+   },
+   "memory": {
+    "flags": "6040, 32 bytes; flag n is bit 0E:A400[n] of byte 0E:A500[n]",
+    "story_things": "601A and 601B, the same bits for things 00 to 0F",
+    "things": "6060, 32 places",
+    "words": "6080, 16 places",
+    "people_on_the_map": "7500, 16 bytes each; the kind, and at byte 10 the kind kept while the person is away",
+    "scene": "6C",
+    "after": "44 (20 a battle with formation 6A, 80 a way by entrance 45)",
+    "guest": "61",
+    "fourth_absent": "62F5 bit 7",
+    "put_away": "6090 (64 bytes), 60D0 (48 bytes), 62F6 (6 bytes)"
+   }
+  },
+  "services": {
+   "DC": "0E:8E00 the ferry: the price is paid and bit 1 of 600C set; bit 0 of 600C says which way it goes (menu lines 11, 12)",
+   "DD": "0E:8C27 Cid's airship: a place is chosen and paid, 62FC and 62FD become the place, bit 1 of 6004 is set and the airship stands at 623C, 623D",
+   "DE": "0E:8D83 the inn: the price is a quarter of the hit points missing plus the magic points missing (0E:8D13), of members who are there and neither dead nor stone; they are filled (0E:8DD2) and the scene kept in 62BB runs (14 in a new game)",
+   "DF": "0E:8CB2 the sanctuary: if a member is dead, every dead member who is there lives again with 1 hit point (0E:8CFE), for nothing, and the scene kept in 62BA runs (15 in a new game)",
+   "pay": "0E:9081 (the price in 80 and 81 against the gil in 601C to 601E; carry set when it is not enough)"
+  }
+ },
+ "maps": {
+  "_": "Places of the maps as far as they are read. Packing: a byte below 80 is one square; 80 to FE is the square (the byte and 7F) repeated as often as the next byte says (0: 256 times); FF ends (0F:D39F).",
+  "world": {
+   "rows": "04000",
+   "count": 256,
+   "width": 256,
+   "note": "256 places (two bytes each, in bank 01) of the rows of the world, each row packed and 256 squares long | 0F:D375 to 0F:D39D | HIGH",
+   "squares": {
+    "does": "00000",
+    "tiles": [
+     "00100",
+     "00180",
+     "00200",
+     "00280"
+    ],
+    "colours": "00300",
+    "rows_of_colours": "00380",
+    "pictures": "08000"
+   },
+   "entrances": {
+    "map": "03480",
+    "across": "03400",
+    "down": "03440",
+    "count": 32,
+    "note": "a world square with bit 7 in its first byte leads in; its second byte is the entrance | 0F:C1C7 | HIGH"
+   },
+   "special": {
+    "at": "0F:C995",
+    "note": "bit 6 of a world square's first byte; the second byte says which",
+    "0": "Crystal Rod held and flag 19 set: scene 16 (the first member freed of dead, stone, toad when all three are down)",
+    "1": "Crystal Rod held: 6C becomes 3 (show 3)",
+    "2": "on foot nothing; the airship landing on it with the Wyvern held (0F:C7CA): the airship is put at 6236, 6237 and the party goes in by the entrance kept in 62BE",
+    "3": "bit 2 of 6012 clear and the Wyvern held: 6C becomes 2 (show 2)",
+    "4": "Sunfire held, bit 4 of 6013 set, flag 39 set: bit 4 of 6013 off, bit 7 on, world square 79 restored, 6C becomes 6 (show 6)"
+   },
+   "bits": {
+    "note": "first byte of what a world square does | 0F:C4FA (the byte and the way of moving in 42), 0F:C7F9, 0F:C0F5 | HIGH",
+    "01": "closed to walkers",
+    "02": "closed to the canoe and the snowcraft",
+    "04": "closed to the ship and the ferry",
+    "08": "the airship cannot land",
+    "10": "woods: the walker is drawn half hidden (43)",
+    "40": "special square, by the second byte",
+    "80": "an entrance, by the second byte; closed to the chocobo (0F:C740)"
+   },
+   "moving": {
+    "note": "42 is how the party moves now and 46 how it will after the step: 01 on foot (also on the chocobo, 6008 = 02), 02 canoe or snowcraft, 04 ship or ferry, 08 airship | 0F:C290 to 0F:C2F1 | HIGH",
+    "canoe": "0F:C654: stepping from land or ship onto a square open to it, with the Canoe held (601A bit 2); on square 26 the Snowcraft is needed in its place (601A bit 5). 6019 is the look: 40 canoe, 58 snowcraft",
+    "ship": "6000: 0 away, else there at 6001, 6002; boarded by walking onto its square (0F:C68B); the first time 6000 becomes 02 and scene 00 runs. 6003 says which vessel carries the party: 10 the ship, C0 the ferry",
+    "ferry": "600C: bit 1 paid, bit 0 the side it lies on; at 600D, 600E; boarded like the ship (0F:C6C7), then scene 01 or 02 sails it; leaving it turns both bits over (0F:C635)",
+    "airship": "6004: 0 away, 01 Cid's and standing at 6005, 6006, bit 1 hired from Cid (flies by itself to 62FC, 62FD, then 6004 becomes 81), 04 the party's own (kind 26), bit 7 coming back by itself (0F:C8A5); boarded with A on its square when 6004 is 2 or more (0F:C226), landed with A where bit 3 of the square is clear (0F:C7F9)",
+    "chocobo": "6008: 0 away, 01 there at 6009, 600A, 02 ridden, 80 running home (to 70, 6F: 0F:C1F6); mounted and left with A (0F:C241, 0F:C21F); no battles while riding (the threshold 62B7 is 0)",
+    "thing_on_the_ground": "6014: not 0, something two squares wide and high stands at 6015, 6016 and cannot be walked into (0F:C70E); a new game has it at AA, 36",
+    "battles": "a step may bring one when a number drawn is below the threshold: 62B6 on foot, 62B7 on the chocobo, 62B8 by canoe (none on the snowcraft), 62B9 by ship; none in the airship, on an entrance or in a scene | 0F:C50B to 0F:C541"
+   }
+  },
+  "layout_of": {
+   "at": "03200",
+   "count": 256,
+   "note": "by map: the number of its layout; bit 7 chooses bank 05 in place of bank 04 | 0F:D346 to 0F:D360 | HIGH"
+  },
+  "layouts": [
+   {
+    "bank": "04",
+    "count": 96
+   },
+   {
+    "bank": "05",
+    "count": 54
+   }
+  ],
+  "layout_note": "a layout is 16 by 16 blocks, packed, unpacked to 7400; each block becomes 2 by 2 squares through four lists of 128, into 32 by 32 squares at 7000 | 0F:D362 to 0F:D36A, 00:9D8D to 00:9DCE | HIGH. Bank 05 has ten more places (54 to 63), all of the same end mark at 05:9D5B. Layout 0D, of map 14 alone, unpacks to 210 blocks, not 256: the rest of that map is whatever lay in memory",
+  "header": {
+   "at": "02000",
+   "size": 16,
+   "count": 256,
+   "note": "16 bytes a map, copied to 0780 | 00:9D52 to 00:9D6C | HIGH: 0 the people (bits 6 to 0: below 40, 36 bytes at 00:B500 + 36 * n; else 3 bytes at 00:BE00 + 3 * (n and 3F); bit 7 kept in 49), 1 to 3 colours of the ground, 4 and 5 colours of the people, 6 the way out to the world, 7 to 15 the numbers of the squares 39 to 3F in the order they are met; byte 15 looks like the song where no ninth square uses it (MEDIUM)"
+  },
+  "start": {
+   "note": "a new game (00:9C51): 32 bytes from 00:8AE0 to 6000 and from 00:8AC0 to 6040; the three members' 64 bytes from 00:8F80, 00:9000, 00:9080 and what they have learnt from 00:8FC0, 00:9040, 00:90C0; guests: 118 bytes each through the places at 00:9C45 (00:9C0C) | HIGH for the places",
+   "first_32": "00:8AE0 to 6000: ship away at 76, 61; airship away at 94, 3A; chocobo away at C8, 7A; ferry unpaid at 6F, 65; the party at 5B, 74 (6010, 6011); story bits 36 and 30 (6012, 6013); the thing on the ground at AA, 36 (6014 to 6016); 6018 = 01; no story things (601A, 601B); 400 gil (601C to 601E); 601F = 03"
+  },
+  "squares": {
+   "note": "128 squares and 128 blocks; the first 64 of each come in two sets chosen by bit 0 of 00:B300 + map, the second 64 are common | 00:9E3B to 00:9F04 | HIGH",
+   "tiles": {
+    "first": [
+     "00400",
+     "00500"
+    ],
+    "common": "00600",
+    "note": "four lists of 64 (upper left, upper right, lower left, lower right), 40 apart"
+   },
+   "blocks": {
+    "first": [
+     "00700",
+     "00800"
+    ],
+    "common": "00900",
+    "note": "the four squares of a block, the same way"
+   },
+   "colours": {
+    "first": [
+     "00A00",
+     "00A40"
+    ],
+    "common": "00A80",
+    "note": "which of the four rows of colours: the low two bits"
+   },
+   "does": {
+    "at": "00B00",
+    "note": "two bytes a square, read at 0F:C4EE when the party steps on it: open"
+   }
+  },
+  "pictures": {
+   "note": "the 256 tiles of the screen for a map, filled from tile 0 on: 2 tiles from 03:9EC0 + 20 * (00:B000 + map, bits 7 to 5); 36 from 03:8000 or 03:8240 (bit 0 of 00:B300 + map); 12 from 03:8480 + 16 * the list 0F:E5F8 by bits 4 to 1; 60 from 03:8C00 + 16 * the list 0F:E602 by bits 7 to 5; from tile 6E on the letters and frames of bank 09 (09:8A00) | 0F:E528 to 0F:E5F5 | HIGH"
+  },
+  "colours": {
+   "note": "three rows by the map's bytes 1 to 3: the colours at 00:8E00, 00:8E80 and 00:8F00 + the byte; the fourth row is that of the windows (00, 02, 30); bytes 4 and 5 give two rows for the people the same way | 00:9CF7 to 00:9D3B | HIGH"
+  },
+  "marks": {
+   "note": "squares 39 chest, 3A door, 3B special, 3C to 3F ways into another map; each takes the next of the map's bytes 7 to 15 (00:9DD0, 00:9F24) | HIGH",
+   "entry": {
+    "across": "03000",
+    "down": "03100",
+    "note": "where the party stands on entering a map: the low five bits of the first, the second (0F:CAD8)"
+   },
+   "world_ways": {
+    "across": "034C0",
+    "down": "034E0",
+    "count": 16,
+    "note": "where on the world a way out leads (0F:CB0D)"
+   }
+  },
+  "people": {
+   "sets": {
+    "at": "03500",
+    "size": 36,
+    "count": 64
+   },
+   "single": {
+    "at": "03E00",
+    "size": 3,
+    "count": 64
+   },
+   "start_flags": {
+    "at": "00AC0",
+    "count": 32
+   },
+   "note": "three bytes a person: kind; across (low five bits) with flags 80 stands still, 40 and 20 open; down (low five bits). There while bit (kind and 7) of 6040 + kind / 8 is set | 03:B26F, 0E:989E | HIGH",
+   "flags": "byte 1 of a person's three: 80 does not wander (03:AFAA), 40 moves its legs where it stands, 20 never moves its legs (03:B1BB); twelve people at most are laid for a map (03:B26F)",
+   "looks": {
+    "of_kind": "00D00",
+    "tiles": "02:9B00 + 100 * look below 20; else 02:BB00 + the word at 0F:E6C3 + 2 * (look - 20)",
+    "poses": "03:ADC2 (four places: right, left, down, up; two frames of four tiles with bits: 40 turned over, low two the row of colours)",
+    "colours": "bytes 4 and 5 of the map's 16, rows 2 and 3 of the people | 00:9D1E",
+    "note": "0F:E607 | HIGH"
+   }
+  }
+ },
+ "scenes": {
+  "places": "0D:BFC0",
+  "count": 26,
+  "scripts": "0D:8000 to 0D:87EB",
+  "start": "0F:C6F4 (the number in A; the place to 72 and 73, 6C becomes 1)",
+  "reader": "0F:DB5C (F9 and a count: a wait; else two bytes to 70 and 71, worked by 03:A000)",
+  "note": "HIGH for the frame; the steps are open",
+  "steps": {
+   "00-BF": "a person of the map, by its place in the map's list (high half, 0 to B): 0 to 3 walks right, left, down, up; 4 to 7 turns; 8 to B appears, turned; C moves its legs where it stands; D stops that; E, F goes | 03:AD48",
+   "C0-CF": "the party: 0 to 3 walks; 4 to 7 turns; 8 presses A; 9 presses B; A Start; B Select; C to E a frame passes; F no direction | 03:A07F",
+   "D0-DF": "bit n of the story bytes 6012 and 6013 is turned over | 03:B4FB",
+   "E0-EF": "sixteen single steps, see tools/ff2_nes_scenes.py | 03:B565",
+   "F0-FC": "a step with one more byte | 03:B5D0",
+   "FD": "back out of the map",
+   "FE": "stay",
+   "FF": "end",
+   "F9": "follows a walking step: that step is done so many times in all | 0F:DB71"
+  },
+  "starts": "a square of a map whose first byte has bit 3 and not bit 0 (0F:CC21, 0F:CC30): numbers 0 to 2 nothing, 3 to 6 under conditions (0F:CF0F to 0F:CF4E), 7 and up the scene of that number; a person's routine (6C); the ship boarded for the first time (0F:C6B4); the ferry (0F:C6EE, scene 1 or 2 by bit 0 of 600C); the inn and the sanctuary (62BB, 62BA); the special square 0 of the world (scene 16)",
+  "states": {
+   "note": "6C: 0 nothing, 1 a script is read; 2 to 7 six shows written in the program, by the list at 03:A027",
+   "2": "03:A4F5",
+   "3": "03:A46B",
+   "4": "03:A0E3 the party is moved to the place in 62FC, 62FD and A is pressed (the airship flies by itself)",
+   "5": "03:A71B",
+   "6": "03:A62F",
+   "7": "03:A059"
+  }
+ },
+ "menu": {
+  "at": "0E:ACC4",
+  "use_a_thing": "0E:A8A6 (things 10 to 1B through 0E:A9AA; books 98 to BF through 0E:AA4F)",
+  "cast": "0E:AB4A (D0, D4, D5, D7, E6); cost and points 0E:AC85",
+  "draw": "0E:A7A3: n + (n * byte) / 256, the byte from 0F:F900 by 0F:C5AD",
+  "states_cured": {
+   "at": "3A722",
+   "count": 18,
+   "note": "by level, one place further for a single member than for all | 0E:A6F4"
+  },
+  "equipment": {
+   "places": "3B199",
+   "from": "3B1A1",
+   "below": "3B1A9",
+   "note": "seven places: the byte of the member, and for the first five the range of things | 0E:B0CB to 0E:B196; a bow (68 to 6F) needs the other hand empty"
+  },
+  "note": "tools/ff2_nes_menu.py runs these rules beside the program | HIGH"
+ },
+ "save": {
+  "memory": "6000 to 7FFF, 8 KiB with a battery",
+  "game": "6000 to 62FF, 768 bytes",
+  "places": [
+   "6300",
+   "6600",
+   "6900",
+   "6C00"
+  ],
+  "mark": "5A at 2FE",
+  "sum": "all 768 bytes add up to FF (2FF is the byte that makes it so)",
+  "ready": "0F:DA8F",
+  "check": "0F:DAC1",
+  "copy": "0E:B262",
+  "new_game": "00:9C51",
+  "note": "the layout byte by byte is in tools/ff2_nes_save.py (LAYOUT) and on the page | HIGH for the frame; no real save read yet"
+ },
+ "battle_pictures": {
+  "sets": "eight sets of 224 tiles (E00 bytes): bank 07 + set / 4, at 8000 + E00 * (set and 3) | 0F:FB62",
+  "wide": "2CDBE",
+  "high": "2CDCE",
+  "first_tile": "2DFA5",
+  "large_tiles": "2CDDE",
+  "large_rows": "2D216",
+  "rows_of_colours": [
+   "01700",
+   "01780",
+   "01800"
+  ],
+  "note": "tools/ff2_nes_media.py Battle | HIGH"
+ },
+ "sound": {
+  "routine": "0D:9800, once a picture of the screen (0F:C746)",
+  "ask": "E0: 40 + song; 80 the song before goes on",
+  "songs": {
+   "at": "35E0D",
+   "count": 31,
+   "note": "places of six bytes: three voices (two square waves, the triangle); FFFF none"
+  },
+  "periods": {
+   "at": "35C6D",
+   "count": 72
+  },
+  "lengths": {
+   "at": "35CFD",
+   "count": 16
+  },
+  "loudness": {
+   "at": "35D0D",
+   "count": 256
+  },
+  "tick": "75 of the summed tempo (0D:990E); 96 ticks a whole note",
+  "commands": "tools/ff2_nes_sound.py Sound.command and the page | HIGH"
+ },
+ "battle_show": {
+  "members": {
+   "tiles": "09:9E00 + 200 * who: 32 tiles for each of the nine (0B:A271, 0B:A32E)",
+   "poses": "2D288",
+   "poses_note": "eight poses of six tiles (0B:9288); 1 and 2 use the eight tiles a member keeps on the screen, 3 to 8 are sent as needed (0B:A306)",
+   "places": [
+    "2D264",
+    "2D276"
+   ],
+   "small_and_toad": "09:9D80, 09:9DC0",
+   "pose_by_state": "2D2D6 (15 conditions to a class) and 2D34B (class to pose)",
+   "colours": "rows 7E and 7F of the lists; those whose bit is set in the word at 0B:925A (who 0, 1, 3, 5) take 7F; stone takes 7D (0B:9B8F, 0B:A08D)"
+  },
+  "strokes": {
+   "tiles": "09:9800 + 40 * n: four tiles for the hand, knife, staff, spear, sword, axe, bow (0B:ABA9)",
+   "kind_to_show": "2D3DE",
+   "poses": [
+    "2D3E6",
+    "2D3EB",
+    "2D3F0",
+    "2D3F5"
+   ],
+   "shapes": "2D355 (five bytes: four tiles and a row of bits)",
+   "colours": "the table weapon_colours"
+  },
+  "spells": {
+   "tiles": "2F662 (24 places in bank 09, 12 tiles each)",
+   "routines": "2F692 (24 places in bank 0B)",
+   "note": "byte 6 of a spell is the look, byte 5 its row of colours (0B:B5FF)"
+  },
+  "effects": {
+   "routine": "05:BA00 (asked for in 6F60 with 40 + number, 0F:FA59)",
+   "places": "17B5F",
+   "count": 33,
+   "of_look": "2D31B (24 bytes)",
+   "note": "two voices, the second square wave and the noise: records of a length in pictures of the screen and four bytes for the chip; 00 n a count, FE place back while the count lasts, FF end"
+  }
+ }
+}

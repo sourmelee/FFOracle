@@ -25,6 +25,7 @@ FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Ea
 
 #: Final Fantasy III for the Famicom: 16 bytes of a header, then the program
 FF3_NES_SIZE = 16 + 0x80000
+FF2_NES_SIZE = 16 + 0x40000
 
 #: Final Fantasy IV for the WonderSwan Color, known by its check sum
 FF4_WSC_SIZE, FF4_WSC_SUM = 0x400000, 0xF699D6D1
@@ -177,6 +178,8 @@ def open_image(path) -> Optional[TitleImage]:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
+    if head[:4] == b"NES\x1a" and size == FF2_NES_SIZE:
+        return _ff2_nes(path, size)
     if head[:4] == b"NES\x1a" and size == FF3_NES_SIZE:
         return _ff3_nes(path, size)
     if size == FF4_WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
@@ -208,6 +211,19 @@ def open_image(path) -> Optional[TitleImage]:
         if key == "ff4-psp" and not _ff4_psp(path):         # other PSP games name their archives so too
             return None
         return TitleImage(key, path, files, "USA") if key else None
+    return None
+
+
+def _ff2_nes(path, size) -> Optional[TitleImage]:
+    """Final Fantasy II for the Famicom, known by the check sum of its program: the cartridge, or the unreleased American version beside it."""
+    import zlib
+    from .ffsentinel import tool
+    book = tool("ff2_nes").BOOK
+    crc = "%08x" % zlib.crc32(Path(path).read_bytes()[16:])
+    if crc == book["prg_crc32"]:
+        return TitleImage("ff2-nes", path, {path.name: size}, "Japan")
+    if crc == book["prototype"]["prg_crc32"]:
+        return TitleImage("ff2-names", path, {path.name: size}, "USA, unreleased")
     return None
 
 

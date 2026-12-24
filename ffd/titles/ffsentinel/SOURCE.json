@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "010f841ff9a9c01b0dd2a0be70aaf81a950976e4",
+ "commit": "6632b4ece3b34125292b634a9632980842b059d0",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -64,6 +64,15 @@
   "tools/ff4_gba_snes.py": "229fc124b049a412416c123c1abe2a86d17b6449cf80a56adae7f312831d67a1",
   "data/ff4_gba.json": "bcbd4b7a311d94755b1a4b247ab089698d6049fa522293873abad1f082743037",
   "data/ff4_gba_snes.json": "0264452c2a03924462860aedb060ca03a836c080ec743a81e23235eb24d92ec9",
+  "tools/ff2_nes.py": "e10d368d006a1467ff3ff2a4613fb681b491a90b9385eaa0c17e05e0eafa39d1",
+  "tools/ff2_nes_media.py": "d36dbf60b01531dd5a6496cbfef6fb98b359ff68c8e290a36dfb469d661f0e75",
+  "tools/ff2_nes_people.py": "66c677a1f695ea199bbc8939c3f29bd1dec6aa24f38377c5daca16866c1ce660",
+  "tools/ff2_nes_scenes.py": "e9f758e369c5381e89fc637e0d1549194fed5d65e424912b0e26a436cbc4f92e",
+  "tools/ff2_nes_rules.py": "ee8ef940f6fbab6928fb734fdb894e8ca2011b6f0eda02b2096e670b64a17b31",
+  "tools/ff2_nes_menu.py": "c4406cccc015a7a941c0c03d29c96c70d717d4587fc202d959bb1bfe64c7ea6d",
+  "tools/ff2_nes_save.py": "3983570a1175d9176cc2976e800fdc62870135b6488b0d49635454d788f9025c",
+  "tools/ff2_nes_sound.py": "2c420673094173b16e28d9de7b68b19c594a00adde7a0fb6b71ec80e0a38f38b",
+  "data/ff2_nes.json": "5e54bfdc68092966ae0727e53753b0f4f8bd4b032d7173dbc7a5ba85e0a4f6b3",
   "tools/ff3_nes.py": "36fe5c3fd2a1c03a21027672a8c837cf63387b2e241b1ef039a1dbc637f6d35f",
   "tools/ff3_nes_media.py": "00e16f175b6e8c340da907e63b95b7c5464cf530fd4ac593c35613d1be9d2712",
   "tools/ff3_nes_sound.py": "05c63adfef04bcc75a1e351bb697a6fdaf8642f01fc61a3c541ed017a02c482e",

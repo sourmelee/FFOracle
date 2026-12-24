@@ -50,11 +50,11 @@ def _title(key, label, extensions, what, folder=False):
 PATCHES = (".ips", ".bps", ".ups", ".zip")
 
 
-def _cartridge(key, extensions, what):
+def _cartridge(key, extensions, what, *more):
     """A cartridge with the patch that may be laid over it. Discs and phone dumps take none: their hacks are not passed round as these patches."""
     return Card(key, (Field("title", key, "Cartridge", extensions, what),
                       Field("patch", key, "Patch", PATCHES, "A translation or another romhack (IPS, BPS, UPS, or a .zip with one), laid over the cartridge in memory. "
-                                                            "Your file is not changed.", optional=True)))
+                                                            "Your file is not changed.", optional=True), *more))
 
 
 def _phone(key, chapters, more, fields=()):
@@ -72,6 +72,8 @@ CARDS = (
         Field("archive", "jar", "Program", (".jar",), "Battle interface pictures for Ports.", folder=True, optional=True),
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
+    _cartridge("ff2-nes", (".nes",), "Japanese (Famicom).",
+               Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),

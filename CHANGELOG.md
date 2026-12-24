@@ -18,6 +18,25 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-24
+
+### Added
+
+- **Final Fantasy II** for the Famicom (`.nes`, Japan) as a new game with one edition. Maps: the world and all 256 maps, with doors, ways on, chests,
+  scene squares and the people who are there in a new game standing on them; the notes give the music, the ground behind a battle, whether Dezone and
+  Teleport are refused, and what is met there with its chances. The cartridge has no list of places: eleven are named after what their people say, the
+  others after their entrance on the world. Data Browser: monsters, formations with both line-ups, encounters by map and by field of the world, things,
+  books and words, weapons, armour, spells, what things and monsters do, acts, what monsters leave, the three who begin and six guests, shops and
+  services, chests and map headers, linked to each other and to their pictures. Script Tools: what each person says and does as a tree of conditions,
+  with what follows an answer about a word or the showing of a thing; the 26 scenes step by step with what starts them; Find usage for things, persons,
+  texts, scenes, formations and maps; for each monster the program's rule with its own numbers. Gallery: the nine who fight in eight poses with their raw
+  tiles beside, 54 weapons, the people and things of the maps, 128 monsters, 16 grounds, 32 sets of squares and the world, and the tiles of 57 spells and
+  acts. Text: all 1,241 texts, with the names they call for put in. Music: the 31 songs as MIDI, the 29 sounds of a battle as WAV. Export of all of it.
+  Formats and evidence are in FFSentinel's `ff2-nes.md`; how the look of a spell moves, what a few shows inside scenes put on the screen, and saves are
+  open there and here.
+- **American prototype**, an optional field beside that cartridge on Project > Sources: with the unreleased American version loaded, its English stands
+  beside the Japanese on every page. Its names carry the kind of the thing in brackets, as `Leather [shield]`, where the game shows it as a small picture.
+
 ## [0.54.1] - 2026-12-24
 
 ### Fixed

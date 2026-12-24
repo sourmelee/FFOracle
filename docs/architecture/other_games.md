@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-24**. Final Fantasy III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Snapshot: **2026-12-24**. Final Fantasy II and III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
 Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation). A patch can be laid over every cartridge.
 
 ## Rules
@@ -38,6 +38,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
 | `ffd/titles/ff4wsc/` | The same files for Final Fantasy IV on the WonderSwan Color; maps named by the cartridge's list of places |
+| `ffd/titles/ff2nes/` | The same files for Final Fantasy II on the Famicom; the unreleased American version beside it gives English beside the Japanese |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -78,6 +79,22 @@ Every cartridge edition has an optional **Patch** field on Project → Sources (
   copy without that check.
 - **A game that says it its own way** sets `patch_note` (Final Fantasy III does); the others get ", patched with NAME" behind their version from `titles.noted`.
 - Discs and phone dumps have no Patch field: their hacks are not passed round as these patches.
+
+## Final Fantasy II on the Famicom: what is there
+
+`ffd/titles/ff2nes/`, edition `ff2-nes`, one cartridge (Japan), known by the check sum of its program. Formats and evidence: FFSentinel's `ff2-nes.md`.
+The unreleased American version is a title of its own, `ff2-names`, in a second field of the card: the game is read from the cartridge and `rom.other` in the reader gives the English
+(`Ff2Game.pair(list, i)`). `game_of` reads the game again when that file comes or goes. A patch makes the patched copy what is read. Persons and scenes are written in hexadecimal, as in
+`ff2-nes.md`; a person's number is also the flag that says whether they are there.
+
+| View | State |
+| --- | --- |
+| Maps | The world (256 here) and 256 maps. The people who are there in a new game stand on a map. Squares at the edge that lead out are joined to strips. Places: `PLACES` names eleven entrances after what people say there; other maps are "behind entrance N", and 0, 1 and a few more are reached by no way |
+| Data Browser | 14 tables from the 21 of the schema. `uses` is what a thing, a weapon or an act of a monster does; `acts` row 27 is no monster's but the chances that a passing state ends |
+| Script Tools | Persons by map and by number, scenes. `People` in `scripts.py` puts the trees of FFSentinel's `ff2_nes_people.py` into lines with links; what follows an answer comes from the two lists of pairs at 0E:9251 and 0E:93CD |
+| Gallery | Nine members in eight poses and their raw tiles, 54 weapons, 46 looks of people and things, 128 monsters, 16 grounds, 32 sets of squares and the world, tiles of 57 spells and acts. Look 19 has no dot and is left out |
+| Text | All 1,241 texts in eight lists |
+| Music | 31 songs as MIDI, 29 sounds of a battle as WAV |
 
 ## Final Fantasy III on the Famicom: what is there
 

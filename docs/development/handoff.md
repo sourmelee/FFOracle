@@ -206,6 +206,12 @@ Open: a `Side` for the WonderSwan Color in Compare, bit names for its tables, wh
 **0.54.1, 2026-12-24:** the copy of Final Fantasy III's rules corrected in four places that a run of the cartridge's own routines showed (see the changelog), and
 `mos6502.py`, the bench that does such runs, added to the copied files. Nothing on screen changes; `tests.test_ff3_nes` as before.
 
+**0.55.0, 2026-12-24: Final Fantasy II (Famicom).** `ffd/titles/ff2nes/` follows `ff3nes/` (family `ff2nes`, no `compare`). New in the frame: `sources._cartridge` takes further fields, used for
+the American prototype (`ff2-names`). Eight FFSentinel tools and `ff2_nes.json` are among the copied files; `ff2_nes_rules.py`, `ff2_nes_menu.py` and `ff2_nes_save.py` are carried for later use and
+no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/test_ff2_nes.py`). Open: what `ff2-nes.md` leaves open, a page for saves, Final Fantasy I next.
+Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
+cartridge, patch and American version read back. Not run on Windows.
+
 **Release tags** (2026-12-24): `.github/workflows/tag-release.yml` tags the pushed commit `vX.Y.Z` when a push to `main` changes `__version__`; a tag that exists is left alone.
 A release therefore needs the version bump, the changelog section and the badge in one push, and nothing more. By hand, if the workflow ever fails:
 `git pull && git tag -a vX.Y.Z -m "FFOracle X.Y.Z" && git push origin vX.Y.Z`.
