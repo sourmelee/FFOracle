@@ -10,11 +10,19 @@ to be the other.
   optional chunks are kept byte for byte).
 * Everything the engine refuses is refused here first: bad magic, length,
   checksum, future versions, unknown *required* chunks, out-of-range values.
-* Editing is validated against the file it came from (``base``). Editable:
-  gil, quantities of items already in a bag, current HP/MP (0..max), member
-  names, party groups, flags / variables (advanced), map and position (the
-  engine re-checks the map on load). Values the engine derives (level, max
-  HP/MP, job stats) or owns (RNG, profiles, fingerprints) are read-only.
+* Editing a decoded dict is validated against the file it came from (``base``).
+  Editable: gil, bags, party groups, learned jobs and shared tables, settings,
+  play time, flags / variables, map and position (the engine re-checks the map
+  on load), and of a member the name, HP / MP (0..max), status, row and JP.
+  Level, EXP, job, equipment, abilities and spells change numbers that the
+  engine stores beside them and never recomputes on load; they need the game
+  data (``ffd.saves_view.model``, ``tools/ffsave_edit.py member``). Read-only:
+  what the engine owns (RNG, profiles, fingerprints, chapter registers).
+* ``ACTR`` (where everybody stood at a Quick Save) only fits the map, story
+  state, party and items it was made with: :func:`release_resume` drops it after
+  such an edit, and the save loads like an ordinary one.
+* ``ASST`` marks a session that used gameplay assists; its values can change,
+  the mark itself stays.
 * ``dump_lines(d)`` prints the same canonical lines as FFSeraph
   ``tools/ffsave_dump.cpp`` for cross-checking the two readers.
 * Required ``SUSP`` data describes a bounded session continuation. Persistent
@@ -37,7 +45,8 @@ MAX_FILE = 4 * 1024 * 1024
 MEMBER_SIZE = 0x4c4
 REQUIRED = 1
 CHUNKS = ('META', 'BANK', 'BAGS', 'GILS', 'PRTY', 'MEMB', 'NAME', 'PERS', 'WRLD', 'RAND', 'PROF')
-ADDITIONAL_CHUNKS = {'MPNM': 0, 'MOVE': REQUIRED, 'SUSP': REQUIRED, 'ENTR': REQUIRED, 'ACTR': REQUIRED, 'BAG3': REQUIRED}
+ADDITIONAL_CHUNKS = {'MPNM': 0, 'MOVE': REQUIRED, 'SUSP': REQUIRED, 'ENTR': REQUIRED, 'ACTR': REQUIRED, 'BAG3': REQUIRED,
+                     'ASST': REQUIRED}
 POSITION_FIELDS = ('map', 'layer', 'x', 'y', 'direction', 'facing')
 CONFIG_NAMES = ('active', 'battle_speed', 'message_speed', 'command_memory', 'bgm_volume', 'se_volume',
                 'movement', 'cursor', 'fixed_screen', 'soundtrack')
@@ -46,7 +55,14 @@ NAME_MAX = 47
 MEMBER_FIELDS = {'job': (0x34, '<B'), 'exp': (0x38, '<i'), 'bonus_hp': (0x3c, '<h'), 'bonus_mp': (0x3e, '<h'),
                  'jp': (0xc0, '<B'), 'hp': (0x118, '<i'), 'mp': (0x11c, '<i'), 'status': (0x120, '<I'),
                  'max_hp': (0x1f0, '<i'), 'max_mp': (0x1f4, '<i'), 'ability_cells': (0x302, '<h')}
-MEMBER_EDITABLE = {'hp', 'mp'}
+MEMBER_EDITABLE = {'hp', 'mp', 'jp', 'row', 'status'}
+STATUS_MASK = 0x20ff                    # what a battle leaves on a member (BATTLE_CLEANUP: +0x120 & 0x20ff)
+CONFIG_BOUNDS = {
+    'active': (0, 1), 'battle_speed': (0, 5), 'message_speed': (0, 5), 'command_memory': (0, 1),
+    'bgm_volume': (0, 100), 'se_volume': (0, 100), 'movement': (0, 2),
+    'cursor': (0, 1), 'fixed_screen': (0, 1), 'soundtrack': (-1, 1),
+}
+ASSISTS = ('encounters', 'text_speed')   # 0..2 each
 SESSION_KEYS = 0x007f0e80 | 0x3f000000  # retail controls and desktop menu/movement flags
 _ARTWORK_STEM = re.compile(r'(?:fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9][0-9_]*_[0-9_]*')
 
@@ -323,6 +339,10 @@ def _dec_chunk(cid, data, d):
         wallet = i.i32()
         _req(0 <= wallet <= 99999999, 'Save third wallet is impossible')
         d['third_bag'] = {'wallet': wallet, 'abilities': i.take(16).hex(), 'magic': i.take(32).hex()}
+    elif cid == 'ASST':
+        _req(i.u32() == 1, 'Assist settings need a newer reader')
+        d['assists'] = {name: i.u8() for name in ASSISTS}
+        _req(max(d['assists'].values()) <= 2 and i.u16() == 0, 'Save assist settings are invalid')
     elif cid == 'SUSP':
         d['session'] = decode_session(i.take(len(i.d)).decode('latin-1'))
     elif cid == 'PROF':
@@ -406,6 +426,11 @@ def _enc_chunk(cid, d):
     elif cid == 'BAG3':
         b = d['third_bag']
         o.i32(b['wallet']); o.b += _fixed_hex(b['abilities'], 16) + _fixed_hex(b['magic'], 32)
+    elif cid == 'ASST':
+        o.u32(1)
+        for name in ASSISTS:
+            o.u8(d['assists'][name])
+        o.u16(0)
     elif cid == 'SUSP':
         o.b += d['session']['payload'].encode('ascii')
     elif cid == 'PROF':
@@ -420,6 +445,9 @@ def _validate(d):
     if 'session' in d:
         _req(decode_session(d['session']['payload']) == d['session'], 'Session inspection fields are read-only')
     _req(not ('field_resume' in d and 'map_entry' in d), 'Field resume cannot also request a map entry')
+    if 'assists' in d:
+        _req(set(d['assists']) == set(ASSISTS) and all(type(v) is int and 0 <= v <= 2 for v in d['assists'].values()),
+             'Assist settings are 0 to 2')
     m = d['meta']
     _req(m['kind'] in ('normal', 'quick'), 'Save type is unknown')
     _req(0 <= m['map'] <= 9999, 'Save map id is invalid')
@@ -529,7 +557,7 @@ def decode(raw: bytes) -> dict:
         at += n
         d['_order'].append(cid)
         if cid in CHUNKS or cid in ADDITIONAL_CHUNKS:
-            if cid in ('SUSP', 'ENTR', 'ACTR', 'BAG3'):
+            if cid in ('SUSP', 'ENTR', 'ACTR', 'BAG3', 'ASST'):
                 _req(flags == REQUIRED, f'{cid} must be required data')
             if flags != ADDITIONAL_CHUNKS.get(cid, REQUIRED):
                 d.setdefault('_chunk_flags', {})[cid] = flags
@@ -548,41 +576,72 @@ def decode(raw: bytes) -> dict:
     return d
 
 
+def _whole(value, low, high):
+    return type(value) is int and low <= value <= high
+
+
+def check_state(d) -> None:
+    """Ranges and relations that every edited save must keep (engine-made files always do)."""
+    for b in range(3):
+        counts, slots = d['bags']['counts'][b], [item for item in d['bags']['slots'][b] if item > 0]
+        _req(all(_whole(n, 0, 99) for n in counts), f'bags.counts[{b}]: quantities are 0..99')
+        held = {item for item, n in enumerate(counts) if n and item}
+        _req(len(slots) == len(set(slots)) and set(slots) == held,
+             f'Bag {b + 1}: every item with a quantity needs exactly one slot, and no other item has one')
+    pers = d['pers']
+    _req(_whole(pers['learned_jobs'], 0, (1 << 20) - 1), 'learned_jobs: jobs 0..19')
+    for key, (low, high) in CONFIG_BOUNDS.items():
+        _req(_whole(pers['config'][key], low, high), f'config.{key} must be {low}..{high}')
+    _req(all(_whole(v, 10, 255) for v in pers['recollect']), 'Recollect values are 10..255')
+    dungeon = d['world']['dungeon']
+    if dungeon is not None:
+        _req(_whole(dungeon[0], -1, 9999) and all(_whole(v, 0, 1023) for v in dungeon[1:]), 'Dungeon exit is impossible')
+    _req(_whole(d['meta']['frames'], 0, 0xffffffff) and _whole(d['meta']['saved_at'], 0, 2 ** 40), 'Time is impossible')
+
+
+def release_resume(d, old) -> bool:
+    """Drop ``ACTR`` when the map, story state, party or item selection differs from ``old``.
+
+    The block lists every actor on the map; which of them exist depends on those (the events'
+    appearance conditions), and the engine refuses a list that does not match."""
+    if 'field_resume' not in d:
+        return False
+    stage = lambda x: ([x['meta'][k] for k in POSITION_FIELDS], x['bank'], x['party'],
+                       [[bool(n) for n in bag] for bag in x['bags']['counts']], x['bags']['active'])
+    if stage(d) == stage(old):
+        return False
+    del d['field_resume']
+    d['_order'] = [cid for cid in d['_order'] if cid != 'ACTR']
+    return True
+
+
 def _check_edits(d, base):
     """Refuse changes to values that are engine-owned or engine-derived."""
     old = decode(base)
-    if 'field_resume' in old:
-        for member in d['members']:
-            fields = member.pop('fields', None)
-            _req(fields is None or fields == member_fields(member), 'Field resume member fields are read-only')
-        _req(d == old, 'Idle field resumes are read-only')
-        return
     if 'session' in old:
         for member in d['members']:
             fields = member.pop('fields', None)
             _req(fields is None or fields == member_fields(member), 'Suspended session member fields are read-only')
         _req(d == old, 'Suspended sessions are read-only; changing the anchor invalidates their verified continuation')
         return
-    for k in ('format', '_reserved', '_order', '_chunk_flags', 'extensions', 'map_entry', 'session', 'entry_members', 'field_resume', 'third_bag'):
+    for k in ('format', '_reserved', '_order', '_chunk_flags', 'extensions', 'map_entry', 'session', 'entry_members', 'field_resume'):
         _req(d.get(k) == old.get(k), f'{k} is read-only')
-    for k in ('kind', 'engine', 'game_data', 'artwork', 'frames', 'debug_profile', '_reserved', 'map_name_id'):
+    for k in ('third_bag', 'assists'):
+        _req((k in d) == (k in old), f'{k} cannot be added or removed here')
+    for k in ('kind', 'engine', 'game_data', 'artwork', 'debug_profile', '_reserved', 'map_name_id'):
         _req(d['meta'].get(k) == old['meta'].get(k), f'meta.{k} is read-only')
     if 'map_entry' in old:
         _req(all(d['meta'][k] == old['meta'][k] for k in POSITION_FIELDS)
              and d['bank'] == old['bank'], 'Recovery saves preserve the pending transition and story state')
-    for k in ('base_page', 'story', 'language', 'message_bank'):
+    for k in ('base_page', 'story', 'message_bank'):
         _req(d['bank'][k] == old['bank'][k], f'bank.{k} is read-only')
-    for k, why in (('random', 'engine RNG state'), ('profiles', 'engine behaviour profiles'),
-                   ('pers', 'needs engine validation'), ('world', 'needs engine validation')):
+    for k, why in (('random', 'engine RNG state'), ('profiles', 'engine behaviour profiles')):
         _req(d[k] == old[k], f'{k} is read-only ({why})')
-    _req(d['bags']['active'] == old['bags']['active'] and d['bags']['slots'] == old['bags']['slots'],
-         'Bag order is read-only; edit quantities only')
-    for b in range(3):
-        for i in range(640):
-            n, was = d['bags']['counts'][b][i], old['bags']['counts'][b][i]
-            if n != was:
-                _req(was > 0 and isinstance(n, int) and 1 <= n <= 99,
-                     f'bags.counts[{b}][{i}]: only quantities of items already held can change (1..99)')
+    if d['world'] != old['world']:
+        _req(d['world']['mini_map'] == old['world']['mini_map'], 'world.mini_map is read-only')
+        if d['world']['dungeon'] is not None:
+            d['world']['dungeon_raw'] = list(d['world']['dungeon'])
+    check_state(d)
     _req([m['id'] for m in d['members']] == [m['id'] for m in old['members']], 'Member records cannot be added or removed')
     _req(len(d['names']) == len(old['names']), 'The name table size is fixed')
     for m, o in zip(d['members'], old['members']):
@@ -599,13 +658,24 @@ def _check_edits(d, base):
                     top = struct.unpack_from('<i', img, MEMBER_FIELDS['max_' + k][0])[0]
                     _req(isinstance(f[k], int) and 0 <= f[k] <= top, f'members[{m["id"]}].{k} must be 0..{top}')
                     struct.pack_into('<i', img, MEMBER_FIELDS[k][0], f[k])
+            if 'jp' in f and f['jp'] != ref['jp']:
+                _req(ref['job_system'] and _whole(f['jp'], 0, 255), f'members[{m["id"]}].jp must be 0..255')
+                img[0xc0] = f['jp']
+            if 'row' in f and f['row'] != ref['row']:
+                _req(_whole(f['row'], 0, 1), f'members[{m["id"]}].row must be 0 or 1')
+                img[0x134] = (img[0x134] & ~1) | f['row']
+            if 'status' in f and f['status'] != ref['status']:
+                _req(_whole(f['status'], 0, 0xffffffff) and not (f['status'] ^ ref['status']) & ~STATUS_MASK,
+                     f'members[{m["id"]}].status: only bits 0..7 and 13 stay after a battle')
+                struct.pack_into('<I', img, 0x120, f['status'])
             if 'name' in f and f['name'] != ref['name']:
                 raw = str(f['name']).encode('utf-8')
                 _req(0 < len(raw) <= NAME_MAX and b'\0' not in raw, 'Member name must be 1..47 bytes')
                 img[:0x30] = raw + b'\0' * (0x30 - len(raw))
                 d['names'][m['id']] = f['name']
         changed = [i for i in range(MEMBER_SIZE) if img[i] != old_img[i]]
-        _req(all(i < 0x30 or 0x118 <= i < 0x120 for i in changed), f'members[{m["id"]}]: only HP, MP and the name can change')
+        _req(all(i < 0x30 or i == 0xc0 or 0x118 <= i < 0x124 or i == 0x134 for i in changed),
+             f'members[{m["id"]}]: this value needs the game data (Save Editor or ffsave_edit.py member)')
         for field in ('hp', 'mp'):
             offset, fmt = MEMBER_FIELDS[field]
             points = struct.unpack_from(fmt, img, offset)[0]
@@ -630,6 +700,7 @@ def encode(d: dict, base: bytes | None = None) -> bytes:
     d = copy.deepcopy(d)
     if base is not None:
         _check_edits(d, base)
+        release_resume(d, decode(base))
     for m in d['members']:
         m.pop('fields', None)
     _validate(d)
@@ -640,7 +711,8 @@ def encode(d: dict, base: bytes | None = None) -> bytes:
         additions.append('MOVE')
     if 'session' in d:
         additions.append('SUSP')
-    for cid, key in (('BAG3', 'third_bag'), ('ENTR', 'entry_members'), ('ACTR', 'field_resume')):
+    for cid, key in (('BAG3', 'third_bag'), ('ENTR', 'entry_members'), ('ACTR', 'field_resume'),
+                     ('ASST', 'assists')):
         if key in d:
             additions.append(cid)
     ext = {e['id']: e for e in d['extensions']}
@@ -751,7 +823,7 @@ class NativeSaveFile:
     def restore_active_party(self):
         """Refill the active party's HP and MP, clearing KO for revived members."""
         d = decode(self.data)
-        _req('session' not in d and 'field_resume' not in d, 'Suspended sessions and idle field resumes are read-only')
+        _req('session' not in d, 'Suspended sessions are read-only')
         group = d['party']['groups'][d['party']['active']]
         roster = {member['id']: member for member in d['members']}
         active = {member_id for member_id in group if member_id >= 0}

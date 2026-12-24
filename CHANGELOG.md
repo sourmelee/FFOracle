@@ -18,10 +18,32 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Save Editor**: level, experience, job, equipment, abilities, spells, job levels, level caps, AP, permanent bonuses, statuses and story locks
+  of every character can change, in original `save.bin` files and in `.ffsave` files. The game's own routines work out what follows
+  (maximum HP, stats, commands, castable spells). Needs the Android game data.
+- **Save Editor**: new items, item order, the third bag, shared spells and abilities, chapter, place chosen on a drawn map, way out of a
+  dungeon, play time, save time, language, event page, Recollect and assist values can change as well.
+- **Save Editor**: undo and redo, search in every list, pictures of the characters, *Make it an ordinary save* for suspended, recovery and Quick Saves.
+- `tools/ffsave_edit.py member` and `move`: the same character and place changes from the command line.
+- `tools/save_rules_check.py`: works out the characters of real FFSeraph saves again and compares every byte.
+- `ffd/jobs/passives.py`: the complete `SetMemberPassiveAbility`.
+
 ### Changed
 
+- **Save Editor**: a page for each part of the save (party, characters, items, place, switches, variables, settings) with forms instead of one table
+  with dialogs. Values are checked together with **Apply**. The field list and JSON are under *Advanced*.
+- `.ffsave` edits as JSON or single fields: item order, new items, learned jobs, shared tables, settings and times are allowed. Recovery and Quick
+  Saves can be edited; data that no longer fits the edit is dropped.
+- FFOracle asks before it closes with unsaved changes of a save.
 - **Script Tools**: movement command 0x45 of op 0x68 reads "stand and wait" instead of "long pause". It waits exactly as long as 0x0B "pause"; only the
   standing animation differs (`tools/chara_command_oracle.py`).
+
+### Fixed
+
+- **Save Editor**: `.ffsave` files of sessions that used gameplay assists (`ASST`) open and keep their mark.
+- **Save Editor**: the play time of a `save.bin` slot is shown in hours and minutes; it was read as another unit.
 
 ## [0.53.0] - 2026-12-24
 

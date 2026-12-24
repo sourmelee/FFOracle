@@ -73,6 +73,10 @@ class TabBase(ttk.Frame):
     def on_show(self):
         """Resume presentation work when a view becomes visible."""
 
+    def may_close(self) -> bool:
+        """Asked before the window closes; False keeps it open (unsaved work)."""
+        return True
+
     def destroy(self):
         if getattr(self, "_refresh_job", None):
             self.after_cancel(self._refresh_job)

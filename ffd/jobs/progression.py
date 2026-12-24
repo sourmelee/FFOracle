@@ -554,16 +554,18 @@ class PassiveState:
 
 
 def add_passive(st: PassiveState, u: int, defs: Sequence[AbilityDef],
-                cmds: Sequence[CommandDef], learned: Iterable[int]) -> None:
+                cmds: Sequence[CommandDef], learned: Iterable[int]) -> bool:
     """Selection + command-level part of ``AddPassiveAbility`` fx:140516.
-    (Flag/modifier effects: FFSeraph PASSIVES.md.)  ARM-verified."""
+    (Flag / modifier effects: :mod:`ffd.jobs.passives`.)  Returns False when the
+    ability was refused (id < 1, already selected, list full), so that its flags
+    and modifiers do not count either.  ARM-verified."""
     if u < 1:
-        return
+        return False
     d = defs[u]
     sel = st.selected
     if d.command == 0:
         if len(sel) > 0x7F:
-            return
+            return False
         sel.append(u)
     elif not sel:
         sel.append(u)
@@ -571,7 +573,7 @@ def add_passive(st: PassiveState, u: int, defs: Sequence[AbilityDef],
         replaced = same_cmd = False
         for i, v in enumerate(sel):
             if v == u:
-                return
+                return False
             if defs[v].command == d.command:
                 if defs[v].rank < d.rank:
                     sel[i] = u
@@ -582,7 +584,7 @@ def add_passive(st: PassiveState, u: int, defs: Sequence[AbilityDef],
                 sel[i] = u
         if not same_cmd and not replaced:
             if len(sel) > 0x7F:
-                return
+                return False
             sel.append(u)
     if d.command:
         mask = cmds[d.command].category_mask
@@ -599,6 +601,7 @@ def add_passive(st: PassiveState, u: int, defs: Sequence[AbilityDef],
             if (y in known and y != u and not dy.flags130 & 0x04 and
                     dy.command == d.command and dy.cost == d.cost):
                 route(dy.rank)
+    return True
 
 
 def collect_passives(job: JobRecord, defs: Sequence[AbilityDef], cmds: Sequence[CommandDef],

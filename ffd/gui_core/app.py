@@ -498,6 +498,8 @@ class FFDApp(tk.Tk):
         best-effort — if `rmtree` fails for any reason we still need
         the window to close.
         """
+        if not all(view.may_close() for view in self.tabs):
+            return
         try:
             cleanup_bundle_temp_dir(self._bundle_temp_dir)
         finally:

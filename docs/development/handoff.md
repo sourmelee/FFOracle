@@ -403,6 +403,15 @@ or release-version bump is part of this batch.
 
 ## Save Editor maintenance
 
+2026-12-24: the editor was rewritten. Layers, from the file up: `ffd/formats/ffseraph_save.py` / `save_edit.py` (bytes and
+ranges), `ffd/saves_view/model.py` (party, bags, place, story), `rules.py` (characters, on the ARM-verified models), `book.py`
+(one API for both formats), `widgets.py` / `pages.py` / `tab.py` (window). A page changes the save only through
+`SaveEditorTab.run(label, *steps)`: all steps or none, one undo. Add a value to the book first, then to a page, and to
+[the tables in saves.md](../formats/saves.md#save-editor-project--save-editor). `ASST` is read and written, so saves of FFSeraph 0.3.x that used
+assists open. Run `tests.test_save_editor`, `tests.test_ffseraph_save` and, with real files, `tools/save_rules_check.py`.
+Suite on Linux: 1,804 tests, 233 skipped (no retail files in place), 6 not passing for the same reasons as before the change
+(`pytest`, retail paths or the Android library missing). Not run on Windows. An edited `save.bin` was not run in the original game.
+
 FFOracle 0.43.21 adds party transfers and JP-paid job cap increases for
 ordinary FFSeraph saves. The cap operation calls the existing progression
 model and checks the job's learned bit and side. The Windows UI smoke

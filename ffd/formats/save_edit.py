@@ -17,7 +17,8 @@ Load-side quirks of the original that an editor should know (``saves.md``):
   load — every member takes member 0's;
 * ``map_name_id`` (0x2af9) only feeds the slot summary; ``GetGameData`` reads 0x2afb;
 * a member's ``status`` bit 1 loads as status bit 13;
-* ``play_ticks_k`` is play time in thousands of ticks (15 ticks per second).
+* ``play_ticks_k`` is play time in seconds (thousands of the game's milliseconds; the key keeps
+  its old name).
 """
 
 from __future__ import annotations
@@ -473,6 +474,6 @@ class SaveFile:
         party = d['parties'][d['party_side']] if 0 <= d['party_side'] < 3 else []
         names = [d['members'][i]['name'] if isinstance(d['members'][i]['name'], str) else f'#{i}'
                  for i in party if 0 <= i < AS.MEMBERS]
-        t = d['play_ticks_k'] * 1000 // 15
+        t = d['play_ticks_k']                    # thousands of milliseconds
         return (f"ok  {t // 3600}:{t // 60 % 60:02d}  gil {gil}  bank {d['story_bank']}  "
                 f"map {d['map_id']}  party {', '.join(names)}")

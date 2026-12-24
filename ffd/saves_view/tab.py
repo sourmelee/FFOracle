@@ -1,227 +1,428 @@
-"""Named and advanced editors for Android and FFSeraph saves."""
+"""Save Editor: opens an original ``save.bin`` or an FFSeraph ``.ffsave`` and edits a copy in memory.
+
+Left the parts of the save, right the page of the chosen part (:mod:`ffd.saves_view.pages`).  Pages change
+the save only through :meth:`SaveEditorTab.run`; nothing reaches the disk before *Save* or *Save as*."""
 from __future__ import annotations
 
-import copy
 import json
 import os
 from functools import cached_property
 from queue import Empty, SimpleQueue
 from threading import Thread
 
-from ..gui_stub import tk, ttk, filedialog, messagebox, ScrolledText
-from ..gui_core.base import TabBase
 from ..formats import android_save as AS
-from ..formats import save_edit as E
 from ..formats import ffseraph_save as FS
+from ..formats import save_edit as E
+from ..gui_core.base import TabBase
+from ..gui_stub import filedialog, messagebox, tk, ttk
 from ..services.assets import AssetSource, default_raw_dir
+from . import pages as P
+from .book import SaveBook
 from .catalog import SaveCatalog
-from .model import get_value
-from .named import NamedSaveView
+from .widgets import pick
 
-MONO = ('Consolas', 9)
-NOTES = {
-    'bonus_hp': 'ignored on load for members 1..23 (every member takes member 0\'s)',
-    'bonus_mp': 'ignored on load for members 1..23 (every member takes member 0\'s)',
-    'map_name_id': 'only the load menu reads this; GetGameData reads 0x2afb',
-    'status': 'bit 1 loads as status bit 13',
-    'play_ticks_k': 'thousands of ticks, 15 ticks per second',
-    'story_bank': 'loaded into the scenario register; LoadData then picks the story bank',
-    'bag_in_use': 'selects gil, bag and learned tables in use',
-    'checksum_ok': 'recomputed on save',
-}
-
-
-def _path_str(path):
-    return '.'.join(str(p) for p in path)
+UNDO_STEPS = 200
+KIND_TEXT = {
+    'session': 'A suspended battle or event. It can be looked at, not changed: the game replays it from its start.',
+    'recovery': 'A recovery save, made while the party changed maps. Moving the party makes it an ordinary save.',
+    'quick': 'A Quick Save: it keeps where people stand on the map. Changes to place, story, party or items '
+             'send them to their usual places.'}
 
 
 class SaveEditorTab(TabBase):
-    LABEL = "Save Editor"
+    LABEL = 'Save Editor'
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
-        self.file = None
-        self.path = None
-        self.slot = None
-        self.view = None            # decoded dict of the current slot (working copy)
-        self.dirty = False
-        self._baseline = None
-        self._checking_data = False
-        self._data_check_job = None
+        self.file = self.path = self.slot = self.book = self.page = self.node = None
+        self.dirty, self._baseline = False, None
+        self._undo, self._redo = [], []
+        self.character_tab = 0
+        self._checking_data, self._data_check_job = False, None
+        self._filling = False
         self._build()
+        self._show_page()
+        self._sync()
 
-    # ------------------------------------------------------------------ UI
     @cached_property
     def save_catalog(self):
         return SaveCatalog(AssetSource(self.data, default_raw_dir()))
 
     def on_data_change(self):
         self.__dict__.pop('save_catalog', None)
-        if hasattr(self, 'named') and self.view is not None:
-            self.named.refresh(self.view, self._native())
+        if self.file is not None:
+            self._open_slot(self.slot)
 
+    # ------------------------------------------------------------------ UI ---
     def _build(self):
         bar = ttk.Frame(self)
-        bar.pack(fill='x', padx=4, pady=4)
-        ttk.Button(bar, text='Open save.bin / .ffsave…', command=self.open_file).pack(side='left')
-        ttk.Button(bar, text='Save as…', command=self.save_as).pack(side='left', padx=(6, 0))
-        ttk.Button(bar, text='Save with backup', command=self.save_in_place).pack(side='left', padx=(6, 0))
-        ttk.Separator(bar, orient='vertical').pack(side='left', fill='y', padx=8)
-        self.copy_button = ttk.Button(bar, text='Copy slot to…', command=self.copy_slot)
-        self.copy_button.pack(side='left')
-        self.clear_button = ttk.Button(bar, text='Mark slot empty', command=self.clear_slot)
-        self.clear_button.pack(side='left', padx=(6, 0))
-        ttk.Button(bar, text='Export JSON…', command=self.export_json).pack(side='left', padx=(6, 0))
-        self.import_button = ttk.Button(bar, text='Import JSON…', command=self.import_json, state='disabled')
-        self.import_button.pack(side='left', padx=(6, 0))
-        self.path_var = tk.StringVar(value='No file open')
-        ttk.Label(self, textvariable=self.path_var).pack(fill='x', padx=6, pady=(0, 4))
-        actions = ttk.Frame(self)
-        actions.pack(fill='x', padx=4, pady=(0, 4))
-        self.check_button = ttk.Button(actions, text='Check game data folder…', command=self.check_game_data,
-                                       state='disabled')
-        self.check_button.pack(side='left')
-        self.revert_button = ttk.Button(actions, text='Revert unsaved edits', command=self.revert,
-                                        state='disabled')
-        self.revert_button.pack(side='left', padx=(6, 0))
+        bar.pack(fill='x', padx=6, pady=(6, 4))
+        self.buttons = {}
+        for key, text, command in (('open', 'Open...', self.open_file), ('save', 'Save', self.save_in_place),
+                                   ('save_as', 'Save as...', self.save_as), (None, None, None),
+                                   ('undo', 'Undo', self.undo), ('redo', 'Redo', self.redo), ('revert', 'Revert all', self.revert)):
+            if key is None:
+                ttk.Separator(bar, orient='vertical').pack(side='left', fill='y', padx=6)
+                continue
+            self.buttons[key] = ttk.Button(bar, text=text, command=command)
+            self.buttons[key].pack(side='left', padx=(0, 4))
+        self.more = tk.Menu(self, tearoff=False)
+        for key, text, command in (('copy', 'Copy slot to...', self.copy_slot), ('clear', 'Mark slot empty', self.clear_slot),
+                                   (None, None, None), ('export', 'Export JSON...', self.export_json),
+                                   ('import', 'Import JSON...', self.import_json), (None, None, None),
+                                   ('check', 'Check game data folder...', self.check_game_data)):
+            self.more.add_separator() if key is None else self.more.add_command(label=text, command=command)
+        self.more_items = {'copy': 0, 'clear': 1, 'export': 3, 'import': 4, 'check': 6}
+        self.buttons['more'] = ttk.Menubutton(bar, text='More', menu=self.more)
+        self.buttons['more'].pack(side='left')
+        self.path_var = tk.StringVar(self)
+        ttk.Label(self, textvariable=self.path_var, style='Muted.TLabel').pack(fill='x', padx=8)
 
-        pw = ttk.Panedwindow(self, orient='horizontal')
-        pw.pack(fill='both', expand=True, padx=4, pady=(0, 4))
-        left = ttk.Frame(pw)
-        self.slots = ttk.Treeview(left, columns=('state',), show='tree headings', selectmode='browse',
-                                  height=16)
-        self.slots.heading('#0', text='Slot')
-        self.slots.heading('state', text='Summary')
-        self.slots.column("#0", width=80, stretch=False)
-        self.slots.column('state', width=195)
-        self.slots.pack(fill='both', expand=True)
-        self.slots.bind('<<TreeviewSelect>>', lambda _e: self._on_slot())
-        pw.add(left, weight=1)
+        self.slot_bar = ttk.Frame(self)
+        ttk.Label(self.slot_bar, text='Slot').pack(side='left')
+        self.slot_var = tk.StringVar(self)
+        self.slot_box = ttk.Combobox(self.slot_bar, textvariable=self.slot_var, state='readonly', width=90)
+        self.slot_box.pack(side='left', padx=6)
+        self.slot_box.bind('<<ComboboxSelected>>', lambda _event: self.choose_slot(self.slot_box.current()))
 
-        right = ttk.Frame(pw)
-        nb = ttk.Notebook(right)
-        nb.pack(fill='both', expand=True)
-        self.named = NamedSaveView(nb, self)
-        nb.add(self.named, text='Save details')
-        self.named.refresh(None, False)
-        tf = ttk.Frame(nb)
-        nb.add(tf, text='Fields')
-        self.tree = ttk.Treeview(tf, columns=('value', 'note'), show='tree headings')
-        self.tree.heading('#0', text='Field')
-        self.tree.heading('value', text='Value (double-click to edit)')
-        self.tree.heading('note', text='Note')
-        self.tree.column('#0', width=260)
-        self.tree.column('value', width=320)
-        self.tree.column('note', width=360)
-        ys = ttk.Scrollbar(tf, orient='vertical', command=self.tree.yview)
-        self.tree.configure(yscrollcommand=ys.set)
-        self.tree.pack(side='left', fill='both', expand=True)
-        ys.pack(side='left', fill='y')
-        self.tree.bind('<<TreeviewOpen>>', self._on_open)
-        self.tree.bind('<Double-1>', self._on_edit)
-        jf = ttk.Frame(nb)
-        nb.add(jf, text='JSON')
-        jb = ttk.Frame(jf)
-        jb.pack(fill='x')
-        self.apply_button = ttk.Button(jb, text='Apply JSON to slot', command=self.apply_json_text, state='disabled')
-        self.apply_button.pack(side='left')
-        ttk.Button(jb, text='Reload from slot', command=self._fill_json).pack(side='left', padx=6)
-        self.json_text = ScrolledText(jf, font=MONO, wrap='none')
-        self.json_text.pack(fill='both', expand=True)
-        pw.add(right, weight=4)
-        self.status = tk.StringVar(value='Open a save.bin (the game\'s own file) or an FFSeraph .ffsave to begin.')
-        ttk.Label(self, textvariable=self.status, anchor='w').pack(fill='x', padx=4, pady=(0, 4))
+        self.banner = ttk.Frame(self)
+        self.banner_var = tk.StringVar(self)
+        self.banner_label = ttk.Label(self.banner, textvariable=self.banner_var, justify='left')
+        self.banner_label.pack(side='left', fill='x', expand=True)
+        self.banner.bind('<Configure>', lambda event: self.banner_label.configure(wraplength=max(200, event.width - 230)))
+        self.ordinary = ttk.Button(self.banner, text='Make it an ordinary save', command=self.make_ordinary)
 
-    # --------------------------------------------------------------- file
-    def open_file(self, path=None):
-        path = path or filedialog.askopenfilename(title='Open a save',
-                                                  filetypes=[('Supported saves', ('*.ffsave', '*.bin')),
-                                                             ('FFSeraph native save', '*.ffsave'),
-                                                             ('Original Android save.bin', '*.bin'), ('All files', '*.*')])
-        if not path:
-            return
-        if self.dirty and not messagebox.askyesno('Unsaved changes', 'Open another file and discard unsaved edits?', parent=self):
-            return
-        try:
-            with open(path, 'rb') as fh:
-                raw = fh.read()
-            if raw.startswith(b'FFSERAPH_CHECKPOINT'):
-                raise E.SaveEditError('This is an FFSeraph replay state. Open a native .ffsave from the game instead.')
-            if raw.startswith(FS.MAGIC) or str(path).lower().endswith('.ffsave'):
-                opened = FS.NativeSaveFile(raw)
-            else:
-                opened = E.SaveFile(raw)
-        except (OSError, E.SaveEditError) as e:
-            messagebox.showerror('Open failed', str(e))
-            return
-        self.file = opened
-        self.path = os.path.abspath(path)
-        self._baseline = raw
-        self._sync_file_controls()
-        h = self.file.header()
-        for button in (self.copy_button, self.clear_button):
-            button.configure(state='disabled' if self._native() else 'normal')
-        self._fill_slots(preserve_selection=False)
-        options = range(FS.NativeSaveFile.SLOTS if self._native() else E.FILE_SLOTS)
-        last = h['last_slot']
-        first = last if last in options and self.file.state(last) == 'ok' else next(
-            (s for s in options if self.file.state(s) in ('ok', 'bad checksum')), 0)
-        self.slot = None
-        self.slots.selection_set(str(first))
-        self.slots.focus(str(first))
-        self._on_slot()
+        self.panes = ttk.Panedwindow(self, orient='horizontal')
+        self.panes.pack(fill='both', expand=True, padx=6, pady=(4, 4))
+        left = ttk.Frame(self.panes)
+        self.nav = ttk.Treeview(left, show='tree', selectmode='browse')
+        self.nav.column('#0', width=210)
+        scroll = ttk.Scrollbar(left, orient='vertical', command=self.nav.yview)
+        self.nav.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right', fill='y')
+        self.nav.pack(side='left', fill='both', expand=True)
+        self.nav.bind('<<TreeviewSelect>>', lambda _event: self._nav_selected())
+        self.panes.add(left, weight=0)
+        self.holder = ttk.Frame(self.panes)
+        self.panes.add(self.holder, weight=1)
+        self.status = tk.StringVar(self, value='Open a save.bin (the original game) or an .ffsave (FFSeraph).')
+        self.status_label = ttk.Label(self, textvariable=self.status, anchor='w')
+        self.status_label.pack(side='bottom', fill='x', padx=8, pady=(0, 4), before=self.panes)
+        for keys, command in (('<Control-z>', self.undo), ('<Control-y>', self.redo)):
+            self.bind_class(self._shortcuts, keys, lambda _event, run=command: run())
 
-    def _fill_slots(self, preserve_selection=True):
-        sel = self.slots.selection()
-        self.slots.delete(*self.slots.get_children())
-        native = self._native()
-        for s in range(FS.NativeSaveFile.SLOTS if native else E.FILE_SLOTS):
-            label = 'FFSeraph' if native else f'{s}' + (' (suspend)' if s == AS.SUSPEND_SLOT else '')
-            self.slots.insert('', 'end', iid=str(s), text=label, values=(self.file.summary(s),))
-        if preserve_selection and sel and self.slots.exists(sel[0]):
-            self.slots.selection_set(sel)
+    @property
+    def _shortcuts(self) -> str:
+        return f'SaveEditor{self}'
 
-    def _native(self):
+    def _tag(self, widget):
+        """Undo and redo keys work in every part of the editor but text that is being typed."""
+        for child in widget.winfo_children():
+            if self._shortcuts not in child.bindtags() and child.winfo_class() not in ('Text', 'TEntry', 'TCombobox', 'TSpinbox'):
+                child.bindtags((*child.bindtags(), self._shortcuts))
+            self._tag(child)
+
+    def tell(self, text, problem=False):
+        self.status.set(text)
+        self.status_label.configure(style='Bad.TLabel' if problem else 'TLabel')
+
+    # --------------------------------------------------------------- state ---
+    def _native(self) -> bool:
         return isinstance(self.file, FS.NativeSaveFile)
 
-    def _suspended(self):
-        return self._native() and self.view is not None and any(k in self.view for k in ('session', 'field_resume'))
+    def _sync(self):
+        """Buttons, path line and banner."""
+        opened, readable = self.file is not None, self.book is not None
+        self.dirty = opened and bytes(self.file.data) != self._baseline
+        draft = self.page is not None and self.page.dirty()
+        state = lambda on: 'normal' if on else 'disabled'
+        for key, on in (('save', self.dirty or draft), ('save_as', opened), ('undo', self._undo), ('redo', self._redo),
+                        ('revert', self.dirty), ('more', opened)):
+            self.buttons[key].configure(state=state(on))
+        self.path_var.set((('* ' if self.dirty else '') + self.path) if opened else 'No file open')
+        for key, on in (('copy', readable and not self._native()), ('clear', readable and not self._native()),
+                        ('export', readable), ('import', readable and not self.book.locked),
+                        ('check', readable and self._native() and not self._checking_data)):
+            self.more.entryconfigure(self.more_items[key], state=state(on))
+        lines = []
+        if readable and self.book.kind in KIND_TEXT:
+            lines.append(KIND_TEXT[self.book.kind])
+        if readable and self.book.rules is None:
+            lines.append('Without the Android game data there are no names, and most values of a character stay as they '
+                         'are. Load it in Project, Sources.')
+        self.banner_var.set('\n'.join(lines))
+        if lines:
+            self.banner.pack(fill='x', padx=8, pady=(4, 0), before=self.panes)
+        else:
+            self.banner.pack_forget()
+        if readable and self.book.kind in KIND_TEXT:
+            self.ordinary.pack(side='right')
+        else:
+            self.ordinary.pack_forget()
 
-    def _sync_file_controls(self):
-        self.dirty = self.file.data != self._baseline
-        self.path_var.set(f'{self.path}' + ('  (unsaved edits)' if self.dirty else ''))
-        self.revert_button.configure(state='normal' if self.dirty else 'disabled')
-        self.check_button.configure(state='normal' if self._native() and not self._checking_data else 'disabled')
+    def draft_changed(self):
+        if self.page is not None:
+            self.buttons['save'].configure(state='normal' if self.dirty or self.page.dirty() else 'disabled')
+
+    def leave(self) -> bool:
+        """Settle what was typed but not applied; False to stay."""
+        if self.page is None or not self.page.dirty():
+            return True
+        answer = messagebox.askyesnocancel('Changes not applied', 'Apply what you changed on this page?', parent=self)
+        if answer is None:
+            return False
+        if answer:
+            return self.page.apply()
+        self.page.revert()
+        return True
+
+    # --------------------------------------------------------------- edits ---
+    def _restore(self, content):
+        self.file.data = type(self.file.data)(content)
+        if self.book is not None:
+            self.book.reload()
+
+    def run(self, label, *steps) -> bool:
+        """Run ``step(book)`` one after another as one change.  A refusal undoes all of them and is raised."""
+        before, notes = bytes(self.file.data), []
+        try:
+            for step in steps:
+                notes += step(self.book) or []
+        except BaseException:
+            self._restore(before)
+            raise
+        if bytes(self.file.data) != before:
+            self._undo.append((label, before, self.slot))
+            del self._undo[:-UNDO_STEPS]
+            self._redo.clear()
+            self._refresh('. '.join([label, *dict.fromkeys(notes)]) + '.')
+        else:
+            self._refresh(f'{label}: nothing to change.')
+        return True
+
+    def _refresh(self, text):
+        self._fill_slots()
+        self._fill_nav()
+        if self.page is not None:
+            self.page.refresh()
+            self._tag(self.page)
+        self._sync()
+        self.tell(text)
+
+    def _step(self, source, target, word):
+        if not source or not self.leave() or not source:        # applying a draft clears the redo list
+            return
+        label, content, slot = source.pop()
+        target.append((label, bytes(self.file.data), slot))
+        self.file.data = type(self.file.data)(content)
+        self._open_slot(slot)
+        self.tell(f'{word}: {label}.')
+
+    def undo(self):
+        self._step(self._undo, self._redo, 'Undone')
+
+    def redo(self):
+        self._step(self._redo, self._undo, 'Redone')
+
+    def make_ordinary(self):
+        if self.leave():
+            self.run('Made an ordinary save', lambda book: book.make_ordinary())
+            self._open_slot(self.slot)
+
+    # ----------------------------------------------------------- navigation ---
+    def _nodes(self):
+        """[(key, parent key or '', text)] of the navigation tree."""
+        book = self.book
+        rows = [('party', '', 'Party'), ('characters', '', 'Characters')]
+        names = {i: book.member_name(i) for i in book.member_ids()}
+        rows += [(f'member:{i}', 'characters', name + (f'  [{i}]' if list(names.values()).count(name) > 1 else ''))
+                 for i, name in names.items()]
+        rows += [('items', '', 'Items')]
+        rows += [(f'bag:{bag}', 'items', f'Bag {bag + 1}' + (' (in use)' if bag == book.bag_in_use else '')) for bag in range(3)]
+        rows += [('place', '', 'Place'), ('switches', '', 'Switches'), ('variables', '', 'Variables'), ('settings', '', 'Settings'),
+                 ('advanced', '', 'Advanced'), ('fields', 'advanced', 'All fields'), ('json', 'advanced', 'JSON')]
+        return rows
+
+    def _fill_nav(self):
+        """Update the texts, or build the tree when its parts changed."""
+        rows = self._nodes() if self.book is not None else []
+        self._filling = True
+        if [key for key, _parent, _text in rows] == getattr(self, '_nav_keys', None):
+            for key, _parent, text in rows:
+                self.nav.item(key, text=text)
+        else:
+            self.nav.delete(*self.nav.get_children())
+            for key, parent, text in rows:
+                self.nav.insert(parent, 'end', iid=key, text=text, open=key != 'advanced')
+            self._nav_keys = [key for key, _parent, _text in rows]
+        self._filling = False
+
+    def _nav_selected(self):
+        selection = self.nav.selection()
+        if self._filling or not selection:
+            return
+        key = selection[0]
+        if key in ('characters', 'items', 'advanced'):          # a heading opens its first page
+            children = self.nav.get_children(key)
+            key = f'bag:{self.book.bag_in_use}' if key == 'items' else children[0] if children else self.node
+        if key != self.node:
+            if not self.leave():
+                key = self.node
+            else:
+                self.node = key
+                self._show_page()
+        if key != selection[0]:
+            self._select(key)
+
+    def _select(self, key):
+        """Mark a node without another page change."""
+        self.nav.see(key)
+        self.nav.selection_set(key)
+        self.nav.focus(key)
+
+    def go(self, key) -> bool:
+        """Open the page of a node, e.g. ``member:0``; False when the reader stays."""
+        if key == self.node:
+            return True
+        if not self.leave():
+            return False
+        self.node = key
+        self._show_page()
+        self._select(key)
+        return True
+
+    def _show_page(self):
+        if self.page is not None:
+            self.page.destroy()
+            self.page = None
+        for child in self.holder.winfo_children():
+            child.destroy()
+        if self.book is None:
+            text = ('Open a save to see what is in it. The file itself changes only when you save, and the previous '
+                    'version is kept as a backup.') if self.file is None else f'This slot has no game: {self.file.state(self.slot)}.'
+            P.note(self.holder, text).pack_configure(padx=16, pady=16)
+            return
+        kind, _, number = self.node.partition(':')
+        page, *args = {'party': (P.PartyPage,), 'member': (P.CharacterPage, number), 'bag': (P.BagPage, number),
+                       'place': (P.PlacePage,), 'switches': (P.StoryPage, 'flags'), 'variables': (P.StoryPage, 'vars'),
+                       'settings': (P.SettingsPage,), 'fields': (P.FieldsPage,), 'json': (P.JsonPage,)}[kind]
+        self.page = page(self.holder, self, *(int(arg) if arg.isdigit() else arg for arg in args))
+        self.page.pack(fill='both', expand=True)
+        self._tag(self.page)
+
+    # --------------------------------------------------------------- slots ---
+    def _slot_text(self, slot):
+        return f'{slot}{" (suspend)" if slot == AS.SUSPEND_SLOT else ""}:  {self.file.summary(slot)}'
+
+    def _fill_slots(self):
+        if self._native():
+            self.slot_bar.pack_forget()
+            return
+        texts = [self._slot_text(slot) for slot in range(E.FILE_SLOTS)]
+        self.slot_box.configure(values=texts)
+        self.slot_var.set(texts[self.slot])
+        if not self.slot_bar.winfo_manager():
+            self.slot_bar.pack(fill='x', padx=8, pady=(4, 0), before=self.panes)
+
+    def _open_slot(self, slot):
+        """Show a slot; the page stays when the slot has it."""
+        self.slot = slot
+        readable = self.file.state(slot) in ('ok', 'bad checksum')
+        self.book = SaveBook(self.file, slot, self.save_catalog) if readable else None
+        self._fill_slots()
+        self._fill_nav()
+        if self.book is not None and self.node not in self._nav_keys:
+            self.node = 'party'
+        self._show_page()
+        if self.book is not None:
+            self._select(self.node)
+        self._sync()
+
+    def choose_slot(self, slot):
+        if slot == self.slot:
+            return
+        if self.leave():
+            self._open_slot(slot)
+            self.tell(self.file.summary(slot))
+        else:
+            self.slot_var.set(self._slot_text(self.slot))
+
+    def copy_slot(self):
+        if not self.leave():
+            return
+        slot = pick(self, 'Copy slot', [(s, f'Slot {s}', self.file.summary(s)) for s in range(E.FILE_SLOTS)
+                                        if s not in (self.slot, AS.SUSPEND_SLOT)],
+                    prompt=f'Copy slot {self.slot} over which slot?')
+        if slot is None:
+            return
+        try:
+            self.run(f'Slot {self.slot} copied to slot {slot}', lambda book: book.file.copy_slot(book.slot, slot))
+        except E.SaveEditError as exc:
+            self.tell(str(exc), problem=True)
+
+    def clear_slot(self):
+        if self.leave():
+            slot, before = self.slot, bytes(self.file.data)
+            self.file.clear_slot(slot)
+            self._undo.append((f'Slot {slot} marked empty', before, slot))
+            self._redo.clear()
+            self._open_slot(slot)
+            self.tell(f'Slot {slot} marked empty.')
+
+    # ---------------------------------------------------------------- file ---
+    def open_file(self, path=None):
+        path = path or filedialog.askopenfilename(
+            title='Open a save', parent=self, filetypes=[('Supported saves', ('*.ffsave', '*.bin')), ('FFSeraph save', '*.ffsave'),
+                                                         ('Original save.bin', '*.bin'), ('All files', '*.*')])
+        if not path or not self.leave():
+            return
+        if self.dirty and not messagebox.askyesno('Unsaved changes', 'Open another file and discard the unsaved changes?', parent=self):
+            return
+        try:
+            with open(path, 'rb') as stream:
+                raw = stream.read()
+            if raw.startswith(b'FFSERAPH_CHECKPOINT'):
+                raise E.SaveEditError('This is an FFSeraph replay state. Open an .ffsave from the game instead.')
+            native = raw.startswith(FS.MAGIC) or str(path).lower().endswith('.ffsave')
+            opened = (FS.NativeSaveFile if native else E.SaveFile)(raw)
+        except (OSError, E.SaveEditError) as exc:
+            messagebox.showerror('Open failed', str(exc), parent=self)
+            return
+        self.file, self.path, self._baseline = opened, os.path.abspath(path), raw
+        self._undo, self._redo = [], []
+        slots = range(FS.NativeSaveFile.SLOTS if native else E.FILE_SLOTS)
+        last = opened.header()['last_slot']
+        first = last if last in slots and opened.state(last) == 'ok' else next(
+            (slot for slot in slots if opened.state(slot) in ('ok', 'bad checksum')), 0)
+        self._open_slot(first)
+        self.tell(opened.summary(first))
 
     def _write(self, path, *, in_place=False):
         backup = E.write_edited_file(path, self.file.data, original=self._baseline if in_place else None)
-        self.path = path
-        self._baseline = bytes(self.file.data)
-        self._sync_file_controls()
-        if backup:
-            self.status.set(f'Saved to {path}. Previous version kept at {backup}.')
-        else:
-            self.status.set('The save is already up to date.' if in_place else f'Saved to {path}.')
+        self.path, self._baseline = os.path.abspath(path), bytes(self.file.data)
+        self._sync()
+        self.tell(f'Saved. The previous version is {backup}.' if backup else
+                  'The file is already up to date.' if in_place else f'Saved to {path}.')
 
     def save_as(self):
-        if self.file is None:
+        if self.file is None or not self.leave():
             return
-        ext = '.ffsave' if self._native() else '.bin'
-        p = filedialog.asksaveasfilename(title='Save edited save as', defaultextension=ext,
-                                         initialfile=os.path.basename(self.path or 'save' + ext))
-        if p:
+        extension = '.ffsave' if self._native() else '.bin'
+        path = filedialog.asksaveasfilename(title='Save as', defaultextension=extension, parent=self,
+                                            initialfile=os.path.basename(self.path or 'save' + extension))
+        if path:
             try:
-                if E.same_file(p, self.path):
+                if E.same_file(path, self.path):
                     return self.save_in_place()
-                self._write(p)
+                self._write(path)
             except (OSError, E.SaveEditError) as exc:
                 messagebox.showerror('Save failed', str(exc), parent=self)
 
     def save_in_place(self):
-        if self.file is None or not self.path:
+        """Write over the opened file; its previous version gets a new backup beside it."""
+        if self.file is None or not self.leave():
             return
-        if self.dirty and not messagebox.askyesno('Save', f'Overwrite {self.path}?\nThe previous version gets a new backup.',
-                                                 parent=self):
+        if self.dirty and not messagebox.askyesno('Save', f'Overwrite {self.path}?\nThe previous version is kept as a backup.', parent=self):
             return
         try:
             self._write(self.path, in_place=True)
@@ -229,21 +430,51 @@ class SaveEditorTab(TabBase):
             messagebox.showerror('Save failed', str(exc), parent=self)
 
     def revert(self):
-        if self.dirty and messagebox.askyesno('Revert edits', 'Discard all unsaved edits to this file?', parent=self):
-            self.file = type(self.file)(self._baseline)
-            self._sync_file_controls()
-            self._fill_slots()
-            self._on_slot()
+        """Back to the file on disk; Undo brings the changes back."""
+        if self.dirty and messagebox.askyesno('Revert all', 'Discard all changes since the file was opened or saved?', parent=self):
+            if self.page is not None:
+                self.page.revert()
+            self._undo.append(('Revert all', bytes(self.file.data), self.slot))
+            self._redo.clear()
+            self.file.data = type(self.file.data)(self._baseline)
+            self._open_slot(self.slot)
+            self.tell('All changes were reverted.')
 
+    def export_json(self):
+        if self.book is None or not self.leave():
+            return
+        path = filedialog.asksaveasfilename(defaultextension='.json', initialfile=f'slot{self.slot}.json', parent=self)
+        if path:
+            try:
+                if E.same_file(path, self.path):
+                    raise E.SaveEditError('Choose a different path for the JSON export.')
+                E.write_edited_file(path, json.dumps(self.book.data, ensure_ascii=True, indent=1).encode('utf-8'))
+                self.tell(f'Exported JSON to {path}.')
+            except (OSError, E.SaveEditError) as exc:
+                messagebox.showerror('Export failed', str(exc), parent=self)
+
+    def import_json(self):
+        if self.book is None or self.book.locked or not self.leave():
+            return
+        path = filedialog.askopenfilename(filetypes=[('JSON', '*.json')], parent=self)
+        if not path:
+            return
+        try:
+            with open(path, encoding='utf-8') as stream:
+                data = json.load(stream)
+            self.run('JSON imported', lambda book: book.replace(data))
+        except (OSError, ValueError, E.SaveEditError) as exc:
+            messagebox.showerror('Import failed', str(exc), parent=self)
+
+    # ----------------------------------------------------------- game data ---
     def check_game_data(self):
+        """Compare the game data fingerprint of an FFSeraph save with an extracted folder."""
         if not self._native() or self._checking_data:
             return
         folder = filedialog.askdirectory(title='Select the extracted FFSeraph game data folder', parent=self)
         if not folder:
             return
-        opened = self.file
-        expected = self.view['meta']['game_data']
-        result = SimpleQueue()
+        opened, expected, result = self.file, self.book.data['meta']['game_data'], SimpleQueue()
 
         def scan():
             try:
@@ -259,263 +490,32 @@ class SaveEditorTab(TabBase):
                 self._data_check_job = self.after(100, poll)
                 return
             self._checking_data = False
-            self._sync_file_controls()
+            self._sync()
             if self.file is not opened:
                 return
             if isinstance(actual, Exception):
-                self.status.set('Could not check game data.')
+                self.tell('Could not check game data.', problem=True)
                 messagebox.showerror('Game data check failed', str(actual), parent=self)
-            else:
-                matched = actual == expected
-                self.status.set('Game data matches this save.' if matched else 'Game data differs from this save.')
-                details = f'Save expects {expected:016x}\nSelected folder has {actual:016x}\n\n{folder}'
-                if not matched:
-                    details += '\n\nTry the extracted folder used when this save was created.'
-                messagebox.showinfo(self.status.get(), details, parent=self)
+                return
+            matched = actual == expected
+            self.tell('Game data matches this save.' if matched else 'Game data differs from this save.', problem=not matched)
+            details = f'The save expects {expected:016x}\nThe folder has {actual:016x}\n\n{folder}'
+            if not matched:
+                details += '\n\nTry the extracted folder used when this save was created.'
+            messagebox.showinfo(self.status.get(), details, parent=self)
 
         self._checking_data = True
-        self._sync_file_controls()
-        self.status.set('Checking game data…')
+        self._sync()
+        self.tell('Checking game data...')
         Thread(target=scan, daemon=True).start()
         self._data_check_job = self.after(100, poll)
+
+    def may_close(self) -> bool:
+        return self.leave() and (not self.dirty or messagebox.askyesno(
+            'Unsaved changes', f'Close without saving the changes to {os.path.basename(self.path)}?', parent=self))
 
     def destroy(self):
         if self._data_check_job is not None:
             self.after_cancel(self._data_check_job)
+            self._data_check_job = None
         super().destroy()
-
-    # ---------------------------------------------------------------- slots
-    def _on_slot(self):
-        sel = self.slots.selection()
-        if not sel or self.file is None:
-            return
-        reset = self.slot != int(sel[0])
-        self.slot = int(sel[0])
-        st = self.file.state(self.slot)
-        if st not in ('ok', 'bad checksum'):
-            self.view = None
-            self.apply_button.configure(state='disabled')
-            self.import_button.configure(state='disabled')
-            self.tree.delete(*self.tree.get_children())
-            self.json_text.delete('1.0', 'end')
-            self.named.refresh(None, self._native(), reset)
-            self.status.set(f'slot {self.slot}: {st}')
-            return
-        self.view = self.file.decode(self.slot)
-        for button in (self.apply_button, self.import_button):
-            button.configure(state='disabled' if self._suspended() else 'normal')
-        self._fill_tree()
-        self._fill_json()
-        self.named.refresh(self.view, self._native(), reset)
-        if not self.dirty:
-            self.status.set(self.file.summary(self.slot))
-
-    def _named_saved(self):
-        self.view = self.file.decode(self.slot)
-        self._sync_file_controls()
-        self._fill_tree()
-        self._fill_json()
-        self.named.refresh(self.view, self._native())
-        self.slots.set(str(self.slot), 'state', self.file.summary(self.slot))
-        self.status.set('Unsaved changes. Use Save as or Save with backup.' if self.dirty else self.file.summary(self.slot))
-
-    def copy_slot(self):
-        if self.file is None or self.slot is None:
-            return
-        if self._native():
-            messagebox.showinfo('Copy slot', 'An FFSeraph .ffsave holds one game; use Save as… instead.')
-            return
-        dst = _ask_int(self, 'Copy slot', f'Copy slot {self.slot} to slot (0..14):')
-        if dst is None:
-            return
-        try:
-            self.file.copy_slot(self.slot, dst)
-        except E.SaveEditError as e:
-            messagebox.showerror('Copy failed', str(e))
-            return
-        self._sync_file_controls()
-        self._fill_slots()
-        self.status.set(f'copied slot {self.slot} to {dst} (not written yet)')
-
-    def clear_slot(self):
-        if self.file is None or self.slot is None:
-            return
-        if self._native():
-            messagebox.showinfo('Mark empty', 'Not applicable to an FFSeraph .ffsave.')
-            return
-        if messagebox.askyesno('Mark empty', f'Mark slot {self.slot} empty (version byte 0)?'):
-            self.file.clear_slot(self.slot)
-            self._sync_file_controls()
-            self._fill_slots()
-            self._on_slot()
-
-    # ----------------------------------------------------------------- tree
-    def _fill_tree(self):
-        self.tree.delete(*self.tree.get_children())
-        self._paths = {}
-        self._insert_children('', ())
-
-    def _insert_children(self, parent, path):
-        node = get_value(self.view, path)
-        items = node.items() if isinstance(node, dict) else enumerate(node)
-        for k, v in items:
-            p = path + (k,)
-            label = str(k)
-            if isinstance(v, (dict, list)) and not (isinstance(v, dict) and set(v) == {'hex'}):
-                if path and path[0] == 'members' and len(path) == 1 and isinstance(v, dict):
-                    nm = v.get('name', v.get('fields', {}).get('name'))
-                    label = f"{k}  {nm if isinstance(nm, str) else ''}"
-                iid = self.tree.insert(parent, 'end', text=label, values=(self._brief(v), ''))
-                self.tree.insert(iid, 'end', text='…')          # lazy
-            else:
-                iid = self.tree.insert(parent, 'end', text=label,
-                                       values=(json.dumps(v, ensure_ascii=True), '' if self._native() else NOTES.get(str(k), '')))
-            self._paths[iid] = p
-
-    @staticmethod
-    def _brief(v):
-        if isinstance(v, dict):
-            return f'{{{len(v)}}}'
-        if len(v) <= 12 and all(not isinstance(x, (dict, list)) for x in v):
-            return json.dumps(v, ensure_ascii=False)
-        return f'[{len(v)}]'
-
-    def _on_open(self, _e):
-        iid = self.tree.focus()
-        kids = self.tree.get_children(iid)
-        if len(kids) == 1 and self.tree.item(kids[0], 'text') == '…':
-            self.tree.delete(kids[0])
-            self._insert_children(iid, self._paths[iid])
-
-    def _on_edit(self, event):
-        iid = self.tree.identify_row(event.y)
-        if not iid or iid not in self._paths or self.view is None or self._suspended():
-            return
-        path = self._paths[iid]
-        if path == ('checksum_ok',):
-            return
-        cur = get_value(self.view, path)
-        text = _ask_text(self, _path_str(path), json.dumps(cur, ensure_ascii=False))
-        if text is None:
-            return
-        try:
-            val = json.loads(text)
-        except json.JSONDecodeError:
-            val = text
-        self._apply_value(path, val, iid)
-
-    def _apply_value(self, path, val, iid=None):
-        new = copy.deepcopy(self.view)
-        tgt = new
-        for p in path[:-1]:
-            tgt = tgt[p]
-        tgt[path[-1]] = val
-        try:
-            self.file.encode(self.slot, new)
-        except E.SaveEditError as e:
-            messagebox.showerror('Invalid value', str(e))
-            return
-        self.view = self.file.decode(self.slot)
-        self._sync_file_controls()
-        if iid is not None and not isinstance(val, (dict, list)):
-            self.tree.set(iid, 'value', json.dumps(get_value(self.view, path), ensure_ascii=True))
-            if self._native() and path[-2:] == ('fields', 'hp'):
-                status_path = path[:-1] + ('status',)
-                for row, row_path in self._paths.items():
-                    if row_path == status_path:
-                        self.tree.set(row, 'value', str(get_value(self.view, status_path)))
-                        break
-        else:
-            self._fill_tree()
-        self._fill_json()
-        self.named.refresh(self.view, self._native())
-        self.slots.set(str(self.slot), 'state', self.file.summary(self.slot))
-        note = ''
-        if not self._native() and path[-1] in ('bonus_hp', 'bonus_mp') and path[:1] == ('members',) and path[1] != 0:
-            note = ' — note: the game ignores this on load (it uses member 0\'s)'
-        self.status.set(f'{_path_str(path)} = {json.dumps(val, ensure_ascii=False)} (not written yet){note}')
-
-    # ----------------------------------------------------------------- JSON
-    def _fill_json(self):
-        self.json_text.delete('1.0', 'end')
-        if self.view is not None:
-            self.json_text.insert('1.0', json.dumps(self.view, ensure_ascii=True, indent=1))
-
-    def apply_json_text(self):
-        if self.view is None or self._suspended():
-            return
-        try:
-            d = json.loads(self.json_text.get('1.0', 'end'))
-            self.file.encode(self.slot, d)
-        except (json.JSONDecodeError, E.SaveEditError) as e:
-            messagebox.showerror('JSON not applied', str(e))
-            return
-        self._sync_file_controls()
-        self._on_slot()
-        self._fill_slots()
-
-    def export_json(self):
-        if self.view is None:
-            return
-        p = filedialog.asksaveasfilename(defaultextension='.json', initialfile=f'slot{self.slot}.json')
-        if p:
-            try:
-                if E.same_file(p, self.path):
-                    raise E.SaveEditError('Choose a different path for the JSON export.')
-                text = json.dumps(self.view, ensure_ascii=True, indent=1)
-                E.write_edited_file(p, text.encode('utf-8'))
-                self.status.set(f'Exported JSON to {p}.')
-            except (OSError, E.SaveEditError) as exc:
-                messagebox.showerror('Export failed', str(exc), parent=self)
-
-    def import_json(self):
-        if self.view is None or self._suspended():
-            return
-        p = filedialog.askopenfilename(filetypes=[('JSON', '*.json')])
-        if not p:
-            return
-        try:
-            with open(p, encoding='utf-8') as fh:
-                text = fh.read()
-        except (OSError, UnicodeError) as exc:
-            messagebox.showerror('Import failed', str(exc), parent=self)
-            return
-        self.json_text.delete('1.0', 'end')
-        self.json_text.insert('1.0', text)
-        self.apply_json_text()
-
-
-def _ask_text(parent, title, initial):
-    """A small modal entry dialog → str or None."""
-    top = tk.Toplevel(parent)
-    top.title(title)
-    top.transient(parent.winfo_toplevel())
-    var = tk.StringVar(value=initial)
-    ttk.Label(top, text=title).pack(anchor='w', padx=8, pady=(8, 2))
-    ent = ttk.Entry(top, textvariable=var, width=80)
-    ent.pack(fill='x', padx=8)
-    ent.focus_set()
-    ent.select_range(0, 'end')
-    out = {}
-
-    def ok(_e=None):
-        out['v'] = var.get()
-        top.destroy()
-    bb = ttk.Frame(top)
-    bb.pack(fill='x', padx=8, pady=8)
-    ttk.Button(bb, text='OK', command=ok).pack(side='right')
-    ttk.Button(bb, text='Cancel', command=top.destroy).pack(side='right', padx=6)
-    top.bind('<Return>', ok)
-    top.bind('<Escape>', lambda _e: top.destroy())
-    top.grab_set()
-    parent.wait_window(top)
-    return out.get('v')
-
-
-def _ask_int(parent, title, prompt):
-    v = _ask_text(parent, prompt, '')
-    try:
-        return int(v) if v not in (None, '') else None
-    except ValueError:
-        messagebox.showerror(title, f'{v!r} is not a number')
-        return None

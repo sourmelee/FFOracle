@@ -123,10 +123,13 @@ class TestFormat(unittest.TestCase):
         with self.assertRaisesRegex(F.SaveEditError, 'cannot raise'):
             edit_native(save, 'raise_job_cap', 0, 2, 1, catalog)
 
-    def test_new_party_edits_reject_recovery(self):
-        save = F.NativeSaveFile(F.encode(recovery()))
-        with self.assertRaisesRegex(F.SaveEditError, 'ordinary save'):
-            edit_native(save, 'transfer_party_member', 0, 1, 0)
+    def test_new_party_edits_keep_recovery(self):
+        base = recovery()
+        save = F.NativeSaveFile(F.encode(base))
+        edit_native(save, 'transfer_party_member', 0, 1, 0)
+        data = save.decode(0)
+        self.assertEqual(data['map_entry'], base['map_entry'])
+        self.assertIn(0, data['party']['groups'][1])
 
     def test_rejects_damage(self):
         for bad in (self.raw[:len(self.raw) // 2], self.raw[:20], self.raw + b'\0',
@@ -201,11 +204,40 @@ class TestFormat(unittest.TestCase):
         self.assertIn('gil 700', save.summary(0))
         save.encode(0, exported)
         self.assertEqual(save.data, raw)
-        with self.assertRaisesRegex(F.FFSeraphSaveError, 'read-only'):
-            save.restore_active_party()
+        exported['gil']['wallets'][0] += 1                      # people stay where they stood
+        save.encode(0, exported)
+        self.assertIn('field_resume', save.decode(0))
+        exported = save.decode(0)
+        exported['meta']['x'] += 1                              # another place: they no longer fit
+        save.encode(0, exported)
+        self.assertNotIn('field_resume', save.decode(0))
+        self.assertNotIn(b'ACTR', save.data)
         data['field_resume']['actors'] *= 2
         with self.assertRaisesRegex(F.FFSeraphSaveError, 'actor slots'):
             F.encode(data)
+
+    def test_assist_mark_round_trips_and_stays(self):
+        data = F.decode(self.raw)
+        data['assists'] = {'encounters': 2, 'text_speed': 1}
+        raw = F.encode(data)
+        self.assertIn(b'ASST', raw)
+        save = F.NativeSaveFile(raw)
+        exported = save.decode(0)
+        self.assertEqual(exported['assists'], {'encounters': 2, 'text_speed': 1})
+        save.encode(0, exported)
+        self.assertEqual(save.data, raw)
+        exported['assists']['encounters'] = 0
+        save.encode(0, exported)
+        self.assertEqual(save.decode(0)['assists']['encounters'], 0)
+        del exported['assists']
+        with self.assertRaisesRegex(F.FFSeraphSaveError, 'added or removed'):
+            save.encode(0, exported)
+        at = raw.index(b'ASST') + 12                             # id, flags, size, then the version
+        for offset, value in ((0, 2), (4, 3), (6, 1)):
+            broken = bytearray(raw)
+            broken[at + offset] = value
+            with self.assertRaises(F.FFSeraphSaveError):
+                F.decode(rehash(bytes(broken)))
 
     def test_current_session_keyboard_flags_and_clear_save(self):
         payload = ('FFSERAPH_SESSION 1 0.1.328 10 25 9002 1 -1 0 2\n'
@@ -282,8 +314,16 @@ class TestEditing(unittest.TestCase):
                        lambda d: d['bags']['counts'][0].__setitem__(2, 3),
                        lambda d: d['bags']['slots'][0].__setitem__(1, 2),
                        lambda d: d['random'].__setitem__('draws', 1),
-                       lambda d: d['meta'].__setitem__('frames', 1),
-                       lambda d: d['pers'].__setitem__('learned_jobs', 3),
+                       lambda d: d['meta'].__setitem__('frames', -1),
+                       lambda d: d['pers'].__setitem__('learned_jobs', 1 << 20),
+                       lambda d: d['pers']['config'].__setitem__('battle_speed', 6),
+                       lambda d: d['pers']['recollect'].__setitem__(0, 9),
+                       lambda d: d['members'][0]['fields'].__setitem__('status', 1 << 14),
+                       lambda d: d['members'][0]['fields'].__setitem__('row', 2),
+                       lambda d: d['members'][0]['fields'].__setitem__('jp', 1),
+                       lambda d: d['bank'].__setitem__('story', 2),
+                       lambda d: d['world'].__setitem__('dungeon', [1, 2, 3, 5000]),
+                       lambda d: d.__setitem__('assists', {'encounters': 0, 'text_speed': 0}),
                        lambda d: d['names'].__setitem__(0, 'Other')):
             d = self.file.decode(0)
             change(d)
@@ -365,14 +405,15 @@ class TestEditing(unittest.TestCase):
             edit_native(self.file, 'position', (1005, 0, 13, 1, 0), catalog)
         self.assertEqual(before, self.file.data)
 
-    def test_recovery_keeps_transition_and_story_state(self):
+    def test_recovery_keeps_transition_until_it_moves(self):
         base = recovery()
         save = F.NativeSaveFile(F.encode(base))
         edit_native(save, 'gil', 0, 123)
         self.assertEqual(save.decode(0)['map_entry'], base['map_entry'])
-        with self.assertRaisesRegex(F.SaveEditError, 'original story state'):
-            edit_native(save, 'story', 'flags', 1, 0, 5, 1)
+        edit_native(save, 'story', 'flags', 1, 0, 5, 1)
         data = save.decode(0)
+        self.assertEqual(data['map_entry'], base['map_entry'])
+        self.assertEqual(data['bank']['flags1'][0][0], 1 << 5)
         data['meta']['x'] = 17
         before = save.data
         with self.assertRaisesRegex(F.SaveEditError, 'pending transition'):

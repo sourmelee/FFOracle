@@ -104,6 +104,8 @@ party; a joining character would get a sandbox member (job 1, the party's mean l
 
 ## Save Editor (DONE 2026-09-30)
 
+Rewritten 2026-12-24: a page for each part of the save, forms, undo, the game's rules for characters. See [saves.md](../formats/saves.md#save-editor-project--save-editor). The first version:
+
 `ffd/saves_view/tab.py`, in the Project group. It opens the original game's `save.bin` and lists the 16 slots with their summaries. The field tree is built lazily and edited by double-click; every change is validated and re-encoded through `ffd/formats/save_edit.py`. It also has a JSON view with apply, import and export, plus copy slot / mark empty and Save as / Save (with `.bak`). The codec is shared with `tools/save_edit.py`. The tab needs no game data.
 
 ## Tools group and the analyzer views (DONE 2026-10-12, 0.18.0)

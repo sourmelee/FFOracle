@@ -13,7 +13,7 @@
 | Mobile `.jar` / `.jam` | Mobile application resources / metadata | **Add files…** in Sources; configure the JAR separately for JVM tools |
 | ARM64 `libjniproxy.so` | Run original Android routines in the ARM oracle | Tool Runner's **Your files**, `--so` where supported, or `FFD_LIBJNIPROXY` |
 | Java JDK 11+ | Build/run the Mobile JVM oracle | Tool Runner's **Java** setting, `FFD_JAVA`, `JAVA_HOME` or the system search path |
-| Original Android `save.bin` or FFSeraph `.ffsave` | Inspect or edit saves, and diagnose FFSeraph game data mismatches | **Project → Save Editor**. See [save editing](../formats/saves.md#editing-ffdformatssave_editpy-toolssave_editpy-workbench-save-editor). |
+| Original Android `save.bin` or FFSeraph `.ffsave` | Inspect or edit saves, and diagnose FFSeraph game data mismatches | **Project → Save Editor**. See [Save Editor](../formats/saves.md#save-editor-project--save-editor). |
 
 Original game files are not included. A generated replacement folder is usually
 an overlay, not a complete asset collection. Keep its base source identity with

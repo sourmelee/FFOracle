@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Section index](README.md)
 
-*Audit snapshot 2026-12-09 (scripted save scenes, clear save); earlier 2026-12-02; member job fields 2026-09-21; original record fully decoded, ARM-verified 2026-09-30. FFSmith's private FSAV table refreshed through v10.*
+*Audit snapshot 2026-12-24 (Save Editor, `ASST`, editing rules); earlier 2026-12-09 (scripted save scenes, clear save); earlier 2026-12-02; member job fields 2026-09-21; original record fully decoded, ARM-verified 2026-09-30. FFSmith's private FSAV table refreshed through v10.*
 
 ## Original game save (`save.bin`): HIGH (ARM, 2026-09-30)
 
@@ -114,21 +114,7 @@ Before the banks, `LoadData` handles the story bank. If FC+0xe464 (just loaded f
 - `clear-slot --slot N` sets the version byte to 0.
 - Output goes to `-o`. `--in-place` keeps a `.bak` first.
 
-In **Project → Save Editor**, **Save details** shows named sections with a search field
-and selectors for party, character and bag. Double-click an **Editable** row or select
-it and press Enter. **Fields** and **JSON** offer advanced editing and import/export.
-Android saves also support copying or emptying slots. **Save as** lets you continue in
-a copy. **Revert unsaved edits** restores the last opened or saved version in the editor.
-**Save with backup** keeps the previous bytes in `.bak`, `.bak.2`, and so on. If a game
-or another editor changes the file while it is open, save to a different file or reopen it.
-
-For ordinary FFSeraph saves, choose **Party → Move member** to move an
-existing character to another party. The destination can hold five members,
-and the active party must keep a leader. In **Jobs**, double-click an
-unlocked job and enter how many cap levels to buy. The editor uses the
-loaded game data to check eligibility and spends one of the character's
-JP per level, up to cap 20. Job level, AP, equipment and learned abilities
-retain their saved values. These operations apply to ordinary game files.
+The Save Editor itself is described in [Save Editor](#save-editor-project--save-editor), for both formats.
 
 ### Slot summaries (the load / save menu): HIGH (ARM, 2026-09-30)
 
@@ -252,41 +238,76 @@ Reader / writer: `ffd/formats/ffseraph_save.py` (`decode`, `encode(d, base)`,
 `FFSERAPH_SAVE_DIR` it also round-trips engine-written files and compares `dump_lines`
 with FFSeraph `tools/ffsave_dump` output — 6 files, 0 differences on 2026-11-09).
 
-The reader recognizes the optional display map-name ID (`MPNM`) and current field
-recovery transition (`MOVE`). A recovery save carries a source position and a pending
-map entry. **Map position** shows both. **Story progression** and the position fields are
-locked for recovery saves because that transition depends on its original context.
-Suspended sessions (`SUSP`) from FFSeraph 0.1.263, including those with field dash
-input, open read-only and can be copied byte for byte. **Save details** shows the
-stored anchor. FFSeraph reconstructs the session endpoint from that anchor.
+Additional chunks (HIGH, from the engine's writer and engine-written files):
 
-**Save details** uses names from the Android game data for jobs, abilities, spells,
-items, equipment and maps. It offers edits for party formation, character names and
-vitals, battle row, job unlocks and JP, items and gil, saved map position, indexed
-event flags and variables, reward rates and game settings. Equipped items, selected
-job, assigned abilities and spell knowledge are displayed for inspection. Those
-changes require the engine's character recalculation.
-
-In **Party**, select the active party and use **Restore party HP / MP** to refill
-vitals and clear KO for members who are revived. The action preserves other statuses
-and only changes the draft until you save it. For FFSeraph's game data mismatch,
-open the save and use **Check game data folder…**. Select the extracted data folder
-that the launcher passes to the game, rather than the OBB archive. This checks the
-save's game data fingerprint. A suspended session also needs a compatible runtime
-and text layout. The check leaves the save's fingerprints intact.
+| Chunk | Content | When it is edited |
+|---|---|---|
+| `MPNM` | name ID of the map, for display | follows the map |
+| `MOVE` | recovery save: a source position and the map entry that was pending | dropped when the party is moved; the save is then ordinary |
+| `ENTR` | members at the last map entry | kept |
+| `ACTR` | Quick Save: where everybody stood on the map | dropped when the map, story state, party or the set of held items changes, because the engine refuses a list that does not match the events that appear |
+| `BAG3` | gil and shared knowledge of the third bag | created when that bag is first used |
+| `ASST` | u32 version 1, u8 encounters, u8 text speed (0..2 each), u16 0: the session used gameplay assists (FFSeraph 0.3.x) | the values can change, the mark stays |
+| `SUSP` | a suspended battle or event, replayed from its anchor | read-only; **Make it an ordinary save** keeps the anchor alone |
 
 ```text
 python tools/ffsave_edit.py check-data slot.ffsave PATH_TO_EXTRACTED_DATA
 python tools/ffsave_edit.py restore-party slot.ffsave -o restored.ffsave
+python tools/ffsave_edit.py member slot.ffsave 0 level=40 job=9 equipment.0=119 --data PATH_TO_EXTRACTED_DATA -o edited.ffsave
+python tools/ffsave_edit.py move slot.ffsave chapter=4 map=503 x=9 y=5 --data PATH_TO_EXTRACTED_DATA -o moved.ffsave
 ```
 
-**Editing rules.** `encode(d, base)` compares every change with the file it came from.
-Allowed: gil wallets; the quantity (1..99) of an item already held; a member's current HP
-/ MP (0..its max) and name (image and name table together); party groups (ids −1..23, no
-repeats); flag and variable words; map and position (the engine re-checks the map against
-the data on load). Refused: level / EXP / job / equipment / abilities and every other
-image byte (the engine derives stats from them), the RNG, behaviour profiles, Config,
-learned tables, bag order, fingerprints, timestamps and play time.
+**Editing rules of the raw format.** `encode(d, base)` (JSON, **All fields**, `ffsave_edit.py set` / `apply`) compares every
+change with the file it came from. Allowed: gil; quantities (0..99) and order of the bags, as long as every held item has
+exactly one place; party groups; learned jobs and shared tables; Config, reward rates, Recollect; play time and save time;
+language and event page; flag and variable words; map and position; and of a member the name, HP / MP (0..maximum), status
+(the bits a battle leaves, mask 0x20ff), row and JP. Refused without the game data: level, EXP, job, equipment, abilities and
+spells, because the engine stores the numbers that follow from them and loads both as they are. Always refused: the RNG,
+behaviour profiles, fingerprints and the chapter registers (story, base page, message bank), which change only together, by a move
+to another chapter.
+
+## Save Editor (Project → Save Editor)
+
+It opens an original `save.bin` or an FFSeraph `.ffsave` and edits a copy in memory. The file changes only with **Save**
+(which keeps the previous version as `.bak`, `.bak.2`, ...) or **Save as**. The left side lists the parts of the save:
+
+| Page | What can change |
+|---|---|
+| Party | who stands in each position of the three parties, the active party; restore HP and MP |
+| Characters → Status | name, job, level, experience, HP, MP, row, job points, lasting statuses, permanent bonuses |
+| → Equipment | every slot, from a list of what fits; best equipment from the bag; story locks |
+| → Abilities, Spells | ability slots; what the character has learned |
+| → Jobs | unlocked jobs, job levels, level caps, AP |
+| Items | quantity, order, new items and gil of the three bags; which bag is in use; what everybody knows while it is |
+| Place | chapter, map, tile (**Choose on map**), layer and direction; where leaving a dungeon leads |
+| Switches, Variables | every bank and page, with the numbers of the event commands |
+| Settings | play time, save time, language, event page, Config, reward rates, Recollect, assist values |
+| Advanced | all fields under their technical names; the whole save as JSON |
+
+Forms change the save with **Apply**; lists change it at once. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) take back whole steps,
+**Revert all** goes back to the file. The *More* menu copies or empties slots of a `save.bin`, exports and imports JSON, and
+compares the game data fingerprint of an `.ffsave` with an extracted folder.
+
+Names and all changes of a character other than name, HP, MP, row, status and JP need the Android game data (**Project →
+Sources**). A `save.bin` keeps fewer values than an `.ffsave`: the game gives everybody the first character's bonuses for
+maximum HP and MP, and the five stat bonuses, the language and the reward rates are not in the file.
+
+**How a character is changed (HIGH).** `ffd/saves_view/rules.py` puts the save into the GameClass image of the ARM-verified
+models and runs the routine that the game runs: `SetJobStatus` after level, EXP, bonus and job level; `ChangeJob` for a job;
+`IsEquip` / `Equip` / `UnEquip` for equipment; `SetMemberSlotAbility` / `ReleaseMemberSlotAbility` for abilities; and
+`SetMemberPassiveAbility` (`ffd/jobs/passives.py`) for what they add up to. An original record goes through `GetGameData` and
+`SetMemberData`; only the bytes that an edit changed are written.
+
+Checks, 2026-12-24:
+
+- `tools/save_rules_check.py DATA SAVES...` works out every character again and compares all 0x4c4 bytes with what the engine
+  stored: 475 of 504 characters of 24 archived saves are identical. The other 29 were not refreshed by the engine after their last
+  change (guests outside the party without their equipment; two members whose castable spells were computed with the other bag's table).
+- 217 edited copies of 28 saves (random changes of characters, items, party, place, story and settings) load and keep running for 4.5 s in FFSeraph 0.3.5 (Linux build, no
+  display). This is not a play-through.
+- Slots 0 and 15 of the retail `save.bin` come back byte-identical from load and store. An edited `save.bin` was not run in the
+  original game.
+- `tests/test_save_editor.py` (invented tables, both formats, every page through its widgets).
 
 ## FFSmith `save.dat` (`FSAV`) — HIGH (engine-defined, fully specified)
 
