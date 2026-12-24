@@ -154,7 +154,7 @@ class Ff2WscGame(WscGame):
             doors = {(x, y) for _kind, x, y, script, _value, _place in ways if script == DOOR}
             for kind, x, y, script, value, place in ways:
                 if script == OUT:
-                    found["exits"].append({"x": x, "y": y, "what": "door" if (x, y) in doors else "way", "map": value & 0x3FFF, "to": (place & 255, place >> 8)})
+                    found["exits"].append({"x": x, "y": y, "what": "door" if (x, y) in doors else "way", "map": value & 0x3FFF, "to": (place >> 8, place & 255)})
                 elif script == CHEST:
                     found["chests"].append({"x": x, "y": y, "chest": value, "number": value})
                 elif script != DOOR:

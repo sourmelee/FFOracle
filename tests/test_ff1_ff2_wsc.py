@@ -229,6 +229,13 @@ class SecondTests(Retail, unittest.TestCase):
         self.assertEqual((self.game.place(30), self.game.famicom[30]), ("フィンじょうB5F (Fynn Castle)", 84))
 
     @unittest.skipUnless(USA_2, "set FF2_NES_USA_ROM to the unreleased American version of Final Fantasy II")
+    def test_a_way_comes_out_beside_the_way_back(self):
+        ways, beside = {m: self.game.objects(m)["exits"] for m in self.game.map_numbers}, 0
+        for m, found in ways.items():
+            for e in found if m else ():
+                beside += e["map"] != 0 and any(abs(back["x"] - e["to"][0]) + abs(back["y"] - e["to"][1]) <= 1 for back in ways[e["map"]])
+        self.assertEqual(beside, 425)
+
     def test_borrowed_english_is_marked(self):
         self.borrowed(USA_2, "prototype")
         game = data_2.game_of(load(ROM_2, USA_2), self.KEY)

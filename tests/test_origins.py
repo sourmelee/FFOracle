@@ -153,6 +153,13 @@ class SecondTests(Disc, unittest.TestCase):
         hornet = self.game.tables.row("monsters", 2)
         self.assertEqual((hornet.name, hornet.fields["hp"], hornet.fields["attack"], hornet.fields["rank"]), ("Hornet", 6, 4, 1))
 
+    def test_a_way_comes_out_beside_the_way_back(self):
+        ways, beside = {m: self.game.objects(m)["exits"] for m in self.game.map_numbers}, 0
+        for m, found in ways.items():
+            for e in found if m else ():
+                beside += e["map"] != 0 and any(abs(back["x"] - e["to"][0]) + abs(back["y"] - e["to"][1]) <= 1 for back in ways[e["map"]])
+        self.assertEqual(beside, 425)
+
     def test_the_song_of_every_map_is_there(self):
         numbers = {song["number"] for song in self.game.songs[:27]}
         self.assertEqual({self.game.song(number) for number in self.game.map_numbers} - numbers, {0})             # 0: none

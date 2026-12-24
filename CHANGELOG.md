@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-25
+
 ### Added
 
 - **Final Fantasy Origins** for **PlayStation** (`.chd`, USA): one disc, two entries, **Final Fantasy** and **Final Fantasy II**. Maps: 118 and 332 with people,
@@ -45,6 +47,7 @@ commit as the changelog entry.
 - Rebuilt chapters started again at their first map instead of ending, because Android goes straight on into the next chapter there.
 - Crystals and doors that lead into the maps of another chapter are left out; the phone would have looked for the map in its own chapter.
 - Branches behind flag 5:10 (the open world of the Finale) are closed in the chapters before it, as in the dumped ones.
+- Final Fantasy II, WonderSwan Color: the place that a way leads to had its two numbers changed round.
 - The card game of Dancer (map 9999) wrote behind the phone's variables, because of a slip in Android's script that does no harm there.
 
 ## [0.58.0] - 2026-12-24
