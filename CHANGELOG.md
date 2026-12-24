@@ -29,11 +29,20 @@ commit as the changelog entry.
   line, name and description, marked `[Origins: Goblin]`; without it the words of the American Famicom versions are used as before. What the disc left in Japanese stays so.
 - **Compare** for these two: beside the WonderSwan Color and the Famicom. Beside the WonderSwan Color the event scripts are matched too, map by map and script by
   script: a line counts as different only when its command does something else, not when a place, a number of a text or the unit of a pause moved.
+- **The end of a rebuilt chapter as on the phone** (`ffd/bridge/ends.py`): the card "To be continued..." on the ground of the chapter's title, then the save for the next chapter. Android's
+  files still hold the phone's save maps of Memorist, Dancer, Paladin, Ninja, Dusk and the first part of the Finale; Dragoon and the second part get one after Ranger's.
 
 ### Changed
 
 - Compare lists every script of the WonderSwan Color versions by its number, not only those that maps start.
 - Data Browser, WonderSwan Color: what a thing or spell does shows the borrowed English as well.
+
+### Fixed
+
+- Rebuilt chapters started again at their first map instead of ending, because Android goes straight on into the next chapter there.
+- Crystals and doors that lead into the maps of another chapter are left out; the phone would have looked for the map in its own chapter.
+- Branches behind flag 5:10 (the open world of the Finale) are closed in the chapters before it, as in the dumped ones.
+- The card game of Dancer (map 9999) wrote behind the phone's variables, because of a slip in Android's script that does no harm there.
 
 ## [0.58.0] - 2026-12-24
 

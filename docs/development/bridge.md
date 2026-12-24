@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Section index](README.md)
 
-*Written 2026-12-24 (0.58.0). Code: `ffd/bridge/`; command line: `tools/bridge.py`; tests on invented records: `tests/test_bridge.py`.*
+*Written 2026-12-24, revised 2026-12-25 (0.58.0 and later). Code: `ffd/bridge/`; command line: `tools/bridge.py`; tests on invented records: `tests/test_bridge.py`.*
 
 Final Fantasy Legends (i-mode phone, 2010–2011) and Final Fantasy Dimensions (Android) are one game in two formats. The bridge converts maps, events, texts,
 tables, formations, battle scripts, animations and saves from one to the other, and builds the **nine phone chapters of which no dump is known** from Android's data.
@@ -59,15 +59,15 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
 
 | Chapter | Maps | Size | Placeholders: characters / monster pictures / tile sheets |
 |---|---|---|---|
-| 2 Dragoon | 91 | fits | 0 / 6 / 0 |
-| 6 Memorist | 128 | +66 KB | 0 / 20 / 2 |
+| 2 Dragoon | 92 | fits | 0 / 6 / 0 |
+| 6 Memorist | 128 | +69 KB | 0 / 20 / 2 |
 | 7 Dancer | 128 | +101 KB | 7 / 14 / 2 |
 | 8 Paladin | 130 | +85 KB | 4 / 15 / 0 |
-| 9 Ninja | 118 | +29 KB | 2 / 20 / 1 |
-| 10 Dusk | 137 | +50 KB | 2 / 34 / 1 |
-| 11 Finale 1 | 106 | +206 KB | 19 / 50 / 12 |
-| 12 Finale 2 | 115 | fits | 3 / 55 / 4 |
-| 14 Ending | 65 | +50 KB | 22 / 0 / 2 |
+| 9 Ninja | 118 | +30 KB | 2 / 20 / 1 |
+| 10 Dusk | 137 | +51 KB | 2 / 34 / 1 |
+| 11 Finale 1 | 106 | +205 KB | 19 / 50 / 12 |
+| 12 Finale 2 | 116 | +4 KB | 3 / 55 / 4 |
+| 14 Ending | 65 | +51 KB | 22 / 0 / 2 |
 
 (With both sources of approved pictures; "size" against the phone's 800,000 bytes. A larger chapter runs in FFTrainman only.)
 
@@ -81,7 +81,9 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
 * **Against the recovered maps of Finale 1**: 12 of 14 maps agree in 99 % of their cells; Android remade map 2630 with another tile sheet, 9998 is a test map.
 * **The original program** (`tools/mobile_oracle.py tables|maps|images|fieldchr --sp FILE`, the jar in a Java VM) reads all nine chapters: 1,018 maps loaded, 0 mismatches in tables, pictures
   and animations. It starts Dragoon's title screen and offers the new game.
-* FFTrainman 0.0.35 plays them: the Ending runs to its last line by itself; Dragoon runs through 68 of 91 maps and 415 battles before the explorer finds no way, Paladin through 94 of 130.
+* FFTrainman 0.0.35 plays them with its explorer, from Dawn's clear save: **Dragoon (69 of 92 maps, 198 battles), Memorist (78 maps, 495 battles), Paladin (93 maps, 300
+  battles) and the Ending run to the chapter's end.** In Dancer (30 maps), Ninja (68), Dusk (16) and both parts of the Finale (37 and 86) nothing stops with an error, but the explorer does
+  not find the next step of the story: open whether that is the explorer or the conversion.
 
 ## Limits
 
@@ -89,7 +91,10 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
   phone's program. Android's screen filter (`0x96`) has no counterpart.
 * The phone has places for 31 figures on a map besides the player (HIGH: `class_10.field_327`, 32 rows). Five maps of Dancer and Finale 2 have more on Android (340, 360, 395;
   1698, 1699): 38 figures without a script are left out there and listed in the report.
-* Android's scripts name some maps that do not exist in their chapter (developers' doors). They were left as they are.
+* **Ways between chapters.** On Android a script that writes another scenario to variable 5:3 and jumps means a map of that scenario (HIGH: `FieldClass::LoadData`). A phone file holds one
+  chapter: crystals to other chapters are left out (1 or 2 per chapter), and the first part of the Finale loses 147 doors into the towns of earlier chapters. How the phone's Finale had them
+  is unknown. A few jumps to maps that no chapter has remain on test maps.
+* Where Dragoon and the second part of the Finale go on after their save is estimated (LOW); the other places are the original's.
 * Shops show 16 goods on the phone; six shops of Finale 1 have more and lose the rest.
 * **The songs are new work**, drafts heard by a program from Android's chiptunes: 9, 10, 14 and 20. Song 15 has a name and no music on either platform; 43 and 45 are reserved numbers.
 * Text of Android's staff roll that the phone's file lacks (174 lines) is taken from Android; its places on the narrow screen are estimated.

@@ -25,7 +25,7 @@ from PIL import Image
 from ..effects.archive import AnmRecord
 from ..events.layouts import LAYOUTS
 from ..mobile import anim as mobile_anim
-from . import art, maps, packs, tables, twins
+from . import art, ends, maps, packs, tables, twins
 from .records import AndroidMap, PhoneMap
 from .scripts import NOTHING, Report
 
@@ -44,6 +44,7 @@ MISSING_SONGS = {9, 10, 14, 15, 20}
 NO_NAME = "名称未設定"                           # "no name set": Android's text for maps that the phone leaves without
 TEXT_SECTION, NAME_SECTION = 4, 11
 #: banks of battle effects that actions name, and the plain hit that stands in for the ones that only lost chapters had
+DARK_TITLE = 3
 ACTION_BANKS, HIT = (1, 4), (4, 0)
 #: title effect (bank 7) of the second and third title picture: one layer with a picture of
 #: img_etc.dat (number behind the mark) and its rectangle (width before the end mark, 18 high); all alike but for these two
@@ -383,6 +384,12 @@ CONSTANT_BANK, PAGE_REGISTER, PAGED, IMMEDIATE = 5, 2, (1, 3, 4), (9, 10)
 COMPARE = {0: int.__eq__, 1: int.__ne__, 2: int.__gt__, 3: int.__lt__, 4: int.__ge__, 5: int.__le__, 8: int.__ne__}
 
 
+#: The card game of map 9999 (Dancer) clears its thirteen counters, variables 3:11 to 3:23, but asks for ``2:[2:26] < 23`` where ``2:26 < 23`` is
+#: meant, and so writes up to 3:26. Android has room there; the phone's bank 3 ends at 23 and its program would stop.
+SLIP = bytes.fromhex("3d0401030000000200 00001a040a00000000000000170003")
+SLIP_MENDED = SLIP[:1] + b"\0" + SLIP[2:]
+
+
 def flag_page(sections: Mapping[int, bytes], scenario: int) -> int:
     """Which of the six pages of flag and variable banks 1, 3 and 4 a scenario uses on Android: 0 Dawn, 1 the chapters of light, 2 of
     darkness, 3 Dusk, 4 the Finale and what follows (the u8 behind the scenario's flags, ``LoadStoryGameData`` -> FieldClass+0xe470)."""
@@ -391,8 +398,16 @@ def flag_page(sections: Mapping[int, bytes], scenario: int) -> int:
     return parse_chapters(packs.write_boot(rows))[scenario]["v936"]
 
 
-def fold(commands: List[bytes], report: Report, page: int = -1) -> List[bytes]:
-    """Conditions on variables that only Android's program sets, decided once: true = go on, false = jump. Android's scripts also turn
+def _title_numbers(sections: Mapping[int, bytes], scenario: int) -> List[int]:
+    """The three title effects of a chapter; the first is 1 on a white ground, 3 (``DARK_TITLE``) on a dark one."""
+    from ..mobile.tables import parse_chapters
+    detail = parse_chapters(packs.write_boot([sections.get(k, b"") for k in range(packs.SECTIONS)]))[scenario]["detail"]
+    return [detail[f"v940[{k}]"] for k in range(3)]
+
+
+def fold(commands: List[bytes], report: Report, page: int = -1, closed: bool = False) -> List[bytes]:
+    """Conditions on variables that only Android's program sets, decided once: true = go on, false = jump. ``closed``: so is flag 5:10,
+    which opens the world of the Finale in earlier chapters; no script of the three dumps asks for it. Android's scripts also turn
     to the flags of other chapters (variable 5:2 = page); a phone has only its own chapter's, so there everything is still 0 and what
     is written goes nowhere."""
     out, now = [], page
@@ -405,12 +420,16 @@ def fold(commands: List[bytes], report: Report, page: int = -1) -> List[bytes]:
                 now = page if s32(c, 13) in (255, page) else s32(c, 13)
             if s16(c, 5) >= 2:                                                                    # the phone has only 5:0 and 5:1
                 c = NOTHING
+        elif c.startswith(SLIP):
+            c = SLIP_MENDED + c[len(SLIP):]
+            report["a slip of Android's scripts mended, the phone would stop there"] += 1
         elif elsewhere and c and (c[0] == 3 and len(c) == 17 and c[4] in PAGED or c[0] == 4 and len(c) >= 4 and c[3] in PAGED):
             report["flags of other chapters, not on a phone"] += 1
             c = NOTHING
         elif c and c[0] == 0x3D and len(c) == 26 and not c[1]:
             left, right = c[3:12], c[13:22]
-            unknown = left[0] == 3 and s16(left, 3) == CONSTANT_BANK or elsewhere and left[0] in (1, 3) and s16(left, 3) in PAGED
+            unknown = left[0] == 3 and s16(left, 3) == CONSTANT_BANK or elsewhere and left[0] in (1, 3) and s16(left, 3) in PAGED \
+                or closed and left[0] == 1 and s16(left, 3) == CONSTANT_BANK and s32(left, 5) == ends.OPEN_WORLD
             operator = s16(c, 22)
             constant = s32(right, 5) if right[0] in IMMEDIATE else int(s32(right, 5) != 0) if right[0] == 2 else None
             if unknown and constant is not None and operator in COMPARE:
@@ -461,6 +480,7 @@ class Built:
     placeholders: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
     approved: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
     missing: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
+    end: Optional[int] = None                                      # the map that saves at the end of the chapter
 
 
 def _chunks(rows: Sequence[Tuple[int, bytes]], limit: int) -> List[List[Tuple[int, bytes]]]:
@@ -480,19 +500,27 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
     found = {n: s.known().twin(a, without) if a.layers and a.layers[0].cells else None for n, a in theirs.items()}
     places = {n: f[5] for n, f in found.items() if f}
     out, page = {}, flag_page(s.tables, scenario)
+    raws = {n: a.write() for n, a in theirs.items()} if ledger is not None else {}
+    ways = ends.ways(theirs, scenario)
+    last = ends.leave_out(theirs, scenario, built.report)
     for n, a in theirs.items():
         report = built.report
         report.here = (n,)
-        raw = a.write() if ledger is not None else b""
+        raw = raws.get(n, b"")
         first = ledger.of("map", raw) if ledger is not None else None
         if n in kept or first:
             out[n] = PhoneMap.read(first) if first else kept[n]
             built.maps[n] = "the phone's record, " + ("kept" if first else "recovered")
             continue
         for e in a.events:
-            e.commands = fold(e.commands, report, page)
+            e.commands = fold(e.commands, report, page, scenario <= ends.DUSK)
         f = found[n]
         out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report, s.stand_ins())
+        if last and n == last.map:
+            light = None if _title_numbers(s.tables, scenario)[0] == DARK_TITLE else s.phone_maps(ends.LIGHT_CHAPTER).get(ends.LIGHT_CARD)
+            built.end = ends.close(out, theirs, s.phone_maps(ends.CARD_CHAPTER), scenario, last, ways, report, light)
+            for k in set(out) - set(theirs):
+                built.maps[k] = "made after Ranger's"
         for number in maps.order_figures(out[n]):
             report.lost("a figure past the 31 that the phone shows on a map", (n, number))
         built.maps[n] = f[5].source if f else "Android's"
@@ -907,11 +935,9 @@ def _packs(s: Sources, built: Built, ours, scenario: int, boot):
 
 
 def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
-    from ..mobile.tables import parse_chapters
-    detail = parse_chapters(packs.write_boot(boot))[scenario]["detail"]
-    ids = [detail[f"v940[{k}]"] for k in range(3)]
+    ids = _title_numbers(dict(enumerate(boot)), scenario)
     bank = effects[TITLE_BANK]
-    dark = ids[0] == 3
+    dark = ids[0] == DARK_TITLE
     for k, number in enumerate(ids):
         while len(bank) <= number:
             bank.append(b"")
@@ -937,7 +963,7 @@ def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
         new[at], new[size - 1] = entry, width
         bank[number] = bytes(new)
     ref = re.compile(rb"\x30(.)\x01\x00", re.S)
-    keep = {int(dark)}                                                          # the logo on the light or on the dark ground
+    keep = {int(dark), *ends.CARD_PICTURES}                                     # the logo on the light or on the dark ground
     for number in ids + [4, 11, 44, 45]:
         if number < len(bank):
             keep |= {m.group(1)[0] for m in ref.finditer(bank[number])}

@@ -212,6 +212,8 @@ no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/t
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
 
+**On `main` since 2026-12-25, not released yet:** the ends of rebuilt chapters and the ways between chapters (`ffd/bridge/ends.py`); Dragoon, Memorist, Paladin and the Ending play to their end in FFTrainman. Next: the story steps where its explorer stops in Dancer, Ninja, Dusk and the Finale, and whether the Finale should carry the towns of other chapters.
+
 **On `main` since 2026-12-24, not released yet: Final Fantasy and Final Fantasy II (PlayStation, *Final Fantasy Origins*).** `ffd/titles/ff1psx/` and `ff2psx/` inherit from `ff1wsc/` and `ff2wsc/`, whose classes got hooks for what
 differs; `origins.py` holds what both share. Accepted decisions: two entries for one disc (both under the title key `ff1-psx`), and its English beside the WonderSwan Color, marked, before the words of the
 American Famicom versions (`WscGame.official`). Compare has `PlayStationSide`; WonderSwan and PlayStation lines carry what their command does (`Line.raw` from `WscEventService.does`), so scripts are matched

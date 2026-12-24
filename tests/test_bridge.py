@@ -244,6 +244,60 @@ class FigureTests(unittest.TestCase):
         self.assertEqual((maps.order_figures(few), [e.number for e in few.events]), ([], [3, 1]))
 
 
+class EndTests(unittest.TestCase):
+    """The last script of a chapter leads to the phone's save, other ways into another chapter are left out."""
+
+    @staticmethod
+    def jump(to):
+        return b"\x6b\x02\x01\0\0" + to.to_bytes(4, "big")
+
+    @staticmethod
+    def scenario(n):
+        return b"\x03\x09\0\0\x05\0\x03\0\0\0\0\0\x07" + n.to_bytes(4, "big")
+
+    def map(self, *events, size=2, phone=False):
+        from types import SimpleNamespace
+        from ffd.bridge.records import Event
+        out = []
+        for number, kind, commands in events:
+            head = bytearray(60 if phone else 63)
+            head[1], head[7] = number, kind
+            out.append(Event(bytes(head), list(commands)))
+        return SimpleNamespace(width=size, height=size, events=out)
+
+    def world(self):
+        cleared = b"\x55" + bytes(11)
+        return {1: self.map((3, 0, [self.jump(20)]), size=40),
+                20: self.map((1, 0, [self.scenario(4), self.jump(300)]), (2, 0, [self.scenario(4), self.jump(300), b"\x57", self.jump(1)]),
+                             (3, 0, [bytes(8), b"\x57", self.scenario(4), self.jump(7)]), size=9),
+                90: self.map((0, 1, [self.scenario(3), self.jump(0)])), 91: self.map((0, 1, [cleared, b"\x54"]))}
+
+    def test_ways_out_and_the_end(self):
+        from ffd.bridge import ends, scripts
+        world, report = self.world(), scripts.Report()
+        found = ends.ways(world, 2)
+        last = ends.leave_out(world, 2, report)
+        self.assertEqual((last.map, last.scenario, len(found)), (90, 3, 4))
+        self.assertEqual([(e.number, len(e.commands), e.commands[0][:1]) for e in world[20].events], [(2, 4, b"\x57"), (3, 2, b"\0")])
+        donor = {ends.CARD_MAP: self.map((0, 1, [b"\x13\xff", self.jump(ends.SAVE_MAP), b"\x57"]), phone=True),
+                 ends.SAVE_MAP: self.map((0, 1, [bytes.fromhex("0400000500030001"), b"\x55" + bytes(11), b"\x54"]), phone=True)}
+        ours = {n: self.map(*[(e.number, e.head[7], e.commands) for e in m.events], phone=True) for n, m in world.items()}
+        self.assertEqual(ends.close(ours, world, donor, 2, last, found, report), 91)
+        self.assertEqual([c for c in ours[90].events[0].commands if c[0] == 0x6B], [self.jump(91)])
+
+    def test_a_chapter_without_a_save_map_gets_one(self):
+        from ffd.bridge import ends, scripts
+        world, report = self.world(), scripts.Report()
+        del world[91]
+        found, last = ends.ways(world, 2), ends.leave_out(world, 2, report)
+        donor = {ends.CARD_MAP: self.map((0, 1, [self.jump(ends.SAVE_MAP)]), phone=True),
+                 ends.SAVE_MAP: self.map((0, 1, [bytes.fromhex("0400000500030001"), b"\x55" + bytes(11), b"\x54"]), phone=True)}
+        ours = {90: self.map((0, 1, []), phone=True)}
+        self.assertEqual(ends.close(ours, world, donor, 2, last, found, report), 91)
+        self.assertEqual(ours[91].events[0].commands[0], bytes.fromhex("0400000500020001"))
+        self.assertEqual(donor[ends.SAVE_MAP].events[0].commands[0], bytes.fromhex("0400000500030001"))
+
+
 class SongTests(unittest.TestCase):
     def test_a_written_song_is_read_back(self):
         from ffd.bridge import songs

@@ -6,6 +6,7 @@ Audit update 2026-12-15: eight member palettes per job sheet (recreation M4). Ea
 
 | When | Discovery | Evidence | Lives in |
 |---|---|---|---|
+| 2026-12-25 | HIGH: **the phone's chapter ends survive in the Android data**: maps 1302, 806, 1502, 902, 1051, 2771 of six lost chapters hold the script that saves for the next chapter, with its place to go on; no script leads there on Android. The dumped chapters have the same on both sides | `ffd/bridge/ends.py`, `development/bridge.md` |
 | 2026-12-24 | HIGH: **the page register of the event banks is the group of chapters** (0 Dawn, 1 light, 2 darkness, 3 Dusk, 4 Finale and later); its default is a byte of the scenario table | `LoadStoryGameData` c:151245, scenario table of the archive, every script that sets variable 5:2 | `bridge/chapter.py` `flag_page`, [bridge.md](../development/bridge.md) |
 | 2026-12-24 | HIGH: **phone and Android maps use the same tile numbers**; Android's cells are little-endian. 472 tiles were added in empty places of the sheets | 522 maps of both versions, `tools/bridge.py check` | `bridge/maps.py`, [bridge.md](../development/bridge.md) |
 | 2026-12-24 | HIGH: the scratchpad's file directory is sorted, ends in the ends of names and data, and is searched by halves (jar `method_1024`) | the original program loads files written so and refuses others | `bridge/packs.py` |
