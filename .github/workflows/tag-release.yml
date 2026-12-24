@@ -1,0 +1,41 @@
+# Tags a release. When a push to main changes the version in ffd/__init__.py, the commit that was pushed gets the
+# annotated tag vX.Y.Z, unless that tag is there already. It can also be started by hand (Actions > Tag a release > Run workflow),
+# which tags the present version if it has no tag yet. Nothing else is written: no release page, no files.
+name: Tag a release
+
+on:
+  push:
+    branches: [main]
+    paths: ["ffd/__init__.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag the version of this commit when it has no tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          api="repos/$GITHUB_REPOSITORY"
+          version=$(gh api "$api/contents/ffd/__init__.py?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" \
+            | sed -n 's/^__version__ = "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)"$/\1/p')
+          if [ -z "$version" ]; then
+            echo "::error::ffd/__init__.py has no __version__ of the form X.Y.Z"
+            exit 1
+          fi
+          if gh api "$api/git/ref/tags/v$version" >/dev/null 2>&1; then
+            echo "v$version is there already; nothing to do"
+            exit 0
+          fi
+          object=$(gh api "$api/git/tags" -f tag="v$version" -f message="FFOracle $version" -f object="$GITHUB_SHA" -f type=commit --jq .sha)
+          gh api "$api/git/refs" -f ref="refs/tags/v$version" -f sha="$object" >/dev/null
+          echo "tagged $GITHUB_SHA as v$version"

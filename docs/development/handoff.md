@@ -203,6 +203,10 @@ Validation on Linux with Tk 9.0: 1,862 tests, 49 skipped, one module not run (`p
 `view_check.py --title` finds every page fine for both cartridges. A patched copy was read for all eight cartridge editions with a one-byte IPS; no real BPS or UPS hack was at hand.
 Open: a `Side` for the WonderSwan Color in Compare, bit names for its tables, what `ff3-nes.md` leaves open, Final Fantasy II and I next.
 
+**Release tags** (2026-12-24): `.github/workflows/tag-release.yml` tags the pushed commit `vX.Y.Z` when a push to `main` changes `__version__`; a tag that exists is left alone.
+A release therefore needs the version bump, the changelog section and the badge in one push, and nothing more. By hand, if the workflow ever fails:
+`git pull && git tag -a vX.Y.Z -m "FFOracle X.Y.Z" && git push origin vX.Y.Z`.
+
 **Final Fantasy IV and The After Years for phones** (0.51.0, 2026-12-23): `ffd/titles/ff4phone/`, described in [other games](../architecture/other_games.md). One dump alone or all joined (`PhoneGame.views`,
 `_Viewed` in `rom_pages.py` puts the choice above each page). `titles.fits` says which file may stand in which field; `sources._place` finds a spare field for a second dump of a chapter. The pairs with
 the cartridge are numbers only (`ff4_phone_snes.json`, made and checked by FFSentinel's `ff4_phone_snes.py`), the words come from the user's own cartridge. Retail tests: `FF4_PHONE` and `FF4AY_PHONE`

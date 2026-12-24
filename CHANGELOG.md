@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- `.github/workflows/tag-release.yml`: when a push to `main` changes the version in `ffd/__init__.py`, GitHub gives the pushed commit the annotated
+  tag `vX.Y.Z`, unless it is there already. The workflow can be started by hand too. It writes nothing else.
+
 ## [0.54.0] - 2026-12-24
 
 ### Added
