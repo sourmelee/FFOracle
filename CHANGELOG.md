@@ -31,6 +31,9 @@ commit as the changelog entry.
   script: a line counts as different only when its command does something else, not when a place, a number of a text or the unit of a pause moved.
 - **The end of a rebuilt chapter as on the phone** (`ffd/bridge/ends.py`): the card "To be continued..." on the ground of the chapter's title, then the save for the next chapter. Android's
   files still hold the phone's save maps of Memorist, Dancer, Paladin, Ninja, Dusk and the first part of the Finale; Dragoon and the second part get one after Ranger's.
+- **Android pictures in the phone's style** (`ffd/ports/phone_style.py`): stand-ins for the 739 textures of characters, monsters, tile sheets, grounds and effects that no phone file
+  holds, so that both styles no longer meet on one screen. Where the phone has the same picture in other colours, its shapes are kept and recoloured (181 textures); the rest is brought
+  to the phone's big pixels and number of colours. Used by FFSeraph's launcher. Names of chapters and logos stay as they are.
 
 ### Changed
 

@@ -279,3 +279,16 @@ python tools/ports.py build    monsters.json --sp-dir … --obb ../Android/main.
 - **Rectangle-read sheets** (`feimg` 3–4, `sysimg`, `efcimg`): whole-image replacement only, except the battle-UI regions above and the weapon pictures. Menu icons and the other `sysimg` regions are not mapped yet.
 - **Freelancer battle poses:** the field sheets' battle cells follow `character_main.json` (reviewed manual annotations). `party --freelancer` lists where they pose unlike Mobile; deriving them per record is open (M11; the eight members all play record 0).
 - **Maps + events, text + game data, MFi audio:** chosen as later batches.
+
+## The rest in the phone's style
+
+*(2026-12-25)* The approved recipes give 1,256 of Android's 2,120 loose textures of these kinds the phone's own art (550 of 641 characters, 292 of 607 monsters, 84 of 171 tile sheets, 45 of 47
+grounds, 285 of 643 effects). `ffd/ports/phone_style.py` (`fill`) makes stand-ins for the rest:
+
+| Way | When | How near to the phone's own art |
+|---|---|---|
+| recoloured | the phone has the picture in other colours: 173 monsters, 4 characters, 2 tile sheets, 2 grounds | MEDIUM: monsters 94 % of the pixels within 16 of 255 (60 pairs that the phone has in both colours), tile sheets 48 % |
+| reduced | everything else: 558 | MEDIUM: monsters 66 to 69 %, tile sheets 31 to 35 %, characters 22 % (Android redrew them) |
+
+A recoloured sheet whose tiles differ from Android's in tone or have holes is not used. `efcimg3` (names of chapters, logos) is left out, because words must stay readable. These pictures
+are no evidence for the phone's art and never enter the approved catalog.
