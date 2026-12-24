@@ -53,7 +53,7 @@ class RomGame:
     @property
     def version(self) -> str:
         first = self.rom.usa and bytes(self.rom.b[0x7FC0:0x7FD0]) == b"FINAL FANTASY II"
-        return VERSIONS[self.rom.edition] + (" 1.0" if first else ", revision 1" if self.rom.usa else "")
+        return VERSIONS[self.rom.edition] + (" 1.0" if first else ", revision 1" if self.rom.usa else "") + getattr(self, "patched", "")
 
     @cached_property
     def fingerprint(self) -> str:

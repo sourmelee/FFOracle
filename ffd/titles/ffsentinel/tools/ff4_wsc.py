@@ -104,6 +104,12 @@ class Rom:
             if a or z: out[k] = a, z
         return out
 
+    PLACES, NPLACES = 0x3711DE, 122                                            # u16 places in bank 37; the routine before the list reads it (3711B5: mov di, cs:[bx+11DE])
+
+    def place_name(self, i):
+        """Name of a place, as doors and entrances of worlds number it: 0 is unused text, 1 to 3 the three worlds, 4 to 35 floors and rooms that many places have, 36 on places of their own."""
+        return self.words(self.string(0x370000 + self.u(self.PLACES + 2 * i)))
+
     def shop(self, i): p = 0x340000 + self.u(self.SHOPS + 2 * i); return self.b[p], list(self.b[p + 1:self.b.index(0xFF, p + 1)])
 
     def formation(self, i):
@@ -258,6 +264,11 @@ def checks(r):
     F = [(r.u(r.FORMATIONS + 2 * i), r.formation(i)) for i in range(r.SQUADS)]; F = [x for x in F if x[1]]; Q = {p for p, _f in F}; say('formations that end where another begins', sum(p + f[4] in Q or p == max(Q) for p, f in F), len(F))
     P = [r.u(r.SHOPS + 2 * i) for i in range(40)]; say('shops that end where another begins', sum(p + len(r.shop(i)[1]) + 2 in P or p == max(P) for i, p in enumerate(P)), 40); X = [r.entrances(m)[1] + (m != 1) for m in range(3)]; say('entrances of worlds that end where the next list begins', sum(a == z for a, z in zip(X, r.ENTRANCES[1:])), 3)
     N = [r.name(k, i) for k in r.NAMES for i in range(r.NAMES[k][1])]; say('names in known letters', sum('{' not in n for n in N), len(N))
+    Q = [0x370000 + r.u(r.PLACES + 2 * i) for i in range(r.NPLACES)]; E = [q + len(r.string(q)) + 1 for q in Q]; M = int(r.d['tables']['maps']['at'], 16)
+    say('names of places that end where the next begins (the fourth ends at their list, the last four bytes FF before the table of maps)', sum(e == z for e, z in zip(E, Q[1:])), r.NPLACES)
+    say('  and those two end as said', (E[3] == r.PLACES) + (E[-1] + 4 == M and r.b[E[-1]:M] == b'\xff' * 4), 2)
+    D = [d[4] for m in maps(r) for d in r.doors(m, sorted({v - 0x40 for v in r.layout(m)[3] if v >= 0x40}))] + [e[8] for k in range(3) for e in r.entrances(k)[0]]
+    say('doors and entrances that name one of them', sum(x < r.NPLACES for x in D), len(D))
     E = [r.encounters(m) for m in range(r.count('maps'))]; E = [e for e in E if e]; say('encounters below 512', sum(x < 512 for e in E for x in e[:8]), 8 * len(E))
     return out
 

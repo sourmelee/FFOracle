@@ -46,6 +46,9 @@ File-format outline (JSON)::
       },
       "titles": {                    // other games, by edition key
         "ff5-android": { ...same shape... }
+      },
+      "patches": {                   // patches laid over cartridges, by edition key
+        "ff3-nes": { ...same shape... }
       }
     }
 
@@ -277,8 +280,11 @@ def save_project(data, project_path, *, bundle: bool = False) -> Path:
         "bundle": bool(bundle),
         "sp_slots": sp_entries,
         "archives": archives,
-        "titles": {key: _make_entry(files.path, project_dir, bundle)
+        # of a patched cartridge the user's own file is kept, and the patch beside it
+        "titles": {key: _make_entry((getattr(files, "base", None) or files).path, project_dir, bundle)
                    for key, files in getattr(data, "titles", {}).items()},
+        "patches": {key: _make_entry(files.patch, project_dir, bundle)
+                    for key, files in getattr(data, "titles", {}).items() if getattr(files, "patch", "")},
     }
 
     tmp = project_path.with_suffix(project_path.suffix + ".tmp")
@@ -481,6 +487,21 @@ def apply_project(data, manifest: Dict[str, Any], project_path
                 result.warnings.append(
                     f"{name.upper()} archive: load failed "
                     f"({type(exc).__name__}: {exc}). Path tried: {path}.")
+
+    # ---- Patches, laid over the cartridges loaded above ---------------------
+    patches = manifest.get("patches") or {}
+    if isinstance(patches, dict):
+        for key, entry in patches.items():
+            if not entry or key not in getattr(data, "titles", {}):
+                continue
+            path, source = _resolve_entry(entry, project_dir, tmp_root)
+            if path is None:
+                result.warnings.append(f"Patch of {key}: could not locate its file (tried path_rel, path_abs, bundled).")
+                continue
+            try:
+                data.set_patch(key, str(path))
+            except Exception as exc:
+                result.warnings.append(f"Patch of {key}: not laid on ({type(exc).__name__}: {exc}). Path tried: {path}.")
 
     remember_project(project_path)
     return result

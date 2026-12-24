@@ -192,7 +192,16 @@ Open: saves, battle, sound effects of the driver.
 (archive, texts, scenes, drawing, English names) and gives The After Years to `PhoneGame` as 13 dumps (`ff4ay-psp`); `dumps_of("ff4ay-phone")` adds the tales that no phone dump has as `borrowed`.
 `ffd/titles/ff4psp/` is Final Fantasy IV with the Interlude (`ff4-psp`, no `tables` or `compare` capability: those tables lie in the locked program). Retail tests: `FF4_PSP_DISC` (a `.chd`, or a
 folder with `PAC0.BIN` and `PAC1.BIN`) in `tests/test_ff4_psp.py` and `PspTests` of `tests/test_ff4_phone.py`. Open: worlds of both entries, effects, Bands, playing ATRAC3plus, 112 maps of The
-After Years without a picture, and the WonderSwan Color edition (its FFSentinel readers are already synced).
+After Years without a picture.
+
+**0.54.0, 2026-12-24: Final Fantasy III (Famicom), Final Fantasy IV (WonderSwan Color), patches for cartridges.** `ffd/titles/ff3nes/` and `ffd/titles/ff4wsc/` follow `ff4gba/`
+(data, tables, scripts, pictures, export, views; families `ff3nes` and `ff4wsc` in `registry.ROMS`; neither has the `compare` capability). `ffd/titles/patches.py` applies IPS, BPS and UPS
+to a copy; `titles.patched` and `FFData.set_patch` / `clear_patch` put the patched copy in `titles[key]` with `base` and `patch`; `sources._cartridge` gives each cartridge card its
+Patch field; projects store `patches`. Final Fantasy III reads a known translation as English beside the Japanese (`Ff3Game.pair`). Details: `docs/architecture/other_games.md`.
+Retail tests: `FF3_NES_ROM`, `FF3_NES_PATCH` (`tests/test_ff3_nes.py`), `FF4_WSC_ROM` (`tests/test_ff4_wsc.py`); `tests/test_patches.py` needs no file.
+Validation on Linux with Tk 9.0: 1,843 tests, 49 skipped, one module not run (`pytest` missing); not run on Windows.
+`view_check.py --title` finds every page fine for both cartridges. A patched copy was read for all eight cartridge editions with a one-byte IPS; no real BPS or UPS hack was at hand.
+Open: a `Side` for the WonderSwan Color in Compare, bit names for its tables, what `ff3-nes.md` leaves open, Final Fantasy II and I next.
 
 **Final Fantasy IV and The After Years for phones** (0.51.0, 2026-12-23): `ffd/titles/ff4phone/`, described in [other games](../architecture/other_games.md). One dump alone or all joined (`PhoneGame.views`,
 `_Viewed` in `rom_pages.py` puts the choice above each page). `titles.fits` says which file may stand in which field; `sources._place` finds a spare field for a second dump of a chapter. The pairs with

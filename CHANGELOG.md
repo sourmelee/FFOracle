@@ -18,8 +18,35 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-24
+
 ### Added
 
+- **Final Fantasy III** for the Famicom (`.nes`, Japan) as a new game with one edition. Maps: the four worlds and 452 places, with the doors, chests,
+  hidden things, event squares and people of each, numbered as the program numbers them when it loads a map; the notes give the music (also where it
+  depends on flags), the ground behind a battle and what is met there with its chances. Data Browser: monsters with experience, gil, points and their
+  specials, formations, encounters, items and spells, jobs with their four commands, levels and what each adds, shops and inns, chests, map headers and
+  the small tables behind them, with the pictures of monsters, jobs and weapons. Script Tools: every person and square with its choices by flags and the
+  scenes they start in words, all scenes and events by number, Find usage; the monsters' page gives the rule the program follows for each. Gallery: the
+  party on the maps and in battle, weapons, people and things, all 231 monsters, 24 grounds behind battles, 42 sets of squares and the worlds. Text: all
+  1,712 texts. Music: the 65 songs as MIDI, written from the cartridge's own sound program; the 97 sound effects as WAV. Export of all of it. Formats
+  and evidence are in FFSentinel's `ff3-nes.md`; what it leaves open (what spells look like, the moment of each battle pose, a few scene commands, saves)
+  is open here too.
+- **Patch**, a new optional field beside every cartridge on Project > Sources (Final Fantasy III Famicom; IV SNES, Advance and WonderSwan Color; V and
+  VI SNES and Advance): an IPS, BPS or UPS patch, or a `.zip` that holds one, is laid over the cartridge in memory and the edition is read from the
+  patched copy until the patch is removed. Your files are never changed; the copy lives in a temporary folder that is removed when the program ends.
+  BPS and UPS name the file they were made for and are refused with a plain message when it is another one; an IPS carries no such check. A patch for a
+  Super Famicom file without the 512 bytes of a copier fits a dump that has them. **Add files...** places a patch by itself when it can tell the
+  cartridge; projects keep the patch beside the cartridge. Discs and phone dumps take none.
+- **Final Fantasy III with a translation**: when the patch is one of the two English translations FFSentinel knows (the complete one of 1999, or the
+  early partial one of 1997), the game is still read from the Japanese cartridge and the English stands beside the Japanese on every page, as
+  `カズス (Kazus)`; the Data Browser lists by the English name and keeps the Japanese one. A cartridge file that already carries such a translation is
+  recognised too and shows its English alone.
+- **Final Fantasy IV for the WonderSwan Color** (`.wsc`, Japan) as an edition: 347 maps and three worlds named by the cartridge's own list of places,
+  with doors, chests, people and the script of each map; Data Browser (monsters, formations, encounters, items with what they do as equipment, spells,
+  members, levels, spells known and learnt, shops, chests, map headers); Script Tools with every event and monster script in words and Find usage;
+  Gallery (151 figures under the developers' names, the party in battle, portraits, 224 monsters, 21 battle backgrounds, tiles of the looks and of
+  attacks); Text; Music (207 songs and sounds as MIDI, the 106 waves as WAV); Export. Compare does not take this edition yet.
 - **Save Editor**: level, experience, job, equipment, abilities, spells, job levels, level caps, AP, permanent bonuses, statuses and story locks
   of every character can change, in original `save.bin` files and in `.ffsave` files. The game's own routines work out what follows
   (maximum HP, stats, commands, castable spells). Needs the Android game data.
@@ -39,6 +66,7 @@ commit as the changelog entry.
 - FFOracle asks before it closes with unsaved changes of a save.
 - **Script Tools**: movement command 0x45 of op 0x68 reads "stand and wait" instead of "long pause". It waits exactly as long as 0x0B "pause"; only the
   standing animation differs (`tools/chara_command_oracle.py`).
+- A game read from a patched copy says so in the note of its pages ("..., patched with NAME").
 
 ### Fixed
 

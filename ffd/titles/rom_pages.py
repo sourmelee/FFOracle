@@ -20,6 +20,7 @@ from ..gui_core.image_panel import ImagePanel
 from ..gui_stub import tk, ttk
 from ..music.tab import MusicTab
 from ..scripts_view.tab import ScriptToolsTab
+from . import noted
 from .pages import TitleExportTab, TitleTextTab
 from .rom_common import KINDS, RomPictures, draw_objects, is_world, map_title
 
@@ -53,7 +54,7 @@ class _Rom:
         return f"Load {self.GAME.what[self.EDITION]} in Project > Sources."
 
     def _game(self):
-        return self.GAME.find(self.data, self.EDITION)
+        return noted(self.data, self.EDITION, self.GAME.find(self.data, self.EDITION))
 
     def _page(self, name):
         """The page class of this edition with the shared name ``name``."""

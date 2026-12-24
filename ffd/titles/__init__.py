@@ -23,6 +23,12 @@ MARKERS = {"ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "
 #: name inside a cartridge of Final Fantasy IV -> its version
 FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Easy Type", b"FINAL FANTASY II": "USA 1.0", b"FINAL FANTASY 2": "USA, revision 1"}
 
+#: Final Fantasy III for the Famicom: 16 bytes of a header, then the program
+FF3_NES_SIZE = 16 + 0x80000
+
+#: Final Fantasy IV for the WonderSwan Color, known by its check sum
+FF4_WSC_SIZE, FF4_WSC_SUM = 0x400000, 0xF699D6D1
+
 #: the archive of Final Fantasy IV: The Complete Collection, in a folder
 PSP_FILES = ("PAC0.BIN", "PAC1.BIN")
 
@@ -51,6 +57,9 @@ class TitleFiles(dict):
 
 class TitleImage(dict):
     """A cartridge or disc image: name of a file inside -> its size. Its game reads ``path`` itself."""
+
+    base = None                            # of a patched copy: the image of the user's own file
+    patch = ""                             # and the patch laid over it
 
     def __init__(self, key: str, path, files, version: str = ""):
         super().__init__(files)
@@ -168,6 +177,11 @@ def open_image(path) -> Optional[TitleImage]:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
+    if head[:4] == b"NES\x1a" and size == FF3_NES_SIZE:
+        return _ff3_nes(path, size)
+    if size == FF4_WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
+        import zlib
+        return TitleImage("ff4-wsc", path, {path.name: size}, "Japan") if zlib.crc32(path.read_bytes()) == FF4_WSC_SUM else None
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
     if copier in (0, 0x200) and size - copier == 0x100000:
         version = FF4_VERSIONS.get(head[copier + 0x7FC0:][:21].rstrip())
@@ -195,6 +209,57 @@ def open_image(path) -> Optional[TitleImage]:
             return None
         return TitleImage(key, path, files, "USA") if key else None
     return None
+
+
+def _ff3_nes(path, size) -> Optional[TitleImage]:
+    """Final Fantasy III for the Famicom, known by the check sum of its program: the cartridge, or one of the translations FFSentinel names."""
+    import zlib
+    from .ffsentinel import tool
+    book = tool("ff3_nes").BOOK
+    crc = "%08x" % zlib.crc32(Path(path).read_bytes()[16:])
+    if crc == book["prg_crc32"]:
+        return TitleImage("ff3-nes", path, {path.name: size}, "Japan")
+    if crc in book["translations"]:
+        return TitleImage("ff3-nes", path, {path.name: size}, "Japan, translated: " + book["translations"][crc]["name"].split(" (")[0])
+    return None
+
+
+_PATCHED = None                            # folder of the patched copies of this run
+
+
+def patched(title: TitleImage, patch_path) -> TitleImage:
+    """``title`` with a patch laid over its file (``titles.patches``): an image of the same edition whose ``path`` is the
+    patched copy, with ``base`` (the image of the user's file) and ``patch``. The copy is written to a folder that is
+    removed when the program ends; the user's file is never changed. Raises ``ValueError`` when the patch does not fit."""
+    import atexit
+    import shutil
+    import tempfile
+    from . import patches
+    global _PATCHED
+    base = title.base or title
+    if not isinstance(base, TitleImage) or not Path(base.path).is_file():
+        raise ValueError("a patch is laid over a cartridge file")
+    _name, blob = patches.read(patch_path)
+    data = patches.apply(Path(base.path).read_bytes(), blob)
+    if _PATCHED is None:
+        _PATCHED = tempfile.mkdtemp(prefix="fforacle-patched-")
+        atexit.register(shutil.rmtree, _PATCHED, True)
+    out = Path(tempfile.mkdtemp(dir=_PATCHED)) / Path(base.path).name
+    out.write_bytes(data)
+    result = TitleImage(base.key, out, {out.name: len(data)}, base.version)
+    result.base, result.patch = base, str(patch_path)
+    return result
+
+
+def noted(data, key: str, game):
+    """``game``, which says in its ``version`` when it is read from a patched copy: ``patched`` is what it adds. A game whose
+    ``version`` is worked out each time adds it there itself; one that words the patch in its own way has a ``patch_note``."""
+    patch = getattr(data.titles.get(key), "patch", "")
+    if game is not None and patch and not getattr(game, "patched", ""):
+        game.patched = f", patched with {Path(patch).name}"
+        if not isinstance(getattr(type(game), "version", None), property) and not getattr(game, "patch_note", ""):
+            game.version += game.patched
+    return game
 
 
 def open_title(path):

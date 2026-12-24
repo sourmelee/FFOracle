@@ -183,6 +183,23 @@ class FFData:
         if self.titles.pop(key, None) is not None:
             self._notify()
 
+    def set_patch(self, key: str, path):
+        """Lay a patch (IPS, BPS, UPS, or a .zip with one) over the loaded cartridge of edition ``key``. The file itself is not
+        changed: the edition is read from a patched copy until the patch is removed. ``ValueError`` when no cartridge is
+        loaded or the patch was made for another file."""
+        from ..titles import patched
+        title = self.titles.get(key)
+        if title is None:
+            raise ValueError("load the cartridge first: a patch is laid over it")
+        self.titles[key] = patched(title, path)
+        self._notify()
+
+    def clear_patch(self, key: str):
+        title = self.titles.get(key)
+        if title is not None and getattr(title, "base", None) is not None:
+            self.titles[key] = title.base
+            self._notify()
+
     def clear_archive(self, kind: str):
         if kind == "obb": self.obb_files = None; self.obb_path = None
         elif kind == "apk": self.apk_files = None; self.apk_path = None

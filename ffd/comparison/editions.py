@@ -17,6 +17,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
                        by_text, picture_state, plain_name, plain_text, script_state, without)
+from ..titles import noted
 from ..titles.schema_tables import Bits, Choice
 
 FFD, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
@@ -834,7 +835,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
-            game = module.game_of(data, key) if key in titles else None
+            game = noted(data, key, module.game_of(data, key)) if key in titles else None
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ")
                 out.append(side(key, f"{label}, {version}", game, name, *services))

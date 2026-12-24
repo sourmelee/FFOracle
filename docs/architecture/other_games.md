@@ -2,8 +2,8 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-23**. Final Fantasy IV on SNES, Game Boy Advance, PlayStation and phones, The After Years on phones; Final Fantasy V and Final Fantasy VI in four editions each (Android,
-SNES, Advance, PlayStation).
+Snapshot: **2026-12-24**. Final Fantasy III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation). A patch can be laid over every cartridge.
 
 ## Rules
 
@@ -37,6 +37,9 @@ SNES, Advance, PlayStation).
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
+| `ffd/titles/ff4wsc/` | The same files for Final Fantasy IV on the WonderSwan Color; maps named by the cartridge's list of places |
+| `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
+| `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
@@ -55,6 +58,58 @@ FFSentinel readers that import each other by plain name are loaded with `ffsenti
 
 For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it must offer are listed at the top of
 `rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.
+A cartridge gets its card from `_cartridge` in `files_io/sources.py`, which gives it the Patch field.
+
+## Patches for cartridges
+
+Every cartridge edition has an optional **Patch** field on Project → Sources (`Field` of kind `patch` with the key of its cartridge). `FFData.set_patch(key, path)` replaces
+`titles[key]` by `titles.patched(title, path)`: a `TitleImage` of the same edition whose `path` is the patched copy, with `base` (the image of the user's file) and `patch`.
+`clear_patch` puts `base` back. So every reader sees an ordinary file and no edition needs to know about patches.
+
+- **Forms** (`ffd/titles/patches.py`, no Tk): IPS with repeats and the cut-off addition, BPS, UPS; a `.zip` that holds exactly one of them. BPS and UPS carry the check sums of
+  the file they were made for, of the result and of themselves, and all three are checked; an IPS carries none and fits any file. HIGH for IPS (the 1999 translation of Final
+  Fantasy III is one and gives the bytes FFSentinel knows) and for BPS (a patch made by the package `python-bps` with all four kinds of action gives the same result);
+  MEDIUM for UPS, which was written from the description of the format and tested only against patches made by the tests.
+- **Copier headers**: a BPS or UPS made for a Super Famicom file without the 512 bytes of a copier is tried on a dump that has them, and the result keeps them.
+- **Nothing of the user's is changed.** The copy is written to a folder of the system's temporary directory (`fforacle-patched-*`) that is removed when the program ends.
+  A project file keeps the path of the cartridge and of the patch (`patches`), never the patched copy.
+- **What a patch may break.** A reader finds its tables at the places of the release it knows. A translation leaves them there; a hack that moves or grows tables is read
+  wrong or not at all, and the page says what the reader said. Final Fantasy IV for the WonderSwan Color is known by its check sum, so `ff4wsc.data.reader` opens a patched
+  copy without that check.
+- **A game that says it its own way** sets `patch_note` (Final Fantasy III does); the others get ", patched with NAME" behind their version from `titles.noted`.
+- Discs and phone dumps have no Patch field: their hacks are not passed round as these patches.
+
+## Final Fantasy III on the Famicom: what is there
+
+`ffd/titles/ff3nes/`, edition `ff3-nes`, one cartridge (Japan), known by the check sum of its program. Formats and evidence: FFSentinel's `ff3-nes.md`.
+With a translation in the Patch field that FFSentinel knows (1999, complete; 1997, partial) the game is read from the cartridge and only the words come from the patched copy:
+`rom.other` in the reader, `Ff3Game.pair(i)` here. Any other patch makes the patched copy what is read.
+
+| View | State |
+| --- | --- |
+| Maps | Four worlds (512 to 515 here) and 452 of the 512 map numbers (60 hold the same empty map). Doors, locked doors, ways on, chests, hidden things and event squares are numbered as the program does on loading a map; a world's squares lead into a map or start an event. A map without a name of its own is named by the place one reaches it from |
+| Data Browser | 14 tables joined from the 36 of the schema: monsters (with experience, gil, points, specials, what they leave), formations, encounters (with the maps and parts of the worlds that use each row), items and spells by name, what spells, monsters and things do, jobs (numbers, battle numbers, four commands), levels, what a level adds, shops and inns, chests, map headers, sets, lists of specials, what monsters leave |
+| Script Tools | People and squares by map with their choices by flags and the scenes in words; every scene and event by number; Find usage for things, flags, texts, scenes and commands. Monsters have no scripts: their page gives the program's rule (31:A732) with the numbers of the monster |
+| Gallery | 24 figures of the party on the maps, 22 jobs in battle with nine poses, 88 weapons, 96 figures of people and things, 231 monsters, 24 grounds, 42 sets of squares, four worlds |
+| Text | All 1,712 texts and the lists of names |
+| Music | 65 songs as MIDI (two passes of the loop), 97 sound effects as WAV, both played as the cartridge's sound routine steps |
+| Export | Tables, text, scripts, pictures, maps, music, sounds |
+| Not yet | What FFSentinel leaves open: how spells look, the moment of each battle pose, a few scene commands, three flags of a map header, saves. No Compare (one edition); the 3D versions are not read |
+
+## Final Fantasy IV on the WonderSwan Color: what is there
+
+`ffd/titles/ff4wsc/`, edition `ff4-wsc`, one cartridge (Japan), known by its check sum. Formats and evidence: FFSentinel's `ff4-wsc.md`.
+
+| View | State |
+| --- | --- |
+| Maps | 347 maps under the numbers of the cartridge's table and three worlds (1000 to 1002 here), with doors, chests, people and the script that runs with the map. Names come from the cartridge's list of 122 places, as doors and entrances give them; a floor or room gets the place it lies in before it |
+| Data Browser | Monsters (five tables of the schema joined), formations, encounters of maps and worlds, items with what they do as equipment, spells, members at the start, levels, spells known and learnt, shops, chests, map headers. Fields keep the names of the schema; bits are not named yet |
+| Script Tools | Every script of a map and every monster's script and answer, in the words of the schema, each with all parts it can go on to; Find usage for things, flags, texts and commands |
+| Gallery | 151 figures under the developers' names, 17 party sheets, 50 portraits, 224 monsters, 21 battle backgrounds, tiles of 27 looks, three worlds, 64 sheets of tiles of attacks |
+| Text | 1,541 texts, 251 battle messages, names of monsters, items, spells and places |
+| Music | 207 songs and sounds as MIDI, 106 waves as WAV |
+| Export | Tables, text, scripts, pictures, maps, music, waves |
+| Not yet | Compare (the reader can already set it beside Advance; no `Side` yet), names of members, bits by name, effects as they play, saves |
 
 ## Final Fantasy IV on SNES: what is there
 

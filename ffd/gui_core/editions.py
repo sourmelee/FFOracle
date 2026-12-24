@@ -24,6 +24,7 @@ class Edition:
 
 
 FFD = "Final Fantasy Dimensions / Legends"
+FF3 = "Final Fantasy III"
 FF4 = "Final Fantasy IV"
 FF5 = "Final Fantasy V"
 FF6 = "Final Fantasy VI"
@@ -37,10 +38,14 @@ EDITIONS = (
             lambda data: bool(data.obb_files), "an Android .obb"),
     Edition("ffl-mobile", FFD, "i-mode (Legends)", "Mobile", _SHARED,
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
+    Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,
+            "a Final Fantasy III cartridge file (.nes, Japan)", "ff3nes"),
     Edition("ff4-snes", FF4, "SNES", "SNES", _ROM, lambda data: "ff4-snes" in data.titles,
             "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
     Edition("ff4-gba", FF4, "Advance", "Game Boy Advance", _ROM, lambda data: "ff4-gba" in data.titles,
             "a Final Fantasy IV Advance file (.gba, USA)", "ff4gba"),
+    Edition("ff4-wsc", FF4, "WonderSwan Color", "WonderSwan Color", _ROM - {"compare"}, lambda data: "ff4-wsc" in data.titles,
+            "a Final Fantasy IV cartridge file for the WonderSwan Color (.wsc, Japan)", "ff4wsc"),
     Edition("ff4-psx", FF4, "PlayStation (Chronicles)", "PlayStation", _ROM, lambda data: "ff4-psx" in data.titles,
             "the Final Fantasy IV disc of Final Fantasy Chronicles (.chd, USA)", "ff4psx"),
     Edition("ff4-psp", FF4, "PSP (Complete Collection)", "PSP", frozenset({"export", "maps", "scripts", "gallery", "text", "audio"}),

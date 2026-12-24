@@ -1,0 +1,1493 @@
+{
+ "_": "Final Fantasy III, Famicom (Japan): places and names found by tools/ff3_nes.py. Places are offsets in the program data, after the 16 bytes of the file header.",
+ "prg_crc32": "57e220d0",
+ "size": 524288,
+ "strings": {
+  "at": "30000",
+  "count": 1712
+ },
+ "letters": {
+  "29": "が",
+  "2A": "ぎ",
+  "2B": "ぐ",
+  "2C": "げ",
+  "2D": "ご",
+  "2E": "ざ",
+  "2F": "じ",
+  "30": "ず",
+  "31": "ぜ",
+  "32": "ぞ",
+  "33": "だ",
+  "34": "ぢ",
+  "35": "づ",
+  "36": "で",
+  "37": "ど",
+  "38": "ば",
+  "39": "び",
+  "3A": "ぶ",
+  "3B": "べ",
+  "3C": "ぼ",
+  "3D": "ぱ",
+  "3E": "ぴ",
+  "3F": "ぷ",
+  "40": "ぺ",
+  "41": "ぽ",
+  "42": "ヴ",
+  "43": "ガ",
+  "44": "ギ",
+  "45": "グ",
+  "46": "ゲ",
+  "47": "ゴ",
+  "48": "ザ",
+  "49": "ジ",
+  "4A": "ズ",
+  "4B": "ゼ",
+  "4C": "ゾ",
+  "4D": "ダ",
+  "4E": "ヂ",
+  "4F": "ヅ",
+  "50": "デ",
+  "51": "ド",
+  "52": "バ",
+  "53": "ビ",
+  "54": "ブ",
+  "55": "ベ",
+  "56": "ボ",
+  "57": "パ",
+  "58": "ピ",
+  "59": "プ",
+  "5A": "ペ",
+  "5B": "ポ",
+  "5C": "C",
+  "5D": "G",
+  "5E": "L",
+  "5F": "V",
+  "76": "E",
+  "77": "H",
+  "78": "M",
+  "79": "P",
+  "7A": "X",
+  "7B": "を",
+  "7C": "っ",
+  "7D": "ゃ",
+  "7E": "ゅ",
+  "7F": "ょ",
+  "80": "0",
+  "81": "1",
+  "82": "2",
+  "83": "3",
+  "84": "4",
+  "85": "5",
+  "86": "6",
+  "87": "7",
+  "88": "8",
+  "89": "9",
+  "8A": "あ",
+  "8B": "い",
+  "8C": "う",
+  "8D": "え",
+  "8E": "お",
+  "8F": "か",
+  "90": "き",
+  "91": "く",
+  "92": "け",
+  "93": "こ",
+  "94": "さ",
+  "95": "し",
+  "96": "す",
+  "97": "せ",
+  "98": "そ",
+  "99": "た",
+  "9A": "ち",
+  "9B": "つ",
+  "9C": "て",
+  "9D": "と",
+  "9E": "な",
+  "9F": "に",
+  "A0": "ぬ",
+  "A1": "ね",
+  "A2": "の",
+  "A3": "は",
+  "A4": "ひ",
+  "A5": "ふ",
+  "A6": "へ",
+  "A7": "ほ",
+  "A8": "ま",
+  "A9": "み",
+  "AA": "む",
+  "AB": "め",
+  "AC": "も",
+  "AD": "や",
+  "AE": "ゆ",
+  "AF": "よ",
+  "B0": "ら",
+  "B1": "り",
+  "B2": "る",
+  "B3": "れ",
+  "B4": "ろ",
+  "B5": "わ",
+  "B6": "ん",
+  "B7": "ァ",
+  "B8": "ィ",
+  "B9": "ゥ",
+  "BA": "ェ",
+  "BB": "ォ",
+  "BC": "ッ",
+  "BD": "ャ",
+  "BE": "ュ",
+  "BF": "ョ",
+  "C0": "、",
+  "C1": "。",
+  "C2": "ー",
+  "C3": "‥",
+  "C4": "！",
+  "C5": "？",
+  "C6": "％",
+  "C7": "／",
+  "C8": "：",
+  "C9": "『",
+  "CA": "ア",
+  "CB": "イ",
+  "CC": "ウ",
+  "CD": "エ",
+  "CE": "オ",
+  "CF": "カ",
+  "D0": "キ",
+  "D1": "ク",
+  "D2": "ケ",
+  "D3": "コ",
+  "D4": "サ",
+  "D5": "シ",
+  "D6": "ス",
+  "D7": "セ",
+  "D8": "ソ",
+  "D9": "タ",
+  "DA": "チ",
+  "DB": "ツ",
+  "DC": "テ",
+  "DD": "ト",
+  "DE": "ナ",
+  "DF": "ニ",
+  "E0": "ヌ",
+  "E1": "ネ",
+  "E2": "ノ",
+  "E3": "ハ",
+  "E4": "ヒ",
+  "E5": "フ",
+  "E6": "「",
+  "E7": "ホ",
+  "E8": "マ",
+  "E9": "ミ",
+  "EA": "ム",
+  "EB": "メ",
+  "EC": "モ",
+  "ED": "ヤ",
+  "EE": "ユ",
+  "EF": "ヨ",
+  "F0": "ラ",
+  "F1": "リ",
+  "F2": "ル",
+  "F3": "レ",
+  "F4": "ロ",
+  "F5": "ワ",
+  "F6": "ン",
+  "FF": "　"
+ },
+ "pictures_in_text": {
+  "60": "icon 60",
+  "61": "icon 61",
+  "62": "icon 62",
+  "63": "icon 63",
+  "64": "icon 64",
+  "65": "icon 65",
+  "66": "icon 66",
+  "67": "icon 67",
+  "68": "icon 68",
+  "69": "icon 69",
+  "6A": "icon 6A",
+  "6B": "icon 6B",
+  "6C": "icon 6C",
+  "6D": "icon 6D",
+  "6E": "icon 6E",
+  "6F": "icon 6F",
+  "70": "icon 70",
+  "71": "icon 71",
+  "72": "icon 72",
+  "73": "icon 73",
+  "74": "icon 74",
+  "75": "icon 75"
+ },
+ "with_a_number": [
+  16,
+  40
+ ],
+ "lists": {
+  "story": [
+   0,
+   256
+  ],
+  "system": [
+   256,
+   512
+  ],
+  "people": [
+   512,
+   1024
+  ],
+  "items": [
+   1024,
+   1280
+  ],
+  "attacks": [
+   1280,
+   1312
+  ],
+  "monsters": [
+   1312,
+   1543
+  ],
+  "summons": [
+   1543,
+   1567
+  ],
+  "battle": [
+   1567,
+   1712
+  ],
+  "jobs": [
+   482,
+   504
+  ]
+ },
+ "font": {
+  "at": "1B000",
+  "tiles": 256
+ },
+ "elements": [
+  "recovery",
+  "dark",
+  "thunder",
+  "ice",
+  "fire",
+  "air",
+  "earth",
+  "holy"
+ ],
+ "status": [
+  "(second group)",
+  "poison",
+  "blind",
+  "mini",
+  "silence",
+  "toad",
+  "stone",
+  "death"
+ ],
+ "status_2": [
+  "(this byte is meant)",
+  "turning to stone, step 1",
+  "turning to stone, step 2",
+  "shakings off still needed, bit 0",
+  "shakings off still needed, bit 1",
+  "confusion",
+  "sleep",
+  "paralysis"
+ ],
+ "jobs": [
+  "Onion Knight",
+  "Fighter",
+  "Monk",
+  "White Mage",
+  "Black Mage",
+  "Red Mage",
+  "Hunter",
+  "Knight",
+  "Thief",
+  "Scholar",
+  "Geomancer",
+  "Dragoon",
+  "Viking",
+  "Karateka",
+  "Magic Knight",
+  "Conjurer",
+  "Bard",
+  "Warlock",
+  "Shaman",
+  "Summoner",
+  "Sage",
+  "Ninja"
+ ],
+ "tables": {
+  "users": {
+   "at": "00900",
+   "size": 3,
+   "count": 64,
+   "fields": [
+    [
+     "jobs",
+     "u24be",
+     "jobs"
+    ]
+   ],
+   "note": "who may use an item or a spell: bit n is job n | HIGH | 3F:FD8B reads three bytes at 8900 + 3 * number in bank 00"
+  },
+  "drops": {
+   "at": "21B80",
+   "size": 8,
+   "count": 32,
+   "fields": [
+    [
+     "items",
+     "8u8",
+     "item"
+    ]
+   ],
+   "note": "what a monster may leave; a monster names its row in bits 0 to 4 of its last byte | HIGH | 35:BBDF"
+  },
+  "exp_rows": {
+   "at": "21C80",
+   "size": 1,
+   "count": 256,
+   "fields": [
+    [
+     "row",
+     "u8",
+     "exp"
+    ]
+   ],
+   "note": "by monster: its row in the list of experience | HIGH | 35:BB94"
+  },
+  "exp": {
+   "at": "21D80",
+   "size": 2,
+   "count": 64,
+   "fields": [
+    [
+     "exp",
+     "u16"
+    ]
+   ],
+   "note": "experience for one monster of this row | HIGH | 35:BBB0"
+  },
+  "prices": {
+   "at": "21E00",
+   "size": 2,
+   "count": 256,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ],
+   "note": "by item, spells included | MEDIUM: found by the prices of two potions, the program not read"
+  },
+  "monsters": {
+   "at": "60000",
+   "size": 16,
+   "count": 231,
+   "fields": [
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "special_chance",
+     "u8"
+    ],
+    [
+     "byte_4",
+     "u8"
+    ],
+    [
+     "weak",
+     "u8",
+     "elements"
+    ],
+    [
+     "defence",
+     "u8",
+     "sets"
+    ],
+    [
+     "magic",
+     "u8"
+    ],
+    [
+     "attack_element",
+     "u8",
+     "elements"
+    ],
+    [
+     "attack",
+     "u8",
+     "sets"
+    ],
+    [
+     "attack_status",
+     "u8",
+     "status"
+    ],
+    [
+     "resists",
+     "u8",
+     "elements"
+    ],
+    [
+     "magic_defence",
+     "u8",
+     "sets"
+    ],
+    [
+     "byte_13",
+     "u8"
+    ],
+    [
+     "specials",
+     "u8",
+     "special_lists"
+    ],
+    [
+     "drops",
+     "u8"
+    ]
+   ],
+   "note": "31:A52F copies a row into the 64 bytes of a fighter | HIGH for level, hp, the three sets, the list of specials, weak and resists (31:B88F); special_chance: of 100, 31:A7E9 | HIGH; magic: low half intellect, high half spirit, each times 6 | HIGH; attack_element and attack_status: MEDIUM, by their place in front of and behind the attack set; byte_4 goes to place 0F of the fighter, byte_13 to place 24 (bit 0 with a resisted element: 31:B893), drops: bits 0 to 4 the row of drops, bits 5 to 7 open"
+  },
+  "sets": {
+   "at": "61000",
+   "size": 3,
+   "count": 170,
+   "fields": [
+    [
+     "times",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ]
+   ],
+   "note": "three numbers for defence, attack or magic defence: how often, with what chance of 100, how strong | HIGH for the reading (31:A614), MEDIUM for the names"
+  },
+  "special_lists": {
+   "at": "61200",
+   "size": 8,
+   "count": 64,
+   "fields": [
+    [
+     "spells",
+     "8u8",
+     "spells"
+    ]
+   ],
+   "note": "eight specials of a monster | HIGH | 31:A52F"
+  },
+  "equipment": {
+   "at": "61400",
+   "size": 8,
+   "count": 152,
+   "fields": [
+    [
+     "element",
+     "u8",
+     "elements"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "status",
+     "u8"
+    ],
+    [
+     "byte_4",
+     "u8"
+    ],
+    [
+     "byte_5",
+     "u8"
+    ],
+    [
+     "byte_6",
+     "u8"
+    ],
+    [
+     "users",
+     "u8"
+    ]
+   ],
+   "note": "items 0 to 151 | HIGH for the place and size (31:AB13 reads five rows for what a member wears); names MEDIUM, by reading the rows: a weapon has element, chance to hit, attack, status it gives, and in byte_4 the spell it casts when used (7F none); armour has chance to evade and defence, byte_4 its magic defence; users: bits 0 to 6 a row of users, bit 7 set on all armour"
+  },
+  "weapon_looks": {
+   "at": "5D098",
+   "size": 3,
+   "count": 88,
+   "fields": [
+    [
+     "swing",
+     "u8"
+    ],
+    [
+     "first_tile",
+     "u8"
+    ],
+    [
+     "colours",
+     "u8"
+    ]
+   ],
+   "note": "by weapon 00 to 57: the kind of swing (0 to 9), the first of its eight tiles in the sheet at 57000, and its colours: a number into 01100, 01200 and 01300 | HIGH for the tiles and colours (drawn), MEDIUM for the swing | 2F:A8EA, 2F:A934, 33:AB08"
+  },
+  "spells": {
+   "at": "618C0",
+   "size": 8,
+   "count": 115,
+   "fields": [
+    [
+     "element",
+     "u8",
+     "elements"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "status",
+     "u8"
+    ],
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "aim",
+     "u8"
+    ],
+    [
+     "byte_6",
+     "u8"
+    ],
+    [
+     "users",
+     "u8"
+    ]
+   ],
+   "note": "0 to 55 the spells in the order of items 200 to 255, 56 to 87 what monsters do, then what items do | HIGH for element, power, status, kind (31:B15F jumps by it) and for aim bits 7 (own side), 6 (all) and 4 (spirit instead of intellect); aim bits 0 to 2 the level less one, bit 3 black magic: MEDIUM, by the rows; bit 5 and byte_6 open"
+  },
+  "thing_spells": {
+   "at": "5D1A0",
+   "size": 1,
+   "count": 48,
+   "fields": [
+    [
+     "spell",
+     "u8"
+    ]
+   ],
+   "note": "by thing 98 to C7: the row of `spells` it works as when used in battle (7F: cannot be used) | HIGH | 31:A69D"
+  },
+  "thing_hits": {
+   "at": "0235E",
+   "size": 1,
+   "count": 34,
+   "fields": [
+    [
+     "hits",
+     "u8"
+    ]
+   ],
+   "note": "by thing A6 to C7: how many hits its spell has when used in battle (a weapon or piece of armour used as a thing has one) | HIGH | 31:A6F2"
+  },
+  "gil": {
+   "at": "61C58",
+   "size": 2,
+   "count": 231,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ],
+   "note": "by monster | HIGH | 35:BBFB"
+  },
+  "jobs": {
+   "at": "72000",
+   "size": 8,
+   "count": 22,
+   "fields": [
+    [
+     "place",
+     "u8",
+     "hex"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "vitality",
+     "u8"
+    ],
+    [
+     "intellect",
+     "u8"
+    ],
+    [
+     "spirit",
+     "u8"
+    ],
+    [
+     "magic",
+     "u8"
+    ]
+   ],
+   "note": "by job. place: two halves; the points a change of job costs are four times the sum of the differences of both halves between the two jobs, less the job level already reached in the new one (3D:AD89). level: the member's level, counted from 0, that the job needs (3D:AE2D). The five stats a member of level 1 has in the job; magic: the row of `first_uses` | HIGH | 3D:AB8F, 3A:8EC5"
+  },
+  "levels": {
+   "at": "720B0",
+   "size": 3,
+   "count": 98,
+   "fields": [
+    [
+     "exp",
+     "u24"
+    ]
+   ],
+   "note": "experience for the next level, from level 1 on | HIGH | 35:BE00"
+  },
+  "growth": {
+   "at": "721D6",
+   "size": 2,
+   "count": 2156,
+   "fields": [
+    [
+     "stats",
+     "u8"
+    ],
+    [
+     "mp",
+     "u8"
+    ]
+   ],
+   "note": "22 jobs times 98 levels: what leaving a level adds. stats: bits 7 to 3 which of strength, agility, vitality, intellect, spirit rise, bits 0 to 2 by how much; mp: bit n adds one use of spells of level n + 1 | HIGH | 35:BF0B, 35:BF7C"
+  },
+  "capacity": {
+   "at": "732AE",
+   "size": 1,
+   "count": 231,
+   "fields": [
+    [
+     "points",
+     "u8"
+    ]
+   ],
+   "note": "by monster: summed over the beaten ones, a quarter of it plus one is added to the points for changing jobs | HIGH | 35:BC10, 35:BD22"
+  },
+  "formations": {
+   "at": "5C000",
+   "size": 2,
+   "count": 512,
+   "fields": [
+    [
+     "group",
+     "u8",
+     "groups"
+    ],
+    [
+     "numbers",
+     "u8"
+    ]
+   ],
+   "note": "a battle: its group of monsters; numbers: bits 0 to 5 the row of `numbers`, bit 6 a boss battle, bit 7 one that cannot be run from | HIGH | 2F:A02A, 2E:9F46"
+  },
+  "groups": {
+   "at": "5C400",
+   "size": 6,
+   "count": 256,
+   "fields": [
+    [
+     "colours",
+     "2u8"
+    ],
+    [
+     "monsters",
+     "4u8",
+     "monster"
+    ]
+   ],
+   "note": "up to four kinds of monsters (FF none); the first two bytes are the two rows of colours (5CC00 + 3 * n) its monsters are drawn with | HIGH | 2F:A02A, 2E:9DA2"
+  },
+  "numbers": {
+   "at": "5CA00",
+   "size": 4,
+   "count": 64,
+   "fields": [
+    [
+     "of_each",
+     "4u8",
+     "range"
+    ]
+   ],
+   "note": "for each kind: high half the least, low half the most; one is drawn between them by 3F:FBEF | HIGH | 2F:A0C8"
+  },
+  "chest_items": {
+   "at": "03C00",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "item",
+     "u8",
+     "one_item"
+    ]
+   ],
+   "note": "what is in a chest: 256 for the maps of the floating continent, 256 for those below | HIGH | 3F:F5C4"
+  },
+  "paces": {
+   "at": "03E00",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "pace",
+     "u8"
+    ]
+   ],
+   "note": "by person, 256 for each group of maps: low half on which pictures of the screen a step is taken, high half the rest between two walks | HIGH | 3B:B3D0, 3B:B181, 3B:AFBB"
+  },
+  "figures": {
+   "at": "01400",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "figure",
+     "u8"
+    ]
+   ],
+   "note": "by person, 256 for each group of maps: which of the 120 figures they are | HIGH | 3E:DF08"
+  },
+  "job_battle": {
+   "at": "73B1A",
+   "size": 5,
+   "count": 22,
+   "fields": [
+    [
+     "critical_chance",
+     "u8"
+    ],
+    [
+     "critical_bonus",
+     "u8"
+    ],
+    [
+     "flight",
+     "u8"
+    ],
+    [
+     "recovery",
+     "u8"
+    ],
+    [
+     "job_points",
+     "u8"
+    ]
+   ],
+   "note": "by job, copied into a member's fighter at the start of a battle: bytes 28 to 2B and 35 | HIGH | critical chance and bonus 31:A4B7; flight: added to the chance to run, 35:A915; recovery: added to 50 for the chance of 101, each round, to shake off paralysis, sleep or confusion, 35:A6A0; job_points: two bits for each of the four commands, what a use counts toward the job level, 35:BDAB"
+  },
+  "job_commands": {
+   "at": "69B21",
+   "size": 4,
+   "count": 22,
+   "fields": [
+    [
+     "commands",
+     "4u8"
+    ]
+   ],
+   "note": "by job: the four commands of its battle menu (4 fight, 5 defend, 6 run, 7 flee, 8 jump, 0B terrain, 0C study, 0D scan, 0E steal, 0F build up, 10 sing, 11 scare, 12 cheer, 14 things, 15 magic) | HIGH | found by its values; the numbers are those of the 21 places at 34:9FAC and of the battle texts, less one"
+  },
+  "first_uses": {
+   "at": "73B88",
+   "size": 8,
+   "count": 10,
+   "fields": [
+    [
+     "uses",
+     "8u8"
+    ]
+   ],
+   "note": "by `magic` of a job: the uses of spells of levels 1 to 8 a member of level 1 has | HIGH | 3D:ABF0"
+  },
+  "start": {
+   "at": "73BD8",
+   "size": 40,
+   "count": 1,
+   "fields": [
+    [
+     "life",
+     "u16"
+    ],
+    [
+     "numbers",
+     "20u8"
+    ],
+    [
+     "open",
+     "2u8"
+    ],
+    [
+     "worn",
+     "16u8"
+    ]
+   ],
+   "note": "what each of the four has in a new game: life 32, the 20 numbers of battle, and the 16 bytes from 6200: leather cap, clothes, a knife in the right hand. The two bytes between (90 01) are not read by the routine | HIGH | 3A:8EEE"
+  },
+  "party_colours": {
+   "at": "01690",
+   "size": 4,
+   "count": 26,
+   "fields": [
+    [
+     "upper",
+     "2u8"
+    ],
+    [
+     "lower",
+     "2u8"
+    ]
+   ],
+   "note": "the colours of the party's figure on maps: rows 0 to 21 the jobs, 22 a toad, 23 to 25 an Onion Knight in the second to fourth place | HIGH | 3A:9050"
+  },
+  "map_rows": {
+   "at": "5D2F0",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "encounters",
+     "u8"
+    ]
+   ],
+   "note": "by map: its row of `encounters` | HIGH | 3D:BDC9"
+  },
+  "encounters": {
+   "at": "5D4F0",
+   "size": 8,
+   "count": 256,
+   "fields": [
+    [
+     "formations",
+     "8u8"
+    ]
+   ],
+   "note": "eight formations of a place; one is drawn with 12, 12, 12, 12, 6, 6, 3 and 1 chances of 64 (the list at 3D:BD78). The number is taken 256 higher below the floating continent (2E:9E8E) | HIGH | 3D:BD4D"
+  },
+  "world_regions": {
+   "at": "5DCF0",
+   "size": 1,
+   "count": 16,
+   "fields": [
+    [
+     "encounters",
+     "u8"
+    ]
+   ],
+   "note": "floating continent on foot: the row of `encounters` for x / 32 (four) and y / 32 (four, of the first 128 rows), after 7 is added to both | HIGH | 3D:BCE6"
+  },
+  "lower_regions": {
+   "at": "5DD00",
+   "size": 1,
+   "count": 64,
+   "fields": [
+    [
+     "encounters",
+     "u8"
+    ]
+   ],
+   "note": "the dry world below on foot: eight by eight regions of 32 squares | HIGH | 3D:BD2C"
+  },
+  "other_regions": {
+   "at": "5DD40",
+   "size": 1,
+   "count": 7,
+   "fields": [
+    [
+     "encounters",
+     "u8"
+    ]
+   ],
+   "note": "one row each for the other ways of travelling: 0 and 1 the floating continent by the two craft, 2 the flooded world, 3 to 5 the dry world by craft, 6 under the sea | HIGH for the reading, 3D:BCD9 to BD4A; which craft is which: open"
+  },
+  "rates": {
+   "at": "5DD47",
+   "size": 1,
+   "count": 9,
+   "fields": [
+    [
+     "of_256",
+     "u8"
+    ]
+   ],
+   "note": "a battle begins when a drawn byte is below this; 0 to 2 the floating continent (on foot and two craft), 3 the flooded world, 4 to 7 the dry world, 8 under the sea | HIGH for the reading, 3D:BC6C"
+  },
+  "map_battles": {
+   "at": "73C00",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "ground",
+     "u8"
+    ]
+   ],
+   "note": "by map: bits 0 to 4 the ground behind a battle; bit 5: a place where the party must stay tiny: the spell that makes tiny (47) and the thing that undoes it (AD) do nothing in its battles; bits 6 and 7 open | HIGH for the ground and bit 5 | 3A:8533, 2E:9E9D, 35:B88D, 31:A6C5"
+  },
+  "map_rates": {
+   "at": "73E00",
+   "size": 1,
+   "count": 512,
+   "fields": [
+    [
+     "of_256",
+     "u8"
+    ]
+   ],
+   "note": "by map: on every step a battle begins when a drawn byte is below this (0: never) | HIGH | 3F:E8A5, 3D:BDB9"
+  }
+ },
+ "unnamed": [
+  [
+   "60E70",
+   "61000",
+   "25 empty rows after the monsters"
+  ],
+  [
+   "611FE",
+   "61200",
+   "two bytes 00 after the sets"
+  ],
+  [
+   "61E26",
+   "61E5A",
+   "nine words after the gil of the monsters (0, seven times 10000, 11110), then 00 up to the program at 61E5A"
+  ]
+ ],
+ "scripts": {
+  "_": "Bank 2C (58000): places of 16 bits; a place from A000 on lies in bank 2D. Evidence in docs/games/ff3-nes.md.",
+  "people_lists": "58000",
+  "people": [
+   "58200",
+   "58400"
+  ],
+  "actions": "58600",
+  "squares": "58800",
+  "craft": "58860",
+  "events": "58880",
+  "ways": [
+   "right",
+   "left",
+   "down",
+   "up"
+  ],
+  "of_a_figure": {
+   "8": "appears",
+   "9": "disappears",
+   "A": "command A (3B:AB71 with 1)",
+   "B": "command B (3B:AB71 with 0)",
+   "C": "sets bit 6 of its state",
+   "D": "clears bits 6, 3 to 0 of its state",
+   "E": "command E (3B:AC68)",
+   "F": "command F (3B:AC25)"
+  },
+  "of_the_party": {
+   "8": "clears bit 7 of 7E",
+   "9": "sets bit 7 of 7E",
+   "A": "is in craft 6",
+   "B": "is in craft 7",
+   "C": "clears bit 6 of 7E",
+   "D": "sets bit 6 of 7E",
+   "E": "leaves the craft here",
+   "F": "command CF"
+  },
+  "plain": {
+   "D0": "sound effect 88",
+   "D1": "sound effect 89",
+   "D2": "3E:C003 with carry clear",
+   "D3": "3E:C003 with carry set",
+   "D4": "every member who is neither dead nor stone gets all life back",
+   "D5": "every member gets all uses of spells back",
+   "D6": "the square of kind 5B on the map becomes kind 5D",
+   "D7": "the square of kind 5C on the map becomes kind 5E",
+   "D8": "back to the start of the program",
+   "D9": "command D9: marks the save",
+   "DA": "command DA (3B:ACB9)",
+   "DB": "opens program 1E:BFF7",
+   "DC": "opens program 1E:BFFA",
+   "DD": "command DD: 1E:BFFD",
+   "DE": "the world below is dry from now on",
+   "DF": "every member with no life left gets 1",
+   "E0": "command E0: 7C on",
+   "E1": "command E1: 7C off",
+   "E2": "the screen flashes 17 times",
+   "E3": "nothing",
+   "FD": "command FD"
+  },
+  "with_a_number": {
+   "E4": "nothing",
+   "E5": "nothing",
+   "E6": "nothing",
+   "E7": [
+    "takes away one",
+    "item"
+   ],
+   "E8": [
+    "all members keep only these states",
+    "hex"
+   ],
+   "E9": [
+    "all members get these states",
+    "hex"
+   ],
+   "EA": [
+    "gil, in 256s, is given",
+    ""
+   ],
+   "EB": [
+    "gil, in 256s, is needed, else the scene ends",
+    ""
+   ],
+   "EC": [
+    "points for changing jobs are given",
+    ""
+   ],
+   "ED": [
+    "points for changing jobs are needed, else the scene ends",
+    ""
+   ],
+   "EE": [
+    "the craft in use becomes",
+    ""
+   ],
+   "EF": [
+    "command EF (3B:A4FA)",
+    ""
+   ],
+   "F0": [
+    "says the line of the speaker, number",
+    "line"
+   ],
+   "F1": [
+    "shows message",
+    "message"
+   ],
+   "F2": [
+    "sets flag",
+    ""
+   ],
+   "F3": [
+    "clears flag",
+    ""
+   ],
+   "F4": [
+    "person is seen from now on",
+    ""
+   ],
+   "F5": [
+    "person is gone from now on",
+    ""
+   ],
+   "F6": [
+    "gives",
+    "item"
+   ],
+   "F7": [
+    "battle with formation",
+    ""
+   ],
+   "F8": [
+    "",
+    "sound"
+   ],
+   "F9": [
+    "out into the world at place",
+    ""
+   ],
+   "FA": [
+    "to map",
+    ""
+   ],
+   "FB": [
+    "what square number does",
+    ""
+   ],
+   "FC": [
+    "waits so many pictures of the screen",
+    ""
+   ],
+   "FE": [
+    "the next command is done so many times",
+    ""
+   ]
+  },
+  "_inns": "people E0 to E2 keep an inn: their record is the price for one (times 5, times the members neither dead nor stone) and the scene run after paying | HIGH | 3C:8E27, 3C:8EC2"
+ },
+ "translations": {
+  "_": "Fan translations of this cartridge, known by the CRC-32 of their program data. English names come from the one of 1999 (owner, 2026-12-24); neither is a source for anything but names and lines beside the Japanese. Letters were read from the tiles and from words; several narrow letters share a tile, so a tile may stand for part of a word.",
+  "3413789e": {
+   "name": "A. W. Jackson, N. Corlett, SoM2Freak, second release, 1999-03-22 (ff3patch.zip, FF3E.IPS)",
+   "letters": {
+    "5C": "C",
+    "5D": "G",
+    "5E": "L",
+    "5F": "V",
+    "60": "ta",
+    "61": "t",
+    "62": "u",
+    "63": "s",
+    "64": "Ex",
+    "65": "i",
+    "66": "t",
+    "67": "rr",
+    "68": "a",
+    "69": "i",
+    "6A": "n",
+    "76": "I'",
+    "77": "H",
+    "78": "M",
+    "79": "P",
+    "7A": "'d",
+    "7B": "'l",
+    "7C": "'r",
+    "7D": "'s",
+    "7E": "'t",
+    "7F": "'v",
+    "80": "0",
+    "81": "1",
+    "82": "2",
+    "83": "3",
+    "84": "4",
+    "85": "5",
+    "86": "6",
+    "87": "7",
+    "88": "8",
+    "89": "9",
+    "8A": "A",
+    "8B": "B",
+    "8C": "C",
+    "8D": "D",
+    "8E": "E",
+    "8F": "F",
+    "90": "G",
+    "91": "H",
+    "92": "I",
+    "93": "J",
+    "94": "K",
+    "95": "L",
+    "96": "M",
+    "97": "N",
+    "98": "O",
+    "99": "P",
+    "9A": "Q",
+    "9B": "R",
+    "9C": "S",
+    "9D": "T",
+    "9E": "U",
+    "9F": "V",
+    "A0": "W",
+    "A1": "X",
+    "A2": "Y",
+    "A3": "Z",
+    "A4": "a",
+    "A5": "b",
+    "A6": "c",
+    "A7": "d",
+    "A8": "e",
+    "A9": "f",
+    "AA": "g",
+    "AB": "h",
+    "AC": "i",
+    "AD": "j",
+    "AE": "k",
+    "AF": "l",
+    "B0": "m",
+    "B1": "n",
+    "B2": "o",
+    "B3": "p",
+    "B4": "q",
+    "B5": "r",
+    "B6": "s",
+    "B7": "t",
+    "B8": "u",
+    "B9": "v",
+    "BA": "w",
+    "BB": "x",
+    "BC": "y",
+    "BD": "z",
+    "BE": "'",
+    "BF": "'",
+    "C0": ",",
+    "C1": ".",
+    "C2": "-",
+    "C3": "..",
+    "C4": "!",
+    "C5": "?",
+    "C6": "%",
+    "C7": "/",
+    "C8": ":",
+    "C9": "...",
+    "CA": "“",
+    "CB": "”",
+    "CD": "il",
+    "CE": "li",
+    "CF": "ll",
+    "D0": "il",
+    "D1": "i",
+    "D2": "l",
+    "D3": "li",
+    "D4": "l",
+    "D5": "it",
+    "D6": "e",
+    "D7": "la",
+    "D8": "c",
+    "D9": "k",
+    "DA": "om",
+    "DB": "a",
+    "DC": "n",
+    "DD": "c",
+    "DE": "e",
+    "DF": "r",
+    "FF": " "
+   },
+   "pairs": {
+    "first": "7F4B9",
+    "second": "7F4ED",
+    "from": 40,
+    "to": 92
+   },
+   "pictures": [
+    [
+     114,
+     118
+    ],
+    [
+     224,
+     247
+    ]
+   ]
+  },
+  "8f5fe529": {
+   "name": "[T-Eng10-25-97], an early partial one",
+   "letters": {
+    "80": "0",
+    "81": "1",
+    "82": "2",
+    "83": "3",
+    "84": "4",
+    "85": "5",
+    "86": "6",
+    "87": "7",
+    "88": "8",
+    "89": "9",
+    "8A": "A",
+    "8B": "B",
+    "8C": "C",
+    "8D": "D",
+    "8E": "E",
+    "8F": "F",
+    "90": "G",
+    "91": "H",
+    "92": "I",
+    "93": "J",
+    "94": "K",
+    "95": "L",
+    "96": "M",
+    "97": "N",
+    "98": "O",
+    "99": "P",
+    "9A": "Q",
+    "9B": "R",
+    "9C": "S",
+    "9D": "T",
+    "9E": "U",
+    "9F": "V",
+    "A0": "W",
+    "A1": "X",
+    "A2": "Y",
+    "A3": "Z",
+    "A4": "a",
+    "A5": "b",
+    "A6": "c",
+    "A7": "d",
+    "A8": "e",
+    "A9": "f",
+    "AA": "g",
+    "AB": "h",
+    "AC": "i",
+    "AD": "j",
+    "AE": "k",
+    "AF": "l",
+    "B0": "m",
+    "B1": "n",
+    "B2": "o",
+    "B3": "p",
+    "B4": "q",
+    "B5": "r",
+    "B6": "s",
+    "B7": "t",
+    "B8": "u",
+    "B9": "v",
+    "BA": "w",
+    "BB": "x",
+    "BC": "y",
+    "BD": "z",
+    "BE": "ll",
+    "BF": "il",
+    "C0": ",",
+    "C1": ".",
+    "C2": "-",
+    "C3": "..",
+    "C4": "!",
+    "C5": "?",
+    "C6": "%",
+    "C7": "/",
+    "C8": ":",
+    "CB": "li",
+    "CC": "!!",
+    "CD": ",",
+    "CE": "'s",
+    "CF": "if",
+    "D1": "in",
+    "D2": "ur",
+    "D3": "an",
+    "D6": "it",
+    "D9": "ir",
+    "DA": "is",
+    "DB": "hi",
+    "DC": "si",
+    "DD": "le",
+    "DE": "Th",
+    "DF": "se",
+    "E0": "ai",
+    "E2": "ti",
+    "E3": "o",
+    "E4": "n",
+    "E5": "al",
+    "F1": "th",
+    "FF": " "
+   },
+   "pictures": [
+    [
+     96,
+     118
+    ],
+    [
+     208,
+     209
+    ],
+    [
+     244,
+     246
+    ]
+   ]
+  }
+ },
+ "sound": {
+  "_": "the sound routine is bank 36 (8000); places are in the file without its 16-byte header | HIGH | 36:8000",
+  "songs": 65,
+  "song_lists": [
+   [
+    0,
+    25,
+    "6E000",
+    "bank 37"
+   ],
+   [
+    25,
+    43,
+    "70000",
+    "bank 38"
+   ],
+   [
+    43,
+    55,
+    "6CC77",
+    "bank 36"
+   ],
+   [
+    55,
+    59,
+    "733AE",
+    "bank 39"
+   ],
+   [
+    59,
+    65,
+    "13400",
+    "bank 09"
+   ]
+  ],
+  "effects": [
+   97,
+   "6D2C5"
+  ],
+  "loudness_shapes": [
+   41,
+   "6DA7C"
+  ],
+  "pitch_shapes": [
+   16,
+   "6DEAB"
+  ],
+  "lengths": "6C805",
+  "gates": "6C815",
+  "loudness_table": "6C825",
+  "periods": "6C72D",
+  "noise_periods": "6C7BD",
+  "commands": {
+   "00-BF": "a note: the high half the step from C, the low half the length",
+   "C0-CF": "a rest",
+   "D0-DF": "the note before is held on",
+   "E0": "tempo, one byte",
+   "E1-EE": "loudness 2 to 15",
+   "EF-F4": "octave 0 to 5",
+   "F5": "wave 1/8, with a loudness shape and a pitch shape",
+   "F6": "wave 1/4, the same",
+   "F7": "wave 1/2, the same",
+   "F8": "sweep, one byte",
+   "F9": "octave 4, loudness shape 0, loudness 8",
+   "FA": "octave 5, loudness shape 1, loudness 15",
+   "FB": "a stretch begins that is played so many times",
+   "FC": "back to a place until the count is used up",
+   "FD": "in the last round on to a place",
+   "FE": "go to a place",
+   "FF": "end of the voice"
+  }
+ }
+}

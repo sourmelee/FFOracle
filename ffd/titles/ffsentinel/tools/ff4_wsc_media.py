@@ -44,7 +44,7 @@ class Picture:
 
 
 class Media(Rom):
-    LOOKS, FIGURES, NAMES = 0x374D30, 0x351A4D, 0x326000
+    LOOKS, FIGURES, FIGURE_NAMES = 0x374D30, 0x351A4D, 0x326000
     WORLDS = ((0x8E, 0x8F, 0x377032, 0x95, 256), (0x96, 0x97, 0x377832, 0x98, 144), (0x9C, 0x9D, 0x378032, 0x9E, 64))   # tiles, colours, squares, map (one byte a square), side
     PALETTE_GROUPS = 14                                                       # from here on the colours lie before the first pose
 
@@ -97,7 +97,7 @@ class Media(Rom):
     def figures(self):
         """[(number, name, poses, first file, tiles a pose)]. The names and counts are the developers'; the count of large effects is not one of poses, so
         the first file of the next figure ends the list too."""
-        out = []; p = self.NAMES; first = sorted({self.u(self.FIGURES + 3 * self.b[p + 6 * k]) for k in range(151)}) + [0x7E8]
+        out = []; p = self.FIGURE_NAMES; first = sorted({self.u(self.FIGURES + 3 * self.b[p + 6 * k]) for k in range(151)}) + [0x7E8]
         for k in range(151):
             i, n, name, _japanese = struct.unpack_from('<BBHH', self.b, p + 6 * k); base, t = struct.unpack_from('<HB', self.b, self.FIGURES + 3 * i); n = min(n, min((x for x in first if x > base), default=base + 1) - base - 1); out.append((i, self.string(0x320000 + name).decode('ascii'), n, base, t))
         return out

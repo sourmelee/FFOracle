@@ -42,7 +42,7 @@ class RomGame:
 
     @property
     def version(self) -> str:
-        return "SNES, USA (sold as Final Fantasy III)" if self.rom.usa else "SNES, Japan"
+        return ("SNES, USA (sold as Final Fantasy III)" if self.rom.usa else "SNES, Japan") + getattr(self, "patched", "")
 
     @cached_property
     def fingerprint(self) -> str:

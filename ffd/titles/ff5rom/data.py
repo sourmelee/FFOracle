@@ -37,8 +37,8 @@ class RomGame:
     def version(self) -> str:
         """What exactly is loaded, for notes."""
         if self.key == "ff5-snes":
-            return "SNES, English translation by RPGe" if self.rom.rpge else "SNES, Japan"
-        return {"ff5-gba": "Game Boy Advance, USA", "ff5-psx": "PlayStation, Anthology, USA"}[self.key]
+            return ("SNES, English translation by RPGe" if self.rom.rpge else "SNES, Japan") + getattr(self, "patched", "")
+        return {"ff5-gba": "Game Boy Advance, USA", "ff5-psx": "PlayStation, Anthology, USA"}[self.key] + getattr(self, "patched", "")
 
     @cached_property
     def fingerprint(self) -> str:

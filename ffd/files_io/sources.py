@@ -15,12 +15,13 @@ from pathlib import Path
 from typing import NamedTuple, Optional, Tuple
 
 from ..constants import KNOWN_DAT_FILES, SP_SLOTS
+from ..titles import patches
 from ..titles.ff4phone.data import CHAPTERS as AFTER_YEARS
 
 
 @dataclass(frozen=True)
 class Field:
-    kind: str                              # "archive", "title" or "sp"
+    kind: str                              # "archive", "title", "sp", or "patch": laid over the title of the same key
     key: str                               # archive kind, edition key or chapter
     label: str
     extensions: Tuple[str, ...]
@@ -45,6 +46,17 @@ def _title(key, label, extensions, what, folder=False):
     return Card(key, (Field("title", key, label, extensions, what, folder),))
 
 
+#: what a patch may be: the three forms romhacks are passed round in, or a .zip that holds one
+PATCHES = (".ips", ".bps", ".ups", ".zip")
+
+
+def _cartridge(key, extensions, what):
+    """A cartridge with the patch that may be laid over it. Discs and phone dumps take none: their hacks are not passed round as these patches."""
+    return Card(key, (Field("title", key, "Cartridge", extensions, what),
+                      Field("patch", key, "Patch", PATCHES, "A translation or another romhack (IPS, BPS, UPS, or a .zip with one), laid over the cartridge in memory. "
+                                                            "Your file is not changed.", optional=True)))
+
+
 def _phone(key, chapters, more, fields=()):
     """A phone edition: a field for each chapter, spare ones for other dumps of a chapter that is loaded, then ``fields``."""
     spare = tuple((f"more{i}", f"Another dump{f' {i}' if more > 1 else ''}") for i in range(1, more + 1))
@@ -60,8 +72,10 @@ CARDS = (
         Field("archive", "jar", "Program", (".jar",), "Battle interface pictures for Ports.", folder=True, optional=True),
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
-    _title("ff4-snes", "Cartridge", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
-    _title("ff4-gba", "Cartridge", (".gba",), "American release."),
+    _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
+    _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
+    _cartridge("ff4-gba", (".gba",), "American release."),
+    _cartridge("ff4-wsc", (".wsc",), "Japanese release for the WonderSwan Color."),
     _title("ff4-psx", "Disc", (".chd",), "Final Fantasy IV disc of Final Fantasy Chronicles, American release."),
     _title("ff4-psp", "Disc", (".chd",), "Final Fantasy IV: The Complete Collection, American release. One disc for both of its entries; a folder with its PAC0.BIN and PAC1.BIN works too.", True),
     _phone("ff4-phone", (("S", "S!-appli, complete"), *((str(i), f"i-mode, chapter {i}") for i in range(4))), 3, (
@@ -71,14 +85,14 @@ CARDS = (
         Field("title", "ff4-psp", "PSP disc", (".chd",), "Stands in for the chapters nobody dumped: their maps, words and records, marked as borrowed.", True, optional=True),)),
     Card("ff4ay-psp", (Field("title", "ff4-psp", "Disc, the same as for Final Fantasy IV on PSP", (".chd",), "Final Fantasy IV: The Complete Collection, American release: all 13 tales.", True),)),
     _title("ff5-android", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
-    _title("ff5-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
-    _title("ff5-gba", "Cartridge", (".gba",), "American release."),
+    _cartridge("ff5-snes", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
+    _cartridge("ff5-gba", (".gba",), "American release."),
     _title("ff5-psx", "Disc", (".chd",), "Final Fantasy V disc of Anthology, American release."),
     Card("ff6-android", (
         Field("title", "ff6-android", "Game data", (".obb",), "Maps, pictures, music and the data tables."),
         Field("title", "ff6-android-library", "Program", (".so", ".apk"), "libFF6.so, or the app: every text, in 12 languages."))),
-    _title("ff6-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or American (sold as Final Fantasy III)."),
-    _title("ff6-gba", "Cartridge", (".gba",), "American release."),
+    _cartridge("ff6-snes", (".sfc", ".smc"), "Japanese, or American (sold as Final Fantasy III)."),
+    _cartridge("ff6-gba", (".gba",), "American release."),
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
 )
 FIELDS = tuple(f for card in CARDS for f in card.fields + card.chapters)
@@ -99,7 +113,18 @@ def state(data, field: Field) -> Optional[State]:
         files, path = data.sp_slots.get(field.key), data.sp_paths.get(field.key)
     elif field.kind == "title":
         files = data.titles.get(field.key)
+        files = getattr(files, "base", None) or files       # of a patched copy: the user's own file
         path = files.path if files is not None else None
+    elif field.kind == "patch":
+        patch = getattr(data.titles.get(field.key), "patch", "")
+        if not patch:
+            return None
+        try:
+            name, blob = patches.read(patch)
+            note = patches.describe(blob) + ("" if Path(patch).name == name else f": {name}")
+        except (OSError, ValueError):
+            note = "cannot be read any more"
+        return State(patch, note)
     else:
         files, path = getattr(data, field.key + "_files"), getattr(data, field.key + "_path")
     if files is None:
@@ -139,6 +164,8 @@ def recognise(path) -> Field:
     folder, extension = path.is_dir(), path.suffix.lower()
     if not path.exists():
         raise ValueError("The file is not there any more.")
+    if not folder and patches.is_patch(path):
+        raise ValueError("This is a patch. Choose it in the Patch field of the cartridge it was made for.")
     if extension == ".apk" or folder and (path / "AndroidManifest.xml").is_file():
         title = None if folder else open_title(path)
         if title is not None:
@@ -176,6 +203,10 @@ def add(data, path, field: Optional[Field] = None) -> Field:
     """Load ``path`` and return the field it went to. ``field`` is the one the user chose: a
     chapter, app, program or manifest goes there; game data that belongs elsewhere goes where it
     belongs."""
+    if field is not None and field.kind == "patch" or not Path(path).is_dir() and patches.is_patch(path):
+        field = _patch_field(data, path, field)
+        data.set_patch(field.key, path)
+        return field
     if field is None or field.kind == "title" or field.key in ("obb", "apk"):
         chosen = field
         try:
@@ -209,10 +240,39 @@ def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
     return field
 
 
+def _patch_field(data, path, chosen: Optional[Field]) -> Field:
+    """The Patch field for a patch: the chosen one, or that of the one loaded cartridge it can be laid over. BPS and UPS name
+    the file they were made for, so they find it among several; an IPS does not."""
+    from ..titles import patched
+    if chosen is not None and chosen.kind in ("patch", "title") and ("patch", chosen.key) in BY_KEY:
+        return BY_KEY["patch", chosen.key]
+    if not patches.is_patch(path):
+        raise ValueError("This is not an IPS, BPS or UPS patch.")
+    loaded_ones = [f for f in FIELDS if f.kind == "patch" and f.key in data.titles]
+    if not loaded_ones:
+        raise ValueError("This is a patch. Load the cartridge it was made for first, then choose the patch in its Patch field.")
+    if patches.kind(patches.read(path)[1]) != "IPS":
+        fitting = []
+        for f in loaded_ones:
+            try:
+                patched(data.titles[f.key], path)
+                fitting.append(f)
+            except ValueError:
+                pass
+        if len(fitting) == 1:
+            return fitting[0]
+        if not fitting:
+            raise ValueError("This patch was made for a file that is not among the loaded cartridges.")
+    elif len(loaded_ones) == 1:
+        return loaded_ones[0]
+    raise ValueError("Several cartridges are loaded. Choose the patch in the Patch field of the one it was made for.")
+
+
 def add_all(data, paths) -> Tuple[list, list]:
     """Load several files; one that fails does not stop the others. Returns the fields filled and
-    the ``(path, reason)`` of those left out."""
+    the ``(path, reason)`` of those left out. Patches are laid on last, when their cartridges are there."""
     done, failed = [], []
+    paths = sorted(paths, key=lambda p: not Path(p).is_dir() and patches.is_patch(p))
     for path in paths:
         try:
             done.append(add(data, path))
@@ -222,7 +282,7 @@ def add_all(data, paths) -> Tuple[list, list]:
 
 
 def remove(data, field: Field) -> None:
-    {"sp": data.clear_sp, "title": data.clear_title, "archive": data.clear_archive}[field.kind](field.key)
+    {"sp": data.clear_sp, "title": data.clear_title, "archive": data.clear_archive, "patch": data.clear_patch}[field.kind](field.key)
 
 
 def lost_chapters(data) -> list:
