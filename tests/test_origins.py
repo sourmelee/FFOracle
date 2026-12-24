@@ -153,6 +153,11 @@ class SecondTests(Disc, unittest.TestCase):
         hornet = self.game.tables.row("monsters", 2)
         self.assertEqual((hornet.name, hornet.fields["hp"], hornet.fields["attack"], hornet.fields["rank"]), ("Hornet", 6, 4, 1))
 
+    def test_the_song_of_every_map_is_there(self):
+        numbers = {song["number"] for song in self.game.songs[:27]}
+        self.assertEqual({self.game.song(number) for number in self.game.map_numbers} - numbers, {0})             # 0: none
+        self.assertIn("Altair", "".join(next(song["where"] for song in self.game.songs if song["number"] == self.game.song(1))))
+
     @unittest.skipUnless(WSC_2, "set FF2_WSC_ROM to your Final Fantasy II .wsc (Japan)")
     def test_beside_the_wonderswan(self):
         compared, found = self.beside(WSC_2)

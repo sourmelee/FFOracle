@@ -1562,7 +1562,7 @@
    208
   ],
   "first_song": 1456,
-  "note": "AKAO of the later kind: u16 number, u16 length, at 14 the bank, at 20 a bit a track, at 30 and 34 the instruments and the drums from where the u32 stands; u16 places of the tracks from where each stands. A bank: at 10 its place in the sound memory, at 14 the length of the waves, at 18 the first number, at 1C the count, then sixteen bytes an instrument: u32 start, u32 loop, s16 fine tuning, u16 key, two u16 of the envelope. The first two songs are places kept free, with a copy of song 6 behind | HIGH",
+  "note": "AKAO of the later kind: u16 number (one more than that of the maps and scripts), u16 length, at 14 the bank, at 20 a bit a track, at 30 and 34 the instruments and the drums from where the u32 stands; u16 places of the tracks from where each stands. A bank: at 10 its place in the sound memory, at 14 the length of the waves, at 18 the first number, at 1C the count, then sixteen bytes an instrument: u32 start, u32 loop, s16 fine tuning, u16 key, two u16 of the envelope. The first two songs are places kept free, with a copy of song 6 behind | HIGH",
   "lengths": [
    192,
    96,

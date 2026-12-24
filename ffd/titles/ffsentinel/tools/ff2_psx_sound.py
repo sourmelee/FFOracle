@@ -131,8 +131,8 @@ class Sound:
     def __init__(self, disc): self.disc = disc
 
     def songs(self):
-        """{number: Song}"""
-        a, n = SOUND['songs']; return {s.number: s for s in (Song(self.disc.file(i)) for i in range(a, a + n) if i >= SOUND['first_song'])}
+        """{number of the maps and event scripts: Song}; the number in the song itself is one more."""
+        a, n = SOUND['songs']; return {s.number - 1: s for s in (Song(self.disc.file(i)) for i in range(a, a + n) if i >= SOUND['first_song'])}
 
     def banks(self): a, n = SOUND['banks']; return [Bank(self.disc.file(i)) for i in range(a, a + n)]
 
@@ -162,7 +162,7 @@ def main():
     if a.check:
         for what, x, y in checks(s): print('%-72s %d of %d' % (what, x, y))
     if a.song is not None:
-        x = s.songs()[a.song]; print('song %d, bank %d, %d tracks' % (x.number, x.bank, len(x.tracks)))
+        x = s.songs()[a.song]; print('song %d, bank %d, %d tracks' % (a.song, x.bank, len(x.tracks)))
         for k, (e, _) in enumerate(x.tracks): print('track %d:' % k, ' '.join('%0*X%s' % (4 if c > 255 else 2, c, ':' + v.hex() if v else '') for _, c, v in e))
     if a.out:
         def save(name, data): path = os.path.join(a.out, name); os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(data)

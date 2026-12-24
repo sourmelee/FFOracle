@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "6647c0d604aaeb0fa4d87f2feb2daac029d0094f",
+ "commit": "12e083e24dfcb560eb5c5d3bc88226511247e792",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -77,8 +77,8 @@
   "data/ff1_psx.json": "6840e8af3d2e8fd7ccb02b31ab39d9f0ac09f9adae8ca8139b0107867c973f16",
   "tools/ff2_psx.py": "481c53c4b75397c78dfb482b1deb1f1fb10ed6493b07fab21d76c8e00d55377c",
   "tools/ff2_psx_media.py": "fded89a2c803e3466e3beceb4bf3d735d0f3cd2efeac96a586b1f24397e196a8",
-  "tools/ff2_psx_sound.py": "29ba3d330b060c2161ed98cd1b79297ed4babe1e7c71e0b78d6e3e6a673f960d",
-  "data/ff2_psx.json": "5892eebacfccd062f759599e27c51b9ffcb06512b0f01bc0e69fd97c4db94bf6",
+  "tools/ff2_psx_sound.py": "496fafb69a13d76fb2f2ed46484b6ac8cd5b2b1af242f293f4e8e47c7dc779d3",
+  "data/ff2_psx.json": "e049ec88eb62bf8ad77192e68ae419c2c3bb472a6d22f71081914453c89966dd",
   "tools/ff1_wsc.py": "df0f775ad47dd2f52af3af0aaec39437787d105a27b37b00bd7d80ed54ae0262",
   "tools/ff1_wsc_media.py": "5e6a8a5992652350e692e081d9f8007042f930a5791bdda97d0cc0a89f4611d1",
   "tools/ff1_wsc_sound.py": "fd575d15daf501df85a43da75d59f2e0e3953db15ea6a428895428489defd48b",
