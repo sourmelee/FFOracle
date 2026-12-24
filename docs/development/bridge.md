@@ -1,0 +1,95 @@
+# The bridge: phone ↔ Android
+
+[Documentation home](../README.md) · [Section index](README.md)
+
+*Written 2026-12-24 (0.58.0). Code: `ffd/bridge/`; command line: `tools/bridge.py`; tests on invented records: `tests/test_bridge.py`.*
+
+Final Fantasy Legends (i-mode phone, 2010–2011) and Final Fantasy Dimensions (Android) are one game in two formats. The bridge converts maps, events, texts,
+tables, formations, battle scripts, animations and saves from one to the other, and builds the **nine phone chapters of which no dump is known** from Android's data.
+Everything it writes holds game data: keep it local.
+
+```text
+python tools/bridge.py check      --sp-dir DUMPS --obb main.obb                     # how well does it work
+python tools/bridge.py build lost --sp-dir DUMPS --obb main.obb --out rebuilt/      # 2, 6, 7, 8, 9, 10, 11, 12, 14 as .sp
+python tools/bridge.py to-android 3 --sp-dir DUMPS --obb main.obb --out android3/ --originals 3.originals
+python tools/bridge.py save android --phone Chapter4.sp --android save.bin --android-slot 3 --sp-dir DUMPS --obb main.obb
+python tools/bridge.py songs      --obb main.obb --out songs/                       # drafts of four songs that no phone file has
+```
+
+`build` also takes `--values phone|android` (whose numbers fill the tables), `--songs DIR`, `--overlay DIR` (Android files in place of the archive's), `--originals FILE` and
+`--effort N` (zopfli; with it the packed chapters are about 8 % smaller than with zlib). A `report.json` beside the chapters lists every placeholder, every approved
+picture used and everything a conversion could not carry over.
+
+## What is the same, what differs
+
+| Part | Finding | Confidence |
+|---|---|---|
+| Tile and sheet numbers | **the same**. Android stores a cell little-endian (slot << 8 \| tile) in a record that is big-endian elsewhere | HIGH: 98 % of the cells of 522 shared maps, `check` |
+| Tiles | Android's artists drew 472 more tiles into empty places of the sheets that the dumps have. Maps of both versions tell what stood there before (cave tile 157 was 18) | HIGH where a map shows it, else the tile that looks most alike (MEDIUM) |
+| Map size | 159 of 522 maps are wider on Android, mostly by drawn columns at both sides; places in scripts moved with them. An arrival in the corner that the phone lacks stays in the corner | HIGH |
+| Map numbers | belong to a chapter. The same number in another chapter is another place | HIGH |
+| Event commands | one language. Android writes some operands wider and counts twice the frames and dots; 5 commands exist only on Android, 4 only on the phone | HIGH: 28,055 of 28,708 commands equal over events of equal length |
+| **Page register** (variable 5:2) | which chapter's flags banks 1, 3 and 4 show: **0 Dawn, 1 the chapters of light, 2 of darkness, 3 Dusk, 4 the Finale and what follows**. The default is the byte behind the scenario's flags in the scenario table (`LoadStoryGameData` → FieldClass+0xe470). A phone has only its own chapter's | HIGH (decompile, data) |
+| Tables of `boot_data.dat` | the same records, byte for byte, in sections with other numbers | HIGH |
+| Monsters | Android doubled the usual drop rate (5 → 10 on 219 of 233) and added a picture number at bytes 60–61 | HIGH |
+| Formations | the same monsters; places set anew by hand: x = 0.48 x − 8, y = 0.47 y + 39 within some pixels | MEDIUM for a single place |
+| Battle scripts | the same but for one operand byte of effect `0x1B` and command `0xF3` | HIGH |
+| Field animations | half the dots, half the frames, the same sprites and poses | HIGH on 34 records |
+| Guest who comes back | member 19 with job 19 on the phone, member 19 / 20 with job 32 / 31 on Android | HIGH |
+| Scratchpad directory | rows sorted by name (the program searches by halves), behind the last row the ends of names and data, names without a zero | HIGH: the original program loads what the bridge writes |
+| Dialogue | `message.dat` of the Android archive holds the phone's Japanese for every scenario | HIGH |
+
+Scenario 1 is an unused draft of the Dragoon chapter and 13 has no maps, so nine chapters are lost: 2 Dragoon, 6 Memorist, 7 Dancer, 8 Paladin, 9 Ninja, 10 Dusk, 11 and 12
+Finale, 14 Ending.
+
+## Switching without loss
+
+`Originals` (`--originals`) remembers the record that each converted record came from. A record that nobody changed comes back byte for byte; an edited one is converted by
+the rules. Without the ledger 503 of 522 phone maps still come back identical; the rest differ in single flags and in places of texts that were set by hand.
+Saves come back identical but for experience, which may differ by one point where the two level tables differ.
+
+## How a lost chapter is built
+
+Best first: what the phone itself left (tables, common events, pictures, effects and songs of the five dumps; 15 maps and all sounds of Finale 1 from the unused end of the
+Gladiators' Hall dump; the dialogue), then Android's record converted, then pictures that were approved, then a **placeholder that is meant to be seen**: magenta stripes
+and the number of the missing picture; a known drawing with unknown colours is tinted magenta.
+
+Approved pictures come from `data/approved_ports.json` (at half size) and, with `--accepted … --accepted-pictures …`, from character sheets accepted in the Character
+review (`local/recreation/remaster`), which are drawn in the phone's size.
+
+| Chapter | Maps | Size | Placeholders: characters / monster pictures / tile sheets |
+|---|---|---|---|
+| 2 Dragoon | 91 | fits | 0 / 6 / 0 |
+| 6 Memorist | 128 | +66 KB | 0 / 20 / 2 |
+| 7 Dancer | 128 | +101 KB | 7 / 14 / 2 |
+| 8 Paladin | 130 | +85 KB | 4 / 15 / 0 |
+| 9 Ninja | 118 | +29 KB | 2 / 20 / 1 |
+| 10 Dusk | 137 | +50 KB | 2 / 34 / 1 |
+| 11 Finale 1 | 106 | +206 KB | 19 / 50 / 12 |
+| 12 Finale 2 | 115 | fits | 3 / 55 / 4 |
+| 14 Ending | 65 | +50 KB | 22 / 0 / 2 |
+
+(With both sources of approved pictures; "size" against the phone's 800,000 bytes. A larger chapter runs in FFTrainman only.)
+
+## Checks
+
+* `tools/bridge.py check`: all 522 phone and 1,679 Android maps are read and written back identically; a chapter goes to Android and back identically; the 980 maps of lost
+  chapters go to the phone and back identically; all 840 battle scripts too.
+* **Dumped chapters rebuilt as if their dump were lost** (Ranger / Bard / Dark Knight): map cells 97.7 / 98.1 / 98.3 % right, commands 95.8 / 94.9 / 98.1 % equal and at least
+  99.2 % of the same kind, monsters of every formation right, names 98 / 90 / 89 %, but the size of only 50 / 78 / 74 % of the maps: where Android widened a room, the
+  rebuilt one stays wide.
+* **Against the recovered maps of Finale 1**: 12 of 14 maps agree in 99 % of their cells; Android remade map 2630 with another tile sheet, 9998 is a test map.
+* **The original program** (`tools/mobile_oracle.py tables|maps|images|fieldchr --sp FILE`, the jar in a Java VM) reads all nine chapters: 1,018 maps loaded, 0 mismatches in tables, pictures
+  and animations. It starts Dragoon's title screen and offers the new game.
+* FFTrainman 0.0.35 plays them: the Ending runs to its last line by itself; Dragoon runs through 68 of 91 maps and 415 battles before the explorer finds no way, Paladin through 94 of 130.
+
+## Limits
+
+* Effects that only lost chapters used: a few field effects do not show; 89 battle effects show the plain hit instead, because an action without its effect stops the
+  phone's program. Android's screen filter (`0x96`) has no counterpart.
+* The phone has places for 31 figures on a map besides the player (HIGH: `class_10.field_327`, 32 rows). Five maps of Dancer and Finale 2 have more on Android (340, 360, 395;
+  1698, 1699): 38 figures without a script are left out there and listed in the report.
+* Android's scripts name some maps that do not exist in their chapter (developers' doors). They were left as they are.
+* Shops show 16 goods on the phone; six shops of Finale 1 have more and lose the rest.
+* **The songs are new work**, drafts heard by a program from Android's chiptunes: 9, 10, 14 and 20. Song 15 has a name and no music on either platform; 43 and 45 are reserved numbers.
+* Text of Android's staff roll that the phone's file lacks (174 lines) is taken from Android; its places on the narrow screen are estimated.

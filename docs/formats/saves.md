@@ -339,6 +339,9 @@ Writer/reader: `Engine/src/main.cpp` (writeSave/readSave). Little-endian.
 
 ## Mobile saves (preservation)
 
+A phone slot becomes a slot of `save.bin` and back with `tools/bridge.py save` (`ffd/bridge/saves.py`, [the bridge](../development/bridge.md)): nearly every field has its
+twin in the same order.
+
 `ffd/mobile/saves.py` (oracle-verified):
 
 - 4 450-byte slots at scratchpad +128 / +4578;

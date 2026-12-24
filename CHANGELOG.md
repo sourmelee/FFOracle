@@ -18,6 +18,24 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-24
+
+### Added
+
+- **The bridge between the phone and Android** (`ffd/bridge`, `tools/bridge.py`): maps, events, dialogue, tables, formations, battle scripts, field animations and
+  pictures of Final Fantasy Legends as those of Final Fantasy Dimensions and back. With a ledger of originals every unchanged record comes back byte for byte (all 522
+  phone maps and the 980 Android maps of the lost chapters do). `check` measures it on your own files.
+- **The nine lost phone chapters** (`build lost`): Dragoon, Memorist, Dancer, Paladin, Ninja, Dusk, both parts of the Finale and the Ending as `.sp` files, built from Android's
+  data, the phone's own leftovers and approved pictures; what nobody has drawn is a placeholder that is easy to see. The original program reads the tables, maps, pictures
+  and animations of all nine. `--values` takes the numbers from the phone or from Android. Chapters larger than a phone's memory are written with a warning.
+- **Saves both ways** (`save android`, `save phone`): a slot of a phone chapter as a slot of Android's `save.bin`, with a list of what could not be carried over.
+- **Drafts of four songs** that no phone file has (`songs`): new arrangements heard from Android's chiptunes, as `.mld` and MIDI. Needs numpy, scipy and ffmpeg.
+- [Documentation of the bridge](docs/development/bridge.md) with the findings behind it, among them what the page register of the event banks is.
+
+### Fixed
+
+- MIDI of phone songs: a long rest inside a part (MFi command `DC`) was left out, so that the part came in too early.
+
 ## [0.57.0] - 2026-12-24
 
 ### Added

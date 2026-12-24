@@ -1,0 +1,944 @@
+"""A phone chapter from Android's data: the nine chapters of Final Fantasy Legends that nobody dumped.
+
+What comes from where, best first:
+
+1. the phone itself: tables, common events, pictures, effects and songs that a dumped chapter has; for the first part of the Finale
+   the 28 maps and the sounds that the Gladiators' Hall dump kept; the Japanese dialogue of every chapter, which the Android archive
+   still carries (``message.dat``);
+2. Android's record, converted (maps, events, formations, battle scripts, monsters, field animations);
+3. pictures that were approved for the opposite direction, at half size;
+4. a placeholder that is meant to be seen.
+
+:class:`Sources` holds the files, :func:`build` returns the files of a chapter and a :class:`Built` report. ``values`` chooses whose
+numbers fill the tables (``ffd.bridge.tables``).
+"""
+from __future__ import annotations
+
+import re
+import struct
+from collections import Counter, OrderedDict, defaultdict
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+from PIL import Image
+
+from ..effects.archive import AnmRecord
+from ..events.layouts import LAYOUTS
+from ..mobile import anim as mobile_anim
+from . import art, maps, packs, tables, twins
+from .records import AndroidMap, PhoneMap
+from .scripts import NOTHING, Report
+
+#: scenario -> name; the phone's own table (section 0) has 16
+LOST = {2: "Dragoon", 6: "Memorist", 7: "Dancer", 8: "Paladin", 9: "Ninja", 10: "Dusk", 11: "Finale 1", 12: "Finale 2", 14: "Ending"}
+DUMPED = {0: "Chapter1", 3: "Chapter3", 4: "Chapter4", 5: "Chapter5", 15: "ChapterGladiatorHall"}
+#: the dumps from the newest to the oldest version (``ver_debug.txt``; the Prologue has none and older tables)
+NEWEST = (15, 4, 5, 3, 0)
+#: the save slots in a dump: from 128 bytes into the phone's memory up to the directory
+SAVES, SAVES_END = packs.DUMP + 128, packs.DUMP + packs.DIRECTORY
+MAP_PACK, CHIP_PACK = 140 * 1024, 120 * 1024                 # the largest packs of the dumps come close to these
+COMMON = 10000
+#: job sheets 30-39 are in every dump; of 40-49 a chapter of one side has only that side's four: even numbers light, odd ones dark
+JOB_SHEETS = {g: set(range(30, 40)) | (set(range(40 + g % 2, 48, 2)) if 2 <= g <= 9 else set(range(40, 50))) for g in range(16)}
+MISSING_SONGS = {9, 10, 14, 15, 20}
+NO_NAME = "名称未設定"                           # "no name set": Android's text for maps that the phone leaves without
+TEXT_SECTION, NAME_SECTION = 4, 11
+#: banks of battle effects that actions name, and the plain hit that stands in for the ones that only lost chapters had
+ACTION_BANKS, HIT = (1, 4), (4, 0)
+#: title effect (bank 7) of the second and third title picture: one layer with a picture of
+#: img_etc.dat (number behind the mark) and its rectangle (width before the end mark, 18 high); all alike but for these two
+TITLE_BANK, TITLE_SIZE, TITLE_MARK, TITLE_END = 7, 42, b"\x01\x00\x30", b"\x12\x00\x01\x00\x02"
+#: pictures of titles that a dump has but no effect of a dump uses for the chapter: scenario -> entry of img_etc.dat
+TITLE_PICTURES = {8: 22, 12: 30}
+
+
+class Sources:
+    """``dumps``: {scenario: (bytes before the directory, files)}; ``android``: files of the archive; ``approved``: a function
+    (family, number, palette) -> picture in Android's size, or None. ``pictures``: accepted pictures in the phone's size."""
+
+    def __init__(self, dumps: Mapping[int, Tuple[bytes, Mapping[str, bytes]]], android: Mapping[str, bytes],
+                 approved: Optional[Callable[[str, int, int], Optional[Image.Image]]] = None, recovered: Optional[Mapping[int, Mapping[str, bytes]]] = None,
+                 songs: Optional[Mapping[int, bytes]] = None, titles: Optional[Mapping[int, Image.Image]] = None,
+                 pictures: Optional[Mapping[Tuple[str, int, int], Image.Image]] = None):
+        self.before = {g: b for g, (b, _f) in dumps.items()}
+        self.phone = {g: f for g, (_b, f) in dumps.items()}
+        self.android, self.approved, self.recovered = android, approved or (lambda *a: None), dict(recovered or {})
+        self.songs, self.titles = dict(songs or {}), dict(titles or {})
+        self.pictures = dict(pictures or {})
+        self.order = [g for g in NEWEST if g in self.phone]
+        self.boot = {g: packs.read_boot(f["boot_data.dat"]) for g, f in self.phone.items()}
+        self.tables = tables.android_sections(android["boot_data.dat"])
+        self._known = self._names = self._animations = self._stand_ins = None
+        self._written: Dict[bytes, bytes] = {}
+
+    # ---- maps
+    def phone_maps(self, scenario: int) -> Dict[int, PhoneMap]:
+        files = self.phone.get(scenario) or self.recovered.get(scenario) or {}
+        if "boot_data.dat" not in files:
+            return {}
+        out = {}
+        for k, rows in enumerate(packs.read_directory(packs.read_boot(files["boot_data.dat"])[9])[1]):
+            at, blob = 0, files.get(f"mpk{k}.dat", b"")
+            for number, size in rows:
+                if size and at + size <= len(blob):
+                    try:
+                        out[number] = PhoneMap.read(blob[at:at + size])
+                    except (ValueError, IndexError, struct.error):                              # a recovered record with holes
+                        pass
+                at += size
+        return out
+
+    def android_maps(self, scenario: int) -> Dict[int, AndroidMap]:
+        out = {}
+        for k, rows in enumerate(packs.read_directory(self.android[f"mpkh{scenario}.dat"])[1]):
+            at, blob = 0, self.android[f"mpk{scenario}_{k}.dat"]
+            for number, size in rows:
+                if size:
+                    out[number] = AndroidMap.read(blob[at:at + size])
+                at += size
+        return out
+
+    def known(self) -> twins.Known:
+        if self._known is None:
+            rows = []
+            for g in self.phone:
+                theirs = self.android_maps(g)
+                rows += [(g, n, p, theirs[n]) for n, p in self.phone_maps(g).items() if n in theirs and n < COMMON]
+            self._known = twins.Known(rows)
+        return self._known
+
+    # ---- names and texts
+    def map_name(self, number: int) -> bytes:
+        if self._names is None:
+            self._names = [r[0] for r in system_texts(self.android["system_message.dat"], NAME_SECTION)]
+            for g in self.order:                                                              # as a dump writes the same name
+                for m in self.phone_maps(g).values():
+                    self._written.setdefault(m.name.replace(b"\n", b""), m.name)
+        if not 0 <= number < len(self._names):
+            return b""
+        name = wrap_name(self._names[number])
+        return self._written.get(name.replace(b"\n", b""), name)
+
+    def messages(self, scenario: int, report: Report) -> List[Tuple[str, str]]:
+        old = old_messages(self.android["message.dat"], scenario)
+        new = android_messages(self.android[f"msg{scenario}.dat"])
+        if len(new) > len(old):
+            report["messages that only Android has"] += sum(1 for r in new[len(old):] if r[0])
+            old = old + new[len(old):]
+        return old
+
+    # ---- packs, merged over the dumps
+    def merged(self, name: str, leftovers: bool = True) -> List[bytes]:
+        """Entry by entry the newest dump that has it (then the last phone file that Android kept)."""
+        out: List[bytes] = []
+        files = [self.phone[g][name] for g in self.order if name in self.phone[g]]
+        if leftovers and name in self.android:
+            files.append(self.android[name])
+        for b in files:
+            for i, e in enumerate(packs.read_pack(b)):
+                while len(out) <= i:
+                    out.append(b"")
+                out[i] = out[i] or e
+        return out
+
+    def common(self, name: str) -> Set[int]:
+        """Entries that every dump of the last version has: the program itself uses them."""
+        sets = [{i for i, e in enumerate(packs.read_pack(self.phone[g][name])) if e} for g in self.order if g]
+        return set.intersection(*sets) if sets else set()
+
+    def merged_banks(self, name: str) -> List[List[bytes]]:
+        out: List[List[bytes]] = []
+        for g in self.order:
+            for k, bank in enumerate(packs.read_pack(self.phone[g][name])):
+                while len(out) <= k:
+                    out.append([])
+                for i, e in enumerate(packs.read_pack(bank) if len(bank) >= 4 else []):
+                    while len(out[k]) <= i:
+                        out[k].append(b"")
+                    out[k][i] = out[k][i] or e
+        return out
+
+    def sounds(self, scenario: int) -> List[List[bytes]]:
+        out: List[List[bytes]] = [[], [], []]
+        files = [self.recovered.get(scenario)] + [self.phone[g] for g in self.order] + [self.recovered[g] for g in self.recovered if g != scenario]
+        for f in files:
+            if f and "snd.dat" in f:
+                for k, bank in enumerate(read_sounds(f["snd.dat"])):
+                    for i, e in enumerate(bank):
+                        while len(out[k]) <= i:
+                            out[k].append(b"")
+                        out[k][i] = out[k][i] or e
+        for i, e in self.songs.items():
+            while len(out[0]) <= i:
+                out[0].append(b"")
+            out[0][i] = out[0][i] or e
+        return out
+
+    def tile_sheets(self) -> Dict[int, Tuple[bytes, bytes]]:
+        """{sheet: (picture entry, chip record)} of all dumps."""
+        out = {}
+        for g in self.order:
+            files = self.phone[g]
+            chips = read_chips(files["capk.dat"])
+            for k, rows in enumerate(packs.read_directory(self.boot[g][12])[1]):
+                at = 0
+                for number, size in rows:
+                    if size:
+                        entry = bytes(files[f"cpk{k}.dat"][at:at + size])
+                        if number not in out or len(packs.read_pack(entry)) > len(packs.read_pack(out[number][0])):
+                            out[number] = entry, chips.get(number, b"")                      # the one with the most palettes
+                    at += size
+        return out
+
+    def stand_ins(self) -> Dict[Tuple[int, int], Optional[int]]:
+        """{(sheet, tile): the phone's tile} for tiles that Android's artists drew into empty places of a sheet. Maps of both versions
+        tell what stood there before (0 or another sheet: None = nothing); where none does, a sheet with the same arrangement, then the
+        tile of the sheet that looks most like it."""
+        if self._stand_ins is None:
+            empty, ours, theirs = {}, {}, {}
+            for sheet, (entry, _chips) in self.tile_sheets().items():
+                android = _android_picture(self, f"mc{sheet}_0")
+                if android is None:
+                    continue
+                ours[sheet] = _tiles(_canvas(_entry_picture(packs.read_pack(entry), 0), (256, 256)))
+                theirs[sheet] = _tiles(android.convert("RGBA").resize((256, 256), Image.NEAREST))
+                empty[sheet] = {t for t in range(256) if _drawn(ours[sheet][t]) < 5 and _drawn(theirs[sheet][t]) > 38}
+            seen: Dict[Tuple[int, int], Counter] = defaultdict(Counter)
+            for rows in self.known().maps.values():
+                for _chapter, _number, p, a in rows:
+                    here = twins.place(p, a)
+                    for k in (0, 1):
+                        if not p.cells[k] or not a.layers[k].cells:
+                            continue
+                        for i, v in enumerate(a.layers[k].cells):
+                            if v and v < 512 and v & 255 in empty.get(p.tilesets[v >> 8], ()):
+                                x, y = i % a.width - here.dx, i // a.width - here.dy
+                                if 0 <= x < p.width and 0 <= y < p.height:
+                                    u = p.cells[k][y * p.width + x]
+                                    seen[p.tilesets[v >> 8], v & 255][u & 255 if u and u >> 8 == v >> 8 else None] += 1
+            self._stand_ins = {}
+            for sheet, tiles in empty.items():
+                for t in tiles:
+                    votes = seen.get((sheet, t))
+                    if not votes:
+                        votes = next((c for (other, tile), c in sorted(seen.items(), key=lambda q: -sum(q[1].values()))
+                                      if tile == t and other != sheet and None not in c and _alike(theirs[sheet], theirs[other])), None)
+                    if votes:
+                        self._stand_ins[sheet, t] = votes.most_common(1)[0][0]
+                    else:
+                        self._stand_ins[sheet, t] = min((n for n in range(256) if _drawn(ours[sheet][n]) >= 5), key=lambda n: _distance(ours[sheet][n], theirs[sheet][t]), default=None)
+        return self._stand_ins
+
+    def animations(self) -> List[Tuple[bytes, Optional[bytes]]]:
+        """Section 19 entry by entry with Android's record of the same number."""
+        if self._animations is None:
+            ours: List[bytes] = []
+            for g in self.order:
+                for i, e in enumerate(packs.read_pack(self.boot[g][19])):
+                    while len(ours) <= i:
+                        ours.append(b"")
+                    ours[i] = ours[i] or e
+            b = self.android["field_anm.dat"]
+            n = struct.unpack_from("<I", b, 0)[0]
+            at = struct.unpack_from(f"<{n}I", b, 4) + (len(b),)
+            theirs = [bytes(b[x:y]) for x, y in zip(at, at[1:])]
+            self._animations = [(ours[i] if i < len(ours) else b"", theirs[i] if i < n else None) for i in range(max(len(ours), n))]
+        return self._animations
+
+
+# ---------------------------------------------------------------- tiles
+def _tiles(im: Image.Image) -> List[bytes]:
+    return [im.crop((t % 16 * 16, t // 16 * 16, t % 16 * 16 + 16, t // 16 * 16 + 16)).tobytes() for t in range(256)]
+
+
+def _drawn(tile: bytes) -> int:
+    """Dots that are neither transparent nor black."""
+    return sum(1 for i in range(0, 1024, 4) if tile[i + 3] > 128 and max(tile[i:i + 3]) > 8)
+
+
+def _distance(a: bytes, b: bytes) -> int:
+    return sum(sum(abs(a[i + k] - b[i + k]) for k in range(3)) + 3 * abs(a[i + 3] - b[i + 3]) for i in range(0, 1024, 4))
+
+
+def _alike(a: Sequence[bytes], b: Sequence[bytes]) -> bool:
+    """Two sheets with the same arrangement in other colours: the same tiles have holes, and the same number of colours."""
+    alpha = lambda t: bytes(255 * (t[i] > 128) for i in range(3, 1024, 4))                         # noqa: E731
+    return sum(alpha(x) == alpha(y) for x, y in zip(a, b)) >= 230
+
+
+# ---------------------------------------------------------------- small readers
+def system_texts(b: bytes, section: int) -> List[List[str]]:
+    """A section (counted from 1) of ``system_message.dat``: per record six languages (u16 length, UTF-8, 0)."""
+    at = struct.unpack_from("<I", b, 4 * section)[0]
+    n, p, out = struct.unpack_from(">H", b, at)[0], at + 2, []
+    for _ in range(n):
+        row = []
+        for _ in range(6):
+            k = struct.unpack_from(">H", b, p)[0]
+            row.append(b[p + 2:p + 2 + k].decode("utf-8"))
+            p += 3 + k
+        out.append(row)
+    return out
+
+
+def old_messages(b: bytes, scenario: int) -> List[Tuple[str, str]]:
+    n = struct.unpack_from("<I", b, 0)[0]
+    at = struct.unpack_from(f"<{n}I", b, 4) + (len(b),)
+    b = b[at[scenario]:at[scenario + 1]]
+    count, p, out = struct.unpack_from(">H", b, 0)[0], 2, []
+    for _ in range(count):
+        row = []
+        for _ in range(2):
+            row.append(b[p + 1:p + 1 + b[p]].decode("cp932", "replace"))
+            p += 1 + b[p]
+        out.append((row[0], row[1]))
+    return out
+
+
+def android_messages(b: bytes) -> List[Tuple[str, str]]:
+    """The Japanese text and speaker of ``msg{n}.dat`` (12 texts per message)."""
+    n, p, out = struct.unpack_from(">H", b, 0)[0], 2, []
+    for _ in range(n):
+        row = []
+        for _ in range(12):
+            k = struct.unpack_from(">H", b, p)[0]
+            row.append(b[p + 2:p + 2 + k])
+            p += 3 + k
+        out.append((row[0].decode("utf-8"), row[1].decode("utf-8")))
+    return out
+
+
+def _kind(c: str) -> int:
+    return 0 if "\u3040" <= c <= "\u309f" else 1 if "\u30a0" <= c <= "\u30ff" else 2 if "\u4e00" <= c <= "\u9fff" else 3
+
+
+def wrap_name(text: str) -> bytes:
+    """A map's name as the phone stores it: at most seven full-width letters a line. The developers broke a line behind the first
+    space (not before a mere floor number that still fits), else behind の or where the script changes."""
+    if text == NO_NAME:
+        return b""
+    rows = []
+    for row in text.replace("\\n", "\n").split("\n"):
+        first = row.find("\u3000") + 1
+        floor = first and all(c in "０１２３４５６７８９ＢＦ" for c in row[first:])
+        if 1 < first <= 8 and len(row) >= 6 and not (floor and len(row) <= 7):
+            rows.append(row[:first])
+            row = row[first:]
+        while len(row.encode("cp932", "replace")) > 14:
+            places = range(min(7, len(row) - 1), 1, -1)
+            k = next((k for k in places if row[k - 1] == "\u306e"), 0) or next((k for k in places if row[k - 1] == "\u3000"), 0) or next(
+                (k for k in places if _kind(row[k - 1]) != _kind(row[k]) and _kind(row[k - 1]) != 3), 0) or 7
+            rows.append(row[:k])
+            row = row[k:]
+        rows.append(row)
+    return "\n".join(rows).encode("cp932", "replace")
+
+
+def read_sounds(b: bytes) -> List[List[bytes]]:
+    out = []
+    for bank in packs.read_groups(b, 4)[:3]:
+        n = struct.unpack_from(">H", bank, 0)[0]
+        at = struct.unpack_from(f">{n + 1}I", bank, 2)
+        out.append([bytes(bank[x:y]) for x, y in zip(at, at[1:])])
+    return out
+
+
+def write_sounds(banks: Sequence[Sequence[bytes]]) -> bytes:
+    parts = []
+    for bank in banks:
+        at, places = 2 + 4 * (len(bank) + 1), []
+        for e in bank:
+            places.append(at)
+            at += len(e)
+        parts.append(struct.pack(f">H{len(bank) + 1}I", len(bank), *places, at) + b"".join(bank))
+    return packs.write_groups(parts, True)
+
+
+def read_chips(b: bytes, android: bool = False) -> Dict[int, bytes]:
+    """``capk.dat``: a table of places, per sheet u16 count, 7 bytes per tile and 2 bytes. Android: little-endian, after a count."""
+    out, k, first = {}, 0, len(b)
+    while 4 * (k + android) + 4 <= first:
+        at = struct.unpack_from("<I" if android else ">I", b, 4 * (k + android))[0]
+        if at and at < len(b):
+            first = min(first, at)
+            n = struct.unpack_from(">H", b, at)[0]
+            if at + 4 + 7 * n <= len(b):
+                out[k] = bytes(b[at:at + 4 + 7 * n])
+        k += 1
+    return out
+
+
+def write_chips(rows: Mapping[int, bytes], count: int) -> bytes:
+    out, table, at = b"", [], 4 * count
+    for k in range(count):
+        table.append(at)
+        out += rows.get(k, b"")
+        at += len(rows.get(k, b""))
+    return struct.pack(f">{count}I", *table) + out
+
+
+# ---------------------------------------------------------------- scripts
+#: what variables of bank 5 hold that no phone has: 4 the language (0 = Japanese), the others belong to Android's episode menu
+CONSTANT_BANK, PAGE_REGISTER, PAGED, IMMEDIATE = 5, 2, (1, 3, 4), (9, 10)
+COMPARE = {0: int.__eq__, 1: int.__ne__, 2: int.__gt__, 3: int.__lt__, 4: int.__ge__, 5: int.__le__, 8: int.__ne__}
+
+
+def flag_page(sections: Mapping[int, bytes], scenario: int) -> int:
+    """Which of the six pages of flag and variable banks 1, 3 and 4 a scenario uses on Android: 0 Dawn, 1 the chapters of light, 2 of
+    darkness, 3 Dusk, 4 the Finale and what follows (the u8 behind the scenario's flags, ``LoadStoryGameData`` -> FieldClass+0xe470)."""
+    from ..mobile.tables import parse_chapters
+    rows = [sections.get(k, b"") for k in range(packs.SECTIONS)]
+    return parse_chapters(packs.write_boot(rows))[scenario]["v936"]
+
+
+def fold(commands: List[bytes], report: Report, page: int = -1) -> List[bytes]:
+    """Conditions on variables that only Android's program sets, decided once: true = go on, false = jump. Android's scripts also turn
+    to the flags of other chapters (variable 5:2 = page); a phone has only its own chapter's, so there everything is still 0 and what
+    is written goes nowhere."""
+    out, now = [], page
+    s16 = lambda b, p: int.from_bytes(b[p:p + 2], "big", signed=True)                             # noqa: E731
+    s32 = lambda b, p: int.from_bytes(b[p:p + 4], "big", signed=True)                             # noqa: E731
+    for c in commands:
+        elsewhere = now != page
+        if c and c[0] == 3 and len(c) == 17 and c[4] == CONSTANT_BANK:
+            if s16(c, 5) == PAGE_REGISTER and not c[2]:
+                now = page if s32(c, 13) in (255, page) else s32(c, 13)
+            if s16(c, 5) >= 2:                                                                    # the phone has only 5:0 and 5:1
+                c = NOTHING
+        elif elsewhere and c and (c[0] == 3 and len(c) == 17 and c[4] in PAGED or c[0] == 4 and len(c) >= 4 and c[3] in PAGED):
+            report["flags of other chapters, not on a phone"] += 1
+            c = NOTHING
+        elif c and c[0] == 0x3D and len(c) == 26 and not c[1]:
+            left, right = c[3:12], c[13:22]
+            unknown = left[0] == 3 and s16(left, 3) == CONSTANT_BANK or elsewhere and left[0] in (1, 3) and s16(left, 3) in PAGED
+            operator = s16(c, 22)
+            constant = s32(right, 5) if right[0] in IMMEDIATE else int(s32(right, 5) != 0) if right[0] == 2 else None
+            if unknown and constant is not None and operator in COMPARE:
+                report["conditions on Android's own variables, decided"] += 1
+                c = NOTHING if COMPARE[operator](0, constant) else b"\x3f" + c[24:26]
+        out.append(c)
+    return out
+
+
+def _renumber(commands: List[bytes], change: Mapping[str, Mapping[int, int]]) -> List[bytes]:
+    out = []
+    for c in commands:
+        layout = LAYOUTS.get(c[0]) if c else None
+        for v in layout.variants if layout else ():
+            if len(c) != v.length:
+                continue
+            for f in v.fields:
+                table = change.get(f.reference)
+                if table and f.offset + f.size <= len(c):
+                    old = int.from_bytes(c[f.offset:f.offset + f.size], "big")
+                    if old in table:
+                        c = c[:f.offset] + table[old].to_bytes(f.size, "big") + c[f.offset + f.size:]
+        out.append(c)
+    return out
+
+
+def _uses(events) -> Dict[str, Set[int]]:
+    """Characters, jobs, songs and effects that commands name."""
+    out: Dict[str, Set[int]] = defaultdict(set)
+    for e in events:
+        for c in e.commands:
+            layout = LAYOUTS.get(c[0]) if c else None
+            for v in layout.variants if layout else ():
+                if len(c) == v.length:
+                    for f in v.fields:
+                        if f.reference and f.offset + f.size <= len(c):
+                            out[f.reference].add(int.from_bytes(c[f.offset:f.offset + f.size], "big", signed=f.signed))
+    return out
+
+
+# ---------------------------------------------------------------- the chapter
+@dataclass
+class Built:
+    scenario: int
+    files: "OrderedDict[str, bytes]" = field(default_factory=OrderedDict)
+    report: Report = field(default_factory=Report)
+    maps: Dict[int, str] = field(default_factory=dict)             # map -> where its size and cells come from
+    placeholders: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
+    approved: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
+    missing: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
+
+
+def _chunks(rows: Sequence[Tuple[int, bytes]], limit: int) -> List[List[Tuple[int, bytes]]]:
+    out, size = [[]], 0
+    for number, b in rows:
+        if out[-1] and size + len(b) > limit:
+            out.append([])
+            size = 0
+        out[-1].append((number, b))
+        size += len(b)
+    return out
+
+
+def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=()) -> Tuple[Dict[int, PhoneMap], Dict[int, AndroidMap]]:
+    theirs = {n: a for n, a in s.android_maps(scenario).items() if n != COMMON}
+    kept = s.phone_maps(scenario) if scenario in s.recovered else {}
+    found = {n: s.known().twin(a, without) if a.layers and a.layers[0].cells else None for n, a in theirs.items()}
+    places = {n: f[5] for n, f in found.items() if f}
+    out, page = {}, flag_page(s.tables, scenario)
+    for n, a in theirs.items():
+        report = built.report
+        report.here = (n,)
+        raw = a.write() if ledger is not None else b""
+        first = ledger.of("map", raw) if ledger is not None else None
+        if n in kept or first:
+            out[n] = PhoneMap.read(first) if first else kept[n]
+            built.maps[n] = "the phone's record, " + ("kept" if first else "recovered")
+            continue
+        for e in a.events:
+            e.commands = fold(e.commands, report, page)
+        f = found[n]
+        out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report, s.stand_ins())
+        for number in maps.order_figures(out[n]):
+            report.lost("a figure past the 31 that the phone shows on a map", (n, number))
+        built.maps[n] = f[5].source if f else "Android's"
+        if ledger is not None:
+            ledger.keep("map", out[n].write(), raw)
+    donor = s.phone_maps(scenario) if scenario in s.phone else {}
+    out[COMMON] = donor[COMMON] if COMMON in donor else s.phone_maps(s.order[0])[COMMON]
+    built.maps[COMMON] = "the phone's record (common events)"
+    return out, theirs
+
+
+def build(s: Sources, scenario: int, values: str = "phone", log: Callable[[str], None] = lambda t: None, ledger=None) -> Built:
+    """The files of a chapter in the phone's format. ``ledger``: an :class:`ffd.bridge.switch.Originals` that gives back records that
+    came from the phone and remembers Android's."""
+    if values not in tables.VALUES:
+        raise ValueError(f"values: {values}, expected one of {tables.VALUES}")
+    built = Built(scenario)
+    report, boot = built.report, list(s.boot[s.order[0]])
+    ours, theirs = build_maps(s, scenario, built, ledger)
+    log(f"{len(ours)} maps")
+
+    # ---- the guest who comes back: member 19 and job 19 on the phone
+    uses = _uses(e for n, m in theirs.items() for e in m.events)
+    guest = 20 if 20 in uses["character"] else 19
+    guest_job = 19 if 19 in uses["job"] else tables.GUESTS[guest]
+    change = {"character": {20: 19} if guest == 20 else {}, "job": {j: 19 for j in (31, 32)}}
+    for n, m in ours.items():
+        if n != COMMON:
+            for e in m.events:
+                e.commands = _renumber(e.commands, change)
+
+    # ---- formations and monsters
+    theirs_form = tables.read_formations(s.android["form.bin"], True, scenario)
+    known = {}
+    for g in s.order:
+        for i, f in tables.read_formations(s.phone[g]["form.bin"]).items():
+            known.setdefault(tuple(sorted(f.monsters())), f)
+    forms = {}
+    for i, f in theirs_form.items():
+        first = ledger.of("formation", f.write(True)) if ledger is not None else None
+        if first:
+            forms[i] = tables.Formation.read(first, 0, False)
+            continue
+        same = known.get(tuple(sorted(f.monsters()))) if f.enemies else None
+        new = tables.move_formation(f, False)
+        if same:
+            new.enemies = same.enemies
+            report["formations placed as on the phone"] += 1
+        else:
+            report["formations placed by the rule"] += 1
+        new.entries = [bytes([19]) + e[1:] if guest == 20 and e[0] == 20 else e for e in new.entries]
+        forms[i] = new
+        if ledger is not None:
+            ledger.keep("formation", new.write(False), f.write(True))
+    built.files["form.bin"] = tables.write_formations(forms)
+    wanted = {m for f in forms.values() for m, *_ in f.enemies}                # a dump's table has these and no others
+    scripts, texts = _battle_scripts(s, values, wanted, {f.script for f in forms.values()}, report, ledger)
+
+    # ---- tables
+    rows = {k: [tables.read_records(s.boot[g][k], k)[0] for g in s.order if not (k == 1 and g == 0)] for k in tables.RECORDS}
+    android = {k: tables.read_records(s.tables[k], k)[0] for k in tables.RECORDS}
+    for k in tables.RECORDS:
+        table = tables.merge(k, rows[k], android[k], values, wanted if k == tables.MONSTERS else None)
+        if k == 5:
+            table[19] = android[5][guest_job]
+        boot[k] = tables.write_records(table)
+        if k == tables.MONSTERS:
+            monsters = {i: r[1] for i, r in enumerate(table) if r}
+    if values == "android":
+        for k in (0, 7, 10, 11, 13, 20):
+            boot[k] = s.tables[k] if k != 7 else s.tables[k][:2 + 9 * struct.unpack_from(">H", s.tables[k], 0)[0]]
+    boot[14] = tables.write_messages(s.messages(scenario, report), report)
+    built.files["bsc.dat"], built.files["bem.dat"] = tables.write_battle_scripts(scripts), texts
+    party, knows, _between = tables.read_party(s.phone[s.order[0]]["chara_set.dat"])
+    theirs_party, theirs_knows, _z = tables.read_party(s.android["chara_set.dat"], True)
+    if values == "android":
+        party = [(a, b[:35] + p[1][35:38] + b[38:]) for (a, b), p in zip(theirs_party, party)]
+    name, body = theirs_party[guest]
+    party[19] = name, body[:2] + bytes([19]) + body[3:]
+    ours_known, their_known = tables.read_known(knows)[0], tables.read_known(theirs_knows)[0]
+    lists = (their_known if values == "android" else ours_known)[:38] + their_known[2 * guest:2 * guest + 2]
+    built.files["chara_set.dat"] = tables.write_party(party, bytes([len(lists)]) + b"".join(lists))
+
+    # ---- field pictures
+    _field_pictures(s, built, ours, theirs, party, boot)
+    _monster_pictures(s, built, monsters)
+    _tile_sheets(s, built, ours, boot)
+    _packs(s, built, ours, scenario, boot)
+
+    # ---- maps
+    chunks = _chunks([(n, m.write()) for n, m in sorted(ours.items())], MAP_PACK)
+    boot[9] = packs.write_directory([[(n, len(b)) for n, b in c] for c in chunks])
+    for k, c in enumerate(chunks):
+        built.files[f"mpk{k}.dat"] = b"".join(b for _n, b in c)
+    built.files["boot_data.dat"] = packs.write_boot(boot)
+    built.files["ver.txt"] = s.phone[s.order[0]]["ver.txt"]
+    built.files["ver_debug.txt"] = s.phone[s.order[0]]["ver_debug.txt"]
+    built.files = OrderedDict(sorted(built.files.items()))
+    return built
+
+
+def scratchpad(s: Sources, built: Built) -> Tuple[bytes, int]:
+    """(the ``.sp``, bytes over the phone's 800,000): the header of the newest dump with this chapter's number at bytes 8 and 9."""
+    before = bytearray(s.before[s.order[0]])
+    before[packs.DUMP + 8:packs.DUMP + 10] = bytes([built.scenario] * 2)
+    before[packs.DUMP + 21:packs.DUMP + 23] = b"\0\0"                                          # place in the list of chapters, as the shop gave it
+    before[SAVES:SAVES_END] = bytes(SAVES_END - SAVES)
+    return packs.write_scratchpad(bytes(before), built.files)
+
+
+def _battle_scripts(s: Sources, values: str, monsters: Set[int], events: Set[int], report: Report, ledger=None):
+    banks = {g: tables.read_battle_scripts(s.phone[g]["bsc.dat"]) for g in s.order}
+    theirs = tables.read_battle_scripts(s.android["bsc.dat"])
+    out: List[List[Optional[bytes]]] = [[None] * len(theirs[0]), [None] * len(theirs[1])]
+    for k in (0, 1):
+        for i, b in enumerate(theirs[k]):
+            if k == 0 and i not in monsters and i not in events:
+                continue
+            ours = next((banks[g][k][i] for g in s.order if banks[g][k][i]), None)
+            first = ledger.of("script", b) if ledger is not None and b else None
+            if first:
+                out[k][i] = first
+                continue
+            if values == "phone" and ours:
+                out[k][i] = ours
+                report["battle scripts of the phone"] += 1
+            elif b:
+                out[k][i] = tables.convert_battle_script(b, False, report)
+                report["battle scripts converted"] += 1
+                if ledger is not None:
+                    ledger.keep("script", out[k][i], b)
+            elif ours:
+                out[k][i] = ours
+    used = set().union(*(tables.script_messages(b, False) for bank in out for b in bank if b)) or {0}
+    final = tables.final_battle_texts(s.android["bem.dat"])
+    later = [r[0] for r in system_texts(s.android["system_message.dat"], TEXT_SECTION)]
+    old = [tables.read_battle_texts(s.phone[g]["bem.dat"]) for g in s.order]
+    texts = []
+    for i in range(max(used) + 1):
+        ours = next((t[i].decode("cp932") for t in old if i < len(t) and t[i] and "予約" not in t[i].decode("cp932") and "予備" not in t[i].decode("cp932")), "")
+        text = ours or (final[i] if i < len(final) else "") or (later[i] if i < len(later) else "")
+        texts.append(text if i in used or ours else "")
+    return out, tables.write_battle_texts(texts)
+
+
+def _variants(s: Sources, family: str, number: int) -> List[Image.Image]:
+    out = []
+    while True:
+        im = s.approved(family, number, len(out))
+        if im is None or (out and im.size != out[0].size):
+            return out
+        out.append(im)
+
+
+def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot):
+    sheets, common = s.merged("chpk.dat"), s.common("chpk.dat")
+    wanted = set(common) | set(JOB_SHEETS[built.scenario]) | {r[1][35] for r in party}
+    wanted |= {i for i in _animation_pictures(s)[1] if i < len(sheets) and sheets[i]}
+    drawn: Dict[int, Counter] = defaultdict(Counter)                     # sheet -> records that draw it
+    palettes: Dict[int, int] = defaultdict(int)
+    records: Set[int] = set()
+    for n, m in ours.items():
+        for e in m.events:
+            number = e.head[0x2B] << 8 | e.head[0x2C] if n != COMMON else 0
+            if number:
+                wanted.add(number)
+                records.add(e.head[0x28])
+                drawn[number][e.head[0x28]] += 1
+                palettes[number] = max(palettes[number], e.head[0x2D])
+            for c in e.commands:
+                if c and c[0] == 0x5A and len(c) == 9 and c[1] == 0 and c[2] & 2:
+                    wanted.add(c[6])
+                    palettes[c[6]] = max(palettes[c[6]], c[7])
+                    if c[2] & 1:
+                        drawn[c[6]][c[5]] += 1
+                        records.add(c[5])
+    animations, layouts = [], {}
+    for i, (mine, android) in enumerate(s.animations()):
+        record = AnmRecord.parse(android) if android else None
+        if mine:
+            animations.append(mine)
+            layouts[i] = mobile_anim.parse_anim(mine), art.matching_cuts(mobile_anim.parse_anim(mine), record) if record else None
+        elif record and i in records:
+            new, cuts, size = art.android_record(record)
+            animations.append(art.write_anim(new))
+            layouts[i] = new, (cuts, size)
+            built.report["field animations converted"] += 1
+        else:
+            animations.append(b"")
+    while animations and not animations[-1]:
+        animations.pop()
+    boot[19] = packs.write_pack([e or animations[0] for e in animations])              # nothing tests for an empty place
+    out = [b""] * (max(wanted) + 1)
+    for number in sorted(wanted):
+        last = palettes[number]
+        parts = packs.read_pack(sheets[number]) if number < len(sheets) and sheets[number] else []
+        if len(parts) > last:
+            out[number] = sheets[number]
+            continue
+        record = drawn[number].most_common(1)[0][0] if drawn[number] else 1
+        layout, cuts = layouts.get(record, (None, None))
+        sprites = [x[:4] for x in layout.sprites] if layout and layout.sprites else [(0, 0, 16, 24)]
+        size = max(x + w for x, _y, w, _h in sprites), max(y + h for _x, y, _w, h in sprites)
+        pictures = [_entry_picture(parts, k) for k in range(len(parts))]
+        missing = []
+        for k in range(len(parts), last + 1):
+            accepted, recipe = s.pictures.get(("fldchr", number, k)), s.approved("fldchr", number, k) if cuts else None
+            if accepted is not None:
+                pictures.append(accepted)
+                built.approved["characters, accepted sheets"].append((number, k))
+            elif recipe is not None:
+                pictures.append(art.cut_sheet(recipe, *cuts)[0])
+                built.approved["characters, recipes"].append((number, k))
+            else:
+                missing.append(len(pictures))
+                pictures.append(None)
+                built.placeholders["characters"].append((number, k))
+        known = next((p for p in pictures if p is not None), None)
+        for k in missing:
+            pictures[k] = recolour(known, k) if known is not None else art.placeholder_sheet(sprites, size, number, k)
+        size = max([size[0]] + [p.width for p in pictures]), max([size[1]] + [p.height for p in pictures])
+        out[number] = art.write_entry([_canvas(p, size) for p in pictures])
+    built.files["chpk.dat"] = packs.write_pack(out)
+
+
+def _animation_pictures(s: Sources) -> Tuple[Set[int], Set[int]]:
+    """Pictures that battle animations draw: (entries of ene.dat, entries of chpk.dat; the numbers from 512 on)."""
+    ids = {i for bank in s.merged_banks("btlanm.dat") for e in bank if e for i in mobile_anim.parse_anim(e).images if i >= 0}
+    return {i for i in ids if i < 512}, {i - 512 for i in ids if i >= 512}
+
+
+def _monster_pictures(s: Sources, built: Built, monsters: Mapping[int, bytes]):
+    have = s.merged("ene.dat")
+    drawn = {i for i in _animation_pictures(s)[0] if i < len(have) and have[i]}
+    wanted: Dict[int, int] = {i: 0 for i in s.common("ene.dat") | drawn}
+    for body in monsters.values():
+        model, palette = struct.unpack_from(">h", body, 56)[0], body[58]
+        if model >= 0:
+            wanted[model] = max(wanted.get(model, 0), palette)
+    out = [b""] * (max(wanted) + 1)
+    for model, last in sorted(wanted.items()):
+        entry = have[model] if model < len(have) else b""
+        parts = packs.read_pack(entry) if entry else []
+        if len(parts) > last:
+            out[model] = entry
+            continue
+        pictures = [_entry_picture(parts, k) for k in range(len(parts))]
+        for k in range(len(parts), last + 1):
+            im = s.approved("mon", model, k)
+            small = art.pad(art.half(im)[0]) if im is not None else None
+            if small is not None and pictures and small.size != pictures[0].size:
+                small = _fit(small, pictures[0].size)
+            if small is None:
+                size = pictures[0].size if pictures else _android_size(s, model, k)
+                small = recolour(pictures[0], k) if pictures else art.placeholder_figure(*size, model, k)
+                built.placeholders["monsters"].append((model, k))
+            else:
+                built.approved["monsters"].append((model, k))
+            pictures.append(small)
+        try:
+            out[model] = art.write_entry(pictures)
+        except ValueError:
+            out[model] = art.write_entry([_fit(p, art.pad(pictures[0]).size) for p in pictures])
+    built.files["ene.dat"] = packs.write_pack(out)
+
+
+def _entry_picture(parts: Sequence[bytes], palette: int) -> Image.Image:
+    from ..mobile.images import entry_image
+    return entry_image(packs.write_pack([packs.write_pack(parts)]), 0, palette).convert("RGBA")
+
+
+def _fit(im: Image.Image, size) -> Image.Image:
+    """Onto a canvas of ``size``, feet on the ground, in the middle."""
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.paste(im, ((size[0] - im.width) // 2, size[1] - im.height))
+    return out
+
+
+def _canvas(im: Image.Image, size) -> Image.Image:
+    if im.size == size:
+        return im
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.paste(im, (0, 0))
+    return out
+
+
+def recolour(im: Image.Image, k: int) -> Image.Image:
+    """A known drawing whose colours for this monster are unknown: magenta tint, so that it is seen as open."""
+    out = im.copy()
+    px = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a:
+                light = (3 * r + 6 * g + b) // 10
+                px[x, y] = (min(255, light + 70), light // 2, min(255, light + 50 - 20 * (k % 3)), a)
+    return out
+
+
+def _android_size(s: Sources, model: int, palette: int) -> Tuple[int, int]:
+    for name in (f"mon{model}_{palette}.dat", f"mon{model}_0.dat"):
+        b = s.android.get(name)
+        if b and b[:3] == b"ICP":
+            w, h = struct.unpack_from("<2h", b, 4)
+            return max(8, min(240, w // 2)), max(8, min(176, h // 2))
+        if b and b"IHDR" in b[:32]:
+            p = b.index(b"IHDR") + 4
+            w, h = struct.unpack_from(">2I", b, p)
+            return max(8, min(240, w // 2)), max(8, min(176, h // 2))
+    return 48, 48
+
+
+def _android_picture(s: Sources, stem: str) -> Optional[Image.Image]:
+    from ..ports.android import decode_container
+    b = s.android.get(stem + ".dat")
+    return decode_container(b) if b else None
+
+
+def _tile_sheets(s: Sources, built: Built, ours, boot):
+    have, theirs = s.tile_sheets(), read_chips(s.android["capk.dat"], True)
+    wanted: Dict[int, int] = {}
+    for m in ours.values():
+        for sheet, palette in zip(m.tilesets, m.palettes):
+            if sheet >= 0:
+                wanted[sheet] = max(wanted.get(sheet, 0), palette)
+    rows, chips = [], {}
+    for sheet, last in sorted(wanted.items()):
+        entry, chip = have.get(sheet, (b"", b""))
+        if entry:
+            parts = packs.read_pack(entry)
+            if len(parts) <= last:
+                pictures = [_entry_picture(parts, k) for k in range(len(parts))]
+                for k in range(len(parts), last + 1):
+                    im = s.approved("mc", sheet, k)
+                    if im is None:
+                        pictures.append(recolour(pictures[0], k))
+                        built.placeholders["tile sheet palettes"].append((sheet, k))
+                    else:
+                        pictures.append(art.half(im)[0])
+                        built.approved["tile sheet palettes"].append((sheet, k))
+                entry = art.write_entry(pictures)
+        else:
+            chip = theirs.get(sheet, b"")
+            approved = _variants(s, "mc", sheet)
+            if approved:
+                entry = art.write_entry([art.half(p)[0] for p in approved[:last + 1]])
+                built.approved["tile sheets"].append(sheet)
+            else:
+                picture = _android_picture(s, f"mc{sheet}_0")
+                walls = [_wall(chip, i) for i in range((len(chip) - 4) // 7)] if chip else []
+                entry = art.write_entry([art.placeholder_tiles(picture or Image.new("RGBA", (512, 512), (0, 0, 0, 255)), walls, sheet)])
+                built.placeholders["tile sheets"].append(sheet)
+        rows.append((sheet, entry))
+        chips[sheet] = chip
+    size = struct.unpack_from(">I", s.phone[s.order[0]]["capk.dat"], 0)[0] // 4
+    built.files["capk.dat"] = write_chips(chips, max(size, max(chips) + 2))
+    chunks = _chunks(rows, CHIP_PACK)
+    boot[12] = packs.write_directory([[(n, len(b)) for n, b in c] for c in chunks])
+    for k, c in enumerate(chunks):
+        built.files[f"cpk{k}.dat"] = b"".join(b for _n, b in c)
+
+
+def _wall(chip: bytes, i: int) -> int:
+    """1 when nobody can leave or enter the tile (bits 0-3 of the first word: one per direction that is open)."""
+    return int(chip[2 + 7 * i + 3] & 15 == 0)
+
+
+def _packs(s: Sources, built: Built, ours, scenario: int, boot):
+    # backgrounds
+    used = set(s.common("bg.dat"))
+    songs = set()
+    for chip in read_chips(built.files["capk.dat"]).values():                                 # a tile names the background of a battle on it
+        used |= {struct.unpack_from(">I", chip, 2 + 7 * i)[0] >> 18 & 63 for i in range((len(chip) - 4) // 7)}
+    for m in ours.values():
+        used |= set(m.battle_bg[:2])
+        songs |= {m.song, m.battle_song}
+        for e in m.events:
+            for c in e.commands:
+                if c and c[0] == 0x50 and len(c) >= 22:
+                    used.add(struct.unpack_from(">h", c, 5)[0])
+                    songs.add(struct.unpack_from(">h", c, 14)[0])
+    songs |= _uses(e for m in ours.values() for e in m.events)["bgm"]
+    for name in ("bg.dat", "bganm.dat"):
+        rows = s.merged(name)
+        for i in sorted(used):
+            if i >= 0 and (i >= len(rows) or not rows[i]) and i < 100 and name == "bg.dat":
+                built.missing["battle backgrounds"].append(i)
+        built.files[name] = packs.write_pack([e if i in used else b"" for i, e in enumerate(rows)])
+    for name in ("bip.dat", "feimg.dat"):
+        built.files[name] = s.phone[s.order[0]][name]
+    # sounds
+    banks = s.sounds(scenario)
+    common = set.intersection(*[{i for i, e in enumerate(read_sounds(s.phone[g]["snd.dat"])[0]) if e} for g in s.order if g])
+    keep = {i for i in songs | common if 0 < i < 100}
+    built.missing["songs"] += sorted(i for i in keep if i >= len(banks[0]) or not banks[0][i])
+    banks[0] = [e if i in keep or not i else b"" for i, e in enumerate(banks[0])]
+    built.files["snd.dat"] = write_sounds(banks)
+    # effects and the pictures of the title
+    built.files["btlanm.dat"] = packs.write_pack([packs.write_pack(b) for b in s.merged_banks("btlanm.dat")])
+    effects, pictures = s.merged_banks("btlefc.dat"), s.merged("img_etc.dat")
+    from ..effects.archive import Archive
+    count = Archive(s.android["btlefc_sp.dat"])
+    for k in ACTION_BANKS:                                                                    # an action whose effect is missing would stop the program
+        for i in range(count.entry_count(k)):
+            while len(effects[k]) <= i:
+                effects[k].append(b"")
+            if not effects[k][i]:
+                effects[k][i] = effects[HIT[0]][HIT[1]]
+                built.placeholders["battle effects"].append((k, i))
+    _title(s, built, boot, scenario, effects, pictures)
+    built.files["btlefc.dat"] = packs.write_pack([packs.write_pack(b) for b in effects])
+
+
+def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
+    from ..mobile.tables import parse_chapters
+    detail = parse_chapters(packs.write_boot(boot))[scenario]["detail"]
+    ids = [detail[f"v940[{k}]"] for k in range(3)]
+    bank = effects[TITLE_BANK]
+    dark = ids[0] == 3
+    for k, number in enumerate(ids):
+        while len(bank) <= number:
+            bank.append(b"")
+        if bank[number] or (k and not number):
+            continue
+        like = next((e for e in bank if len(e) == TITLE_SIZE and TITLE_MARK in e and TITLE_END in e), None)
+        if like is None:
+            built.missing["title"].append(number)
+            continue
+        entry = TITLE_PICTURES.get(scenario)
+        if entry is None or not pictures[entry]:
+            picture = s.titles.get(scenario) or art.placeholder_figure(72, 18, scenario)
+            entry = next(i for i in range(len(pictures) + 1) if i == len(pictures) or (i > 34 and not pictures[i]))
+            if entry == len(pictures):
+                pictures.append(b"")
+            pictures[entry] = art.write_entry([picture])
+            built.placeholders["title"].append(scenario)
+            width = picture.width
+        else:
+            width = _entry_picture(packs.read_pack(pictures[entry]), 0).getbbox()[2]
+        at, size = like.index(TITLE_MARK) + 3, like.index(TITLE_END)
+        new = bytearray(like)
+        new[at], new[size - 1] = entry, width
+        bank[number] = bytes(new)
+    ref = re.compile(rb"\x30(.)\x01\x00", re.S)
+    keep = {int(dark)}                                                          # the logo on the light or on the dark ground
+    for number in ids + [4, 11, 44, 45]:
+        if number < len(bank):
+            keep |= {m.group(1)[0] for m in ref.finditer(bank[number])}
+    built.files["img_etc.dat"] = packs.write_pack([e if i in keep else b"" for i, e in enumerate(pictures)])

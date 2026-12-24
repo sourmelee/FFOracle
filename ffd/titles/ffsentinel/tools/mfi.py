@@ -8,7 +8,7 @@
 Song: 'melo', u32 size, u16 size of the header, two bytes of kind, number of tracks, then parts of a tag, u16 size and bytes; then 'trac', u32 size.
 A track has four voices. Event: wait, then
   a note:     voice (2 bits) and key (6), length, loudness (6) and octave (2: 0, +1, -2, -1). Key 0 is A2 (MIDI 45), on the drum channel 35.
-  FF command: C0 to CF tempo (the low bits: ticks a beat), DD loop, D0 part of the song, DF end; E0 voice, E1 bank, E2 volume, E3 side, E4 and E9 pitch
+  FF command: C0 to CF tempo (the low bits: ticks a beat), DC wait of 256 ticks each, DD loop, D0 part of the song, DF end; E0 voice, E1 bank, E2 volume, E3 side, E4 and E9 pitch
               bend (coarse and fine, 32 = none), E7 its range, EA vibrato, F0 and on: data of the sound chip, with a u16 length.
 Not read: E8, and the voices that a song brings along (bank 54). Read-only, standard library only; keep the output local.
 """
@@ -47,6 +47,7 @@ class Song:
             if c >= 0xF0: n = struct.unpack_from('>H', d, p)[0]; p += 2
             else: n = 1 if s == 255 else self.extra * (1 if c < 0x80 else 2)
             if s == 255: out.append((t, c, d[p:p + n]))
+            if s == 255 and c == 0xDC: t += 256 * d[p]
             p += n
             if s == 255 and c == 0xDF: break
         if p != len(d): raise ValueError('track %d ends at %d of %d' % (k, p, len(d)))

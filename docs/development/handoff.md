@@ -212,6 +212,12 @@ no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/t
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
 
+**0.58.0, 2026-12-24: the bridge between the phone and Android.** `ffd/bridge/` (records, scripts, maps, twins, packs, tables, art, chapter, switch, saves, songs, check, files), `tools/bridge.py`,
+[bridge.md](bridge.md). Decisions: every missing chapter first, improved afterwards; only approved pictures, else a visible placeholder; numbers of the phone or of Android as an
+option; chapters above 800,000 bytes are allowed and reported; the songs that no phone file has are arranged anew and named so. Validation: `tools/bridge.py check`, the original
+jar on all nine chapters, `tests/test_bridge.py`. Useful next steps: size of maps that Android widened (half of the difference to a dump), battle effects of lost chapters,
+placeholders by the numbers in `report.json`, an ear for the four songs.
+
 **0.57.0, 2026-12-24: Final Fantasy and Final Fantasy II (WonderSwan Color).** `ffd/titles/ff1wsc/` and `ff2wsc/` over a common `wsc_common.py`; `titles.open_image` tells the three WonderSwan
 cartridges apart by check sum. Accepted decision: English comes from the American Famicom versions, always marked as borrowed, and new texts stay Japanese; the fields `ff1-names` and `ff2-names` are shared by
 the cards of both editions. Compare has `FamicomSide` and `WonderSwanSide`: they put things, spells and maps in the Famicom's numbers through `of_the_famicom` of each table module, and

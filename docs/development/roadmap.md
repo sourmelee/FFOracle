@@ -86,7 +86,7 @@ evidence rather than from the old task list:
 | item | state |
 |---|---|
 | *(none in battle)* — every retail encounter can now be specified end to end | — |
-| ~~**Field-event long tail**~~ | **done** (ARM, 0.13.0: scheduler, boot 2 / 3, commons, timer, whole frames, producers); the page register (+0xe474) is still unnamed |
+| ~~**Field-event long tail**~~ | **done** (ARM, 0.13.0: scheduler, boot 2 / 3, commons, timer, whole frames, producers); the page register (+0xe474) = the group of chapters (2026-12-24, [bridge.md](bridge.md)) |
 | **World-map behaviour**: ~~per-map wrap flags~~ (ARM, layer header bytes 6 / 7), vehicle / chocobo states as the encounter script reads them (`player_chara.state == 3`) | actor side (Astra) |
 
 ### Major gameplay fidelity

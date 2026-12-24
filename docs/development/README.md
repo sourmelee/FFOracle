@@ -18,6 +18,7 @@ of current engine completion.
   manual offsets, decisions and per-key coverage.
 - [Custom body editor](character_body_editor.md): blank body packs, independent
   artwork layers, pose previews and local projects.
+- [The bridge](bridge.md): phone ↔ Android in both formats, saves, and the lost phone chapters rebuilt.
 - [Ports](ports.md): port sets, conversion options and output writers.
 - [Graphics performance audit](graphics_workbench_performance.md): measured
   improvements, cache bounds, validation and proposed tab consolidations.

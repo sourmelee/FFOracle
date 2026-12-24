@@ -36,7 +36,7 @@ def imode_layers(b, h):
 
 
 def android_layers(b):
-    """The cells of the first two layers of an Android map record, or None."""
+    """The cells of the first two layers of an Android map record (little-endian, unlike all the rest of it), or None."""
     h = dimensions.android_map(b)
     if h['layers'] < 2:
         return None
@@ -45,7 +45,7 @@ def android_layers(b):
     for tiles, attributes, second in heads[:2]:
         if not tiles:
             return None
-        out.append(struct.unpack_from('>%dH' % n, b, p))
+        out.append(struct.unpack_from('<%dH' % n, b, p))
         p += n * (2 + bool(attributes) + bool(second))
     return out
 
