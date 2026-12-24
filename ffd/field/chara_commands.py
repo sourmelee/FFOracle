@@ -24,8 +24,8 @@ The i-mode table (``class_10.field_322``) is the same, word for word, and its ro
 (``method_244`` start, ``method_230`` one frame) do the same with a tile of 16.
 
 Evidence: HIGH. ``tools/chara_command_oracle.py``: the original routines of both Android
-libraries and of the i-mode jar; ``tests/fixtures/field_chara_command_vectors.json``. 0x45 is called
-"long pause" in the script words, but it lasts exactly as long as 0x0B; only the animation differs.
+libraries and of the i-mode jar; ``tests/fixtures/field_chara_command_vectors.json``. 0x45 lasts
+exactly as long as 0x0B, only the animation differs; it was called "long pause".
 The names used until 2026-12-24 ("fade", "opacity" for 0x20..0x24, "animation speed") were wrong:
 ``docs/reverse_engineering/contradictions.md`` #85.
 """
@@ -129,7 +129,7 @@ def height_after(started, frame, tile=TILE):
 _CHANGES = {UP: "{} up", DOWN: "{} down", HIGHEST: "highest {}", LOWEST: "lowest {}", DEFAULT: "default {}"}
 _FIXED = {0x08: "walk to the player", 0x09: "walk away from the player", 0x0a: "walk ahead", 0x0b: "pause", 0x0c: "rise one tile",
           0x0d: "sink one tile", 0x1a: "turn at random", 0x1b: "face anywhere", 0x1c: "face the player",
-          0x1d: "face away from the player", 0x45: "long pause", 0x90: "keep facing"}
+          0x1d: "face away from the player", 0x45: "stand and wait", 0x90: "keep facing"}
 
 
 def name(command) -> str:

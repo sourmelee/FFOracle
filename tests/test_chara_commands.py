@@ -53,6 +53,7 @@ class CharaCommandTests(unittest.TestCase):
                           'lowest movement frequency', 'default movement frequency'])
         self.assertEqual([C.name(c) for c in range(0x2a, 0x2e)],
                          ['opacity up', 'opacity down', 'highest opacity', 'lowest opacity'])
+        self.assertEqual((C.name(0x0b), C.name(0x45)), ('pause', 'stand and wait'))
         self.assertEqual(C.name(0x99), '99')
 
     def test_script_words_use_the_same_names(self):

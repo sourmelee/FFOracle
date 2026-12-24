@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Changed
+
+- **Script Tools**: movement command 0x45 of op 0x68 reads "stand and wait" instead of "long pause". It waits exactly as long as 0x0B "pause"; only the
+  standing animation differs (`tools/chara_command_oracle.py`).
+
 ## [0.53.0] - 2026-12-24
 
 ### Added
