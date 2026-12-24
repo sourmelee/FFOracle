@@ -46,6 +46,11 @@ commit as the changelog entry.
   up-left, down-left, up-right, down-right). A walk command 0 now reads "walk up", a face command 0x11 "face down", and the four diagonal walks are
   named instead of "diagonally". The numbers come from the library's own step table and three of its routines, run by the new
   `tools/direction_oracle.py` on both libraries (`ffd/field/directions.py`, `tests/fixtures/field_direction_vectors.json`; contradictions #84).
+- **Movement commands of op 0x68** were named wrongly in the event docs and in Script Tools (Android and i-mode): 0x20 to 0x24 change how often a
+  figure moves ("movement frequency up", not "opacity 0"), 0x2A to 0x2D its opacity (not "animation speed"), and 0x0C / 0x0D lift and lower it by one
+  tile (not "fade out / in"). The speed commands say what they do too ("speed up", not "speed 0"). Read from the originals by the new
+  `tools/chara_command_oracle.py`: both Android libraries and the i-mode jar (`ffd/field/chara_commands.py`,
+  `tests/fixtures/field_chara_command_vectors.json`; contradictions #85).
 - **Script Tools** of the phone editions show a command whose bytes do not fit the phone's form with its bytes instead of failing.
 
 ## [0.52.0] - 2026-12-24

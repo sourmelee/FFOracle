@@ -351,3 +351,11 @@ names in the same docs (5–8 = left / up / right / down) were right.
 **Resolution:** `ffd/field/directions.py` is the one place for the numbers; the docs, `ffd/events/android.py` and the script words follow it; the four
 diagonal walks are named instead of "diagonally".
 
+## 85. Frequency, opacity and height commands of op 0x68 under wrong names (`docs/formats/events.md`, `docs/formats/field_constant.md`, `ffd/titles/dimensions/scripts.py`, up to 0.52.0) (found 2026-12-24)
+**Evidence:** the docs and Script Tools called 0x20–0x24 "alpha / opacity", 0x2a–0x2d "anim frequency / animation speed" and 0x0c / 0x0d "fade out / in".
+In both Android libraries `SetCharaCommand` changes chara word +0x40 (frequency) for the first group, +0x6c (the level `DrawChara` turns into alpha) for
+the second, and for 0x0c / 0x0d starts actions 7 / 8, in which `MoveCharaAction` moves the height +0x14 by +32 / −32 while +0x6c stays. The i-mode jar has
+the same table and does the same with 16. `tools/chara_command_oracle.py`: 1,365 runs per library and 408 in the jar, 0 mismatches; HIGH. The same run
+disproves "frequency == b40 − 1 = never wanders": there `MoveCharaAuto` starts the next walk at once, below it a pause of `field_constant[0x42 + frequency]`.
+FFSeraph's code and FFArchitect's labels already had the three groups right (FFArchitect upstream finding U15).
+**Resolution:** `ffd/field/chara_commands.py` is the one place for the commands and their words; the docs and the script words follow it.

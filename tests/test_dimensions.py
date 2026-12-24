@@ -126,7 +126,7 @@ class ScriptsInWords(unittest.TestCase):
         self.assertEqual(self.say(variables(v0=900), computed, call(260))[2], "Call event 260 (change of map)")
 
     def test_moves(self):
-        self.assertEqual(self.say(bytes([0x68, 125, 4, 0, 4, 1, 1, 0x12, 0x0C])), ["Move the player: walk down x2, face left, fade out"])
+        self.assertEqual(self.say(bytes([0x68, 125, 4, 0, 4, 1, 1, 0x12, 0x0C])), ["Move the player: walk down x2, face left, rise one tile"])
 
     def test_appear_conditions(self):
         head = bytearray(63)

@@ -78,20 +78,20 @@ parameters. The tables' contents are game data: read them from the file.
 
 | off | consumer | meaning | conf. |
 |---|---|---|---|
-| 0x32, 0x33 | `CommandToSpeed`, `CalcCharaAnimeSpeed`, `MoveScript` | speed command range: `clamp(speed ± 1, [b32, b33 − 1])` | READ |
+| 0x32, 0x33 | `CommandToSpeed`, `CalcCharaAnimeSpeed`, `MoveScript` | speed command range: `clamp(speed ± 1, [b32, b33 − 1])` | ARM (`chara_command_oracle.py`) |
 | 0x34 | `CalcCharaAnimeSpeed`, `MoveScript` | speed index upper bound (`min(…, b34 − 1)`) | READ |
 | 0x35 | `InitChara` | default speed of a character | READ |
 | 0x36 | `InitPlayer` | the player's default parameter | NAME |
 | 0x37.. | `CalcCharaAnimeSpeed` | walk duration per speed index (ticks per step; `asset_pipeline.md`) | READ |
-| 0x3f, 0x40 | `CommandToFrequency`, `MoveCharaAuto`, `IsCharaFrequencyMax`, `GetPassFlagsOfAuto`, `SetNextCharaCommand` | wander-frequency range; frequency == b40 − 1 = "never wanders" | READ |
+| 0x3f, 0x40 | `CommandToFrequency`, `MoveCharaAuto`, `IsCharaFrequencyMax`, `GetPassFlagsOfAuto`, `SetNextCharaCommand` | movement-frequency range `[b3f, b40 − 1]`; at the highest value a wandering chara starts its next move without a wait (corrected 2026-12-24 from "never wanders": contradictions #85) | ARM (`chara_command_oracle.py`) |
 | 0x41 | `InitChara` | default frequency | READ |
-| 0x42.. | `SetCharaAction`, `GetCharaAnimeFrameMax` | wander wait per frequency index (`asset_pipeline.md`) | READ |
+| 0x42.. | `SetCharaAction`, `GetCharaAnimeFrameMax` | wander wait per frequency index (`asset_pipeline.md`) | ARM (`chara_command_oracle.py`) |
 | 0x49 | `InitChara` | default of character field +0x2c | NAME |
 | 0x4a.. | `SetCharaAction`, `SetCharaAnime`, `SetCharaAnimeControl`, `SetControlMember`, `InitControlMember` | animation table, indexed | NAME |
 | 0x51 | `InitChara` | default of the 3D priority index | NAME |
 | 0x52.. | `Get3DCharaPriority` | signed priority offsets per index | READ |
-| 0x57, 0x58 | `CommandToAlpha`, `DrawChara` | alpha command range / maximum | READ |
-| 0x59 | `InitChara` | default alpha step (character +0x6c) | NAME |
+| 0x57, 0x58 | `CommandToAlpha`, `DrawChara` | opacity range of commands 0x2a–0x2d: lowest, highest; drawn alpha = level · 255 / b58 | ARM (range, `chara_command_oracle.py`); READ (drawing) |
+| 0x59 | `InitChara` | default opacity level (character +0x6c) | READ |
 | 0x5a | `SetCharaAction` | jump height (not used with parameter 0x32) | READ |
 | 0x5b | `GetAfterPositionOfJump` | jump distance upper bound | READ |
 | 0x5d | `Get3DCharaPriority` | priority base | NAME |

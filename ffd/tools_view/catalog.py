@@ -160,6 +160,8 @@ TOOLS: List[Tool] = [
          'Battle-resolution routines (hit, damage, status, loaders) vs ffd.battle.', notes=VECTORS_NOTE),
     _arm('bsc_oracle', 'Battle-script VM oracle',
          'The original BattleScriptExec vs the reference VM ffd.bsc.vm.', notes=VECTORS_NOTE),
+    _arm('chara_command_oracle', 'Chara command oracle',
+         'What the 68 action commands of op 0x68 change on a chara vs ffd.field.chara_commands.', notes=VECTORS_NOTE),
     _arm('command_oracle', 'Command-menu oracle',
          'Command menu, Memorandom and the Recollect pool vs ffd.battle.commands.', notes=VECTORS_NOTE),
     _arm('direction_oracle', 'Direction oracle',

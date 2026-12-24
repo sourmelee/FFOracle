@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Dict, List, Optional
 
 from ...events.layouts import LAYOUTS, layout_for
+from ...field import chara_commands as _chara_commands
 from ...field import directions as _directions
 from ...services import mobile as imode
 from ...services.names import AndroidNames, ImodeNames
@@ -26,9 +27,6 @@ DIRECTION = dict(_directions.FACING)              # 0 up, 1 down, 2 left, 3 righ
 #: how an event starts (docs/formats/events.md "Boot conditions")
 START = {0: "called", 1: "talk to or examine", 2: "walk into", 3: "walks into the player", 4: "by itself", 5: "in the background", 6: "step on",
          7: "stand on", 8: "confirm on"}
-#: command bytes of 0x68 (docs/formats/events.md)
-MOVES = {0x08: "walk to the player", 0x09: "walk away from the player", 0x0A: "walk ahead", 0x0B: "pause", 0x0C: "fade out", 0x0D: "fade in",
-         0x1A: "turn at random", 0x1B: "face anywhere", 0x1C: "face the player", 0x1D: "face away from the player", 0x45: "long pause", 0x90: "keep facing"}
 #: how each command reads; ``{name}`` is an operand, see ``_words``
 SAY = {
     0x02: "Show the name of the map", 0x07: "Gil {amount:+}", 0x08: "Item {item} {count:+}", 0x09: "Equip {item} on {member}",
@@ -324,15 +322,7 @@ class _Words:
             return f"vehicle {get(0)} at {get(1)},{get(2)}" if get(3) else f"vehicle {get(0)} gone"
         return ""
 
-    @staticmethod
-    def move(n) -> str:
-        if n < 8:
-            return "walk " + _directions.name(n)
-        for start, end, text in ((0x10, 0x13, "face "), (0x14, 0x19, "turn"), (0x20, 0x24, "opacity "), (0x25, 0x29, "speed "),
-                                 (0x2A, 0x2D, "animation speed "), (0x30, 0x33, "jump"), (0x40, 0x44, "pose "), (0x80, 0x8D, "flag ")):
-            if start <= n <= end:
-                return text + (DIRECTION[n - start] if start == 0x10 else str(n - start) if text.endswith(" ") else "")
-        return MOVES.get(n, f"{n:02x}")
+    move = staticmethod(_chara_commands.name)     # the bytes of 0x68 (ARM: tools/chara_command_oracle.py)
 
     def effect(self, bank, entry) -> str:
         return ""
