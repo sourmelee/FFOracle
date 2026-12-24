@@ -1,0 +1,1003 @@
+{
+ "_": "Final Fantasy of Final Fantasy Origins (PlayStation, USA 2003, SLUS-01541): places of texts and tables. A place is a file of the disc and an offset in it, unpacked where it is packed; START counts from the head of the program, whose byte 800 is loaded at 80010000. Overlays are loaded at 800C3B28. Letters are those of data/ff1_wsc.json. Evidence: docs/games/ff1-psx.md.",
+ "serial": "SLUS_015.41",
+ "overlay": "800C3B28",
+ "files": {
+  "START": "FF1/START.UP",
+  "MAP": "FF1/MAP.PAK",
+  "BATTLE": "FF1/BATTLE.PAK",
+  "SHOP": "FF1/SHOP.PAK",
+  "CAMP": "FF1/CAMP.PAK",
+  "NEWGAME": "FF1/NEWGAME.PAK",
+  "EVENT": "FF1/EVENT.PAK",
+  "SAVE": "FF1/SAVE.PAK",
+  "OMAKE": "FF1/OMAKE.PAK",
+  "ART": "FF1/ART.PAK",
+  "PHOTO": "FF1/PHOTO.PAK",
+  "ENDING": "FF1/ENDING.PAK",
+  "PUZZLE": "FF1/PUZZLE.PAK"
+ },
+ "blocks": {
+  "FF1/MAP.DAT": [118, 54, "a map: squares and layout, two pictures of squares and two more for the other side, pictures of people"],
+  "FF1/EVENT.GRP": [6, 66, "pictures of the scenes"],
+  "FF1/EFFECT.DAT": [93, 64, "the show of a spell"],
+  "FF1/BG.PAK": [31, 21, "the ground behind a battle"],
+  "FF1/MS.PAK": [128, 3, "a monster"],
+  "FF1/ART_DAT.PAK": [56, 132, "a drawing"],
+  "FF1/IMAGE.DAT": [16, 45, "a picture"]
+ },
+ "block_note": "count, sectors of 2,048 bytes each. A block holds one or more packed pieces behind one another; the rest is 0, but for one FF at the end of the file | HIGH",
+ "letters": {
+  "E8": ",",
+  "E9": ".",
+  "EE": "!",
+  "EF": "?",
+  "F0": ":",
+  "F1": "-",
+  "F4": "%",
+  "F7": "+",
+  "F8": "*",
+  "FB": " "
+ },
+ "letters_note": "what differs from data/ff1_wsc.json: signs as English writes them; F7 and F8 by what the texts say (Attack +16, *Thump*) | HIGH, F8 MEDIUM",
+ "texts": {
+  "lines": {
+   "at": "MAP 637BC",
+   "count": 603,
+   "note": "0 to 271 under the numbers of the WonderSwan Color; the later ones are new | HIGH"
+  },
+  "items": {
+   "at": "START 6A024",
+   "count": 152,
+   "step": 8,
+   "note": "names by number: 01 to 11 things of the story, 20 to 25 things, 40 to 67 weapons, 70 to 97 armour | HIGH"
+  },
+  "items_told": {
+   "at": "START 6A028",
+   "count": 152,
+   "step": 8,
+   "note": "what a thing is | HIGH"
+  },
+  "spells": {
+   "at": "START 6B148",
+   "count": 65,
+   "step": 8,
+   "note": "1 to 32 white, 33 to 64 black | HIGH"
+  },
+  "spells_told": {
+   "at": "START 6B14C",
+   "count": 65,
+   "step": 8,
+   "note": "what a spell does | HIGH"
+  },
+  "monsters": {
+   "at": "START 6BBE8",
+   "count": 128,
+   "note": "HIGH"
+  },
+  "acts": {
+   "at": "BATTLE B1478",
+   "count": 26,
+   "note": "what monsters do, by act; row 65 and on of the spells | HIGH"
+  },
+  "classes": {
+   "at": "CAMP DC10",
+   "count": 12,
+   "note": "the later six are the higher classes | HIGH"
+  },
+  "states": {
+   "at": "BATTLE B1228",
+   "count": 6,
+   "note": "HIGH"
+  },
+  "plans": {
+   "at": "MAP 64874",
+   "count": 118,
+   "note": "name of a map, with rooms and floors | HIGH"
+  },
+  "world": {
+   "at": "MAP 64CB8",
+   "count": 29,
+   "note": "names on the map of the world | HIGH"
+  },
+  "shops": {
+   "at": "SHOP 47B4",
+   "count": 19,
+   "note": "what a shop says | HIGH"
+  },
+  "kinds_of_shops": {
+   "at": "SHOP 45B8",
+   "count": 6,
+   "note": "HIGH"
+  },
+  "settings": {
+   "at": "CAMP E0C0",
+   "count": 15,
+   "note": "what each setting does | HIGH"
+  },
+  "settings_easy": {
+   "at": "CAMP E340",
+   "count": 8,
+   "note": "what the settings of the easy game do | HIGH"
+  },
+  "bestiary_places": {
+   "at": "OMAKE 3D68",
+   "count": 23,
+   "note": "places that the bestiary names | HIGH"
+  },
+  "bestiary_resists": {
+   "at": "OMAKE 5B54",
+   "count": 128,
+   "note": "what the bestiary says of a monster | HIGH"
+  },
+  "bestiary_weak": {
+   "at": "OMAKE 6210",
+   "count": 128,
+   "note": "what the bestiary says of a monster | HIGH"
+  },
+  "items_other": {
+   "at": "MAP 65634",
+   "count": 152,
+   "note": "names of things with other words than those of the menus (Mute for Silence) | HIGH; where they show, open"
+  },
+  "spells_other": {
+   "at": "MAP 65D28",
+   "count": 65,
+   "note": "the same for spells"
+  }
+ },
+ "tables": {
+  "weapons": {
+   "at": "START 6A4EC",
+   "size": 8,
+   "count": 40,
+   "from": ["items", 64],
+   "note": "weapon n is thing 40 + n; u16 who wears it, then as here. No critical value: the program takes the number of the weapon for it, as on the Famicom | 8001C8F0, 800CD5D0 | HIGH",
+   "fields": [["classes", "u16"], ["damage", "u8"], ["hit", "u8"], ["casts", "u8"], ["elements", "u8"], ["strong_against", "u8"], ["unused", "u8"]]
+  },
+  "armour": {
+   "at": "START 6A632",
+   "size": 6,
+   "count": 40,
+   "from": ["items", 112],
+   "note": "thing 70 + n | 8001C98C | HIGH",
+   "fields": [["classes", "u16"], ["absorb", "u8"], ["weight", "u8"], ["casts", "u8"], ["resists", "u8"]]
+  },
+  "spells": {
+   "at": "START 6B357",
+   "size": 7,
+   "count": 93,
+   "from": ["spells", 1],
+   "note": "rows 1 to 64 the spells, 65 to 90 what monsters do, 91 to 93 Potion, Antidote and Gold Needle | 7000:0168 | HIGH",
+   "fields": [["where", "u8"], ["whom", "u8"], ["power", "u8"], ["elements", "u8"], ["kind", "u8"], ["number", "u8"], ["chance", "u8"]]
+  },
+  "spells_learnt": {
+   "at": "START 6B5E6",
+   "size": 2,
+   "count": 64,
+   "from": ["spells", 1],
+   "note": "who learns spell 1 + n | HIGH",
+   "fields": [["classes", "u16"]]
+  },
+  "monsters": {
+   "at": "START 6BDE8",
+   "size": 20,
+   "count": 128,
+   "from": ["monsters", 0],
+   "note": "the fields of the Famicom | HIGH",
+   "fields": [["experience", "u16"], ["gil", "u16"], ["hp", "u16"], ["morale", "u8"], ["acts", "u8"], ["evade", "u8"], ["absorb", "u8"], ["hits", "u8"], ["accuracy", "u8"], ["damage", "u8"], ["critical", "u8"], ["touch_element", "u8"], ["touch", "u8"], ["kinds", "u8"], ["magic_defence", "u8"], ["weak", "u8"], ["resists", "u8"]]
+  },
+  "formations": {
+   "at": "BATTLE B1D09",
+   "size": 15,
+   "count": 256,
+   "note": "rows 128 to 255 are the second line-ups, which the Famicom keeps in the same row; at most two for the first two monsters there | HIGH",
+   "fields": [["no_running", "u8"], ["surprise", "u8"], ["monster_0", "u8"], ["fewest_0", "u8"], ["most_0", "u8"], ["monster_1", "u8"], ["fewest_1", "u8"], ["most_1", "u8"], ["monster_2", "u8"], ["fewest_2", "u8"], ["most_2", "u8"], ["monster_3", "u8"], ["fewest_3", "u8"], ["most_3", "u8"], ["field", "u8"]]
+  },
+  "acts": {
+   "at": "BATTLE B2C88",
+   "size": 16,
+   "count": 44,
+   "note": "the row of the Famicom with the numbers of spells of this version | C000:5013 | HIGH",
+   "fields": [["spell_chance", "u8"], ["act_chance", "u8"], ["spell_0", "u8"], ["spell_1", "u8"], ["spell_2", "u8"], ["spell_3", "u8"], ["spell_4", "u8"], ["spell_5", "u8"], ["spell_6", "u8"], ["spell_7", "u8"], ["end_1", "u8"], ["act_0", "u8"], ["act_1", "u8"], ["act_2", "u8"], ["act_3", "u8"], ["end_2", "u8"]]
+  },
+  "prices": {
+   "at": "SHOP 4164",
+   "size": 2,
+   "count": 152,
+   "from": ["items", 0],
+   "note": "by the number of a thing | HIGH",
+   "fields": [["gil", "u16"]]
+  },
+  "prices_easy": {
+   "at": "SHOP 4294",
+   "size": 2,
+   "count": 152,
+   "from": ["items", 0],
+   "note": "the same for the easy game | HIGH",
+   "fields": [["gil", "u16"]]
+  },
+  "spell_prices": {
+   "at": "SHOP 43C6",
+   "size": 2,
+   "count": 64,
+   "from": ["spells", 1],
+   "note": "spell 1 + n | HIGH",
+   "fields": [["gil", "u16"]]
+  },
+  "spell_prices_easy": {
+   "at": "SHOP 444A",
+   "size": 2,
+   "count": 64,
+   "from": ["spells", 1],
+   "note": "the same for the easy game | HIGH",
+   "fields": [["gil", "u16"]]
+  },
+  "experience": {
+   "at": "START 689AC",
+   "size": 4,
+   "count": 49,
+   "note": "experience in all for level 2 to 50 | 800D24B8 | HIGH",
+   "fields": [["total", "u32"]]
+  },
+  "experience_easy": {
+   "at": "START 68A74",
+   "size": 4,
+   "count": 98,
+   "note": "the same for level 2 to 99 of the easy game | 800D24AC | HIGH",
+   "fields": [["total", "u32"]]
+  },
+  "growth": {
+   "at": "BATTLE B14E0",
+   "size": 1,
+   "count": 594,
+   "note": "six classes of 99 rows: the bits of the WonderSwan Color in the other order | HIGH",
+   "fields": [["rises", "u8"]]
+  },
+  "charges": {
+   "at": "BATTLE B1734",
+   "size": 2,
+   "count": 250,
+   "note": "five rows of 50 (knight, ninja, red, white and black mage): two bits for each level of spells | 800D2704 | HIGH",
+   "fields": [["adds", "u16"]]
+  },
+  "charges_easy": {
+   "at": "BATTLE B1928",
+   "size": 2,
+   "count": 495,
+   "note": "the same with 99 levels for the easy game | 800D24C8 | HIGH",
+   "fields": [["adds", "u16"]]
+  }
+ },
+ "maps": {
+  "count": 118,
+  "world": 0,
+  "lit": "MAP 365CC",
+  "lit_note": "a byte a map: 1 with lit and dark rooms, 2 without | HIGH",
+  "file": "FF1/MAP.DAT",
+  "file_note": "the pieces of a block: entries of twelve bytes for the 256 squares of each of two layers (four of them for the world): u16 colours, u16 page, u, v of four corners; u16 width, u16 height, u16 a square; where squares move 512 bytes with the number of the entry for each square of both layers, FF none, and entries of eighteen bytes: u16 1, four times u, v for the lower and u, v for the upper layer. Then the pictures of both layers for the lit side, for the other side, and the pictures of the people | HIGH",
+  "elements": "MAP 34220",
+  "elements_count": 124,
+  "elements_note": "u32 places, here and once more at MAP 34410; the lists themselves as on the WonderSwan Color | HIGH",
+  "kinds": {
+   "0": "way or event, on stepping there",
+   "1": "chest",
+   "2": "event, on asking",
+   "3": "event, on stepping there",
+   "5": "person"
+  },
+  "exits": "MAP 74C24",
+  "exits_note": "u32 places; five bytes as on the WonderSwan Color | HIGH",
+  "world_places": "MAP 73F0C",
+  "music": "MAP 73B04",
+  "music_note": "a byte a map: the song | HIGH"
+ },
+ "encounters": {
+  "slots": "MAP 65EC8",
+  "ground": "MAP 65E2C",
+  "sets": {
+   "0": ["MAP 65F08", 64],
+   "1": ["MAP 66108", 1],
+   "2": ["MAP 66118", 1],
+   "3": ["MAP 66120", 64],
+   "4": ["MAP 66320", 64]
+  },
+  "maps": "MAP 66520",
+  "maps_count": 124,
+  "grounds_of_maps": "MAP 65E4C",
+  "rates_world": "MAP 73D24",
+  "rates_maps": "MAP 73D48",
+  "rate_rows": "MAP 73D30",
+  "rate_notes": "u32 places of six rows of 16 chances; a byte for each of 12 kinds of ground and each map: the row, from 1 | HIGH",
+  "fixed": "MAP 74E6C",
+  "note": "a battle draws one of 64 slots, which name one of eight formations of a set. World: the kind of ground gives the picture and one of the sets 0, 3 and 4 by fields of 32 squares, or 1 river and 2 sea | HIGH"
+ },
+ "shops": {
+  "list": "SHOP 4024",
+  "count": 40,
+  "note": "u32 kind and count as on the WonderSwan Color, u32 place of the goods | HIGH",
+  "kinds": {
+   "1": "weapons",
+   "2": "armour",
+   "3": "things",
+   "4": "white magic",
+   "5": "black magic",
+   "6": "caravan"
+  },
+  "inns": {
+   "at": "MAP 744D4",
+   "maps": ["3B", "63", "08", "6B", "30", "12", "48"]
+  },
+  "churches": {
+   "at": "MAP 744E4",
+   "maps": ["41", "69", "10", "36", "16", "4C"]
+  }
+ },
+ "chests": {
+  "at": "MAP 74004",
+  "count": 252,
+  "gil": "MAP 741FC",
+  "sums": 111,
+  "note": "as on the WonderSwan Color | HIGH"
+ },
+ "start": {
+  "places": "NEWGAME 4C",
+  "fields": {
+   "10": "hp",
+   "24": "strength",
+   "25": "agility",
+   "26": "intelligence",
+   "27": "vitality",
+   "28": "luck",
+   "2A": "hit",
+   "2C": "evade",
+   "2E": "magic_defence",
+   "14": "magic"
+  },
+  "note": "u32 places of six pieces of the program, one a class; each writes these places of the member | HIGH"
+ },
+ "scripts": {
+  "places": "MAP 33B18",
+  "groups": [["first", 0, 2, 0], ["common", 2, 15, 4000], ["enter", 17, 124, 0], ["people", 141, 69, 5000], ["squares", 210, 240, 8000]],
+  "note": "u32 places in one list; the numbers as on the WonderSwan Color | HIGH",
+  "handlers": "MAP 74F08"
+ },
+ "commands": {
+  "00": {
+   "name": "end",
+   "args": ""
+  },
+  "01": {
+   "name": "wait a picture",
+   "args": ""
+  },
+  "02": {
+   "name": "to the world",
+   "args": "b"
+  },
+  "03": {
+   "name": "go to a map",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bbb",
+    "else": "bbb"
+   }
+  },
+  "04": {
+   "name": "wait until nobody walks",
+   "args": ""
+  },
+  "05": {
+   "name": "say",
+   "args": "tb"
+  },
+  "06": {
+   "name": "wait for the window",
+   "args": ""
+  },
+  "07": {
+   "name": "reckon",
+   "args": "",
+   "sub": {
+    "0": "ab",
+    "1": "aw",
+    "2": "ww",
+    "3": "ww",
+    "4": "wb",
+    "5": "ww",
+    "6": "ww",
+    "7": "ww",
+    "8": "wb",
+    "9": "ww",
+    "10": "ww",
+    "11": "ww",
+    "12": "ab",
+    "13": "aw",
+    "14": "ww",
+    "15": "ww",
+    "16": "ab",
+    "17": "ww",
+    "18": "ww",
+    "19": "ww",
+    "20": "b",
+    "21": "b"
+   }
+  },
+  "08": {
+   "name": "walk to",
+   "args": "bww"
+  },
+  "09": {
+   "name": "wait the count",
+   "args": ""
+  },
+  "0A": {
+   "name": "everybody stops",
+   "args": ""
+  },
+  "0B": {
+   "name": "walk",
+   "args": "bbbb"
+  },
+  "0C": {
+   "name": "jump",
+   "args": "j"
+  },
+  "0D": {
+   "name": "chest",
+   "args": "",
+   "sub": {
+    "0": "jj",
+    "1": ""
+   }
+  },
+  "0E": {
+   "name": "light",
+   "args": "b"
+  },
+  "0F": {
+   "name": "hold the buttons",
+   "args": "b"
+  },
+  "10": {
+   "name": "wait for a button",
+   "args": "w"
+  },
+  "11": {
+   "name": "sound",
+   "args": "",
+   "sub": {
+    "3": "",
+    "6": "",
+    "8": "",
+    "9": "",
+    "10": "",
+    "12": "",
+    "13": "",
+    "17": "",
+    "0": "w",
+    "1": "w",
+    "2": "w",
+    "4": "b",
+    "5": "b",
+    "7": "b",
+    "11": "j",
+    "14": "b",
+    "15": "b",
+    "16": "b",
+    "18": ""
+   }
+  },
+  "12": {
+   "name": "member appears",
+   "args": "M"
+  },
+  "13": {
+   "name": "person appears",
+   "args": "P"
+  },
+  "14": {
+   "name": "person goes",
+   "args": "b"
+  },
+  "15": {
+   "name": "slide the picture",
+   "args": "bbb"
+  },
+  "16": {
+   "name": "party",
+   "args": "b"
+  },
+  "17": {
+   "name": "walk far",
+   "args": "bbb"
+  },
+  "18": {
+   "name": "shift",
+   "args": "bbb"
+  },
+  "19": {
+   "name": "count",
+   "args": "",
+   "sub": {
+    "0": "b",
+    "else": "j"
+   }
+  },
+  "1A": {
+   "name": "shift the picture",
+   "args": "bb"
+  },
+  "1B": {
+   "name": "fade",
+   "args": "bbw"
+  },
+  "1C": {
+   "name": "over or under",
+   "args": "bb"
+  },
+  "1D": {
+   "name": "colours at once",
+   "args": "bw"
+  },
+  "1E": {
+   "name": "keep the colours",
+   "args": "b"
+  },
+  "1F": {
+   "name": "pose",
+   "args": "bbb"
+  },
+  "20": {
+   "name": "pose ends",
+   "args": "b"
+  },
+  "21": {
+   "name": "look",
+   "args": "bb"
+  },
+  "22": {
+   "name": "load a picture",
+   "args": "bwb"
+  },
+  "23": {
+   "name": "show a picture",
+   "args": "bbbbbbbbbbbb"
+  },
+  "24": {
+   "name": "write a text",
+   "args": "ww"
+  },
+  "25": {
+   "name": "if button",
+   "args": "bwj"
+  },
+  "26": {
+   "name": "party looks",
+   "args": "b"
+  },
+  "27": {
+   "name": "if window",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "j",
+    "2": ""
+   }
+  },
+  "28": {
+   "name": "picture goes",
+   "args": "b"
+  },
+  "29": {
+   "name": "ask",
+   "args": "t"
+  },
+  "2A": {
+   "name": "price",
+   "args": "",
+   "sub": {
+    "0": "ww",
+    "1": "",
+    "2": "",
+    "3": "j",
+    "4": "",
+    "5": "",
+    "6": ""
+   }
+  },
+  "2B": {
+   "name": "battle",
+   "args": "b"
+  },
+  "2C": {
+   "name": "light or dark side",
+   "args": ""
+  },
+  "2D": {
+   "name": "flag",
+   "args": "F"
+  },
+  "2E": {
+   "name": "remove element",
+   "args": "w"
+  },
+  "2F": {
+   "name": "put element",
+   "args": "bbbww"
+  },
+  "30": {
+   "name": "person",
+   "args": "",
+   "sub": {
+    "0": "bb",
+    "1": "bw",
+    "2": "b",
+    "3": "b",
+    "4": "b",
+    "5": "b",
+    "6": "bb",
+    "7": "bww",
+    "8": "bww",
+    "9": "bb",
+    "10": "bb"
+   }
+  },
+  "31": {
+   "name": "church",
+   "args": "",
+   "sub": {
+    "0": "jjbb",
+    "1": "j",
+    "2": "",
+    "3": "",
+    "4": ""
+   }
+  },
+  "32": {
+   "name": "window stays",
+   "args": "b"
+  },
+  "33": {
+   "name": "wait for picture",
+   "args": "bb"
+  },
+  "34": {
+   "name": "picture is over",
+   "args": ""
+  },
+  "35": {
+   "name": "shop",
+   "args": ""
+  },
+  "36": {
+   "name": "remove all of a number",
+   "args": "w"
+  },
+  "37": {
+   "name": "thing",
+   "args": "bb"
+  },
+  "38": {
+   "name": "battle of the square",
+   "args": ""
+  },
+  "39": {
+   "name": "rest",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "",
+    "2": "b",
+    "3": ""
+   }
+  },
+  "3A": {
+   "name": "if not chosen",
+   "args": "j"
+  },
+  "3B": {
+   "name": "wait for the slide",
+   "args": ""
+  },
+  "3C": {
+   "name": "member as he is",
+   "args": "b"
+  },
+  "3D": {
+   "name": "member becomes higher",
+   "args": "b"
+  },
+  "3E": {
+   "name": "renumber",
+   "args": "ww"
+  },
+  "3F": {
+   "name": "wait for the fade",
+   "args": ""
+  },
+  "40": {
+   "name": "colours of people",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bb",
+    "2": ""
+   }
+  },
+  "41": {
+   "name": "sound with values",
+   "args": "",
+   "sub": {
+    "0": "w",
+    "1": "w",
+    "2": "w",
+    "3": "",
+    "4": "j",
+    "5": "",
+    "6": "",
+    "7": "www",
+    "8": "www",
+    "9": "ww",
+    "10": "j",
+    "11": "j",
+    "12": "www",
+    "13": "ww",
+    "14": "wwww",
+    "15": "ww",
+    "16": "j",
+    "17": "ww",
+    "18": ""
+   }
+  },
+  "42": {
+   "name": "by the way he looks",
+   "args": "jjj"
+  },
+  "43": {
+   "name": "change squares",
+   "args": "www"
+  },
+  "44": {
+   "name": "colours of the place",
+   "args": ""
+  },
+  "45": {
+   "name": "set a person",
+   "args": "bbbb"
+  },
+  "46": {
+   "name": "if map",
+   "args": "bj"
+  },
+  "47": {
+   "name": "if near",
+   "args": "bbj"
+  },
+  "48": {
+   "name": "call",
+   "args": "j"
+  },
+  "49": {
+   "name": "teleport back",
+   "args": ""
+  },
+  "4A": {
+   "name": "show of the orbs",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bb",
+    "2": "b",
+    "3": ""
+   }
+  },
+  "4B": {
+   "name": "show of the bridge",
+   "args": "",
+   "sub": {
+    "0": "w",
+    "1": "bwww",
+    "2": "",
+    "3": "",
+    "255": ""
+   }
+  },
+  "4C": {
+   "name": "next element here",
+   "args": "b"
+  },
+  "4D": {
+   "name": "look at each other",
+   "args": ""
+  },
+  "4E": {
+   "name": "if vehicle",
+   "args": "bj"
+  },
+  "4F": {
+   "name": "nothing",
+   "args": ""
+  },
+  "50": {
+   "name": "show of the crystals",
+   "args": "b"
+  },
+  "51": {
+   "name": "colours again",
+   "args": ""
+  },
+  "80": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "84": {
+   "name": "scenes of the start and the end",
+   "args": "bbwwbbwbb"
+  },
+  "86": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "87": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "88": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "89": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "8A": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "90": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "91": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "92": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "94": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "95": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "96": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "98": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "99": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "9A": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "9B": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "9C": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "A0": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A1": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A2": {
+   "name": "the game of fifteen",
+   "args": "bj"
+  },
+  "A3": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A4": {
+   "name": "the game of fifteen",
+   "args": "bj"
+  },
+  "A5": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A6": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A7": {
+   "name": "the game of fifteen",
+   "args": "j"
+  },
+  "A8": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A9": {
+   "name": "the game of fifteen",
+   "args": "jj"
+  },
+  "AA": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "AB": {
+   "name": "the game of fifteen",
+   "args": "jjjj"
+  },
+  "AC": {
+   "name": "the game of fifteen",
+   "args": "jjjj"
+  },
+  "AD": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "52": {
+   "name": "?",
+   "args": "",
+   "sub": {
+    "0": "b",
+    "1": ""
+   }
+  },
+  "53": {
+   "name": "?",
+   "args": "b"
+  }
+ },
+ "command_note": "the commands of the WonderSwan Color; b a byte, w two, t the number of a line, a four: an address in memory, j four: a place to jump to. 52, 53, 07 with 14 and 15, 11 with 12 and 30 with 0A are new. Lengths HIGH: 9,266 commands follow each other without a gap or an overlap, and the handlers of all but a few were run (84 from 80138A30)",
+ "pictures": {
+  "monsters": "FF1/MS.PAK",
+  "grounds": "FF1/BG.PAK",
+  "members": {
+   "places": "START 3E56C",
+   "count": 12,
+   "poses": 11,
+   "note": "u32 places of twelve packed pictures, a class each: ten poses of 24 by 24 dots, the eleventh below them | HIGH"
+  },
+  "people": {
+   "file": "FF1/NPC.PAK",
+   "looks": "MAP 34B48",
+   "count": 112,
+   "note": "eight bytes a look: u32 place of a list of animations (one for each way: down, up, left, right for most), u16 how many, u16 how many tables of colours below the named one. The animations are ANM of the library, their dots and colours lie in one sheet, which goes to 256, 0 of the picture memory, its colours to 256, 232 | HIGH"
+  },
+  "sheets": ["START 2E8C0", "START 2F7A0", "START 30D58", "START 32EC8", "START 3365C", "START 3375C", "START 337C4", "START 33894", "MAP 6B785", "MAP 6C905", "MAP 6CB37", "MAP 6D05D", "MAP 6ED25", "MAP 6F2C8", "MAP 70D2D", "ENDING 10AC0", "ENDING 14464", "ENDING 194D0", "ENDING 1CB98", "ENDING 218E0", "ENDING 25740", "ENDING 2928C", "ENDING 2C5B8"],
+  "sheets_note": "packed pictures in the program and its overlays: windows and signs, two sheets of letters, a small member, clock and balloons, lightning, clouds, signs of the world, scenes of the end | HIGH"
+ },
+ "sound": {
+  "file": "FF1/BGM.DAT",
+  "first": 98,
+  "step": 214,
+  "bank_count": 34,
+  "banks": "START 684A0",
+  "songs": "START 686C0",
+  "song_count": 62,
+  "effect_bank": "START 3F718",
+  "effects": ["START 67D60", 464],
+  "note": "the file: the waves of the sounds, then 34 banks of 214 sectors each: head and waves of a VAB, then its songs as SEQ. The table of banks has four u32: length of the head, of the waves, of the songs, sectors; the table of songs twelve bytes by the numbers of the WonderSwan Color: s16 memory it goes to, s16, s16 bank, u16 place among its songs, u16 volume, u16 | 80019940 | HIGH. The sounds have a list of 464 u32 places by number (0 none; 111 of them), and the head of their waves in the program. FF1/SE.DAT holds two more VAB with two and four SEQ"
+ }
+}

@@ -21,13 +21,15 @@ TESTS = {1: 'is', 2: 'is not', 3: 'is below', 4: 'is above', 5: 'is not above', 
 
 
 class Rom:
+    book = BOOK
+
     def __init__(self, path=None, data=None):
         if data is None:
             with open(path, 'rb') as f: data = f.read()
-        self.known = '%08x' % zlib.crc32(data) == BOOK['crc32']
-        if len(data) != BOOK['size'] or data[0x3D25A2:0x3D25A8] != bytes.fromhex('6B775465F178'): raise ValueError('not Final Fantasy II (Japan) for WonderSwan Color')
-        self.b = data; self.letters = {at(k): v for k, v in BOOK['letters'].items()}; self.menu = {**self.letters, **{at(k): v for k, v in BOOK['letters_menu'].items()}}
-        self.more = {at(k): v[0] for k, v in BOOK['codes'].items()}; self.kept = {}
+        self.known = '%08x' % zlib.crc32(data) == self.book['crc32']
+        if len(data) != self.book['size'] or data[0x3D25A2:0x3D25A8] != bytes.fromhex('6B775465F178'): raise ValueError('not Final Fantasy II (Japan) for WonderSwan Color')
+        self.b = data; self.letters = {at(k): v for k, v in self.book['letters'].items()}; self.menu = {**self.letters, **{at(k): v for k, v in self.book['letters_menu'].items()}}
+        self.more = {at(k): v[0] for k, v in self.book['codes'].items()}; self.kept = {}
 
     def u(self, p): return self.b[p] | self.b[p + 1] << 8
 
@@ -35,13 +37,13 @@ class Rom:
 
     # ---- texts
     def text_at(self, name, i):
-        t = BOOK['texts'][name]
+        t = self.book['texts'][name]
         if not 0 <= i < t['count']: raise IndexError('%s %d' % (name, i))
         a = at(t['at']); return (a & ~0xFFFF) + self.u(a + 2 * i)
 
     def raw(self, name, i):
         """The bytes of a text without the FF that ends it."""
-        p = q = self.text_at(name, i); talk = 'code' in BOOK['texts'][name]
+        p = q = self.text_at(name, i); talk = 'code' in self.book['texts'][name]
         while self.b[q] != 0xFF: q += 1 + (self.more.get(self.b[q], 0) if talk else 0)
         return self.b[p:q]
 
@@ -54,23 +56,23 @@ class Rom:
             else: out.append((self.letters if talk else self.menu).get(c, '<%02X>' % c))
         return ''.join(out)
 
-    def text(self, name, i): return self.words(self.raw(name, i), 'code' in BOOK['texts'][name])
+    def text(self, name, i): return self.words(self.raw(name, i), 'code' in self.book['texts'][name])
 
     def name(self, i): return self.text('names', i).replace('\u3000', ' ')
 
-    def line(self, i): return self.text('lines', i) if i < BOOK['texts']['lines']['count'] else '?'
+    def line(self, i): return self.text('lines', i) if i < self.book['texts']['lines']['count'] else '?'
 
     # ---- tables
-    def count(self, table): return BOOK['tables'][table]['count']
+    def count(self, table): return self.book['tables'][table]['count']
 
     def row(self, table, i):
-        t = BOOK['tables'][table]
+        t = self.book['tables'][table]
         if not 0 <= i < t['count']: raise IndexError('%s %d' % (table, i))
         p = at(t['at']) + t['size'] * i; out = {}
         for f, k, *_ in t['fields']: n = SIZES[k]; out[f] = int.from_bytes(self.b[p:p + n], 'little'); p += n
         return out
 
-    def named(self, table, i): f = BOOK['tables'][table].get('from'); return self.name(f[1] + i) if f else ''
+    def named(self, table, i): f = self.book['tables'][table].get('from'); return self.name(f[1] + i) if f else ''
 
     def monster(self, i): return self.name(256 + i)
 
@@ -90,16 +92,16 @@ class Rom:
         r = self.row('chests', i); return {1: 'gil', 2: 'thing', 4: 'guarded'}.get(r['what'], 'kind %d' % r['what']), r['value']
 
     def member(self, i):
-        t = BOOK['tables']['party']; p = at(t['at']) + t['size'] * i; m = self.b[p:p + t['size']]; w = lambda a: m[a] | m[a + 1] << 8
+        t = self.book['tables']['party']; p = at(t['at']) + t['size'] * i; m = self.b[p:p + t['size']]; w = lambda a: m[a] | m[a + 1] << 8
         return {'who': m[0] & 15, 'left_handed': bool(m[0] & 0x80), 'front_row': not m[0] & 0x40, 'name': self.words(bytes(c for c in m[2:8] if c != 0xFF), False), 'hp': w(8), 'most_hp': w(10), 'mp': w(12), 'most_mp': w(14),
                 'strength': m[16], 'agility': m[17], 'stamina': m[18], 'intelligence': m[19], 'spirit': m[20], 'magic_power': m[21], 'head': m[22], 'body': m[23], 'arms': m[24], 'right': m[25], 'left': m[26], 'things': [v for v in m[27:29] if v],
                 'spells': [(v, m[62 + 2 * k] + 1) for k, v in enumerate(m[29:45]) if v], 'weapons': {k: m[46 + 2 * k] + 1 for k in range(8) if m[46 + 2 * k]}, 'evasion': m[94] + 1, 'magic_defence': m[96] + 1}
 
     # ---- maps
-    def listed(self, name, i): a, n = BOOK['maps']['lists'][name]; return self.far(at(a) + 4 * i)
+    def listed(self, name, i): a, n = self.book['maps']['lists'][name]; return self.far(at(a) + 4 * i)
 
     def header(self, m):
-        H = BOOK['maps']['header']; p = self.far(at(BOOK['maps']['headers']) + 4 * m); u = self.u; r = lambda k: [u(p + H[k][0] + 2 * i) for i in range(H[k][1])]
+        H = self.book['maps']['header']; p = self.far(at(self.book['maps']['headers']) + 4 * m); u = self.u; r = lambda k: [u(p + H[k][0] + 2 * i) for i in range(H[k][1])]
         return dict(at=p, tiles=r('tiles'), colours=r('colours'), **{k: u(p + H[k]) for k in ('fixed', 'squares', 'lower', 'upper', 'does', 'patterns')}, song=self.b[p + H['song']], kind=self.b[p + H['kind']], ground=self.b[p + H['ground']])
 
     def chunk(self, layer, p):
@@ -123,9 +125,9 @@ class Rom:
         """(rows of squares, [(place, squares, place behind)] of its chunks): 48 by 48 of a map, 256 by 256 of the world (map 0). ``later``: numbers of
         the ten chunks of the world that take another shape in the story."""
         H = self.header(m); read = self.deeds if name == 'does' else lambda p: self.chunk(name if m else 'lower', p); ends = []
-        if m: a = self.listed(name, H[name]); order = self.b[at(BOOK['maps']['chunks']):][:16]; many = 3; places = [[a + 2 * order[4 * y + x] for x in range(3)] for y in range(3)]; places = [[q + self.u(q) for q in r] for r in places]
+        if m: a = self.listed(name, H[name]); order = self.b[at(self.book['maps']['chunks']):][:16]; many = 3; places = [[a + 2 * order[4 * y + x] for x in range(3)] for y in range(3)]; places = [[q + self.u(q) for q in r] for r in places]
         else:
-            a = 0x310000 + self.u(at(BOOK['maps']['lists'][name][0])); many = 16; other = self.b[at(BOOK['maps']['world']['other']):][:10]
+            a = 0x310000 + self.u(at(self.book['maps']['lists'][name][0])); many = 16; other = self.b[at(self.book['maps']['world']['other']):][:10]
             places = [[self.far(a + 4 * (256 + other.index(c) if c in other and other.index(c) in later else c)) for c in range(16 * y, 16 * y + 16)] for y in range(16)]
         rows = [[0] * (16 * many) for _ in range(16 * many)]
         for cy in range(many):
@@ -148,18 +150,18 @@ class Rom:
 
     def chance(self, m): return self.row('map_chance', m)['below'], self.row('map_group', m)['group']
 
-    def place(self, m, x=0, y=0): P = BOOK['maps']['places']; return self.text('places', self.b[at(P['maps']) + m] if m else self.b[at(P['world']) + (y >> 2) * 64 + (x >> 2)])
+    def place(self, m, x=0, y=0): P = self.book['maps']['places']; return self.text('places', self.b[at(P['maps']) + m] if m else self.b[at(P['world']) + (y >> 2) * 64 + (x >> 2)])
 
     def famicom(self):
         """{map: the map of the Famicom that is the same place}; the first map here that a map there has comes first in number."""
-        return {int(a): int(b) for a, b in (x.split('=') for x in BOOK['maps']['famicom'].split())}
+        return {int(a): int(b) for a, b in (x.split('=') for x in self.book['maps']['famicom'].split())}
 
     # ---- event scripts
-    def scripts(self, group): """Places of the scripts in their bank."""; G = BOOK['scripts'][group]; return [self.u(at(G['at']) + 2 * i) for i in range(G['count'])]
+    def scripts(self, group): """Places of the scripts in their bank."""; G = self.book['scripts'][group]; return [self.u(at(G['at']) + 2 * i) for i in range(G['count'])]
 
     def command(self, base, p):
         """(number, values, places it can jump to, scripts it calls, next place) of the command at ``p`` of the bank at ``base``."""
-        op = self.b[base + p]; c = BOOK['commands'].get('%02X' % op); p += 1; values = []; jumps = []; calls = []
+        op = self.b[base + p]; c = self.book['commands'].get('%02X' % op); p += 1; values = []; jumps = []; calls = []
         if c is None: raise ValueError('no command %02X at %04X' % (op, p - 1))
         for k in c['args']:
             n = VALUES[k]; v = self.b[base + p] if k == 'b' else self.u(base + p) if k != 'P' else self.b[base + p:base + p + 32].hex(); p += n; values.append(v)
@@ -182,7 +184,7 @@ class Rom:
 
     def told(self, op, v):
         """A command in words."""
-        s = BOOK['commands']['%02X' % op]['name']; k = BOOK['commands']['%02X' % op]['args']; flag = lambda f, n: 'flag %d' % n if f == 0x091C else 'flag %d of %04X' % (n, f)
+        s = self.book['commands']['%02X' % op]['name']; k = self.book['commands']['%02X' % op]['args']; flag = lambda f, n: 'flag %d' % n if f == 0x091C else 'flag %d of %04X' % (n, f)
         if op in (0x05, 0x5D): return 'line %d: %s' % (v[0], self.line(v[0]).replace('\n', ' / '))
         if op == 0x0F: return ('set ' if v[0] else 'clear ') + flag(v[1], v[2])
         if op == 0x36: return 'if %s is %s, to %04X' % (flag(v[1], v[2]), 'set' if v[0] else 'clear', v[3])

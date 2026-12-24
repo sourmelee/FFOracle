@@ -1,8 +1,9 @@
 """Final Fantasy II for the WonderSwan Color: the loaded cartridge.
 
 The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff2-wsc.md``. Maps keep the numbers of the cartridge: 0 is the
-world, and every shop and house has a map of its own. English is borrowed from the unreleased American version for the Famicom when that
-is loaded, and always marked; names of places in brackets are given here. Nothing here needs Tk.
+world, and every shop and house has a map of its own. English is borrowed from the disc of Final Fantasy Origins, which translates this
+version line by line, or else from the unreleased American version for the Famicom, and always marked; names of places in round brackets
+are given here. Nothing here needs Tk.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from typing import Dict, List, Optional
 
 from ..ff2nes.data import SERVICE, SHOPS, Ff2Game
 from ..ffsentinel import tool
+from ..origins import disc_path, second_area, told
 from ..wsc_common import CHANCES, WORLD, WscGame, image, one_line
 
 KEY = "ff2-wsc"
@@ -34,18 +36,32 @@ NEW_LINES = 596                            # lines from here on belong to the sc
 SPELL_NAMES, NAMED_ACTS = 192, 40          # spell 1 is this name; so many spells have theirs there, the others among the acts
 #: scripts of people that serve -> the number that a person who does so has on the Famicom
 SERVE = {0x80BB: 0xDC, 0x80C0: 0xDD, 0x80C1: 0xDE, 0x80C2: 0xDF, 0x80C3: 0xDF}
+FIRST_PLACE = 15                           # the names of places before it are fields of the world, which Origins names elsewhere
 OUT, DOOR, CHEST = 0xFF01, 0xFF00, 0x4B    # what the script number of a way stands for
+
+
+def line_lists() -> Dict[str, list]:
+    """Label -> numbers of its lines: the three lists that the Famicom has, then what is new."""
+    old = {name: (first, first + tool("ff2_nes").BOOK["texts"][name]["count"]) for first, name in LISTS.items()}
+    out = {label: list(range(*old[name])) for label, name in (("Lines of people, first list", "lines"), ("Lines of people, second list", "more"), ("Scenes", "scenes"))}
+    taken = {i for numbers in out.values() for i in numbers}
+    return {**out, "New lines": [i for i in range(tool("ff2_wsc").BOOK["texts"]["lines"]["count"]) if i not in taken]}
 
 
 class Ff2WscGame(WscGame):
     TOOL, LENDER, LENT_BY = "ff2_wsc", "prototype", "the unreleased American version for the Famicom"
     TEXTS = {"lines": "Lines", "states": "Names: states", "places": "Names: places", "names": "Names", "told": "What a thing, word or spell is"}
+    SERVE = SERVE
     every_map = range(MAPS)
     map_numbers = tuple(range(MAPS))
 
-    def __init__(self, key, path, names=None, version=""):
-        super().__init__(key, path, names, version)
-        self.rom = tool("ff2_wsc").Rom(self.path)
+    def __init__(self, key, path, names=None, version="", official=False):
+        super().__init__(key, path, names, version, official)
+        self.rom = self._reader()
+
+    def _reader(self):
+        """The reader of tables, texts, maps and scripts."""
+        return tool("ff2_wsc").Rom(self.path)
 
     @cached_property
     def tables(self):
@@ -54,6 +70,8 @@ class Ff2WscGame(WscGame):
 
     # ------------------------------------------------------------- text
     def _lender(self, path):
+        if self.official:
+            return tool("ff2_psx").Disc(str(path))
         rom = tool("ff2_nes").Rom(str(path))
         return rom if rom.prototype else None
 
@@ -67,8 +85,19 @@ class Ff2WscGame(WscGame):
         text = re.sub(r"<([0-9A-F]{2})(?: ([0-9A-F]+))?>", self._code, self.rom.text(name, i))
         return one_line(re.sub(r"\n\n", "\n", text))
 
+    def _official(self, name, i):
+        """The words of the disc of Origins for the same text."""
+        disc, lists = self.lender, tool("ff2_psx").BOOK["texts"]["lists"]
+        if name == "lines":
+            number = disc.wsc_line(i)
+            return told(disc.string(number), disc) if number is not None else ""
+        i -= FIRST_PLACE if name == "places" else 0
+        return told(disc.name(i) if name == "names" else disc.text(name, i), disc, name == "told") if name == "names" or 0 <= i < lists[name][1] else ""
+
     def english(self, name, i):
         """Of the lists of the Famicom that this cartridge took over; not for a line that is empty here."""
+        if self.official:
+            return self._official(name, i) if self.own(name, i) else ""
         if name == "names" and i < MONSTERS + 128 + 30:
             at = ("names", i) if i < MONSTERS else ("monsters", i - MONSTERS) if i < ACTS else ("attacks", NAMED_ACTS + i - ACTS)
         elif name == "lines" and i < NEW_LINES and self.own(name, i):
@@ -86,20 +115,16 @@ class Ff2WscGame(WscGame):
     def texts(self, borrowed=True):
         """The lists of the Famicom edition under its labels, then what is new."""
         read, count = self.said if borrowed else self.own, {name: self.book["texts"][name]["count"] for name in self.TEXTS}
-        old = {name: tool("ff2_nes").BOOK["texts"][name]["count"] for name in LISTS.values()}
         some = lambda name, numbers: lambda: [read(name, i) for i in numbers]
-        first = {name: f for f, name in LISTS.items()}
-        taken = {i for name, f in first.items() for i in range(f, f + old[name])}
         return {"All text": lambda: [read(name, i) for name in count for i in range(count[name])],
-                "Lines of people, first list": some("lines", range(old["lines"])), "Lines of people, second list": some("lines", range(first["more"], first["more"] + old["more"])),
-                "Scenes": some("lines", range(first["scenes"], first["scenes"] + old["scenes"])), "New lines": some("lines", [i for i in range(count["lines"]) if i not in taken]),
+                **{label: some("lines", numbers) for label, numbers in line_lists().items()},
                 "Names: things, people, words": some("names", range(MONSTERS)), "Names: spells and what is done in battle": some("names", [*range(SPELL_NAMES, SPELL_NAMES + NAMED_ACTS), *range(ACTS, count["names"])]),
                 "Names: monsters": some("names", range(MONSTERS, ACTS)), "Names: places": some("places", range(count["places"])), "Names: states": some("states", range(count["states"])),
                 "What a thing, word or spell is": some("told", range(count["told"]))}
 
     # ------------------------------------------------------------- maps
     def area(self, number: int) -> str:
-        return "World" if number == WORLD else next(name for last, name in PLACES.items() if number <= last)
+        return "World" if number == WORLD else second_area(self.lender.place(number)) if self.official else next(name for last, name in PLACES.items() if number <= last)
 
     def room(self, number: int) -> str:
         own = one_line(self.rom.place(number))
@@ -110,16 +135,22 @@ class Ff2WscGame(WscGame):
         if number == WORLD:
             return "World"
         room = self.room(number)
+        if self.official:
+            return self.marked(one_line(self.rom.place(number)), self.lender.place(number))
         return f"{one_line(self.rom.place(number))} ({self.area(number)}{', ' + room if room else ''})"
+
+    def ways(self, number: int) -> list:
+        """[(kind, x, y, script or what stands for one, value, place)]"""
+        return self.rom.ways(number)[0]
 
     def objects(self, number: int) -> dict:
         """Exits, triggers, people and chests of a map or the world. A door that opens is told with the way behind it."""
         if number not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
             for index, (look, who, row, _stands, x, y, _pose, way, _picture, walks, script) in enumerate(self.rom.people(number)[0]):
-                serves = who if who in SHOPS else SERVE.get(script)
+                serves = who if who in SHOPS else self.SERVE.get(script)
                 found["people"].append({"x": x, "y": y, "index": index, "look": look, "who": who, "serves": serves, "row": row, "way": way, "walks": walks, "script": script})
-            ways = self.rom.ways(number)[0]
+            ways = self.ways(number)
             doors = {(x, y) for _kind, x, y, script, _value, _place in ways if script == DOOR}
             for kind, x, y, script, value, place in ways:
                 if script == OUT:
@@ -216,11 +247,11 @@ class Ff2WscGame(WscGame):
     def song_uses(self) -> Dict[int, List[str]]:
         """Song -> the places whose maps have it, the scenes that play it, then the battles."""
         out = defaultdict(list)
-        for number in range(MAPS):
+        for number in self.every_map:
             place = self.room(number) or self.area(number)
             if place not in out[self.song(number)]:
                 out[self.song(number)].append(place)
-        for number in range(MAPS):
+        for number in self.every_map:
             for song in self.events.songs_of(number):
                 if f"scene: {self.area(number)}" not in out[song]:
                     out[song].append(f"scene: {self.area(number)}")
@@ -235,12 +266,13 @@ class Ff2WscGame(WscGame):
 
 
 def game_of(data, key: str) -> Optional[Ff2WscGame]:
-    """The loaded game of the edition, shared by every view, or ``None``. It is read again when the American version comes or goes."""
+    """The loaded game of the edition, shared by every view, or ``None``. It is read again when what lends its English comes or goes."""
     files, names = data.titles.get(key), data.titles.get("ff2-names")
     if files is None:
         return None
-    names = names.path if names is not None else None
+    disc = disc_path(data)
+    names = disc or (names.path if names is not None else None)
     game = getattr(files, "game", None)
     if game is None or game.names != names:
-        files.game = Ff2WscGame(key, files.path, names, files.version)
+        files.game = Ff2WscGame(key, files.path, names, files.version, disc is not None)
     return files.game

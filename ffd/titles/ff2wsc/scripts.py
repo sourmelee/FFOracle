@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from ...services.scripts import BscLine
 from ..ff2nes.data import SERVICE, SHOPS
+from ..ffsentinel import tool
 from ..wsc_common import WscEventService
-from .data import MAPS, Ff2WscGame
+from .data import Ff2WscGame
 
 BY_MAP, PEOPLE, FIELD = range(3)           # the groups of the event tree
 #: group -> (its list in the JSON, what is added to a number that calls it, label)
@@ -21,28 +22,35 @@ MEMBER_WITH_LEON = 9
 
 class Ff2WscEventService(WscEventService):
     USAGE = ("items", "flag", "dialogue", "formations", "map", "event", "op")
+    LISTS, FLAGS_AT = LISTS, FLAGS_AT
 
     def __init__(self, game: Ff2WscGame):
         super().__init__(game)
-        self.places = {name: game.rom.scripts(name) for name, _add, _label in LISTS.values()}
-        self.base = {name: int(game.book["scripts"][name]["at"], 16) & 0xFF0000 for name in self.places}
+        self.places = self._lists()
+
+    def _lists(self) -> dict:
+        """List of scripts -> their places."""
+        self.base = {name: int(self.game.book["scripts"][name]["at"], 16) & 0xFF0000 for name, _add, _label in self.LISTS.values()}
+        return {name: self.game.rom.scripts(name) for name in self.base}
 
     def maps(self):
-        own = [(BY_MAP, 0, m) for m in range(MAPS) if self._starts(m)]
-        return own + [(group, 0, i) for group, (name, _add, _label) in LISTS.items() for i in range(-(-len(self.places[name]) // self.BLOCK))]
+        own = [(BY_MAP, 0, m) for m in self.game.every_map if self._starts(m)]
+        return own + [(group, 0, i) for group, (name, _add, _label) in self.LISTS.items() for i in range(-(-len(self.places[name]) // self.BLOCK))]
 
-    @staticmethod
-    def group_label(group):
-        return "Maps: their people and squares" if group == BY_MAP else LISTS[group][2]
+    def group_label(self, group):
+        return "Maps: their people and squares" if group == BY_MAP else self.LISTS[group][2]
 
     def _numbers(self, group, block):
-        return range(block * self.BLOCK, min(block * self.BLOCK + self.BLOCK, len(self.places[LISTS[group][0]])))
+        return range(block * self.BLOCK, min(block * self.BLOCK + self.BLOCK, len(self.places[self.LISTS[group][0]])))
 
     def map_label(self, group, _pack, number):
         if group == BY_MAP:
             return self.game.map_label(number)
         numbers = self._numbers(group, number)
         return f"scripts {numbers[0]} to {numbers[-1]}"
+
+    def _called(self, group, number):
+        return self.LISTS[group][1] + number
 
     # ------------------------------------------------------------ commands
     def start(self, number):
@@ -51,11 +59,15 @@ class Ff2WscEventService(WscEventService):
         n = number & 0x7FFF
         return (name, self.places[name][n]) if n < len(self.places[name]) else None
 
+    def _walk(self, name, place):
+        return self.game.rom.walk(self.base[name], [place])
+
     def _read(self, start):
-        name, place = start
-        seen, _called, bad = self.game.rom.walk(self.base[name], [place])
-        out = [(op, f"{p:04X}  {text}", links) for p, (op, values, _next) in sorted(seen.items()) for text, links in [self.told(op, values)]]
-        return out + [(-1, f"{p:04X}  cannot be read: {why}", []) for p, why in bad]
+        seen, _called, bad = self._walk(*start)
+        return [self._line(f"{p:04X}", op, values) for p, (op, values, _next) in sorted(seen.items())] + [(-1, f"{p:04X}  cannot be read: {why}", []) for p, why in bad]
+
+    def _does(self, op, values):
+        return tool("ff2_psx").alike(self.game.rom, op, values)
 
     def told(self, op, v):
         """(a command in words, links)"""
@@ -75,7 +87,7 @@ class Ff2WscEventService(WscEventService):
         for k, (kind, value) in enumerate(zip(words["args"], v)):
             if kind == "s":
                 links.append(("event", value))
-            elif kind == "f" and value == FLAGS_AT:         # the number of the flag comes behind the field it is in
+            elif kind == "f" and value == self.FLAGS_AT:         # the number of the flag comes behind the field it is in
                 links.append(("flag", v[k + 1]))
         return text, links
 
@@ -88,7 +100,7 @@ class Ff2WscEventService(WscEventService):
     def songs_of(self, number) -> list:
         """The songs that the scripts of a map play, with those they call."""
         out, seen = [], set()
-        todo = [self.start(n) for n in [*(p["script"] for p in self.game.objects(number)["people"]), *(t["script"] for t in self.game.objects(number)["triggers"])] if n is not None]
+        todo = [self.start(n) for n in [*(p["script"] for p in self.game.objects(number)["people"]), *(t["script"] for t in self.game.objects(number)["triggers"])] if isinstance(n, int)]
         while todo:
             start = todo.pop()
             if start is None or start in seen:
@@ -108,7 +120,7 @@ class Ff2WscEventService(WscEventService):
             if p["script"] is not None and self.start(p["script"]):
                 out.append((f"person at {p['x']},{p['y']}", p["script"] & 0x7FFF, (self._wares(p["serves"]) if p["serves"] in SHOPS else []) + self.lines(self.start(p["script"]))))
         for t in found["triggers"]:
-            if self.start(t["script"]):
+            if isinstance(t["script"], int) and self.start(t["script"]):
                 out.append((f"square at {t['x']},{t['y']}", t["script"] & 0x7FFF, self.lines(self.start(t["script"]))))
         return out
 
@@ -120,7 +132,7 @@ class Ff2WscEventService(WscEventService):
     def events(self, group, number):
         if group == BY_MAP:
             return {"events": [self._event(n, title, lines) for title, n, lines in self._starts(number)]}
-        name = LISTS[group][0]
+        name = self.LISTS[group][0]
         return {"events": [self._event(n, f"script {n}", self.lines((name, self.places[name][n]))) for n in self._numbers(group, number)]}
 
     def _label(self, kind, n):

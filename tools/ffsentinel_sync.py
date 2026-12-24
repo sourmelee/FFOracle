@@ -36,6 +36,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "tools/ff4_rom.py", "tools/ff4_snes_media.py", "schemas/ff4_snes.json", "data/ff4_snes_event_commands.json",
          "tools/ff4_psx.py", "tools/ff4_psp.py", "tools/ff4_psp_media.py", "data/ff4_psp.json", "tools/ff4_wsc.py", "tools/ff4_wsc_media.py", "data/ff4_wsc.json", "tools/ff4_gba.py", "tools/ff4_gba_media.py", "tools/ff4_gba_snes.py", "data/ff4_gba.json", "data/ff4_gba_snes.json",
          "tools/ff1_nes.py", "tools/ff1_nes_media.py", "tools/ff1_nes_people.py", "tools/ff1_nes_rules.py", "tools/ff1_nes_menu.py", "tools/ff1_nes_sound.py", "data/ff1_nes.json",
+         "tools/ff1_psx.py", "tools/ff1_psx_media.py", "tools/ff1_psx_sound.py", "data/ff1_psx.json", "tools/ff2_psx.py", "tools/ff2_psx_media.py", "tools/ff2_psx_sound.py", "data/ff2_psx.json",
          "tools/ff1_wsc.py", "tools/ff1_wsc_media.py", "tools/ff1_wsc_sound.py", "data/ff1_wsc.json", "tools/ff2_wsc.py", "tools/ff2_wsc_media.py", "tools/ff2_wsc_sound.py", "data/ff2_wsc.json",
          "tools/ff2_nes.py", "tools/ff2_nes_media.py", "tools/ff2_nes_people.py", "tools/ff2_nes_scenes.py", "tools/ff2_nes_rules.py", "tools/ff2_nes_menu.py",
          "tools/ff2_nes_save.py", "tools/ff2_nes_sound.py", "data/ff2_nes.json",

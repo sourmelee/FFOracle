@@ -33,6 +33,11 @@ def unpack(b, p):
     return bytes(out[:n]), q
 
 
+def places(book):
+    """{number here: number on the Famicom} as a part of the JSON lists them."""
+    return {int(a): int(b) for a, b in (x.split('=') for x in book['famicom'].split())}
+
+
 class Rom:
     book = BOOK                             # a later edition with the same tables has a book of its own
 
@@ -178,13 +183,19 @@ class Rom:
         if not k: return []
         p = 0x370000 + self.u(self.at(E['rate_rows']) + 2 * (k - 1)); return [self.u(p + 2 * i) for i in range(16)]
 
+    def rates_world(self, ground):
+        """The same for a kind of ground of the world, 0 to 11: 7000:48F0."""
+        p = 0x370000 + self.u(self.at(self.book['encounters']['rates_world']) + 2 * ground); return [self.u(p + 2 * i) for i in range(16)]
+
+    def song(self, m): return self.b[self.at(self.book['maps']['music']) + m]
+
     def famicom(self):
         """{map: the map of the Famicom that is the same place}; the first map here that a map there has comes first in number."""
-        return {int(a): int(b) for a, b in (x.split('=') for x in self.book['maps']['famicom'].split())}
+        return places(self.book['maps'])
 
     def pairs(self, name):
         """{number here: number there} of the shops or chests that are the same on the Famicom."""
-        return {int(a): int(b) for a, b in (x.split('=') for x in self.book[name]['famicom'].split())}
+        return places(self.book[name])
 
     # ---- event scripts
     def script_at(self, number, group=None):

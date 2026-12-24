@@ -212,7 +212,8 @@ class RowCompare:
 
 
 # ------------------------------------------------------------------ script lines
-ADDRESS = re.compile(r"\b[C-F][0-9A-F][+/][0-9A-F]{4,5}\b|->\s*L_[0-9a-f]+|\bL_[0-9a-f]+\b|(?<=ELSE )0x[0-9a-f]+|(?<=JMP )0x[0-9a-f]+")
+ADDRESS = re.compile(r"\b[C-F][0-9A-F][+/][0-9A-F]{4,5}\b|->\s*L_[0-9a-f]+|\bL_[0-9a-f]+\b|(?<=ELSE )0x[0-9a-f]+|(?<=JMP )0x[0-9a-f]+"
+                     r"|^[0-9A-F]{4,5}(?=  )|(?<=, to )[0-9A-F]{4,5}$")
 #: what the title of an event says about its place in the script and its length
 MOVES = re.compile(r"^event \d+: |\b\d+ commands?\b")
 

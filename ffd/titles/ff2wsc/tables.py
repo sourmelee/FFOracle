@@ -17,7 +17,7 @@ from ..ffsentinel import tool
 from ..rom_common import Named
 from ..schema_tables import Choice
 from ..wsc_common import CHANCES, WORLD, WscTables
-from .data import MAPS, MONSTERS, NAMED_ACTS, SPELL_NAMES
+from .data import MONSTERS, NAMED_ACTS, SPELL_NAMES
 
 ARMOUR, BARE_HAND = 0x6F, 0x30             # number of armour 0, which is none; an empty hand
 KEEPERS = {0: "spells", 1: "weapons", 2: "armour", 3: "things"}
@@ -131,7 +131,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
 
     def _rows_encounters(self):
         rows, users, maps = [], defaultdict(list), defaultdict(list)
-        for number in range(1, MAPS):
+        for number in self.game.every_map[1:]:
             chance, row, _ground = self.game.fights(number)
             if chance:
                 users[row].append(self.game.area(number))
@@ -167,7 +167,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
             use = self.use_of(i) if not 0x30 <= i <= 0x6F else rom.row("weapons", i - 0x30)["use"]
             use = None if use == 0xFF else use
             fields = {"kind": next(word for below, word in KINDS if i < below), "sells_for": rom.sale(i) if 0x10 <= i < 0xC0 and i not in (0x2F, 0x30) else "", "in_battle": self.use(use) if use is not None else "", "sold_in": [f"shop {s}, {price} gil" for s, price in sold[i]], "in_chests": chests[i],
-                      "left_by": [Named(m, self.name("monsters", m)) for m in sorted(left[i])], "told": self.game.own("told", i)}
+                      "left_by": [Named(m, self.name("monsters", m)) for m in sorted(left[i])], "told": self.game.said("told", i)}
             links = [("does", "uses", use)] * (use is not None)
             links += [("weapon", "weapons", i - 0x30)] if 0x30 <= i <= 0x6F else [("armour", "armour", i - ARMOUR)] if 0x70 <= i <= 0x97 else [("spell", "spells", i - 0xC0)] if 0xC0 <= i <= 0xE7 else []
             links += [("shop", "shops", SHOPS[0] + s) for s, _price in sold[i]] + [("chest", "chests", c) for c in chests[i]] + [("left by", "monsters", m) for m in sorted(left[i])]
@@ -179,7 +179,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
         for row in rows:
             row.fields["picture"] = f"{self.rom.row('spells', row.id)['picture']:02X}"
             if row.id < NAMED_ACTS:
-                row.fields["told"] = self.game.own("told", SPELL_NAMES + row.id)
+                row.fields["told"] = self.game.said("told", SPELL_NAMES + row.id)
         return rows
 
     # ------------------------------------------------------------ people
@@ -192,13 +192,14 @@ class Ff2WscTables(WscTables, Ff2Tables):
                       "equipment": [self.game.item(v) for v in worn], "spells": [f"{self.game.item(SPELL_NAMES - 1 + v)}, level {level}" for v, level in m["spells"]], "weapon_levels": [f"{WEAPONS[k]} {level}" for k, level in m["weapons"].items()] or "all 1",
                       "evasion_level": m["evasion"], "magic_defence_level": m["magic_defence"], "left_handed": "yes" if m["left_handed"] else "", "front_row": "yes" if m["front_row"] else "",
                       "open_bytes": [self.rom.b[at + 1], self.rom.b[at + 45]]}
-            english = self.game.lender.other.party(i)["name"] if i < 9 and self.game.lender is not None and self.game.lender.other is not None else ""
+            lender = self.game.lender
+            english = "" if lender is None else lender.member(i)["name"] if self.game.official else lender.other.party(i)["name"] if i < 9 and lender.other is not None else ""
             rows.append(Row(i, self.game.marked(m["name"], english), body=bytes(self.rom.b[at:at + table["size"]]), fields=fields, links=[("has", "items", v) for v in dict.fromkeys(worn)]))
         return rows
 
     def _rows_shops(self):
         stands, rows = defaultdict(list), []
-        for number in range(MAPS):
+        for number in self.game.every_map:
             for p in self.game.objects(number)["people"]:
                 if p["serves"] and number not in stands[p["serves"]]:
                     stands[p["serves"]].append(number)
@@ -208,10 +209,13 @@ class Ff2WscTables(WscTables, Ff2Tables):
             if who in SERVICES:
                 rows.append(Row(who, SERVICE[who], fields={"goods": "", "places": places}, links=links))
                 continue
-            keeper, wares = self.rom.shop(i)
-            rows.append(Row(who, f"shop {i}: {self.goods(i)}", body=self._body("shops", i), fields={"goods": [Named(x, f"{self.game.item(x)}, {price} gil") for x, price in wares], "keeper": Choice(keeper, {str(k): v for k, v in KEEPERS.items()}), "places": places, "open_byte": self.rom.row("shops", i)["unknown_8"]},
+            wares = self.wares(i)
+            rows.append(Row(who, f"shop {i}: {self.goods(i)}", body=self._body("shops", i), fields={"goods": [Named(x, f"{self.game.item(x)}, {price} gil") for x, price in wares], **self._keeper(i), "places": places},
                             links=links + [("sells", "items", x) for x, _price in wares]))
         return rows
+
+    def _keeper(self, i) -> dict:
+        return {"keeper": Choice(self.rom.shop(i)[0], {str(k): v for k, v in KEEPERS.items()}), "open_byte": self.rom.row("shops", i)["unknown_8"]}
 
     # ------------------------------------------------------------ places
     def _rows_chests(self):
@@ -228,14 +232,16 @@ class Ff2WscTables(WscTables, Ff2Tables):
                             + [("map", "map_headers", n) for n in dict.fromkeys(n for n, _x, _y in here)]))
         return rows
 
+    def _head(self, head) -> dict:
+        return {"kind": head["kind"], "layers": [head[k] for k in ("lower", "upper", "does")], "tiles": [t for t in head["tiles"] if t != 0xFFFF], "colours": [c for c in head["colours"] if c != 0xFFFF]}
+
     def _rows_map_headers(self):
         rows = []
-        for number in range(MAPS):
+        for number in self.game.every_map:
             head, (chance, row, ground), found = self.rom.header(number), self.game.fights(number), self.game.objects(number)
             ways, chests = list(dict.fromkeys(e["map"] for e in found["exits"])), sorted({c["number"] for c in found["chests"]})
             there = self.game.famicom.get(number)
-            fields = {"song": head["song"], "chance": chance if number != WORLD else "by the way of travelling", "encounters": row if chance and number != WORLD else "", "ground": ground, "ways": [self.game.map_label(n) for n in ways], "chests": chests, "kind": head["kind"],
-                      "layers": [head[k] for k in ("lower", "upper", "does")], "tiles": [t for t in head["tiles"] if t != 0xFFFF], "colours": [c for c in head["colours"] if c != 0xFFFF], "famicom": there if there is not None else ""}
+            fields = {"song": head["song"], "chance": chance if number != WORLD else "by the way of travelling", "encounters": row if chance and number != WORLD else "", "ground": ground, "ways": [self.game.map_label(n) for n in ways], "chests": chests, **self._head(head), "famicom": there if there is not None else ""}
             rows.append(Row(number, self.game.place(number), fields=fields, links=[("encounters", "encounters", row)] * bool(chance and number != WORLD) + [("way", "map_headers", n) for n in ways] + [("chest", "chests", c) for c in chests]))
         return rows
 

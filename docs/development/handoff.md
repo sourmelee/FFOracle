@@ -212,6 +212,13 @@ no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/t
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
 
+**On `main` since 2026-12-24, not released yet: Final Fantasy and Final Fantasy II (PlayStation, *Final Fantasy Origins*).** `ffd/titles/ff1psx/` and `ff2psx/` inherit from `ff1wsc/` and `ff2wsc/`, whose classes got hooks for what
+differs; `origins.py` holds what both share. Accepted decisions: two entries for one disc (both under the title key `ff1-psx`), and its English beside the WonderSwan Color, marked, before the words of the
+American Famicom versions (`WscGame.official`). Compare has `PlayStationSide`; WonderSwan and PlayStation lines carry what their command does (`Line.raw` from `WscEventService.does`), so scripts are matched
+across moved places, numbers and units. `sources.BY_KEY` now prefers a card that needs a file to one where it is optional. Retail tests: `ORIGINS_DISC`, with `FF1_WSC_ROM` and `FF2_WSC_ROM` for Compare and
+the lent words (`tests/test_origins.py`). Open: what FFSentinel's two pages leave open (22 commands, which spell uses which picture, films), a page for saves. Next: *Dawn of Souls* (Advance), then PSP, phones, MSX.
+Validation on Linux with Tk 9.0: 1,944 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 66 of 66 pages fine with the disc, both WonderSwan Color and both Famicom cartridges; both editions exported in full. Not run on Windows.
+
 **0.58.0, 2026-12-24: the bridge between the phone and Android.** `ffd/bridge/` (records, scripts, maps, twins, packs, tables, art, chapter, switch, saves, songs, check, files), `tools/bridge.py`,
 [bridge.md](bridge.md). Decisions: every missing chapter first, improved afterwards; only approved pictures, else a visible placeholder; numbers of the phone or of Android as an
 option; chapters above 800,000 bytes are allowed and reported; the songs that no phone file has are arranged anew and named so. Validation: `tools/bridge.py check`, the original

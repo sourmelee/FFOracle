@@ -15,7 +15,6 @@ from ..ffsentinel import tool
 from ..rom_common import Named
 from ..schema_tables import Choice
 from ..wsc_common import CHANCES, WORLD, WscTables
-from .data import MAPS
 
 WEAPONS, ARMOUR = 0x40, 0x70               # number of the first weapon and of the first piece of armour
 #: rows of the encounters that are no field of the common set: number here -> (set of the JSON, what it is)
@@ -84,6 +83,9 @@ class Ff1WscTables(WscTables):
     def words(self):
         return tool("ff1_nes").BOOK["bits"]
 
+    def _body(self, key, i):
+        return bytes(self.rom.header(i)) if key == "map_headers" else super()._body(key, i)
+
     def pair(self, key, i):
         return super().pair(key, i) if key in self.NAMED else ("", "")
 
@@ -133,10 +135,10 @@ class Ff1WscTables(WscTables):
         for i, _where, _rate, numbers in self._encounters:
             for f in dict.fromkeys(v & 0x7F for v in numbers):
                 out[f].append(("encounters", i, self._place(i)))
-        for number in range(MAPS):
+        for number in self.game.every_map:
             for f in dict.fromkeys(t["formation"] & 0x7F for t in self.game.objects(number)["triggers"] if "formation" in t):
                 out[f].append(("map_headers", number, f"square of map {self.game.map_label(number)}"))
-        at = int(self.game.book["encounters"]["fixed"], 16)
+        at = self.rom.at(self.game.book["encounters"]["fixed"])
         for n in range(9):
             out[self.rom.b[at + 2 * n] & 0x7F].append((None, n, f"battle {n} of the scripts"))
         return out
@@ -156,24 +158,23 @@ class Ff1WscTables(WscTables):
     def _encounters(self) -> list:
         """[(row, where, chances, eight formations)]: the fields of the world, its rivers and sea, the fields that differ on two kinds of ground, the maps."""
         sets, rom = self.game.book["encounters"]["sets"], self.rom
-        read = lambda name, i: list(rom.b[int(sets[name][0], 16) + 8 * i:][:8])
+        read = lambda name, i: list(rom.b[rom.at(sets[name][0]) + 8 * i:][:8])
         field = lambda i: f"World from {32 * (i & 7)},{32 * (i >> 3)}"
         out = [(i, field(i), None, read("0", i)) for i in range(64)]
         out += [(RIVERS, "rivers", self._rate(6), read("1", 0)), (SOUTH, "rivers of the south on the Famicom; nothing reads this row", None, read("1", 1)), (SEA, "the sea", self._rate(12), read("2", 0))]
         for name, first in OTHER.items():
             ground = next(k for k in GROUNDS if self._ground(k)[1] == int(name))
             out += [(first + i, f"{field(i)}, on ground {ground}", self._rate(ground), read(name, i)) for i in range(64) if read(name, i) != read("0", i)]
-        return out + [(INSIDE + m, self.game.map_label(m), self.game.rate(m), rom.encounters(m)) for m in range(1, MAPS) if self.game.rate(m)]
+        return out + [(INSIDE + m, self.game.map_label(m), self.game.rate(m), rom.encounters(m)) for m in self.game.every_map[1:] if self.game.rate(m)]
 
     def _ground(self, kind) -> tuple:
         """(picture, set of formations) of a kind of ground of the world: 1 and 2 stand at twice their number, the others 3 further on (7000:494B)."""
-        at = int(self.game.book["encounters"]["ground"], 16) + 2 * (2 * kind if kind < 3 else kind + 3)
+        at = self.rom.at(self.game.book["encounters"]["ground"]) + 2 * (2 * kind if kind < 3 else kind + 3)
         return self.rom.b[at], self.rom.b[at + 1]
 
     def _rate(self, kind) -> list:
         """Sixteen chances of 1024 of a kind of ground of the world (7000:48F0)."""
-        at = 0x370000 + self.rom.u(int(self.game.book["encounters"]["rates_world"], 16) + 2 * (kind - 1))
-        return [self.rom.u(at + 2 * i) for i in range(16)]
+        return self.rom.rates_world(kind - 1)
 
     @staticmethod
     def _growing(rate) -> str:
@@ -185,7 +186,7 @@ class Ff1WscTables(WscTables):
     def _rows_encounters(self):
         rows = []
         for i, where, rate, numbers in self._encounters:
-            at = int(self.game.book["encounters"]["maps"], 16) + 8 * (i - INSIDE) if i >= INSIDE else None
+            at = self.rom.at(self.game.book["encounters"]["maps"]) + 8 * (i - INSIDE) if i >= INSIDE else None
             fields = {"formations": [Named(f & 0x7F, self.met(f)) for f in numbers], "chances": [f"{n} of 64" for n in CHANCES], "rate": self._growing(rate) or "by the kind of ground", "where": where}
             rows.append(Row(i, where, body=bytes(numbers) if at is None else bytes(self.rom.b[at:at + 8]), fields=fields,
                             links=[("met", "formations", f) for f in dict.fromkeys(n & 0x7F for n in numbers)] + [("map", "map_headers", i - INSIDE)] * (i >= INSIDE)))
@@ -220,6 +221,10 @@ class Ff1WscTables(WscTables):
         """What a piece casts when used in battle: the row of the spells, 0 nothing."""
         return Named(v, self.game.act(v)) if v else ""
 
+    def more(self, _key, _i) -> dict:
+        """Fields of a record that only a later edition has."""
+        return {}
+
     def _classes(self, numbers) -> str:
         """Classes in words; who is allowed after the change of class only is named by the higher class."""
         numbers = set(numbers)
@@ -243,16 +248,16 @@ class Ff1WscTables(WscTables):
                 continue
             price = rom.price(i) or 0
             links = [("weapon", "weapons", i - WEAPONS)] if kind == "weapon" else [("armour", "armour", i - ARMOUR)] if kind == "armour" else []
-            fields = {"kind": kind, "price": price or "", "sells_for": price // 2 if kind in ("weapon", "armour") and price else "", "sold_in": sold[i], "in_chests": chests[i], "told": self.game.own("items_told", i)}
+            fields = {"kind": kind, "price": price or "", "sells_for": price // 2 if kind in ("weapon", "armour") and price else "", "sold_in": sold[i], "in_chests": chests[i], "told": self.game.said("items_told", i), **self.more("items", i)}
             rows.append(self._named("items", i, fields=fields, links=links + [("shop", "shops", s) for s in sold[i]] + [("chest", "chests", c) for c in chests[i]]))
         return rows
 
     def _gear(self, key, first):
         rows = []
         for i in range(self.rom.count(key)):
-            raw = self.rom.row(key, i)
-            bits = {"elements": self.bits(raw["elements"], "elements"), "strong_against": self.bits(raw["strong_against"], "kinds"), "picture": f"{raw['picture']:02X}", "colours": f"{raw['colours']:02X}"} if key == "weapons" else {"resists": self.bits(raw["resists"], "elements")}
-            fields = {**raw, **bits, "casts": self.cast(raw["casts"]), "worn_by": self._classes(self.rom.classes_of(key + "_worn", i)), "price": self.rom.price(first + i)}
+            raw = {k: v for k, v in self.rom.row(key, i).items() if k not in ("classes", "unused")}
+            bits = {"elements": self.bits(raw["elements"], "elements"), "strong_against": self.bits(raw["strong_against"], "kinds"), **{k: f"{raw[k]:02X}" for k in ("picture", "colours") if k in raw}} if key == "weapons" else {"resists": self.bits(raw["resists"], "elements")}
+            fields = {**raw, **bits, "casts": self.cast(raw["casts"]), "worn_by": self._classes(self.rom.classes_of(key + "_worn", i)), "price": self.rom.price(first + i), **self.more("items", first + i)}
             rows.append(self._named(key, i, body=self._body(key, i), fields=fields, links=[("thing", "items", first + i)] + [("casts", "spells", raw["casts"])] * bool(raw["casts"])))
         return rows
 
@@ -278,29 +283,38 @@ class Ff1WscTables(WscTables):
             fields = {**raw, "kind": Choice(raw["kind"], {str(int(k, 16)): v for k, v in book["spell_kinds"].items()}), "elements": self.bits(raw["elements"], "elements"), "whom": Choice(raw["whom"], book["whom"]),
                       "power": self.bits(raw["power"], "states") if raw["kind"] in (3, 8, 18) else self.bits(raw["power"], "elements") if raw["kind"] == 10 else raw["power"],
                       "price": self.rom.row("spell_prices", i - 1)["gil"] if learnt else "", "level": f"{(i - 1) % 32 // 4 + 1}, {'white' if i < 33 else 'black'}" if learnt else "",
-                      "learnt_by": self._classes(self.rom.classes_of("spells_learnt", i - 1)) if learnt else "", "told": self.game.own("spells_told", i) if learnt else "", "used_by": [self.name(t, n) for t, n in users[i]]}
+                      "learnt_by": self._classes(self.rom.classes_of("spells_learnt", i - 1)) if learnt else "", "told": self.game.said("spells_told", i) if learnt else "", "used_by": [self.name(t, n) for t, n in users[i]], **self.more("spells", i)}
             source = self._sources("spells")
-            body = b"".join(bytes(self.rom.b[at:at + t["size"]]) for s, _f in source for t in [self.game.book["tables"][s]] if i <= t["count"] for at in [int(t["at"], 16) + t["size"] * (i - 1)])
+            body = b"".join(self._record(s, i - 1) for s, _f in source if i <= self.game.book["tables"][s]["count"])
             rows.append(Row(i, self.game.act(i), body=body, fields=fields, links=[("used by", t, n) for t, n in users[i]]))
         return rows
 
     # ------------------------------------------------------------ classes
+    def _begins(self, c) -> tuple:
+        """(what class ``c`` begins with, a second list with other numbers)"""
+        return self.rom.row("classes", c), self.rom.row("classes_2", c)
+
     def _rows_classes(self):
         rows, rom = [], self.rom
         for c in range(12):
-            raw, second = (rom.row(t, c) if c < 6 else {} for t in ("classes", "classes_2"))
+            raw, second = self._begins(c) if c < 6 else ({}, {})
             held = {k: [i for i in range(n) if c in rom.classes_of(t, i)] for k, t, n in (("weapons", "weapons_worn", 40), ("armour", "armour_worn", 40), ("spells", "spells_learnt", 64))}
             stats = ("hp", "strength", "agility", "intelligence", "vitality", "luck", "damage", "hit", "evade", "magic_defence", "magic")
-            fields = {**{k: raw.get(k, "") for k in stats}, "second_list": (", ".join(f"{k.replace('_', ' ')} {second[k]}" for k in stats if second[k] != raw[k]) or "the same") if raw else "", **{k: len(v) for k, v in held.items()},
-                      "told": self.game.own("classes_told", c) if c < 6 else f"from class {c - 6} by the change of class"}
+            told = self.game.own("classes_told", c) if c < 6 and "classes_told" in self.game.TEXTS else ""
+            fields = {**{k: raw.get(k, "") for k in stats}, "second_list": (", ".join(f"{k.replace('_', ' ')} {second[k]}" for k in stats if second[k] != raw[k]) or "the same") if second else "", **{k: len(v) for k, v in held.items()},
+                      "told": told if c < 6 else f"from class {c - 6} by the change of class"}
             links = [("weapon", "weapons", i) for i in held["weapons"]] + [("armour", "armour", i) for i in held["armour"]] + [("spell", "spells", i + 1) for i in held["spells"]]
             rows.append(Row(c, self.name("classes", c), body=self._body("classes", c) if raw else b"", fields=fields, links=links))
         return rows
 
+    def _levels(self, c) -> list:
+        """[(level, experience in all, bits of what rises, bits of the levels of spells that gain a charge)]"""
+        return self.rom.levels(c)
+
     def _rows_levels(self):
         rows = []
         for c in range(6):
-            for k, (level, total, rises, charges) in enumerate(self.rom.levels(c)):
+            for k, (level, total, rises, charges) in enumerate(self._levels(c)):
                 fields = {"class": Named(c, self.name("classes", c)), "level": level, "experience": total, "rises": self.bits(rises, "rises"), "charges": self.bits(charges, "charges")}
                 rows.append(Row(49 * c + k, f"{self.name('classes', c)}, level {level}", body=self._body("levels", 49 * c + k), fields=fields, links=[("class", "classes", c)]))
         return rows
@@ -308,7 +322,7 @@ class Ff1WscTables(WscTables):
     # ------------------------------------------------------------ places
     def _rows_shops(self):
         doors, rows, book = defaultdict(list), [], self.game.book["shops"]
-        for number in range(1, MAPS):
+        for number in self.game.every_map[1:]:
             for t in self.game.objects(number)["triggers"]:
                 for s in t.get("shops", ()):
                     if number not in doors[s]:
@@ -326,7 +340,7 @@ class Ff1WscTables(WscTables):
         return [Row(m, f"{self.game.area(m)}, {kind}", fields={"kind": kind, "price": gil, "place": self.game.map_label(m)}, links=[("map", "map_headers", m)]) for m, (kind, gil) in sorted(self.game.fees.items())]
 
     def _rows_chests(self):
-        rows, places, at = [], self._chests(), int(self.game.book["chests"]["at"], 16)
+        rows, places, at = [], self._chests(), self.rom.at(self.game.book["chests"]["at"])
         for i in range(self.game.book["chests"]["count"]):
             kind, value = self.rom.chest(i)
             raw, here = self.rom.u(at + 2 * i), places.get(i, ())
@@ -334,15 +348,18 @@ class Ff1WscTables(WscTables):
             rows.append(Row(i, self.game.chest(i), body=bytes(self.rom.b[at + 2 * i:at + 2 * i + 2]), fields=fields, links=[("thing", "items", value)] * (kind == "thing") + [("map", "map_headers", n) for n in dict.fromkeys(n for n, _x, _y in here)]))
         return rows
 
+    def _head(self, number) -> dict:
+        return dict(zip(("layout", "picture_set", "standing", "rooms"), self.rom.header(number)))
+
     def _rows_map_headers(self):
-        rows, grounds = [], int(self.game.book["encounters"]["grounds_of_maps"], 16)
-        for number in range(MAPS):
-            found, rate, head, shape = self.game.objects(number), self.game.rate(number), self.rom.header(number), self.rom.layout(number)
+        rows, grounds = [], self.rom.at(self.game.book["encounters"]["grounds_of_maps"])
+        for number in self.game.every_map:
+            found, rate, shape = self.game.objects(number), self.game.rate(number), self.rom.layout(number)
             ways = list(dict.fromkeys(e["map"] for e in found["exits"] if "map" in e))
             chests = sorted({c["number"] for c in found["chests"]})
-            fields = {"wide": shape[0] if shape else "no map", "high": shape[1] if shape else "", "layout": head[0], "picture_set": head[1], "standing": head[2], "rooms": head[3], "song": self.game.song(number), "rate": self._growing(rate) if number != WORLD else "by the kind of ground",
+            fields = {"wide": shape[0] if shape else "no map", "high": shape[1] if shape else "", **self._head(number), "song": self.game.song(number), "rate": self._growing(rate) if number != WORLD else "by the kind of ground",
                       "encounters": INSIDE + number if rate else "", "ground": self.rom.b[grounds + number] if number != WORLD else "by the kind of ground", "ways": [self.game.map_label(n) for n in ways], "chests": chests}
-            rows.append(Row(number, self.game.place(number), body=bytes(head), fields=fields,
+            rows.append(Row(number, self.game.place(number), body=self._body("map_headers", number), fields=fields,
                             links=[("encounters", "encounters", INSIDE + number)] * bool(rate) + [("way", "map_headers", n) for n in ways] + [("chest", "chests", c) for c in chests]))
         return rows
 

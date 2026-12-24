@@ -1,8 +1,9 @@
-"""What the editions of Final Fantasy I and II for the WonderSwan Color share: borrowed English, texts, map pictures, songs, tables and
-scripts of commands. No Tk.
+"""What the editions of Final Fantasy I and II for the WonderSwan Color and, on the same data, for PlayStation share: borrowed English,
+texts, map pictures, songs, tables and scripts of commands. No Tk.
 
-Neither game came out in English on this console. The English beside the Japanese is lent by the American cartridge of the Famicom
-version, wherever both versions have the same record, and always stands in brackets behind the name of its source.
+Neither game came out in English on the WonderSwan Color. The English beside the Japanese is lent by the disc of Final Fantasy Origins,
+which translates this version line by line, or else by the American cartridge of the Famicom version, wherever both versions have the same
+record. It always stands in brackets behind the name of its source.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from .schema_tables import Bits
 
 WORLD = 0                                  # the world is map 0 of both cartridges
 CHANCES = (12, 12, 12, 12, 6, 6, 3, 1)     # of 64: which of a row's eight formations is met
+ORIGINS = "Origins", "Final Fantasy Origins for PlayStation"
 
 
 class WscGame:
@@ -33,16 +35,20 @@ class WscGame:
     TOOL = ""                              # FFSentinel's reader; its pictures and sounds are TOOL_media and TOOL_sound
     LENDER = ""                            # what the borrowed English is marked with
     LENT_BY = ""                           # and in words
+    CONSOLE = "WonderSwan Color"
     #: list of texts of the cartridge -> label
     TEXTS: Dict[str, str] = {}
 
-    def __init__(self, key: str, path, names=None, version: str = ""):
-        self.key, self.path, self.names = key, str(path), names
+    def __init__(self, key: str, path, names=None, version: str = "", official: bool = False):
+        """``names``: the file that lends its English; ``official``: it is the disc of Final Fantasy Origins."""
+        self.key, self.path, self.names, self.official = key, str(path), names, official
+        if official:
+            self.LENDER, self.LENT_BY = ORIGINS
         self.media = tool(self.TOOL + "_media").Media(self.path)
         self.rom = self.media              # the same reader with pictures; Final Fantasy II has another one for its tables
         self.book = tool(self.TOOL).BOOK
         self.lender = self._lender(names) if names is not None else None
-        self.version = "WonderSwan Color, " + (version or "Japan") + (f", with English borrowed from {self.LENT_BY}, marked [{self.LENDER}: ...]" if self.lender is not None else "")
+        self.version = f"{self.CONSOLE}, " + (version or "Japan") + (f", with English borrowed from {self.LENT_BY}, marked [{self.LENDER}: ...]" if self.lender is not None else "")
         self._objects: Dict[int, dict] = {}
         self._images: Dict[tuple, tuple] = {}
 
@@ -101,6 +107,9 @@ class WscGame:
         """(picture, colours) of FFSentinel's reader."""
         return self.media.map_image(number)
 
+    def drawn(self, number: int) -> Image.Image:
+        return image(*self.draw(number))
+
     def used(self, number: int) -> Optional[tuple]:
         """(squares across, squares down) that a map uses, where its layout goes on empty; ``None`` when it uses all."""
         return None
@@ -112,7 +121,7 @@ class WscGame:
     def map_image(self, number: int):
         """(image, pixels per square). Everybody who can stand on a map does; the world is drawn at half size, 8 pixels a square."""
         if number not in self._images:
-            result = image(*self.draw(number)), 16
+            result = self.drawn(number), 16
             for x, y, figure in self.standing(number):     # feet on the lower edge of the square
                 result[0].alpha_composite(figure, (max(0, 16 * x + 8 - figure.width // 2), max(0, 16 * y + 16 - figure.height)))
             used = self.used(number)
@@ -216,7 +225,7 @@ class WscTables(DataContext):
         for source, _first in self._sources(key):
             table = self.game.book["tables"][source] if self.game else tool(self.BOOK).BOOK["tables"][source]
             if any(f[0] == name for f in table["fields"]) or name in self.OWN_BYTES.get(key, ()):
-                return f"{table.get('note') or 'as on the Famicom'} | table {source} at {table['at']}"
+                return f"{table.get('note') or 'as on the Famicom'} | table {source}" + (f" at {table['at']}" if "at" in table else "")
         return ""
 
     def byte_map(self, key) -> Dict[str, List[int]]:
@@ -236,9 +245,14 @@ class WscTables(DataContext):
         for source, first in self._sources(key):
             t = self.game.book["tables"][source]
             if first + i < t["count"]:
-                at = int(t["at"], 16) + t["size"] * (first + i)
-                out += bytes(self.rom.b[at:at + t["size"]])
+                out += self._record(source, first + i)
         return out
+
+    def _record(self, source, i) -> bytes:
+        """The bytes of row ``i`` of a table of the JSON."""
+        t = self.game.book["tables"][source]
+        at = int(t["at"], 16) + t["size"] * i
+        return bytes(self.rom.b[at:at + t["size"]])
 
     def rows(self, key: str) -> List[Row]:
         if key not in self._rows:
@@ -301,12 +315,28 @@ class WscEventService:
 
     def __init__(self, game):
         self.game, self._index, self._kept = game, None, {}
+        self.does = {}                     # line -> what its command does, the same for this version and the PlayStation's
 
     def lines(self, start) -> list:
         """A script with every part it can go on to, in the order of the file. ``start`` tells it apart from all others."""
         if start not in self._kept:
             self._kept[start] = self._read(start)
         return self._kept[start]
+
+    def _line(self, place, op, values):
+        text, links = self.told(op, values)
+        text = f"{place}  {text}"
+        self.does[text] = repr(self._does(op, values))
+        return op, text, links
+
+    @cached_property
+    def by_number(self) -> dict:
+        """Every script of the lists by the number that calls it, as an event."""
+        return {self._called(group, e["event_id"]): e for group, _pack, block in self.maps() if group != self.BY_MAP for e in self.events(group, block)["events"]}
+
+    @staticmethod
+    def _called(_group, number):
+        return number
 
     def _event(self, number, title, lines):
         said = next((text.partition(" text ")[2].partition(" ")[2] for _op, text, links in lines if any(k == "dialogue" for k, _n in links)), "")

@@ -9,7 +9,7 @@ from __future__ import annotations
 from ...services.scripts import BscLine
 from ..ffsentinel import tool
 from ..wsc_common import WscEventService
-from .data import MAPS, Ff1WscGame
+from .data import Ff1WscGame
 
 BY_MAP, SHARED, OWN, COMMON, FIRST = range(5)          # the groups of the event tree
 SAY, ASK, GO, FLAG, BATTLE, THING, JUMP, CALL = 0x05, 0x29, 0x03, 0x2D, 0x2B, 0x37, 0x0C, 0x48
@@ -25,7 +25,7 @@ class Ff1WscEventService(WscEventService):
         self.groups = {name: (count, first) for name, _at, count, first in game.book["scripts"]["groups"]}
 
     def maps(self):
-        own = [(BY_MAP, 0, m) for m in range(MAPS) if self._starts(m)]
+        own = [(BY_MAP, 0, m) for m in self.game.every_map if self._starts(m)]
         return own + [(group, 0, i) for group, (name, _label) in LISTS.items() for i in range(-(-self.groups[name][0] // self.BLOCK))]
 
     @staticmethod
@@ -45,8 +45,15 @@ class Ff1WscEventService(WscEventService):
     # ------------------------------------------------------------ commands
     def _read(self, start):
         seen, bad = self.game.rom.walk([start])
-        out = [(op, f"{p:04X}  {text}", links) for p, (op, values, _next) in sorted(seen.items()) for text, links in [self.told(op, values)]]
-        return out + [(-1, f"{p:04X}  cannot be read: {why}", []) for p, why in bad]
+        return [self._line(self.at(p), op, values) for p, (op, values, _next) in sorted(seen.items())] + [(-1, f"{self.at(p)}  cannot be read: {why}", []) for p, why in bad]
+
+    @staticmethod
+    def at(place):
+        return f"{place:04X}"
+
+    @staticmethod
+    def _does(op, values):
+        return tool("ff1_psx").alike(op, values)
 
     def told(self, op, v):
         """(a command in words, links)"""
@@ -61,7 +68,7 @@ class Ff1WscEventService(WscEventService):
         if op == FLAG:
             return game.rom.told(op, v), [] if v[1] & PASSING else [("flag", v[0])]
         if op == BATTLE:
-            formation = game.rom.b[int(game.book["encounters"]["fixed"], 16) + 2 * v[0]]
+            formation = game.rom.b[game.rom.at(game.book["encounters"]["fixed"]) + 2 * v[0]]
             return f"a battle: {formation} {game.tables.met(formation)}", [("formations", formation & 0x7F)]
         if op == THING:
             return f"the party {'loses' if v[0] else 'gets'} {game.item(v[1])}", [("items", v[1])]

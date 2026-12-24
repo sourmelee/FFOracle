@@ -7,7 +7,7 @@ Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Brows
 and extract assets, compare versions, inspect game data and scripts, convert
 Mobile graphics, and test recovered engine behavior against executable reference
 models. The same parsers support the desktop workbench and Python scripts. It also reads
-**Final Fantasy** (Famicom, NES, WonderSwan Color), **II** (Famicom, WonderSwan Color) and **III** (Famicom), **Final Fantasy IV** (SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP, phones), its sequel **The After Years** (phones, PSP), **Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (Android, SNES, Game Boy Advance,
+**Final Fantasy** (Famicom, NES, WonderSwan Color, PlayStation), **II** (Famicom, WonderSwan Color, PlayStation) and **III** (Famicom), **Final Fantasy IV** (SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP, phones), its sequel **The After Years** (phones, PSP), **Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (Android, SNES, Game Boy Advance,
 PlayStation), the first of
 [more games](docs/architecture/other_games.md).
 
@@ -63,7 +63,7 @@ projects contain and how to keep research portable.
 | Recolor a character or try another character's palette | Ports → Recolor (experimental) | [Character Lab](docs/development/character_lab.md) |
 | Confirm a conversion or propose a palette or shape fix | Unified graphics review → Awaiting decision | [Permanent gallery and keyboard controls](docs/development/asset_review.md) |
 | Investigate Mobile art retained in Android | Load both source types; compare the galleries | [Mobile leftover investigation](docs/reverse_engineering/mobile_leftovers_2026-11-21.md) |
-| Browse Final Fantasy (Famicom, NES, WonderSwan Color), II (Famicom, WonderSwan Color) or III (Famicom), IV (SNES, Advance, WonderSwan Color, PlayStation, PSP, phones), V or VI (Android, SNES, Advance, PlayStation) | Load its `.obb`, `.nes`, `.sfc`, `.gba`, `.wsc`, `.chd`, `.jar` or `.sp`, then pick the game and edition at the top | [Other games](docs/architecture/other_games.md) |
+| Browse Final Fantasy (Famicom, NES, WonderSwan Color, PlayStation), II (Famicom, WonderSwan Color, PlayStation) or III (Famicom), IV (SNES, Advance, WonderSwan Color, PlayStation, PSP, phones), V or VI (Android, SNES, Advance, PlayStation) | Load its `.obb`, `.nes`, `.sfc`, `.gba`, `.wsc`, `.chd`, `.jar` or `.sp`, then pick the game and edition at the top | [Other games](docs/architecture/other_games.md) |
 | Read a translation or another romhack of a cartridge | Project → Sources: load the cartridge, then choose the `.ips`, `.bps` or `.ups` (or a `.zip` with one) in its **Patch** field. Your files stay as they are | [Patches](docs/architecture/other_games.md#patches-for-cartridges) |
 | See what differs between two editions of a game: tables, texts, scripts, pictures, maps | Data → Compare, or `tools/compare_editions.py` | [Compare two editions](docs/user_guide/compare.md) |
 | Study maps, events and tile relationships | World → Maps / Script Tools; Advanced → Tileset Genealogy | [Map research workflow](docs/user_guide/research_workflows.md#maps-events-and-tilesets) |

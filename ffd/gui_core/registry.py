@@ -52,13 +52,13 @@ def _view(key, label, group, *pages, needs=(), **other):
 
 
 #: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
-ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc", "ff2nes": "titles.ff2nes.views:Nes", "ff2wsc": "titles.ff2wsc.views:Wsc", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
+ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc", "ff1psx": "titles.ff1psx.views:Psx", "ff2nes": "titles.ff2nes.views:Nes", "ff2wsc": "titles.ff2wsc.views:Wsc", "ff2psx": "titles.ff2psx.views:Psx", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
 #: those whose menus are pictures of their own
 WITH_INTERFACE = ("ff6android", "ff4phone", "ff4ayphone")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff1wsc", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
+WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
 

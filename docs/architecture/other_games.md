@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-24**. Final Fantasy on the Famicom, the NES and the WonderSwan Color, II on the Famicom and the WonderSwan Color, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Snapshot: **2026-12-24**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
 Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation). A patch can be laid over every cartridge.
 
 ## Rules
@@ -41,7 +41,9 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1nes/` | The same files for Final Fantasy on the Famicom and the NES: one edition for four cartridges; the American one beside a Japanese one gives English beside the Japanese |
 | `ffd/titles/ff2nes/` | The same files for Final Fantasy II on the Famicom; the unreleased American version beside it gives English beside the Japanese |
 | `ffd/titles/wsc_common.py` | What the WonderSwan Color versions of Final Fantasy I and II share: borrowed English and its marks, maps with their people, tables from the schema, the event service |
-| `ffd/titles/ff1wsc/`, `ff2wsc/` | The same files for these two; the Famicom's American versions lend them English |
+| `ffd/titles/ff1wsc/`, `ff2wsc/` | The same files for these two; *Final Fantasy Origins*, or else the Famicom's American versions, lend them English |
+| `ffd/titles/origins.py` | What both games of *Final Fantasy Origins* for PlayStation share: one loaded disc for two editions, names of areas, codes in texts told in words |
+| `ffd/titles/ff1psx/`, `ff2psx/` | The same files for these two, built on `ff1wsc/` and `ff2wsc/`: the disc's programs are ports of that version |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -104,7 +106,9 @@ when a Japanese one is loaded, before or after it. *I, II* has `also = ("ff2-nes
 `ffd/titles/ff1wsc/` and `ff2wsc/`, editions `ff1-wsc` and `ff2-wsc`, one cartridge each (Japan), known by the check sum of the file. Formats and evidence: FFSentinel's `ff1-wsc.md` and `ff2-wsc.md`.
 Both are new programs with new pictures and a script language for their events, over tables that mostly keep the Famicom's numbers.
 
-**Borrowed English.** No English version was made. With the American cartridge of the Famicom version (`ff1-names`) or the unreleased American one (`ff2-names`) loaded, the words that both have stand
+**Borrowed English.** No English version was made for it, but *Final Fantasy Origins* for PlayStation (`ff1-psx`) translates it line by line. With that disc loaded, `game_of` makes the game with
+`official=True` and every list that has a partner there shows its words: `ゴブリン [Origins: Goblin]`. The numbers of the lists that moved are in `ff1wsc.data.OFFICIAL` and in `from_wsc` of FFSentinel's
+`ff2_psx.json`; words of the menu, settings and saving have no partner, and what the disc itself left in Japanese is not lent. Without the disc: with the American cartridge of the Famicom version (`ff1-names`) or the unreleased American one (`ff2-names`) loaded, the words that both have stand
 beside the Japanese in brackets that name the lender: `ゴブリン [NES: IMP]`, `ホーネット [prototype: Hornet]`. The slots are those of the Famicom editions, so one file serves both cards; an American cartridge
 that is loaded as the Famicom edition itself serves too. `WscGame.there` says which text of the Famicom a text here stands for. What has no partner stays Japanese: what the menu says about a thing, new
 scenes, and four lines of the first game that say something else now (`REWRITTEN`). Names of places in round brackets are FFOracle's own. `texts(borrowed=False)` gives the cartridge's words alone;
@@ -118,7 +122,22 @@ exports and Compare use the same rule.
 | Gallery | 92 and 86 looks of people and members, 128 monsters each, 48 and 354 sheets of tiles, 31 and 48 grounds. What is shown for spells is not read, so there is no page of effects |
 | Text | 1,387 and 1,835 texts |
 | Music | 574 songs and sounds and 24 waves; 27 songs and 15 waves. MIDI and WAV |
-| Compare | Beside the Famicom, in the Famicom's numbers: `FamicomSide` and `WonderSwanSide`. Fields that mean something else in the two versions have other names (`WonderSwanSide.HERE`) and count as fields of one edition. Events are listed, not matched: the Famicom has no scripts |
+| Compare | Beside the Famicom, in the Famicom's numbers: `FamicomSide` and `WonderSwanSide`. Fields that mean something else in the two versions have other names (`WonderSwanSide.HERE`) and count as fields of one edition. Beside the Famicom events are listed, not matched: it has no scripts. Beside *Origins* they are matched (`PlayStationSide`) |
+
+## Final Fantasy Origins on PlayStation: what is there
+
+`ffd/titles/ff1psx/` and `ff2psx/`, editions `ff1-psx` and `ff2-psx`, one disc (`.chd`, USA) under the title key `ff1-psx`. Formats and evidence: FFSentinel's `ff1-psx.md` and `ff2-psx.md`. Both programs
+are carried over from the WonderSwan Color, so tables, maps and scripts keep its numbers; pictures and sound are new, and the text is the disc's own English.
+
+| View | State |
+| --- | --- |
+| Maps | 118 and 332, with the world as map 0. People are drawn as they stand in a new game |
+| Data Browser | 16 and 14 tables. The first game has a second set of prices and levels for its easy game |
+| Script Tools | 990 and 1,207 events. The second game has 22 commands that the WonderSwan Color lacks; what they do is open |
+| Gallery | 100 and 124 looks of members and people, 128 monsters each, squares of the maps, grounds and drawings; weapons and spells of the second game by the numbers of their files, since which spell uses which is not read |
+| Text | 1,900 and 2,714 texts |
+| Music | Songs, then sounds, as MIDI from the disc's `AKAO` data; waves as WAV. A set of sounds of the second game shows its first eight |
+| Compare | Beside the WonderSwan Color, the scripts included, and beside the Famicom. `WscEventService.does` tells what a command does without its places and in the numbers of the WonderSwan Color (FFSentinel's `alike`): 357 of 449 and 514 of 706 scripts do the same |
 
 ## Final Fantasy II on the Famicom: what is there
 

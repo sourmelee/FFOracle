@@ -902,28 +902,53 @@ class WonderSwanSide(FamicomSide):
     """The same games for the WonderSwan Color: most tables keep the Famicom's numbers, things, spells and maps of the first do not. Scripts
     are another language, and there are none on the Famicom."""
     event_code = event_operands = "wonderswan"
-    OWN = "WonderSwan Color"
+    OWN, APART = "WonderSwan Color", "of_origins"
+    HERE_ALONE: Dict[str, tuple] = {}
     #: fields in words or with numbers of this version alone, set apart by their names
     HERE = {"formations": ("met_in",), "encounters": ("where", "rate"), "shops": ("places",), "chests": ("places",), "map_headers": ("song", "ground", "ways", "rate"), "spells": ("used_by",), "weapons": ("picture", "colours"), "monsters": ("met_in",)}
 
     def common(self, table, number):
-        if table in ("dialogue", "event"):
-            return None
+        if table == "dialogue":
+            number = self.line_here(number - self.source.text_place["lines"])
+            return None if number is None else self._own(number)
+        if table == "event":
+            return self._own(self.script_here(number))
         return import_module(type(self.source.tables).__module__).of_the_famicom(self.source, table, number)
+
+    def line_here(self, number):
+        """The number that a line of the scripts has on the WonderSwan Color, and the same for a script."""
+        return number
+
+    script_here = line_here
+
+    def title(self, text):
+        """Who starts an event; its first line follows below."""
+        return re.sub(r"^(event \d+: [^:]*).*", r"\1", re.sub(r"\bscript \d+", "script", text), flags=re.S)
+
+    def _lines(self, key, events, tables):
+        """The versions with scripts keep the commands under the same codes; what one does is told without places and in the same numbers."""
+        return [line if line.head else replace(line, raw=self.events.does.get(line.text, "")) for line in super()._lines(key, events, tables)]
 
     def _own(self, key):
         return (self.OWN, key)
 
     def fields(self, table, row):
         fields, links = super().fields(table, row)
-        return {f"{k}_here" if k in self.HERE.get(table, ()) else k: v for k, v in fields.items()}, links
+        return {f"{k}_{self.APART}" if k in self.HERE_ALONE.get(table, ()) else f"{k}_here" if k in self.HERE.get(table, ()) else k: v
+                for k, v in fields.items() if k != "told"}, links                      # what a thing does is compared with the texts
 
     def meaning(self, table, name):
-        return super().meaning(table, name.removesuffix("_here"))
+        return super().meaning(table, name.removesuffix("_here").removesuffix(f"_{self.APART}"))
 
     @lru_cache(maxsize=None)
     def event_maps(self):
-        return {self.common("maps", k) if isinstance(k, int) else self._own(k): v for k, v in super().event_maps().items()}
+        """The maps, then every script by its number."""
+        maps = {self.common("maps", k): v for k, v in super().event_maps().items() if isinstance(k, int)}
+        return {**maps, **{("script", self.script_here(n)): (e["summary"], (None, n)) for n, e in self.events.by_number.items()}}
+
+    def event_lines(self, key, tables=None):
+        group, number = self.event_maps()[key][1]
+        return super().event_lines(key, tables) if group is not None else self._lines(key, [self.events.by_number[number]], tables)[1:]
 
     def maps(self):
         return {self.common("maps", n): shown for n, shown in super().maps().items()}
@@ -956,6 +981,27 @@ class WonderSwanSide(FamicomSide):
         return f"{value} gil" if kind == "gil" else f"thing {self.common('items', value)}" if kind == "thing" else "an event gives it"
 
 
+class PlayStationSide(WonderSwanSide):
+    """Final Fantasy Origins, on the data of the WonderSwan Color: beside that version the scripts can be compared too. Those and the lines
+    of the second game have numbers of their own."""
+    #: fields that say something else than those of the same name on the WonderSwan Color
+    HERE_ALONE = {"shops": ("keeper",), "map_headers": ("colours", "rooms"), "party": ("open_bytes",)}
+
+    @cached_property
+    def _back(self):
+        """(numbers of lines, numbers of scripts) here -> on the WonderSwan Color."""
+        if self.game == FF1:
+            return None
+        disc, scripts = self.source.rom, range(541)
+        return tuple({find(i): i for i in numbers if find(i) is not None} for find, numbers in ((disc.wsc_line, range(930)), (disc.wsc_script, [*scripts, *(0x8000 + i for i in range(196))])))
+
+    def line_here(self, number):
+        return number if self._back is None else self._back[0].get(number, ("PlayStation", number))
+
+    def script_here(self, number):
+        return number if self._back is None else self._back[1].get(number, ("PlayStation", number))
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -982,11 +1028,11 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
-            game = noted(data, key, module.game_of(data, key)) if key in titles else None
+            game = noted(data, key, module.game_of(data, key)) if key in titles or key == "ff2-psx" else None
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))

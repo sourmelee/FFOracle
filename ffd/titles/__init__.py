@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional
 
 #: edition key -> file names that together identify it, in an archive, folder or disc
-MARKERS = {"ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
+MARKERS = {"ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.BIN"),       # both games of Origins
+           "ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
            "ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),

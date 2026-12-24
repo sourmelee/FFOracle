@@ -34,10 +34,10 @@ class SchemaTests(unittest.TestCase):
             path.write_bytes(bytes(0x400000))
             self.assertIsNone(titles.open_title(path))
 
-    def test_the_editions_have_cards_that_share_the_american_file(self):
+    def test_the_editions_have_cards_that_share_what_lends_them_english(self):
         for key, names in (("ff1-wsc", "ff1-names"), ("ff2-wsc", "ff2-names")):
             fields = [(f.kind, f.key, f.optional) for card in sources.CARDS if card.edition == key for f in card.fields]
-            self.assertEqual(fields, [("title", key, False), ("patch", key, True), ("title", names, True)])
+            self.assertEqual(fields, [("title", key, False), ("patch", key, True), ("title", "ff1-psx", True), ("title", names, True)])
 
     def test_the_browser_joins_tables_that_exist(self):
         for name, cls in (("ff1_wsc", TABLES_1), ("ff2_wsc", TABLES_2)):

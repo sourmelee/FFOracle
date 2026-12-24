@@ -35,7 +35,7 @@ class FieldTests(unittest.TestCase):
 
     def test_every_edition_has_a_card(self):
         self.assertEqual([c.edition for c in sources.CARDS], [e.key for e in editions.EDITIONS])
-        self.assertEqual(len(sources.BY_KEY), len(sources.FIELDS) - 4)                # the PSP disc fills three cards, the American versions of I and II two each
+        self.assertEqual(len(sources.BY_KEY), len(sources.FIELDS) - 7)                # the PSP disc fills three cards, that of Origins four, the American versions of I and II two each
         for card in sources.CARDS:
             for field in card.fields:
                 self.assertTrue(field.what.endswith("."), field)

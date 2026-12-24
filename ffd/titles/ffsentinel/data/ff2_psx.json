@@ -1,0 +1,1680 @@
+{
+ "_": "Final Fantasy II of Final Fantasy Origins (PlayStation, USA 2003, SLUS-01541): places of texts, tables, maps, scripts, pictures and songs. A place is a file and an offset in it: START counts from the head of FF2/START.UP, whose byte 800 is loaded at 80010000; a number is a file of FF2/DATA.BIN. Overlays (files 0 to 12) are loaded at 8013B8B0. Commands and fields that are not told here are those of data/ff2_wsc.json. Evidence: docs/games/ff2-psx.md.",
+ "serial": "SLUS_015.41",
+ "start": "FF2/START.UP",
+ "data": "FF2/DATA.BIN",
+ "directory": {
+  "at": 68,
+  "count": 1548,
+  "first_sector": 450,
+  "note": "in the first sector of the file: u32 sector of the disc, u32 length for each file; those that are not empty lie one behind the other, in another order than their numbers | HIGH"
+ },
+ "archive_note": "PK02, u32 count, four letters (BIN0, TPK0), then u32 place from the start of the archive and u32 length for each member; archives lie in archives; nothing is packed | HIGH",
+ "files": [
+  [
+   0,
+   12,
+   "overlays; the first word is the number: 0 battle, 1 a small one, 2 menu, 3 field, the others not told apart",
+   "MEDIUM"
+  ],
+  [
+   13,
+   13,
+   "four archives of sprites and their steps",
+   "MEDIUM"
+  ],
+  [
+   14,
+   141,
+   "formations: MS, formation record, four monsters, their acts, colours and pictures",
+   "HIGH"
+  ],
+  [
+   142,
+   148,
+   "sprites and their steps for battles",
+   "LOW"
+  ],
+  [
+   149,
+   149,
+   "all texts",
+   "HIGH"
+  ],
+  [
+   150,
+   277,
+   "the list of monsters: small picture, record, ground",
+   "HIGH"
+  ],
+  [
+   278,
+   278,
+   "a saved game of the developers",
+   "MEDIUM"
+  ],
+  [
+   279,
+   279,
+   "event scripts",
+   "HIGH"
+  ],
+  [
+   280,
+   281,
+   "sprites",
+   "LOW"
+  ],
+  [
+   282,
+   315,
+   "grounds of battles",
+   "HIGH"
+  ],
+  [
+   316,
+   383,
+   "weapons as they are swung, by weapon, and others",
+   "MEDIUM"
+  ],
+  [
+   384,
+   384,
+   "a picture nobody shows: a drawing",
+   "LOW"
+  ],
+  [
+   385,
+   389,
+   "mock-ups of a game of pairs with Japanese words",
+   "MEDIUM"
+  ],
+  [
+   390,
+   395,
+   "the party in battle, by who is fourth",
+   "HIGH"
+  ],
+  [
+   396,
+   610,
+   "pictures of spells and effects",
+   "MEDIUM"
+  ],
+  [
+   611,
+   685,
+   "75 drawings",
+   "HIGH"
+  ],
+  [
+   686,
+   694,
+   "faces, window, world map, signs",
+   "MEDIUM"
+  ],
+  [
+   695,
+   700,
+   "the party on maps, by who is fourth",
+   "HIGH"
+  ],
+  [
+   701,
+   714,
+   "pictures of the menu, the title and the end",
+   "MEDIUM"
+  ],
+  [
+   715,
+   925,
+   "effects: EFQ, PSE, PSP, UPL, BZ1, SPL, PLS, PSQ",
+   "LOW"
+  ],
+  [
+   926,
+   1133,
+   "sounds: AKAO, one to four of a length of time each",
+   "HIGH"
+  ],
+  [
+   1134,
+   1145,
+   "small files, sequences PSQ0 and PSQ1",
+   "LOW"
+  ],
+  [
+   1146,
+   1146,
+   "the party and what it rides on maps: pictures, sprites",
+   "LOW"
+  ],
+  [
+   1147,
+   1203,
+   "areas: maps, people, their sprites",
+   "HIGH"
+  ],
+  [
+   1204,
+   1317,
+   "two files an area: its squares; colours, people",
+   "HIGH"
+  ],
+  [
+   1318,
+   1318,
+   "numbers",
+   "LOW"
+  ],
+  [
+   1319,
+   1453,
+   "parties of the developers for trying the game",
+   "LOW"
+  ],
+  [
+   1454,
+   1482,
+   "songs: AKAO",
+   "HIGH"
+  ],
+  [
+   1483,
+   1547,
+   "instruments and waves: AKAO",
+   "HIGH"
+  ]
+ ],
+ "letters": {
+  "00": "0",
+  "01": "1",
+  "02": "2",
+  "03": "3",
+  "04": "4",
+  "05": "5",
+  "06": "6",
+  "07": "7",
+  "08": "8",
+  "09": "9",
+  "0A": "A",
+  "0B": "B",
+  "0C": "C",
+  "0D": "D",
+  "0E": "E",
+  "0F": "F",
+  "10": "G",
+  "11": "H",
+  "12": "I",
+  "13": "J",
+  "14": "K",
+  "15": "L",
+  "16": "M",
+  "17": "N",
+  "18": "O",
+  "19": "P",
+  "1A": "Q",
+  "1B": "R",
+  "1C": "S",
+  "1D": "T",
+  "1E": "U",
+  "1F": "V",
+  "20": "W",
+  "21": "X",
+  "22": "Y",
+  "23": "Z",
+  "24": "a",
+  "25": "b",
+  "26": "c",
+  "27": "d",
+  "28": "e",
+  "29": "f",
+  "2A": "g",
+  "2B": "h",
+  "2C": "i",
+  "2D": "j",
+  "2E": "k",
+  "2F": "l",
+  "30": "m",
+  "31": "n",
+  "32": "o",
+  "33": "p",
+  "34": "q",
+  "35": "r",
+  "36": "s",
+  "37": "t",
+  "38": "u",
+  "39": "v",
+  "3A": "w",
+  "3B": "x",
+  "3C": "y",
+  "3D": "z",
+  "40": ",",
+  "41": ".",
+  "43": ":",
+  "44": "?",
+  "45": "!",
+  "46": "-",
+  "47": "/",
+  "4C": "'",
+  "4D": "“",
+  "4E": "”",
+  "5B": "*",
+  "7F": " ",
+  "F0": "\n",
+  "F9": " "
+ },
+ "letters_note": "read from the words themselves | HIGH; 42, 50 and 55 stand in the menu alone (open)",
+ "codes": {
+  "F1": [
+   2,
+   "what is taken: thing or number"
+  ],
+  "F2": [
+   1,
+   "colour"
+  ],
+  "F3": [
+   1,
+   "name of a member"
+  ],
+  "F5": [
+   1,
+   "a keyword begins"
+  ],
+  "F7": [
+   1,
+   "keyword; 10 with it: one that can be learnt"
+  ],
+  "F8": [
+   1,
+   "sound"
+  ]
+ },
+ "texts": {
+  "file": 149,
+  "count": 2714,
+  "note": "one text behind the other, each ended by FF; a number counts them | HIGH",
+  "lists": {
+   "lines": [
+    0,
+    2714,
+    "all"
+   ],
+   "states": [
+    1,
+    19,
+    "as on the WonderSwan Color; text 0 is one more"
+   ],
+   "told": [
+    20,
+    265,
+    "what a thing, a keyword or a spell is, as told of the WonderSwan Color, whose last row differs"
+   ],
+   "names": [
+    293,
+    241,
+    "names by number"
+   ],
+   "monsters": [
+    534,
+    128,
+    ""
+   ],
+   "acts": [
+    662,
+    30,
+    "what monsters do"
+   ],
+   "places": [
+    1902,
+    190,
+    "those of the WonderSwan Color from its 15 on, without the fields of the world"
+   ],
+   "keywords": [
+    1887,
+    15,
+    "code F7 with a number from 1"
+   ],
+   "members": [
+    2387,
+    9,
+    "by who they are"
+   ]
+  }
+ },
+ "from_wsc": {
+  "lines": [
+   [
+    0,
+    258,
+    1457
+   ],
+   [
+    259,
+    514,
+    942
+   ],
+   [
+    515,
+    595,
+    605
+   ],
+   [
+    596,
+    671,
+    448
+   ],
+   [
+    674,
+    846,
+    1040
+   ],
+   [
+    847,
+    929,
+    114
+   ]
+  ],
+  "note": "first and last line of the list lines of data/ff2_wsc.json and what must be added for the text here | HIGH: 358 of 364 lines of scripts that say the same number of lines agree; the six are scripts whose text was written anew",
+  "scripts": [
+   [
+    1,
+    2,
+    -1
+   ],
+   [
+    4,
+    12,
+    -1
+   ],
+   [
+    14,
+    16,
+    -1
+   ],
+   [
+    18,
+    38,
+    -1
+   ],
+   [
+    40,
+    44,
+    -1
+   ],
+   [
+    46,
+    48,
+    -1
+   ],
+   [
+    60,
+    73,
+    -12
+   ],
+   [
+    83,
+    83,
+    -21
+   ],
+   [
+    85,
+    120,
+    -16
+   ],
+   [
+    121,
+    146,
+    -1
+   ],
+   [
+    147,
+    160,
+    0
+   ],
+   [
+    161,
+    165,
+    1
+   ],
+   [
+    167,
+    266,
+    0
+   ],
+   [
+    269,
+    275,
+    0
+   ],
+   [
+    277,
+    540,
+    0
+   ]
+  ],
+  "scripts_note": "the same for the group field: aligned by the order of their commands, 36, 142, 244 and 471 by the scripts that call them; people n is script 542 + n | HIGH: 514 of 706 pairs do the same command by command, 41 more with other numbers in 53 commands, 151 have commands more or less",
+  "values": [
+   [
+    0,
+    15,
+    "09BB"
+   ],
+   [
+    16,
+    112,
+    "F100"
+   ],
+   [
+    113,
+    114,
+    "01AA"
+   ],
+   [
+    121,
+    124,
+    "09DB"
+   ],
+   [
+    125,
+    126,
+    "013E"
+   ],
+   [
+    127,
+    127,
+    "091C"
+   ],
+   [
+    131,
+    135,
+    "096E"
+   ],
+   [
+    141,
+    141,
+    "096C"
+   ]
+  ],
+  "values_note": "first and last number of a value here and the address of the first one there, two bytes each | HIGH: in 514 of 706 scripts every command is the same with them (tools/ff2_psx.py, same_scripts)",
+  "buttons": {
+   "256": 16,
+   "2048": 32,
+   "512": 64,
+   "1024": 128
+  },
+  "buttons_note": "the mark of a direction here and there | HIGH: the same scripts",
+  "effects": [
+   [
+    10,
+    1
+   ],
+   [
+    16,
+    5
+   ],
+   [
+    17,
+    6
+   ],
+   [
+    15,
+    7
+   ],
+   [
+    42,
+    13
+   ],
+   [
+    62,
+    15
+   ],
+   [
+    46,
+    16
+   ],
+   [
+    49,
+    17
+   ],
+   [
+    50,
+    18
+   ],
+   [
+    51,
+    19
+   ],
+   [
+    55,
+    20
+   ],
+   [
+    104,
+    21
+   ],
+   [
+    56,
+    22
+   ],
+   [
+    57,
+    23
+   ],
+   [
+    67,
+    25
+   ],
+   [
+    71,
+    26
+   ],
+   [
+    105,
+    29
+   ],
+   [
+    79,
+    32
+   ],
+   [
+    11,
+    36
+   ],
+   [
+    92,
+    37
+   ],
+   [
+    95,
+    38
+   ],
+   [
+    94,
+    39
+   ],
+   [
+    93,
+    40
+   ],
+   [
+    100,
+    41
+   ],
+   [
+    99,
+    42
+   ],
+   [
+    97,
+    43
+   ],
+   [
+    54,
+    44
+   ],
+   [
+    96,
+    45
+   ],
+   [
+    98,
+    46
+   ],
+   [
+    101,
+    47
+   ],
+   [
+    30,
+    48
+   ],
+   [
+    31,
+    54
+   ],
+   [
+    45,
+    58
+   ],
+   [
+    4,
+    62
+   ],
+   [
+    5,
+    63
+   ],
+   [
+    48,
+    77
+   ],
+   [
+    63,
+    95
+   ],
+   [
+    34,
+    97
+   ],
+   [
+    58,
+    98
+   ],
+   [
+    68,
+    100
+   ],
+   [
+    69,
+    101
+   ],
+   [
+    60,
+    105
+   ],
+   [
+    59,
+    106
+   ],
+   [
+    61,
+    107
+   ],
+   [
+    35,
+    110
+   ],
+   [
+    102,
+    112
+   ],
+   [
+    18,
+    116
+   ]
+  ],
+  "effects_note": "number that command 92 plays here and there | HIGH where several scripts agree, MEDIUM for those that one script plays"
+ },
+ "tables": {
+  "weapons": {
+   "at": "START 85054",
+   "size": 10,
+   "count": 64,
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "hex"
+    ],
+    [
+     "strong_against",
+     "u8",
+     "hex"
+    ],
+    [
+     "touch",
+     "u8",
+     "hex"
+    ],
+    [
+     "use",
+     "u8"
+    ],
+    [
+     "unknown_9",
+     "u8"
+    ]
+   ],
+   "from": [
+    "names",
+    48
+   ]
+  },
+  "armour": {
+   "at": "START 85B14",
+   "size": 6,
+   "count": 41,
+   "fields": [
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8",
+     "hex"
+    ],
+    [
+     "raises",
+     "u8",
+     "hex"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ]
+   ],
+   "from": [
+    "names",
+    111
+   ]
+  },
+  "uses": {
+   "at": "START 8555C",
+   "size": 6,
+   "count": 138,
+   "fields": [
+    [
+     "spell",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "used_up",
+     "u8"
+    ],
+    [
+     "more",
+     "u8"
+    ]
+   ],
+   "gap": [
+    33,
+    2
+   ],
+   "note": "two bytes lie before row 33 | HIGH by the equal rows"
+  },
+  "spells": {
+   "at": "START 8589C",
+   "size": 8,
+   "count": 79,
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "hex"
+    ],
+    [
+     "states",
+     "u8",
+     "hex"
+    ],
+    [
+     "colours",
+     "u8",
+     "hex"
+    ],
+    [
+     "look",
+     "u8",
+     "hex"
+    ],
+    [
+     "picture",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "ranks": {
+   "at": "START 852D4",
+   "size": 1,
+   "count": 128,
+   "fields": [
+    [
+     "rank",
+     "u8"
+    ]
+   ],
+   "from": [
+    "names",
+    256
+   ]
+  },
+  "rewards": {
+   "at": "START 8535C",
+   "size": 8,
+   "count": 60,
+   "fields": [
+    [
+     "reward_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "gil": {
+   "at": "START 8553C",
+   "size": 2,
+   "count": 16,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "groups": {
+   "at": "START 1E90",
+   "size": 8,
+   "count": 116,
+   "fields": [
+    [
+     "formation_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "world_zones": {
+   "at": "START 87470",
+   "size": 1,
+   "count": 128,
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "chests": {
+   "at": "START 85C0C",
+   "size": 4,
+   "count": 256,
+   "fields": [
+    [
+     "what",
+     "u16"
+    ],
+    [
+     "value",
+     "u16"
+    ]
+   ]
+  },
+  "map_chance": {
+   "at": "START 871B8",
+   "size": 1,
+   "count": 344,
+   "fields": [
+    [
+     "below",
+     "u8"
+    ]
+   ]
+  },
+  "map_group": {
+   "at": "START 87314",
+   "size": 1,
+   "count": 344,
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "map_place": {
+   "at": "START 938C0",
+   "size": 2,
+   "count": 344,
+   "fields": [
+    [
+     "text",
+     "u16"
+    ]
+   ],
+   "note": "the text that names a map | HIGH"
+  },
+  "ready_first": {
+   "at": "0 42B48",
+   "size": 1,
+   "count": 128,
+   "fields": [
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "prices": {
+   "at": "3 3D5E4",
+   "size": 2,
+   "count": 25,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "sales": {
+   "at": "3 3D618",
+   "size": 2,
+   "count": 192,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "shops": {
+   "at": "3 3D492",
+   "size": 12,
+   "count": 28,
+   "fields": [
+    [
+     "welcome",
+     "u16"
+    ],
+    [
+     "heading",
+     "u16"
+    ],
+    [
+     "price_0",
+     "u8"
+    ],
+    [
+     "price_1",
+     "u8"
+    ],
+    [
+     "price_2",
+     "u8"
+    ],
+    [
+     "price_3",
+     "u8"
+    ],
+    [
+     "thing_0",
+     "u8"
+    ],
+    [
+     "thing_1",
+     "u8"
+    ],
+    [
+     "thing_2",
+     "u8"
+    ],
+    [
+     "thing_3",
+     "u8"
+    ]
+   ],
+   "note": "two texts, four numbers of prices, four things | HIGH"
+  },
+  "monsters": {
+   "size": 26,
+   "count": 128,
+   "from": [
+    "monsters",
+    0
+   ],
+   "fields": [
+    [
+     "size",
+     "u8"
+    ],
+    [
+     "rows_of_colours",
+     "u8"
+    ],
+    [
+     "unknown_2",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8",
+     "hex"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "attack",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "evade_count",
+     "u8"
+    ],
+    [
+     "evade_chance",
+     "u8"
+    ],
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "magic_count",
+     "u8"
+    ],
+    [
+     "magic_chance",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8",
+     "hex"
+    ],
+    [
+     "resists",
+     "u8",
+     "hex"
+    ],
+    [
+     "weak",
+     "u8",
+     "hex"
+    ],
+    [
+     "fear",
+     "u8"
+    ],
+    [
+     "absorbs",
+     "u8",
+     "hex"
+    ],
+    [
+     "rewards",
+     "u16"
+    ],
+    [
+     "unknown_24",
+     "u8"
+    ],
+    [
+     "unknown_25",
+     "u8"
+    ]
+   ],
+   "note": "the second member of files 150 + number; the same record stands in every formation"
+  },
+  "acts": {
+   "size": 8,
+   "count": 58,
+   "fields": [
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "act_4",
+     "u8"
+    ],
+    [
+     "act_5",
+     "u8"
+    ],
+    [
+     "act_6",
+     "u8"
+    ],
+    [
+     "act_7",
+     "u8"
+    ]
+   ],
+   "note": "the rows of uses that the monsters name; no table here: they stand with the monsters in the formations. A row that no monster has is empty | HIGH"
+  },
+  "formations": {
+   "size": 20,
+   "count": 128,
+   "fields": [
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "unknown_1",
+     "u8"
+    ],
+    [
+     "unknown_2",
+     "u16"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "unknown_first_0",
+     "u8"
+    ],
+    [
+     "number_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "unknown_first_1",
+     "u8"
+    ],
+    [
+     "number_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "unknown_first_2",
+     "u8"
+    ],
+    [
+     "number_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "unknown_first_3",
+     "u8"
+    ],
+    [
+     "number_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_3",
+     "u8",
+     "hex"
+    ]
+   ],
+   "note": "at 8 of files 14 + number"
+  },
+  "party": {
+   "at": "START 8602C",
+   "size": 118,
+   "count": 10,
+   "weapons": [
+    0,
+    2,
+    5,
+    3,
+    6,
+    4,
+    7,
+    1
+   ],
+   "note": "as the WonderSwan Color, with eight letters for the name (a code of its own, not read: the names are texts), both hands before what is worn, sixteen bytes of 0 before the spells, and levels that count from 1; the eight kinds of weapons in another order (weapons: the kind of the WonderSwan Color for each), found by the levels of members 6 to 8 | HIGH",
+   "fields": []
+  }
+ },
+ "formation": {
+  "first": 14,
+  "record": 8,
+  "monsters": 92,
+  "acts": 196,
+  "note": "MS 02: at 8 the formation, from 28 on rectangles of the pictures, at 5C four records of monsters of 26 bytes, at C4 their acts (eight a monster), then a table of colours a monster and the picture | HIGH"
+ },
+ "maps": {
+  "first": 1147,
+  "count": 57,
+  "pictures": 1204,
+  "note": "file 1147 + n is an area of maps with one set of squares (1147 to 1151 the world five times): members DV (maps), people, places of the people's pictures, their sprites. DV: u16 1 at 4, u32 count at 10, then u32 places. A map: u16 number, width, height, u8, u8 song, sixteen bytes grounds of battles, u16 count of moving places, u16 count of rectangles, u16 count of ways, u16 table of colours as the library writes it (row = y - 241), sixteen u16, three u32 places of layers; then 24 bytes a moving place, 12 bytes a rectangle, 12 bytes a way | HIGH; the sixteen u16 and the moving parts LOW",
+  "layer_note": "u32 squares an entry (4), u32 bytes a number (1, 2), u32 count of numbers, u32 length of the list; the numbers, then the list of pairs of u16. Lower and upper squares: the left one first; what a square does: the right one first. Square 0 and, above, 1 are empty | HIGH",
+  "way_note": "u8 kind as on the WonderSwan Color, u8 0 or CD, u8 x, y, u8 what, u16 value, u8 x and y there, u16 | HIGH",
+  "ways": {
+   "0": "door",
+   "1": "chest",
+   "2": "to a map",
+   "3": "script 3B",
+   "4": "script 38",
+   "5": "script 3A",
+   "6": "script 3C",
+   "7": "script 36",
+   "8": "script 4A",
+   "9": "script 31",
+   "10": "script 1A",
+   "11": "script 20",
+   "12": "script 27",
+   "13": "script 28",
+   "14": "script 2C",
+   "15": "new",
+   "16": "person 195"
+  },
+  "ways_note": "what: numbers in place of the scripts of the WonderSwan Color that stand here, found by the ways both have | HIGH",
+  "people_note": "the 14 bytes of the WonderSwan Color, the script as a number of file 279 | HIGH: 580 of 581 people",
+  "looks_note": "third member: from 4 on, for look n, u8 u, u8 v in the area's picture of people, u8 number of the table of colours, FF; FF nobody. Fourth member: its first part, from 4 on, for look n, u8 part with sprites (PSP), u8 part with steps (PSE) | HIGH",
+  "pictures_note": "two files an area: a TIM of the squares, 256 dots a page, sixteen squares a row; then the tables of colours of the squares as a picture of 256 by n, the people (4 bits), their tables, and for the world and maps 336 and 340 a fourth picture (open)"
+ },
+ "scripts": {
+  "file": 279,
+  "count": 769,
+  "data": 3080,
+  "people": 542,
+  "note": "u32 count, u32 places from byte C08; jumps count from the start of the script. 0 to 541 the group field, 542 to 737 the group people, 738 to 768 parts that others call | HIGH"
+ },
+ "commands": {
+  "0B": {
+   "name": "colours one by one",
+   "args": "wbwbw"
+  },
+  "89": {
+   "name": "go to a map by values",
+   "args": "vvvvw"
+  },
+  "B8": {
+   "name": "D000:AE3E",
+   "args": "bbbbbbbb"
+  },
+  "C0": {
+   "name": "new C0",
+   "args": "bbb"
+  },
+  "C1": {
+   "name": "new C1",
+   "args": "bb"
+  },
+  "C2": {
+   "name": "new C2",
+   "args": "bbbbb"
+  },
+  "C3": {
+   "name": "new C3",
+   "args": ""
+  },
+  "C4": {
+   "name": "new C4",
+   "args": "bbb"
+  },
+  "C5": {
+   "name": "new C5",
+   "args": "bbbb"
+  },
+  "C6": {
+   "name": "new C6",
+   "args": "bb"
+  },
+  "C7": {
+   "name": "new C7",
+   "args": ""
+  },
+  "C8": {
+   "name": "new C8",
+   "args": "bb"
+  },
+  "C9": {
+   "name": "new C9",
+   "args": "bb"
+  },
+  "CA": {
+   "name": "new CA",
+   "args": "bbb"
+  },
+  "CB": {
+   "name": "new CB",
+   "args": "bbbbbbbbb"
+  },
+  "CC": {
+   "name": "new CC",
+   "args": "bbbbbbbbb"
+  },
+  "CD": {
+   "name": "new CD",
+   "args": "b"
+  },
+  "CE": {
+   "name": "new CE",
+   "args": "bbbbb"
+  },
+  "CF": {
+   "name": "new CF",
+   "args": "bb"
+  },
+  "D0": {
+   "name": "new D0",
+   "args": "bbbbbbb"
+  },
+  "D1": {
+   "name": "new D1",
+   "args": ""
+  },
+  "D2": {
+   "name": "new D2",
+   "args": "bb"
+  },
+  "D3": {
+   "name": "new D3",
+   "args": "b"
+  },
+  "D4": {
+   "name": "new D4",
+   "args": "bbbbbb"
+  },
+  "D5": {
+   "name": "new D5",
+   "args": ""
+  }
+ },
+ "commands_note": "all others as in data/ff2_wsc.json. Lengths from the table of the program (START 92788, 214 bytes; routines START 92430) | HIGH; names of the new ones open. v: the number of a value (WonderSwan Color 09BB + 2n), 127 the field of flags 091C",
+ "pictures": {
+  "monsters": 150,
+  "grounds": [
+   282,
+   34
+  ],
+  "drawings": [
+   611,
+   75
+  ],
+  "battle": 390,
+  "walkers": 695,
+  "members_note": "six files each: the fourth is Minwu, Josef, Gordon, Leila, Ricard, Leon. In battle: figures of 256 dots at 64 n, toads from 256 at 24 n, small ones at 96 + 24 n, with table n of colours; tables 4 to 7 of stone. On maps: 32 dots a member, sixteen poses of 16 by 16 a row | HIGH"
+ },
+ "sound": {
+  "songs": [
+   1454,
+   29
+  ],
+  "banks": [
+   1483,
+   65
+  ],
+  "effects": [
+   926,
+   208
+  ],
+  "first_song": 1456,
+  "note": "AKAO of the later kind: u16 number, u16 length, at 14 the bank, at 20 a bit a track, at 30 and 34 the instruments and the drums from where the u32 stands; u16 places of the tracks from where each stands. A bank: at 10 its place in the sound memory, at 14 the length of the waves, at 18 the first number, at 1C the count, then sixteen bytes an instrument: u32 start, u32 loop, s16 fine tuning, u16 key, two u16 of the envelope. The first two songs are places kept free, with a copy of song 6 behind | HIGH",
+  "lengths": [
+   192,
+   96,
+   48,
+   24,
+   12,
+   6,
+   3,
+   32,
+   16,
+   8,
+   4
+  ],
+  "quarter": 48,
+  "timer": 17640,
+  "commands": {
+   "A0": 0,
+   "A1": 1,
+   "A2": 1,
+   "A3": 1,
+   "A4": 2,
+   "A5": 1,
+   "A6": 0,
+   "A7": 0,
+   "A8": 1,
+   "A9": 2,
+   "AA": 1,
+   "AB": 2,
+   "AC": 1,
+   "AD": 1,
+   "AE": 1,
+   "AF": 1,
+   "B0": 2,
+   "B1": 1,
+   "B2": 1,
+   "B3": 0,
+   "B4": 3,
+   "B5": 1,
+   "B6": 0,
+   "B7": 1,
+   "B8": 3,
+   "B9": 1,
+   "BA": 0,
+   "BB": 1,
+   "BC": 2,
+   "BD": 1,
+   "BE": 0,
+   "BF": 1,
+   "C0": 1,
+   "C1": 1,
+   "C2": 0,
+   "C3": 0,
+   "C4": 0,
+   "C5": 0,
+   "C6": 0,
+   "C7": 0,
+   "C8": 0,
+   "C9": 1,
+   "CA": 0,
+   "CB": 0,
+   "CC": 0,
+   "CD": 0,
+   "CE": 1,
+   "CF": 1,
+   "D0": 0,
+   "D1": 0,
+   "D2": 1,
+   "D3": 1,
+   "D4": 0,
+   "D5": 0,
+   "D6": 0,
+   "D7": 0,
+   "D8": 1,
+   "D9": 1,
+   "DA": 1,
+   "DB": 0,
+   "DC": 1,
+   "DD": 2,
+   "DE": 2,
+   "DF": 2,
+   "E1": 1,
+   "E2": 0,
+   "E4": 2,
+   "E5": 2,
+   "E6": 2
+  },
+  "commands_fe": {
+   "00": 2,
+   "01": 3,
+   "02": 2,
+   "03": 3,
+   "04": 0,
+   "05": 0,
+   "06": 2,
+   "07": 3,
+   "08": 3,
+   "09": 3,
+   "0A": 1,
+   "0B": 1,
+   "0C": 0,
+   "0D": 0,
+   "0E": 2,
+   "0F": 0,
+   "10": 1,
+   "11": 0,
+   "12": 1,
+   "13": 2,
+   "14": 1,
+   "15": 2,
+   "16": 2,
+   "19": 2,
+   "1C": 1
+  }
+ }
+}

@@ -1,8 +1,9 @@
 """Final Fantasy for the WonderSwan Color: the loaded cartridge.
 
 The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff1-wsc.md``. Maps keep the numbers of the cartridge: 0 is the
-world, and four of the 124 are scenes that the program draws without a map. English is borrowed from the American cartridge of the
-Famicom version when that is loaded, and always marked; names of places in brackets are given here. Nothing here needs Tk.
+world, and four of the 124 are scenes that the program draws without a map. English is borrowed from the disc of Final Fantasy Origins,
+which translates this version line by line, or else from the American cartridge of the Famicom version, and always marked; names of
+places in round brackets are given here. Nothing here needs Tk.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from typing import Dict, List, Optional
 
 from ..ff1nes.data import Ff1Game
 from ..ffsentinel import tool
+from ..origins import disc_path, first_area
 from ..wsc_common import CHANCES, WORLD, WscGame, image, one_line
 
 KEY = "ff1-wsc"
@@ -32,6 +34,9 @@ ROOM = {number: what for what, numbers in ROOMS.items() for number in numbers}
 #: lines that say something else than the Famicom's of the same number (FFSentinel's page): the American words would be wrong here
 REWRITTEN = (120, 125, 199, 240)
 FIRST_SOUND = 62
+#: list of texts -> number here -> number on the disc of Origins, where it is another; the other lists have the same numbers
+OFFICIAL = {"classes": {**{c: c for c in range(6)}, **{c + 2: c for c in range(6, 12)}}, "states": {2: 5, 3: 4, 4: 3, 5: 2, 6: 1, 7: 0}, "shops": {i + 11: i for i in range(19)}}
+OFFICIAL_LISTS = ("lines", "items", "spells", "monsters", "classes", "plans", "states", "items_told", "spells_told", "shops", "world")
 CODES = {"FD 00": "[thing or sum]", "FD 01": "[number]", "FD 02": "[price]"}
 
 
@@ -49,6 +54,8 @@ class Ff1WscGame(WscGame):
 
     # ------------------------------------------------------------- text
     def _lender(self, path):
+        if self.official:
+            return tool("ff1_psx").Disc(str(path))
         rom = tool("ff1_nes").Rom(str(path))
         return rom if rom.latin else None
 
@@ -68,7 +75,20 @@ class Ff1WscGame(WscGame):
         return {"items": things, "spells": spells, "monsters": {i: ("monsters", i) for i in range(128)}, "lines": {i: ("lines", i) for i in range(1, 256) if i not in REWRITTEN},
                 "classes": {c + 2 * (c > 5): ("names", 0xF0 + c) for c in range(12)}}
 
+    def _official(self, name, i):
+        """The words of the disc of Origins for the same text, without what it left in Japanese or has no name for."""
+        if name not in OFFICIAL_LISTS:
+            return ""
+        i = OFFICIAL.get(name, {}).get(i, None if name in OFFICIAL else i)
+        if i is None or i >= tool("ff1_psx").BOOK["texts"][name]["count"]:
+            return ""
+        text = self.lender.text(name, i) if name in ("lines", "items_told", "spells_told", "shops", "world") else self.lender.plain(name, i)
+        text = one_line(re.sub(r"<([0-9A-F ]+)>", lambda m: CODES.get(m[1], " "), text))
+        return "" if re.search("[\u3040-\u30ff]", text) or text == "?" else text
+
     def english(self, name, i):
+        if self.official:
+            return self._official(name, i) if self.own(name, i) else ""
         at = self.there.get(name, {}).get(i)
         return self._english(*at) if at else ""
 
@@ -85,21 +105,24 @@ class Ff1WscGame(WscGame):
             return self.said("spells", i)
         if i > 90:
             return self.item((0x23, 0x24, 0x25)[i - 91])
-        english = self._english("attacks", i - 65) if self.lender is not None else ""
+        english = "" if self.lender is None else one_line(self.lender.spell(i)) if self.official else self._english("attacks", i - 65)
         return self.marked(f"act {i - 64}", english)
 
     # ------------------------------------------------------------- maps
     @cached_property
     def map_numbers(self) -> tuple:
         """The maps with a picture; the scenes without one are read in Script Tools only."""
-        return tuple(m for m in range(MAPS) if self.rom.layout(m) and self.rom.header(m)[1] not in (46, 47))
+        return tuple(m for m in self.every_map if self.rom.layout(m) and self.rom.header(m)[1] not in (46, 47))
 
     def area(self, number: int) -> str:
-        return "World" if number == WORLD else next(name for (first, last), name in PLACES.items() if first <= number <= last)
+        return "World" if number == WORLD else first_area(number) if self.official else next(name for (first, last), name in PLACES.items() if first <= number <= last)
 
     def place(self, number: int) -> str:
         """The cartridge's name of a map, floor and all, and the place in English as given here."""
         own = self.own("plans", number)
+        official = self._official("plans", number) if self.official else ""
+        if official:
+            return self.marked(own, official if number not in ROOM else f"{self.area(number)}, {official}")
         return f"{own} (World)" if number == WORLD else f"{own} ({self.area(number)}{', ' + ROOM[number] if number in ROOM else ''})"
 
     def shops_of(self, number: int, x: int) -> List[int]:
@@ -129,7 +152,7 @@ class Ff1WscGame(WscGame):
         return self._objects[number]
 
     def song(self, number: int) -> int:
-        return self.rom.b[0x3F7769 + number]
+        return self.rom.song(number)
 
     @cached_property
     def fees(self) -> Dict[int, tuple]:
@@ -224,7 +247,7 @@ class Ff1WscGame(WscGame):
     def song_uses(self) -> Dict[int, List[str]]:
         """Song -> the places whose maps have it, then the battles of the last enemies."""
         out = defaultdict(list)
-        for number in range(MAPS):
+        for number in self.every_map:
             place = ROOM.get(number, self.area(number))
             if place not in out[self.song(number)]:
                 out[self.song(number)].append(place)
@@ -245,12 +268,13 @@ def american(data) -> Optional[str]:
 
 
 def game_of(data, key: str) -> Optional[Ff1WscGame]:
-    """The loaded game of the edition, shared by every view, or ``None``. It is read again when the American cartridge comes or goes."""
+    """The loaded game of the edition, shared by every view, or ``None``. It is read again when what lends its English comes or goes."""
     files = data.titles.get(key)
     if files is None:
         return None
-    names = american(data)
+    disc = disc_path(data)
+    names = disc or american(data)
     game = getattr(files, "game", None)
     if game is None or game.names != names:
-        files.game = Ff1WscGame(key, files.path, names, files.version)
+        files.game = Ff1WscGame(key, files.path, names, files.version, disc is not None)
     return files.game

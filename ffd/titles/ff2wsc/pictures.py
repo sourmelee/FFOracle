@@ -8,7 +8,7 @@ from PIL import Image
 
 from ..rom_common import Picture
 from ..wsc_common import WORLD, image, side, tiles
-from .data import MAPS, Ff2WscGame
+from .data import Ff2WscGame
 
 STEPS = 10                                 # poses side by side before a new row begins
 
@@ -27,7 +27,7 @@ def _characters(game):
     for who in range(book["members"]["count"]):
         yield Picture(f"battle{who}", tables.row("party", who).name, "Party in battle: 13 poses, below them the same as a toad and small", lambda w=who: _rows([image(*media.member(w, pose), clear=True) for pose in range(poses)], 13), (24, 24))
     where = defaultdict(list)
-    for number in range(MAPS):
+    for number in game.every_map:
         for p in game.objects(number)["people"]:
             if p["look"] is not None and game.area(number) not in where[p["look"]]:
                 where[p["look"]].append(game.area(number))
@@ -57,7 +57,7 @@ def _monsters(game):
 def _tilesets(game):
     """The pictures of tiles of the maps as they lie in the cartridge, in the colours of the first map that has them."""
     first, where = {}, defaultdict(list)
-    for number in range(MAPS):
+    for number in game.every_map:
         for tile in game.rom.header(number)["tiles"]:
             if tile != 0xFFFF:
                 first.setdefault(tile, number)
@@ -88,7 +88,7 @@ def _later(game):
 
 def _backgrounds(game):
     where = defaultdict(list)
-    for number in range(1, MAPS):
+    for number in game.every_map[1:]:
         chance, _row, ground = game.fights(number)
         if chance and game.area(number) not in where[ground]:
             where[ground].append(game.area(number))

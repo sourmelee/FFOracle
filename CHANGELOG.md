@@ -18,6 +18,23 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy Origins** for **PlayStation** (`.chd`, USA): one disc, two entries, **Final Fantasy** and **Final Fantasy II**. Maps: 118 and 332 with people,
+  ways, chests and what is met there. Data Browser: 16 and 14 tables with their links, the levels of the easy game of the first among them. Script Tools: 990 and
+  1,207 events in the disc's own English, and the rule of each monster. Gallery: classes and members, people, the vehicles of the second game, 128 monsters
+  each, squares of the maps, grounds, drawings, and the pictures of weapons and spells of the second game. Text: 1,900 and 2,714 texts. Music: 44 and 27 songs and
+  111 and 655 sounds as MIDI, 579 and 2,735 waves as WAV. Export of all of it. Formats and evidence are in FFSentinel's `ff1-psx.md` and `ff2-psx.md`.
+- **The official English beside the WonderSwan Color.** *Origins* translates that version line by line. With the disc loaded its words stand beside every Japanese
+  line, name and description, marked `[Origins: Goblin]`; without it the words of the American Famicom versions are used as before. What the disc left in Japanese stays so.
+- **Compare** for these two: beside the WonderSwan Color and the Famicom. Beside the WonderSwan Color the event scripts are matched too, map by map and script by
+  script: a line counts as different only when its command does something else, not when a place, a number of a text or the unit of a pause moved.
+
+### Changed
+
+- Compare lists every script of the WonderSwan Color versions by its number, not only those that maps start.
+- Data Browser, WonderSwan Color: what a thing or spell does shows the borrowed English as well.
+
 ## [0.58.0] - 2026-12-24
 
 ### Added

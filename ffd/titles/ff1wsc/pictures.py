@@ -7,7 +7,7 @@ from typing import Iterator
 from ..ffsentinel import tool
 from ..rom_common import Picture
 from ..wsc_common import WORLD, image, side, tiles
-from .data import MAPS, Ff1WscGame
+from .data import Ff1WscGame
 
 NO_PALETTE = 0xFF
 #: poses 11 and 12 of every class are a figure without clothes that nothing was seen to ask for (FFSentinel's page)
@@ -25,7 +25,7 @@ def _characters(game):
         yield Picture(f"battle{c:02d}", tables.name("classes", c), "Party in battle: 13 poses; the last two are a stand-in that nothing asks for",
                       lambda c=code: side([image(*rom.member(c, pose), clear=True) for pose in range(POSES)]), (24, 24))
     where = defaultdict(list)
-    for number in range(MAPS):
+    for number in game.every_map:
         for p in game.objects(number)["people"]:
             if game.area(number) not in where[p["look"]]:
                 where[p["look"]].append(game.area(number))
@@ -75,8 +75,8 @@ def _set(rom, number):
 
 
 def _backgrounds(game):
-    grounds, picture = defaultdict(list), int(game.book["encounters"]["grounds_of_maps"], 16)
-    for number in range(1, MAPS):
+    grounds, picture = defaultdict(list), game.rom.at(game.book["encounters"]["grounds_of_maps"])
+    for number in game.every_map[1:]:
         if game.rate(number) and game.area(number) not in grounds[game.rom.b[picture + number]]:
             grounds[game.rom.b[picture + number]].append(game.area(number))
     for kind in range(1, 13):

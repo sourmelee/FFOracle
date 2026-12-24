@@ -80,7 +80,10 @@ The old command `python ffd_toolkit.py` still works.
     the Famicom version (Final Fantasy) or the unreleased American version (Final Fantasy II) added as well, its words stand beside the Japanese and are marked as borrowed:
     `ゴブリン [NES: IMP]`, `ホーネット [prototype: Hornet]`. Texts that are new in these versions stay Japanese. Add the Japanese Famicom cartridge too, and **Data → Compare**
     shows what the later version changed.
-12. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+12. For the **PlayStation** versions of **Final Fantasy** and **Final Fantasy II**, add the disc of *Final Fantasy Origins* (`.chd`, USA) once: it fills both entries. With a
+    `.wsc` of point 11 loaded too, the disc's English stands beside that version's Japanese, line by line and marked: `ゴブリン [Origins: Goblin]`. It goes before the words of the American
+    Famicom versions, which are used when the disc is not there.
+13. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.

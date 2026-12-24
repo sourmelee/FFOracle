@@ -46,6 +46,11 @@ def _title(key, label, extensions, what, folder=False):
     return Card(key, (Field("title", key, label, extensions, what, folder),))
 
 
+def _origins(note, optional=False):
+    """The disc with Final Fantasy I and II; beside the WonderSwan Color it lends its English."""
+    return Field("title", "ff1-psx", "Origins disc" if optional else "Disc", (".chd",), note, optional=optional)
+
+
 #: what a patch may be: the three forms romhacks are passed round in, or a .zip that holds one
 PATCHES = (".ips", ".bps", ".ups", ".zip")
 
@@ -75,11 +80,15 @@ CARDS = (
     _cartridge("ff1-nes", (".nes",), "Japanese (Famicom, Rev 0A or B), American (NES), or Final Fantasy I, II (Famicom).",
                Field("title", "ff1-names", "American version", (".nes",), "Beside a Japanese cartridge: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff1-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
-               Field("title", "ff1-names", "American Famicom version", (".nes",), "Its English words stand, marked, beside the Japanese.", optional=True)),
+               _origins("Its Final Fantasy says the same line by line: that English stands, marked, beside the Japanese.", True),
+               Field("title", "ff1-names", "American Famicom version", (".nes",), "Without the disc, its English words stand, marked, beside the Japanese.", optional=True)),
+    Card("ff1-psx", (_origins("Final Fantasy Origins, American release. One disc for Final Fantasy and Final Fantasy II."),)),
     _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff2-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
-               Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased version: its English words stand, marked, beside the Japanese.", optional=True)),
+               _origins("Its Final Fantasy II says the same line by line: that English stands, marked, beside the Japanese.", True),
+               Field("title", "ff2-names", "American prototype", (".nes",), "Without the disc, the English words of the unreleased version stand, marked, beside the Japanese.", optional=True)),
+    Card("ff2-psx", (_origins("Final Fantasy Origins, American release: the same disc as for Final Fantasy."),)),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),
@@ -104,7 +113,8 @@ CARDS = (
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
 )
 FIELDS = tuple(f for card in CARDS for f in card.fields + card.chapters)
-BY_KEY = {(f.kind, f.key): f for f in reversed(FIELDS)}                   # a file that several cards take belongs to the first
+#: a file that several cards take belongs to the first that needs it
+BY_KEY = {(f.kind, f.key): f for f in sorted(reversed(FIELDS), key=lambda f: not f.optional)}
 EDITION_OF = {f: card.edition for card in CARDS for f in card.fields + card.chapters}
 #: every extension the page can place by itself
 EXTENSIONS = tuple(dict.fromkeys(e for f in FIELDS for e in f.extensions))
