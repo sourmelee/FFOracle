@@ -98,8 +98,9 @@ def main(argv=None) -> int:
         label = app._label(cls)
         if a.only and label not in a.only:
             continue
-        if registry.find(cls)[2] not in {None, *loaded}:
-            continue
+        entry, _page, family = registry.find(cls)
+        if family not in {None, *loaded} or any(e.family == family and not entry.needs <= e.capabilities for e in editions.EDITIONS):
+            continue                                        # of a game that is not loaded, or a page its edition does not offer
         errors.clear()
         start = time.monotonic()
         view = app.open_view(cls)

@@ -63,10 +63,13 @@ CARDS = (
     _title("ff4-snes", "Cartridge", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _title("ff4-gba", "Cartridge", (".gba",), "American release."),
     _title("ff4-psx", "Disc", (".chd",), "Final Fantasy IV disc of Final Fantasy Chronicles, American release."),
+    _title("ff4-psp", "Disc", (".chd",), "Final Fantasy IV: The Complete Collection, American release. One disc for both of its entries; a folder with its PAC0.BIN and PAC1.BIN works too.", True),
     _phone("ff4-phone", (("S", "S!-appli, complete"), *((str(i), f"i-mode, chapter {i}") for i in range(4))), 3, (
         Field("title", "ff4-lines", "Japanese cartridge", (".sfc", ".smc"), "Its lines stand in for the dialogue of chapters 1 and 2, which nobody dumped.", optional=True),
         Field("title", "ff4-names", "American cartridge", (".sfc", ".smc"), "English names beside the Japanese ones, also for The After Years.", optional=True))),
-    _phone("ff4ay-phone", tuple((str(i), label) for i, label in enumerate(AFTER_YEARS)), 4),
+    _phone("ff4ay-phone", tuple((str(i), label) for i, label in enumerate(AFTER_YEARS)), 4, (
+        Field("title", "ff4-psp", "PSP disc", (".chd",), "Stands in for the chapters nobody dumped: their maps, words and records, marked as borrowed.", True, optional=True),)),
+    Card("ff4ay-psp", (Field("title", "ff4-psp", "Disc, the same as for Final Fantasy IV on PSP", (".chd",), "Final Fantasy IV: The Complete Collection, American release: all 13 tales.", True),)),
     _title("ff5-android", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
     _title("ff5-snes", "Cartridge", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
     _title("ff5-gba", "Cartridge", (".gba",), "American release."),
@@ -79,7 +82,7 @@ CARDS = (
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
 )
 FIELDS = tuple(f for card in CARDS for f in card.fields + card.chapters)
-BY_KEY = {(f.kind, f.key): f for f in FIELDS}
+BY_KEY = {(f.kind, f.key): f for f in reversed(FIELDS)}                   # a file that several cards take belongs to the first
 EDITION_OF = {f: card.edition for card in CARDS for f in card.fields + card.chapters}
 #: every extension the page can place by itself
 EXTENSIONS = tuple(dict.fromkeys(e for f in FIELDS for e in f.extensions))

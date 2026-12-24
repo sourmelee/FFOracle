@@ -123,6 +123,32 @@ from one chapter to the next a number can be another figure. Formats and evidenc
 | Music | Songs and sounds of the i-mode dumps as MIDI. The SMAF files of the S!-appli version are not read |
 | Not yet | Battle effects and animation, Bands of The After Years, saves |
 
+### The After Years on the PSP disc, and what the phones borrow
+
+The disc of *The Complete Collection* (`ff4-psp` in `FFData.titles`, a `.chd` or a folder with `PAC0.BIN` and `PAC1.BIN`) keeps The After Years in the files of the phone version, so
+`ff4phone/psp.py` hands each of its 13 tales to `PhoneGame` as a `Dump` with a `disc` and a `tale`; the edition is `ff4ay-psp`. Three things are its own: the texts (one file, English, French,
+Japanese; a tale's messages count from its base), the items (rows without names, rebuilt by FFSentinel's `phone_items`) and the maps: 1,054 of 1,166 are drawn from the scenes of the disc at 32
+dots a square (`Disc.draw`), found by the squares one can walk on (the notes give the share that agrees), the rest as squares by what they do. English names of every table come from the disc
+(`Disc.english`: the text at the record's place when its Japanese is the same, else any text with that Japanese). Recordings are saved as `.at3`. Not yet: the worlds, effects, Bands.
+
+With the disc loaded, `dumps_of("ff4ay-phone")` adds the tales that no loaded dump has as `borrowed` dumps. They come last in `PhoneGame.bases`, so a record of a dump always wins, their label
+ends in *(borrowed from the PSP version)*, and their messages are the Japanese line with the English one beside it in square brackets.
+
+## Final Fantasy IV with the Interlude on PSP: what is there
+
+`ffd/titles/ff4psp/` reads the same disc for the edition `ff4-psp`. The tables of monsters, items, shops, people, doors and chests lie in the program of the disc, which is locked and was left so:
+the edition has no `tables` and no `compare` capability, and its notes point to Final Fantasy IV Advance, of which this game is the next step. Formats and evidence: FFSentinel's `ff4-psp.md`.
+
+| View | State |
+| --- | --- |
+| Maps | 424 maps under the numbers of Advance (found by the squares one can walk on, MEDIUM), named by the disc's own list of places, drawn from its scenes. No people, doors or chests |
+| Script Tools | All 1,422 scripts by number, in the words of Advance with the texts and names of the disc. 41 commands that Advance does not have show their bytes. Which map starts which script is in the program |
+| Gallery | Figures of the maps, the party on maps and in battle, portraits; 618 pictures of the bestiary of both games with their names; 62 backgrounds; the tile sheets of 72 scenes |
+| Text | The 3,106 texts the scripts show, the names of places, and all 25,651 texts of the disc, each in English, French and Japanese |
+| Music | 153 recordings saved as `.at3` (ATRAC3plus), the new arrangement and the one of the Super Famicom; not played |
+| Export | Text, scripts, pictures, maps, recordings |
+| Not yet | Everything in the program (tables, objects of the maps, monster scripts told apart), effects, the worlds, saves |
+
 ## Final Fantasy V, Android: what is there
 
 | View | State |

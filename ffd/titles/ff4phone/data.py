@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -18,9 +18,12 @@ from typing import Dict, List, Optional
 from PIL import Image
 
 from ..ffsentinel import load_json, tool
+from .psp import BORROWED, disc_of, sha, sketch
+from .psp import pictures as disc_pictures
 
-LABELS = {"ff4-phone": "Phones", "ff4ay-phone": "The After Years, phones"}
-TITLES = {"ff4-phone": "Final Fantasy IV for phones", "ff4ay-phone": "The After Years for phones"}
+LABELS = {"ff4-phone": "Phones", "ff4ay-phone": "The After Years, phones", "ff4ay-psp": "The After Years, PSP"}
+TITLES = {"ff4-phone": "Final Fantasy IV for phones", "ff4ay-phone": "The After Years for phones", "ff4ay-psp": "The After Years on the PSP"}
+PSP = "ff4ay-psp"
 JOINED = "All dumps joined"
 #: the two cartridges beside the phone version: field -> (edition, version) of the file that belongs there
 JAPAN, USA = "ff4-lines", "ff4-names"
@@ -46,6 +49,9 @@ class Part:
     phone: object = field(repr=False)      # everything it can use
     own: object = field(repr=False)        # what it brings
     messages: Optional[list] = field(repr=False, default=None)         # None: its text was not dumped
+    disc: object = field(repr=False, default=None, compare=False)      # the PSP disc, for a tale read from it (``psp.Disc``)
+    tale: str = ""
+    borrowed: bool = False                 # a tale of the disc that stands in for a chapter nobody dumped
 
 
 @dataclass(frozen=True)
@@ -56,7 +62,10 @@ class Dump:
     chapter: int                           # -1: the complete S!-appli file
     title: str
     sha: str
-    after_years: bool
+    after_years: bool = False
+    disc: object = field(repr=False, default=None, compare=False)
+    tale: str = ""
+    borrowed: bool = False
 
 
 def chapter_label(edition: str, chapter: int) -> str:
@@ -105,6 +114,9 @@ def open_dump(dump: Dump, chapters: Dict[int, str]) -> List[Part]:
     """The archives of a dump. ``chapters``: dumps of whole chapters, for scenarios whose chapter the S!-appli file lacks."""
     M = tool("ff4_phone_media")
     out = []
+    if dump.disc is not None:
+        phone = M.Phone(dump.disc.files(dump.tale))
+        return [Part(dump.label, "chapter", dump.label, phone, phone, dump.disc.messages(dump.tale, dump.borrowed), dump.disc, dump.tale, dump.borrowed)]
     for name, phone in M.phones(dump.path, chapters.get(3) if dump.slot == COMPLETE else None):
         own = M.Phone(phone.archives[-1])
         known = getattr(phone, "own_text", True)
@@ -132,6 +144,7 @@ class PhoneGame:
         self.fingerprint = hashlib.sha256("".join(d.sha for d in self.dumps).encode()).hexdigest()
         self.fields = load_json("data/ff4_phone_fields.json")
         self.later = dumps[0].after_years
+        self.disc = next((d.disc for d in dumps if d.disc is not None), None)
         self.members = self.fields["members"]["after_years" if self.later else "ff4"]
         self._images: Dict[int, tuple] = {}
         self._objects: Dict[int, dict] = {}
@@ -148,7 +161,7 @@ class PhoneGame:
     @cached_property
     def bases(self) -> List[Part]:
         """The parts with tables, the latest chapter first: where a record is taken from when dumps are joined."""
-        order = {d.label: (d.chapter, i) for i, d in enumerate(self.dumps)}
+        order = {d.label: (not d.borrowed, d.chapter, i) for i, d in enumerate(self.dumps)}    # what is borrowed fills only what no dump has
         return sorted((p for p in self.parts if p.name in ("000", "chapter")), key=lambda p: order[p.dump], reverse=True)
 
     @cached_property
@@ -231,6 +244,8 @@ class PhoneGame:
             return name + (f" ({self._worlds[number][0].label})" if many else "")
         own, english = clean(self._maps[number][2][:32].split(b"\0")[0].decode("cp932", "replace")), self._english_place(self._maps[number][1])
         own = "" if own == UNNAMED else own
+        if not english and own and self.disc is not None:
+            english = self.disc.english(own)
         return f"{own}  ({english})" if own and english else own or english
 
     def _english_place(self, number: int) -> str:
@@ -248,6 +263,9 @@ class PhoneGame:
                 part, k, _world, _parts = self._worlds[number]
                 w, h, rows = M.world_picture(part.phone, k)
                 result = Image.frombytes("RGB", (w, h), b"".join(rows)).resize((w // 2, h // 2), Image.Resampling.BOX), 8
+            elif self.source(number).disc is not None:
+                scene = self.scene(number)
+                result = (self.disc.draw(*scene), 32) if scene else (sketch(self._parsed(number)), 16)
             else:
                 w, h, rows = M.map_picture(self.source(number).phone, self._parsed(number))
                 result = Image.frombytes("RGB", (w, h), b"".join(bytes(r) for r in rows)), 16
@@ -255,6 +273,11 @@ class PhoneGame:
                 self._images.pop(next(iter(self._images)))
             self._images[number] = result
         return self._images[number]
+
+    def scene(self, number: int) -> Optional[tuple]:
+        """(file, layout) of the PSP's picture of a map read from the disc."""
+        part = self.source(number)
+        return part.disc.scene_of(part.tale, self._maps[number][1]) if part.disc is not None else None
 
     def objects(self, number: int) -> dict:
         """People, points that start something, doors and chests of a map or world."""
@@ -311,6 +334,11 @@ class PhoneGame:
         if number in self._worlds:
             return lines + ["", "Encounters depend on the place:", "Data Browser, Encounters of the worlds."]
         h = self._parsed(number)
+        if self.source(number).disc is not None:
+            scene, borrowed = self.scene(number), self.source(number).borrowed
+            lines += ["This chapter was never dumped from a phone: map, words and picture are " + BORROWED + "."] if borrowed else []
+            lines += [f"picture: {'/'.join(scene)} of the disc, in the art of the PSP",
+                      f"found by its shape: {self.disc.alike(scene, h['ground']):.0%} of the squares do the same"] if scene else ["no picture of the disc has this shape: the squares are shown by what they do"]
         lines += [f"{h['width']} x {h['height']} tiles, " + " and ".join(f"tileset {t}, palette {p}" for t, p in zip(h["tilesets"], h["palettes"]) if t != 255),
                   f"music {self.song_title(h['song'])}", f"music of battles {self.song_title(h['battle_song'])}", f"battle background {h['background']}, on water {h['water_background']}"]
         if h["encounters"]:
@@ -360,11 +388,14 @@ class PhoneGame:
     # --------------------------------------------------------- pictures
     def pictures(self, kind: str):
         from .pictures import pictures
+        if self.key == PSP:
+            return disc_pictures(self, kind)
         return pictures(self, kind)
 
-    @staticmethod
-    def picture_of(table: str, row) -> Optional[tuple]:
+    def picture_of(self, table: str, row) -> Optional[tuple]:
         """(gallery page, key) of the picture of a record, for the Data Browser."""
+        if table == "monsters" and self.key == PSP:
+            return "monsters", f"monster{row.id:03d}_0"
         if table == "monsters":
             return "monsters", f"monster{int(row.fields['picture']):03d}_{int(row.fields['palette'])}"
         if table == "characters":
@@ -377,7 +408,7 @@ class PhoneGame:
         """Songs, then jingles and sounds, once for each content."""
         mfi, seen, out = tool("mfi"), {}, []
         for dump in reversed(self.dumps):
-            if dump.slot == COMPLETE:
+            if dump.slot == COMPLETE or dump.disc is not None:
                 continue
             for name, raw in mfi.archive(dump.path).items():
                 _archive, kind, number = name.rsplit("_", 2)
@@ -407,6 +438,8 @@ class PhoneGame:
     def songs(self) -> List[dict]:
         """``{number, name, title, where, make}``; ``make()`` returns a MIDI file. The S!-appli version has the same songs in a format that is not read."""
         names, out = set(), []
+        if self.key == PSP:
+            return [{"number": i, "name": f"song{i:03d}", "title": title, "where": [], "ext": ".at3", "make": lambda p=path: self.disc.archive.raw(p)} for i, (path, title) in enumerate(self.disc.songs())]
         for t in self._tracks:
             name = f"{t['kind']}{t['number']:03d}"
             while name in names:
@@ -424,14 +457,20 @@ def fields_of(key: str) -> str:
 
 def dumps_of(data, key: str) -> List[Dump]:
     """The loaded dumps of an edition: the complete file, then by chapter. Dumps with one label get a number."""
+    disc = disc_of(data) if key in (PSP, "ff4ay-phone") else None
+    if key == PSP:
+        return [Dump(tale, disc.title(tale), disc.path, i, disc.title(tale), sha(disc, tale), True, disc, tale) for i, tale in enumerate(disc.tales)] if disc else []
     found = [files.dump for name, files in data.titles.items() if name.startswith(fields_of(key))]
+    if disc and found:                                      # the tales that no loaded dump has
+        have = {d.chapter for d in found}
+        found += [Dump(tale, f"{disc.title(tale)} ({BORROWED})", disc.path, i, disc.title(tale), sha(disc, tale), True, disc, tale, True) for i, tale in enumerate(disc.tales) if i not in have]
     out, labels = [], set()
     for dump in sorted(found, key=lambda d: d.chapter):
         label, n = dump.label, 2
         while label in labels:
             label, n = f"{dump.label} ({n})", n + 1
         labels.add(label)
-        out.append(dump if label == dump.label else Dump(dump.slot, label, dump.path, dump.chapter, dump.title, dump.sha, dump.after_years))
+        out.append(dump if label == dump.label else replace(dump, label=label))
     return out
 
 

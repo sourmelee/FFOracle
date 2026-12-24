@@ -18,6 +18,32 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy IV: The Complete Collection** for PSP (`.chd`, USA, or a folder with its `PAC0.BIN` and `PAC1.BIN`) as two entries from one disc.
+  **The After Years, PSP** has all 13 tales with every page of the phone edition, because the disc keeps the files of the phone version: Data Browser
+  with English names from the disc, 1,166 maps of which 1,054 are drawn in the art of the PSP (found by the squares one can walk on, the likeness is
+  shown; the rest as squares by what they do), Script Tools with the English dialogue, Gallery (972 figures and portraits, 494 monsters, 62 backgrounds,
+  the tile sheets of each scene), Text, Compare and Export. **PSP (Complete Collection)** is Final Fantasy IV with the Interlude: 424 maps under the
+  numbers of Final Fantasy IV Advance with the names of the disc, all 1,422 scripts in words (the language of Advance; 41 commands that are new show
+  their bytes), texts in English, French and Japanese, Gallery (618 bestiary pictures of both games with their names, figures, portraits, backgrounds,
+  tile sheets). Its tables of monsters, items, shops, people, doors and chests lie in the locked program of the disc, so this entry has no Data Browser
+  and no Compare; the notes point to the Advance edition. The 153 recordings are saved as the disc holds them (ATRAC3plus, `.at3`); FFOracle does not
+  play them.
+- **The After Years, phones**: with the PSP disc loaded (an optional field of its card), the nine chapters that nobody dumped are filled from it and
+  marked *borrowed from the PSP version* in **Show**, in the notes of every map and in *Dumps* of every record: maps in the art of the PSP, dialogue in
+  Japanese with the English line beside it in square brackets, and records only where no dump has one. English names beside the Japanese ones now come
+  from the disc where it has them.
+
+### Changed
+
+- **Sources**: a file that several cards take (the PSP disc) is placed by the first of them and fills all.
+- `tools/view_check.py` skips the pages that an edition does not offer.
+
+### Fixed
+
+- **Script Tools** of the phone editions show a command whose bytes do not fit the phone's form with its bytes instead of failing.
+
 ## [0.52.0] - 2026-12-24
 
 ### Added

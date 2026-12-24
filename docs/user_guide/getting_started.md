@@ -66,6 +66,9 @@ The old command `python ffd_toolkit.py` still works.
    For the **phone versions** add the `.jar` of the S!-appli version and any i-mode scratchpads (`.sp`) of the game or of *The After Years*; each finds its chapter by itself.
    **Show** above every page chooses one dump, or all joined. Two optional fields take cartridges: the Japanese one lends its lines to the
    chapters whose dialogue was never dumped, the American one gives English names.
+   The PSP disc of *The Complete Collection* (`.chd`, USA; a folder with its `PAC0.BIN` and `PAC1.BIN` works too) fills two entries at once:
+   **PSP (Complete Collection)** is Final Fantasy IV with the Interlude, **The After Years, PSP** has all 13 tales. With it loaded, the phone
+   edition of The After Years shows the chapters nobody dumped as well, marked *borrowed from the PSP version*.
 8. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
 9. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 

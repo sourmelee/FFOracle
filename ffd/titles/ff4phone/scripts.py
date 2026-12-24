@@ -55,7 +55,7 @@ class PhoneEventService:
         for op, d in self.game.script(number, index):
             links = self.links(number, op, d)
             text = clean(M.words(op, d, part.messages or ())) if op != 0 else M.words(op, d, part.messages or ())
-            if part.messages is None and op in M.COMMANDS and "message" in M.operands(op, d):
+            if part.messages is None and op in M.COMMANDS and "message" in _operands(M, op, d):
                 silent = True
                 text += "  (text not dumped)"
             fight = next((n for kind, n in links if kind == "formations"), None)
@@ -92,7 +92,7 @@ class PhoneEventService:
             shop = self.game.tables.shop_of(d)
             return [("shops", shop)] if shop is not None else []
         try:
-            values = M.operands(op, d)
+            values = _operands(M, op, d)
         except (ValueError, struct.error):
             return out
         part = self.game.source(number)
@@ -190,6 +190,14 @@ class _Names:
 
     def __getitem__(self, i):
         return self.tables.name(self.key, i)
+
+
+def _operands(M, op, d) -> dict:
+    """The operands of a command; none where the PSP gave it others than the phones."""
+    try:
+        return M.operands(op, d)
+    except (ValueError, struct.error):
+        return {}
 
 
 def tool_media():

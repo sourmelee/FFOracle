@@ -222,6 +222,74 @@ class MadeUp(unittest.TestCase):
         self.assertTrue((out / "pictures/characters/figure000_0b.png").is_file())
 
 
+@unittest.skipUnless(os.environ.get("FF4_PSP_DISC"), "set FF4_PSP_DISC to your disc of Final Fantasy IV: The Complete Collection (.chd)")
+class PspTests(unittest.TestCase):
+    """The After Years on the PSP disc, and what the phone edition borrows from it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = FFData()
+        cls.data.set_archive("obb", os.environ["FF4_PSP_DISC"])
+        cls.game = game_of(cls.data, "ff4ay-psp")
+
+    def test_thirteen_tales_with_tables_maps_and_words(self):
+        game = self.game
+        self.assertEqual((len(game.parts), len(game.views), len(game.map_numbers)), (13, 14, 1166))
+        for table in game.tables.specs:
+            rows = game.tables.rows(table)
+            self.assertTrue(rows, table)
+            self.assertEqual([x for r in rows for x in r.links if game.tables.row(x[1], x[2]) is None], [], table)
+        self.assertEqual([game.tables.name(k, n) for k, n in (("monsters", 0), ("items", 1), ("spells", 1), ("characters", 0))], ["Goblin", "Flame Claws", "Hold", "Cecil"])
+        self.assertEqual(len(game.tables.rows("items")), 494)
+        said = game.texts()["Dialogue: Rydia's Tale"]()
+        self.assertIn("Rydia", said[370])
+
+    def test_maps_are_drawn_in_the_art_of_the_disc(self):
+        game = self.game
+        number = next(m for m in game.map_numbers if game.own_number(m) == 602 and game.source(m).tale == "ryd")
+        image, square = game.map_image(number)
+        self.assertEqual((image.size, square, game.scene(number)[0]), ((960, 1024), 32, "CN_feymarch"))
+        self.assertIn("99% of the squares", "\n".join(game.notes(number)))
+        self.assertIn("Feymarch", game.place(number))
+        drawn = sum(game.scene(m) is not None for m in game.map_numbers)
+        self.assertGreater(drawn, 950)
+        plain = next(m for m in game.map_numbers if game.scene(m) is None and game.header(m)["width"] > 4)
+        self.assertEqual(game.map_image(plain)[1], 16)
+
+    def test_events_and_monster_scripts_read(self):
+        service = PhoneEventService(self.game)
+        lines = [p for group, _p, n in service.maps()[:150] for e in service.events(group, n)["events"] for p in service.packets(e["scripts"])]
+        self.assertGreater(len(lines), 3000)
+        self.assertGreater(len(PhoneAiService(self.game).scripts(0)), 300)
+
+    def test_pictures_and_songs(self):
+        for kind, least in (("characters", 900), ("monsters", 450), ("backgrounds", 62)):
+            found = list(self.game.pictures(kind))
+            self.assertGreaterEqual(len(found), least, kind)
+            self.assertEqual(len({p.key for p in found}), len(found), kind)
+            self.assertEqual(found[len(found) // 2].make().mode, "RGBA")
+        songs = self.game.songs
+        self.assertEqual((len(songs), songs[0]["ext"], songs[0]["make"]()[:4]), (153, ".at3", b"RIFF"))
+
+    @unittest.skipUnless(FOLDERS["ff4ay-phone"], "set FF4AY_PHONE")
+    def test_the_phone_edition_borrows_the_chapters_nobody_dumped(self):
+        from ffd.files_io import sources
+        data = FFData()
+        sources.add_all(data, [*sorted(Path(FOLDERS["ff4ay-phone"]).rglob("*.sp")), os.environ["FF4_PSP_DISC"]])
+        game = game_of(data, "ff4ay-phone")
+        borrowed = [p for p in game.parts if p.borrowed]
+        self.assertEqual([p.tale for p in borrowed], ["ryd", "pal", "edg", "pol", "gil", "cai", "endA", "endB", "endD"])
+        self.assertTrue(all("borrowed from the PSP version" in p.label for p in borrowed))
+        self.assertFalse(any(p.borrowed for p in game.bases[:len(game.bases) - len(borrowed)]))          # dumps fill a record before the disc does
+        number = next(m for m in game.map_numbers if m not in game.world_numbers and game.source(m).tale == "ryd" and game.own_number(m) == 602)
+        self.assertIn("never dumped", "\n".join(game.notes(number)))
+        event = next(e for e in PhoneEventService(game).events(0, number)["events"] if "Rydia" in str(e["scripts"]))
+        self.assertRegex(str(event["scripts"]), r"リディア.*\[.*Rydia")                                   # Japanese, the English line beside it
+        self.assertEqual(game.tables.row("monsters", 0).fields["dumps"][-1][:1], "0")                    # Goblin comes from a phone dump
+        self.assertIn("borrowed", game.tables.row("monsters", 450).fields["dumps"][0])
+        self.assertEqual(game_of(FFData(), "ff4ay-phone"), None)
+
+
 class Retail(unittest.TestCase):
     """The owner's dumps."""
 

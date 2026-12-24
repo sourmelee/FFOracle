@@ -52,18 +52,23 @@ def _view(key, label, group, *pages, needs=(), **other):
 
 
 #: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
-ROMS = {"ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4psx": "titles.ff4rom.views:Psx", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears",
+ROMS = {"ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
 #: those whose menus are pictures of their own
 WITH_INTERFACE = ("ff6android", "ff4phone", "ff4ayphone")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff4phone", "ff4ayphone")
+WITHOUT_EFFECTS = ("ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
+#: those whose tables lie in a program that is not read, so they have no Data Browser
+WITHOUT_TABLES = ("ff4psp",)
 
 
 def _roms(*pages):
     """The pages of the cartridge and disc editions: each has its own classes, such as ``SnesMapTab``."""
     out = {family: [(label, prefix + name) for label, name in pages] for family, prefix in ROMS.items()}
+    if any(name == "BrowserTab" for _label, name in pages):
+        for family in WITHOUT_TABLES:
+            del out[family]
     if any(name == "EffectTab" for _label, name in pages):
         for family in WITHOUT_EFFECTS:
             out[family] = [p for p in out[family] if not p[1].endswith("EffectTab")]

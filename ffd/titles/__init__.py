@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional
 
 #: edition key -> file names that together identify it, in an archive, folder or disc
-MARKERS = {"ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
+MARKERS = {"ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
+           "ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN")}
@@ -21,6 +22,9 @@ MARKERS = {"ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
 
 #: name inside a cartridge of Final Fantasy IV -> its version
 FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Easy Type", b"FINAL FANTASY II": "USA 1.0", b"FINAL FANTASY 2": "USA, revision 1"}
+
+#: the archive of Final Fantasy IV: The Complete Collection, in a folder
+PSP_FILES = ("PAC0.BIN", "PAC1.BIN")
 
 #: the second file of Final Fantasy VI for Android, kept beside the archive
 LIBRARY = "ff6-android-library"
@@ -129,6 +133,20 @@ def fits(key: str, title) -> bool:
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
 
 
+def _ff4_psp(path) -> bool:
+    """Whether the archive of a PSP disc, or of a folder with its two files, is that of Final Fantasy IV: The Complete Collection."""
+    from .ffsentinel import tool
+    try:
+        archive = tool("ff4_psp").Archive(str(path))
+    except Exception:
+        return False
+    try:
+        return all(name in archive.files for name in ("data/event.lzs", "data/message/message_en.lzs", "data/tadat/tadat.lzs"))
+    finally:
+        if hasattr(archive, "f"):
+            archive.f.close()
+
+
 def open_image(path) -> Optional[TitleImage]:
     """A known cartridge dump or CHD disc, or a file of an edition that reads its own, else ``None``."""
     path = Path(path)
@@ -173,6 +191,8 @@ def open_image(path) -> Optional[TitleImage]:
         finally:
             disc.close()
         key = identify(files)
+        if key == "ff4-psp" and not _ff4_psp(path):         # other PSP games name their archives so too
+            return None
         return TitleImage(key, path, files, "USA") if key else None
     return None
 
@@ -182,6 +202,8 @@ def open_title(path):
     image = None if Path(path).is_dir() else open_image(path)
     if image is not None:
         return image
+    if all((Path(path) / n).is_file() for n in PSP_FILES) and _ff4_psp(path):                # the two files of that disc, copied out of it
+        return TitleImage("ff4-psp", path, {n: (Path(path) / n).stat().st_size for n in PSP_FILES}, "USA, files of the disc")
     key = identify(archive_names(path))
     if key is None:
         return None

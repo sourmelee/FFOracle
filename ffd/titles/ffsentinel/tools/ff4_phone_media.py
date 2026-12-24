@@ -437,7 +437,8 @@ def messages(phone):
 
 def words(op, d, said=()):
     if op not in COMMANDS: return 'command %d: %s' % (op, d.hex(' '))
-    v = operands(op, d)
+    try: v = operands(op, d)
+    except (ValueError, struct.error): return '%s, with other data than on the phones: %s' % (COMMANDS[op]['name'], d.hex(' '))      # the PSP gave a few commands other operands
     if op == 61: v['test'] = condition(v['about'], v['test']); v['about'] = ''
     if 'message' in v and 0 <= v['message'] < len(said): who, t = said[v['message']]; v['message'] = '%d %s"%s"' % (v['message'], who + ': ' if who else '', t.replace('\n', ' / '))
     return COMMANDS[op]['words'].format(**{k: x.hex(' ') if isinstance(x, bytes) else x for k, x in v.items()}).replace('  ', ' ')

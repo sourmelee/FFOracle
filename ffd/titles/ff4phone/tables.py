@@ -107,6 +107,10 @@ class PhoneTables(DataContext):
     def _english(self, key, i, japanese) -> str:
         if key == "characters":
             return self.game.members[i] if i < len(self.game.members) else ""
+        if self.game.disc is not None and japanese:        # the PSP disc has every name in English
+            name = self.game.disc.english(japanese, {"monsters": "monsters", "items": "items", "spells": "spells", "commands": "abilities_later"}.get(key, ""), i)
+            if name:
+                return name
         if self.game.usa is None or not japanese:
             return ""
         there = tool("ff4_phone_snes").number_there(SOURCE[key], i, self.game.japan, japanese)
