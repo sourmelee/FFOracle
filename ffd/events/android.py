@@ -53,7 +53,7 @@ def parse_android_event_pack(buf: bytes) -> dict:
               "chara_var":  int,       # header u8 @ +0x2d
               "move_type":  int,       # header u8 @ +0x35 (InitEventDataOfChara:
                                        #   1 stand, 2 wander-in-rect, 3 wander-free)
-              "facing":     int,       # header u8 @ +0x36 (0..3 = D/U/L/R)
+              "facing":     int,       # header u8 @ +0x36 (0..3 = U/D/L/R)
               "chara_flags":int,       # header u8 @ +0x37 (EventOptionToCharaFlags)
               "speed":      int,       # header u8 @ +0x38 (walk-speed index 0..7)
               "off_x":      int,       # header u8 @ +0x39 (spawn offset from rect x)

@@ -42,6 +42,10 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Directions were named the wrong way round** in the event docs and in Script Tools: direction 0 is up and 1 is down (2 left, 3 right; 4 to 7
+  up-left, down-left, up-right, down-right). A walk command 0 now reads "walk up", a face command 0x11 "face down", and the four diagonal walks are
+  named instead of "diagonally". The numbers come from the library's own step table and three of its routines, run by the new
+  `tools/direction_oracle.py` on both libraries (`ffd/field/directions.py`, `tests/fixtures/field_direction_vectors.json`; contradictions #84).
 - **Script Tools** of the phone editions show a command whose bytes do not fit the phone's form with its bytes instead of failing.
 
 ## [0.52.0] - 2026-12-24

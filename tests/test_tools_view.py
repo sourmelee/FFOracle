@@ -27,7 +27,7 @@ from ffd.tools_view.settings import PY_DIR, Settings, python_exe  # noqa: E402
 OBB = os.environ.get("FFD_PROPER_OBB") or os.path.join(os.path.dirname(PY), "Android", "proper_obb")
 
 ARM_ORACLES = ['ability', 'action', 'anm', 'battle', 'bsc', 'btlmenu', 'charadraw', 'chip',
-               'command',
+               'command', 'direction',
                'draworder', 'effect', 'event', 'field', 'fieldview', 'gl', 'handover', 'help', 'job',
                'mapdraw',
                'menu',

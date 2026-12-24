@@ -341,3 +341,13 @@ pictures were looked at.
 **Evidence:** the records 624 to 639 hold only a picture, for summons and scenes; their name number is 0, which is the Goblin.
 **Resolution:** names by sight in `picture_names.json`.
 
+## 84. Directions named the wrong way round in the event docs and the script words (`docs/formats/events.md`, `ffd/titles/dimensions/scripts.py`, up to 0.52.0) (found 2026-12-24)
+**Evidence:** the docs said "facing 0..3 = D/U/L/R" and "0x00–0x07 walk D/U/L/R", and Script Tools wrote "walk down" for command 0. The library's
+table `s_MoveDirToMoves` gives direction 0 the step (0, −1) and direction 1 the step (0, +1); map rows run from the top down. `CommandToMoveDir`
+returns the walk command as the direction and `SetCharaLookDir` stores 0..3 in chara word +0x60, the word event header byte +0x36 is copied into
+(`InitEventDataOfChara`). `tools/direction_oracle.py`, both libraries; HIGH. FFSeraph's step table and FFArchitect's labels already had 0 = up, as
+does `ffd/mobile/field_chara.py` for i-mode; found by FFArchitect while taking over FFOracle's words (its upstream finding U14). The reference index
+names in the same docs (5–8 = left / up / right / down) were right.
+**Resolution:** `ffd/field/directions.py` is the one place for the numbers; the docs, `ffd/events/android.py` and the script words follow it; the four
+diagonal walks are named instead of "diagonally".
+

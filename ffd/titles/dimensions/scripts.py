@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Dict, List, Optional
 
 from ...events.layouts import LAYOUTS, layout_for
+from ...field import directions as _directions
 from ...services import mobile as imode
 from ...services.names import AndroidNames, ImodeNames
 from ...services.scripts import EventPacket, EventService
@@ -21,7 +22,7 @@ COMPARE = {0: "is", 1: "is not", 2: ">", 3: "<", 4: ">=", 5: "<=", 6: "has a bit
 CALC = {0: "=", 1: "+=", 2: "-=", 3: "*=", 4: "/=", 5: "%=", 6: "&=", 7: "|=", 8: "^="}
 SPECIAL = {(5, 0): "the story bank", (5, 2): "the page of flags", (5, 3): "the scenario", (5, 4): "the language"}
 PARTY = {0: "position", 1: "x", 2: "y", 3: "layer", 4: "state", 5: "map"}
-DIRECTION = {0: "down", 1: "up", 2: "left", 3: "right"}
+DIRECTION = dict(_directions.FACING)              # 0 up, 1 down, 2 left, 3 right (ARM: tools/direction_oracle.py)
 #: how an event starts (docs/formats/events.md "Boot conditions")
 START = {0: "called", 1: "talk to or examine", 2: "walk into", 3: "walks into the player", 4: "by itself", 5: "in the background", 6: "step on",
          7: "stand on", 8: "confirm on"}
@@ -326,7 +327,7 @@ class _Words:
     @staticmethod
     def move(n) -> str:
         if n < 8:
-            return "walk " + ("down", "up", "left", "right", "diagonally", "diagonally", "diagonally", "diagonally")[n]
+            return "walk " + _directions.name(n)
         for start, end, text in ((0x10, 0x13, "face "), (0x14, 0x19, "turn"), (0x20, 0x24, "opacity "), (0x25, 0x29, "speed "),
                                  (0x2A, 0x2D, "animation speed "), (0x30, 0x33, "jump"), (0x40, 0x44, "pose "), (0x80, 0x8D, "flag ")):
             if start <= n <= end:

@@ -1,0 +1,126 @@
+{
+ "schema": "fforacle.field.directions/1",
+ "so_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+ "native": {
+  "steps": [
+   [
+    0,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    -1,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    -1,
+    -1
+   ],
+   [
+    -1,
+    1
+   ],
+   [
+    1,
+    -1
+   ],
+   [
+    1,
+    1
+   ]
+  ],
+  "walk": [
+   {
+    "command": 0,
+    "move_dir": 0,
+    "face_command": 16
+   },
+   {
+    "command": 1,
+    "move_dir": 1,
+    "face_command": 17
+   },
+   {
+    "command": 2,
+    "move_dir": 2,
+    "face_command": 18
+   },
+   {
+    "command": 3,
+    "move_dir": 3,
+    "face_command": 19
+   },
+   {
+    "command": 4,
+    "move_dir": 4,
+    "face_command": 16
+   },
+   {
+    "command": 5,
+    "move_dir": 5,
+    "face_command": 17
+   },
+   {
+    "command": 6,
+    "move_dir": 6,
+    "face_command": 16
+   },
+   {
+    "command": 7,
+    "move_dir": 7,
+    "face_command": 17
+   }
+  ],
+  "face": [
+   {
+    "command": 16,
+    "look_dir": 0
+   },
+   {
+    "command": 17,
+    "look_dir": 1
+   },
+   {
+    "command": 18,
+    "look_dir": 2
+   },
+   {
+    "command": 19,
+    "look_dir": 3
+   }
+  ],
+  "look": [
+   {
+    "direction": 0,
+    "before": 1,
+    "dir": 0,
+    "old": 1
+   },
+   {
+    "direction": 1,
+    "before": 2,
+    "dir": 1,
+    "old": 2
+   },
+   {
+    "direction": 2,
+    "before": 3,
+    "dir": 2,
+    "old": 3
+   },
+   {
+    "direction": 3,
+    "before": 0,
+    "dir": 3,
+    "old": 0
+   }
+  ]
+ }
+}
