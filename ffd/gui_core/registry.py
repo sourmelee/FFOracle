@@ -52,7 +52,7 @@ def _view(key, label, group, *pages, needs=(), **other):
 
 
 #: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
-ROMS = {"ff2nes": "titles.ff2nes.views:Nes", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
+ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff2nes": "titles.ff2nes.views:Nes", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
 #: those whose menus are pictures of their own

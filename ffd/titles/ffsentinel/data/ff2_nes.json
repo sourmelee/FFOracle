@@ -2,6 +2,13 @@
  "_": "Final Fantasy II for the Famicom (Japan, 1988): places of texts and the letters. Offsets are in the program data, after the 16 bytes of the file's header; a bank is 16 KiB (bank n at n * 4000), bank 0F is fixed at C000, the others stand at 8000. Evidence: docs/games/ff2-nes.md.",
  "prg_crc32": "d29db3c7",
  "size": 262144,
+ "collection": {
+  "prg_crc32": "c9556b36",
+  "half_crc32": "b1dd7697",
+  "size": 524288,
+  "at": 262144,
+  "_": "Final Fantasy I, II (Japan, 1994): its banks 10 to 1F are this game. 73 bytes differ from the cartridge: 13 of one text (0A:BEAF lost a space), the rest at the start and the end of bank 0F, where the program begins (0F:FE48 to FF20, FFE0 to FFF9)."
+ },
  "letters": {
   "78": "(",
   "79": ")",

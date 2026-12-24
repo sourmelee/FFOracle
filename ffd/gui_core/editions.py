@@ -24,6 +24,7 @@ class Edition:
 
 
 FFD = "Final Fantasy Dimensions / Legends"
+FF1 = "Final Fantasy"
 FF2 = "Final Fantasy II"
 FF3 = "Final Fantasy III"
 FF4 = "Final Fantasy IV"
@@ -39,6 +40,8 @@ EDITIONS = (
             lambda data: bool(data.obb_files), "an Android .obb"),
     Edition("ffl-mobile", FFD, "i-mode (Legends)", "Mobile", _SHARED,
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
+    Edition("ff1-nes", FF1, "Famicom / NES", "Famicom", _ROM - {"compare"}, lambda data: "ff1-nes" in data.titles,
+            "a Final Fantasy cartridge file (.nes, Japan or USA)", "ff1nes"),
     Edition("ff2-nes", FF2, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff2-nes" in data.titles,
             "a Final Fantasy II cartridge file (.nes, Japan)", "ff2nes"),
     Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,

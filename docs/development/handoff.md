@@ -212,6 +212,14 @@ no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/t
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
 
+**0.56.0, 2026-12-24: Final Fantasy (Famicom, NES).** `ffd/titles/ff1nes/` follows `ff2nes/` (family `ff1nes`, no `compare`): one edition for four cartridges, `titles._nes` tells all Famicom cartridges
+apart by check sum. New in the frame: `TitleImage.also` names a further edition that the same file may be loaded for (*Final Fantasy I, II* fills `ff1-nes` and a free `ff2-nes`), and `sources._make_room`
+moves the American cartridge to the field `ff1-names` when a Japanese one comes. Six FFSentinel tools and `ff1_nes.json` are among the copied files; `ff1_nes_rules.py` is carried and `ff1_nes_menu.py`
+used only for its list of spells; no page shows battles run or saves yet. Retail tests: `FF1_NES_ROM`, `FF1_NES_USA_ROM`, `FF12_NES_ROM` (`tests/test_ff1_nes.py`). Open: what `ff1-nes.md` leaves
+open, a page for saves, Compare between the cartridges; next the later versions of Final Fantasy I and II (WonderSwan Color, PlayStation, Advance, PSP, phones, MSX).
+Validation on Linux with Tk 9.0: 1,896 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine with the Japanese and American cartridges and with *I, II*; a patch over each kind of
+cartridge and saved projects read back. Not run on Windows.
+
 **Release tags** (2026-12-24): `.github/workflows/tag-release.yml` tags the pushed commit `vX.Y.Z` when a push to `main` changes `__version__`; a tag that exists is left alone.
 A release therefore needs the version bump, the changelog section and the badge in one push, and nothing more. By hand, if the workflow ever fails:
 `git pull && git tag -a vX.Y.Z -m "FFOracle X.Y.Z" && git push origin vX.Y.Z`.

@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-24**. Final Fantasy II and III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Snapshot: **2026-12-24**. Final Fantasy on the Famicom and the NES, II and III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
 Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation). A patch can be laid over every cartridge.
 
 ## Rules
@@ -38,6 +38,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
 | `ffd/titles/ff4wsc/` | The same files for Final Fantasy IV on the WonderSwan Color; maps named by the cartridge's list of places |
+| `ffd/titles/ff1nes/` | The same files for Final Fantasy on the Famicom and the NES: one edition for four cartridges; the American one beside a Japanese one gives English beside the Japanese |
 | `ffd/titles/ff2nes/` | The same files for Final Fantasy II on the Famicom; the unreleased American version beside it gives English beside the Japanese |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
@@ -80,9 +81,25 @@ Every cartridge edition has an optional **Patch** field on Project → Sources (
 - **A game that says it its own way** sets `patch_note` (Final Fantasy III does); the others get ", patched with NAME" behind their version from `titles.noted`.
 - Discs and phone dumps have no Patch field: their hacks are not passed round as these patches.
 
+## Final Fantasy on the Famicom and the NES: what is there
+
+`ffd/titles/ff1nes/`, edition `ff1-nes`, four cartridges known by the check sum of their program: Japan Rev 0A and Rev B, USA, and *Final Fantasy I, II* (Japan). Formats and evidence:
+FFSentinel's `ff1-nes.md`. One reader serves all; a place that is elsewhere in the American cartridge is in the schema under `fixed`. A patched cartridge is read as the version it is built on.
+The American cartridge can also stand in a second field of the card (`ff1-names`): then the game is read from the Japanese one and `rom.other` gives the English. `sources.add` places it there
+when a Japanese one is loaded, before or after it. *I, II* has `also = ("ff2-nes",)` in its image: the file fills both editions, and may be chosen in either field.
+
+| View | State |
+| --- | --- |
+| Maps | The world (256 here) and 61 maps. Places: `PLACES` names the entrances of the world as the people of the American version call them; `WITHIN` names three places that lie behind others. Shops are doors, listed with the triggers. 20 maps have a rate of battles but no square that asks for one (`Ff1Game.wild`) |
+| Data Browser | 13 tables. `spells` holds the 64 spells, two potions and 26 acts of monsters; `levels` is six classes of 49 levels; `critical_in_fact`, `elements` and `strong_against` of `weapons` say what the program makes of them |
+| Script Tools | Persons by map and by number, and the squares of maps. The rules are FFSentinel's `ff1_nes_people.py`, checked there beside the program |
+| Gallery | Twelve classes in six poses and their raw tiles, 40 weapons, 29 looks of people, 128 monsters, 16 grounds, eight sets of squares and the world, 59 spells |
+| Text | 871 texts in eight lists |
+| Music | 24 songs as MIDI, three sounds of battle as WAV |
+
 ## Final Fantasy II on the Famicom: what is there
 
-`ffd/titles/ff2nes/`, edition `ff2-nes`, one cartridge (Japan), known by the check sum of its program. Formats and evidence: FFSentinel's `ff2-nes.md`.
+`ffd/titles/ff2nes/`, edition `ff2-nes`, one cartridge (Japan) or the second half of *Final Fantasy I, II*, known by the check sum of its program. Formats and evidence: FFSentinel's `ff2-nes.md`.
 The unreleased American version is a title of its own, `ff2-names`, in a second field of the card: the game is read from the cartridge and `rom.other` in the reader gives the English
 (`Ff2Game.pair(list, i)`). `game_of` reads the game again when that file comes or goes. A patch makes the patched copy what is read. Persons and scenes are written in hexadecimal, as in
 `ff2-nes.md`; a person's number is also the flag that says whether they are there.

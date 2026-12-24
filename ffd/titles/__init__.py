@@ -23,9 +23,8 @@ MARKERS = {"ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "
 #: name inside a cartridge of Final Fantasy IV -> its version
 FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Easy Type", b"FINAL FANTASY II": "USA 1.0", b"FINAL FANTASY 2": "USA, revision 1"}
 
-#: Final Fantasy III for the Famicom: 16 bytes of a header, then the program
-FF3_NES_SIZE = 16 + 0x80000
-FF2_NES_SIZE = 16 + 0x40000
+#: Famicom cartridges: 16 bytes of a header, then the program: Final Fantasy I and II; Final Fantasy III and the cartridge with I and II
+NES_SMALL, NES_LARGE = 16 + 0x40000, 16 + 0x80000
 
 #: Final Fantasy IV for the WonderSwan Color, known by its check sum
 FF4_WSC_SIZE, FF4_WSC_SUM = 0x400000, 0xF699D6D1
@@ -61,6 +60,7 @@ class TitleImage(dict):
 
     base = None                            # of a patched copy: the image of the user's own file
     patch = ""                             # and the patch laid over it
+    also = ()                              # further editions the same file may be loaded for
 
     def __init__(self, key: str, path, files, version: str = ""):
         super().__init__(files)
@@ -140,6 +140,10 @@ def fits(key: str, title) -> bool:
     if key in CARTRIDGES:
         edition, version = CARTRIDGES[key]
         return title.key == edition and title.version.startswith(version) and "Easy" not in title.version
+    if key == "ff1-names":                                  # the American cartridge, whose English stands beside a Japanese one
+        return title.key == "ff1-nes" and title.version == "USA"
+    if key in getattr(title, "also", ()):
+        return True
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
 
 
@@ -178,10 +182,8 @@ def open_image(path) -> Optional[TitleImage]:
         return TitleImage("ff5-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ6E" and size >= 0x800000:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
-    if head[:4] == b"NES\x1a" and size == FF2_NES_SIZE:
-        return _ff2_nes(path, size)
-    if head[:4] == b"NES\x1a" and size == FF3_NES_SIZE:
-        return _ff3_nes(path, size)
+    if head[:4] == b"NES\x1a" and size in (NES_SMALL, NES_LARGE):
+        return _nes(path, size)
     if size == FF4_WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
         import zlib
         return TitleImage("ff4-wsc", path, {path.name: size}, "Japan") if zlib.crc32(path.read_bytes()) == FF4_WSC_SUM else None
@@ -214,29 +216,28 @@ def open_image(path) -> Optional[TitleImage]:
     return None
 
 
-def _ff2_nes(path, size) -> Optional[TitleImage]:
-    """Final Fantasy II for the Famicom, known by the check sum of its program: the cartridge, or the unreleased American version beside it."""
+def _nes(path, size) -> Optional[TitleImage]:
+    """A Famicom cartridge, known by the check sum of its program: Final Fantasy (Japan, USA), II (Japan, or the unreleased American version that lends it
+    names), the cartridge with both (``also`` names the second edition that may read it), and III with the translations FFSentinel names."""
     import zlib
     from .ffsentinel import tool
-    book = tool("ff2_nes").BOOK
     crc = "%08x" % zlib.crc32(Path(path).read_bytes()[16:])
-    if crc == book["prg_crc32"]:
-        return TitleImage("ff2-nes", path, {path.name: size}, "Japan")
-    if crc == book["prototype"]["prg_crc32"]:
-        return TitleImage("ff2-names", path, {path.name: size}, "USA, unreleased")
-    return None
-
-
-def _ff3_nes(path, size) -> Optional[TitleImage]:
-    """Final Fantasy III for the Famicom, known by the check sum of its program: the cartridge, or one of the translations FFSentinel names."""
-    import zlib
-    from .ffsentinel import tool
-    book = tool("ff3_nes").BOOK
-    crc = "%08x" % zlib.crc32(Path(path).read_bytes()[16:])
-    if crc == book["prg_crc32"]:
-        return TitleImage("ff3-nes", path, {path.name: size}, "Japan")
-    if crc in book["translations"]:
-        return TitleImage("ff3-nes", path, {path.name: size}, "Japan, translated: " + book["translations"][crc]["name"].split(" (")[0])
+    one, two, three = (tool(f"ff{n}_nes").BOOK for n in (1, 2, 3))
+    found = lambda key, version: TitleImage(key, path, {path.name: size}, version)
+    if crc in one["versions"]:
+        return found("ff1-nes", one["versions"][crc]["name"].replace(" (1990)", ""))
+    if crc == one["collection"]["prg_crc32"]:
+        title = found("ff1-nes", "Japan, Final Fantasy I, II")
+        title.also = ("ff2-nes",)
+        return title
+    if crc == two["prg_crc32"]:
+        return found("ff2-nes", "Japan")
+    if crc == two["prototype"]["prg_crc32"]:
+        return found("ff2-names", "USA, unreleased")
+    if crc == three["prg_crc32"]:
+        return found("ff3-nes", "Japan")
+    if crc in three["translations"]:
+        return found("ff3-nes", "Japan, translated: " + three["translations"][crc]["name"].split(" (")[0])
     return None
 
 

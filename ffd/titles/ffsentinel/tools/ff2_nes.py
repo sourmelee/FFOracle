@@ -21,7 +21,7 @@ FONT = 0x24320
 
 
 class Rom:
-    """The program data of the cartridge, or of the American prototype, which keeps the same tables in English."""
+    """The program data of the cartridge, of the second half of the cartridge *I, II*, or of the American prototype, which keeps the same tables in English."""
     other = None                                              # a Rom of the prototype: its English is put beside the Japanese
 
     def __init__(self, path=None, data=None):
@@ -29,8 +29,10 @@ class Rom:
             with open(path, 'rb') as f: data = f.read()
         if data[:4] != b'NES\x1a': raise ValueError('not an iNES file')
         self.mapper = data[6] >> 4 | data[7] & 0xF0; self.banks = data[4]; self.battery = bool(data[6] & 2); self.b = data[16:16 + BOOK['size']]
+        double = BOOK['collection']; self.collection = len(data) - 16 == double['size']
+        if self.collection: self.b = data[16 + double['at']:16 + double['size']]          # Final Fantasy I, II holds this game in its second half
         if len(self.b) != BOOK['size']: raise ValueError('not 256 KiB of program data')
-        crc = '%08x' % zlib.crc32(self.b); self.known = crc == BOOK['prg_crc32']; self.prototype = crc == BOOK['prototype']['prg_crc32']
+        crc = '%08x' % zlib.crc32(self.b); self.known = crc in (BOOK['prg_crc32'], double['half_crc32']); self.prototype = crc == BOOK['prototype']['prg_crc32']
         book = BOOK['prototype'] if self.prototype else BOOK
         self.letters = {int(k, 16): v for k, v in book['letters'].items()}; self.pictures = {int(k, 16) for k in book['pictures_in_text']}; self.two = {}
         if self.prototype:

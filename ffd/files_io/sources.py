@@ -72,7 +72,9 @@ CARDS = (
         Field("archive", "jar", "Program", (".jar",), "Battle interface pictures for Ports.", folder=True, optional=True),
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
-    _cartridge("ff2-nes", (".nes",), "Japanese (Famicom).",
+    _cartridge("ff1-nes", (".nes",), "Japanese (Famicom, Rev 0A or B), American (NES), or Final Fantasy I, II (Famicom).",
+               Field("title", "ff1-names", "American version", (".nes",), "Beside a Japanese cartridge: its English stands beside the Japanese.", optional=True)),
+    _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
@@ -205,6 +207,7 @@ def add(data, path, field: Optional[Field] = None) -> Field:
     """Load ``path`` and return the field it went to. ``field`` is the one the user chose: a
     chapter, app, program or manifest goes there; game data that belongs elsewhere goes where it
     belongs."""
+    chosen_by_user = field is not None
     if field is not None and field.kind == "patch" or not Path(path).is_dir() and patches.is_patch(path):
         field = _patch_field(data, path, field)
         data.set_patch(field.key, path)
@@ -220,7 +223,12 @@ def add(data, path, field: Optional[Field] = None) -> Field:
     if field.kind == "sp":
         data.set_sp(field.key, path)
     elif field.kind == "title":
+        _make_room(data, path, field, chosen_by_user)
         data.set_title(field.key, path)
+        if not chosen_by_user:                             # one file for two games fills the free field of the other too
+            for key in getattr(data.titles[field.key], "also", ()):
+                if key not in data.titles:
+                    data.set_title(key, path)
     else:
         data.set_archive(field.key, path)
     return field
@@ -235,11 +243,23 @@ def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
     if chosen is not None and chosen.kind == "title" and chosen != field and fits(chosen.key, open_title(path)):
         return chosen
     there = data.titles.get(field.key)
+    if chosen is None and field.key == "ff1-nes" and there is not None and not there.version.startswith("USA") and open_title(path).version == "USA":
+        return BY_KEY["title", "ff1-names"]                # the American cartridge beside a Japanese one lends its English
     if chosen is None and ":" in field.key and there is not None and there.path != str(path):
         card = next(c for c in CARDS if c.edition == EDITION_OF[field])
         same = next((f for f in card.chapters if (t := data.titles.get(f.key)) is not None and t.path == str(path)), None)
         return same or next((f for f in card.chapters if ":more" in f.key and f.key not in data.titles), field)
     return field
+
+
+def _make_room(data, path, field: Field, chosen: bool) -> None:
+    """A Japanese Final Fantasy added while the American one is loaded: that one moves to the field beside it, whichever came first."""
+    from ..titles import open_title
+    there = data.titles.get(field.key)
+    if chosen or field.key != "ff1-nes" or there is None or there.version != "USA" or getattr(there, "base", None) or "ff1-names" in data.titles:
+        return
+    if open_title(path).version != "USA":
+        data.set_title("ff1-names", there.path)
 
 
 def _patch_field(data, path, chosen: Optional[Field]) -> Field:

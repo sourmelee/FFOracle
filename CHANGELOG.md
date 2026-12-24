@@ -18,6 +18,23 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-24
+
+### Added
+
+- **Final Fantasy** for the Famicom and the NES (`.nes`) as a new game with one edition for four cartridges: Japan Rev 0A and Rev B, USA, and Japan's
+  *Final Fantasy I, II*. Maps: the world and all 61 maps with their ways, doors into shops, chests, squares that hold a battle, a line or a crystal, and
+  the people who are there in a new game; the notes give the music and what is met there with its chances. Data Browser: monsters, formations with both
+  line-ups, encounters, things, weapons and armour with who may wear them, spells and acts of monsters, classes, 294 rows of levels, shops, chests and
+  maps, linked to each other and to their pictures; where the program does something else than its table says (weapons lose their elements, their number
+  counts as their critical value), the record says so. Script Tools: what each of the 208 kinds of person says and does as conditions, lines and changes,
+  and for each monster the program's rule with its own numbers. Gallery: twelve classes in six poses with their raw tiles, 40 weapons, the people of the
+  maps, 128 monsters, 16 grounds, eight sets of squares and the world, and what is shown for 59 spells. Text: 871 texts, the end of the game among them.
+  Music: 24 songs as MIDI, three sounds of battle as WAV. Export of all of it. Formats and evidence are in FFSentinel's `ff1-nes.md`.
+- **American version**, an optional field beside that cartridge on Project > Sources: with the American cartridge there, its English stands beside the
+  Japanese on every page. Both can be added at once in any order; the American one alone is an edition in English.
+- **Final Fantasy I, II** (Famicom) is one file for two games: it fills Final Fantasy and, when that is free, Final Fantasy II.
+
 ## [0.55.0] - 2026-12-24
 
 ### Added

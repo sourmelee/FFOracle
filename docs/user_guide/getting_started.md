@@ -72,14 +72,16 @@ The old command `python ffd_toolkit.py` still works.
    The **WonderSwan Color** version is a `.wsc` (Japan) and an edition of its own.
 8. For **Final Fantasy III**, add the Famicom cartridge as a `.nes` (Japan). To read it in English, choose a translation patch in the **Patch**
    field under it (see the next point): the English then stands beside the Japanese, as `カズス (Kazus)`.
-9. For **Final Fantasy II**, add the Famicom cartridge as a `.nes` (Japan). To read it in English, add the unreleased American version in the
+9. For **Final Fantasy**, add a `.nes`: Japan (Famicom) or USA (NES). Add both to read the English beside the Japanese, as `ゴブリン (IMP)`; the American one then goes to
+   the **American version** field by itself. The Japanese cartridge *Final Fantasy I, II* fills Final Fantasy and Final Fantasy II at once.
+10. For **Final Fantasy II**, add the Famicom cartridge as a `.nes` (Japan). To read it in English, add the unreleased American version in the
    **American prototype** field: its words then stand beside the Japanese, as `ホーネット (Hornet)`.
-10. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+11. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.
-11. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
-12. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+12. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+13. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data
