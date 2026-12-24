@@ -199,7 +199,7 @@ After Years without a picture.
 to a copy; `titles.patched` and `FFData.set_patch` / `clear_patch` put the patched copy in `titles[key]` with `base` and `patch`; `sources._cartridge` gives each cartridge card its
 Patch field; projects store `patches`. Final Fantasy III reads a known translation as English beside the Japanese (`Ff3Game.pair`). Details: `docs/architecture/other_games.md`.
 Retail tests: `FF3_NES_ROM`, `FF3_NES_PATCH` (`tests/test_ff3_nes.py`), `FF4_WSC_ROM` (`tests/test_ff4_wsc.py`); `tests/test_patches.py` needs no file.
-Validation on Linux with Tk 9.0: 1,843 tests, 49 skipped, one module not run (`pytest` missing); not run on Windows.
+Validation on Linux with Tk 9.0: 1,862 tests, 49 skipped, one module not run (`pytest` missing); not run on Windows.
 `view_check.py --title` finds every page fine for both cartridges. A patched copy was read for all eight cartridge editions with a one-byte IPS; no real BPS or UPS hack was at hand.
 Open: a `Side` for the WonderSwan Color in Compare, bit names for its tables, what `ff3-nes.md` leaves open, Final Fantasy II and I next.
 
