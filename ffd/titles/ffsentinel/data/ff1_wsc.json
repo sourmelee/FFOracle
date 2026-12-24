@@ -1,0 +1,1914 @@
+{
+ "_": "Final Fantasy for the WonderSwan Color (Japan, 2000): places of texts and tables. Offsets are in the file. Evidence: docs/games/ff1-wsc.md.",
+ "crc32": "b7243e88",
+ "size": 4194304,
+ "letters": {
+  "00": "あ",
+  "01": "い",
+  "02": "う",
+  "03": "え",
+  "04": "お",
+  "05": "か",
+  "06": "き",
+  "07": "く",
+  "08": "け",
+  "09": "こ",
+  "0A": "さ",
+  "0B": "し",
+  "0C": "す",
+  "0D": "せ",
+  "0E": "そ",
+  "0F": "た",
+  "10": "ち",
+  "11": "つ",
+  "12": "て",
+  "13": "と",
+  "14": "な",
+  "15": "に",
+  "16": "ぬ",
+  "17": "ね",
+  "18": "の",
+  "19": "は",
+  "1A": "ひ",
+  "1B": "ふ",
+  "1C": "へ",
+  "1D": "ほ",
+  "1E": "ま",
+  "1F": "み",
+  "20": "む",
+  "21": "め",
+  "22": "も",
+  "23": "や",
+  "24": "ゆ",
+  "25": "よ",
+  "26": "ら",
+  "27": "り",
+  "28": "る",
+  "29": "れ",
+  "2A": "ろ",
+  "2B": "わ",
+  "2C": "を",
+  "2D": "ん",
+  "2E": "が",
+  "2F": "ぎ",
+  "30": "ぐ",
+  "31": "げ",
+  "32": "ご",
+  "33": "ざ",
+  "34": "じ",
+  "35": "ず",
+  "36": "ぜ",
+  "37": "ぞ",
+  "38": "だ",
+  "39": "ぢ",
+  "3A": "づ",
+  "3B": "で",
+  "3C": "ど",
+  "3D": "ば",
+  "3E": "び",
+  "3F": "ぶ",
+  "40": "べ",
+  "41": "ぼ",
+  "42": "ぱ",
+  "43": "ぴ",
+  "44": "ぷ",
+  "45": "ぺ",
+  "46": "ぽ",
+  "47": "ぁ",
+  "48": "ぃ",
+  "49": "ぅ",
+  "4A": "ぇ",
+  "4B": "ぉ",
+  "4C": "っ",
+  "4D": "ゃ",
+  "4E": "ゅ",
+  "4F": "ょ",
+  "50": "ア",
+  "51": "イ",
+  "52": "ウ",
+  "53": "エ",
+  "54": "オ",
+  "55": "カ",
+  "56": "キ",
+  "57": "ク",
+  "58": "ケ",
+  "59": "コ",
+  "5A": "サ",
+  "5B": "シ",
+  "5C": "ス",
+  "5D": "セ",
+  "5E": "ソ",
+  "5F": "タ",
+  "60": "チ",
+  "61": "ツ",
+  "62": "テ",
+  "63": "ト",
+  "64": "ナ",
+  "65": "ニ",
+  "66": "ヌ",
+  "67": "ネ",
+  "68": "ノ",
+  "69": "ハ",
+  "6A": "ヒ",
+  "6B": "フ",
+  "6C": "ヘ",
+  "6D": "ホ",
+  "6E": "マ",
+  "6F": "ミ",
+  "70": "ム",
+  "71": "メ",
+  "72": "モ",
+  "73": "ヤ",
+  "74": "ユ",
+  "75": "ヨ",
+  "76": "ラ",
+  "77": "リ",
+  "78": "ル",
+  "79": "レ",
+  "7A": "ロ",
+  "7B": "ワ",
+  "7C": "ヲ",
+  "7D": "ン",
+  "7E": "ガ",
+  "7F": "ギ",
+  "80": "グ",
+  "81": "ゲ",
+  "82": "ゴ",
+  "83": "ザ",
+  "84": "ジ",
+  "85": "ズ",
+  "86": "ゼ",
+  "87": "ゾ",
+  "88": "ダ",
+  "89": "ヂ",
+  "8A": "ヅ",
+  "8B": "デ",
+  "8C": "ド",
+  "8D": "バ",
+  "8E": "ビ",
+  "8F": "ブ",
+  "90": "ベ",
+  "91": "ボ",
+  "92": "パ",
+  "93": "ピ",
+  "94": "プ",
+  "95": "ペ",
+  "96": "ポ",
+  "97": "ァ",
+  "98": "ィ",
+  "99": "ゥ",
+  "9A": "ェ",
+  "9B": "ォ",
+  "9C": "ッ",
+  "9D": "ャ",
+  "9E": "ュ",
+  "9F": "ョ",
+  "A0": "ヴ",
+  "A1": "A",
+  "BB": "a",
+  "A2": "B",
+  "BC": "b",
+  "A3": "C",
+  "BD": "c",
+  "A4": "D",
+  "BE": "d",
+  "A5": "E",
+  "BF": "e",
+  "A6": "F",
+  "C0": "f",
+  "A7": "G",
+  "C1": "g",
+  "A8": "H",
+  "C2": "h",
+  "A9": "I",
+  "C3": "i",
+  "AA": "J",
+  "C4": "j",
+  "AB": "K",
+  "C5": "k",
+  "AC": "L",
+  "C6": "l",
+  "AD": "M",
+  "C7": "m",
+  "AE": "N",
+  "C8": "n",
+  "AF": "O",
+  "C9": "o",
+  "B0": "P",
+  "CA": "p",
+  "B1": "Q",
+  "CB": "q",
+  "B2": "R",
+  "CC": "r",
+  "B3": "S",
+  "CD": "s",
+  "B4": "T",
+  "CE": "t",
+  "B5": "U",
+  "CF": "u",
+  "B6": "V",
+  "D0": "v",
+  "B7": "W",
+  "D1": "w",
+  "B8": "X",
+  "D2": "x",
+  "B9": "Y",
+  "D3": "y",
+  "BA": "Z",
+  "D4": "z",
+  "D5": "0",
+  "D6": "1",
+  "D7": "2",
+  "D8": "3",
+  "D9": "4",
+  "DA": "5",
+  "DB": "6",
+  "DC": "7",
+  "DD": "8",
+  "DE": "9",
+  "E0": "「",
+  "E1": "」",
+  "E2": "『",
+  "E3": "』",
+  "E4": "‘",
+  "E5": "’",
+  "E6": "“",
+  "E7": "”",
+  "E8": "，",
+  "E9": "．",
+  "EA": "、",
+  "EB": "。",
+  "EC": "－",
+  "ED": "‥",
+  "EE": "！",
+  "EF": "？",
+  "F0": "：",
+  "F1": "ー",
+  "F2": "／",
+  "F3": "～",
+  "F4": "×",
+  "F5": "・",
+  "FB": "　"
+ },
+ "codes": {
+  "FC": "a small picture: the byte that follows is its tile (0 to F: sword, bow and so on)",
+  "FD": "the text laid out for this place by the program: the byte that follows is its number, 0 to 7 (7000:048A)",
+  "FE": "next line",
+  "FF": "end"
+ },
+ "texts": {
+  "lines": {
+   "at": "1D0000",
+   "count": 272,
+   "note": "what people and squares say: 0 to 255 under the numbers of the Famicom, 256 to 271 inn, church and what is found; bank 1D also holds the event scripts | HIGH"
+  },
+  "items": {
+   "at": "3A5E44",
+   "count": 256,
+   "note": "names by number: 01 to 11 things of the story, 20 to 25 things, 40 to 67 weapons, 70 to 97 armour | 7000:0285 | HIGH"
+  },
+  "spells": {
+   "at": "3A61F7",
+   "count": 65,
+   "note": "1 to 32 white, 33 to 64 black, four a level | 7000:02E7 | HIGH"
+  },
+  "items_told": {
+   "at": "3A6AC9",
+   "count": 256,
+   "note": "what a thing is or does; four more lists of the same length for other places of the menu | 7000:0298 | HIGH"
+  },
+  "spells_told": {
+   "at": "3A9B51",
+   "count": 65,
+   "note": "what a spell does; four more lists | 7000:02FA | HIGH"
+  },
+  "classes": {
+   "at": "3A9564",
+   "count": 16,
+   "note": "class + 8 is the higher one | 7000:0349 | HIGH"
+  },
+  "monsters": {
+   "at": "3AB83A",
+   "count": 128,
+   "note": "7000:035C | HIGH"
+  },
+  "states": {
+   "at": "3AB960",
+   "count": 9,
+   "note": "7000:0373 | HIGH"
+  },
+  "classes_told": {
+   "at": "38A92D",
+   "count": 6,
+   "note": "when a party is made | HIGH"
+  },
+  "shops": {
+   "at": "38C3CD",
+   "count": 31,
+   "note": "HIGH"
+  },
+  "settings": {
+   "at": "3883BD",
+   "count": 27,
+   "note": "what each setting does | HIGH"
+  },
+  "menus": {
+   "at": "3D026A",
+   "count": 75,
+   "note": "HIGH"
+  },
+  "places": {
+   "at": "3D057B",
+   "count": 124,
+   "note": "name shown when a map is entered; EF and a number: a name from the pictures of names; the last maps are scenes | 8000:52E8 | HIGH"
+  },
+  "plans": {
+   "at": "1DF0FA",
+   "count": 124,
+   "note": "the same with rooms and floors, for the memo | 7000:4108 | HIGH"
+  },
+  "saves": {
+   "at": "3B03FF",
+   "count": 28,
+   "note": "HIGH"
+  },
+  "world": {
+   "at": "2465C2",
+   "count": 29,
+   "note": "names on the map of the world | HIGH"
+  }
+ },
+ "tables": {
+  "weapons": {
+   "at": "3AB972",
+   "size": 8,
+   "count": 40,
+   "from": [
+    "items",
+    64
+   ],
+   "note": "weapon n is thing 40 + n; the fields of the Famicom | 7000:0113 | HIGH",
+   "fields": [
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "strong_against",
+     "u8"
+    ],
+    [
+     "picture",
+     "u8"
+    ],
+    [
+     "colours",
+     "u8"
+    ]
+   ]
+  },
+  "weapons_worn": {
+   "at": "3ABAB2",
+   "size": 2,
+   "count": 40,
+   "from": [
+    "items",
+    64
+   ],
+   "note": "a set bit allows it: bit c for class c of 0 to 5, bit 8 + c for the class it becomes | 7000:001C | HIGH",
+   "fields": [
+    [
+     "classes",
+     "u16"
+    ]
+   ]
+  },
+  "armour": {
+   "at": "3ABB02",
+   "size": 4,
+   "count": 40,
+   "from": [
+    "items",
+    112
+   ],
+   "note": "armour n is thing 70 + n | 7000:012C | HIGH",
+   "fields": [
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ]
+   ]
+  },
+  "armour_worn": {
+   "at": "3ABBA2",
+   "size": 2,
+   "count": 40,
+   "from": [
+    "items",
+    112
+   ],
+   "note": "as for weapons | 7000:0032 | HIGH",
+   "fields": [
+    [
+     "classes",
+     "u16"
+    ]
+   ]
+  },
+  "spells": {
+   "at": "3ABBF2",
+   "size": 7,
+   "count": 93,
+   "from": [
+    "spells",
+    1
+   ],
+   "note": "rows 1 to 64 the spells, 65 to 90 what monsters do, 91 to 93 Potion, Antidote and Gold Needle | 7000:0168 | HIGH",
+   "fields": [
+    [
+     "where",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "spells_learnt": {
+   "at": "3ABE7D",
+   "size": 2,
+   "count": 64,
+   "from": [
+    "spells",
+    1
+   ],
+   "note": "as for weapons | 7000:005C | HIGH",
+   "fields": [
+    [
+     "classes",
+     "u16"
+    ]
+   ]
+  },
+  "story_prices": {
+   "at": "3ABEFD",
+   "size": 2,
+   "count": 17,
+   "from": [
+    "items",
+    1
+   ],
+   "note": "7000:00B7 | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "thing_prices": {
+   "at": "3ABF3B",
+   "size": 2,
+   "count": 6,
+   "from": [
+    "items",
+    32
+   ],
+   "note": "7000:00D1 | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "weapon_prices": {
+   "at": "3ABF7B",
+   "size": 2,
+   "count": 40,
+   "from": [
+    "items",
+    64
+   ],
+   "note": "7000:0083 | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "armour_prices": {
+   "at": "3ABFDB",
+   "size": 2,
+   "count": 40,
+   "from": [
+    "items",
+    112
+   ],
+   "note": "7000:009D | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "spell_prices": {
+   "at": "3AC03B",
+   "size": 2,
+   "count": 64,
+   "from": [
+    "spells",
+    1
+   ],
+   "note": "7000:00ED | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "monsters": {
+   "at": "19100E",
+   "size": 20,
+   "count": 128,
+   "from": [
+    "monsters",
+    0
+   ],
+   "note": "the fields of the Famicom | E000:10B8 | HIGH",
+   "fields": [
+    [
+     "experience",
+     "u16"
+    ],
+    [
+     "gil",
+     "u16"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "morale",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "touch_element",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ],
+    [
+     "weak",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "19010F",
+   "size": 15,
+   "count": 256,
+   "note": "rows 128 to 255 are the second line-ups, which the Famicom keeps in the same row; at most two for the first two monsters there | HIGH",
+   "fields": [
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "surprise",
+     "u8"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "fewest_0",
+     "u8"
+    ],
+    [
+     "most_0",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "fewest_1",
+     "u8"
+    ],
+    [
+     "most_1",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "fewest_2",
+     "u8"
+    ],
+    [
+     "most_2",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "fewest_3",
+     "u8"
+    ],
+    [
+     "most_3",
+     "u8"
+    ],
+    [
+     "field",
+     "u8"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "3C4CE5",
+   "size": 16,
+   "count": 44,
+   "note": "the row of the Famicom with the numbers of spells of this version | C000:5013 | HIGH",
+   "fields": [
+    [
+     "spell_chance",
+     "u8"
+    ],
+    [
+     "act_chance",
+     "u8"
+    ],
+    [
+     "spell_0",
+     "u8"
+    ],
+    [
+     "spell_1",
+     "u8"
+    ],
+    [
+     "spell_2",
+     "u8"
+    ],
+    [
+     "spell_3",
+     "u8"
+    ],
+    [
+     "spell_4",
+     "u8"
+    ],
+    [
+     "spell_5",
+     "u8"
+    ],
+    [
+     "spell_6",
+     "u8"
+    ],
+    [
+     "spell_7",
+     "u8"
+    ],
+    [
+     "end_1",
+     "u8"
+    ],
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "end_2",
+     "u8"
+    ]
+   ]
+  },
+  "classes": {
+   "at": "38A94D",
+   "size": 11,
+   "count": 6,
+   "from": [
+    "classes",
+    0
+   ],
+   "note": "how a class begins in one of the two modes | HIGH for the rows, MEDIUM which mode",
+   "fields": [
+    [
+     "hp",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "vitality",
+     "u8"
+    ],
+    [
+     "luck",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ],
+    [
+     "magic",
+     "u8"
+    ]
+   ]
+  },
+  "classes_2": {
+   "at": "38A9A5",
+   "size": 11,
+   "count": 6,
+   "from": [
+    "classes",
+    0
+   ],
+   "note": "and in the other",
+   "fields": [
+    [
+     "hp",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "vitality",
+     "u8"
+    ],
+    [
+     "luck",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ],
+    [
+     "magic",
+     "u8"
+    ]
+   ]
+  },
+  "experience": {
+   "at": "3607FC",
+   "size": 3,
+   "count": 49,
+   "note": "experience in all for level 2 to 50 | 6000:0B8E | HIGH",
+   "fields": [
+    [
+     "total",
+     "u24"
+    ]
+   ]
+  },
+  "growth": {
+   "at": "360893",
+   "size": 2,
+   "count": 294,
+   "note": "six classes of 49 rows, as on the Famicom | 6000:0598 | HIGH",
+   "fields": [
+    [
+     "rises",
+     "u8"
+    ],
+    [
+     "charges",
+     "u8"
+    ]
+   ]
+  }
+ },
+ "shops": {
+  "list": "38EA1B",
+  "count": 40,
+  "note": "u16 places in bank 38: a byte (high half: 1 weapons, 2 armour, 3 things, 4 white, 5 black magic, 6 the caravan; low half: how many), then the goods | HIGH",
+  "kinds": {
+   "1": "weapons",
+   "2": "armour",
+   "3": "things",
+   "4": "white magic",
+   "5": "black magic",
+   "6": "caravan"
+  },
+  "inns": {
+   "at": "3F5DFC",
+   "maps": [
+    "3B",
+    "63",
+    "08",
+    "6B",
+    "30",
+    "12",
+    "48"
+   ],
+   "note": "u16 each, by the map | F000:5BCD | HIGH"
+  },
+  "churches": {
+   "at": "3F5E0A",
+   "maps": [
+    "41",
+    "69",
+    "10",
+    "36",
+    "16",
+    "4C"
+   ],
+   "note": "F000:5C69 | HIGH"
+  },
+  "rooms": "which shop a map holds is worked out by the program (F000:650D); Rom.shop_of has the rule | HIGH",
+  "famicom": "0=1 1=11 2=61 3=21 4=31 5=2 6=12 7=62 8=22 9=32 10=3 11=13 12=63 13=23 14=26 15=33 16=36 17=4 18=14 19=24 20=34 21=5 22=15 23=64 24=25 25=35 26=66 27=29 28=39 29=6 30=16 31=65 32=27 33=28 34=37 35=38 36=30 37=40 38=70",
+  "famicom_note": "shop here = shop of the Famicom with the same goods (shops_against) | HIGH"
+ },
+ "chests": {
+  "at": "3F4F42",
+  "count": 252,
+  "gil": "3F513A",
+  "sums": 111,
+  "note": "u16 each: below 100 a thing, else a sum from the list of sums; 0 is empty and stands for a chest that asks an event | F000:4E20 | HIGH",
+  "famicom": "0=7 1=8 2=9 3=11 4=12 5=10 6=1 7=2 8=3 9=4 10=5 11=6 12=13 13=14 14=15 15=16 16=17 17=19 18=18 19=123 20=130 21=127 22=128 23=129 25=124 26=125 27=126 28=131 29=50 30=46 31=47 32=48 33=49 34=51 35=52 36=53 37=54 38=55 39=56 40=57 41=61 42=58 43=60 44=59 45=69 46=65 47=66 48=67 49=68 51=64 52=62 53=63 55=149 56=150 57=151 58=152 59=153 60=154 61=155 62=156 63=157 64=158 65=159 66=160 67=162 68=161 69=165 70=164 71=163 72=166 73=167 74=171 75=168 76=169 77=170 78=172 79=173 80=174 81=176 82=178 83=179 84=175 85=177 86=200 87=196 88=197 89=198 90=199 91=203 92=202 93=201 94=213 95=212 96=211 97=210 98=209 99=204 100=205 101=206 102=207 103=208 104=142 105=140 106=141 107=137 108=139 109=138 110=144 111=143 112=134 113=136 114=135 115=133 116=132 117=33 118=34 119=35 120=36 121=38 122=39 123=37 124=40 125=41 126=42 127=26 128=27 129=25 130=24 134=29 135=20 136=21 137=22 139=28 140=23 142=30 143=31 144=32 145=181 146=182 147=183 148=184 149=185 150=186 151=70 152=71 153=72 154=73 155=91 156=81 157=89 158=88 159=87 160=86 161=74 162=82 163=75 164=83 165=76 166=90 167=77 168=84 169=80 170=79 171=78 172=85 173=103 174=105 175=104 176=101 177=102 178=94 179=93 180=92 181=97 182=98 183=99 184=100 186=95 187=96 190=106 192=107 193=108 194=109 195=110 196=111 197=113 199=112 200=121 201=122 202=119 203=116 204=115 205=120 206=118 207=117 208=214 209=215 210=216 211=217 212=218 213=219 214=220 215=221 216=222 217=223 218=229 219=230 220=232 221=231 222=227 223=226 224=228 225=224 226=225 227=244 228=246 229=245 230=247 231=241 232=234 233=236 234=237 235=242 236=235 237=239 238=240 239=238 240=243 241=43 242=45 243=44 244=180 245=253 246=254 247=251 248=252 249=250 250=249 251=248",
+  "famicom_note": "chest here = chest of the Famicom in the same place with the same contents (chests_paired); which of two equal ones is which is not known | HIGH for the place"
+ },
+ "encounters": {
+  "slots": "3C3BAF",
+  "ground": "3C3B13",
+  "sets": {
+   "0": [
+    "3C3BEF",
+    64
+   ],
+   "1": [
+    "3C3DEF",
+    1
+   ],
+   "2": [
+    "3C3DFF",
+    1
+   ],
+   "3": [
+    "3C3E07",
+    64
+   ],
+   "4": [
+    "3C4007",
+    64
+   ]
+  },
+  "maps": "3C4207",
+  "maps_count": 124,
+  "grounds_of_maps": "3C3B33",
+  "note": "a battle draws one of 64 slots, which name one of eight formations of a set. World: the kind of ground gives the picture and one of the sets 0, 3 and 4 by fields of 32 squares, or 1 river and 2 sea | C000:462D | HIGH",
+  "rates_world": "37496D",
+  "rates_maps": "374A51",
+  "rate_rows": "374A45",
+  "rate_notes": "a chance of 1024 that grows with every step since the last battle, 16 steps to its most | 7000:48D6 | HIGH",
+  "fixed": "3F5E36",
+  "fixed_note": "nine battles of events: formation, picture of the ground | F000:5E19 | HIGH",
+  "rivers_note": "a second row for rivers at 3C3DF7 holds the formations of the southern rivers of the Famicom; no command reads it, so all rivers have those of the north | C000:465E | HIGH",
+  "ground_note": "two bytes for each kind of ground: number of the picture, set of formations. Kinds 1 and 2 stand at twice their number, 3 to 12 at their number and 3 more (7000:494B). Kinds 6 to 8 are rivers, 12 the sea, 9 has set 4, 11 set 3, the others set 0 | C000:4642 | HIGH",
+  "rates_world_note": "u16 place of a row of 16 chances for each of the 12 kinds of ground | 7000:48F0 | HIGH"
+ },
+ "maps": {
+  "count": 124,
+  "headers": "372220",
+  "header_note": "four bytes a map: layout, picture set, list of what stands there, 1 for a map with lit and dark rooms, 2 for one without | 7000:4776 | HIGH",
+  "layouts": "3756F4",
+  "layout_note": "u16 place, u16 bank. A layout: u16 width, u16 height, u16 place of each row from here, then the rows: a byte n below 80 and n + 1 squares, or 80 + n and a square to repeat n + 1 times | 7000:24C8 | HIGH",
+  "world": 0,
+  "scenes": [
+   118,
+   119,
+   120,
+   121,
+   122,
+   123
+  ],
+  "sets": "375480",
+  "set_note": "six u16: tiles from number 256 on, two sets of 256 tiles from 768 on (first for the lit side, then for the other), the squares, 'colours', last the bank; FFFF none | 7000:4776, 4328, 4279 | HIGH",
+  "elements": "372120",
+  "elements_bank": 30,
+  "elements_note": "u16 place in bank 1E by the third byte of the header. Eight bytes, then what stands there: u16 number, kind, x, y; kind 5, a person, has four more: look, way, how it walks, 1 when it is there in lit rooms only (MEDIUM). FFFF ends | 7000:4494 | HIGH",
+  "kinds": {
+   "0": "way or event, on stepping there",
+   "1": "chest",
+   "2": "event, on asking",
+   "3": "event, on stepping there",
+   "5": "person"
+  },
+  "exits": "3F43CC",
+  "exits_note": "u16 place in segment F000 by map; five bytes for the number of the way less one: map, x, y, way it looks (FF as before), 1 for the lit side | F000:4287 | HIGH",
+  "world_places": "3F4AE1",
+  "world_places_note": "x, y on the world for a map left by the world way | HIGH",
+  "high_bits": "276746",
+  "high_bits_note": "two bits a square of the world, 255 by 255, right behind its layout: the upper bits of the number of the square | 7000:2585 | HIGH",
+  "squares_note": "four entries of the screen a square and layer, 256 squares (the world 512), the second layer behind the first; entry: bits 0 to 8 tile, 9 to 12 palette, 13 upper bank of tiles, 14 and 15 mirrored | F000:8720 | HIGH",
+  "colours_note": "packed: 2000 bytes of tiles that move (32 tiles, four pictures, for each side), 16 palettes for the dark side, 16 for the lit one, then u16 a square what it does: bits 12 to 15 closed to the right, left, down and up (MEDIUM: which is which), low byte the kind of ground | 7000:4328, 2410 | HIGH",
+  "frame_note": "the first eight bytes of a list are four u16: left, top, right, bottom of the place; whoever steps outside goes back to the world; 0 none | F000:784D | HIGH",
+  "music": "3F7769",
+  "music_note": "a byte a map: the song | F000:775D | HIGH",
+  "famicom": "1=13 2=29 3=30 4=31 5=32 6=9 7=2 17=6 23=42 24=43 25=44 26=44 27=44 28=45 29=45 30=46 31=12 32=52 33=53 34=54 35=55 36=56 37=57 38=58 39=59 40=60 41=14 42=33 43=34 44=34 45=35 46=36 47=4 55=21 56=8 57=24 58=0 66=15 67=37 68=37 69=38 70=38 71=5 77=11 78=25 79=26 80=23 81=40 82=41 83=18 84=39 85=17 86=16 87=19 88=10 89=22 90=27 91=28 92=47 93=48 94=49 95=50 96=51 97=20 98=1 106=3 112=7",
+  "famicom_note": "map here = map of the Famicom with the same place; several here may be parts of one there. By what their chests hold (tools/ff1_wsc.py --against), the ways between them and the names | HIGH for the 35 with chests, MEDIUM for the others. The rooms of shops, inns and churches and the scenes have no map there"
+ },
+ "scripts": {
+  "bank": 29,
+  "groups": [
+   [
+    "first",
+    "5170",
+    2,
+    0
+   ],
+   [
+    "common",
+    "5174",
+    15,
+    4000
+   ],
+   [
+    "people",
+    "525B",
+    68,
+    5000
+   ],
+   [
+    "squares",
+    "CB2F",
+    240,
+    8000
+   ],
+   [
+    "enter",
+    "CD16",
+    124,
+    0
+   ]
+  ],
+  "note": "u16 places in bank 1D. The number of an element chooses: 0 the first script, up to 3999 the one that follows a way, from 4000, 5000 and 8000 the lists; 4500 to 4999 start the battle number less 4500. The list 'enter' runs when a map opens | F000:3DAE, 3E31 | HIGH"
+ },
+ "commands": {
+  "00": {
+   "name": "end",
+   "args": ""
+  },
+  "01": {
+   "name": "wait a picture",
+   "args": ""
+  },
+  "02": {
+   "name": "to the world",
+   "args": "b"
+  },
+  "03": {
+   "name": "go to a map",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bbb"
+   }
+  },
+  "04": {
+   "name": "wait until nobody walks",
+   "args": ""
+  },
+  "05": {
+   "name": "say",
+   "args": "tb"
+  },
+  "06": {
+   "name": "wait for the window",
+   "args": ""
+  },
+  "07": {
+   "name": "reckon",
+   "args": "",
+   "sub": {
+    "0": "wb",
+    "1": "ww",
+    "2": "ww",
+    "3": "ww",
+    "4": "wb",
+    "5": "ww",
+    "6": "ww",
+    "7": "ww",
+    "8": "wb",
+    "9": "ww",
+    "10": "ww",
+    "11": "ww",
+    "12": "wb",
+    "13": "ww",
+    "14": "ww",
+    "15": "ww",
+    "16": "wb",
+    "17": "ww",
+    "18": "ww",
+    "19": "ww"
+   }
+  },
+  "08": {
+   "name": "walk to",
+   "args": "bww"
+  },
+  "09": {
+   "name": "wait the count",
+   "args": ""
+  },
+  "0A": {
+   "name": "everybody stops",
+   "args": ""
+  },
+  "0B": {
+   "name": "walk",
+   "args": "bbbb"
+  },
+  "0C": {
+   "name": "jump",
+   "args": "j"
+  },
+  "0D": {
+   "name": "chest",
+   "args": "",
+   "sub": {
+    "0": "jj",
+    "1": ""
+   }
+  },
+  "0E": {
+   "name": "light",
+   "args": "b"
+  },
+  "0F": {
+   "name": "hold the buttons",
+   "args": "b"
+  },
+  "10": {
+   "name": "wait for a button",
+   "args": "w"
+  },
+  "11": {
+   "name": "sound",
+   "args": "",
+   "sub": {
+    "3": "",
+    "6": "",
+    "8": "",
+    "9": "",
+    "10": "",
+    "12": "",
+    "13": "",
+    "17": "",
+    "0": "w",
+    "1": "w",
+    "2": "w",
+    "4": "b",
+    "5": "b",
+    "7": "b",
+    "11": "j",
+    "14": "b",
+    "15": "b",
+    "16": "b"
+   }
+  },
+  "12": {
+   "name": "member appears",
+   "args": "M"
+  },
+  "13": {
+   "name": "person appears",
+   "args": "P"
+  },
+  "14": {
+   "name": "person goes",
+   "args": "b"
+  },
+  "15": {
+   "name": "slide the picture",
+   "args": "bbb"
+  },
+  "16": {
+   "name": "party",
+   "args": "b"
+  },
+  "17": {
+   "name": "walk far",
+   "args": "bbb"
+  },
+  "18": {
+   "name": "shift",
+   "args": "bbb"
+  },
+  "19": {
+   "name": "count",
+   "args": "",
+   "sub": {
+    "0": "b",
+    "else": "j"
+   }
+  },
+  "1A": {
+   "name": "shift the picture",
+   "args": "bb"
+  },
+  "1B": {
+   "name": "fade",
+   "args": "bbw"
+  },
+  "1C": {
+   "name": "over or under",
+   "args": "bb"
+  },
+  "1D": {
+   "name": "colours at once",
+   "args": "bw"
+  },
+  "1E": {
+   "name": "keep the colours",
+   "args": "b"
+  },
+  "1F": {
+   "name": "pose",
+   "args": "bb"
+  },
+  "20": {
+   "name": "pose ends",
+   "args": "b"
+  },
+  "21": {
+   "name": "look",
+   "args": "bb"
+  },
+  "22": {
+   "name": "load a picture",
+   "args": "bwb"
+  },
+  "23": {
+   "name": "show a picture",
+   "args": "bbwwbbwbb"
+  },
+  "24": {
+   "name": "write a text",
+   "args": "ww"
+  },
+  "25": {
+   "name": "if button",
+   "args": "bwj"
+  },
+  "26": {
+   "name": "party looks",
+   "args": "b"
+  },
+  "27": {
+   "name": "if window",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "j",
+    "2": ""
+   }
+  },
+  "28": {
+   "name": "picture goes",
+   "args": "b"
+  },
+  "29": {
+   "name": "ask",
+   "args": "t"
+  },
+  "2A": {
+   "name": "price",
+   "args": "",
+   "sub": {
+    "0": "ww",
+    "1": "",
+    "2": "",
+    "3": "j",
+    "4": "",
+    "5": "",
+    "6": ""
+   }
+  },
+  "2B": {
+   "name": "battle",
+   "args": "b"
+  },
+  "2C": {
+   "name": "light or dark side",
+   "args": ""
+  },
+  "2D": {
+   "name": "flag",
+   "args": "F"
+  },
+  "2E": {
+   "name": "remove element",
+   "args": "w"
+  },
+  "2F": {
+   "name": "put element",
+   "args": "bbbww"
+  },
+  "30": {
+   "name": "person",
+   "args": "",
+   "sub": {
+    "0": "bb",
+    "1": "bw",
+    "2": "b",
+    "3": "b",
+    "4": "b",
+    "5": "b",
+    "6": "bb",
+    "7": "bww",
+    "8": "bww",
+    "9": "bb"
+   }
+  },
+  "31": {
+   "name": "church",
+   "args": "",
+   "sub": {
+    "0": "jjbb",
+    "1": "j",
+    "2": "",
+    "3": "",
+    "4": ""
+   }
+  },
+  "32": {
+   "name": "window stays",
+   "args": "b"
+  },
+  "33": {
+   "name": "wait for picture",
+   "args": "bb"
+  },
+  "34": {
+   "name": "picture is over",
+   "args": ""
+  },
+  "35": {
+   "name": "shop",
+   "args": ""
+  },
+  "36": {
+   "name": "remove all of a number",
+   "args": "w"
+  },
+  "37": {
+   "name": "thing",
+   "args": "bb"
+  },
+  "38": {
+   "name": "battle of the square",
+   "args": ""
+  },
+  "39": {
+   "name": "rest",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "",
+    "2": "b",
+    "3": ""
+   }
+  },
+  "3A": {
+   "name": "if not chosen",
+   "args": "j"
+  },
+  "3B": {
+   "name": "wait for the slide",
+   "args": ""
+  },
+  "3C": {
+   "name": "member as he is",
+   "args": "b"
+  },
+  "3D": {
+   "name": "member becomes higher",
+   "args": "b"
+  },
+  "3E": {
+   "name": "renumber",
+   "args": "ww"
+  },
+  "3F": {
+   "name": "wait for the fade",
+   "args": ""
+  },
+  "40": {
+   "name": "colours of people",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bb",
+    "2": ""
+   }
+  },
+  "41": {
+   "name": "sound with values",
+   "args": "",
+   "sub": {
+    "0": "w",
+    "1": "w",
+    "2": "w",
+    "3": "",
+    "4": "j",
+    "5": "",
+    "6": "",
+    "7": "www",
+    "8": "www",
+    "9": "ww",
+    "10": "j",
+    "11": "j",
+    "12": "www",
+    "13": "ww",
+    "14": "wwww",
+    "15": "ww",
+    "16": "j",
+    "17": "ww",
+    "18": ""
+   }
+  },
+  "42": {
+   "name": "by the way he looks",
+   "args": "jjj"
+  },
+  "43": {
+   "name": "change squares",
+   "args": "www"
+  },
+  "44": {
+   "name": "colours of the place",
+   "args": ""
+  },
+  "45": {
+   "name": "set a person",
+   "args": "bbbb"
+  },
+  "46": {
+   "name": "if map",
+   "args": "bj"
+  },
+  "47": {
+   "name": "if near",
+   "args": "bbj"
+  },
+  "48": {
+   "name": "call",
+   "args": "j"
+  },
+  "49": {
+   "name": "teleport back",
+   "args": ""
+  },
+  "4A": {
+   "name": "show of the orbs",
+   "args": "",
+   "sub": {
+    "0": "",
+    "1": "bb",
+    "2": "b",
+    "3": ""
+   }
+  },
+  "4B": {
+   "name": "show of the bridge",
+   "args": "",
+   "sub": {
+    "0": "w",
+    "1": "bwww",
+    "2": "",
+    "3": "",
+    "255": ""
+   }
+  },
+  "4C": {
+   "name": "next element here",
+   "args": "b"
+  },
+  "4D": {
+   "name": "look at each other",
+   "args": ""
+  },
+  "4E": {
+   "name": "if vehicle",
+   "args": "bj"
+  },
+  "4F": {
+   "name": "nothing",
+   "args": ""
+  },
+  "50": {
+   "name": "show of the crystals",
+   "args": "b"
+  },
+  "51": {
+   "name": "colours again",
+   "args": ""
+  },
+  "80": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "84": {
+   "name": "scenes of the start and the end",
+   "args": "bbwwbbwbb"
+  },
+  "86": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "87": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "88": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "89": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "8A": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "90": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "91": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "92": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "94": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "95": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "96": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "98": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "99": {
+   "name": "scenes of the start and the end",
+   "args": "b"
+  },
+  "9A": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "9B": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "9C": {
+   "name": "scenes of the start and the end",
+   "args": ""
+  },
+  "A0": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A1": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A2": {
+   "name": "the game of fifteen",
+   "args": "bj"
+  },
+  "A3": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A4": {
+   "name": "the game of fifteen",
+   "args": "bj"
+  },
+  "A5": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A6": {
+   "name": "the game of fifteen",
+   "args": "b"
+  },
+  "A7": {
+   "name": "the game of fifteen",
+   "args": "j"
+  },
+  "A8": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "A9": {
+   "name": "the game of fifteen",
+   "args": "jj"
+  },
+  "AA": {
+   "name": "the game of fifteen",
+   "args": ""
+  },
+  "AB": {
+   "name": "the game of fifteen",
+   "args": "jjjj"
+  },
+  "AC": {
+   "name": "the game of fifteen",
+   "args": "jjjj"
+  },
+  "AD": {
+   "name": "the game of fifteen",
+   "args": ""
+  }
+ },
+ "command_note": "b a byte, w two, t the number of a line, j a place to jump to; 'sub' by the first byte. Lengths HIGH (9,250 commands follow each other without a gap or an overlap), names MEDIUM | handlers F000:3FA6 and F000:BF90",
+ "pictures": {
+  "monsters": {
+   "rows": "3C8D48",
+   "sizes": [
+    [
+     "1A0000",
+     4,
+     4
+    ],
+    [
+     "191B10",
+     6,
+     6
+    ],
+    [
+     "1A4000",
+     14,
+     12
+    ]
+   ],
+   "colours": "1AC9E0",
+   "spread": "1AD0E8",
+   "note": "three bytes a monster: size, picture, how many palettes; u16 place of the colours, u16 place of a byte a tile that names the palette, both in bank 1A | C000:8854, 88FB, 8997 | HIGH"
+  },
+  "members": {
+   "rows": "3E1710",
+   "bank": 28,
+   "poses": 13,
+   "classes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "colours": "1C0000",
+   "note": "by class, 8 more for the higher one: u16 place, u16 which third of 13 poses; there u8 width, u8 height, two bytes, tiles | C000:8A3F, 8B5C | HIGH"
+  },
+  "grounds": {
+   "rows": "3E1610",
+   "count": 31,
+   "note": "u16 tiles (packed), screen, colours, bank | C000:8C05, 8C62, 8CCB | HIGH"
+  },
+  "people": {
+   "tiles": [
+    "3F8E80",
+    "3F8FC0",
+    "3F8FF0"
+   ],
+   "poses": "3FA1B0",
+   "parts": "3759F0",
+   "colours": "1F88EA",
+   "colours_by_map": "3758F0",
+   "members": "1F956A",
+   "note": "looks 0 to 4F, 50 to 5F and 60 on (members and vehicles): u16 place, u16 bank; poses and parts in bank 1F | 7000:4B9C | HIGH"
+  },
+  "packed": "u16 5050, u16 0, u16 length, u16 0; then a byte of eight signs, lowest first: 1 a byte as it is, 0 two bytes, low 12 bits + 1 back, high 4 bits + 3 long | 7000:107C | HIGH",
+  "tiles": "32 bytes a tile, four bytes a row, one for each bit of the colour; colours are 0RGB in 12 bits, 0 is clear for figures | HIGH"
+ },
+ "sound": {
+  "sets": "3F1BE0",
+  "set_note": "u16 first number of the next set, u16 place of the list, u16 bank: 25 songs in bank 05, 213 in 04, the rest in 03 | F000:2F58 | HIGH",
+  "count": 0,
+  "sounds_from": 62,
+  "pitches": "3F26A3",
+  "waves": "3F1C01",
+  "wave_count": 0,
+  "note": "a list has u16 places, each names a head: six bytes a track (u16 slot x 34 hex, u16 voice in the low two bits, u16 place), as far as the place of the first track | HIGH",
+  "track": "two bytes at a time after four of a head: speed (low half: so many 16ths of the screens are left out), wave, volume, noise. Below A0 a note (high half octave, low half 0 to 11 from G, above that a rest) and its ticks | F000:304B, 3605 | HIGH",
+  "commands": {
+   "A0": "volume: left in the high half, right in the low",
+   "A1": "sweep",
+   "A2": "wave",
+   "A3": "echo",
+   "A4": "noise",
+   "A5": "loudest",
+   "A6": "loudspeaker",
+   "A7": "hold",
+   "A8": "envelope",
+   "A9": "jump by a value",
+   "AB": "fine speed",
+   "AC": "play a part so many times; its place in the next two bytes",
+   "AD": "end of a part",
+   "AE": "other pitches",
+   "AF": "speed",
+   "B0": "F and mark: back to it for good; else sets a counter",
+   "B1-BF": "back to the mark, so many times",
+   "C0-CF": "envelope and how fast",
+   "D0-DF": "volume slides down",
+   "E0-EF": "volume slides up",
+   "FD": "mark",
+   "FF": "end"
+  }
+ },
+ "save": {
+  "mark": "0010",
+  "identity": "0020",
+  "games": [
+   "0030",
+   768,
+   8
+  ],
+  "interrupted": [
+   "1830",
+   896
+  ],
+  "sums": {
+   "all": "1BB0",
+   "games": "1BB2",
+   "interrupted": "1BC2"
+  },
+  "last": "1BCA",
+  "memory": "0600",
+  "note": "32 KiB in segment 1000. Mark FF1_SAVE_VER_008, FF1DG-SRAM_ID/01; a game begins with F1 and holds memory 0600 to 08B9, the interrupted one 0600 to 0967. A sum is that of all u16 of the part | F000:10BF to 1785 | HIGH; no real save seen",
+  "fields": [
+   [
+    "0600",
+    "place on the world: x, y"
+   ],
+   [
+    "0602",
+    "map"
+   ],
+   [
+    "0604",
+    "x, y"
+   ],
+   [
+    "060C",
+    "252 bits: chests that are open"
+   ],
+   [
+    "062C",
+    "256 bits: flags of the events"
+   ],
+   [
+    "0671",
+    "32 things of the story"
+   ],
+   [
+    "0691",
+    "86 things: number, how many"
+   ],
+   [
+    "073D",
+    "gil, u32"
+   ],
+   [
+    "074A",
+    "steps since the last battle"
+   ],
+   [
+    "075B",
+    "four members of 58 (hex) bytes"
+   ]
+  ],
+  "member": [
+   [
+    "00",
+    "class"
+   ],
+   [
+    "01",
+    "state, u16"
+   ],
+   [
+    "03",
+    "level"
+   ],
+   [
+    "04",
+    "experience, u32"
+   ],
+   [
+    "08",
+    "hit points, most"
+   ],
+   [
+    "0C",
+    "strength, agility, intelligence, vitality, luck"
+   ],
+   [
+    "11",
+    "damage, hit, absorb, evade, magic defence"
+   ],
+   [
+    "16",
+    "name, four letters and FF"
+   ],
+   [
+    "1B",
+    "charges, 8"
+   ],
+   [
+    "23",
+    "most charges, 8"
+   ],
+   [
+    "2B",
+    "weapon, then four pieces of armour"
+   ],
+   [
+    "30",
+    "three spells for each of 8 levels (MEDIUM)"
+   ]
+  ]
+ }
+}

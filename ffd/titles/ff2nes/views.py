@@ -12,5 +12,5 @@ GAME = Game("Final Fantasy II", LABELS, {KEY: "a Final Fantasy II cartridge file
                               "The 29 sounds of a battle are offered as WAV, each played once."},
             event_id="02X",
             usage_hint="Find every person and scene that uses a thing, a person (flag), a text, a formation or a step.",
-            ai_note="Monsters of this game have no scripts. Each draws one of eight acts: this is the program's rule, with the numbers of the chosen monster.")
+            ai_note="Monsters have no scripts here. The program has one rule, shown with the numbers of the chosen monster.")
 make_pages(globals(), GAME, {"Nes": KEY})

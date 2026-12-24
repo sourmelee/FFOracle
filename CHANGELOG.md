@@ -18,6 +18,33 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-24
+
+### Added
+
+- **Final Fantasy** and **Final Fantasy II** for the **WonderSwan Color** (`.wsc`, Japan) as an edition each. Maps: 120 and 344 with the people of a new
+  game, ways, chests and what is met there, and the map of the Famicom that each stands for. Data Browser: 15 and 14 tables, linked to each other and to
+  their pictures. Script Tools: 993 and 1,205 events in the script language that these versions brought, and the rule of each monster. Gallery:
+  characters, 128 monsters, sheets of tiles, grounds. Text: 1,387 and 1,835 texts. Music: 574 and 27 songs and sounds as MIDI, 24 and 15 waves as WAV. Export of
+  all of it. Formats and evidence are in FFSentinel's `ff1-wsc.md` and `ff2-wsc.md`.
+- **Borrowed English** for these two. They were never sold outside Japan; with the American cartridge of the Famicom version, or the unreleased American
+  version of Final Fantasy II, on Project > Sources, its words stand beside the Japanese and are marked: `[NES: IMP]`, `[prototype: Hornet]`. What is new in
+  these versions stays Japanese. One file serves the Famicom and the WonderSwan Color card.
+- **Compare** for Final Fantasy I and II: the Famicom beside the WonderSwan Color, matched by the numbers of the Famicom, although things, spells and maps of
+  the first game are numbered anew. Borrowed words are shown but do not count as the edition's own.
+
+### Changed
+
+- What the healing things of Final Fantasy II (Famicom) act on is told as states that are healed.
+- The note above the monsters' rules of Final Fantasy I to III is short enough to be read in full.
+
+### Fixed
+
+- Compare followed the game chosen at the top only until it was first opened: after a change to another game it kept the editions of the first, and a jump to it
+  went back to Final Fantasy Dimensions.
+- **Save differences…** and `tools/compare_editions.py` stopped with an error at the events of two editions whose scripts are written in different languages; the file
+  now says that they are not compared.
+
 ## [0.56.0] - 2026-12-24
 
 ### Added

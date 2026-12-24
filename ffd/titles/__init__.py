@@ -26,8 +26,9 @@ FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Ea
 #: Famicom cartridges: 16 bytes of a header, then the program: Final Fantasy I and II; Final Fantasy III and the cartridge with I and II
 NES_SMALL, NES_LARGE = 16 + 0x40000, 16 + 0x80000
 
-#: Final Fantasy IV for the WonderSwan Color, known by its check sum
-FF4_WSC_SIZE, FF4_WSC_SUM = 0x400000, 0xF699D6D1
+#: cartridges for the WonderSwan Color are of one size, and known by their check sums
+WSC_SIZE = 0x400000
+WSC_SUMS = {0xB7243E88: "ff1-wsc", 0xF09E752F: "ff2-wsc", 0xF699D6D1: "ff4-wsc"}
 
 #: the archive of Final Fantasy IV: The Complete Collection, in a folder
 PSP_FILES = ("PAC0.BIN", "PAC1.BIN")
@@ -184,9 +185,10 @@ def open_image(path) -> Optional[TitleImage]:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
     if head[:4] == b"NES\x1a" and size in (NES_SMALL, NES_LARGE):
         return _nes(path, size)
-    if size == FF4_WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
+    if size == WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
         import zlib
-        return TitleImage("ff4-wsc", path, {path.name: size}, "Japan") if zlib.crc32(path.read_bytes()) == FF4_WSC_SUM else None
+        key = WSC_SUMS.get(zlib.crc32(path.read_bytes()))
+        return TitleImage(key, path, {path.name: size}, "Japan") if key else None
     copier = size % 0x8000                                  # some dumps start with 512 bytes of a copier
     if copier in (0, 0x200) and size - copier == 0x100000:
         version = FF4_VERSIONS.get(head[copier + 0x7FC0:][:21].rstrip())

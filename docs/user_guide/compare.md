@@ -2,9 +2,10 @@
 
 [User guides](README.md) · [Toolkit README](../../README.md)
 
-Snapshot: **2026-12-23**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
-battle script, picture and map, from an overview down to one field, one line or one pixel. It works for every game that
-FFOracle reads: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy IV, V and VI.
+Snapshot: **2026-12-24**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
+battle script, picture and map, from an overview down to one field, one line or one pixel. It works for every game with
+more than one edition here: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy I and II (Famicom and
+WonderSwan Color), IV (SNES, Advance, PlayStation, phones), V and VI.
 
 ## Use it
 

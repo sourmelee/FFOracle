@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-23**. This is the portable continuation entry point for
+Snapshot: **2026-12-24**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -211,6 +211,14 @@ the American prototype (`ff2-names`). Eight FFSentinel tools and `ff2_nes.json` 
 no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/test_ff2_nes.py`). Open: what `ff2-nes.md` leaves open, a page for saves, Final Fantasy I next.
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
+
+**0.57.0, 2026-12-24: Final Fantasy and Final Fantasy II (WonderSwan Color).** `ffd/titles/ff1wsc/` and `ff2wsc/` over a common `wsc_common.py`; `titles.open_image` tells the three WonderSwan
+cartridges apart by check sum. Accepted decision: English comes from the American Famicom versions, always marked as borrowed, and new texts stay Japanese; the fields `ff1-names` and `ff2-names` are shared by
+the cards of both editions. Compare has `FamicomSide` and `WonderSwanSide`: they put things, spells and maps in the Famicom's numbers through `of_the_famicom` of each table module, and
+`WonderSwanSide.HERE` renames fields that mean something else. `registry._for_all` now asks whether several games share a page, so Compare follows the game at the top. Retail tests: `FF1_WSC_ROM`,
+`FF2_WSC_ROM`, with the Famicom variables for borrowed words and Compare (`tests/test_ff1_ff2_wsc.py`). Open: what FFSentinel's two pages leave open (the shows of spells, some flags, three bytes, a real
+save), a page of effects, a page for saves. Next: *Final Fantasy Origins* (PlayStation) as two entries, then Advance, PSP, phones, MSX.
+Validation on Linux with Tk 9.0: 1,921 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 44 of 44 pages fine with both cartridges, both Famicom ones and both American ones; both editions exported in full. Not run on Windows.
 
 **0.56.0, 2026-12-24: Final Fantasy (Famicom, NES).** `ffd/titles/ff1nes/` follows `ff2nes/` (family `ff1nes`, no `compare`): one edition for four cartridges, `titles._nes` tells all Famicom cartridges
 apart by check sum. New in the frame: `TitleImage.also` names a further edition that the same file may be loaded for (*Final Fantasy I, II* fills `ff1-nes` and a free `ff2-nes`), and `sources._make_room`

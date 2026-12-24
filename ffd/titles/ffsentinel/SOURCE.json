@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "80e8cb3f95b0658d64dc17c5d52f72f194a832ce",
+ "commit": "5daa3bd9c5dd76e0faa90c63de23a6829536d2bd",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -71,6 +71,14 @@
   "tools/ff1_nes_menu.py": "dc9620794ce7d7050c46eb7b62dca7abcd0de60e6909716887dbe9074cd6e8c1",
   "tools/ff1_nes_sound.py": "cd1faee5c2c2a88af0bfa35d0daa5c920d9713e72af6b5e1918df813fa1a18e4",
   "data/ff1_nes.json": "51dc07972f611b4257fe4cbcd4dc63763603aebf6c0736fcd51fbe8a4f7dbbe6",
+  "tools/ff1_wsc.py": "c12f5928df5e4515dca525f071d2ec6c5b3a1355bd6af3ae8a074a8a371b5de1",
+  "tools/ff1_wsc_media.py": "5e6a8a5992652350e692e081d9f8007042f930a5791bdda97d0cc0a89f4611d1",
+  "tools/ff1_wsc_sound.py": "fd575d15daf501df85a43da75d59f2e0e3953db15ea6a428895428489defd48b",
+  "data/ff1_wsc.json": "9588ece4d8acff68629eef7565a74e74cf72660bf4ea176c01667b417e3ce5a9",
+  "tools/ff2_wsc.py": "654b9611d88022a49ca6c726c4111e2798f1032e9b05e96647da9671a874a97f",
+  "tools/ff2_wsc_media.py": "db03fb98d9c7109314f2af3ac9895e8a818f370bb565404873bbae01aa073891",
+  "tools/ff2_wsc_sound.py": "73dd29fb603dc531bf89cdd2fa14055823dbb7e8860ad4e80103e3ab0d7c75bf",
+  "data/ff2_wsc.json": "32baf0b06091f6294f50da13dac48c425d34f2fb4a5b346a1d1a7efd26a48d7e",
   "tools/ff2_nes.py": "ea3e15c68b004b53bf60707986cbae42c9b50bd7e286e6fa4277dfaa30074eba",
   "tools/ff2_nes_media.py": "d36dbf60b01531dd5a6496cbfef6fb98b359ff68c8e290a36dfb469d661f0e75",
   "tools/ff2_nes_people.py": "66c677a1f695ea199bbc8939c3f29bd1dec6aa24f38377c5daca16866c1ce660",

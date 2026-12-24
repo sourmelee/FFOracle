@@ -1,0 +1,2055 @@
+{
+ "_": "Final Fantasy II for WonderSwan Color (Japan, 2001): places, formats and evidence. No text or table of the game is here. Places are of the file; segment S000 (S 4 to F) of the program is file 300000 + S0000; a bank byte counts by its low six bits. Page: docs/games/ff2-wsc.md; readers: tools/ff2_wsc.py, ff2_wsc_media.py, ff2_wsc_sound.py.",
+ "crc32": "f09e752f",
+ "size": 4194304,
+ "letters": {
+  "00": "あ",
+  "01": "い",
+  "02": "う",
+  "03": "え",
+  "04": "お",
+  "05": "か",
+  "06": "き",
+  "07": "く",
+  "08": "け",
+  "09": "こ",
+  "0A": "さ",
+  "0B": "し",
+  "0C": "す",
+  "0D": "せ",
+  "0E": "そ",
+  "0F": "た",
+  "10": "ち",
+  "11": "つ",
+  "12": "て",
+  "13": "と",
+  "14": "な",
+  "15": "に",
+  "16": "ぬ",
+  "17": "ね",
+  "18": "の",
+  "19": "は",
+  "1A": "ひ",
+  "1B": "ふ",
+  "1C": "へ",
+  "1D": "ほ",
+  "1E": "ま",
+  "1F": "み",
+  "20": "む",
+  "21": "め",
+  "22": "も",
+  "23": "や",
+  "24": "ゆ",
+  "25": "よ",
+  "26": "ら",
+  "27": "り",
+  "28": "る",
+  "29": "れ",
+  "2A": "ろ",
+  "2B": "わ",
+  "2C": "を",
+  "2D": "ん",
+  "2E": "が",
+  "2F": "ぎ",
+  "30": "ぐ",
+  "31": "げ",
+  "32": "ご",
+  "33": "ざ",
+  "34": "じ",
+  "35": "ず",
+  "36": "ぜ",
+  "37": "ぞ",
+  "38": "だ",
+  "39": "ぢ",
+  "3A": "づ",
+  "3B": "で",
+  "3C": "ど",
+  "3D": "ば",
+  "3E": "び",
+  "3F": "ぶ",
+  "40": "べ",
+  "41": "ぼ",
+  "42": "ぱ",
+  "43": "ぴ",
+  "44": "ぷ",
+  "45": "ぺ",
+  "46": "ぽ",
+  "47": "ぁ",
+  "48": "ぃ",
+  "49": "ぅ",
+  "4A": "ぇ",
+  "4B": "ぉ",
+  "4C": "っ",
+  "4D": "ゃ",
+  "4E": "ゅ",
+  "4F": "ょ",
+  "50": "ア",
+  "51": "イ",
+  "52": "ウ",
+  "53": "エ",
+  "54": "オ",
+  "55": "カ",
+  "56": "キ",
+  "57": "ク",
+  "58": "ケ",
+  "59": "コ",
+  "5A": "サ",
+  "5B": "シ",
+  "5C": "ス",
+  "5D": "セ",
+  "5E": "ソ",
+  "5F": "タ",
+  "60": "チ",
+  "61": "ツ",
+  "62": "テ",
+  "63": "ト",
+  "64": "ナ",
+  "65": "ニ",
+  "66": "ヌ",
+  "67": "ネ",
+  "68": "ノ",
+  "69": "ハ",
+  "6A": "ヒ",
+  "6B": "フ",
+  "6C": "ヘ",
+  "6D": "ホ",
+  "6E": "マ",
+  "6F": "ミ",
+  "70": "ム",
+  "71": "メ",
+  "72": "モ",
+  "73": "ヤ",
+  "74": "ユ",
+  "75": "ヨ",
+  "76": "ラ",
+  "77": "リ",
+  "78": "ル",
+  "79": "レ",
+  "7A": "ロ",
+  "7B": "ワ",
+  "7C": "ヲ",
+  "7D": "ン",
+  "7E": "ガ",
+  "7F": "ギ",
+  "80": "グ",
+  "81": "ゲ",
+  "82": "ゴ",
+  "83": "ザ",
+  "84": "ジ",
+  "85": "ズ",
+  "86": "ゼ",
+  "87": "ゾ",
+  "88": "ダ",
+  "89": "ヂ",
+  "8A": "ヅ",
+  "8B": "デ",
+  "8C": "ド",
+  "8D": "バ",
+  "8E": "ビ",
+  "8F": "ブ",
+  "90": "ベ",
+  "91": "ボ",
+  "92": "パ",
+  "93": "ピ",
+  "94": "プ",
+  "95": "ペ",
+  "96": "ポ",
+  "97": "ァ",
+  "98": "ィ",
+  "99": "ゥ",
+  "9A": "ェ",
+  "9B": "ォ",
+  "9C": "ッ",
+  "9D": "ャ",
+  "9E": "ュ",
+  "9F": "ョ",
+  "A0": "ヴ",
+  "A1": "A",
+  "A2": "B",
+  "A3": "C",
+  "A4": "D",
+  "A5": "E",
+  "A6": "F",
+  "A7": "G",
+  "A8": "H",
+  "A9": "I",
+  "AA": "J",
+  "AB": "K",
+  "AC": "L",
+  "AD": "M",
+  "AE": "N",
+  "AF": "O",
+  "B0": "P",
+  "B1": "Q",
+  "B2": "R",
+  "B3": "S",
+  "B4": "T",
+  "B5": "U",
+  "B6": "V",
+  "B7": "W",
+  "B8": "X",
+  "B9": "Y",
+  "BA": "Z",
+  "BB": "0",
+  "BC": "1",
+  "BD": "2",
+  "BE": "3",
+  "BF": "4",
+  "C0": "5",
+  "C1": "6",
+  "C2": "7",
+  "C3": "8",
+  "C4": "9",
+  "C6": "「",
+  "D1": "。",
+  "D3": "‥",
+  "D4": "！",
+  "D5": "？",
+  "D7": "ー",
+  "D8": "/",
+  "DD": "『",
+  "DE": "』",
+  "E6": "　",
+  "E7": "\n",
+  "E8": "\n\n"
+ },
+ "letters_note": "The dialogue. Found by comparing the lines with those of the Famicom | HIGH; D8 stands once, in HP/MP",
+ "letters_menu": {
+  "D5": "0",
+  "D6": "1",
+  "D7": "2",
+  "D8": "3",
+  "D9": "4",
+  "DA": "5",
+  "DB": "6",
+  "DC": "7",
+  "DD": "8",
+  "DE": "9",
+  "DF": "　",
+  "E0": "『",
+  "E1": "』",
+  "EA": "、",
+  "ED": "‥",
+  "F1": "ー",
+  "F7": "（",
+  "F8": "）",
+  "FB": "\n"
+ },
+ "letters_menu_note": "What differs in names, places, states and descriptions, which use the letters of the menu. Digits, long vowel, blank and brackets by their words | HIGH; EA | MEDIUM",
+ "codes": {
+  "E0": [
+   1,
+   "colour of the letters: 02 marks a keyword, 00 ends it"
+  ],
+  "E1": [
+   1,
+   "name of the member"
+  ],
+  "E3": [
+   2,
+   "the keyword that follows is new; the value is where the line goes on (MEDIUM)"
+  ],
+  "E4": [
+   2,
+   "only once (LOW)"
+  ],
+  "E5": [
+   1,
+   "keyword by number, from 1: name 240 and the number"
+  ],
+  "E7": [
+   0,
+   "next line"
+  ],
+  "E8": [
+   0,
+   "wait for the button, next window"
+  ],
+  "EB": [
+   1,
+   "the picture of a thing before its name: 13 a book, 0B a sword"
+  ],
+  "DF": [
+   2,
+   "a number or a name from memory"
+  ]
+ },
+ "texts": {
+  "lines": {
+   "at": "37017A",
+   "count": 930,
+   "code": "E",
+   "note": "what is said: 0 to 255 under the numbers of the Famicom list lines; 259 + n is its list more, 515 + n its list scenes; from 596 on lines of the new script | 6000:1645 (command 5D), D000:8C5F (command 05) | HIGH"
+  },
+  "states": {
+   "at": "3799F2",
+   "count": 20,
+   "menu": 1,
+   "note": "states and short words"
+  },
+  "places": {
+   "at": "379A74",
+   "count": 205,
+   "menu": 1,
+   "note": "names of places and floors"
+  },
+  "names": {
+   "at": "37A36E",
+   "count": 414,
+   "menu": 1,
+   "note": "names by number: 0 to 255 those of the Famicom, 256 to 383 monsters, 384 to 413 what monsters do | HIGH"
+  },
+  "told": {
+   "at": "37B19A",
+   "count": 266,
+   "menu": 1,
+   "note": "what a thing, a keyword or a spell is: new in this edition | HIGH"
+  }
+ },
+ "tables": {
+  "_": "fields as on the Famicom (data/ff2_nes.json); a value that the Famicom looks up in lists of sixteen stands here as it is",
+  "weapons": {
+   "at": "3DC410",
+   "size": 9,
+   "count": 64,
+   "from": [
+    "names",
+    48
+   ],
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "hex"
+    ],
+    [
+     "strong_against",
+     "u8",
+     "hex"
+    ],
+    [
+     "touch",
+     "u8",
+     "hex"
+    ],
+    [
+     "use",
+     "u8"
+    ]
+   ]
+  },
+  "armour": {
+   "at": "3DC650",
+   "size": 6,
+   "count": 41,
+   "from": [
+    "names",
+    111
+   ],
+   "fields": [
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8",
+     "hex"
+    ],
+    [
+     "raises",
+     "u8",
+     "hex"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ]
+   ]
+  },
+  "uses": {
+   "at": "3DC746",
+   "size": 5,
+   "count": 138,
+   "note": "what a thing or an act of a monster does; rows 135 to 137 are new | E000:AE.. (cl = 5) | HIGH",
+   "fields": [
+    [
+     "spell",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "used_up",
+     "u8"
+    ]
+   ]
+  },
+  "spells": {
+   "at": "3DC9FB",
+   "size": 8,
+   "count": 79,
+   "note": "from 1, as the uses count them; the eighth byte is the picture (FF none, MEDIUM); the rows of spells 71 to 79 are new: 71 to 78 for two new acts and the healing things, 79 is 23 once more with a picture of its own, for a thing | HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8",
+     "hex"
+    ],
+    [
+     "states",
+     "u8",
+     "hex"
+    ],
+    [
+     "colours",
+     "u8",
+     "hex"
+    ],
+    [
+     "look",
+     "u8",
+     "hex"
+    ],
+    [
+     "picture",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "monsters": {
+   "at": "33B700",
+   "size": 25,
+   "count": 128,
+   "from": [
+    "names",
+    256
+   ],
+   "note": "E000:A8C2 and A936 copy a row field by field | HIGH. unknown_2 and unknown_24 are 0 in every row",
+   "fields": [
+    [
+     "size",
+     "u8"
+    ],
+    [
+     "rows_of_colours",
+     "u8"
+    ],
+    [
+     "unknown_2",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8",
+     "hex"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "attack",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "evade_count",
+     "u8"
+    ],
+    [
+     "evade_chance",
+     "u8"
+    ],
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "magic_count",
+     "u8"
+    ],
+    [
+     "magic_chance",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8",
+     "hex"
+    ],
+    [
+     "resists",
+     "u8",
+     "hex"
+    ],
+    [
+     "weak",
+     "u8",
+     "hex"
+    ],
+    [
+     "fear",
+     "u8"
+    ],
+    [
+     "absorbs",
+     "u8",
+     "hex"
+    ],
+    [
+     "rewards",
+     "u16"
+    ],
+    [
+     "unknown_24",
+     "u8"
+    ]
+   ]
+  },
+  "ranks": {
+   "at": "3EF100",
+   "size": 1,
+   "count": 128,
+   "from": [
+    "names",
+    256
+   ],
+   "fields": [
+    [
+     "rank",
+     "u8"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "33C38E",
+   "size": 8,
+   "count": 58,
+   "note": "rows of uses",
+   "fields": [
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "act_4",
+     "u8"
+    ],
+    [
+     "act_5",
+     "u8"
+    ],
+    [
+     "act_6",
+     "u8"
+    ],
+    [
+     "act_7",
+     "u8"
+    ]
+   ]
+  },
+  "rewards": {
+   "at": "33C568",
+   "size": 8,
+   "count": 60,
+   "fields": [
+    [
+     "reward_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "reward_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "33AF80",
+   "size": 15,
+   "count": 128,
+   "note": "E000:A1E4 | HIGH: bit 0 of the first byte: nobody runs away; a half byte a kind for the size of its picture; four kinds of monster, each with the fewest (low half) and most (high half) of the row and of the second row; FF no monster",
+   "fields": [
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "sizes_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "sizes_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "number_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "number_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "number_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "number_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "other_3",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "groups": {
+   "at": "33ABE0",
+   "size": 8,
+   "count": 116,
+   "fields": [
+    [
+     "formation_0",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_1",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_2",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_3",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_4",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_5",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_6",
+     "u8",
+     "hex"
+    ],
+    [
+     "formation_7",
+     "u8",
+     "hex"
+    ]
+   ]
+  },
+  "ready_first": {
+   "at": "33AB20",
+   "size": 1,
+   "count": 128,
+   "fields": [
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "world_zones": {
+   "at": "3B02BC",
+   "size": 1,
+   "count": 128,
+   "note": "64 squares of 32 by 32 of the world, then the same once more for a flag of the story (bit 40 of 096C) | B000:033C | HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "map_chance": {
+   "at": "3B000A",
+   "size": 1,
+   "count": 344,
+   "note": "by map; the number drawn must be below it. In the world by the way of travelling: ten bytes at 3B0000. Maps 8 and 17 to 25 have no battles while bit 1 of 096C is set | B000:033C | HIGH",
+   "fields": [
+    [
+     "below",
+     "u8"
+    ]
+   ]
+  },
+  "map_group": {
+   "at": "3B0163",
+   "size": 1,
+   "count": 344,
+   "note": "by map | B000:0452 | HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "chests": {
+   "at": "3DB8C0",
+   "size": 4,
+   "count": 256,
+   "note": "numbers of the Famicom; what: 1 gil, 2 a thing, 4 a thing that is guarded | D000:82D6 | HIGH",
+   "fields": [
+    [
+     "what",
+     "u16"
+    ],
+    [
+     "value",
+     "u16"
+    ]
+   ]
+  },
+  "shops": {
+   "at": "3D2A11",
+   "size": 10,
+   "count": 28,
+   "note": "four wares, each the number of its price and the thing; keeper: 0 spells, 1 weapons, 2 armour, 3 things (MEDIUM)",
+   "fields": [
+    [
+     "price_0",
+     "u8"
+    ],
+    [
+     "thing_0",
+     "u8"
+    ],
+    [
+     "price_1",
+     "u8"
+    ],
+    [
+     "thing_1",
+     "u8"
+    ],
+    [
+     "price_2",
+     "u8"
+    ],
+    [
+     "thing_2",
+     "u8"
+    ],
+    [
+     "price_3",
+     "u8"
+    ],
+    [
+     "thing_3",
+     "u8"
+    ],
+    [
+     "unknown_8",
+     "u8"
+    ],
+    [
+     "keeper",
+     "u8"
+    ]
+   ]
+  },
+  "prices": {
+   "at": "3D2B44",
+   "size": 2,
+   "count": 25,
+   "note": "what the shops point into",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "sales": {
+   "at": "3D2C4A",
+   "size": 2,
+   "count": 192,
+   "note": "what a thing brings when it is sold, by its number",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "gil": {
+   "at": "33C748",
+   "size": 2,
+   "count": 16,
+   "note": "what a reward F0 to FF is",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "party": {
+   "at": "3D25A0",
+   "size": 97,
+   "count": 10,
+   "note": "members as they join (D000:2550): u8 who, with 80 left handed and 40 in the back row, u8, six letters, u16 HP, most HP, MP, most MP, six numbers, head, body, arms, right and left hand, two things, sixteen spells, then pairs of uses and level less one: eight kinds of weapon, sixteen spells, evasion, magic defence. Row 9 is Leon as he stands in the first battle | HIGH",
+   "fields": []
+  }
+ },
+ "maps": {
+  "count": 344,
+  "headers": "310CE4",
+  "index_note": "every list of bank 31 has u16 place, u16 bank | B000:7254 | HIGH",
+  "header": {
+   "tiles": [
+    0,
+    16
+   ],
+   "colours": [
+    32,
+    15
+   ],
+   "fixed": 62,
+   "squares": 64,
+   "lower": 66,
+   "upper": 68,
+   "does": 70,
+   "patterns": 72,
+   "song": 74,
+   "kind": 75,
+   "ground": 77
+  },
+  "header_note": "76 or 77 bytes: sixteen sets of 64 tiles and fifteen rows of colours by their numbers in the catalogue (FFFF none; rows 8 to 10 belong to the party, 11 to 14 to people), six u16 into the lists below, u8 song, u8 kind, u8 0, u8 the ground of battles; the world has sixteen grounds from byte 78 on by bits 8 to 11 of what a square does | HIGH; 72 and 75 MEDIUM",
+  "lists": {
+   "squares": [
+    "310000",
+    44
+   ],
+   "lower": [
+    "3100B0",
+    245
+   ],
+   "upper": [
+    "310484",
+    245
+   ],
+   "does": [
+    "310858",
+    245
+   ],
+   "patterns": [
+    "310C2C",
+    46
+   ],
+   "ways": [
+    "3117A4",
+    344
+   ],
+   "people": [
+    "311244",
+    344
+   ]
+  },
+  "squares_note": "four u16 a square: bits 0 to 8 tile, 9 to 12 row of colours, 13 upper 512 tiles, 14 and 15 mirrored | B000:8FFB | HIGH",
+  "chunks": "3B8234",
+  "chunks_note": "a map is up to 48 by 48 in chunks of 16 by 16: a layer begins with nine u16 (place from where the u16 stands), taken by the sixteen bytes here (four a row, FF none). A chunk: u8 n; 0 and a u16: one square all over; else n + 1 runs. Lower layer: three bytes, a run of (bits 20 to 23) + 1 pairs of squares (bits 10 to 19, then 0 to 9); upper layer of a map (that of the world is as the lower one): u16, bits 10 to 15 run less one, 0 to 9 the square | B000:8F21; the u16 form by its exact lengths | HIGH",
+  "does_chunk_note": "u8 n, n + 1 u16, then 128 bytes with a half byte a square (the low half first) that names one of them; n = 0: one u16 for all | B000:8B3E | HIGH. Bit 7 a way or event, bit 6 a chest or thing to look at, bits 8 to 11 (world) the ground of battles, bit 5 stands before those who walk; bits 0 to 2 closed to the ways of travelling (MEDIUM)",
+  "world": {
+   "size": 16,
+   "other": "3B826C",
+   "note": "map 0: 16 by 16 chunks. The first entry of each layer names a list in bank 31 with a place and a bank for every chunk and, from 256 on, for the ten chunks (numbers here) that look different while a flag of the story says so | B000:7687, 7FEB, 80BB | HIGH"
+  },
+  "ways_note": "nine bytes: kind, x, y, three u16; FF ends. Kind 1 on stepping there, 2 on walking against it, 4 on looking at it. The first u16 is the script: FF01 leads to the map of the second (low 14 bits), where the party stands at x, y of the third; FF00 a door that opens; else a script of bank 32 | B000:5C0B, 8C32 | HIGH",
+  "people_note": "14 bytes: u16 look (FF nobody: only a place that speaks), u16 kind (its flag; FFFF always there), u8 row of colours, u8 how it stands, u8 x, u8 y, two bytes, u8 way, u8 how it walks, u16 script (FFFF none); FFFFFFFF ends | B000:9829 to 9A47 | HIGH, the bytes between MEDIUM",
+  "places": {
+   "maps": "37E046",
+   "world": "37D046",
+   "note": "number of the list places: a byte a map; for the world a byte for every 4 by 4 squares, 64 a row | D000:6BA2 | HIGH"
+  },
+  "famicom": "1=5 2=6 3=7 4=8 5=9 6=10 7=11 8=64 9=12 10=13 11=14 12=0 13=1 14=2 15=3 16=4 17=65 18=67 19=70 20=73 21=74 22=75 23=78 24=77 26=80 27=81 28=82 29=83 30=84 31=85 32=87 33=49 34=86 35=86 36=86 37=86 38=86 39=86 40=86 41=86 42=86 43=86 44=86 45=86 46=86 47=179 48=180 49=181 50=182 51=183 52=184 53=185 54=186 55=187 56=188 57=188 58=188 59=188 60=188 61=188 62=188 63=188 64=188 65=45 66=47 67=48 68=215 69=216 70=218 71=219 72=220 73=221 74=222 75=223 76=223 77=223 78=96 79=97 80=98 81=99 82=100 83=102 84=103 85=104 86=105 87=106 88=106 89=106 90=106 91=106 92=106 93=88 94=40 95=90 96=91 97=92 98=93 99=93 100=129 101=130 102=135 103=139 104=142 105=145 106=145 107=145 108=107 109=108 110=109 111=110 112=111 113=112 114=112 115=112 116=112 117=192 118=193 119=194 120=196 121=198 122=199 123=200 124=201 125=202 126=203 127=203 128=203 129=204 130=205 131=206 132=207 133=208 134=209 135=210 136=211 137=212 138=41 139=213 140=214 141=214 142=214 143=214 144=214 145=214 146=214 147=50 148=51 149=52 150=56 151=59 152=62 153=95 154=189 155=190 156=191 157=146 158=147 159=148 160=150 161=151 162=152 163=154 164=155 165=156 166=157 167=158 168=159 169=160 170=161 171=162 172=163 173=164 174=165 175=165 176=165 177=165 178=165 179=165 180=165 181=165 182=165 183=165 184=165 185=165 186=165 187=165 188=165 189=165 190=165 191=166 192=167 193=169 194=171 195=173 196=175 197=177 198=178 199=178 200=178 201=178 202=113 203=114 204=115 205=116 206=118 207=119 208=120 209=121 210=124 211=125 212=126 213=127 214=224 215=225 216=226 217=227 218=228 219=229 220=230 221=231 222=232 223=233 224=234 225=235 226=236 227=236 228=236 229=236 230=236 231=236 232=236 233=236 234=236 235=236 236=236 237=236 238=236 239=237 240=238 241=239 242=240 243=241 244=243 245=246 246=247 247=248 248=249 249=250 250=128 251=251 252=43 253=39 254=15 255=16 256=17 257=44 258=43 259=39 260=18 261=19 262=44 263=43 264=39 265=31 266=32 267=33 268=44 269=34 270=35 271=43 272=39 273=20 274=21 275=22 276=43 277=39 278=20 279=21 280=22 281=24 282=43 283=39 284=28 285=29 286=30 287=44 288=43 289=39 290=25 291=26 292=27 293=44 294=23 295=43 296=39 297=36 298=37 299=38 300=44 301=42 302=134 303=43 304=16 305=15 306=43 307=39 308=18 309=19 310=214 311=214 312=214 313=5 314=6 315=7 316=8 318=43 319=20 320=24 321=43 322=255 323=39 324=17",
+  "famicom_note": "map here = map of the Famicom with the same place. The Famicom keeps a layout several times when it has more than nine doors: the lowest number with the same people stands here. By what their chests hold, the numbers and places of their people, the ways between them and what is closed on them | HIGH for those with chests or people, MEDIUM for empty rooms and the shops of a town. Copies for scenes have none"
+ },
+ "commands": {
+  "00": {
+   "name": "end",
+   "args": ""
+  },
+  "01": {
+   "name": "value",
+   "args": "vw"
+  },
+  "02": {
+   "name": "add",
+   "args": "vw"
+  },
+  "03": {
+   "name": "take away",
+   "args": "vw"
+  },
+  "04": {
+   "name": "wait",
+   "args": "w"
+  },
+  "05": {
+   "name": "say",
+   "args": "wb"
+  },
+  "06": {
+   "name": "nothing",
+   "args": "bb"
+  },
+  "07": {
+   "name": "window",
+   "args": "b"
+  },
+  "08": {
+   "name": "party walks",
+   "args": "wwb"
+  },
+  "09": {
+   "name": "go to a map",
+   "args": "wbbw"
+  },
+  "0A": {
+   "name": "party walks on",
+   "args": "b"
+  },
+  "0B": {
+   "name": "colours one by one",
+   "args": "wbwb"
+  },
+  "0C": {
+   "name": "colours out",
+   "args": "w"
+  },
+  "0D": {
+   "name": "colours in",
+   "args": "w"
+  },
+  "0E": {
+   "name": "wait a picture",
+   "args": ""
+  },
+  "0F": {
+   "name": "flag",
+   "args": "bfw"
+  },
+  "10": {
+   "name": "sixteen colours",
+   "args": "bP"
+  },
+  "11": {
+   "name": "colours slowly",
+   "args": "bbw"
+  },
+  "12": {
+   "name": "person walks",
+   "args": "bbww"
+  },
+  "13": {
+   "name": "person looks",
+   "args": "bw"
+  },
+  "14": {
+   "name": "jump",
+   "args": "j"
+  },
+  "15": {
+   "name": "song louder or lower",
+   "args": "ww"
+  },
+  "16": {
+   "name": "silent tracks",
+   "args": "w"
+  },
+  "17": {
+   "name": "song",
+   "args": "w"
+  },
+  "18": {
+   "name": "song stops",
+   "args": ""
+  },
+  "19": {
+   "name": "sound",
+   "args": "bbw"
+  },
+  "1A": {
+   "name": "sound stops",
+   "args": "w"
+  },
+  "1B": {
+   "name": "song slides to",
+   "args": "bb"
+  },
+  "1C": {
+   "name": "song setting",
+   "args": "b"
+  },
+  "1D": {
+   "name": "song goes on after the mark",
+   "args": "b"
+  },
+  "1E": {
+   "name": "copy",
+   "args": "vv"
+  },
+  "1F": {
+   "name": "add value",
+   "args": "vv"
+  },
+  "20": {
+   "name": "take value away",
+   "args": "vv"
+  },
+  "21": {
+   "name": "by value",
+   "args": "vj"
+  },
+  "22": {
+   "name": "case",
+   "args": "wj"
+  },
+  "23": {
+   "name": "case of value",
+   "args": "vj"
+  },
+  "24": {
+   "name": "cases end",
+   "args": ""
+  },
+  "25": {
+   "name": "if",
+   "args": "vjbwj"
+  },
+  "26": {
+   "name": "if value",
+   "args": "vjbvj"
+  },
+  "27": {
+   "name": "else",
+   "args": ""
+  },
+  "28": {
+   "name": "if ends",
+   "args": ""
+  },
+  "29": {
+   "name": "jump if",
+   "args": "vbwj"
+  },
+  "2A": {
+   "name": "jump if byte",
+   "args": "vbvj"
+  },
+  "2B": {
+   "name": "to the end of the cases",
+   "args": ""
+  },
+  "2C": {
+   "name": "count down",
+   "args": "vj"
+  },
+  "2D": {
+   "name": "jump if bits",
+   "args": "vwj"
+  },
+  "2E": {
+   "name": "wait for the field",
+   "args": "b"
+  },
+  "2F": {
+   "name": "person stands still",
+   "args": "bb"
+  },
+  "30": {
+   "name": "battle",
+   "args": "bwwbb"
+  },
+  "31": {
+   "name": "wait for the person",
+   "args": ""
+  },
+  "32": {
+   "name": "person there",
+   "args": "bb"
+  },
+  "33": {
+   "name": "everybody stops",
+   "args": "b"
+  },
+  "34": {
+   "name": "person at",
+   "args": "bbb"
+  },
+  "35": {
+   "name": "wait for the party",
+   "args": ""
+  },
+  "36": {
+   "name": "jump if flag",
+   "args": "bfwj"
+  },
+  "37": {
+   "name": "and",
+   "args": "vw"
+  },
+  "38": {
+   "name": "and value",
+   "args": "vv"
+  },
+  "39": {
+   "name": "or",
+   "args": "vw"
+  },
+  "3A": {
+   "name": "or value",
+   "args": "vv"
+  },
+  "3B": {
+   "name": "not",
+   "args": "v"
+  },
+  "3C": {
+   "name": "jump if nobody can fight",
+   "args": "j"
+  },
+  "3D": {
+   "name": "keyword or thing asked",
+   "args": ""
+  },
+  "3E": {
+   "name": "member joins",
+   "args": "bb"
+  },
+  "3F": {
+   "name": "member leaves or changes",
+   "args": "b"
+  },
+  "40": {
+   "name": "go on with script",
+   "args": "s"
+  },
+  "41": {
+   "name": "jump if thing held",
+   "args": "bbj"
+  },
+  "42": {
+   "name": "get a thing",
+   "args": "b"
+  },
+  "43": {
+   "name": "lose a thing",
+   "args": "b"
+  },
+  "44": {
+   "name": "keyword learnt",
+   "args": "b"
+  },
+  "45": {
+   "name": "keep the place",
+   "args": ""
+  },
+  "46": {
+   "name": "D000:98F0",
+   "args": ""
+  },
+  "47": {
+   "name": "song kept",
+   "args": ""
+  },
+  "48": {
+   "name": "song kept away",
+   "args": "b"
+  },
+  "49": {
+   "name": "how the song goes",
+   "args": ""
+  },
+  "4A": {
+   "name": "how the sound goes",
+   "args": ""
+  },
+  "4B": {
+   "name": "colour behind",
+   "args": "w"
+  },
+  "4C": {
+   "name": "D000:9976",
+   "args": ""
+  },
+  "4D": {
+   "name": "D000:998A",
+   "args": ""
+  },
+  "4E": {
+   "name": "person follows",
+   "args": "b"
+  },
+  "4F": {
+   "name": "jump if state",
+   "args": "bbj"
+  },
+  "50": {
+   "name": "D000:99ED",
+   "args": ""
+  },
+  "51": {
+   "name": "exclusive or",
+   "args": "vw"
+  },
+  "52": {
+   "name": "exclusive or value",
+   "args": "vv"
+  },
+  "53": {
+   "name": "shake",
+   "args": "b"
+  },
+  "54": {
+   "name": "flash",
+   "args": "b"
+  },
+  "55": {
+   "name": "choose",
+   "args": "bbb"
+  },
+  "56": {
+   "name": "gil window",
+   "args": "bbb"
+  },
+  "57": {
+   "name": "own routine",
+   "args": "b"
+  },
+  "58": {
+   "name": "jump if gil is short",
+   "args": "j"
+  },
+  "59": {
+   "name": "D000:9BB3",
+   "args": "bP"
+  },
+  "5A": {
+   "name": "D000:9BE8",
+   "args": "bv"
+  },
+  "5B": {
+   "name": "person poses",
+   "args": "bb"
+  },
+  "5C": {
+   "name": "D000:9C1F",
+   "args": "bw"
+  },
+  "5D": {
+   "name": "line without waiting",
+   "args": "w"
+  },
+  "5E": {
+   "name": "window stays",
+   "args": "b"
+  },
+  "5F": {
+   "name": "script of a person",
+   "args": "bw"
+  },
+  "60": {
+   "name": "call",
+   "args": "s"
+  },
+  "61": {
+   "name": "back",
+   "args": ""
+  },
+  "62": {
+   "name": "choose from",
+   "args": "bbbb"
+  },
+  "63": {
+   "name": "D000:9D52",
+   "args": "bbb"
+  },
+  "64": {
+   "name": "person moves",
+   "args": "bb"
+  },
+  "65": {
+   "name": "D000:9D91",
+   "args": "bb"
+  },
+  "66": {
+   "name": "D000:9DC7",
+   "args": "wbb"
+  },
+  "67": {
+   "name": "D000:9E32",
+   "args": "b"
+  },
+  "68": {
+   "name": "D000:9E49",
+   "args": "b"
+  },
+  "69": {
+   "name": "person mirrored",
+   "args": "bb"
+  },
+  "6A": {
+   "name": "party there",
+   "args": "b"
+  },
+  "6B": {
+   "name": "D000:9E94",
+   "args": "b"
+  },
+  "6C": {
+   "name": "D000:9EAB",
+   "args": "vj"
+  },
+  "6D": {
+   "name": "D000:9EFC",
+   "args": "wj"
+  },
+  "6E": {
+   "name": "wait for the colours",
+   "args": ""
+  },
+  "6F": {
+   "name": "who leads",
+   "args": ""
+  },
+  "70": {
+   "name": "who is alive",
+   "args": ""
+  },
+  "71": {
+   "name": "gil goes",
+   "args": ""
+  },
+  "72": {
+   "name": "gil comes",
+   "args": ""
+  },
+  "73": {
+   "name": "party is healed",
+   "args": ""
+  },
+  "74": {
+   "name": "person put at",
+   "args": "bbb"
+  },
+  "75": {
+   "name": "person put at values",
+   "args": "bvv"
+  },
+  "76": {
+   "name": "where a person is",
+   "args": "b"
+  },
+  "77": {
+   "name": "D000:A0D8",
+   "args": ""
+  },
+  "78": {
+   "name": "D000:A102",
+   "args": "bv"
+  },
+  "79": {
+   "name": "D000:A128",
+   "args": "bvv"
+  },
+  "7A": {
+   "name": "D000:A15F",
+   "args": "bvv"
+  },
+  "7B": {
+   "name": "figure",
+   "args": "bbbbbb"
+  },
+  "7C": {
+   "name": "figure at",
+   "args": "bbb"
+  },
+  "7D": {
+   "name": "figure poses",
+   "args": "bb"
+  },
+  "7E": {
+   "name": "figure shown",
+   "args": "bb"
+  },
+  "7F": {
+   "name": "figure goes",
+   "args": "b"
+  },
+  "80": {
+   "name": "go to a map, colours in",
+   "args": "wbbwbb"
+  },
+  "81": {
+   "name": "vehicle",
+   "args": "w"
+  },
+  "82": {
+   "name": "D000:A2B2",
+   "args": "bb"
+  },
+  "83": {
+   "name": "D000:A2CD",
+   "args": "bb"
+  },
+  "84": {
+   "name": "D000:A2EE",
+   "args": "bbww"
+  },
+  "85": {
+   "name": "D000:A358",
+   "args": "b"
+  },
+  "86": {
+   "name": "D000:A36C",
+   "args": "wwb"
+  },
+  "87": {
+   "name": "D000:A3BB",
+   "args": ""
+  },
+  "88": {
+   "name": "D000:A3D6",
+   "args": "wwbb"
+  },
+  "89": {
+   "name": "go to a map by values",
+   "args": "vvvv"
+  },
+  "8A": {
+   "name": "out of all",
+   "args": ""
+  },
+  "8B": {
+   "name": "D000:A49C",
+   "args": "wbbww"
+  },
+  "8C": {
+   "name": "D000:A583",
+   "args": "v"
+  },
+  "8D": {
+   "name": "D000:A59C",
+   "args": "bwwb"
+  },
+  "8E": {
+   "name": "D000:A602",
+   "args": ""
+  },
+  "8F": {
+   "name": "D000:A622",
+   "args": "b"
+  },
+  "90": {
+   "name": "D000:A6DC",
+   "args": "bv"
+  },
+  "91": {
+   "name": "D000:A700",
+   "args": "bbwbb"
+  },
+  "92": {
+   "name": "effect",
+   "args": "bw"
+  },
+  "93": {
+   "name": "D000:A774",
+   "args": "bbwbb"
+  },
+  "94": {
+   "name": "person steps by",
+   "args": "bww"
+  },
+  "95": {
+   "name": "person steps by values",
+   "args": "bvv"
+  },
+  "96": {
+   "name": "go to a map, dark",
+   "args": "wbbw"
+  },
+  "97": {
+   "name": "D000:A829",
+   "args": "w"
+  },
+  "98": {
+   "name": "D000:A84A",
+   "args": "v"
+  },
+  "99": {
+   "name": "party steps",
+   "args": "wbw"
+  },
+  "9A": {
+   "name": "D000:A8BA",
+   "args": ""
+  },
+  "9B": {
+   "name": "D000:A8CE",
+   "args": "bb"
+  },
+  "9C": {
+   "name": "D000:A8F2",
+   "args": "b"
+  },
+  "9D": {
+   "name": "D000:A90B",
+   "args": "bbb"
+  },
+  "9E": {
+   "name": "D000:A92A",
+   "args": ""
+  },
+  "9F": {
+   "name": "D000:A944",
+   "args": ""
+  },
+  "A0": {
+   "name": "D000:A958",
+   "args": ""
+  },
+  "A1": {
+   "name": "D000:A96C",
+   "args": ""
+  },
+  "A2": {
+   "name": "D000:A980",
+   "args": ""
+  },
+  "A3": {
+   "name": "D000:A994",
+   "args": ""
+  },
+  "A4": {
+   "name": "D000:A9A8",
+   "args": "b"
+  },
+  "A5": {
+   "name": "D000:A9BF",
+   "args": "b"
+  },
+  "A6": {
+   "name": "D000:A9D6",
+   "args": "bb"
+  },
+  "A7": {
+   "name": "D000:A9F1",
+   "args": "bb"
+  },
+  "A8": {
+   "name": "D000:AA0C",
+   "args": "bbwww"
+  },
+  "A9": {
+   "name": "D000:AA77",
+   "args": "bbwww"
+  },
+  "AA": {
+   "name": "D000:AAE2",
+   "args": "wbwb"
+  },
+  "AB": {
+   "name": "D000:ABC4",
+   "args": "b"
+  },
+  "AC": {
+   "name": "D000:AC26",
+   "args": "v"
+  },
+  "AD": {
+   "name": "D000:AC41",
+   "args": "v"
+  },
+  "AE": {
+   "name": "D000:AC5C",
+   "args": "bv"
+  },
+  "AF": {
+   "name": "D000:AC7B",
+   "args": "bv"
+  },
+  "B0": {
+   "name": "D000:AC9A",
+   "args": ""
+  },
+  "B1": {
+   "name": "D000:ACBB",
+   "args": "v"
+  },
+  "B2": {
+   "name": "D000:ACD8",
+   "args": "bb"
+  },
+  "B3": {
+   "name": "show",
+   "args": "bbwww"
+  },
+  "B4": {
+   "name": "show at a person",
+   "args": "bbbwww"
+  },
+  "B5": {
+   "name": "D000:ADA5",
+   "args": "bww"
+  },
+  "B6": {
+   "name": "has a thing",
+   "args": "bbv"
+  },
+  "B7": {
+   "name": "D000:AE02",
+   "args": ""
+  },
+  "B8": {
+   "name": "D000:AE3E",
+   "args": "wwbb"
+  },
+  "B9": {
+   "name": "D000:AEE7",
+   "args": ""
+  },
+  "BA": {
+   "name": "D000:AF44",
+   "args": "v"
+  },
+  "BB": {
+   "name": "D000:AF5B",
+   "args": "wbbw"
+  },
+  "BC": {
+   "name": "D000:AF89",
+   "args": "bvv"
+  },
+  "BD": {
+   "name": "D000:AFAC",
+   "args": "v"
+  },
+  "BE": {
+   "name": "D000:AFC7",
+   "args": "b"
+  },
+  "BF": {
+   "name": "D000:AFE0",
+   "args": "bvv"
+  }
+ },
+ "commands_note": "192 commands, places of their routines at D000:8A2C. Sizes and kinds of values from every routine | HIGH, and every script reads without a gap or overlap; names by what the routine does | MEDIUM. 30: formation, two u16 (0 but for three), song, ground (FF that of the map). b a byte, w a word, v the place of a value in memory (09BB and on), j a jump, s a script, f a field of flags and n the number of one, P sixteen colours",
+ "scripts": {
+  "people": {
+   "at": "1A0000",
+   "count": 196,
+   "note": "numbers 8000 + n: what a person says and does"
+  },
+  "field": {
+   "at": "320000",
+   "count": 541,
+   "note": "numbers from 0: ways, squares, scenes, parts that others call"
+  },
+  "_": "u16 places from the start of the bank | D000:8940 | HIGH"
+ },
+ "rules": {
+  "mode": "07D4",
+  "note": "1 for ニューゲーム, 0 for オリジナルモード, the two ways to begin: which byte is which by what the routines do with it | MEDIUM"
+ },
+ "save": {
+  "size": 32768,
+  "sign": "10",
+  "sign_text": "Final Fantasy2 6",
+  "last": [
+   "20",
+   "21"
+  ],
+  "first": "26",
+  "step": "66C",
+  "count": 9,
+  "quick": 8,
+  "sum": [
+   "334",
+   "554"
+  ],
+  "chosen": "7FF2",
+  "parts": [
+   [
+    "party",
+    "600",
+    348
+   ],
+   [
+    "guests",
+    "13E2E",
+    696
+   ],
+   [
+    "world",
+    "7D0",
+    464
+   ],
+   [
+    "field",
+    "C000",
+    132,
+    1220
+   ]
+  ],
+  "note": "1000:0010 the sign; slot n at 26 + 66C times n: before it u16 sum of its words, u8 1 when it holds a game, u8 the guest with the party (low half, F none). Then three members, the six guests put away, 1D0 bytes from 07D0 and 84 bytes from C000 of the field; the ninth, kept when the game is broken off, has 4C4 of those | F000:26C0 to 2AB6 | HIGH",
+  "member": "74 bytes: 00 who (80 left handed, 40 back row, low half the member), 01 name, 07 states, 08 HP, 0A most, 0C MP, 0E most, 10 strength, agility, stamina, intelligence, spirit, magic power, 19 right and left hand, 1B head, body, arms, 1E two things, 20 the six as gear makes them, 30 sixteen spells, 40 eight kinds of weapon (points, level), 50 sixteen spells (points, level), 70 evasion, 72 magic defence | D000:2410 | HIGH",
+  "world": {
+   "gil": "7D8",
+   "things": [
+    "7DC",
+    63
+   ],
+   "mode": "7D4",
+   "steps": "7D5",
+   "flags": "91C",
+   "story": "96C",
+   "settings": "97C"
+  }
+ },
+ "pictures": {
+  "_": "A picture has a number: group in the high byte, record in the low one. Three lists of u16 place, u16 bank | F000:0D.. to 0F4F | HIGH",
+  "pictures": {
+   "at": "3F3EA0",
+   "count": 203,
+   "others": [
+    5,
+    6,
+    7,
+    13,
+    136,
+    137,
+    138,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    165,
+    166,
+    167,
+    170,
+    175,
+    176,
+    177
+   ],
+   "note": "tiles, colours, screens. A record: u16 kind, u16 value, data. Kinds: 1 tiles as they are (value: how many), 8 colours (value: bytes), 7, 9 and 12 a screen (columns, rows, then u16 entries), 16 packed, 17 blocks of two by two tiles"
+  },
+  "parts": {
+   "at": "3F41D0",
+   "count": 124,
+   "note": "what a pose is made of: u16 count, then u16 entry of a screen, s8 down, s8 across from the point where it stands"
+  },
+  "moves": {
+   "at": "3F43C0",
+   "count": 109,
+   "note": "steps of a movement (LOW: its bytes are not read)"
+  },
+  "people": {
+   "tiles": 29,
+   "parts": 4,
+   "moves": 4,
+   "group": 28,
+   "party": [
+    0,
+    1,
+    2,
+    0,
+    2,
+    0,
+    1,
+    1,
+    1
+   ],
+   "note": "look n: tiles of group 1D + n, parts of group 4 + n, a record a pose; rows of colours 8 to 10 are 1C00 to 1C02, 11 to 14 come with the map | B000:9705, A975 | HIGH"
+  },
+  "monsters": {
+   "at": "33A250",
+   "count": 128,
+   "note": "u16 place in bank 33 of: tiles (group, record, 0), screen (group, record, 0), then rows of colours (group, record, row), FF | E000:ABB0 to ACFC | HIGH"
+  },
+  "members": {
+   "tiles": 19,
+   "colours": 18,
+   "count": 9,
+   "poses": 39,
+   "note": "nine members with 39 poses of three by three tiles"
+  },
+  "grounds": {
+   "at": "33A1E0",
+   "count": 48,
+   "note": "u16 place in bank 33 of twelve u16: tiles (group, record, 0), screen (group, record, 0), two rows of colours (group, record, row) | E000:5AD0 to 5B5E | HIGH"
+  }
+ },
+ "sound": {
+  "songs": "340000",
+  "count": 32,
+  "last": "38C000",
+  "song_note": "u16 place by number, 0 none (28 to 30 empty). A song: MUSIC and three blanks, u16 size, u8 tracks, u8 (4 or 5, LOW), u16 (LOW), u16 0, then a u16 a track, its place from where the u16 stands | C000:0122 | HIGH. Song 31, the longest, has a list of its own at 38C000",
+  "effects": [
+   "3C246C",
+   "3C286C",
+   512,
+   "3C7024",
+   "3C7424"
+  ],
+  "effects_note": "sounds up to 511 and from 512 on: a list of u16 places and the bank of data behind it; a byte a sound at 3C9F44 names the track (below 4) | C000:02C2 | HIGH",
+  "pitches": "3C1C6C",
+  "waves": "3C1D6C",
+  "loudness": "3C1F6C",
+  "sides": [
+   "3C1D2C",
+   "3C1D4C"
+  ],
+  "tick": "the tempo is taken from a counter once a screen; when it is used up 94 is added and all tracks go on by a tick; 48 ticks are a quarter, so the tempo is nearly quarters a minute | C000:06EA | HIGH",
+  "track": "below 90 a note: twelve steps (from C) by twelve lengths: 192, 96, 48, 24, 12, 6, 3, 32, 16, 8, 4 ticks or the next byte. 90 to 9B the note goes on, 9C to A7 a rest | C000:180C | HIGH",
+  "sizes": {
+   "A9": 1,
+   "AA": 1,
+   "AB": 1,
+   "AC": 2,
+   "AD": 1,
+   "B0": 1,
+   "B1": 2,
+   "B2": 1,
+   "B3": 2,
+   "B4": 1,
+   "B6": 1,
+   "B7": 1,
+   "B8": 1,
+   "B9": 1,
+   "BA": 1,
+   "BC": 1,
+   "BD": 1,
+   "BE": 1,
+   "C1": 1,
+   "C4": 2,
+   "D0": 1,
+   "D1": 2,
+   "D2": 2,
+   "D3": 3,
+   "D4": 3,
+   "D5": 3,
+   "D6": 2,
+   "D8": 2,
+   "D9": 1,
+   "DA": 1,
+   "DB": 1
+  },
+  "commands": {
+   "A8": "end",
+   "A9": "wave",
+   "AA": "finer pitch",
+   "AB": "finer pitch by",
+   "AC": "slide",
+   "AD": "octave",
+   "AE": "octave up",
+   "AF": "octave down",
+   "B0": "volume",
+   "B1": "volume slides (ticks, to)",
+   "B2": "side",
+   "B3": "side slides (ticks, to)",
+   "B4": "noise",
+   "B5": "no noise",
+   "B6": "steps higher",
+   "B7": "steps higher by",
+   "B8": "loudness of a note",
+   "B9": "vibrato",
+   "BA": "how deep",
+   "BB": "no vibrato",
+   "BC": "loudness after a note",
+   "BD": "tremolo",
+   "BE": "how deep",
+   "BF": "no tremolo",
+   "C0": "mark",
+   "C1": "back to the mark, so many times",
+   "C2": "back to the mark for good",
+   "C3": "next note a tick shorter",
+   "C4": "go on with another sound",
+   "D0": "tempo",
+   "D1": "tempo slides (ticks, to)",
+   "D2": "jump",
+   "D3": "jump if the program has said so (command 1D of the scripts)",
+   "D4": "nothing",
+   "D5": "nothing",
+   "D6": "nothing",
+   "D7": "nothing",
+   "D8": "nothing",
+   "D9": "nothing",
+   "DA": "nothing",
+   "DB": "vibrato waits",
+   "DC": "mark for the program"
+  }
+ }
+}

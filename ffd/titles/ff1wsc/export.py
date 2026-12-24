@@ -1,0 +1,31 @@
+"""Exports Final Fantasy for the WonderSwan Color to a folder: tables, text, scripts, pictures, maps, music."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterable
+
+from .. import rom_export
+from ..parts import write_parts
+from ..rom_common import write_csv
+from .data import Ff1WscGame
+from .scripts import BY_MAP, LISTS, Ff1WscAiService, Ff1WscEventService
+
+
+def _text(game):
+    for label, make in game.texts().items():
+        yield f"text/{label.lower().replace(': ', '_').replace(' ', '_')}.csv", lambda p, m=make: write_csv(p, m())
+
+
+def _scripts(game):
+    service = Ff1WscEventService(game)
+    name = lambda group, n: f"maps/map{n:03d}" if group == BY_MAP else f"{LISTS[group][0]}/from{service._numbers(group, n)[0]}"
+    yield from rom_export.events(service, name)
+    yield from rom_export.monster_scripts(Ff1WscAiService(game))
+
+
+PARTS = rom_export.parts(_text, _scripts)
+
+
+def export(game: Ff1WscGame, folder: Path, parts: Iterable[str], log=print, stopped=lambda: False) -> int:
+    """Write the chosen parts below ``folder``; returns the number of files written."""
+    return write_parts(PARTS, game, folder, parts, log, stopped)

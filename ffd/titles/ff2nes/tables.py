@@ -87,11 +87,12 @@ KINDS = ((0x01, "none"), (0x10, "thing of the story"), (0x2F, "thing"), (0x30, "
          (0xEB, "word of the menu"), (0xF1, "person"), (0x100, "word to learn"))
 TOUCH = ("states", "passing states", "HP drawn", "MP drawn", "20 a hit more", "30 to 60 a hit, given as HP")
 #: kinds of spell whose byte ``states`` is a set of states, or of passing states
-STATES, PASSING = (3, 16, 23), (4,)
+STATES, PASSING, HEALING = (3, 16), (4,), 23
 
 
 class Ff2Tables(DataContext):
     ENGINE_NOTE = ""
+    SPELLS = 70                            # rows of the table of spells
 
     def __init__(self, game: Ff2Game = None):
         self.game, self.rom, self._rows, self._maps, self._emaps, self._index = game, game and game.rom, {}, {}, {}, {}
@@ -284,7 +285,7 @@ class Ff2Tables(DataContext):
         if v == 0xFF:
             return "nothing"
         row = self.rom.row("uses", v)
-        return Named(v, f"{self.name('spells', row['spell'] - 1)}, level {row['level']}" if 1 <= row["spell"] <= 70 else "")
+        return Named(v, f"{self.name('spells', row['spell'] - 1)}, level {row['level']}" if 1 <= row["spell"] <= self.SPELLS else "")
 
     @staticmethod
     def use_of(thing):
@@ -345,6 +346,8 @@ class Ff2Tables(DataContext):
             states = self.bits(raw["states"], "states") if kind in STATES else self.bits(raw["states"], "passing") if kind in PASSING else self.bits(raw["states"], "kinds") if kind == 24 else f"{raw['states']:02X}"
             fields = {**raw, "kind": Choice(kind, self.book["spell_kinds"]), "elements": self.bits(raw["elements"], "elements"), "states": states, "colours": f"{raw['colours']:02X}",
                       "look": raw["look"] if raw["look"] != 0xFF else "none"}
+            if kind == HEALING:                         # the byte holds what may stay; the bit that is not set is healed
+                fields["states"] = Named(raw["states"], str(self.bits(~raw["states"] & 0xFF, "states")).partition("(")[2].rstrip(")") + " healed")
             if i == 61:                                 # a row of FF: the monster splits, which is no spell (its kind is 0)
                 fields["elements"] = fields["states"] = "FF"
             rows.append(self._named("spells", i, body=self._body("spells", i), fields=fields, links=[("thing", "items", 0xC0 + i)] * (i < 40)))
@@ -364,7 +367,7 @@ class Ff2Tables(DataContext):
         for i in range(self.rom.count("uses")):
             raw = self.rom.row("uses", i)
             spell = raw["spell"]
-            real = 1 <= spell <= 70
+            real = 1 <= spell <= self.SPELLS
             fields = {**raw, "spell": Named(spell, self.name("spells", spell - 1)) if real else spell, "whom": Choice(raw["whom"], self.book["whom"]), "used_up": raw["used_up"], "users": users[i] or "nothing"}
             rows.append(Row(i, f"{self.name('spells', spell - 1)}, level {raw['level']}" if real else "nothing", body=self._body("uses", i), fields=fields, links=[("spell", "spells", spell - 1)] * real))
         return rows

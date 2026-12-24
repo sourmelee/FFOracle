@@ -105,6 +105,16 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.app._current, "sources")
         self.assertEqual(self.config["window"]["edition"], "ffl-mobile")
 
+    def test_a_page_that_games_share_follows_the_game(self):
+        """Compare stands in the sidebar of most games, not of all: it kept the game it was first opened with."""
+        from ffd.comparison.page import CompareTab
+        page = self.app.open_view(CompareTab)
+        for key in ("ff1-wsc", "ff2-nes", "ff6-snes"):
+            self.app.choose_edition(editions.BY_KEY[key])
+            self.assertEqual((self.app._current, page.edition.key), ("compare", key))
+            self.assertIs(self.app.open_view(CompareTab), page)
+            self.assertEqual(self.app.edition.key, key)
+
     def test_loading_files_selects_an_edition_with_data(self):
         self.app.data.sp_slots["Chapter 1"] = {"a": b""}
         self.app.data._notify()

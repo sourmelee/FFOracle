@@ -20,7 +20,7 @@ from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING
 from ..titles import noted
 from ..titles.schema_tables import Bits, Choice
 
-FFD, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
+FFD, FF1, FF2, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy", "Final Fantasy II", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
 PARTS = {"tables": "Tables", "texts": "Texts", "scripts": "Events", "battle": "Battle scripts", "pictures": "Pictures", "maps": "Maps"}
 PICTURES = {"characters": "Characters", "monsters": "Monsters", "tilesets": "Tilesets", "backgrounds": "Backgrounds", "effects": "Battle effects"}
 OF_TILES = ("maps", "tilesets", "backgrounds")                  # pictures with several palettes, one for each tile
@@ -805,6 +805,157 @@ class LegendsSide(_Dimensions):
         return {(self.scenario, n): Shown(m["name"], lambda n=n: self._draw(n)) for n, m in sorted(self._names.maps.items())}
 
 
+# ------------------------------------------------------------------ Final Fantasy I and II
+FIRST_SUM = 0x6C                           # the first number of the Famicom's names in Final Fantasy that stands for gil
+
+
+class FamicomSide(RomSide):
+    """Final Fantasy I and II for the Famicom, whose numbers the later editions are put into. English that another cartridge lends is
+    shown with the names, but only an edition's own words are compared."""
+    numbers = "famicom"
+    event_code = event_operands = "famicom"
+
+    def __init__(self, key, label, game, game_name, events, battle):
+        self.shown = game
+        plain = game if game.names is None else type(game)(game.key, game.path, None, game.version)
+        super().__init__(key, label, plain, game_name, events, battle)
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        rows = super().rows(table)
+        if self.shown is self.source:
+            return rows
+        full = {row.id: f"{row.jp} ({row.name})" if row.jp else row.name for row in self.shown.tables.rows(table)}
+        return {k: replace(row, name=full.get(row.id, row.name)) for k, row in rows.items()}
+
+    def names(self, table, row):
+        return (self.name_of(table, self.row_key(table, row)),)
+
+    def name_of(self, table, number):
+        return self.source.place(number) if table == "map" else self.source.tables.name(table, number)
+
+    def texts(self):
+        return {label: make for label, make in super().texts().items() if label != "All text"}
+
+    def spoken(self, strings):
+        """Without signs: the later editions set marks where the Famicom had none, and other brackets round a word to learn."""
+        return re.sub(r"[^\w\s]", "", super().spoken(strings))
+
+    def fields(self, table, row):
+        """What both editions tell in another way, as numbers of the Famicom."""
+        fields, links = super().fields(table, row)
+        if self.game == FF1:
+            fields, links = self._fields_1(table, row, fields, links)
+        elif table == "shops" and row.id >= 0xDC:              # inns, sanctuaries, ferry and airship: the one tells the price, the other has it in a script
+            fields.pop("goods")
+        for name, others in (("in_chests", "chests"), ("sold_in", "shops"), ("chests", "chests")):
+            if isinstance(fields.get(name), list) and all(isinstance(n, int) for n in fields[name]):
+                known = ((self.common(others, n), n) for n in fields[name])
+                fields[name] = sorted(f"{n} of the {self.label.partition(',')[0]}" if isinstance(number, tuple) else str(number) for number, n in known)
+        return fields, links
+
+    def _fields_1(self, table, row, fields, links):
+        if table == "shops":
+            fields["kind"], fields["goods"], links = str(fields["kind"]).partition("(")[2].rstrip(")"), self._goods(row.id), []
+        elif table in ("weapons", "armour", "spells"):
+            fields["learnt_by" if table == "spells" else "worn_by"] = self._allowed(table, row.id)
+            if table != "spells":
+                fields["casts"], links = self._cast(table, row.id), []
+        elif table == "acts":
+            for name in ("spells", "acts"):
+                fields[name] = [self.common("spells", int(n)) for n in fields[name] or ()]
+            links = [link for link in links if link[1] != "spells"]
+        elif table == "classes":
+            fields.update({k: f"{fields[k]} of them" for k in ("weapons", "armour", "spells")})
+        elif table == "chests":
+            fields["holds"], links = self._holds(row.id), []
+        return fields, links
+
+    #: how lines begin that say the same for every monster of an edition
+    RULES = ("the rule", "asleep", "confused", "its attack")
+
+    def battle_lines(self, bank, slot):
+        """What a monster does, without the rules that all share. A line that names a spell or act is known by it."""
+        found = [line for line in self.battle.listing(bank, slot)[1] if not line.text.strip().startswith(self.RULES)]
+        act = lambda raw: self.common("spells", int(raw, 16)) if self.game == FF1 else int(raw, 16)
+        bare = lambda line: line.text.rpartition(", on ")[2] if line.raw and self.game == FF1 else line.text.replace(" if that is not below 0,", ",")
+        return [Line(line.text, act(line.raw) if line.raw else line.text.split()[0], bare=bare(line), place=(bank, slot, i)) for i, line in enumerate(found)]
+
+    # what both editions of Final Fantasy know under numbers of their own
+    def _goods(self, shop) -> list:
+        return sorted(self.source.rom.shop(shop)[1])
+
+    def _allowed(self, table, i) -> list:
+        rom = self.source.rom
+        return sorted(rom.usable(table, i) if table != "spells" else rom.learnable(i) if i < 64 else [])
+
+    def _cast(self, table, i) -> Optional[int]:
+        spell = self.source.rom.row(table, i)["casts"]
+        return spell - 1 if spell else None
+
+    def _holds(self, chest) -> str:
+        n = self.source.rom.row("chests", chest)["thing"]
+        return f"{self.source.rom.price(n)} gil" if n >= FIRST_SUM else f"thing {n}"
+
+
+class WonderSwanSide(FamicomSide):
+    """The same games for the WonderSwan Color: most tables keep the Famicom's numbers, things, spells and maps of the first do not. Scripts
+    are another language, and there are none on the Famicom."""
+    event_code = event_operands = "wonderswan"
+    OWN = "WonderSwan Color"
+    #: fields in words or with numbers of this version alone, set apart by their names
+    HERE = {"formations": ("met_in",), "encounters": ("where", "rate"), "shops": ("places",), "chests": ("places",), "map_headers": ("song", "ground", "ways", "rate"), "spells": ("used_by",), "weapons": ("picture", "colours"), "monsters": ("met_in",)}
+
+    def common(self, table, number):
+        if table in ("dialogue", "event"):
+            return None
+        return import_module(type(self.source.tables).__module__).of_the_famicom(self.source, table, number)
+
+    def _own(self, key):
+        return (self.OWN, key)
+
+    def fields(self, table, row):
+        fields, links = super().fields(table, row)
+        return {f"{k}_here" if k in self.HERE.get(table, ()) else k: v for k, v in fields.items()}, links
+
+    def meaning(self, table, name):
+        return super().meaning(table, name.removesuffix("_here"))
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return {self.common("maps", k) if isinstance(k, int) else self._own(k): v for k, v in super().event_maps().items()}
+
+    def maps(self):
+        return {self.common("maps", n): shown for n, shown in super().maps().items()}
+
+    def pictures(self, kind):
+        """Members and monsters are the same on both; the numbers of people, tiles and grounds mean nothing there."""
+        return {k if k.startswith(("battle", "monster")) else self._own(k): shown for k, shown in super().pictures(kind).items()}
+
+    def texts(self):
+        out = {label: (lambda m=make: [[[text]] for text in m()]) for label, make in self.source.texts(borrowed=False).items() if label != "All text"}
+        if self.game == FF1:                                # one list there, several with other numbers here
+            back = {n: (name, i) for name, found in self.source.there.items() for i, (listed, n) in found.items() if listed == "names"}
+            out["Names: things, spells, classes"] = lambda: [[[self.source.own(*back[n]) if n in back else ""]] for n in range(256)]
+        return out
+
+    def _goods(self, shop):
+        kind, goods = self.source.rom.shop(shop)
+        return sorted(0xB0 + self.common("spells", x) if kind in (4, 5) else self.common("items", x) for x in goods)
+
+    def _allowed(self, table, i):
+        rom = self.source.rom
+        return sorted(rom.classes_of(table + "_worn", i) if table != "spells" else rom.classes_of("spells_learnt", i - 1) if i < 65 else [])
+
+    def _cast(self, table, i):
+        spell = self.source.rom.row(table, i)["casts"]
+        return self.common("spells", spell) if spell else None
+
+    def _holds(self, chest):
+        kind, value = self.source.rom.chest(chest)
+        return f"{value} gil" if kind == "gil" else f"thing {self.common('items', value)}" if kind == "thing" else "an event gives it"
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -831,13 +982,13 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
             game = noted(data, key, module.game_of(data, key)) if key in titles else None
             if game is not None:
-                version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ")
+                version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))
     return out
 
@@ -1196,6 +1347,9 @@ def _write_script(fh, comparison, pair, bank):
     if pair.state in (ONLY_A, ONLY_B):
         return
     left, right, rows = comparison.lines(pair, bank)
+    if rows is None:
+        fh.write("not compared: these editions have different script languages\n")
+        return
     head = ""
     for i, j, state in rows:
         if i is not None and left[i].head:
