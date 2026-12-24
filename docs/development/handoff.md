@@ -188,7 +188,7 @@ through the doors; `song_uses` lists what plays a song. `browser/tab.py` now wri
 Tests that open a window now collect Tk objects as their last clean-up: freed later, on a worker thread of another test, they aborted Python.
 Open: saves, battle, sound effects of the driver.
 
-**Final Fantasy IV: The Complete Collection for PSP** (unreleased, 2026-12-24): one disc (`ff4-psp` in `FFData.titles`), two editions. `ffd/titles/ff4phone/psp.py` holds the opened `Disc`
+**Final Fantasy IV: The Complete Collection for PSP** (0.53.0, 2026-12-24): one disc (`ff4-psp` in `FFData.titles`), two editions. `ffd/titles/ff4phone/psp.py` holds the opened `Disc`
 (archive, texts, scenes, drawing, English names) and gives The After Years to `PhoneGame` as 13 dumps (`ff4ay-psp`); `dumps_of("ff4ay-phone")` adds the tales that no phone dump has as `borrowed`.
 `ffd/titles/ff4psp/` is Final Fantasy IV with the Interlude (`ff4-psp`, no `tables` or `compare` capability: those tables lie in the locked program). Retail tests: `FF4_PSP_DISC` (a `.chd`, or a
 folder with `PAC0.BIN` and `PAC1.BIN`) in `tests/test_ff4_psp.py` and `PspTests` of `tests/test_ff4_phone.py`. Open: worlds of both entries, effects, Bands, playing ATRAC3plus, 112 maps of The

@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-24
+
 ### Added
 
 - **Final Fantasy IV: The Complete Collection** for PSP (`.chd`, USA, or a folder with its `PAC0.BIN` and `PAC1.BIN`) as two entries from one disc.
