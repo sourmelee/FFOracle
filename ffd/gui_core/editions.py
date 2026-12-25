@@ -42,6 +42,8 @@ EDITIONS = (
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
     Edition("ff1-nes", FF1, "Famicom / NES", "Famicom", _ROM, lambda data: "ff1-nes" in data.titles,
             "a Final Fantasy cartridge file (.nes, Japan or USA)", "ff1nes"),
+    Edition("ff1-msx", FF1, "MSX2", "MSX", _ROM, lambda data: "ff1-msx" in data.titles,
+            "the game disk of Final Fantasy for MSX2 (.dsk)", "ff1msx"),
     Edition("ff1-wsc", FF1, "WonderSwan Color", "WonderSwan Color", _ROM, lambda data: "ff1-wsc" in data.titles,
             "a Final Fantasy cartridge file for the WonderSwan Color (.wsc, Japan)", "ff1wsc"),
     Edition("ff1-psx", FF1, "PlayStation (Origins)", "PlayStation", _ROM, lambda data: "ff1-psx" in data.titles,

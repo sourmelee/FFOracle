@@ -41,6 +41,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1nes/` | The same files for Final Fantasy on the Famicom and the NES: one edition for four cartridges; the American one beside a Japanese one gives English beside the Japanese |
 | `ffd/titles/ff2nes/` | The same files for Final Fantasy II on the Famicom; the unreleased American version beside it gives English beside the Japanese |
 | `ffd/titles/wsc_common.py` | What the WonderSwan Color versions of Final Fantasy I and II share: borrowed English and its marks, maps with their people, tables from the schema, the event service |
+| `ffd/titles/ff1msx/` | Final Fantasy for MSX2, built on `ff1nes/`: the reader puts the disk's bytes back to where the cartridge has them, so that tables, texts and squares are read by the same code; pictures, people's rules and songs are the disk's own |
 | `ffd/titles/ff1wsc/`, `ff2wsc/` | The same files for these two; *Final Fantasy Origins*, or else the Famicom's American versions, lend them English |
 | `ffd/titles/origins.py` | What both games of *Final Fantasy Origins* for PlayStation share: one loaded disc for two editions, names of areas, codes in texts told in words |
 | `ffd/titles/ff1psx/`, `ff2psx/` | The same files for these two, built on `ff1wsc/` and `ff2wsc/`: the disc's programs are ports of that version |
@@ -206,6 +207,24 @@ map names, since `rom.chest` has other chests under those.
 | Text | 2,978 texts, on Android 2,992 |
 | Music | Android: 27 songs and 376 sounds, Ogg Vorbis as they are. Disc: 699 sounds as WAV |
 | Compare | `PspLine2Side`. Beside *Dawn of Souls* every row of every table is alike but the size of the Emperor, the strength of two uses, one use of the Holy Lance, two chances that a state passes and rarer battles on 119 maps |
+
+## Final Fantasy for MSX2: what is there
+
+Edition `ff1-msx`, one disk image (`.dsk`, 737,280 bytes), known by the files in it: Japanese, or with the English translation of 2023. The user disk holds saves alone and is not taken. The translated disk may stand in a second field
+(`ff1-msx-english`), where its English is put beside the Japanese; a patch or the American cartridge (`ff1-names`) does the same. `sources.LENDS` moves a file to the field beside when both languages are loaded, whichever comes first.
+Formats and evidence: FFSentinel's `ff1-msx.md`.
+
+`Ff1MsxGame` is a `Ff1Game` whose `rom` is `ff1_msx.Rom`. `grounds()` gives FFSentinel's readers of maps the pictures of the disk. Songs carry the number of the cartridge's song with the same tune, so that maps can be compared.
+
+| View | Content |
+| --- | --- |
+| Maps | The world and 61 maps, people in the look and place of a new game |
+| Data Browser | The 13 tables of the Famicom without *critical in fact*: the value of the list counts here. A field's meaning names the file of the disk, or says that the place is the cartridge's |
+| Script Tools | 208 people, each with a routine of its own, in rules of the Famicom's shape; squares of maps; the rule of monsters |
+| Gallery | Members in battle and on maps, 40 weapons, 30 looks, 27 figures of the world; 128 monsters; 9 sets of squares and their sheets; 16 grounds; 59 spells; 10 screens |
+| Text | 871 |
+| Music | 21 songs and 18 sounds as MIDI |
+| Compare | `FamicomSide`, the same as for the cartridge |
 
 ## Final Fantasy and II for i-mode phones: what is there
 

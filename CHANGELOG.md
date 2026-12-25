@@ -25,6 +25,11 @@ commit as the changelog entry.
   game, of `P900iV` and `P901iS` for the second; another phone has a field of its own.
   Final Fantasy: 14 tables, 68 maps, 546 events, 852 texts, 218 songs and sounds (MIDI). Final Fantasy II: 14 tables, 306 maps, 1,156 events, 1,738 texts, 139 songs and sounds. Pictures of both: people, members in battle,
   monsters, sets of squares, grounds, weapons and spells in battle, signs and titles. The *Origins* disc lends its English, marked, wherever the older Japanese version says the same: 312 of 334 and 435 of 725 lines, and names of all kinds.
+- **Final Fantasy for MSX2** (Micro Cabin, 1989; the game disk as `.dsk`): the Famicom game byte for byte, with pictures, songs and a program of its own. 13 tables, 62 maps in the MSX's pictures, 753 events, 871 texts, 125 pictures of
+  members, weapons and people, 128 monsters, 16 grounds, 59 spells in battle, 21 songs and 18 sounds (MIDI). The disk with the English translation, a patch, or the American cartridge gives the English beside the Japanese; the
+  translated disk can be read by itself too.
+- **Compare** of the MSX2 and the Famicom shows what the port changed: two bracelets are much cheaper, the changed black belt keeps its magic defence, battles come as often at sea as on land, towns have no battles in their lists, one
+  line is mended, twelve people say something else, two songs have changed places and one is on the disk but never played. The Data Browser says where the program follows another rule: a weapon's critical value counts here.
 - **Script Tools** writes what the phones' little machine with a stack reckons as one line a statement: `if map is not 252, goes on at 0012`.
 - **Compare** for both: among the dumps, and beside every other edition, with things, chests, shops, inns, lines and maps under the older numbers. What it shows: the first game mends the Flame Sword and the Ice Brand (fire and ice again; on
   the WonderSwan Color and in *Origins* they are one bit off) and the sum in one chest; the second has the prices, chests and monsters that everybody knows from *Dawn of Souls*, on the maps of the WonderSwan Color.

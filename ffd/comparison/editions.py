@@ -1294,7 +1294,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():

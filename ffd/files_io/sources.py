@@ -57,7 +57,8 @@ PATCHES = (".ips", ".bps", ".ups", ".zip")
 
 
 def _cartridge(key, extensions, what, *more):
-    """A cartridge with the patch that may be laid over it. Discs and phone dumps take none: their hacks are not passed round as these patches."""
+    """A cartridge with the patch that may be laid over it. The floppy disk of the MSX takes one too; compact discs and phone
+    dumps take none: their hacks are not passed round as these patches."""
     return Card(key, (Field("title", key, "Cartridge", extensions, what),
                       Field("patch", key, "Patch", PATCHES, "A translation or another romhack (IPS, BPS, UPS, or a .zip with one), laid over the cartridge in memory. "
                                                             "Your file is not changed.", optional=True), *more))
@@ -103,6 +104,10 @@ CARDS = (
         tuple(Field("sp", slot, slot, (".sp",)) for slot in SP_SLOTS)),
     _cartridge("ff1-nes", (".nes",), "Japanese (Famicom, Rev 0A or B), American (NES), or Final Fantasy I, II (Famicom).",
                Field("title", "ff1-names", "American version", (".nes",), "Beside a Japanese cartridge: its English stands beside the Japanese.", optional=True)),
+    Card("ff1-msx", (Field("title", "ff1-msx", "Game disk", (".dsk",), "Disk 1 of 2 for MSX2, Japanese or with the English translation. Disk 2 holds only saves."),
+                     Field("patch", "ff1-msx", "Patch", PATCHES, "The English translation as a patch: its English stands beside the Japanese. Your file is not changed.", optional=True),
+                     Field("title", "ff1-msx-english", "English disk", (".dsk",), "The disk with the translation already in it: its English stands, marked, beside the Japanese.", optional=True),
+                     Field("title", "ff1-names", "American Famicom version", (".nes",), "Without either, its English words stand, marked, beside the Japanese.", optional=True))),
     _cartridge("ff1-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
                _origins("Its Final Fantasy says the same line by line: that English stands, marked, beside the Japanese.", True),
                Field("title", "ff1-names", "American Famicom version", (".nes",), "Without the disc, its English words stand, marked, beside the Japanese.", optional=True)),
@@ -159,6 +164,10 @@ BY_KEY = {(f.kind, f.key): f for f in sorted(reversed(FIELDS), key=lambda f: not
 EDITION_OF = {f: card.edition for card in CARDS for f in card.fields + card.chapters}
 #: every extension the page can place by itself
 EXTENSIONS = tuple(dict.fromkeys(e for f in FIELDS for e in f.extensions))
+
+
+#: editions whose English version stands beside the Japanese one: field -> (the field beside it, how the version of an English file begins)
+LENDS = {"ff1-nes": ("ff1-names", "USA"), "ff1-msx": ("ff1-msx-english", "English")}
 
 
 def pattern(extensions) -> str:
@@ -307,8 +316,10 @@ def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
     if chosen is not None and chosen.kind == "title" and chosen != field and fits(chosen.key, open_title(path)):
         return chosen
     there = data.titles.get(field.key)
-    if chosen is None and field.key == "ff1-nes" and there is not None and not there.version.startswith("USA") and open_title(path).version == "USA":
-        return BY_KEY["title", "ff1-names"]                # the American cartridge beside a Japanese one lends its English
+    if chosen is None and field.key in LENDS and there is not None:
+        beside, english = LENDS[field.key]
+        if not there.version.startswith(english) and open_title(path).version.startswith(english):
+            return BY_KEY["title", beside]                 # the American cartridge beside a Japanese one lends its English
     if chosen is None and ":" in field.key and there is not None and there.path != str(path):
         card = next(c for c in CARDS if c.edition == EDITION_OF[field])
         same = next((f for f in card.chapters if (t := data.titles.get(f.key)) is not None and t.path == str(path)), None)
@@ -317,13 +328,15 @@ def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
 
 
 def _make_room(data, path, field: Field, chosen: bool) -> None:
-    """A Japanese Final Fantasy added while the American one is loaded: that one moves to the field beside it, whichever came first."""
+    """A Japanese Final Fantasy added while the American one is loaded, or a Japanese disk while the translated one is: that one moves to the
+    field beside it, whichever came first."""
     from ..titles import open_title
     there = data.titles.get(field.key)
-    if chosen or field.key != "ff1-nes" or there is None or there.version != "USA" or getattr(there, "base", None) or "ff1-names" in data.titles:
+    beside, english = LENDS.get(field.key, ("", ""))
+    if chosen or not beside or there is None or not there.version.startswith(english) or getattr(there, "base", None) or beside in data.titles:
         return
-    if open_title(path).version != "USA":
-        data.set_title("ff1-names", there.path)
+    if not open_title(path).version.startswith(english):
+        data.set_title(beside, there.path)
 
 
 def _patch_field(data, path, chosen: Optional[Field]) -> Field:

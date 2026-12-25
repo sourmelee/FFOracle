@@ -32,6 +32,7 @@ FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Ea
 NES_SMALL, NES_LARGE = 16 + 0x40000, 16 + 0x80000
 
 #: cartridges for the WonderSwan Color are of one size, and known by their check sums
+MSX_DISK = 737_280
 WSC_SIZE = 0x400000
 WSC_SUMS = {0xB7243E88: "ff1-wsc", 0xF09E752F: "ff2-wsc", 0xF699D6D1: "ff4-wsc"}
 
@@ -202,6 +203,8 @@ def fits(key: str, title) -> bool:
         return title.key == edition and title.version.startswith(version) and "Easy" not in title.version
     if key == "ff1-names":                                  # the American cartridge, whose English stands beside a Japanese one
         return title.key == "ff1-nes" and title.version == "USA"
+    if key == "ff1-msx-english":                            # the translated disk, whose English stands beside the Japanese one
+        return title.key == "ff1-msx" and title.version.startswith("English")
     if key in getattr(title, "also", ()):
         return True
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
@@ -248,6 +251,8 @@ def open_image(path) -> Optional[TitleImage]:
         return TitleImage("ff6-gba", path, {path.name: size}, "USA")
     if head[:4] == b"NES\x1a" and size in (NES_SMALL, NES_LARGE):
         return _nes(path, size)
+    if size == MSX_DISK and path.suffix.lower() == ".dsk":
+        return _msx(path, size)
     if size == WSC_SIZE and path.suffix.lower() in (".wsc", ".ws"):
         import zlib
         key = WSC_SUMS.get(zlib.crc32(path.read_bytes()))
@@ -304,6 +309,17 @@ def _nes(path, size) -> Optional[TitleImage]:
     if crc in three["translations"]:
         return found("ff3-nes", "Japan, translated: " + three["translations"][crc]["name"].split(" (")[0])
     return None
+
+
+def _msx(path, size) -> Optional[TitleImage]:
+    """The game disk of Final Fantasy for MSX2, in Japanese or with the English translation. The user disk holds saves alone."""
+    from .ffsentinel import tool
+    try:
+        rom = tool("ff1_msx").Rom(str(path))
+    except (ValueError, KeyError, IndexError):
+        return None
+    known = rom.known["name"] if rom.known else "English, unknown version" if rom.latin else "Japan, unknown version"
+    return TitleImage("ff1-msx", path, {path.name: size}, known)
 
 
 _PATCHED = None                            # folder of the patched copies of this run

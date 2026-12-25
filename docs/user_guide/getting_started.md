@@ -92,12 +92,13 @@ The old command `python ffd_toolkit.py` still works.
     it). The disc shows texts, scripts, maps and pictures by itself; its names and numbers sit in an encrypted program, and the app lends them, marked as borrowed.
 16. For **Final Fantasy** and **Final Fantasy II** on **i-mode phones** add the scratchpads (`.sp`); each finds its game and phone by itself. Keep the `.jar` of the same phone in the same folder: a few lists are in it. With several
     dumps, **Show** at the top of a page chooses between all of them joined and one alone. The *Origins* disc lends English for most lines, marked.
-17. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+17. For **Final Fantasy** on **MSX2** add the game disk (`.dsk`, disk 1 of 2). The disk with the English translation, its patch, or the American cartridge puts English beside the Japanese. Disk 2 holds only saves.
+18. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.
-18. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
-18. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+19. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+20. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

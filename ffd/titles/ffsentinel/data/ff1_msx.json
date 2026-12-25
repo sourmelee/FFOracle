@@ -1,0 +1,836 @@
+{
+ "_": "Final Fantasy for MSX2 (Micro Cabin, 1989). famicom: [file, offset in it, place in the program data of the Famicom cartridge, length]: what the disk took over, put back to where tools/ff1_nes.py looks for it. Evidence: docs/games/ff1-msx.md",
+ "size": 737280,
+ "disks": {
+  "df6c730f": {
+   "key": "game",
+   "name": "Japan",
+   "letters": "kana"
+  },
+  "af658211": {
+   "key": "english",
+   "name": "English translation of 25 March 2023",
+   "letters": "latin"
+  },
+  "fea8dc8d": {
+   "key": "user",
+   "name": "user disk"
+  }
+ },
+ "directory": {
+  "at": "1400",
+  "count": 256,
+  "size": 16,
+  "note": "sectors 10 to 17: twelve letters, first and last sector (512 bytes each); 40 repeated: no file. Loaded by 5BF5 of MAIN.COM, which files are asked for by number | HIGH"
+ },
+ "programs": {
+  "MAIN.COM": "4000",
+  "SMAP.COM": "8000",
+  "MENU.COM": "8000",
+  "BATTLE.COM": "8000",
+  "STARTUP.COM": "8000",
+  "MAPDSP.COM": "8000",
+  "OPENEND.COM": "8000"
+ },
+ "famicom": [
+  [
+   "MAIN.CHR",
+   "0000",
+   "00000",
+   "300"
+  ],
+  [
+   "SUB0.CHR",
+   "0000",
+   "00800",
+   "100"
+  ],
+  [
+   "SUB1.CHR",
+   "0000",
+   "00900",
+   "100"
+  ],
+  [
+   "SUB2.CHR",
+   "0000",
+   "00A00",
+   "100"
+  ],
+  [
+   "SUB3.CHR",
+   "0000",
+   "00B00",
+   "100"
+  ],
+  [
+   "SUB4.CHR",
+   "0000",
+   "00C00",
+   "100"
+  ],
+  [
+   "SUB5.CHR",
+   "0000",
+   "00D00",
+   "100"
+  ],
+  [
+   "SUB6.CHR",
+   "0000",
+   "00E00",
+   "100"
+  ],
+  [
+   "SUB7.CHR",
+   "0000",
+   "00F00",
+   "100"
+  ],
+  [
+   "SUB0.CHR",
+   "0100",
+   "01000",
+   "200"
+  ],
+  [
+   "SUB1.CHR",
+   "0100",
+   "01200",
+   "200"
+  ],
+  [
+   "SUB2.CHR",
+   "0100",
+   "01400",
+   "200"
+  ],
+  [
+   "SUB3.CHR",
+   "0100",
+   "01600",
+   "200"
+  ],
+  [
+   "SUB4.CHR",
+   "0100",
+   "01800",
+   "200"
+  ],
+  [
+   "SUB5.CHR",
+   "0100",
+   "01A00",
+   "200"
+  ],
+  [
+   "SUB6.CHR",
+   "0100",
+   "01C00",
+   "200"
+  ],
+  [
+   "SUB7.CHR",
+   "0100",
+   "01E00",
+   "200"
+  ],
+  [
+   "POSIT.TBL",
+   "0000",
+   "02C00",
+   "80"
+  ],
+  [
+   "POSIT.TBL",
+   "0080",
+   "02D00",
+   "C0"
+  ],
+  [
+   "POSIT.TBL",
+   "0181",
+   "02CC1",
+   "3F"
+  ],
+  [
+   "TBOX.TBL",
+   "0000",
+   "03100",
+   "100"
+  ],
+  [
+   "STARTUP.COM",
+   "0BF9",
+   "03040",
+   "60"
+  ],
+  [
+   "BATTLE.COM",
+   "0BAE",
+   "03300",
+   "80"
+  ],
+  [
+   "MMAP.VEC",
+   "0000",
+   "04000",
+   "200"
+  ],
+  [
+   "MAIN.MAP",
+   "0000",
+   "04200",
+   "3E00"
+  ],
+  [
+   "MESSAGE.VEC",
+   "0000",
+   "28000",
+   "200"
+  ],
+  [
+   "MESSAGE.MSG",
+   "0000",
+   "28200",
+   "3380"
+  ],
+  [
+   "NAMAE.MSG",
+   "0000",
+   "2B900",
+   "6AA"
+  ],
+  [
+   "BDATA.TBL",
+   "1200",
+   "2B638",
+   "48"
+  ],
+  [
+   "ENCOUNT.TBL",
+   "0000",
+   "2C000",
+   "400"
+  ],
+  [
+   "BATSCENE.TBL",
+   "0000",
+   "2C400",
+   "800"
+  ],
+  [
+   "MAIN.COM",
+   "042E",
+   "2CC00",
+   "3E"
+  ],
+  [
+   "BDATA.TBL",
+   "1250",
+   "2CC40",
+   "3C0"
+  ],
+  [
+   "BDATA.TBL",
+   "1610",
+   "2D5E0",
+   "368"
+  ],
+  [
+   "MENU.COM",
+   "03A8",
+   "2D000",
+   "93"
+  ],
+  [
+   "MENU.COM",
+   "043C",
+   "2D094",
+   "24C"
+  ],
+  [
+   "BATTLE.COM",
+   "0810",
+   "2DDDC",
+   "C"
+  ],
+  [
+   "BATTLE.COM",
+   "0835",
+   "2DDE8",
+   "C"
+  ],
+  [
+   "BDATA.TBL",
+   "0000",
+   "30000",
+   "4C0"
+  ],
+  [
+   "BDATA.TBL",
+   "04E0",
+   "304C0",
+   "A60"
+  ],
+  [
+   "BDATA.TBL",
+   "0F40",
+   "31020",
+   "2C0"
+  ],
+  [
+   "OPENEND.COM",
+   "04A5",
+   "36832",
+   "4DE"
+  ],
+  [
+   "SMAP.COM",
+   "22A9",
+   "37C00",
+   "1E0"
+  ],
+  [
+   "SMAP.COM",
+   "2ACA",
+   "3804C",
+   "28C"
+  ],
+  [
+   "SMAP.COM",
+   "257B",
+   "38300",
+   "168"
+  ],
+  [
+   "MENU.COM",
+   "26A5",
+   "38580",
+   "714"
+  ],
+  [
+   "MENU.COM",
+   "2362",
+   "3BF50",
+   "A0"
+  ],
+  [
+   "SMAP.COM",
+   "21ED",
+   "3EC44",
+   "47"
+  ]
+ ],
+ "made": {
+  "menus_latin": [
+   "MENU.COM",
+   "2831",
+   "588"
+  ],
+  "pointers": [
+   "story",
+   "names",
+   "monsters",
+   "attacks",
+   "menus",
+   "shops"
+  ],
+  "attacks": {
+   "first": "2B638",
+   "texts": 14,
+   "at": [
+    "BATTLE.COM",
+    "1A60"
+   ],
+   "note": "by attack the number of its text | HIGH"
+  },
+  "note": "These lists have no places of their texts on the disk: the program counts texts, and so does the reader. The layouts of maps are files of their own (SUBnn.MAP); the reader lays them one after the other"
+ },
+ "learn": {
+  "at": [
+   "SMAP.COM",
+   "31F8"
+  ],
+  "count": 64,
+  "note": "by spell a word: bit 11 to 0 the class; SET means it may not learn it. The Famicom has the same by class | HIGH"
+ },
+ "chances": {
+  "at": [
+   "MAIN.COM",
+   "0426"
+  ],
+  "count": 7,
+  "note": "the formation of a place is the first whose number is above one of 0 to 255: 48, 96, 144, 192, 216, 240, 252, else the last: 12, 12, 12, 12, 6, 6, 3 and 1 of 64 as on the Famicom | 4399 | HIGH"
+ },
+ "people": {
+  "files": [
+   "EXDATA1.COM",
+   "EXDATA2.COM"
+  ],
+  "size": 16,
+  "a_map": 16,
+  "fields": [
+   "kind",
+   "zero",
+   "across_twice",
+   "down_twice",
+   "way",
+   "look",
+   "zero_2",
+   "still",
+   "in_room",
+   "shown_by",
+   "across",
+   "down",
+   "zero_3",
+   "zero_4",
+   "zero_5",
+   "zero_6"
+  ],
+  "note": "256 bytes a map, 61 maps from map 0 on, sixteen persons each | 469E | HIGH. shown_by: 0, or n: the person stands there while the byte C2D8 + n is not 0 | SMAP.COM 8739 | HIGH",
+  "start": {
+   "at": [
+    "STARTUP.COM",
+    "0BE2"
+   ],
+   "count": 23,
+   "note": "C2D9 to C2EF in a new game | 86CE | HIGH"
+  }
+ },
+ "pictures": {
+  "head": [
+   "mode",
+   "zero",
+   "left",
+   "top",
+   "wide",
+   "high"
+  ],
+  "colours": "10",
+  "data": "30",
+  "note": "head of six numbers (byte, byte, four words; wide in bytes of two dots); from 10 on sixteen colours of two bytes (red and blue in the high and low half of the first, green in the second, 0 to 7 each); from 30 on rows: a byte that comes twice is followed by how often it stands in all; a run ends with its row | 5414 to 551D | HIGH"
+ },
+ "monsters": {
+  "first": [
+   "BATTLE.COM",
+   "0F6C"
+  ],
+  "list": [
+   "BATTLE.COM",
+   "0FDF"
+  ],
+  "count": 128,
+  "note": "behind the files, from the sector named in the program on: by monster the sector and how many; each a picture like the .PIC files, dot 0 is seen through | 8F56 | HIGH"
+ },
+ "squares": {
+  "world": "MAINBG.PIC",
+  "sets": "SUB%dBG.PIC",
+  "note": "tiles of 8 by 8 dots in rows of 32, already in their colours; which four make a square is told as on the Famicom"
+ },
+ "figures": {
+  "people": [
+   "EXTRA.SPR",
+   30,
+   4
+  ],
+  "vehicles": [
+   "MSPR.SPR",
+   27,
+   1
+  ],
+  "size": 120,
+  "note": "a pose is three sprites of 16 by 16 dots laid over each other, forty bytes each: 32 of dots (left half, right half), 8 of colours (one of 16 for each row, the high half first). By look: down, up, and two of walking to the side. EXTRA2.SPR has the colours of the 120 poses again | HIGH"
+ },
+ "members": {
+  "map": [
+   "JOBS_L1.PIC",
+   "JOBS_L2.PIC"
+  ],
+  "map_poses": [
+   "up",
+   "up, step",
+   "left",
+   "left, step",
+   "down",
+   "down, step",
+   "right",
+   "right, step"
+  ],
+  "battle": [
+   "BAT_L1.PIC",
+   "BAT_L2.PIC"
+  ],
+  "battle_poses": [
+   [
+    "stands",
+    0
+   ],
+   [
+    "steps",
+    16
+   ],
+   [
+    "steps on",
+    32
+   ],
+   [
+    "arms up",
+    48
+   ],
+   [
+    "kneels",
+    64
+   ],
+   [
+    "down",
+    80
+   ],
+   [
+    "stone",
+    104
+   ]
+  ],
+  "menu": [
+   "MENU_L1.PIC",
+   "MENU_L2.PIC"
+  ],
+  "note": "classes 0 to 5 in the first file, 6 to 11 in the second, two a row. On the maps eight figures of 16 by 16 dots a class; in battle a field of 120 by 24 dots: the pose and where it begins | A5C5 | HIGH"
+ },
+ "grounds": {
+  "file": "LAND.PIC",
+  "wide": 32,
+  "high": 24,
+  "note": "sixteen, eight a row; which one by the square of the world as on the Famicom (8BAE) | HIGH"
+ },
+ "shown": {
+  "at": [
+   "BDATA.TBL",
+   "1C70"
+  ],
+  "count": 32,
+  "size": 120,
+  "colours": [
+   "BATTLE.COM",
+   "2F67"
+  ],
+  "note": "what stands beside a member in battle, each three sprites like the people, in colours 1 to 3 that a row of sixteen lists names. The picture of a weapon or spell, bits 6 to 2, is the figure; its colours, bits 3 to 0, the row. Bare hands of the black belt: 11. A spell has two figures one behind the other; a weapon is turned round for its second moment | A49C to A812, AEF9 | HIGH"
+ },
+ "talk": {
+  "list": [
+   "SMAP.COM",
+   "08F5"
+  ],
+  "says": "6584",
+  "calls": {
+   "9A97": [
+    "jingle"
+   ],
+   "9AB7": [],
+   "55EA": [],
+   "463D": [],
+   "5591": []
+  },
+  "battle": "C238",
+  "map": "C230",
+  "flags": [
+   [
+    "C200",
+    16,
+    "H",
+    "21"
+   ],
+   [
+    "C210",
+    1,
+    "H",
+    "12"
+   ],
+   [
+    "C211",
+    4,
+    "H",
+    "32"
+   ],
+   [
+    "C2D5",
+    1,
+    "M",
+    "04"
+   ],
+   [
+    "C2D6",
+    1,
+    "M",
+    "06"
+   ],
+   [
+    "C2D7",
+    1,
+    "M",
+    "0B"
+   ],
+   [
+    "C2D8",
+    1,
+    "M",
+    "0E"
+   ],
+   [
+    "C2D9",
+    2,
+    "P",
+    "02"
+   ],
+   [
+    "C2DB",
+    1,
+    "P",
+    "12"
+   ],
+   [
+    "C2DC",
+    1,
+    "P",
+    "07"
+   ],
+   [
+    "C2DD",
+    1,
+    "P",
+    "0C"
+   ],
+   [
+    "C2DE",
+    1,
+    "P",
+    "10"
+   ],
+   [
+    "C2E0",
+    2,
+    "P",
+    "16"
+   ],
+   [
+    "C2E2",
+    1,
+    "P",
+    "13"
+   ],
+   [
+    "C2E3",
+    1,
+    "P",
+    "14"
+   ],
+   [
+    "C2E4",
+    3,
+    "P",
+    "3F"
+   ],
+   [
+    "C2E7",
+    1,
+    "P",
+    "08"
+   ],
+   [
+    "C2DF",
+    1,
+    "P",
+    "CA"
+   ],
+   [
+    "C2E8",
+    3,
+    "P",
+    "18"
+   ],
+   [
+    "C2EB",
+    1,
+    "P",
+    "84"
+   ],
+   [
+    "C2EC",
+    4,
+    "P",
+    "1B"
+   ],
+   [
+    "C2F0",
+    1,
+    "H",
+    "08"
+   ],
+   [
+    "C2F1",
+    1,
+    "H",
+    "00"
+   ],
+   [
+    "C2F2",
+    1,
+    "H",
+    "0C"
+   ],
+   [
+    "C2F3",
+    1,
+    "H",
+    "04"
+   ]
+  ],
+  "values": {
+   "C206": [
+    0,
+    1,
+    2
+   ]
+  },
+  "turned": [
+   "C2F2"
+  ],
+  "weapon": {
+   "begins": "C018",
+   "found": "8D0E",
+   "none": "8D08"
+  },
+  "classes": {
+   "begins": "C000",
+   "behind": "8E38"
+  },
+  "note": "by kind of person the place of a routine of its own: tests of bytes of C200 to C2FF, changes of them, the line (B, by 6584) and what follows. C238: a battle begins with this formation; C230: into another map (+ 1). C206 is 2 once the smith has worked | 88D8 | HIGH"
+ },
+ "songs": {
+  "by_map": [
+   "MAIN.COM",
+   "057D"
+  ],
+  "famicom": {
+   "OPENING": 2,
+   "PRERO": 1,
+   "SHIRO": 8,
+   "THEME": 4,
+   "KAOSS": 12,
+   "MATOOYA": 10,
+   "TOWN": 7,
+   "SHOP": 15,
+   "FUNE": 5,
+   "KAITEI": 14,
+   "RANCHON": 11,
+   "MENU": 17,
+   "HIKO_SEN": 6,
+   "GURUGU": 9,
+   "HUYU_JYO": 13,
+   "SENTOH": 16,
+   "SYO_RI": 19,
+   "ENDING": 3,
+   "DIED": 18,
+   "SAVE_": 22,
+   "GET": 20
+  },
+  "world": {
+   "on foot, by canoe": 63,
+   "by ship": 68,
+   "by airship": 72
+  },
+  "note": "by map the number of the file with its song | 450A | HIGH. famicom: the song of the cartridge with the same tune, by its steps from note to note: 16 of 21 nearly all alike, the rest and what they are for agree | HIGH"
+ },
+ "colours_from": "MAINBG.PIC",
+ "letters": {
+  "latin": {
+   "06": "\n",
+   "6A": "IT",
+   "6B": "EM",
+   "6C": "‥",
+   "6D": "FR",
+   "6E": "OS",
+   "6F": "HE",
+   "70": "AT",
+   "71": "GL",
+   "72": "AN",
+   "73": "CE",
+   "74": "FL",
+   "75": "SH",
+   "76": "CR",
+   "77": "CK",
+   "78": "PO",
+   "79": "IS",
+   "7A": "ON",
+   "7B": "TR",
+   "7C": "TH",
+   "7D": "UN",
+   "7E": "DE",
+   "7F": "TO",
+   "C2": ".",
+   "C4": "-",
+   "C6": "!",
+   "C7": "?",
+   "D6": "e",
+   "D7": "ep",
+   "D8": "ST",
+   "D9": "AT",
+   "DA": "U",
+   "DB": "S",
+   "DC": "",
+   "DD": "WE",
+   "DE": "AP",
+   "DF": "O",
+   "E0": "N",
+   "E1": "",
+   "E2": "Po",
+   "E3": "is",
+   "E4": "on",
+   "E5": "",
+   "E6": "St",
+   "E7": "on",
+   "E8": "e",
+   "E9": "",
+   "EA": "sl",
+   "C8": "<D4>",
+   "C9": "<D5>",
+   "CA": "<D6>",
+   "CB": "<D7>",
+   "CC": "<D8>",
+   "CD": "<D9>",
+   "CE": "<DA>",
+   "CF": "<DB>",
+   "D0": "<DC>",
+   "D1": "<DD>",
+   "D2": "<DE>",
+   "D3": "<DF>",
+   "D4": "<E0>",
+   "D5": "<E1>"
+  },
+  "note": "what the English translation has other than the American cartridge; the small pictures of weapons and armour stand at C8 to D5 instead of D4 to E1 | HIGH; D6 to EA are words drawn over a few tiles | MEDIUM"
+ },
+ "pairs": {
+  "at": "BF",
+  "count": 80,
+  "note": "English translation only | HIGH"
+ },
+ "save": {
+  "first": 10,
+  "step": 4,
+  "sectors": 2,
+  "at": "C000",
+  "members": {
+   "at": 0,
+   "size": 64
+  },
+  "spells": {
+   "at": 256,
+   "size": 64
+  },
+  "things": 512,
+  "place": 560,
+  "gil": 596,
+  "chests": 768,
+  "note": "slot n at sector 10 + 4 n of the user disk, 1,024 bytes of memory from C000; NEW: none yet | 5C2A, 5C79 | HIGH"
+ }
+}

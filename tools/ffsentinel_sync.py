@@ -40,6 +40,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "tools/ff1_gba.py", "tools/ff2_gba.py", "tools/dawn_gba_media.py", "tools/dawn_gba_sound.py", "data/ff1_gba.json", "data/ff2_gba.json",
          "tools/ctr.py", "tools/dex.py", "tools/ctr_sound.py", "tools/ff1_psp.py", "tools/ff1_psp_media.py", "data/ff1_psp.json", "tools/ff2_psp.py", "tools/ff2_psp_media.py", "data/ff2_psp.json",
          "tools/ff1_wsc.py", "tools/ff1_wsc_media.py", "tools/ff1_wsc_sound.py", "data/ff1_wsc.json", "tools/ff2_wsc.py", "tools/ff2_wsc_media.py", "tools/ff2_wsc_sound.py", "data/ff2_wsc.json",
+         "tools/ff1_msx.py", "tools/ff1_msx_media.py", "tools/ff1_msx_people.py", "tools/ff1_msx_sound.py", "data/ff1_msx.json",
          "tools/jclass.py", "tools/ff1_imode.py", "data/ff1_imode.json", "tools/ff2_imode.py", "data/ff2_imode.json",
          "tools/ff2_nes.py", "tools/ff2_nes_media.py", "tools/ff2_nes_people.py", "tools/ff2_nes_scenes.py", "tools/ff2_nes_rules.py", "tools/ff2_nes_menu.py",
          "tools/ff2_nes_save.py", "tools/ff2_nes_sound.py", "data/ff2_nes.json",

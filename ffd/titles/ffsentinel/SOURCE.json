@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "679c1173a671d57670eb4743450da2bf9ea1eacc",
+ "commit": "551ae43b07603fe8c43fffe6256a54c4b5e6b9d8",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -102,6 +102,11 @@
   "tools/ff2_wsc_media.py": "db03fb98d9c7109314f2af3ac9895e8a818f370bb565404873bbae01aa073891",
   "tools/ff2_wsc_sound.py": "73dd29fb603dc531bf89cdd2fa14055823dbb7e8860ad4e80103e3ab0d7c75bf",
   "data/ff2_wsc.json": "32baf0b06091f6294f50da13dac48c425d34f2fb4a5b346a1d1a7efd26a48d7e",
+  "tools/ff1_msx.py": "07eb91c1167b395d319747ddd239e97f2c3b741a7ac8077f10dab3685ee4bcf4",
+  "tools/ff1_msx_media.py": "7292267aec4992b4019db66b1016577c90cf2dad40046e925d64e044c8e01fb0",
+  "tools/ff1_msx_people.py": "ede674ae573b054ece6d0f70255764914616d8d04b489f359949a6a59f694fbc",
+  "tools/ff1_msx_sound.py": "10326d2f710d5d74da108c4f9ee031f03ecf5baa2fd72be94b232d39f6c928ca",
+  "data/ff1_msx.json": "3721c8383487ac764c528ab8d9a49a1798c3f66aedd2551ef259fa2a3f7d1a3e",
   "tools/jclass.py": "32050d39ae4626cc352b086b17aaf73ac7be693f50402b84fb44a17c4574bf51",
   "tools/ff1_imode.py": "bf231998c1bc34cdc19294c9d390a6a35780560454fe663fbc082e222049243e",
   "data/ff1_imode.json": "b2a6456b0686783b963a6a0f6b22a8dde89b961d21ca468348749eaa27a72672",
