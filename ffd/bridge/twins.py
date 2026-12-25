@@ -6,7 +6,7 @@ known phone map gives the lost one its size and its cells. All others keep the s
 """
 from __future__ import annotations
 
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 from .maps import Place
 from .records import AndroidMap, PhoneMap
@@ -40,6 +40,32 @@ def offset(p: PhoneMap, a: AndroidMap) -> Optional[Tuple[float, int, int]]:
             if same > best[0]:
                 best = same, dx, dy
     return best[0] / total, best[1], best[2]
+
+
+def _arrivals(m) -> Dict[Tuple[int, int], Tuple[int, int, int]]:
+    """{(event, which jump): (map, x, y)} of the map changes in a map's scripts."""
+    out = {}
+    for e in m.events:
+        k = 0
+        for c in e.commands:
+            if len(c) > 2 and c[0] == 0x6B and c[1] == 2:
+                v = {int.from_bytes(c[3 + 6 * i:5 + 6 * i], "big"): int.from_bytes(c[5 + 6 * i:9 + 6 * i], "big", signed=True) for i in range(c[2])}
+                if 0 in v:
+                    out[e.number, k] = v[0], v.get(2, -1), v.get(3, -1)
+                    k += 1
+    return out
+
+
+def by_ways(ours: Mapping[int, PhoneMap], theirs: Mapping[int, AndroidMap], number: int) -> Optional[Tuple[int, int]]:
+    """How far a map's cells are moved, from where the same doors of both editions lead to in it; None where they do not agree."""
+    found = set()
+    for n, m in ours.items():
+        if n in theirs:
+            b = _arrivals(theirs[n])
+            for k, (to, x, y) in _arrivals(m).items():
+                if to == number and x >= 0 and b.get(k, (None,))[0] == number:
+                    found.add((b[k][1] - x, b[k][2] - y))
+    return found.pop() if len(found) == 1 else None
 
 
 def place(p: PhoneMap, a: AndroidMap, source: str = "dump") -> Place:

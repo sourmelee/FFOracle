@@ -25,6 +25,7 @@ from PIL import Image
 from ..effects.archive import AnmRecord
 from ..events.layouts import LAYOUTS
 from ..mobile import anim as mobile_anim
+from ..ports import phone_style
 from . import art, ends, maps, packs, tables, twins
 from .records import AndroidMap, PhoneMap
 from .scripts import NOTHING, Report
@@ -60,7 +61,11 @@ class Sources:
     def __init__(self, dumps: Mapping[int, Tuple[bytes, Mapping[str, bytes]]], android: Mapping[str, bytes],
                  approved: Optional[Callable[[str, int, int], Optional[Image.Image]]] = None, recovered: Optional[Mapping[int, Mapping[str, bytes]]] = None,
                  songs: Optional[Mapping[int, bytes]] = None, titles: Optional[Mapping[int, Image.Image]] = None,
-                 pictures: Optional[Mapping[Tuple[str, int, int], Image.Image]] = None):
+                 pictures: Optional[Mapping[Tuple[str, int, int], Image.Image]] = None, missing: str = "stand-in"):
+        if missing not in ("stand-in", "placeholder"):
+            raise ValueError(f"missing art: {missing}")
+        self.missing = missing
+        self._added = self._sheet_tiles = None
         self.before = {g: b for g, (b, _f) in dumps.items()}
         self.phone = {g: f for g, (_b, f) in dumps.items()}
         self.android, self.approved, self.recovered = android, approved or (lambda *a: None), dict(recovered or {})
@@ -175,6 +180,25 @@ class Sources:
             out[0][i] = out[0][i] or e
         return out
 
+    def styled(self, kind: str, model: int, palette: int) -> Optional[Image.Image]:
+        """A stand-in on Android's canvas in the phone's big pixels and few colours (:mod:`ffd.ports.phone_style`), where ``missing`` is
+        ``stand-in``. It is not approved art and is listed as a stand-in."""
+        if self.missing != "stand-in":
+            return None
+        wanted = _android_picture(self, f"{kind}{model}_{palette}")
+        if wanted is None:
+            return None
+        import numpy as np
+        read = lambda im: np.asarray(im.convert("RGBA"))                                         # noqa: E731
+        others = []
+        for k in range(8):
+            own = self.approved(kind, model, k) if k != palette else None
+            same = _android_picture(self, f"{kind}{model}_{k}") if own is not None else None
+            if same is not None:
+                others.append((lambda own=own: read(own), lambda same=same: read(same)))
+        got = phone_style.one(kind, read(wanted), others)[0]
+        return wanted.convert("RGBA") if got is None else Image.fromarray(got)
+
     def tile_sheets(self) -> Dict[int, Tuple[bytes, bytes]]:
         """{sheet: (picture entry, chip record)} of all dumps."""
         out = {}
@@ -191,19 +215,26 @@ class Sources:
                     at += size
         return out
 
-    def stand_ins(self) -> Dict[Tuple[int, int], Optional[int]]:
-        """{(sheet, tile): the phone's tile} for tiles that Android's artists drew into empty places of a sheet. Maps of both versions
-        tell what stood there before (0 or another sheet: None = nothing); where none does, a sheet with the same arrangement, then the
-        tile of the sheet that looks most like it."""
-        if self._stand_ins is None:
-            empty, ours, theirs = {}, {}, {}
+    def added_tiles(self) -> Dict[int, Set[int]]:
+        """{sheet: tiles that Android's artists drew into empty places of the phone's sheet}."""
+        if self._added is None:
+            self._added, ours, theirs = {}, {}, {}
             for sheet, (entry, _chips) in self.tile_sheets().items():
                 android = _android_picture(self, f"mc{sheet}_0")
                 if android is None:
                     continue
                 ours[sheet] = _tiles(_canvas(_entry_picture(packs.read_pack(entry), 0), (256, 256)))
                 theirs[sheet] = _tiles(android.convert("RGBA").resize((256, 256), Image.NEAREST))
-                empty[sheet] = {t for t in range(256) if _drawn(ours[sheet][t]) < 5 and _drawn(theirs[sheet][t]) > 38}
+                self._added[sheet] = {t for t in range(256) if _drawn(ours[sheet][t]) < 5 and _drawn(theirs[sheet][t]) > 38}
+            self._sheet_tiles = ours, theirs
+        return self._added
+
+    def stand_ins(self) -> Dict[Tuple[int, int], Optional[int]]:
+        """{(sheet, tile): the phone's tile} for tiles that Android's artists drew into empty places of a sheet. Maps of both versions
+        tell what stood there before (0 or another sheet: None = nothing); where none does, a sheet with the same arrangement, then the
+        tile of the sheet that looks most like it."""
+        if self._stand_ins is None:
+            empty, ours, theirs = self.added_tiles(), *self._sheet_tiles
             seen: Dict[Tuple[int, int], Counter] = defaultdict(Counter)
             for rows in self.known().maps.values():
                 for _chapter, _number, p, a in rows:
@@ -478,6 +509,7 @@ class Built:
     report: Report = field(default_factory=Report)
     maps: Dict[int, str] = field(default_factory=dict)             # map -> where its size and cells come from
     placeholders: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
+    stand_ins: Dict[str, List] = field(default_factory=lambda: defaultdict(list))         # Android's picture in the phone's style, not yet approved
     approved: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
     missing: Dict[str, List] = field(default_factory=lambda: defaultdict(list))
     end: Optional[int] = None                                      # the map that saves at the end of the chapter
@@ -499,6 +531,12 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
     kept = s.phone_maps(scenario) if scenario in s.recovered else {}
     found = {n: s.known().twin(a, without) if a.layers and a.layers[0].cells else None for n, a in theirs.items()}
     places = {n: f[5] for n, f in found.items() if f}
+    for n, m in kept.items():
+        if n in theirs and m.cells[0] and theirs[n].layers:
+            places[n] = twins.place(m, theirs[n], "recovered")
+            moved = twins.by_ways(kept, theirs, n) if (m.width, m.height) != (theirs[n].width, theirs[n].height) else None
+            if moved:                                                                              # its pictures are other tiles, its doors are not
+                places[n] = maps.Place(*moved, m.width, m.height, "recovered")
     out, page = {}, flag_page(s.tables, scenario)
     raws = {n: a.write() for n, a in theirs.items()} if ledger is not None else {}
     ways = ends.ways(theirs, scenario)
@@ -515,7 +553,8 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
         for e in a.events:
             e.commands = fold(e.commands, report, page, scenario <= ends.DUSK)
         f = found[n]
-        out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report, s.stand_ins())
+        out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report,
+                               s.stand_ins() if s.missing != "stand-in" else {})
         if last and n == last.map:
             light = None if _title_numbers(s.tables, scenario)[0] == DARK_TITLE else s.phone_maps(ends.LIGHT_CHAPTER).get(ends.LIGHT_CARD)
             built.end = ends.close(out, theirs, s.phone_maps(ends.CARD_CHAPTER), scenario, last, ways, report, light)
@@ -734,6 +773,9 @@ def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot):
             elif recipe is not None:
                 pictures.append(art.cut_sheet(recipe, *cuts)[0])
                 built.approved["characters, recipes"].append((number, k))
+            elif cuts and (styled := s.styled("fldchr", number, k)) is not None:
+                pictures.append(art.cut_sheet(styled, *cuts)[0])
+                built.stand_ins["characters"].append((number, k))
             else:
                 missing.append(len(pictures))
                 pictures.append(None)
@@ -773,7 +815,12 @@ def _monster_pictures(s: Sources, built: Built, monsters: Mapping[int, bytes]):
             small = art.pad(art.half(im)[0]) if im is not None else None
             if small is not None and pictures and small.size != pictures[0].size:
                 small = _fit(small, pictures[0].size)
-            if small is None:
+            if small is None and (styled := s.styled("mon", model, k)) is not None:
+                small = art.pad(art.half(styled)[0])
+                if pictures and small.size != pictures[0].size:
+                    small = _fit(small, pictures[0].size)
+                built.stand_ins["monsters"].append((model, k))
+            elif small is None:
                 size = pictures[0].size if pictures else _android_size(s, model, k)
                 small = recolour(pictures[0], k) if pictures else art.placeholder_figure(*size, model, k)
                 built.placeholders["monsters"].append((model, k))
@@ -839,35 +886,81 @@ def _android_picture(s: Sources, stem: str) -> Optional[Image.Image]:
     return decode_container(b) if b else None
 
 
+def _sheet_palette(s: Sources, sheet: int, first: Image.Image, k: int) -> Optional[Image.Image]:
+    """The phone's own sheet in colours that only Android has: each of its colours moves as Android's two sheets differ."""
+    import numpy as np
+    same, wanted = _android_picture(s, f"mc{sheet}_0"), _android_picture(s, f"mc{sheet}_{k}")
+    if s.missing != "stand-in" or same is None or wanted is None:
+        return None
+    read = lambda im: np.asarray(im.convert("RGBA"))                                             # noqa: E731
+    got = phone_style.recoloured(read(first).repeat(2, 0).repeat(2, 1), read(same), read(wanted), True)
+    return None if got is None else Image.fromarray(got[::2, ::2])
+
+
+def _own_sheet(s: Sources, sheet: int, last: int) -> Optional[List[Image.Image]]:
+    """A sheet that no dump has, from Android's: of each 2 x 2 dots the same one in every palette."""
+    import numpy as np
+    out, at = [], None
+    for k in range(last + 1):
+        im = _android_picture(s, f"mc{sheet}_{k}")
+        if s.missing != "stand-in" or im is None:
+            return out or None
+        blocks = phone_style.blocks(np.asarray(im.convert("RGBA")))
+        at = phone_style.middle(blocks) if at is None else at
+        dots = np.take_along_axis(blocks, at[..., None, None], 2)[:, :, 0].astype(np.uint8)
+        dots[..., 3] = np.where(dots[..., 3] > 127, 255, 0)
+        out.append(Image.fromarray(dots))
+    return out
+
+
 def _tile_sheets(s: Sources, built: Built, ours, boot):
     have, theirs = s.tile_sheets(), read_chips(s.android["capk.dat"], True)
+    added = s.added_tiles() if s.missing == "stand-in" else {}
     wanted: Dict[int, int] = {}
+    drawn: Dict[int, Set[int]] = defaultdict(set)                                                  # places that Android's artists filled and a map uses
     for m in ours.values():
         for sheet, palette in zip(m.tilesets, m.palettes):
             if sheet >= 0:
                 wanted[sheet] = max(wanted.get(sheet, 0), palette)
+        for cells in m.cells:
+            for v in set(cells or ()):
+                if 0 < v < 512 and v & 255 in added.get(m.tilesets[v >> 8], ()):
+                    drawn[m.tilesets[v >> 8]].add(v & 255)
     rows, chips = [], {}
     for sheet, last in sorted(wanted.items()):
-        entry, chip = have.get(sheet, (b"", b""))
+        entry, own = have.get(sheet, (b"", b""))
+        chip = theirs.get(sheet) or own                                                            # each dump has the records of its own time; Android's are the last
         if entry:
             parts = packs.read_pack(entry)
-            if len(parts) <= last:
-                pictures = [_entry_picture(parts, k) for k in range(len(parts))]
-                for k in range(len(parts), last + 1):
-                    im = s.approved("mc", sheet, k)
-                    if im is None:
-                        pictures.append(recolour(pictures[0], k))
-                        built.placeholders["tile sheet palettes"].append((sheet, k))
-                    else:
-                        pictures.append(art.half(im)[0])
-                        built.approved["tile sheet palettes"].append((sheet, k))
+            pictures = [_entry_picture(parts, k) for k in range(len(parts))]
+            for k in range(len(parts), last + 1):
+                im, styled = s.approved("mc", sheet, k), None
+                if im is None:
+                    styled = _sheet_palette(s, sheet, pictures[0], k)
+                    pictures.append(styled or recolour(pictures[0], k))
+                    (built.stand_ins if styled else built.placeholders)["tile sheet palettes"].append((sheet, k))
+                else:
+                    pictures.append(art.half(im)[0])
+                    built.approved["tile sheet palettes"].append((sheet, k))
+            if drawn[sheet]:
+                mine = _own_sheet(s, sheet, len(pictures) - 1) or []
+                for k, picture in enumerate(pictures):
+                    picture = pictures[k] = _canvas(picture, (256, 256)).copy()
+                    for t in drawn[sheet]:
+                        box = t % 16 * 16, t // 16 * 16, t % 16 * 16 + 16, t // 16 * 16 + 16
+                        picture.paste(mine[min(k, len(mine) - 1)].crop(box), box)
+                built.stand_ins["tiles added on Android"] += [(sheet, t) for t in sorted(drawn[sheet])]
+            if len(pictures) > len(parts) or drawn[sheet]:
                 entry = art.write_entry(pictures)
         else:
-            chip = theirs.get(sheet, b"")
             approved = _variants(s, "mc", sheet)
+            mine = None if approved else _own_sheet(s, sheet, last)
             if approved:
                 entry = art.write_entry([art.half(p)[0] for p in approved[:last + 1]])
                 built.approved["tile sheets"].append(sheet)
+            elif mine:
+                entry = art.write_entry(mine)
+                built.stand_ins["tile sheets"].append(sheet)
             else:
                 picture = _android_picture(s, f"mc{sheet}_0")
                 walls = [_wall(chip, i) for i in range((len(chip) - 4) // 7)] if chip else []

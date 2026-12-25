@@ -5,8 +5,8 @@ so that both styles met on one screen. Here such a texture is made of the phone'
 colours as the phone's pictures of that kind have:
 
 * **recoloured**: the phone has the same picture in other colours. Every colour of it is moved as Android's two versions differ at
-  its places. The shapes are the phone's own. On 60 monsters that the phone has in both colours, 94 % of the pixels come out right
-  (within 16 of 255); a tile sheet is taken only if nine tenths of its tiles agree with Android's in tone.
+  its places. The shapes are the phone's own. On 40 monsters that the phone has in both colours, 98 % of the pixels come out right
+  (within 16 of 255). Not for tile sheets: of 40 pairs only 52 % come out right, because the phone's nights are not Android's.
 * **reduced**: of each 2 x 2 pixels the one that differs least from the other three stays, so that no new colour appears; then
   near colours are joined. On 292 monsters that both versions have, 69 % of the pixels come out as the phone's own (within 8 of 255).
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -26,12 +26,10 @@ RECIPES = {"recoloured": "phone-style-recoloured", "reduced": "phone-style-reduc
 COLOURS = {"fldchr": 15, "mon": 15, "mc": 128, "btlbg": 32, "efcimg": 15, "feimg": 32}
 NAME = re.compile(r"(fldchr|mon|mc|btlbg|efcimg|feimg)(\d+(?:_\d+)*)_(\d+)$")
 TITLES = "efcimg3_"                                             # names of chapters, logos: words must stay readable
-TILE = 32
 SAME_SHAPE, BIG_ALREADY = 0.99, 0.99
-OFF_TONE, OFF_TONE_SHARE = 24, 0.1
 
 
-def _blocks(a: np.ndarray) -> np.ndarray:
+def blocks(a: np.ndarray) -> np.ndarray:
     h, w = a.shape[0] // 2, a.shape[1] // 2
     return a[:2 * h, :2 * w].reshape(h, 2, w, 2, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, 4, 4).astype(np.int32)
 
@@ -46,12 +44,17 @@ def _double(p: np.ndarray, like: np.ndarray) -> np.ndarray:
     return out
 
 
-def _middle(b: np.ndarray) -> np.ndarray:
-    """The pixel of each block that differs least from the others; soft edges keep their mean opacity in eight steps."""
-    seen = b[..., 3] > 0
-    c = b[..., :3]
+def middle(b: np.ndarray) -> np.ndarray:
+    """Which pixel of each block (0 to 3) differs least from the others."""
+    seen, c = b[..., 3] > 0, b[..., :3]
     far = (np.abs(c[:, :, :, None] - c[:, :, None]).sum(-1) * seen[:, :, None]).sum(-1) + np.where(seen, 0, 10 ** 6)
-    out = np.take_along_axis(b, far.argmin(-1)[..., None, None], 2)[:, :, 0].copy()
+    return far.argmin(-1)
+
+
+def _middle(b: np.ndarray) -> np.ndarray:
+    """The pixel of :func:`middle`; soft edges keep their mean opacity in eight steps."""
+    seen = b[..., 3] > 0
+    out = np.take_along_axis(b, middle(b)[..., None, None], 2)[:, :, 0].copy()
     if np.isin(b[..., 3], (0, 255)).all():
         out[..., 3] = np.where(seen.sum(2) >= 2, 255, 0)
     else:
@@ -99,47 +102,41 @@ def fewer_colours(p: np.ndarray, count: int) -> np.ndarray:
 
 def reduced(android: np.ndarray, colours: int) -> Optional[np.ndarray]:
     """``None`` where the picture is made of big pixels already."""
-    b = _blocks(android)
+    b = blocks(android)
     if not b.size or (b == b[:, :, :1]).all((2, 3)).mean() >= BIG_ALREADY and b[..., 3].any():
         return None
     return _double(fewer_colours(_middle(b), colours), android)
 
 
 def recoloured(phone: np.ndarray, android_same: np.ndarray, android: np.ndarray, tiles: bool = False) -> Optional[np.ndarray]:
-    """``phone``: the phone's picture on Android's canvas; ``android_same``: Android's in the same colours; ``android``: the colours wanted."""
+    """``phone``: the phone's picture on Android's canvas; ``android_same``: Android's in the same colours; ``android``: the colours wanted.
+    One new colour for each colour of the phone, as its palettes are: the change where Android's own colour is nearest to it."""
     if not phone.shape == android_same.shape == android.shape:
         return None
     if ((android_same[..., 3] > 127) == (android[..., 3] > 127)).mean() < SAME_SHAPE:
         return None
     p, a, b = phone.astype(np.int32), android_same.astype(np.int32), android.astype(np.int32)
-    shift, valid = b[..., :3] - a[..., :3], (a[..., 3] > 127) & (b[..., 3] > 127)
-    out, step = p.copy(), TILE if tiles else max(p.shape)
-    for y in range(0, p.shape[0], step):
-        for x in range(0, p.shape[1], step):
-            cell = (slice(y, y + step), slice(x, x + step))
-            q, s, ok = p[cell], shift[cell], valid[cell]
-            seen = q[..., 3] > 0
-            if not seen.any():
-                continue
-            rest = np.median(s[ok], axis=0) if ok.any() else np.zeros(3)
-            for colour in np.unique(q[seen][:, :3], axis=0):
-                here = seen & (q[..., :3] == colour).all(-1)
-                moves = s[here][ok[here]]
-                out[cell][here, :3] = np.rint(colour + (np.median(moves, axis=0) if len(moves) >= 16 else rest))
+    seen = p[..., 3] > 0
+    valid = seen & (a[..., 3] > 127) & (b[..., 3] > 127)
+    if not valid.any():
+        return None
+    rest = np.median((b - a)[valid][:, :3], axis=0)
+    out, code = p.copy(), p[..., 0] << 16 | p[..., 1] << 8 | p[..., 2]
+    for c in np.unique(code[seen]):
+        here, colour = seen & (code == c), np.array([c >> 16, c >> 8 & 255, c & 255])
+        at = here & valid
+        if at.sum() < 16:
+            out[here, :3] = colour + np.rint(rest).astype(int)
+            continue
+        old, new = a[at][:, :3], b[at][:, :3]
+        far = np.abs(old - colour).sum(1)
+        near = far <= np.quantile(far, 0.25)
+        moved = colour + np.median(new[near] - old[near], axis=0)
+        if tiles:                                                  # a night: a share of the light, not a step down
+            before, after = np.median(old[near], axis=0), np.median(new[near], axis=0)
+            moved = np.where(after < before, colour * (after + 8) / (before + 8), moved)
+        out[here, :3] = np.rint(moved).astype(int)
     return out.clip(0, 255).astype(np.uint8)
-
-
-def off_tone(got: np.ndarray, android: np.ndarray) -> float:
-    """Share of the tiles of a sheet whose colour, or whose hole, is not that of Android's tile."""
-    bad = all_ = 0
-    for y in range(0, android.shape[0], TILE):
-        for x in range(0, android.shape[1], TILE):
-            a, g = android[y:y + TILE, x:x + TILE].astype(int), got[y:y + TILE, x:x + TILE].astype(int)
-            on, there = a[..., 3] > 127, g[..., 3] > 127
-            if on.any():
-                all_ += 1
-                bad += (on != there).mean() > 0.1 or np.abs(a[on][:, :3].mean(0) - g[there][:, :3].mean(0)).max() > OFF_TONE
-    return bad / max(all_, 1)
 
 
 def retoned(phone: np.ndarray, android: np.ndarray) -> Optional[np.ndarray]:
@@ -175,20 +172,20 @@ def fill(names: Iterable[str], android: Callable[[str], Image.Image], phone: Map
         if k is None or stem in phone:
             continue
         kind, model = k
-        wanted, got, how = read(android(stem)), None, "recoloured"
-        if kind in ("mon", "mc", "btlbg", "fldchr"):
-            others = {same: read(android(same)) for same in sorted(family[model])}
-            others = {same: a for same, a in others.items() if a.shape == wanted.shape}
-            for same in sorted(others, key=lambda n: np.abs(others[n].astype(int) - wanted).mean()):       # the nearest colours first
-                own = read(phone[same]())
-                got = retoned(own, wanted) if kind == "btlbg" else recoloured(own, others[same], wanted, kind == "mc")
-                if got is not None and kind == "mc" and off_tone(got, wanted) > OFF_TONE_SHARE:
-                    got = None
-                if got is not None:
-                    break
-        if got is None:
-            got, how = reduced(wanted, COLOURS[kind]), "reduced"
+        others = [(lambda n=n: read(phone[n]()), lambda n=n: read(android(n))) for n in sorted(family[model])]
+        got, how = one(kind, read(android(stem)), others)
         if got is not None:
             out[stem] = (Image.fromarray(got), how)
     log(f"{len(out)} textures in the phone's style: {sum(h == 'recoloured' for _i, h in out.values())} recoloured, {sum(h == 'reduced' for _i, h in out.values())} reduced")
     return out
+
+
+def one(kind: str, wanted: np.ndarray, others: Sequence[Tuple[Callable[[], np.ndarray], Callable[[], np.ndarray]]] = ()) -> Tuple[Optional[np.ndarray], str]:
+    """``others``: the same picture in other colours, (the phone's on Android's canvas, Android's)."""
+    if kind in ("mon", "btlbg", "fldchr"):
+        known = [(own, a) for own, a in ((own, same()) for own, same in others) if a.shape == wanted.shape]
+        for own, same in sorted(known, key=lambda q: np.abs(q[1].astype(int) - wanted).mean()):                # the nearest colours first
+            got = retoned(own(), wanted) if kind == "btlbg" else recoloured(own(), same, wanted)
+            if got is not None:
+                return got, "recoloured"
+    return reduced(wanted, COLOURS[kind]), "reduced"

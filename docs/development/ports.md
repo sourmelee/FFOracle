@@ -287,8 +287,8 @@ grounds, 285 of 643 effects). `ffd/ports/phone_style.py` (`fill`) makes stand-in
 
 | Way | When | How near to the phone's own art |
 |---|---|---|
-| recoloured | the phone has the picture in other colours: 173 monsters, 4 characters, 2 tile sheets, 2 grounds | MEDIUM: monsters 94 % of the pixels within 16 of 255 (60 pairs that the phone has in both colours), tile sheets 48 % |
-| reduced | everything else: 558 | MEDIUM: monsters 66 to 69 %, tile sheets 31 to 35 %, characters 22 % (Android redrew them) |
+| recoloured | the phone has the picture in other colours: 173 monsters, 4 characters, 2 grounds | MEDIUM: monsters 98 % of the pixels within 16 of 255 (40 pairs that the phone has in both colours). Not used for tile sheets: 52 % (the phone's nights are not Android's) |
+| reduced | everything else: 560 | MEDIUM: monsters 66 to 69 %, tile sheets 31 to 35 %, characters 22 % (Android redrew them) |
 
-A recoloured sheet whose tiles differ from Android's in tone or have holes is not used. `efcimg3` (names of chapters, logos) is left out, because words must stay readable. These pictures
+Each colour of the phone gets one new colour: the change of Android's two versions where Android's own colour is nearest to it. `efcimg3` (names of chapters, logos) is left out, because words must stay readable. These pictures
 are no evidence for the phone's art and never enter the approved catalog.

@@ -39,7 +39,7 @@ NAMES = {**C.LOST, **{g: n for g, n in C.DUMPED.items()}}
 
 
 def _sources(args):
-    s = files.load(args.sp_dir, args.obb, args.jar, not args.no_recipes, args.accepted, args.accepted_pictures, _songs(args), not getattr(args, "no_recovered", False))
+    s = files.load(args.sp_dir, args.obb, args.jar, not args.no_recipes, args.accepted, args.accepted_pictures, _songs(args), not getattr(args, "no_recovered", False), getattr(args, "missing", "stand-in"))
     if getattr(args, "overlay", None):
         s.android = {**s.android, **{p.name: p.read_bytes() for p in Path(args.overlay).iterdir() if p.is_file()}}
         s.tables = C.tables.android_sections(s.android["boot_data.dat"])
@@ -70,10 +70,13 @@ def cmd_build(args):
         (out / name).write_bytes(raw)
         rows[g] = {"file": name, "bytes": len(raw), "over the phone's size": over, "maps": len(built.maps),
                    "maps from": _count(built.maps.values()), "conversion": dict(sorted(built.report.items())),
+                   "stand-ins, not approved": {k: sorted(map(str, v)) for k, v in built.stand_ins.items() if v},
                    "placeholders": {k: sorted(map(str, v)) for k, v in built.placeholders.items() if v},
                    "approved pictures": {k: sorted(map(str, v)) for k, v in built.approved.items() if v},
                    "missing": {k: v for k, v in built.missing.items() if v}}
         print(f"{name}: {len(built.maps)} maps, {len(raw):,} bytes" + (f" - {over:,} over what a phone holds: for FFTrainman only" if over else ""))
+        for k, v in built.stand_ins.items():
+            print(f"  stand-ins, {k}: {len(v)}")
         for k, v in built.placeholders.items():
             print(f"  placeholders, {k}: {len(v)}")
     (out / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -207,6 +210,8 @@ def main(argv=None):
         q.add_argument("--sp-dir", required=True, help="folder with the .sp dumps")
         q.add_argument("--obb", required=True, help="Android main.obb")
         q.add_argument("--jar", help="the phone's jar (some port recipes)")
+        q.add_argument("--missing", choices=("stand-in", "placeholder"), default="stand-in",
+                       help="pictures that no phone file or approved drawing has: Android's in the phone's style (listed for review), or a visible placeholder")
         q.add_argument("--no-recipes", action="store_true", help="placeholders in place of pictures from data/approved_ports.json")
         q.add_argument("--no-recovered", action="store_true", help="do not use what the Gladiators' Hall dump kept of the Finale")
         q.add_argument("--accepted", help="local/recreation/remaster: character sheets accepted in the Character review")

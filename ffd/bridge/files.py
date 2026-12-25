@@ -119,7 +119,7 @@ def titles() -> Dict[int, Image.Image]:
     return out
 
 
-def load(sp_dir, obb, jar=None, with_recipes: bool = True, remaster=None, remaster_pictures=None, songs=None, recovered: bool = True) -> Sources:
+def load(sp_dir, obb, jar=None, with_recipes: bool = True, remaster=None, remaster_pictures=None, songs=None, recovered: bool = True, missing: str = "stand-in") -> Sources:
     from ..containers.obb import load_obb_as_dict
     dumps, android = load_dumps(sp_dir), load_obb_as_dict(str(obb), mode="raw")
     found = {}
@@ -132,4 +132,4 @@ def load(sp_dir, obb, jar=None, with_recipes: bool = True, remaster=None, remast
         except (ImportError, OSError, ValueError, struct.error):
             pass
     return Sources(dumps, android, recipes(dumps, android, jar, sp_dir) if with_recipes else None, found, songs, titles(),
-                   accepted_references(remaster, remaster_pictures) if remaster else None)
+                   accepted_references(remaster, remaster_pictures) if remaster else None, missing)
