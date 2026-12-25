@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-25
+
 ### Added
 
 - **Final Fantasy and Final Fantasy II for i-mode phones** (Japan, 2004 and 2005; `.sp` scratchpads, each with its `.jar` beside it): two entries, with every dump apart and all of them joined, as for Final Fantasy IV on phones.

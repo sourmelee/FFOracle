@@ -219,18 +219,21 @@ Compare has `PspLineSide`: numbers by way of *Dawn of Souls*. The errors of 0.60
 Compare (`tests/test_ff1_psp_line.py`). Open: what FFSentinel's page leaves open (fifty commands of the added dungeons, the 3DS's models), shields and spells in battle, songs of the disc (ATRAC3), a page for saves. Next: Final Fantasy II for PSP and Android.
 Validation of 0.61.0 on Linux with Tk 9.0: 2,041 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 36 of 36 pages fine with the three files; the disc and the app alone were opened too. Exports are part of the retail tests (tables, texts, scripts). Not run on Windows.
 
-**On `main` after 0.62.0, 2026-12-25: Final Fantasy (MSX2).** `ffd/titles/ff1msx/`, built on `ff1nes/`. FFSentinel's `ff1_msx`, `ff1_msx_media`, `ff1_msx_people`, `ff1_msx_sound` came along. Accepted decision: the translated disk lends its
+**0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.
+Checked: the whole suite of this commit in a clone of its own, 2,148 tests, 135 skipped (the clone has no game files beside it), 1 failure and 3 errors: `test_event_layouts` needs pytest, which is not installed there, and the other three look for the Android and Mobile files beside the repository; those three pass in the working folder, where the files are. The suite of the commit before it, run with the files, had 49 skips and only the pytest error left.
+
+**Part of 0.63.0: Final Fantasy (MSX2).** `ffd/titles/ff1msx/`, built on `ff1nes/`. FFSentinel's `ff1_msx`, `ff1_msx_media`, `ff1_msx_people`, `ff1_msx_sound` came along. Accepted decision: the translated disk lends its
 English beside the Japanese, like the American cartridge on the Famicom's card (`sources.LENDS` holds such pairs now). The routines of the 208 people were run on a Z80 beside our walk through them, outside the repository; the other programs
 were read as a listing. Retail tests: `FF1_MSX_DISK`, `FF1_MSX_ENGLISH`, with `FF1_NES_ROM` and `FF1_NES_USA_ROM` (`tests/test_ff1_msx.py`). Open: the show of a battle, a page for saves (FFSentinel reads them, with the flags of the story).
 With this every 2D version of the first two games at hand is in FFOracle but the Pixel Remasters. The Pixel Remasters are worked on in another session (owner, 2026-12-25).
 Validation on Linux with Tk 9.0: 2,130 tests, 49 skipped, one module not run (`pytest` missing); the full run showed one rule about patch fields that had to name the floppy disk, and it passes since; `view_check.py --title` finds every page but
-Compare (it needs a second edition) fine with both disks. Not run on Windows. No version yet: the entry stands under Unreleased.
+Compare (it needs a second edition) fine with both disks. Not run on Windows.
 
-**On `main` after 0.62.0, 2026-12-25: Final Fantasy and II (i-mode phones).** `ffd/titles/imode.py` with `ff1imode/` and `ff2imode/`, built on the WonderSwan Color editions. Accepted decision: dumps apart and joined, as for Final Fantasy IV
+**Part of 0.63.0: Final Fantasy and II (i-mode phones).** `ffd/titles/imode.py` with `ff1imode/` and `ff2imode/`, built on the WonderSwan Color editions. Accepted decision: dumps apart and joined, as for Final Fantasy IV
 on phones. FFSentinel's readers came along: `ff1_imode`, `ff2_imode`, `jclass` (reads lists out of a `.jar`). Compare has `ImodeSide`. It showed that the line-up of a formation was read one record too early in six editions of the first
 game (mended here and in FFSentinel). Retail tests: `FF1_IMODE` and `FF2_IMODE`, folders with the dumps, with `ORIGINS_DISC`, `FF1_WSC_ROM`, `FF2_WSC_ROM` and `DAWN_ROM` (`tests/test_ff1_ff2_imode.py`). Open: courses of the shows in
 battle (they are read, not played), a page for saves.
-Validation on Linux with Tk 9.0: 2,105 tests, 49 skipped, one module not run (`pytest` missing). Not run on Windows. No version yet: the entries stand under Unreleased.
+Validation on Linux with Tk 9.0: 2,105 tests, 49 skipped, one module not run (`pytest` missing). Not run on Windows.
 
 **0.62.0, 2026-12-25: Final Fantasy II (PSP, old Android version).** `ffd/titles/ff2psp/` builds on `ff2gba/`, whose tables got hooks for it (`thing_of`, `LAST_BOOK`, `in_chest`, `guard_of`). Accepted decisions: two entries; the expansion file of the
 app is a title of its own (`ff2-android-data`) in the second field of its card; a file that lacks something borrows it, always marked. The PSP's program is encrypted and is left so; the Android program is in the clear. The table *Words of the
