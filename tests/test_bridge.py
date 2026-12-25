@@ -427,7 +427,7 @@ class RebuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.dump(4, folder, "Chapter4.sp")
             out, steps = Path(folder) / "out", []
-            sources = SimpleNamespace(phone={4: {}}, android={}, songs={})
+            sources = SimpleNamespace(phone={4: {}}, android={}, songs={}, pictures={})
             row = lambda s, g, out, log=None: {"file": rebuild.file_name(s, g)}                  # noqa: E731
             with mock.patch.object(files, "load", return_value=sources), mock.patch.object(rebuild, "write", row):
                 made = rebuild.rebuild("main.obb", folder, out, log=lambda line: None, progress=lambda i, n, name: steps.append((i, n)))
