@@ -51,7 +51,7 @@ class TestSession(unittest.TestCase):
         bad = [PAYLOAD.replace('SESSION 1', 'SESSION 2'), PAYLOAD + 'extra',
                PAYLOAD.replace('0 2 0 0 0', '0 12001 0 0 0'),
                PAYLOAD.replace('0 2 0 0 0', '27 2 0 0 0'),
-               PAYLOAD.replace('0 2 0 0 0', '0 2 2147483648 0 0'),
+               PAYLOAD.replace('0 2 0 0 0', '0 2 8388608 0 0'),
                PAYLOAD.replace('0 2 0 0 0', '0 2 0 2 0'),
                PAYLOAD.replace('0.1.253', 'not-an-engine'), PAYLOAD + '\u00e9',
                PAYLOAD.replace('0 2 0 0 0 ""', "0 2 0 0 0 ''")]

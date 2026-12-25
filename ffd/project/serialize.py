@@ -49,7 +49,8 @@ File-format outline (JSON)::
       },
       "patches": {                   // patches laid over cartridges, by edition key
         "ff3-nes": { ...same shape... }
-      }
+      },
+      "game": null                   // a game made with FFArchitect (.ffgame), laid over the .obb
     }
 
 User config
@@ -285,6 +286,7 @@ def save_project(data, project_path, *, bundle: bool = False) -> Path:
                    for key, files in getattr(data, "titles", {}).items()},
         "patches": {key: _make_entry(files.patch, project_dir, bundle)
                     for key, files in getattr(data, "titles", {}).items() if getattr(files, "patch", "")},
+        "game": _make_entry(data.game.path, project_dir, bundle) if getattr(data, "game", None) else None,
     }
 
     tmp = project_path.with_suffix(project_path.suffix + ".tmp")
@@ -502,6 +504,16 @@ def apply_project(data, manifest: Dict[str, Any], project_path
                 data.set_patch(key, str(path))
             except Exception as exc:
                 result.warnings.append(f"Patch of {key}: not laid on ({type(exc).__name__}: {exc}). Path tried: {path}.")
+
+    # ---- A game made with FFArchitect, laid over the .obb -------------------
+    if isinstance(entry := manifest.get("game"), dict):
+        path, source = _resolve_entry(entry, project_dir, tmp_root)
+        try:
+            if path is None:
+                raise ValueError("could not locate its file (tried path_rel, path_abs, bundled)")
+            data.set_game(str(path))
+        except Exception as exc:
+            result.warnings.append(f"FFArchitect game: not laid on ({type(exc).__name__}: {exc}).")
 
     remember_project(project_path)
     return result

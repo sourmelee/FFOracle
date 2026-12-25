@@ -22,7 +22,10 @@ to be the other.
   state, party and items it was made with: :func:`release_resume` drops it after
   such an edit, and the save loads like an ordinary one.
 * ``ASST`` marks a session that used gameplay assists; its values can change,
-  the mark itself stays.
+  the mark itself stays. Its version 2 holds the boosts too, ``boosts`` here.
+* ``GAME`` names the game of a save that is not Final Fantasy Dimensions: one
+  made with FFArchitect. It is read-only; the names, records and maps of such
+  a save are in its game file (``ffd/containers/ffgame.py``).
 * ``dump_lines(d)`` prints the same canonical lines as FFSeraph
   ``tools/ffsave_dump.cpp`` for cross-checking the two readers.
 * Required ``SUSP`` data describes a bounded session continuation. Persistent
@@ -46,7 +49,9 @@ MEMBER_SIZE = 0x4c4
 REQUIRED = 1
 CHUNKS = ('META', 'BANK', 'BAGS', 'GILS', 'PRTY', 'MEMB', 'NAME', 'PERS', 'WRLD', 'RAND', 'PROF')
 ADDITIONAL_CHUNKS = {'MPNM': 0, 'MOVE': REQUIRED, 'SUSP': REQUIRED, 'ENTR': REQUIRED, 'ACTR': REQUIRED, 'BAG3': REQUIRED,
-                     'ASST': REQUIRED}
+                     'ASST': REQUIRED, 'GAME': REQUIRED}
+GAME_TEXT = 200                         # bytes of a game's ruleset, title or version
+CONTENT = 'GDID'                        # optional: identity of the game data; kept as an extension
 POSITION_FIELDS = ('map', 'layer', 'x', 'y', 'direction', 'facing')
 CONFIG_NAMES = ('active', 'battle_speed', 'message_speed', 'command_memory', 'bgm_volume', 'se_volume',
                 'movement', 'cursor', 'fixed_screen', 'soundtrack')
@@ -63,7 +68,11 @@ CONFIG_BOUNDS = {
     'cursor': (0, 1), 'fixed_screen': (0, 1), 'soundtrack': (-1, 1),
 }
 ASSISTS = ('encounters', 'text_speed')   # 0..2 each
-SESSION_KEYS = 0x007f0e80 | 0x3f000000  # retail controls and desktop menu/movement flags
+BOOST_RATES = ('experience', 'ability', 'gil')   # percent, 0..10000
+BOOST_SWITCHES = ('no_damage', 'free_magic', 'full_gauge', 'one_hit', 'heal_after', 'save_anywhere', 'reserve_share')
+NO_BOOSTS = {**dict.fromkeys(BOOST_RATES, 100), **dict.fromkeys(BOOST_SWITCHES, 0)}
+LAST_INPUT = 31                         # 30 assists, 31 boosts (FFSeraph StoryInput::Kind)
+SESSION_KEYS = 0x007f0e80 | 0xff000000 | 0x1000  # retail controls, desktop menu, movement and battle keys
 _ARTWORK_STEM = re.compile(r'(?:fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9][0-9_]*_[0-9_]*')
 
 
@@ -214,7 +223,7 @@ def decode_session(payload: str) -> dict:
         words = _session_words(payload)
         _req(len(words) >= 10 and words[:2] == ['FFSERAPH_SESSION', '1'], 'Unsupported session continuation')
         runtime = words[2]
-        _req(re.fullmatch(r'0\.1\.[1-9][0-9]{1,2}', runtime) is not None, 'Invalid session runtime')
+        _req(re.fullmatch(r'0\.1\.[1-9][0-9]{1,2}|(?:0\.[2-9]|[1-9][0-9]?\.[0-9]{1,2})\.[0-9]{1,3}', runtime) is not None, 'Invalid session runtime')
         layout, state, frame, mid, formation, background, count = map(int, words[3:10])
         _req(0 <= layout < 2**64 and 0 <= state < 2**64 and 0 <= frame < 2**32, 'Invalid session endpoint')
         _req(0 <= mid <= 9999 and -1 <= formation <= 32767 and 0 <= background <= 255, 'Invalid session location')
@@ -225,7 +234,7 @@ def decode_session(payload: str) -> dict:
         for at in range(10, len(words), 6):
             kind, repeat, keys, confirm, amount = map(int, words[at:at + 5])
             text = words[at + 5]
-            _req(0 <= kind <= 29 and 1 <= repeat <= 12000 - actions, 'Unknown or unbounded session input')
+            _req(0 <= kind <= LAST_INPUT and 1 <= repeat <= 12000 - actions, 'Unknown or unbounded session input')
             _req(0 <= keys < 2**32 and not keys & ~SESSION_KEYS, 'Invalid session keys')
             _req(confirm in (0, 1) and -2**31 <= amount < 2**31, 'Invalid session input value')
             _req(len(text) <= 6 and all(33 <= ord(c) < 127 for c in text), 'Invalid session name')
@@ -240,6 +249,12 @@ def decode_session(payload: str) -> dict:
                 _req(not text and 0 <= amount and amount >> 16 <= 8 and (amount & 0xffff) >> 1 < 640, 'Invalid session pointer')
             elif kind in booleans:
                 _req(not text and amount in (0, 1), 'Invalid session preference')
+            elif kind == 30:
+                _req(not text and amount & ~0x33 == 0 and amount & 15 <= 2 and amount >> 4 <= 2, 'Invalid session assist')
+            elif kind == 31:            # which << 16 | value: rates, switches, then gifts from 16 on
+                which, value = amount >> 16, amount & 0xffff
+                _req(not text and amount >= 0 and (value <= (10000 if which < 3 else 1) if which < 10 else 16 <= which < 21 and value == 1),
+                     'Invalid session boost')
             elif kind == 14:
                 _req(not text and amount in (1, 2), 'Invalid session acknowledgement')
             elif kind == 3:
@@ -340,9 +355,20 @@ def _dec_chunk(cid, data, d):
         _req(0 <= wallet <= 99999999, 'Save third wallet is impossible')
         d['third_bag'] = {'wallet': wallet, 'abilities': i.take(16).hex(), 'magic': i.take(32).hex()}
     elif cid == 'ASST':
-        _req(i.u32() == 1, 'Assist settings need a newer reader')
+        version = i.u32()
+        _req(version in (1, 2), 'Assist settings need a newer reader')
         d['assists'] = {name: i.u8() for name in ASSISTS}
-        _req(max(d['assists'].values()) <= 2 and i.u16() == 0, 'Save assist settings are invalid')
+        flags = i.u16()
+        _req(max(d['assists'].values()) <= 2 and (flags == 0 if version == 1 else flags < 1 << len(BOOST_SWITCHES)),
+             'Save assist settings are invalid')
+        if version == 2:
+            d['boosts'] = {**dict(zip(BOOST_RATES, i.words(3, True))),
+                           **{name: flags >> bit & 1 for bit, name in enumerate(BOOST_SWITCHES)}}
+    elif cid == 'GAME':
+        _req(i.u32() == 1, 'The game of this save needs a newer reader')
+        d['game'] = {'id': i.text(64), 'saves': i.u32(), 'ruleset': i.text(GAME_TEXT), 'title': i.text(GAME_TEXT),
+                     'version': i.text(GAME_TEXT)}
+        _req(d['game']['id'] and d['game']['saves'], 'The game of this save is invalid')
     elif cid == 'SUSP':
         d['session'] = decode_session(i.take(len(i.d)).decode('latin-1'))
     elif cid == 'PROF':
@@ -427,10 +453,18 @@ def _enc_chunk(cid, d):
         b = d['third_bag']
         o.i32(b['wallet']); o.b += _fixed_hex(b['abilities'], 16) + _fixed_hex(b['magic'], 32)
     elif cid == 'ASST':
-        o.u32(1)
+        boosts = d.get('boosts')
+        o.u32(1 if boosts is None else 2)
         for name in ASSISTS:
             o.u8(d['assists'][name])
-        o.u16(0)
+        o.u16(sum(boosts[name] << bit for bit, name in enumerate(BOOST_SWITCHES)) if boosts else 0)
+        if boosts:
+            o.words([boosts[name] for name in BOOST_RATES], True)
+    elif cid == 'GAME':
+        game = d['game']
+        o.u32(1); o.text(game['id'], 64); o.u32(game['saves'])
+        for key in ('ruleset', 'title', 'version'):
+            o.text(game[key], GAME_TEXT)
     elif cid == 'SUSP':
         o.b += d['session']['payload'].encode('ascii')
     elif cid == 'PROF':
@@ -448,6 +482,10 @@ def _validate(d):
     if 'assists' in d:
         _req(set(d['assists']) == set(ASSISTS) and all(type(v) is int and 0 <= v <= 2 for v in d['assists'].values()),
              'Assist settings are 0 to 2')
+    if 'boosts' in d:
+        _req('assists' in d and set(d['boosts']) == set(NO_BOOSTS)
+             and all(type(v) is int and 0 <= v <= (10000 if name in BOOST_RATES else 1) for name, v in d['boosts'].items()),
+             'Boosts are 0 or 1, and their rates 0 to 10000 percent')
     m = d['meta']
     _req(m['kind'] in ('normal', 'quick'), 'Save type is unknown')
     _req(0 <= m['map'] <= 9999, 'Save map id is invalid')
@@ -557,7 +595,7 @@ def decode(raw: bytes) -> dict:
         at += n
         d['_order'].append(cid)
         if cid in CHUNKS or cid in ADDITIONAL_CHUNKS:
-            if cid in ('SUSP', 'ENTR', 'ACTR', 'BAG3', 'ASST'):
+            if cid in ('SUSP', 'ENTR', 'ACTR', 'BAG3', 'ASST', 'GAME'):
                 _req(flags == REQUIRED, f'{cid} must be required data')
             if flags != ADDITIONAL_CHUNKS.get(cid, REQUIRED):
                 d.setdefault('_chunk_flags', {})[cid] = flags
@@ -624,7 +662,7 @@ def _check_edits(d, base):
             _req(fields is None or fields == member_fields(member), 'Suspended session member fields are read-only')
         _req(d == old, 'Suspended sessions are read-only; changing the anchor invalidates their verified continuation')
         return
-    for k in ('format', '_reserved', '_order', '_chunk_flags', 'extensions', 'map_entry', 'session', 'entry_members', 'field_resume'):
+    for k in ('format', '_reserved', '_order', '_chunk_flags', 'extensions', 'map_entry', 'session', 'entry_members', 'field_resume', 'game'):
         _req(d.get(k) == old.get(k), f'{k} is read-only')
     for k in ('third_bag', 'assists'):
         _req((k in d) == (k in old), f'{k} cannot be added or removed here')
@@ -712,7 +750,7 @@ def encode(d: dict, base: bytes | None = None) -> bytes:
     if 'session' in d:
         additions.append('SUSP')
     for cid, key in (('BAG3', 'third_bag'), ('ENTR', 'entry_members'), ('ACTR', 'field_resume'),
-                     ('ASST', 'assists')):
+                     ('GAME', 'game'), ('ASST', 'assists')):
         if key in d:
             additions.append(cid)
     ext = {e['id']: e for e in d['extensions']}
@@ -745,6 +783,10 @@ def persistent_fingerprint(d: dict) -> int:
     for cid, key in (('BAG3', 'third_bag'), ('ENTR', 'entry_members')):
         if key in d:
             parts += [cid.encode('ascii'), _enc_chunk(cid, d)]
+    if 'assists' in d:                  # as 32-bit numbers, unlike the chunk
+        parts += [b'ASST', struct.pack('<2i', *(d['assists'][name] for name in ASSISTS))]
+        if (boosts := d.get('boosts', NO_BOOSTS)) != NO_BOOSTS:
+            parts.append(struct.pack('<10i', *(boosts[name] for name in NO_BOOSTS)))
     return fnv64(*parts)
 
 
@@ -755,7 +797,8 @@ def summary(d: dict) -> str:
         return (f"FFSeraph suspended session / Map {s['map']}, frame {s['frame']} / "
                 f"anchor Map {m['map']} / {s['actions']}/12000 inputs / read-only")
     kind = 'recovery' if 'map_entry' in d else m['kind']
-    return (f"FFSeraph {kind} save  /  {m['leader'] or 'Party'}  /  Map {m['map']} ({m['x']},{m['y']})  /  "
+    game = f"{d['game']['title']}  /  " if 'game' in d else ''
+    return (f"{game}FFSeraph {kind} save  /  {m['leader'] or 'Party'}  /  Map {m['map']} ({m['x']},{m['y']})  /  "
             f"{m['frames'] // 30 // 60} min  /  gil {(d['gil']['wallets'] + [d.get('third_bag', {}).get('wallet', 0)])[d['gil']['side']]}  /  engine {m['engine']}")
 
 
@@ -789,7 +832,7 @@ def dump_lines(d: dict) -> list:
     w, pr = d['world'], d['profiles']
     out.append(f"world dungeon={'none' if w['dungeon'] is None else w['dungeon'][0]} profiles="
                f"{pr['legacy_frequency_waits']}{pr['legacy_relative_waits']}{pr['legacy_teleport']} "
-               f"extensions={len(d['extensions'])}")
+               f"extensions={sum(e['id'] != CONTENT for e in d['extensions'])}")
     if 'session' in d:
         s = d['session']
         out.append(f"session runtime={s['runtime']} frame={s['frame']} map={s['map']} inputs={s['inputs']} "

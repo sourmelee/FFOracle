@@ -10,6 +10,7 @@ from __future__ import annotations
 import traceback
 from collections import OrderedDict
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Optional
 
 from ..constants import SP_SLOTS
@@ -52,6 +53,11 @@ class FFData:
         self.apk_files: Optional[OrderedDict] = None
         self.jar_files: Optional[OrderedDict] = None
         self.jam_files: Optional[OrderedDict] = None
+
+        # A game made with FFArchitect (ffd.containers.ffgame), laid over the .obb. ``obb_files`` is then the game,
+        # and ``retail_files`` what the .obb holds.
+        self.game = None
+        self.retail_files: Optional[OrderedDict] = None
 
         # Other games (ffd.titles): edition key -> TitleFiles
         self.titles = {}
@@ -160,6 +166,12 @@ class FFData:
         else:
             files = load_zip_container(path)
         if kind == "obb":
+            if self.game is not None:
+                from ..containers.ffgame import merged
+                try:
+                    self.retail_files, files = files, merged(files, self.game)
+                except ValueError as exc:
+                    raise ValueError(f"{exc} Remove the FFArchitect game before you load other game data.") from None
             self.obb_files = files; self.obb_path = path
         elif kind == "apk":
             self.apk_files = files; self.apk_path = path
@@ -200,8 +212,27 @@ class FFData:
             self.titles[key] = title.base
             self._notify()
 
+    def set_game(self, path):
+        """Lay a game made with FFArchitect (``.ffgame``) over the loaded game data, for every page. ``ValueError`` in words when
+        there is none, or when the game was made from other files."""
+        from ..containers.ffgame import GameFile, merged
+        original = self.retail_files if self.game is not None else self.obb_files
+        if not original:
+            raise ValueError("Load the game data of Final Fantasy Dimensions first (.obb). A game file holds only what its maker changed.")
+        game = GameFile(path)
+        self.obb_files, self.retail_files, self.game = merged(original, game), original, game
+        self._invalidate_aux_caches()
+        self._notify()
+
+    def clear_game(self):
+        """Back to the original's files."""
+        if self.game is not None:
+            self.obb_files, self.retail_files, self.game = self.retail_files, None, None
+            self._invalidate_aux_caches()
+            self._notify()
+
     def clear_archive(self, kind: str):
-        if kind == "obb": self.obb_files = None; self.obb_path = None
+        if kind == "obb": self.obb_files = self.retail_files = self.game = self.obb_path = None
         elif kind == "apk": self.apk_files = None; self.apk_path = None
         elif kind == "jar": self.jar_files = None; self.jar_path = None
         elif kind == "jam": self.jam_files = None; self.jam_path = None
@@ -267,6 +298,13 @@ class FFData:
         for label, files in self.sp_slots.items():
             if files and filename in files:
                 yield label, files[filename]
+
+    @property
+    def retail(self):
+        """The loaded .obb as it is, without the game that lies over it, as a source for ``AssetSource``."""
+        files = (self.retail_files if self.game is not None else self.obb_files) or {}
+        return SimpleNamespace(obb_files=files, obb_path=self.obb_path, in_obb=files.get,
+                               boot_data_android=lambda: files.get("boot_data.dat"))
 
     def in_obb(self, filename: str):
         if self.obb_files and filename in self.obb_files:

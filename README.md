@@ -71,6 +71,7 @@ projects contain and how to keep research portable.
 | Compare or bake Mobile tileset replacements | Ports → Choose and convert / Build | [Tileset conversion, review and build](docs/development/tileset_conversion_audit.md) |
 | Review pending tilesets with animated seams and Android fallback marks | `tools/tileset_review_queue.py` | [Visual tileset review queue](docs/development/tileset_review_queue.md) |
 | Research items, jobs, abilities and battle rules | Data → Data Browser; Battle → Battle Sandbox | [Data and battle workflow](docs/user_guide/research_workflows.md#game-data-and-battle-behavior) |
+| See a game made with FFArchitect, and edit its saves | Project → Sources: load the Android game data, then choose the `.ffgame` in **FFArchitect game** | [FFArchitect games](docs/formats/ffgame.md) |
 | Read text; edit characters, items, place and story of a save | Text & audio → Text · Project → Save Editor | [Text](docs/formats/text.md) · [Save Editor](docs/formats/saves.md#save-editor-project--save-editor) |
 | Extract Mobile melodies and convert them to MIDI | Text & audio → Music → Extract all .mld + MIDI | [MLD and MIDI export](docs/formats/audio.md#export-mld-and-midi) |
 | Extract, convert or package assets | Project → Export; Ports → Choose and convert / Build | [Conversion and packaging](docs/development/ports.md) |

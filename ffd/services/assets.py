@@ -18,7 +18,8 @@ class AssetSource:
             b = self.data.in_obb(name) if hasattr(self.data, 'in_obb') else None
             if b is not None:
                 return b
-        if self.raw_dir:
+        # Beside a game made with FFArchitect the folder would show the original's version of a file.
+        if self.raw_dir and getattr(self.data, 'game', None) is None:
             p = os.path.join(self.raw_dir, name)
             if os.path.isfile(p):
                 with open(p, 'rb') as fh:
@@ -31,7 +32,8 @@ class AssetSource:
     def describe(self) -> str:
         parts = []
         if self.data is not None and getattr(self.data, 'obb_files', None):
-            parts.append(f'obb {os.path.basename(str(self.data.obb_path))}')
+            game = getattr(self.data, 'game', None)
+            parts.append((f'{game} over ' if game else '') + f'obb {os.path.basename(str(self.data.obb_path))}')
         if self.raw_dir:
             parts.append(f'dir {self.raw_dir}')
         return ', '.join(parts) or 'no source'

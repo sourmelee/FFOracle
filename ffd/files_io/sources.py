@@ -21,7 +21,8 @@ from ..titles.ff4phone.data import CHAPTERS as AFTER_YEARS
 
 @dataclass(frozen=True)
 class Field:
-    kind: str                              # "archive", "title", "sp", or "patch": laid over the title of the same key
+    kind: str                              # "archive", "title", "sp", "patch": laid over the title of the same key, or
+                                           # "game": laid over the archive "obb"
     key: str                               # archive kind, edition key or chapter
     label: str
     extensions: Tuple[str, ...]
@@ -93,7 +94,9 @@ CARDS = (
     Card("ffd-android", (
         Field("archive", "obb", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
         Field("archive", "apk", "App", (".apk",), "Text, when the game data lacks it.",
-              folder=True, optional=True))),
+              folder=True, optional=True),
+        Field("game", "ffgame", "FFArchitect game", (".ffgame",), "A game made with FFArchitect, laid over the game data in memory. Your files are "
+                                                                  "not changed.", optional=True))),
     Card("ffl-mobile", (
         Field("archive", "jar", "Program", (".jar",), "Battle interface pictures for Ports.", folder=True, optional=True),
         Field("archive", "jam", "Manifest", (".jam",), "The phone's description of the game.", optional=True)),
@@ -181,6 +184,9 @@ def state(data, field: Field) -> Optional[State]:
         except (OSError, ValueError):
             note = "cannot be read any more"
         return State(patch, note)
+    elif field.kind == "game":
+        game = data.game
+        return None if game is None else State(game.path, f"{game}, {len(game):,} files changed or new")
     else:
         files, path = getattr(data, field.key + "_files"), getattr(data, field.key + "_path")
     if files is None:
@@ -233,6 +239,10 @@ def recognise(path) -> Field:
         title = open_title(path)
         if title is not None:
             return BY_KEY["title", title.key]
+    if not folder and extension == ".ffgame":
+        return BY_KEY["game", "ffgame"]
+    if not folder and extension == ".ffarchitect":
+        raise ValueError("This is a project of FFArchitect. Make a game file from it there (Game, Make a game file) and add that.")
     if not folder and extension in (".jar", ".jam"):
         return BY_KEY["archive", extension[1:]]
     if not folder and extension == ".sp":
@@ -264,7 +274,7 @@ def add(data, path, field: Optional[Field] = None) -> Field:
         field = _patch_field(data, path, field)
         data.set_patch(field.key, path)
         return field
-    if field is None or field.kind == "title" or field.key in ("obb", "apk"):
+    if field is None or field.kind in ("title", "game") or field.key in ("obb", "apk"):
         chosen = field
         try:
             field = recognise(path)
@@ -274,6 +284,8 @@ def add(data, path, field: Optional[Field] = None) -> Field:
         field = _place(data, path, field, chosen)
     if field.kind == "sp":
         data.set_sp(field.key, path)
+    elif field.kind == "game":
+        data.set_game(path)
     elif field.kind == "title":
         _make_room(data, path, field, chosen_by_user)
         data.set_title(field.key, path)
@@ -344,9 +356,9 @@ def _patch_field(data, path, chosen: Optional[Field]) -> Field:
 
 def add_all(data, paths) -> Tuple[list, list]:
     """Load several files; one that fails does not stop the others. Returns the fields filled and
-    the ``(path, reason)`` of those left out. Patches are laid on last, when their cartridges are there."""
+    the ``(path, reason)`` of those left out. Patches and FFArchitect games are laid on last, when what they lie on is there."""
     done, failed = [], []
-    paths = sorted(paths, key=lambda p: not Path(p).is_dir() and patches.is_patch(p))
+    paths = sorted(paths, key=lambda p: not Path(p).is_dir() and (patches.is_patch(p) or Path(p).suffix.lower() == ".ffgame"))
     for path in paths:
         try:
             done.append(add(data, path))
@@ -356,6 +368,8 @@ def add_all(data, paths) -> Tuple[list, list]:
 
 
 def remove(data, field: Field) -> None:
+    if field.kind == "game":
+        return data.clear_game()
     {"sp": data.clear_sp, "title": data.clear_title, "archive": data.clear_archive, "patch": data.clear_patch}[field.kind](field.key)
 
 

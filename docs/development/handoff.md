@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-24**. This is the portable continuation entry point for
+Snapshot: **2026-12-25**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -497,7 +497,16 @@ ranges), `ffd/saves_view/model.py` (party, bags, place, story), `rules.py` (char
 `SaveEditorTab.run(label, *steps)`: all steps or none, one undo. Add a value to the book first, then to a page, and to
 [the tables in saves.md](../formats/saves.md#save-editor-project--save-editor). `ASST` is read and written, so saves of FFSeraph 0.3.x that used
 assists open. Run `tests.test_save_editor`, `tests.test_ffseraph_save` and, with real files, `tools/save_rules_check.py`.
-Suite on Linux: 1,804 tests, 233 skipped (no retail files in place), 6 not passing for the same reasons as before the change
+
+2026-12-25: saves of games made with FFArchitect (owner request). `ffd/containers/ffgame.py` reads `.ffgame` files over the
+original's; `FFData.set_game` / `clear_game` / `retail` put the game under every page; `SaveEditorTab.save_catalog` chooses the
+game by the save's `GAME` chunk. The dump of 204 save files equals FFSeraph `tools/ffsave_dump` (17 with a game, 12 sessions); the
+24 files that FFOracle refuses are refused by the engine too. A Quick Save of a test game, raised to level 30 and moved to
+another of the game's maps here, was continued in FFSeraph on Linux. Run `tests.test_ffgame`. Suite on Linux: 1,961 tests, 280 skipped; not passing are the same as
+before the change (three need the Android library, one needs `pytest`). The save and source tests also pass in a Windows Python under Wine;
+not run on Windows itself.
+
+2026-12-24 suite on Linux: 1,804 tests, 233 skipped (no retail files in place), 6 not passing for the same reasons as before the change
 (`pytest`, retail paths or the Android library missing). Not run on Windows. An edited `save.bin` was not run in the original game.
 
 FFOracle 0.43.21 adds party transfers and JP-paid job cap increases for

@@ -247,7 +247,9 @@ Additional chunks (HIGH, from the engine's writer and engine-written files):
 | `ENTR` | members at the last map entry | kept |
 | `ACTR` | Quick Save: where everybody stood on the map | dropped when the map, story state, party or the set of held items changes, because the engine refuses a list that does not match the events that appear |
 | `BAG3` | gil and shared knowledge of the third bag | created when that bag is first used |
-| `ASST` | u32 version 1, u8 encounters, u8 text speed (0..2 each), u16 0: the session used gameplay assists (FFSeraph 0.3.x) | the values can change, the mark stays |
+| `ASST` | u32 version 1, u8 encounters, u8 text speed (0..2 each), u16 0: the session used gameplay assists (FFSeraph 0.3.x). Version 2, written while a boost is set: the u16 holds the seven boost switches, and three i32 rates in percent follow (EXP, AP, gil) | the values can change, the mark stays |
+| `GAME` | the save belongs to a game made with FFArchitect, not to Final Fantasy Dimensions: u32 1, id, u32 save number, ruleset, title, version (texts with a u16 length) | read-only |
+| `GDID` | optional: u32 2, u64 identity of the game data. Kept as an extension | kept |
 | `SUSP` | a suspended battle or event, replayed from its anchor | read-only; **Make it an ordinary save** keeps the anchor alone |
 
 ```text
@@ -255,6 +257,7 @@ python tools/ffsave_edit.py check-data slot.ffsave PATH_TO_EXTRACTED_DATA
 python tools/ffsave_edit.py restore-party slot.ffsave -o restored.ffsave
 python tools/ffsave_edit.py member slot.ffsave 0 level=40 job=9 equipment.0=119 --data PATH_TO_EXTRACTED_DATA -o edited.ffsave
 python tools/ffsave_edit.py move slot.ffsave chapter=4 map=503 x=9 y=5 --data PATH_TO_EXTRACTED_DATA -o moved.ffsave
+python tools/ffsave_edit.py member slot.ffsave 0 level=40 --data PATH_TO_EXTRACTED_DATA --game "My Game.ffgame" -o edited.ffsave
 ```
 
 **Editing rules of the raw format.** `encode(d, base)` (JSON, **All fields**, `ffsave_edit.py set` / `apply`) compares every
@@ -281,7 +284,7 @@ It opens an original `save.bin` or an FFSeraph `.ffsave` and edits a copy in mem
 | Items | quantity, order, new items and gil of the three bags; which bag is in use; what everybody knows while it is |
 | Place | chapter, map, tile (**Choose on map**), layer and direction; where leaving a dungeon leads |
 | Switches, Variables | every bank and page, with the numbers of the event commands |
-| Settings | play time, save time, language, event page, Config, reward rates, Recollect, assist values |
+| Settings | play time, save time, language, event page, Config, reward rates, Recollect, assist and boost values |
 | Advanced | all fields under their technical names; the whole save as JSON |
 
 Forms change the save with **Apply**; lists change it at once. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) take back whole steps,
@@ -291,6 +294,13 @@ compares the game data fingerprint of an `.ffsave` with an extracted folder.
 Names and all changes of a character other than name, HP, MP, row, status and JP need the Android game data (**Project →
 Sources**). A `save.bin` keeps fewer values than an `.ffsave`: the game gives everybody the first character's bonuses for
 maximum HP and MP, and the five stat bonuses, the language and the reward rates are not in the file.
+
+**Saves of games made with FFArchitect.** Such a save names its game, and its names, records and maps are in the game's
+`.ffgame` file, which is read over the original's files ([format](ffgame.md)). The editor takes the first of these with the
+save's id: the **FFArchitect game** in **Project → Sources**; `game.ffgame` in the folder above the save, where FFSeraph's
+launcher keeps it (`library/<id>/saves/`); the one chosen with **Open game file…** over the page. Without it the save opens
+with numbers instead of names, never with the original's names. The page says when the game file has another save number,
+because the game then refuses the save. A save of Final Fantasy Dimensions keeps the original's files whatever is loaded.
 
 **How a character is changed (HIGH).** `ffd/saves_view/rules.py` puts the save into the GameClass image of the ARM-verified
 models and runs the routine that the game runs: `SetJobStatus` after level, EXP, bonus and job level; `ChangeJob` for a job;

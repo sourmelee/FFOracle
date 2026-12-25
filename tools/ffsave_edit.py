@@ -17,6 +17,7 @@ which keeps OUT.bak first. Every edit is validated (ffd/formats/ffseraph_save.py
            job_level.JOB job_cap.JOB job_ap.JOB  equipment.PART ability.SLOT (0 = none)
            learn.ability.N=1  learn.magic.N=0
   ffsave_edit.py move FILE map=ID x=X y=Y [layer=0 direction=1 chapter=BANK] --data DIR (-o OUT | --in-place)
+     a save of a game made with FFArchitect also needs its game file: --game FILE.ffgame, found by itself in FFSeraph's library
 """
 import argparse
 import json
@@ -49,11 +50,21 @@ def _pairs(items):
     return [(path, value) for path, _, value in (item.partition('=') for item in items)]
 
 
-def _book(file, folder):
+def _book(file, folder, path, game_path=None):
+    from ffd.containers.ffgame import GameAssets, GameFile, beside
     from ffd.saves_view.book import SaveBook
     from ffd.saves_view.catalog import SaveCatalog
     from ffd.services.assets import AssetSource
-    catalog = SaveCatalog(AssetSource(None, folder))
+    assets, wanted = AssetSource(None, folder), F.decode(file.data).get('game')
+    if wanted or game_path:
+        game_path = game_path or beside(path)
+        if game_path is None:
+            raise E.SaveEditError(f'This save belongs to “{wanted["title"]}”, a game made with FFArchitect. Give its game file with --game')
+        game = GameFile(game_path)
+        if wanted is None or game.id != wanted['id']:
+            raise E.SaveEditError(f'{game_path} is not the game of this save')
+        assets = GameAssets(assets, game)
+    catalog = SaveCatalog(assets)
     if catalog.rules is None:
         raise E.SaveEditError(f'{folder} has no boot_data.dat')
     return SaveBook(file, 0, catalog)
@@ -94,6 +105,7 @@ def main(argv=None):
     ap.add_argument('file')
     ap.add_argument('rest', nargs='*')
     ap.add_argument('--data', metavar='DIR', help='extracted Android game data, for member and move')
+    ap.add_argument('--game', metavar='FILE', help='the .ffgame of a save that belongs to a game made with FFArchitect')
     target = ap.add_mutually_exclusive_group()
     target.add_argument('-o', '--output')
     target.add_argument('--in-place', action='store_true')
@@ -141,9 +153,9 @@ def main(argv=None):
             if command == 'restore-party':
                 f.restore_active_party()
             elif command == 'member':
-                _edit_member(_book(f, args.data), int(args.rest[0]), _pairs(edits))
+                _edit_member(_book(f, args.data, args.file, args.game), int(args.rest[0]), _pairs(edits))
             elif command == 'move':
-                _move(_book(f, args.data), _pairs(edits))
+                _move(_book(f, args.data, args.file, args.game), _pairs(edits))
             elif command == 'apply':
                 with open(args.rest[0], encoding='utf-8') as fh:
                     f.encode(0, json.load(fh))

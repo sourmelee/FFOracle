@@ -1,7 +1,11 @@
 """Save Editor: opens an original ``save.bin`` or an FFSeraph ``.ffsave`` and edits a copy in memory.
 
 Left the parts of the save, right the page of the chosen part (:mod:`ffd.saves_view.pages`).  Pages change
-the save only through :meth:`SaveEditorTab.run`; nothing reaches the disk before *Save* or *Save as*."""
+the save only through :meth:`SaveEditorTab.run`; nothing reaches the disk before *Save* or *Save as*.
+
+A save of a game made with FFArchitect needs that game's ``.ffgame`` over the original's files, for its names, records and
+maps. The editor takes the one in Sources, the one beside the save in FFSeraph's library, or asks for it; it never shows
+such a save with the original's names. A save of Final Fantasy Dimensions keeps the original's files whatever is loaded."""
 from __future__ import annotations
 
 import json
@@ -10,6 +14,7 @@ from functools import cached_property
 from queue import Empty, SimpleQueue
 from threading import Thread
 
+from ..containers.ffgame import GameAssets, GameFile, beside
 from ..formats import android_save as AS
 from ..formats import ffseraph_save as FS
 from ..formats import save_edit as E
@@ -40,13 +45,65 @@ class SaveEditorTab(TabBase):
         self.character_tab = 0
         self._checking_data, self._data_check_job = False, None
         self._filling = False
+        self.games = {}                         # id -> GameFile chosen here
+        self.game = None                        # the one over the original's files for the open save
+        self.game_problem = ''
         self._build()
         self._show_page()
         self._sync()
 
+    def _save_game(self):
+        """What the open save says about its game; None for Final Fantasy Dimensions."""
+        return FS.decode(self.file.data).get('game') if self._native() else None
+
     @cached_property
     def save_catalog(self):
-        return SaveCatalog(AssetSource(self.data, default_raw_dir()))
+        """The names, records and maps of the game that the open save belongs to."""
+        self.game, self.game_problem = None, ''
+        wanted, loaded = self._save_game(), getattr(self.data, 'game', None)
+        if wanted is not None and loaded is not None and loaded.id == wanted['id']:
+            self.game = loaded
+            return SaveCatalog(AssetSource(self.data))
+        original = AssetSource(self.data if loaded is None else self.data.retail, default_raw_dir())
+        if wanted is None:
+            return SaveCatalog(original)
+        title = f'“{wanted["title"]}”'
+        try:
+            game = self.games.get(wanted['id'])
+            if game is None and (path := beside(self.path)) and (found := GameFile(path)).id == wanted['id']:
+                game = found
+            if original.get('boot_data.dat') is None:
+                self.game_problem = (f'This is a save of {title}, a game made with FFArchitect. Load the Android game data in Project, '
+                                     'Sources, then its game file (.ffgame).')
+            elif game is None:
+                self.game_problem = (f'This is a save of {title}, a game made with FFArchitect. Open its game file (.ffgame) to see its '
+                                     'names and maps and to change everything.')
+            else:
+                catalog = SaveCatalog(GameAssets(original, game))
+                self.game = game
+                return catalog
+        except (OSError, ValueError) as exc:
+            self.game_problem = str(exc)
+        return SaveCatalog(AssetSource())       # never the original's names for another game
+
+    def open_game(self, path=None):
+        """The game file of the open save."""
+        path = path or filedialog.askopenfilename(title='Open the game file', parent=self,
+                                                  filetypes=[('Games made with FFArchitect', '*.ffgame'), ('All files', '*.*')])
+        if not path or not self.leave():
+            return
+        try:
+            game, wanted = GameFile(path), self._save_game()
+            if wanted is None or game.id != wanted['id']:
+                raise ValueError(f'This save belongs to “{wanted["title"]}”, not to “{game.title}”.' if wanted else
+                                 'This save belongs to Final Fantasy Dimensions.')
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('Open failed', str(exc), parent=self)
+            return
+        self.games[game.id] = game
+        self.__dict__.pop('save_catalog', None)
+        self._open_slot(self.slot)
+        self.tell(self.game_problem or f'{game} is over the original game data for this save.', problem=bool(self.game_problem))
 
     def on_data_change(self):
         self.__dict__.pop('save_catalog', None)
@@ -91,6 +148,7 @@ class SaveEditorTab(TabBase):
         self.banner_label.pack(side='left', fill='x', expand=True)
         self.banner.bind('<Configure>', lambda event: self.banner_label.configure(wraplength=max(200, event.width - 230)))
         self.ordinary = ttk.Button(self.banner, text='Make it an ordinary save', command=self.make_ordinary)
+        self.game_button = ttk.Button(self.banner, text='Open game file...', command=self.open_game)
 
         self.panes = ttk.Panedwindow(self, orient='horizontal')
         self.panes.pack(fill='both', expand=True, padx=6, pady=(4, 4))
@@ -139,7 +197,7 @@ class SaveEditorTab(TabBase):
         for key, on in (('save', self.dirty or draft), ('save_as', opened), ('undo', self._undo), ('redo', self._redo),
                         ('revert', self.dirty), ('more', opened)):
             self.buttons[key].configure(state=state(on))
-        self.path_var.set((('* ' if self.dirty else '') + self.path) if opened else 'No file open')
+        self.path_var.set((('* ' if self.dirty else '') + self.path) + (f'   ({self.game})' if self.game else '') if opened else 'No file open')
         for key, on in (('copy', readable and not self._native()), ('clear', readable and not self._native()),
                         ('export', readable), ('import', readable and not self.book.locked),
                         ('check', readable and self._native() and not self._checking_data)):
@@ -147,7 +205,12 @@ class SaveEditorTab(TabBase):
         lines = []
         if readable and self.book.kind in KIND_TEXT:
             lines.append(KIND_TEXT[self.book.kind])
-        if readable and self.book.rules is None:
+        if readable and self.game_problem:
+            lines.append(self.game_problem)
+        elif readable and self.game is not None and self.game.saves != self._save_game()['saves']:
+            lines.append(f'The game file has another save number ({self.game.saves}) than this save ({self._save_game()["saves"]}): its maker '
+                         'said that such saves cannot go on, so the game will not load it.')
+        elif readable and self.book.rules is None:
             lines.append('Without the Android game data there are no names, and most values of a character stay as they '
                          'are. Load it in Project, Sources.')
         self.banner_var.set('\n'.join(lines))
@@ -159,6 +222,10 @@ class SaveEditorTab(TabBase):
             self.ordinary.pack(side='right')
         else:
             self.ordinary.pack_forget()
+        if readable and self.game_problem:
+            self.game_button.pack(side='right', padx=(0, 4))
+        else:
+            self.game_button.pack_forget()
 
     def draft_changed(self):
         if self.page is not None:
@@ -388,8 +455,11 @@ class SaveEditorTab(TabBase):
         except (OSError, E.SaveEditError) as exc:
             messagebox.showerror('Open failed', str(exc), parent=self)
             return
+        game = self._save_game()
         self.file, self.path, self._baseline = opened, os.path.abspath(path), raw
         self._undo, self._redo = [], []
+        if game or self._save_game():
+            self.__dict__.pop('save_catalog', None)
         slots = range(FS.NativeSaveFile.SLOTS if native else E.FILE_SLOTS)
         last = opened.header()['last_slot']
         first = last if last in slots and opened.state(last) == 'ok' else next(

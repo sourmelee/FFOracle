@@ -637,6 +637,7 @@ A compressed cheat sheet of the formats this toolkit parses. The full per-byte d
 | Format | Where | Endian | Used by | Notes |
 |---|---|---|---|---|
 | `.sp` scratchpad | Mobile | BE | `containers/sp.py` | 64-byte header, directory at 0x41A4, optional zip wrapper |
+| `.ffgame` | FFSeraph | LE | `containers/ffgame.py` | Zip: a game made with FFArchitect, as pieces of the original's files and the maker's own ([format](../formats/ffgame.md)) |
 | `.obb` (FFD) | Android | — | `containers/obb.py` | XOR-obfuscated custom container; INP/mtxs/ICP magics for embedded payloads |
 | `ic` image | Both | BE dims | `images/ic.py` | "ic" magic, BGR palette, optional tile table, 8×8 4/8bpp tiles |
 | sprite container | Both | BE | `sprites/container.py` | Front-of-file offset table → ic entries with palette variants |

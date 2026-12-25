@@ -255,7 +255,7 @@ class TestFormat(unittest.TestCase):
         self.assertEqual(save.data, raw)
         self.assertEqual(exported['session']['ticks'], 2)
         with self.assertRaisesRegex(F.FFSeraphSaveError, 'Invalid session keys'):
-            F.decode_session(payload.replace('35651584', str(0x40000000)))
+            F.decode_session(payload.replace('35651584', str(0x800000)))
         with self.assertRaisesRegex(F.FFSeraphSaveError, 'read-only'):
             save.restore_active_party()
         exported['members'][0]['fields']['hp'] = 0

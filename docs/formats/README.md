@@ -54,6 +54,7 @@ Practical tools: [Linked Maps](../development/linked_maps.md),
 - [Field item/magic use](field_use.md).
 - [Help and menu touch handling](help.md).
 - [Original saves](saves.md).
+- [Games made with FFArchitect](ffgame.md): `.ffgame` files over the original's files.
 - [Text and message containers](text.md).
 - [Text layout and font rendering](text_layout.md).
 - [Menu text and layout.dat](menu_text.md).

@@ -16,7 +16,7 @@ from ..gui_stub import ScrolledText, tk, ttk
 from ..text.system_message import LANGUAGES
 from ..theme import bold_font
 from .book import BAG_SIZE, GIL_MAX
-from .model import get_value, put_value
+from .model import BOOST_RATES, NO_BOOSTS, get_value, put_value
 from .widgets import Field, Form, Table, ask_text, pick, pick_tile
 
 DIRECTIONS = ('Up', 'Down', 'Left', 'Right', 'Up-left', 'Down-left', 'Up-right', 'Down-right')
@@ -791,6 +791,12 @@ class StoryPage(Page):
 
 
 # =================================================================== settings ===
+# The words of FFSeraph's Boosts menu.
+BOOSTS = (('experience', 'EXP (%)'), ('ability', 'AP (%)'), ('gil', 'Gil (%)'), ('no_damage', 'Party takes no damage'),
+          ('free_magic', 'Magic costs no MP'), ('full_gauge', 'ATB always full'), ('one_hit', 'One-hit kills'),
+          ('heal_after', 'Full heal after battle'), ('save_anywhere', 'Save anywhere'), ('reserve_share', 'Reserves gain EXP and AP'))
+
+
 class SettingsPage(Page):
     def build(self):
         scroll = ScrollFrame(self)
@@ -812,6 +818,8 @@ class SettingsPage(Page):
             form.group('Gameplay assists of this save', [
                 Field('assist_encounters', 'Encounters', choices=((0, 'Normal'), (1, 'Half'), (2, 'Off'))),
                 Field('assist_text_speed', 'Text', choices=((0, 'Normal'), (1, 'Fast'), (2, 'Instant')))], columns=2)
+            form.group('Boosts of this save', [Field('boost_' + key, label, bounds=(0, 10000), width=8) if key in BOOST_RATES else
+                                               Field('boost_' + key, label, check=True) for key, label in BOOSTS], columns=3)
             note(scroll.inner, 'The save stays marked as one that used assists.')
 
     def refresh(self):
@@ -823,7 +831,9 @@ class SettingsPage(Page):
         if book.native:
             values.update(language=book.data['bank']['language'], page=book.data['bank']['page'],
                           **{'rate_' + key: value for key, value in book.data['pers']['rates'].items()},
-                          **{'assist_' + key: value for key, value in book.data.get('assists', {}).items()})
+                          **{'assist_' + key: value for key, value in book.data.get('assists', {}).items()},
+                          **({'boost_' + key: value if key in BOOST_RATES else bool(value) for key, value in {**NO_BOOSTS, **book.data.get('boosts', {})}.items()}
+                             if 'assists' in book.data else {}))
         self.main.load({key: values[key] for key in self.main.fields}, keep=True)
 
     @staticmethod
@@ -857,6 +867,8 @@ class SettingsPage(Page):
                 do('rate', key[5:], value)
             elif key.startswith('assist_'):
                 do('assist', key[7:], value)
+            elif key.startswith('boost_'):
+                do('boost', key[6:], int(value))
             elif key.startswith('recollect'):
                 steps.append(lambda book, k=int(key[9:]), v=value: book.set_recollect(k, v))
             else:

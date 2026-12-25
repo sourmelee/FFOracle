@@ -14,6 +14,7 @@ STORY_BANKS = {
     'vars': ((1, 6, 80), (3, 0, 24), (4, 6, 8)),
 }
 CONFIG_BOUNDS = FS.CONFIG_BOUNDS
+NO_BOOSTS, BOOST_RATES = FS.NO_BOOSTS, FS.BOOST_RATES
 PARTY_SIZE = 5
 
 
@@ -315,6 +316,12 @@ def edit_native(file, action, *args):
         data['bank']['language'] = integer(args[0], 0, 5)
     elif action == 'assist':
         data['assists'][args[0]] = integer(args[1], 0, 2)
+    elif action == 'boost':
+        key, value = args
+        boosts = {**NO_BOOSTS, **data.get('boosts', {}), key: integer(value, 0, 10000 if key in BOOST_RATES else 1)}
+        data.pop('boosts', None)
+        if boosts != NO_BOOSTS:         # FFSeraph writes them only while one is set
+            data['boosts'] = boosts
     elif action == 'play_time':
         data['meta']['frames'] = integer(args[0], 0, 0x7fffffff)
     elif action == 'saved_at':

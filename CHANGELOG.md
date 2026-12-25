@@ -28,6 +28,11 @@ commit as the changelog entry.
 - **Script Tools** writes what the phones' little machine with a stack reckons as one line a statement: `if map is not 252, goes on at 0012`.
 - **Compare** for both: among the dumps, and beside every other edition, with things, chests, shops, inns, lines and maps under the older numbers. What it shows: the first game mends the Flame Sword and the Ice Brand (fire and ice again; on
   the WonderSwan Color and in *Origins* they are one bit off) and the sum in one chest; the second has the prices, chests and monsters that everybody knows from *Dawn of Souls*, on the maps of the WonderSwan Color.
+- **Games made with FFArchitect.** *Project → Sources* has a field for an `.ffgame` file. It lies over the loaded Android game data in memory, and every page shows the game: maps, texts,
+  records, pictures, songs. A `.ffdproj` project keeps it. [Guide](docs/formats/ffgame.md)
+- **The Save Editor edits the saves of such games** with their own names, records and maps. It takes the game file from Sources or from FFSeraph's library beside the save, or asks for it;
+  it never shows the original's names for another game. `tools/ffsave_edit.py` has `--game FILE`.
+- Saves with **boosts** (FFSeraph 0.3.x) open, and the Settings page changes them. Suspended sessions of FFSeraph 0.2 and 0.3 can be looked at.
 - **Rebuild the lost phone chapters in one go**, from your own Android `main.obb` and the chapter dumps that are left: *Ports → Lost chapters* in the window,
   `tools/bridge.py rebuild --obb --dumps --out`, or the small stand-alone `tools/chapter_rebuilder.py` (a window of its own, or `--run`). It arranges the four songs, builds the
   nine lost chapters and the dumped ones with the doors of the Finale, and writes a report and a README. About five minutes. Dumps are known by their header, whatever they are called;
