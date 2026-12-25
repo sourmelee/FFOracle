@@ -11,9 +11,9 @@ sys.path.insert(0, ROOT)
 
 from PIL import Image  # noqa: E402
 
-from ffd.bridge import art, chapter, maps, packs, scripts, switch, tables, twins  # noqa: E402
+from ffd.bridge import art, chapter, effects, maps, packs, scripts, switch, tables, twins  # noqa: E402
 from ffd.bridge.records import AndroidMap, Event, Layer, PhoneMap  # noqa: E402
-from ffd.effects.archive import AnmRecord  # noqa: E402
+from ffd.effects.archive import AnmRecord, EfcRecord  # noqa: E402
 from ffd.mobile import anim, images  # noqa: E402
 
 
@@ -240,8 +240,65 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(len(left), 4)
         self.assertTrue(all(n % 2 == 0 for n in left))                                              # without a picture first
         self.assertEqual([e.number for e in m.events][:4], [1, 2, 40, 41])                        # named or with a script
+        self.assertEqual(len([e for e in m.events if not e.head[7]]), 31)                           # an event without its figure stops a phone
         few = SimpleNamespace(events=[event(3), event(1, 1)])
         self.assertEqual((maps.order_figures(few), [e.number for e in few.events]), ([], [3, 1]))
+
+
+    def test_what_would_stop_a_phone(self):
+        from types import SimpleNamespace
+
+        def event(n, kind, *commands):
+            head = bytearray(60)
+            head[1], head[7] = n, kind
+            return Event(bytes(head), list(commands))
+        report = scripts.Report()
+        way = b"\x6b\x02\x02" + bytes.fromhex("0000000000050006 00000001".replace(" ", ""))
+        gate = bytes.fromhex("66010001040000")
+        m = SimpleNamespace(events=[event(1, 0, way, gate), event(2, 1, way, gate), event(3, 1, bytes.fromhex("71020002"), bytes.fromhex("71010200"))])
+        maps.two_sides(m, 8, report)
+        self.assertEqual([c.hex() for c in m.events[2].commands], ["71020001", "71010100"])            # two parties and two bags
+        m.events[2].commands = [bytes.fromhex("71020002")]
+        maps.two_sides(m, 9, report)
+        self.assertEqual(m.events[2].commands[0].hex(), "71020000")
+        maps.without_ghosts(m, report)
+        self.assertEqual((m.events[0].commands[0], m.events[1].commands[0][-1]), (way, 0))              # only a figure can open as a door
+
+
+class EffectTests(unittest.TestCase):
+    """An Android effect written down as a phone record and played by the model of the phone's program."""
+
+    @staticmethod
+    def archive(record):
+        bank = struct.pack("<iii", 1, 12, 12 + len(record)) + record
+        empty = struct.pack("<ii", 0, 8)
+        out, at = [], 4 * 10
+        for b in [empty, empty, empty, empty, bank, empty, empty, empty]:
+            out.append(at)
+            at += len(b)
+        return struct.pack("<10i", 8, *out, at) + empty * 4 + bank + empty * 3
+
+    def test_a_box_that_moves_and_fades(self):
+        r = EfcRecord(40, [[0, 5, 0, 0, 5, 0, 0, 0]],
+                      [[0, 1, 0, 0, 0], [1, 1, 1, 0, 0], [2, 2, 2, 0, 0], [3, 0, 4, 0, 0], [4, 2, 4, 0, 0]],
+                      [[0, 0, 0], [0, 0, 0], [0, 1, 0], [40, 0, 1], [0, 1, 0], [40, 0, 1]], [],
+                      {10: struct.pack("<ii3f", 1, 1, 60, 40, 0), 13: bytes([0, 1, 0, 1]), 14: struct.pack("<6f", 0, 0, 0, 80, -40, 0),
+                       18: struct.pack("<8f", 1, 0, 0, 1, 1, 0, 0, 0)})
+        shop = effects.Workshop({"btlefc_sp.dat": self.archive(r.build()), "btlanm_sp.dat": struct.pack("<ii", 0, 8)}, [[]] * 8, [[], [], []])
+        made = shop.effect(4, 0)
+        self.assertIsNone(shop.effect(4, 1))
+        from ffd.mobile import effects as phone
+        file = packs.write_pack([packs.write_pack(b) for b in ([], [], [], [], [made], [], [], [])])
+        engine = phone.Engine(file, packs.write_pack([packs.write_pack([])] * 8))
+        effect = engine.start(4, 0)
+        seen = []
+        for _ in range(20):
+            engine.step()
+            p = effect.objs[0].pic
+            seen.append((p.x, p.y, p.rw, p.rh, p.alpha))
+        self.assertEqual(effect.rec.duration, 20)
+        self.assertEqual((seen[0], seen[10][:2], seen[10][2:4]), ((120, 92, 30, 20, 255), (140, 82), (30, 20)))     # half size, middle of the phone's battle
+        self.assertTrue(all(a[4] >= b[4] for a, b in zip(seen, seen[1:])) and seen[-1][4] < 30)
 
 
 class EndTests(unittest.TestCase):

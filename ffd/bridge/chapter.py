@@ -26,7 +26,7 @@ from ..effects.archive import AnmRecord
 from ..events.layouts import LAYOUTS
 from ..mobile import anim as mobile_anim
 from ..ports import phone_style
-from . import art, ends, maps, packs, tables, twins
+from . import art, effects, ends, maps, packs, tables, twins
 from .records import AndroidMap, PhoneMap
 from .scripts import NOTHING, Report
 
@@ -50,6 +50,12 @@ ACTION_BANKS, HIT = (1, 4), (4, 0)
 #: title effect (bank 7) of the second and third title picture: one layer with a picture of
 #: img_etc.dat (number behind the mark) and its rectangle (width before the end mark, 18 high); all alike but for these two
 TITLE_BANK, TITLE_SIZE, TITLE_MARK, TITLE_END = 7, 42, b"\x01\x00\x30", b"\x12\x00\x01\x00\x02"
+FADING_SIZE = 53                               # the same picture coming up in 20 frames; its number is one higher, the opening shows it
+#: Bank 7 is not numbered alike: Android set the titles anew for five languages. The numbers below 71 that mean the same there, the first
+#: of the free numbers for the others, the Japanese title pictures, and the maps of dumps whose opening shows titles (light, dark)
+SAME_TITLES, OTHER_TITLES = {0, 1, 2, 3, 11, 43, 44, 45}, 160
+ANDROID_TITLES = {15, 20, 25, *range(89, 129, 5)}
+OPENINGS = ((4, 208), (5, 14))
 #: pictures of titles that a dump has but no effect of a dump uses for the chapter: scenario -> entry of img_etc.dat
 TITLE_PICTURES = {8: 22, 12: 30}
 
@@ -73,6 +79,8 @@ class Sources:
         self.phone = {g: f for g, (_b, f) in dumps.items()}
         self.android, self.approved, self.recovered = android, approved or (lambda *a: None), dict(recovered or {})
         self.songs, self.titles = dict(songs or {}), dict(titles or {})
+        self._workshop: Optional[effects.Workshop] = None
+        self.plain_hits = False                                                                    # battle effects that no dump has: a plain hit, for smaller files
         self.pictures = dict(pictures or {})
         self.order = [g for g in NEWEST if g in self.phone]
         self.boot = {g: packs.read_boot(f["boot_data.dat"]) for g, f in self.phone.items()}
@@ -187,6 +195,12 @@ class Sources:
                         out[k].append(b"")
                     out[k][i] = out[k][i] or e
         return out
+
+    def workshop(self) -> effects.Workshop:
+        """Android's effects for the phone, made once for all chapters."""
+        if self._workshop is None:
+            self._workshop = effects.Workshop(self.android, self.merged_banks("btlanm.dat"), self.merged_banks("bip.dat"))
+        return self._workshop
 
     def sounds(self, scenario: int) -> List[List[bytes]]:
         out: List[List[bytes]] = [[], [], []]
@@ -556,10 +570,70 @@ def _chunks(rows: Sequence[Tuple[int, bytes]], limit: int) -> List[List[Tuple[in
     return out
 
 
+def _shows(c: bytes) -> int:
+    """The number of the title effect that a command starts, or -1."""
+    return c[2] if c and c[0] == 0x25 and len(c) > 3 and c[1] == TITLE_BANK else -1
+
+
+def _title_effects(s: Sources, m: PhoneMap, theirs: AndroidMap, scenario: int, report: Report):
+    """Titles as on the phone: the opening of a chapter shows the logo, the part and the name of the chapter, as the openings of the dumps
+    do; pictures for other languages go; what else Android numbers anew gets a number that no phone effect has."""
+    for e in m.events:
+        for i, c in enumerate(e.commands):
+            before = e.commands[i - 1] if i else b""
+            if _shows(c) >= 0 and before[:1] == b"\x3f" and int.from_bytes(before[1:3], "big") > i:
+                e.commands[i] = NOTHING                                                   # jumped over: another language
+                report["title pictures of other languages"] += 1
+    if any(_shows(c) in ANDROID_TITLES for e in theirs.events for c in e.commands):
+        ids = _title_numbers(dict(enumerate(s.boot[s.order[0]])), scenario)
+        chapter, number = OPENINGS[ids[0] == DARK_TITLE]
+        model = s.phone_maps(chapter).get(number)
+        like = _title_numbers(dict(enumerate(s.boot[chapter])), chapter)
+        body = next((e.commands for e in model.events if any(_shows(c) == like[1] + 1 for c in e.commands)), None) if model else None
+        for e in m.events if body else ():
+            start = next((i for i in range(len(e.commands) - 1) if e.commands[i][:1] == b"\x2a" and e.commands[i + 1] == b"\x32\x14"), None)
+            stop = max((i for i, c in enumerate(e.commands) if c == b"\x32\x0f"), default=-1)
+            if start is None or stop < start:
+                continue
+            first = next(i for i, c in enumerate(body) if c == b"\x32\x1e")
+            last = max(i for i, c in enumerate(body) if c == b"\x32\x0f")
+            shown = {like[0]: ids[0], like[1] + 1: ids[1] + 1, like[2] + 1: ids[2] + 1}
+            new = [c[:2] + bytes([shown[_shows(c)]]) + c[3:] if _shows(c) in shown else c for c in body[first:last + 1]]
+            if not ids[2]:                                                                            # one title only: out after it
+                turn = next(i for i, c in enumerate(new) if c[:1] == b"\x26")
+                back = max(i for i, c in enumerate(new) if c[:1] == b"\x2a")
+                new = new[:turn - 1] + new[back:]
+            if len(new) > stop + 1 - start:
+                e.commands[start:stop + 1] = new
+            else:                                                                                  # jumps name lines, so the others keep theirs
+                e.commands[start:stop + 1] = new + [NOTHING] * (stop + 1 - start - len(new))
+            report["openings shown as on the phone"] += 1
+            for other in m.events:
+                other.commands = [NOTHING if _shows(c) in ANDROID_TITLES else c for c in other.commands]
+    for e in m.events:
+        for i, c in enumerate(e.commands):
+            n = _shows(c)
+            if n == 5 and not scenario:                                                               # the prologue
+                e.commands[i] = c[:2] + b"\x08" + c[3:]
+            elif n >= 0 and n not in SAME_TITLES and n < 71 and n not in _phone_titles(s, scenario):
+                e.commands[i] = c[:2] + bytes([n + OTHER_TITLES]) + c[3:]
+
+
+def _phone_titles(s: Sources, scenario: int) -> Set[int]:
+    ids = _title_numbers(dict(enumerate(s.boot[s.order[0]])), scenario)
+    return {i + k for i in ids if i for k in (0, 1)} | {18, 33, 34}
+
+
 def _no_ships(m: PhoneMap, report: Report):
     """A scene that turns on the look of the world map (0x64, bit 2048) in a hall also wakes the common event of the ships (267), for
     which events 1 to 5 are ships. In the last hall five people stand there: the confirm key put the player aboard one of them, for good.
     The event is told what it finds out for itself on every other map: no ships here (flag 0:4)."""
+    if m.flags & maps.WORLD3D and not {1, 2, 3, 4, 5} <= {e.number for e in m.events}:                        # a flight shown on a world map: the same loop
+        report["scenes on a world map without its ships"] += 1                                         # would ask for events that are not there
+        for e in m.events:
+            if e.commands:
+                e.commands = ends.insert(e.commands, 0, [NO_SHIPS])
+        return
     if m.flags & maps.WORLD3D or any(e.number in range(1, 6) and e.head[8] == 8 for e in m.events):
         return
     for e in m.events:
@@ -609,9 +683,12 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
             built.end = ends.close(out, theirs, s.phone_maps(ends.CARD_CHAPTER), scenario, last, ways, report, light)
             for k in set(out) - set(theirs):
                 built.maps[k] = "made after Ranger's"
+        _title_effects(s, out[n], a, scenario, report)
         _no_ships(out[n], report)
+        maps.two_sides(out[n], scenario, report)
         for number in maps.order_figures(out[n]):
             report.lost("a figure past the 31 that the phone shows on a map", (n, number))
+        maps.without_ghosts(out[n], report)
         built.maps[n] = f[5].source if f else "Android's"
         if ledger is not None:
             ledger.keep("map", out[n].write(), raw)
@@ -1094,8 +1171,7 @@ def _packs(s: Sources, built: Built, ours, scenario: int, boot):
             if i >= 0 and (i >= len(rows) or not rows[i]) and i < 100 and name == "bg.dat":
                 built.missing["battle backgrounds"].append(i)
         built.files[name] = packs.write_pack([e if i in used else b"" for i, e in enumerate(rows)])
-    for name in ("bip.dat", "feimg.dat"):
-        built.files[name] = s.phone[s.order[0]][name]
+    built.files["feimg.dat"] = s.phone[s.order[0]]["feimg.dat"]
     # sounds
     banks = s.sounds(scenario)
     common = set.intersection(*[{i for i, e in enumerate(read_sounds(s.phone[g]["snd.dat"])[0]) if e} for g in s.order if g])
@@ -1104,27 +1180,41 @@ def _packs(s: Sources, built: Built, ours, scenario: int, boot):
     banks[0] = [e if i in keep or not i else b"" for i, e in enumerate(banks[0])]
     built.files["snd.dat"] = write_sounds(banks)
     # effects and the pictures of the title
-    built.files["btlanm.dat"] = packs.write_pack([packs.write_pack(b) for b in s.merged_banks("btlanm.dat")])
-    effects, pictures = s.merged_banks("btlefc.dat"), s.merged("img_etc.dat")
-    from ..effects.archive import Archive
-    count = Archive(s.android["btlefc_sp.dat"])
-    for k in ACTION_BANKS:                                                                    # an action whose effect is missing would stop the program
-        for i in range(count.entry_count(k)):
-            while len(effects[k]) <= i:
-                effects[k].append(b"")
-            if not effects[k][i]:
-                effects[k][i] = effects[HIT[0]][HIT[1]]
-                built.placeholders["battle effects"].append((k, i))
+    shop = s.workshop()
+    effects, pictures = [list(b) for b in s.merged_banks("btlefc.dat")], s.merged("img_etc.dat")
+    wanted = {(k, i, i) for k in range(TITLE_BANK - 1) for i in range(shop.records.entry_count(k))}                # what actions and battles name
+    for m in ours.values():
+        for e in m.events:
+            for c in e.commands:
+                if c and c[0] == 0x25 and len(c) > 3:
+                    n = c[2] - OTHER_TITLES if c[1] == TITLE_BANK and c[2] >= OTHER_TITLES else c[2]
+                    if c[1] != TITLE_BANK or n not in SAME_TITLES and (n >= 71 or c[2] >= OTHER_TITLES):
+                        wanted.add((c[1], c[2], n))
+    own = []
+    for k, i, source in sorted(wanted):                                                       # an effect that is missing would stop the program
+        while len(effects[k]) <= i:
+            effects[k].append(b"")
+        if effects[k][i]:
+            continue
+        made = shop.effect(k, source) if s.missing == "stand-in" and (k > 5 or not s.plain_hits) else None
+        effects[k][i] = made or effects[HIT[0]][HIT[1]]
+        (built.stand_ins if made else built.placeholders)["effects"].append((k, source))
+        if made:
+            own.append(made)
+    animations, drawings = shop.needed(own)
+    built.files["btlanm.dat"] = packs.write_pack([packs.write_pack(b) for b in animations])
+    built.files["bip.dat"] = packs.write_pack([packs.write_pack(b) for b in drawings])
     _title(s, built, boot, scenario, effects, pictures)
     built.files["btlefc.dat"] = packs.write_pack([packs.write_pack(b) for b in effects])
 
 
 def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
     ids = _title_numbers(dict(enumerate(boot)), scenario)
+    fading = next((e for e in effects[TITLE_BANK] if len(e) == FADING_SIZE and e.count(TITLE_MARK[1:]) == 1), None)
     bank = effects[TITLE_BANK]
     dark = ids[0] == DARK_TITLE
     for k, number in enumerate(ids):
-        while len(bank) <= number:
+        while len(bank) <= number + 1:
             bank.append(b"")
         if bank[number] or (k and not number):
             continue
@@ -1147,6 +1237,12 @@ def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
         new = bytearray(like)
         new[at], new[size - 1] = entry, width
         bank[number] = bytes(new)
+        if fading is not None and not bank[number + 1]:
+            coming = bytearray(fading)
+            coming[fading.index(TITLE_MARK[1:]) + 2] = entry
+            for at in (39, 46):                                                                        # width and height in both key frames
+                coming[at:at + 2] = bytes([width, 18])
+            bank[number + 1] = bytes(coming)
     ref = re.compile(rb"\x30(.)\x01\x00", re.S)
     keep = {int(dark), *ends.CARD_PICTURES}                                     # the logo on the light or on the dark ground
     for number in ids + [4, 11, 44, 45]:

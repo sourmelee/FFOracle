@@ -114,3 +114,5 @@ Android poses fewer animations and flips them with the layer. Mobile poses the f
 - Mobile's after-images and background flashes have Android equivalents (child animation controllers, event layers), but they are not converted yet (`../development/ports.md`). Weapon layers are converted when the weapon port is in the set (§6).
 - How the Android battle treats a record whose layer count, textures and animations all changed is verified only through FFOracle's Android effect model (MEDIUM). In-game runs are pending (M10).
 - Five Chapter 4 bank-1 effects (1:57, 1:58, 1:72, 1:73, 1:79) animate past the end of their `btlanm` data; the jar throws on them (`method_840`). The other chapters' copies play.
+- The other direction, Android's effects as phone records, is `ffd/bridge/effects.py` (2026-12-25, `../development/bridge.md`). A picture that stands (visibility 2) does not run its alpha tween (`method_840` returns first), so fades of
+  standing frames go in steps.

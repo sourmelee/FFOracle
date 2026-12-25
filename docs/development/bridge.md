@@ -59,6 +59,19 @@ all of them so.
 Tiles that only Android's sheets have are drawn into the same empty places of the phone's sheets, and the ways of all tiles (`capk.dat`) are Android's: a dump holds the ways
 of its own time, with default rows for sheets that its chapter does not use. With them a closed way stood where a door is, and Dusk stopped at its 16th map (HIGH: map 307, 14/10).
 
+**Effects.** An effect that no dump has would be null in the phone's program and stop it, so `ffd/bridge/effects.py` writes Android's down again: it plays the record with the ARM-checked model
+(`formats/effects.md`), looks at every second tick, and turns what each layer shows into a phone layer (picture, animation or box; place relative to figure, target or screen; alpha; sounds). Nested effects are
+laid flat. A phone cannot scale, tint, turn freely or add light: sizes become pictures (a quarter, a half, whole, double), tints pictures in these colours, angles quarter turns, added light half
+transparency, circles dotted discs. At most 40 layers, 255 frames of movement (the eight 60-second picture scrolls of the credits stop with their first picture in the middle), 256 different states.
+The animation numbers of `btlanm` do not carry over: of 105 records that both editions have, 81 hold other animations or another order, so converted effects always bring Android's own (HIGH, census). Files grow by about
+0.5 MB; `--plain-hits` leaves the 93 battle effects as a plain hit.
+
+**Titles.** Bank 7 is numbered alike only for 0–3, 11 and 43–45. Rebuilt openings follow the openings of dumped chapters 4 (light) and 5 (dark): logo, part, chapter name. Other numbers below 71 move up by 160.
+
+**What stops the phone's program and Android passes over** (HIGH, each seen as an exception of the jar): a missing effect (`class_10.method_331`), an event of kind 0 without a figure because the map has more than
+31 (`method_447`), a command for a missing figure (0x20, 0x25, 0x5a, 0x68), party or bag number 2 (0x71; the phone has two), a way with parameter 6 = 1 on an event without a figure (common event 260 opens the door's picture), and
+the ships' common event 267 on a world map without events 1 to 5. The builder mends all of them.
+
 A map of a recovered record that is narrower than Android's gets its place from the doors that both editions share where its tiles do not tell it (map 2700 of the Finale: 13 columns).
 
 Approved pictures come from `data/approved_ports.json` (at half size) and, with `--accepted … --accepted-pictures …`, from character sheets accepted in the Character

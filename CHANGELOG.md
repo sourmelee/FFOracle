@@ -25,8 +25,17 @@ commit as the changelog entry.
 - **The open world of the Finale** (`ffd/bridge/ends.py`): the 147 doors of its first part into earlier chapters, the three of the second and the 150 ways back stay in the rebuilt files, for FFTrainman, which
   opens the other chapter's file there. `tools/bridge.py build 0,3,4,5` writes the dumped chapters "with doors". `--closed` leaves the ways out.
 
+- **Android's effects for the phone** (`ffd/bridge/effects.py`). 256 effects that no dump has (93 of battles, the lights, rain and magic circles of maps, the pictures of the credits) are played with the
+  Android model and written as phone records with their pictures and animations: 15 frames a second, half size, few colours, pictures of their own for tints and sizes. They replace the plain hit.
+  `--plain-hits` keeps the plain hit for battle effects (about 0.5 MB less a chapter).
+- **Openings as on the phone.** Rebuilt chapters show logo, part and chapter name the way the openings of the dumps do; Android's titles for other languages go.
+
 ### Fixed
 
+- Rebuilt chapters, found by running them in the original program: map effects that were missing, a 32nd figure on a map, a third party or bag, doors that open a picture they do not have, commands for events
+  without a figure, and the confirm key in a flight over a world map each stopped it.
+- Android numbers the title effects (bank 7) anew; the numbers of converted scripts are translated.
+- `bip.dat` of a rebuilt chapter holds the pictures of all dumps, not of one.
 - Rebuilt chapters: tiles that only Android's sheets have are drawn into the phone's sheets and keep their numbers, and the ways of tiles come from Android. Closed doors stopped the story of Dusk.
 - Rebuilt second part of the Finale: the last battle stopped because a background that only its script names was missing; the card after it stopped because the figure it stands on was missing; in the last hall
   the confirm key could put the player aboard a person for good.

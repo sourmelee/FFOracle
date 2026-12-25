@@ -331,9 +331,44 @@ FIGURES = 31
 _NO_FIGURE = {0x00, 0x01, 0x03, 0x04, 0x05, 0x32, 0x36, 0x3B, 0x3D, 0x3F, 0x4F, 0x6B}
 
 
+def _figures_named(c: bytes) -> List[int]:
+    """Events that a command moves, places, dresses or hangs an effect on, where it names them itself."""
+    op = c[0] if c else 0
+    if op == 0x68 and len(c) > 4 and not c[3] & 4:
+        return [c[1]]
+    if op == 0x20 and len(c) > 3 and not c[2] & 1:
+        return [c[3]]
+    if op == 0x5A and len(c) > 5 and not c[3] & 1:
+        return [c[4]] + ([c[5]] if c[1] == 3 and not c[3] & 2 else [])
+    if op == 0x25 and len(c) > 14:
+        return [c[at + 1] for at in (6, 10) if c[at] == 0]
+    return []
+
+
+PLAYER = 125
+
+
+def without_ghosts(m: PhoneMap, report: Report):
+    """Android's scripts sometimes move an event that has no figure, and Android passes over it. The phone's program stops there
+    (class_10: the figure is null), so these commands go."""
+    figures = {e.number & 255 for e in m.events if e.head[7] == 0} | {PLAYER}
+    for e in m.events:
+        for i, c in enumerate(e.commands):
+            if e.head[7] and c[:1] == b"\x6b" and e.commands[i + 1:i + 2] and e.commands[i + 1][:4] == b"\x66\x01\x00\x01":
+                at = c.find(b"\0\x06\0\0\0\x01", 3)
+                if at > 0 and not (at - 3) % 6:                                                       # a way that opens its own picture first
+                    e.commands[i] = c[:at + 5] + b"\0" + c[at + 6:]
+                    report["doors without a figure, not opened"] += 1
+                continue
+            if any(k not in figures for k in _figures_named(c)):
+                e.commands[i] = scripts.NOTHING
+                report["commands for an event without a figure taken out"] += 1
+
+
 def order_figures(m: PhoneMap) -> List[int]:
     """Where a map has more figures than the phone shows, the ones that do nothing and that no command names go to the end, those
-    without a picture first of all; the program looks events up by their number. The numbers of the figures left out."""
+    without a picture first of all; the program looks events up by their number. Those that are still too many go: the phone's program
+    stops when an event has no figure (``class_10.method_447``). The numbers of the figures left out."""
     figures = [e for e in m.events if e.head[7] == 0]
     if len(figures) <= FIGURES:
         return []
@@ -344,4 +379,21 @@ def order_figures(m: PhoneMap) -> List[int]:
             return 0
         return 1 if e.head[0x2B] << 8 | e.head[0x2C] else 2
     m.events.sort(key=rank)
-    return [e.number for e in m.events if e.head[7] == 0][FIGURES:]
+    left = [e for e in m.events if e.head[7] == 0][FIGURES:]
+    for e in left:
+        if e.commands:                                                                                # its script may still be called
+            e.head = e.head[:7] + b"\x01" + e.head[8:]
+        else:
+            m.events.remove(e)
+    return [e.number for e in left]
+
+
+def two_sides(m: PhoneMap, scenario: int, report: Report):
+    """Android keeps a third party and a third bag for scenes with others (op 0x71). The phone has two of each and stops at a third: the
+    other side's take their place, which a chapter of one side leaves empty and the end of the Finale no longer needs."""
+    other = 0 if scenario in (3, 5, 7, 9) else 1
+    for e in m.events:
+        for i, c in enumerate(e.commands):
+            if c and c[0] == 0x71 and len(c) == 4 and (c[1] & 1 and c[2] > 1 or c[1] & 2 and c[3] > 1):
+                e.commands[i] = bytes([0x71, c[1], other if c[2] > 1 else c[2], other if c[3] > 1 else c[3]])
+                report["a third party or bag, the other side's on a phone"] += 1

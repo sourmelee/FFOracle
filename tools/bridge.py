@@ -41,6 +41,7 @@ NAMES = {**C.LOST, **{g: n for g, n in C.DUMPED.items()}}
 def _sources(args):
     s = files.load(args.sp_dir, args.obb, args.jar, not args.no_recipes, args.accepted, args.accepted_pictures, _songs(args), not getattr(args, "no_recovered", False), getattr(args, "missing", "stand-in"))
     s.world = not getattr(args, "closed", False)
+    s.plain_hits = getattr(args, "plain_hits", False)
     if getattr(args, "overlay", None):
         s.android = {**s.android, **{p.name: p.read_bytes() for p in Path(args.overlay).iterdir() if p.is_file()}}
         s.tables = C.tables.android_sections(s.android["boot_data.dat"])
@@ -213,6 +214,7 @@ def main(argv=None):
         q.add_argument("--jar", help="the phone's jar (some port recipes)")
         q.add_argument("--missing", choices=("stand-in", "placeholder"), default="stand-in",
                        help="pictures that no phone file or approved drawing has: Android's in the phone's style (listed for review), or a visible placeholder")
+        q.add_argument("--plain-hits", action="store_true", help="a plain hit for the battle effects that no dump has (about 0.5 MB less a chapter)")
         q.add_argument("--closed", action="store_true", help="without the doors between the Finale and the earlier chapters, which only FFTrainman can open")
         q.add_argument("--no-recipes", action="store_true", help="placeholders in place of pictures from data/approved_ports.json")
         q.add_argument("--no-recovered", action="store_true", help="do not use what the Gladiators' Hall dump kept of the Finale")
