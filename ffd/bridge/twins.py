@@ -6,7 +6,8 @@ known phone map gives the lost one its size and its cells. All others keep the s
 """
 from __future__ import annotations
 
-from typing import Dict, Iterable, Mapping, Optional, Tuple
+from collections import Counter
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .maps import Place
 from .records import AndroidMap, PhoneMap
@@ -56,6 +57,28 @@ def arrivals(m) -> Dict[Tuple[int, int], Tuple[int, int, int]]:
     return out
 
 
+def keep_arrivals(m: PhoneMap, a: AndroidMap, dump: PhoneMap, places: Callable[[int], Optional[Place]]) -> int:
+    """An arrival that Android left as it was, though it widened the room (a scene; its player is not seen there), or moved by just as much
+    as the room, is the dump's in the new record ``m``. How many."""
+    ours, theirs, now, n = arrivals(dump), arrivals(a), arrivals(m), 0
+    for e in m.events:
+        k = 0
+        for i, c in enumerate(e.commands):
+            if (e.number, k) in now and len(c) > 2 and c[0] == 0x6B and c[1] == 2 and any(c[3 + 6 * j:5 + 6 * j] == b"\0\0" for j in range(c[2])):
+                there = ours.get((e.number, k))
+                then, room = theirs.get((e.number, k)), places(there[0]) if there else None
+                moved = room and then and (then[0], then[1] - room.dx, then[2] - room.dy)
+                if there and there in (then, moved) and there != now[e.number, k] and there[0] == now[e.number, k][0]:
+                    for j in range(c[2]):
+                        at, which = 5 + 6 * j, int.from_bytes(c[3 + 6 * j:5 + 6 * j], "big")
+                        if which in (2, 3):
+                            c = c[:at] + there[which - 1].to_bytes(4, "big", signed=True) + c[at + 4:]
+                    e.commands[i] = c
+                    n += 1
+                k += 1
+    return n
+
+
 def by_ways(ours: Mapping[int, PhoneMap], theirs: Mapping[int, AndroidMap], number: int) -> Optional[Tuple[int, int]]:
     """How far a map's cells are moved, from where the same doors of both editions lead to in it; None where they do not agree."""
     found = set()
@@ -68,12 +91,34 @@ def by_ways(ours: Mapping[int, PhoneMap], theirs: Mapping[int, AndroidMap], numb
     return found.pop() if len(found) == 1 else None
 
 
+DOOR = 6                    # trigger: walked onto
+SCREEN = 20                 # cells
+
+
+def anchors(p: PhoneMap, a: AndroidMap) -> List[Tuple[int, int, int, int]]:
+    """(Android's x, y, dx, dy) of the events that both records have: doors, and others whose move at least two more share. Events parked in the corner say nothing."""
+    ours = {e.number: e.head for e in p.events if e.head[4]}
+    rows = [(h[2], h[3], h[2] - ours[e.number][2], h[3] - ours[e.number][3], h[8] == DOOR) for e in a.events for h in (e.head,)
+            if h[4] and h[2] + h[3] > 8 and e.number in ours and ours[e.number][4:6] == h[4:6] and ours[e.number][7:9] == h[7:9] and sum(ours[e.number][2:4]) > 8]
+    shared = Counter(r[2:4] for r in rows)
+    return [r[:4] for r in rows if r[4] or shared[r[2:4]] > 2]
+
+
 def place(p: PhoneMap, a: AndroidMap, source: str = "dump") -> Place:
+    """The picture tells where it lies; where Android drew it anew, the events do."""
     if (p.width, p.height) == (a.width, a.height):
-        return Place(0, 0, p.width, p.height, source)
-    found = offset(p, a)
-    dx, dy = found[1:] if found and found[0] >= SURE else (0, 0)
-    return Place(dx, dy, p.width, p.height, source)
+        return Place(0, 0, p.width, p.height, source, True)
+    found, known = offset(p, a), anchors(p, a)
+    votes = Counter(r[2:] for r in known).most_common(1)
+    if found and found[0] >= SURE:
+        move, sure = found[1:], True
+    elif votes and 2 * votes[0][1] >= len(known):
+        move, sure = votes[0][0], votes[0][1] > 1
+    else:
+        move, sure = (0, 0), False
+        if p.width < SCREEN < a.width and (a.width - p.width) % 2 == 0:                            # a small room got the same floor on both sides, to fill Android's screen
+            move = (a.width - p.width) // 2, 0
+    return Place(*move, p.width, p.height, source, sure, tuple(known) if any(r[2:] != move for r in known) else ())
 
 
 def likeness(a: AndroidMap, b: AndroidMap) -> float:

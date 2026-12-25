@@ -128,7 +128,7 @@ class Sources:
                 if m is not None and m.cells[0]:
                     got = twins.place(m, a, "recovered" if scenario in self.recovered else "dump")
                     moved = twins.by_ways(ours, theirs, number) if (m.width, m.height) != (a.width, a.height) else None
-                    if moved:                                                                      # where its pictures are other tiles, its doors tell
+                    if moved and any(moved) and not got.sure:                                                   # neither its picture nor its events tell: its doors do
                         got = maps.Place(*moved, m.width, m.height, got.source)
                 else:
                     f = self.known().twin(a)
@@ -658,6 +658,7 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
     if scenario in s.phone:
         # For the open world of the Finale the scripts must be Android's throughout: it mended what a second visit would start again (the
         # tree of Bard asks flag 1:65, the phone 1:66) and moved some arrivals. Without that world the dump's records stay.
+        kept_maps = kept
         kept = {} if s.world else {n: m for n, m in kept.items() if n in theirs}
     out, page = {}, flag_page(s.tables, scenario)
     raws = {n: a.write() for n, a in theirs.items()} if ledger is not None else {}
@@ -680,6 +681,8 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
         f = found[n]
         out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report,
                                s.stand_ins() if s.missing != "stand-in" else {})
+        if scenario in s.phone and n in kept_maps and (same := twins.keep_arrivals(out[n], a, kept_maps[n], lambda k: s.place(scenario, k))):
+            report["arrivals that Android left as on the phone"] += same
         if last and n == last.map:
             light = None if _title_numbers(s.tables, scenario)[0] == DARK_TITLE else s.phone_maps(ends.LIGHT_CHAPTER).get(ends.LIGHT_CARD)
             built.end = ends.close(out, theirs, s.phone_maps(ends.CARD_CHAPTER), scenario, last, ways, report, light)

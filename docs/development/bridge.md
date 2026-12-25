@@ -91,6 +91,13 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
 
 (With both sources of approved pictures; "size" against the phone's 800,000 bytes. A larger chapter runs in FFTrainman only.)
 
+## Where a room lies
+
+`twins.place` compares the pictures of both versions; where Android drew a room anew (tiles of other numbers), the events that both records have decide, and where one door moved
+and another did not, each cell goes by its nearest known event (`maps.Place.at`). A small room without any evidence is taken as widened by the same on both sides, as nearly all are.
+Android left arrivals of scenes, whose player is not seen, at the phone's cell although it widened the room; those stay the dump's (`twins.keep_arrivals`). HIGH for rooms with two or more events,
+MEDIUM for the rest. Rooms that Android built more than twice as large keep Android's size (four, all in Chapters 1 and 3).
+
 ## Checks
 
 * `tools/bridge.py check`: all 522 phone and 1,679 Android maps are read and written back identically; a chapter goes to Android and back identically; the 980 maps of lost

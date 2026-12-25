@@ -16,7 +16,7 @@ from .records import ATTR0, FAR, WORLD3D, AndroidMap, Event, Layer, PhoneMap
 from .scripts import Report
 
 #: common events whose constants in bank 2 name a place: {event: (variable of the map or None, x, y)}
-PLACES_IN_CALLS = {260: (0, 2, 3)}
+PLACES_IN_CALLS = {260: (0, 2, 3), 269: (0, 1, 2)}                          # 269 leaves a vehicle there
 IMMEDIATE = 10
 #: 0x2f FillMapRect: layer on the phone -> on Android (tiles 0, 1, then the attribute codes of layer 0, 1)
 FILL_LAYER = {0: 0, 1: 1, 2: 3, 3: 4}
@@ -35,6 +35,16 @@ class Place:
     width: int = 0
     height: int = 0
     source: str = "Android's size"
+    sure: bool = False                                                                            # the pictures or several events agree
+    anchors: Tuple[Tuple[int, int, int, int], ...] = ()                                           # (Android's x, y, dx, dy) of doors and events, where a room was widened in its middle
+
+    def at(self, x: int, y: int, back: bool = False) -> Tuple[int, int]:
+        """The move of one cell: that of the nearest door or event known in both, else the whole picture's. ``back``: x, y are the phone's."""
+        near = min(((max(abs(x - ax + back * dx), abs(y - ay + back * dy)), (dx, dy) != (self.dx, self.dy), dx, dy) for ax, ay, dx, dy in self.anchors), default=None)
+        return near[2:] if near and near[0] <= NEAR else (self.dx, self.dy)
+
+
+NEAR = 6                                                                                          # cells
 
 
 def another_room(a: AndroidMap, there: Optional[Place]) -> bool:
@@ -71,10 +81,12 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
 
     def cell(i, px, py, size, place, bounds=None):
         c = out[i]
-        for p, d, k in ((px, place.dx, 0), (py, place.dy, 1)):
+        read = lambda p: _s16(c, p) if size > 1 else c[p]                                       # noqa: E731
+        dx, dy = place.at(read(px), read(py), back) if px is not None and py is not None else (place.dx, place.dy)
+        for p, d, k in ((px, dx, 0), (py, dy, 1)):
             if p is None or not d:
                 continue
-            v = _s16(c, p) if size > 1 else c[p]
+            v = read(p)
             n = v + sign * d
             if bounds and not 0 <= n < bounds[k]:
                 report.lost(f"{c[0]:#04x}: cell outside the phone's map")
@@ -86,7 +98,8 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
 
     def hidden(there, x, y):
         """An arrival in the corner, outside the phone's picture, where an event waits for the player: the corner on both."""
-        return not back and not (0 <= x - there.dx < there.width and 0 <= y - there.dy < there.height) and x < there.width and y < there.height
+        dx, dy = there.at(x, y)
+        return not back and not (0 <= x - dx < there.width and 0 <= y - dy < there.height) and x < there.width and y < there.height
 
     for i, c in enumerate(commands):
         if i in branches and scenario is None and not known:
@@ -119,8 +132,10 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
                 value = lambda v: int.from_bytes(out[known[v][0]][known[v][1]:known[v][1] + 4], "big", signed=True)   # noqa: E731
                 other = getattr(places, "other", None)
                 there = other(scenario, value(rule[0])) if scenario is not None and other else places.get(value(rule[0]))
+                if there and _s16(c, 3) == 269 and scenario is None and not (value(rule[1]) - there.dx < there.width and value(rule[2]) - there.dy < there.height):
+                    there = here                                                                   # a flight's map stands for the world it is shown over
                 if there and not hidden(there, value(rule[1]), value(rule[2])):
-                    for v, d in zip(rule[1:], (there.dx, there.dy)):
+                    for v, d in zip(rule[1:], there.at(value(rule[1]), value(rule[2]), back)):
                         if d and value(v) >= 0 and known[v] not in moved:
                             line, p = known[v]
                             moved.add(known[v])
@@ -162,7 +177,8 @@ def _event(e: Event, to_android: bool, here: Place, places, limits, report: Repo
         head = head[:EXTRA_AT] + head[EXTRA_AT + EXTRA:]
         sign = -1
     if e.head[4] or e.head[5]:                                                                # a size: the event has a place on the map
-        x, y = e.head[2] + sign * here.dx, e.head[3] + sign * here.dy
+        dx, dy = here.at(e.head[2], e.head[3], to_android)
+        x, y = e.head[2] + sign * dx, e.head[3] + sign * dy
         w, h = e.head[4], e.head[5]
         if to_android and (e.head[8] in PARKED if twin is None else twin.head[2:4] == e.head[2:4]):
             x, y = e.head[2], e.head[3]
@@ -171,7 +187,7 @@ def _event(e: Event, to_android: bool, here: Place, places, limits, report: Repo
             x, y = max(x, 0), max(y, 0)
             if x2 <= x or y2 <= y:                                                            # one that nobody walks into, parked in the corner: Android left it there
                 x, y = min(e.head[2], limits[0] - 1), min(e.head[3], limits[1] - 1)
-            elif here.dx or here.dy or (x2 - x, y2 - y) != (w, h):
+            elif dx or dy or (x2 - x, y2 - y) != (w, h):
                 w, h = x2 - x, y2 - y
         head = head[:2] + bytes([x & 255, y & 255, w, h]) + head[6:]
     return Event(head, commands)
@@ -203,7 +219,8 @@ def to_phone(a: AndroidMap, name: bytes = b"", place: Optional[Place] = None, pl
                  map_flags=a.clear_cell & 0xFFFF, colour=(a.colour >> 8 | a.colour << 24) & 0xFFFFFFFF, song=a.song, battle_song=a.battle_song, battle_bg=a.battle_bg,
                  encounters=a.encounters, name=name)
     layer, x, y, facing = a.entry
-    m.entry = layer, min(max(x - place.dx, 0), 255), min(max(y - place.dy, 0), 255), facing
+    dx, dy = place.at(x, y)
+    m.entry = layer, min(max(x - dx, 0), 255), min(max(y - dy, 0), 255), facing
 
     def window(cells, empty):
         if cells is None:

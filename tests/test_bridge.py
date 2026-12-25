@@ -398,6 +398,25 @@ class SongTests(unittest.TestCase):
         self.assertEqual((song.title, song.events(0)[-1][0]), ("試作", 960))
 
 
+class PlaceTests(unittest.TestCase):
+    """Rooms that Android widened."""
+
+    @staticmethod
+    def event(number, x, y, kind):
+        return Event(number.to_bytes(2, "big") + bytes([x, y, 1, 1, 0, 1, kind]) + bytes(40), [])
+
+    def test_events_tell_where_android_drew_a_room_anew(self):
+        phone = PhoneMap(width=22, height=30, cells=[[1] * 660, None], events=[self.event(1, 14, 20, 6), self.event(2, 9, 14, 6), self.event(3, 5, 25, 1)])
+        android = AndroidMap(width=28, height=30, layers=[Layer(cells=[2] * 840)], events=[self.event(1, 20, 20, 6), self.event(2, 15, 14, 6), self.event(3, 5, 25, 1)])
+        there = twins.place(phone, android)
+        self.assertEqual((there.dx, there.dy, there.sure), (6, 0, True))
+        self.assertEqual(there.at(20, 18), (6, 0))
+
+    def test_a_room_widened_in_its_middle(self):
+        there = maps.Place(0, 0, 34, 36, "dump", True, ((9, 21, 0, 0), (32, 17, 4, 0)))
+        self.assertEqual((there.at(32, 14), there.at(9, 18), there.at(28, 14, True)), ((4, 0), (0, 0), (4, 0)))
+
+
 class BranchTests(unittest.TestCase):
     def test_a_script_that_names_a_chapter_once_for_two_doors(self):
         """A passage with two ends: the script asks where the player looks, and goes to one of two cells of the other chapter's map."""
