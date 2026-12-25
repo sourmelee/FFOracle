@@ -198,7 +198,7 @@ class Sources:
         return out
 
     def workshop(self) -> effects.Workshop:
-        """Android's effects for the phone, made once for all chapters."""
+        """Android's effects for the phone, made once for all chapters that look into the dumps in the same order."""
         if self._workshop is None:
             self._workshop = effects.Workshop(self.android, self.merged_banks("btlanm.dat"), self.merged_banks("bip.dat"))
         return self._workshop
@@ -717,7 +717,7 @@ def build(s: Sources, scenario: int, values: str = "phone", log: Callable[[str],
     built = Built(scenario)
     order = sorted((g for g in NEWEST if g in s.phone), key=lambda g: g != scenario)                   # a dumped chapter: its own files first
     if order != s.order:
-        s.order, s._animations, s._stand_ins, s._added, s._sheet_tiles = order, None, None, None, None
+        s.order, s._animations, s._stand_ins, s._added, s._sheet_tiles, s._workshop = order, None, None, None, None, None
     report, boot = built.report, list(s.boot[s.order[0]])
     ours, theirs = build_maps(s, scenario, built, ledger)
     log(f"{len(ours)} maps")

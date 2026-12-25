@@ -423,6 +423,16 @@ class RebuildTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 rebuild.rebuild("main.obb", Path(folder) / "none", folder)
 
+    def test_effects_are_made_anew_for_a_dump_that_comes_first(self):
+        class Enough(Exception):
+            pass
+        s = SimpleNamespace(phone=dict.fromkeys(chapter.NEWEST, {}), order=list(chapter.NEWEST), boot=dict.fromkeys(chapter.NEWEST, []), _workshop="of the lost chapters")
+        with mock.patch.object(chapter, "build_maps", side_effect=Enough):
+            for scenario, kept in ((9, True), (3, False)):
+                with self.assertRaises(Enough):
+                    chapter.build(s, scenario)
+                self.assertEqual((s.order[0], s._workshop is not None), (15, True) if kept else (3, False))
+
     def test_all_chapters_and_a_stop(self):
         with tempfile.TemporaryDirectory() as folder:
             self.dump(4, folder, "Chapter4.sp")

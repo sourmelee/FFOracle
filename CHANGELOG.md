@@ -51,6 +51,7 @@ commit as the changelog entry.
 
 - **Formations of Final Fantasy** (WonderSwan Color, *Origins*, *Dawn of Souls*, PSP, 3DS, Android): the kind of line-up was read from the record before. Beside the Famicom 24 formations differ now instead of 96.
 - The rebuilt Dancer chapter shows its name on the title: a dump has the effect for it but not the picture, so the place stayed empty.
+- A dumped chapter "with doors" keeps the battle pictures and animations of its own dump, whichever chapter was built before it. The result no longer depends on the order.
 
 ## [0.62.0] - 2026-12-25
 
