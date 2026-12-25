@@ -15,6 +15,7 @@ from types import ModuleType
 from typing import Callable, Mapping, Optional
 
 from ..browser.tab import MONO, DataBrowserTab
+from ..effects.show_tab import ShowPage
 from ..gui_core.asset_gallery import AssetGalleryTab
 from ..gui_core.base import TabBase
 from ..gui_core.image_panel import ImagePanel
@@ -172,6 +173,11 @@ class BackgroundTab(_Gallery):
 
 class EffectTab(_Gallery):
     LABEL, KIND = "Battle effects", "effects"
+
+
+class ShowTab(_Rom, ShowPage):
+    def _find(self, edition):
+        return noted(self.data, edition, self.GAME.find(self.data, edition))
 
 
 class InterfaceTab(_Gallery):
@@ -481,7 +487,7 @@ class _Viewed:
             self._show_views()
 
 
-PAGES = (SavesTab, BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, SoundTab, TextTab, ExtractTab,
+PAGES = (SavesTab, BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, ShowTab, SoundTab, TextTab, ExtractTab,
          MapTab)
 
 

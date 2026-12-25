@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "78b96dfe67bf976bdd3607302942f455dcd871b4",
+ "commit": "c0f0e86237fe183f7df35c2fa7d72078cd2d0fdb",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -144,6 +144,12 @@
   "schemas/ffl_imode_boot_data.json": "df3d6ffdf10c7416bbccca5a6c77ad12f8d39fd79bac56fbb3dae4bdf6ac6bae",
   "schemas/ffl_imode_boot_data_v6.json": "8633dd6df8f7b0ff4f5018d271251760a55feaa37a7d74013d54ecaae48f38f1",
   "data/picture_names.json": "8fd76a6ad3d66e7d6fa19d0046e80e4b6070d0072ad748720da31a247949cbd9",
+  "tools/snes_dis.py": "bc624e58e170ef2e6a819c07bacb43d0161d3cb6981ac72c9d907e20035f8d4c",
+  "tools/snes_bench.py": "eb95350b367b189a1a76cdc55d3205840d1e4f6fe292f4d33c1d8a7fe1a352e2",
+  "tools/snes_stage.py": "bbcc0714fb75cd1cc80d78c3f478d0f708344ea805faff0a6ecfa9ed2afa45d3",
+  "tools/ff4_snes_stage.py": "b256481d1643bc57f07ababad4526a875064f952c4ce8e5884c9fa8684025173",
+  "tools/ff5_snes_stage.py": "30556ebb7c5fb0f92708c22c83aeda80f321760ccfed75e9d483ac3d7ca9b48d",
+  "tools/ff6_snes_stage.py": "19ab461ab9c41f8f727df89b62d89ffc6e02fcdf6af20653fce8c637c6b4daf0",
   "tools/js_lite.py": "6f0396fc191b22a3c4a88d16bcde7ff789ed7516fe6f4edcffb802f3e883efbd",
   "tools/ffrk_cache.py": "1c4465968a73c5584c590ca3ac70a7c8739004ee9dfa75fe5f38ede4084257a1",
   "tools/ffrk_program.py": "a9f67813685d21b76754a069c97e62cc8625a1c855c66da552b29b6ac06152b4",
@@ -152,15 +158,5 @@
   "tools/ffrk_rules.py": "643d224b2697c176c85a33b1f40d04682a0b308a7f495a5e02e98e048048ccdf",
   "tools/ffrk_media.py": "23976c96e5fdef0e5724d88f4aa9abe5db786c94f1bc113a0fe6ecbccf2d6e8d",
   "data/ffrk_names.json": "534a3b923a873d6296ba369992ebf33c98a34156ca9cfaf494c1ce958669e8c4"
- },
- "later": {
-  "tools/js_lite.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_cache.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_program.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_tables.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_db.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_rules.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "tools/ffrk_media.py": "fe122c79b97225d66e499f362a294224d136f5a4",
-  "data/ffrk_names.json": "fe122c79b97225d66e499f362a294224d136f5a4"
  }
 }

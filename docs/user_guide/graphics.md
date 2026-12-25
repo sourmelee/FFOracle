@@ -66,9 +66,13 @@ the existing effect services. Playback and background prebuffering stop when the
 view is hidden. Its cached frames are bounded; large effects may not fit entirely
 in the prebuffer. **colours** lists the colourings that an effect has, by the spells or
 weapons that use each; **weapon** puts one into the hand where an effect swings one.
-The page is there for Final Fantasy Dimensions and for Final Fantasy V on Android. Read [effects](../formats/effects.md) and
+This page is there for Final Fantasy Dimensions and for Final Fantasy V on Android. Read [effects](../formats/effects.md) and
 [Mobile effects](../formats/mobile_effects.md) before interpreting a render as a
 native-engine result.
+
+For **Final Fantasy IV, V and VI on SNES** the page is another one: the battle program of your own cartridge plays each spell, summon, weapon, item or command. Choose a kind at the top left, filter by name or number, and pick a show.
+**Done by**, **Against** and **Background** set the battle; the first show after a change takes a second longer. **Layers** leaves out backgrounds or figures. *What happens when* lists the steps of the animation script and the sound effects by
+frame; a double click goes there. **Save animation...** writes an animated PNG or a GIF, every second frame. The PlayStation editions, and V and VI on Advance, show the cartridge's version when that is loaded too.
 
 For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Choose a kind at the top left (heroes, bosses, abilities, theatre, maps, menus),
 filter by name or number, and pick a move or part of the scene above the picture. *What happens when* lists sounds, blows and figures by frame; a double click goes there.

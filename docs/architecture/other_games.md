@@ -75,6 +75,19 @@ For a cartridge or disc: a package like `ff6rom/` with a `RomGame` (the names it
 `rom_pages.py`), its tables and its script services, a `views.py` of a few lines, and its family in `registry.ROMS`.
 A cartridge gets its card from `_cartridge` in `files_io/sources.py`, which gives it the Patch field.
 
+## Spells played by the cartridge
+
+The animation scripts of Final Fantasy IV, V and VI call hundreds of small routines of the program, and summons are program alone. So the Effect Player of these games does not copy them: it runs the battle program of the loaded cartridge.
+
+- `ffsentinel/tools/snes_bench.py` turns the program into Python, block by block; `snes_stage.py` and the three `ff?_snes_stage.py` set up a battle and ask the program for one show after another. Evidence and limits:
+  FFSentinel's `docs/platforms/snes-bench.md`.
+- `ffd/effects/shows.py`: `Shows` gives the shows their names and holds the bench; a `Reel` runs one show in a thread, some hundred frames a second, and keeps for each frame the registers of its 224 lines, the picture memory and the objects.
+  What did not change is kept once, so ten seconds take 5 to 20 MB.
+- `ffd/effects/snes_screen.py` draws a frame from that when it is shown, in 4 to 9 ms.
+- `ffd/effects/show_tab.py` is the page. `STAGES` and `LENDERS` in `shows.py` say which edition plays and which borrows.
+
+HIGH for what happens (it is the game's own program), MEDIUM for its exact length in frames: the bench counts the processor's time only roughly, and the original drops frames in heavy scenes.
+
 ## Patches for cartridges
 
 Every cartridge edition has an optional **Patch** field on Project → Sources (`Field` of kind `patch` with the key of its cartridge). `FFData.set_patch(key, path)` replaces
@@ -306,6 +319,7 @@ so Compare pairs them by number. Which tables moved, and everything that differs
 | Maps | 384 maps with both layers and the colour arithmetic of the original, the three worlds (numbers 1000 to 1002 inside, no number on the page). Exits, triggers, people and chests can be marked, and lead to maps, scripts and tables. First frame of animated tiles, no scrolling background |
 | Script Tools | All 256 event scripts, by map with the flags that people and points ask for and the messages they say, and by number; every monster script with its conditions and messages, those of the last maps on the Moon from their own bank. No interpreter |
 | Gallery | Members and people in whole poses, the party in battle with Pig, Mini, Frog, Golbez and Anna, portraits, vehicles; monsters and the other pictures their scripts change to; tilesets with each palette in use; battle backgrounds; frames of spells and attacks, summoned figures, weapons |
+| Effect Player | 306 spells, summons, attacks, weapons, items and commands, played by the cartridge's own battle program (below) against the monsters and on the background you choose |
 | Text | Three lists of messages, the messages of the maps, two of the battle, names |
 | Music | 63 songs as MIDI, 22 samples as WAV with loop points; what plays a song is listed |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
@@ -320,6 +334,7 @@ applies. Compare finds no difference in tables, scripts, maps and pictures; only
 
 | View | State |
 | --- | --- |
+| Effect Player | The shows of the SNES cartridge under the names of the disc, when the cartridge is loaded too |
 | Text | The American text, in the lists of the cartridge |
 | Music | 67 recordings as WAV (44,100 a second, stereo) with loop points under the cartridge's numbers; eight of them stand in for sound effects. 136 tones as WAV, each file names the effects that play it. The speed of the tones is worked out from their key: MEDIUM. Exporting all songs takes about three minutes and 400 MB |
 | Not yet | Films (skipped for now), Save Editor, pictures of the memory-card screens |
@@ -410,6 +425,7 @@ the edition has no `tables` and no `compare` capability, and its notes point to 
 | Maps | 512 maps (Advance 547) with layers, priorities and colour arithmetic of the original; five world maps at half size. Exits, triggers, people and chests can be marked, and lead to maps, events and tables. First frame of animated tiles only |
 | Script Tools | Every event script in words with its texts and names, by map (with the conditions of people and triggers) and by number; every monster script. No interpreter |
 | Gallery | Party in all jobs, as Mini and as Frog, in whole poses, field sprites with names, monsters, tilesets as maps use them, battle backgrounds, frames of battle animations; portraits on Advance |
+| Effect Player | 504 spells, summons, attacks, weapons, items and commands, played by the cartridge's own battle program (below) against the monsters and on the background you choose. PlayStation and Advance borrow them from the cartridge |
 | Text | Dialogue and all name lists; on Advance the whole text container |
 | Music | Songs as MIDI, samples as WAV with loop points. Titles are not stored in the games; the places that play a song are listed |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
@@ -437,10 +453,11 @@ Addresses such as `CA+01234` and the engine offsets of the Data Browser are thos
 | Maps | 412 maps with layers, priorities and colour arithmetic; Balance, Ruin and the Serpent Trench at half size. Exits, triggers, people and chests can be marked, and lead to maps, scripts and tables. First frame of animated tiles, no waves or scrolling |
 | Script Tools | Every script the game can reach, by map, by address (`CA+01234` = distance from CA/0000) and the ones the program starts itself, in the four languages of the game's events; all 384 monster scripts. No interpreter |
 | Gallery | Sprites with every pose of theirs, with names, portraits, window patterns, monsters and Espers, tilesets as maps use them, battle backgrounds, frames of attacks. Palettes of people: the one most maps use (MEDIUM) |
+| Effect Player | 390 spells, summons, attacks, weapons, items and commands, played by the cartridge's own battle program (below) against the monsters and on the background you choose. PlayStation and Advance borrow them from the cartridge; Android's are films, in the Gallery |
 | Text | Dialogue, battle texts, descriptions, names. Codes the game replaces are shown as `<13>` |
 | Music | SNES: 85 songs and an unused one as MIDI, 63 samples as WAV. Advance: 93 songs and 271 sound effects as MIDI, 250 samples as WAV. PlayStation: 80 songs as MIDI, 3 recordings, 87 samples and 72 recorded sound effects as WAV |
 | Export | Tables, text, scripts, pictures, maps with their objects, music, samples |
-| Not yet | Save Editor (needs real saves), battle, battle animation as motion (decoded in FFSentinel) |
+| Not yet | Save Editor (needs real saves), battle |
 
 Advance only: 39 more monsters (423), 69 formations, 15 items, four Espers with a table of their own for all summons, 26 chests, 16 maps (the Dragons' Den and the Soul Shrine), 178 dialogues, and the scripts of the added parts.
 Every script is named by its distance from the start of the script area, so the old ones keep their `CA+` numbers.

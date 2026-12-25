@@ -50,6 +50,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "data/ff4_phone_event_commands.json", "data/ff4_phone_fields.json", "data/ff4_phone_snes.json",
          "tools/dimensions.py", "tools/dimensions_lost.py", "tools/legends_figures.py", "tools/inflate_tail.py", "data/ffd_names.json", "schemas/ffd_android_boot_data.json",
          "schemas/ffl_imode_boot_data.json", "schemas/ffl_imode_boot_data_v6.json", "data/picture_names.json")
+FILES += ("tools/snes_dis.py", "tools/snes_bench.py", "tools/snes_stage.py", "tools/ff4_snes_stage.py", "tools/ff5_snes_stage.py", "tools/ff6_snes_stage.py")
 FILES += ("tools/js_lite.py", "tools/ffrk_cache.py", "tools/ffrk_program.py", "tools/ffrk_tables.py", "tools/ffrk_db.py", "tools/ffrk_rules.py", "tools/ffrk_media.py", "data/ffrk_names.json")
 
 

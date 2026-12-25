@@ -31,7 +31,11 @@ commit as the changelog entry.
 - **Saves** (Project): the saved games in the scratchpads of *Final Fantasy* and *Final Fantasy II* for i-mode phones and on the user disk of *Final Fantasy* for MSX2, which has a field of its own in Sources. Members side by side with
   everything they wear, magic, things, words learnt, place, gil and time, opened chests with what they held, and the flags of the story with the events that use them. They are only read; *Save as JSON* and the export write them out.
 - **Effect Player for Final Fantasy V (Android)**: all 620 effects play, under the names of the spells, weapons, throws, monsters' attacks, scenes and battle backgrounds that show them. A stroke swings the weapon you choose.
-- **Effect Player, both games**: effects inside effects play (1,252 layers in Final Fantasy Dimensions and 1,982 in Final Fantasy V were left out before), and an effect with colours of its own shows them by name: *Osmose* is *Drain* in blue,
+- **Effect Player for Final Fantasy IV, V and VI (SNES)**: spells, summons, weapons, items, tools, commands and the attacks of monsters play as in the game, 306, 504 and 390 of them, because the battle program of your own cartridge does it:
+  FFOracle runs it on a bench and draws what the picture chip would. Choose who acts, against which monsters and on which background; play, step, change speed, leave out layers. A list says which step of the animation script and which sound
+  effect comes at which frame, and a double click goes there. A show can be saved as a picture, an animated PNG or a GIF. Japanese and American cartridges, Easy Type and the RPGe translation work.
+- **Effect Player for the PlayStation editions of IV, V and VI and the Advance editions of V and VI**: they have the scripts of the cartridge, whose shows stand in under the names of the edition, marked as borrowed, when the cartridge is loaded too.
+- **Effect Player, Final Fantasy Dimensions and Final Fantasy V (Android)**: effects inside effects play (1,252 layers in Final Fantasy Dimensions and 1,982 in Final Fantasy V were left out before), and an effect with colours of its own shows them by name: *Osmose* is *Drain* in blue,
   a hit takes the colour of its element.
 
 ### Changed

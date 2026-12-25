@@ -36,6 +36,8 @@ _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "table
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
 #: those whose files may hold saved games
 _WITH_SAVES = _ROM | {"saved-games"}
+#: those whose spells and weapons a cartridge plays by its own program (``effects.shows``)
+_WITH_SHOWS = _ROM | {"effects"}
 
 EDITIONS = (
     Edition("ffd-android", FFD, "Android (Dimensions)", "Android",
@@ -77,13 +79,13 @@ EDITIONS = (
             "i-mode scratchpads (.sp) of Final Fantasy II", "ff2imode"),
     Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,
             "a Final Fantasy III cartridge file (.nes, Japan)", "ff3nes"),
-    Edition("ff4-snes", FF4, "SNES", "SNES", _ROM, lambda data: "ff4-snes" in data.titles,
+    Edition("ff4-snes", FF4, "SNES", "SNES", _WITH_SHOWS, lambda data: "ff4-snes" in data.titles,
             "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
     Edition("ff4-gba", FF4, "Advance", "Game Boy Advance", _ROM, lambda data: "ff4-gba" in data.titles,
             "a Final Fantasy IV Advance file (.gba, USA)", "ff4gba"),
     Edition("ff4-wsc", FF4, "WonderSwan Color", "WonderSwan Color", _ROM - {"compare"}, lambda data: "ff4-wsc" in data.titles,
             "a Final Fantasy IV cartridge file for the WonderSwan Color (.wsc, Japan)", "ff4wsc"),
-    Edition("ff4-psx", FF4, "PlayStation (Chronicles)", "PlayStation", _ROM, lambda data: "ff4-psx" in data.titles,
+    Edition("ff4-psx", FF4, "PlayStation (Chronicles)", "PlayStation", _WITH_SHOWS, lambda data: "ff4-psx" in data.titles,
             "the Final Fantasy IV disc of Final Fantasy Chronicles (.chd, USA)", "ff4psx"),
     Edition("ff4-psp", FF4, "PSP (Complete Collection)", "PSP", frozenset({"export", "maps", "scripts", "gallery", "text", "audio"}),
             lambda data: "ff4-psp" in data.titles, "the disc of Final Fantasy IV: The Complete Collection for PSP (.chd, USA)", "ff4psp"),
@@ -96,20 +98,20 @@ EDITIONS = (
     Edition("ff5-android", FF5, "Android", "Android",
             frozenset({"export", "maps", "scripts", "effects", "gallery", "tables", "compare", "text", "audio", "boot"}),
             lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),
-    Edition("ff5-snes", FF5, "SNES", "SNES", _ROM, lambda data: "ff5-snes" in data.titles,
+    Edition("ff5-snes", FF5, "SNES", "SNES", _WITH_SHOWS, lambda data: "ff5-snes" in data.titles,
             "a Final Fantasy V cartridge file (.sfc), Japanese or RPGe", "ff5snes"),
-    Edition("ff5-gba", FF5, "Advance", "Game Boy Advance", _ROM, lambda data: "ff5-gba" in data.titles,
+    Edition("ff5-gba", FF5, "Advance", "Game Boy Advance", _WITH_SHOWS, lambda data: "ff5-gba" in data.titles,
             "a Final Fantasy V Advance file (.gba, USA)", "ff5gba"),
-    Edition("ff5-psx", FF5, "PlayStation (Anthology)", "PlayStation", _ROM, lambda data: "ff5-psx" in data.titles,
+    Edition("ff5-psx", FF5, "PlayStation (Anthology)", "PlayStation", _WITH_SHOWS, lambda data: "ff5-psx" in data.titles,
             "the Final Fantasy V disc of Anthology (.chd, USA)", "ff5psx"),
     Edition("ff6-android", FF6, "Android", "Android", _ROM,
             lambda data: "ff6-android" in data.titles and "ff6-android-library" in data.titles,
             "the Android .obb of Final Fantasy VI and its libFF6.so (or the app)", "ff6android"),
-    Edition("ff6-snes", FF6, "SNES", "SNES", _ROM, lambda data: "ff6-snes" in data.titles,
+    Edition("ff6-snes", FF6, "SNES", "SNES", _WITH_SHOWS, lambda data: "ff6-snes" in data.titles,
             "a Final Fantasy VI cartridge file (.sfc), Japanese or USA (Final Fantasy III)", "ff6snes"),
-    Edition("ff6-gba", FF6, "Advance", "Game Boy Advance", _ROM, lambda data: "ff6-gba" in data.titles,
+    Edition("ff6-gba", FF6, "Advance", "Game Boy Advance", _WITH_SHOWS, lambda data: "ff6-gba" in data.titles,
             "a Final Fantasy VI Advance file (.gba, USA)", "ff6gba"),
-    Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _ROM, lambda data: "ff6-psx" in data.titles,
+    Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _WITH_SHOWS, lambda data: "ff6-psx" in data.titles,
             "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
     Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,
             "the data folder of Final Fantasy Record Keeper for Android", "ffrk"),

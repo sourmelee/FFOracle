@@ -236,6 +236,11 @@ the names; `EffectPlayerTab` asks for both through `_assets`, `_names`, `_bank_n
 the oracle checks, to the byte). Tests: `tests/test_effect_player.py` (`TestNestedEffects`), `tests/test_ff5_android.py` with `FF5_ANDROID_OBB`. Open: the figures of caster and target are frames, sounds of event layers are not played; records of
 bank 4 from 360 on that nothing names look like the summon before them seen from the other side.
 
+Then **Final Fantasy IV, V and VI on SNES**, with the PlayStation editions and V and VI on Advance borrowing: the Effect Player runs the battle program of the loaded cartridge ([how](../architecture/other_games.md#spells-played-by-the-cartridge)).
+Accepted decision (owner's order, agent's way): run the program instead of copying some 200 routines by hand. `Shows` and `Reel` in `ffd/effects/shows.py`, the picture chip in `snes_screen.py`, the page in `show_tab.py`; a stage for another SNES game
+goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
+games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
+
 **0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.
 Checked: the whole suite of this commit in a clone of its own, 2,148 tests, 135 skipped (the clone has no game files beside it), 1 failure and 3 errors: `test_event_layouts` needs pytest, which is not installed there, and the other three look for the Android and Mobile files beside the repository; those three pass in the working folder, where the files are. The suite of the commit before it, run with the files, had 49 skips and only the pytest error left.
 

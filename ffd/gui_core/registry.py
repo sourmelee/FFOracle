@@ -60,6 +60,8 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
 WITH_INTERFACE = ("ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
 WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
+#: those whose battle shows the cartridge itself plays, and those that borrow them
+WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose effects are not read yet
 WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
 #: those whose tables lie in a program that is not read, so they have no Data Browser
@@ -115,7 +117,8 @@ VIEWS = (
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",),
           ffrk=[("Animation", "titles.ffrk.player:PlayerTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
-          needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")]),
+          needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")],
+          **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS}),
 
     _view("data", "Data Browser", "Data",
           ("Browser", "browser.tab:DataBrowserTab"), needs=("tables",),
