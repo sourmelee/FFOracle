@@ -397,5 +397,17 @@ class SongTests(unittest.TestCase):
         self.assertEqual((song.title, song.events(0)[-1][0]), ("試作", 960))
 
 
+class BattleScriptTests(unittest.TestCase):
+    """What Android passes over and the phone does not."""
+
+    @staticmethod
+    def phone(code: bytes) -> bytes:
+        return tables.convert_battle_script(struct.pack(">4h", 8, -1, -1, -1) + code, False)[8:]
+
+    def test_a_message_that_stays_is_not_waited_for(self):
+        self.assertEqual(self.phone(bytes.fromhex("0c002b01 0e ff")), bytes.fromhex("0c002b00 0e ff"))
+        self.assertEqual(self.phone(bytes.fromhex("0c002b01 020a 0d ff")), bytes.fromhex("0c002b01 020a 0d ff"))
+
+
 if __name__ == "__main__":
     unittest.main()

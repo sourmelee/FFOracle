@@ -321,6 +321,8 @@ def convert_battle_script(b: Script, to_android: bool, report: Optional[Report] 
             raw = b""
         elif ins.op == 0x35 and before == 0x64 and not to_android:                              # another picture right after an action: a monster that it
             raw = b"\x02\x14" + raw                                                             # struck down still fades, and the phone would divide by zero
+        elif ins.op == 0x0C and raw[3] and b[p + 4:p + 5] == b"\x0e" and not to_android:         # a message that stays, and at once the wait for it: Android
+            raw = raw[:3] + b"\0"                                                               # gives it the usual time then, the phone waits for ever
         before = before if ins.op == 0x0B else ins.op
         if ins.target is not None:
             back = ins.target - ins.args["rel"] - p                                             # where the s16 stands in the instruction
