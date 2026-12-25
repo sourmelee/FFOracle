@@ -35,6 +35,7 @@ dictionary, which `FFData.set_game` puts in the place of `obb_files`; `FFData.re
 (`sndc…`) of a song that the maker replaced is left out, as in the launcher.
 
 A game that was made from the other Android edition names the file that differs: 1.1.9 and 1.2.0 differ only in
-`system_message.msd`. A file that asks for features this reader does not know is refused: "needs a newer FFOracle".
+`system_message.msd`. A file lists under `needs` what its reader must be able to do. This one knows `own pictures and sounds`; anything
+else is refused: "needs a newer FFOracle".
 
 Tests: `tests/test_ffgame.py`, with invented files only.

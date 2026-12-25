@@ -67,7 +67,7 @@ def game_file(path: Path, original=None, ident='my-game-0001', saves=1, **more) 
     info = {'format': 'ffgame/1', 'id': ident, 'title': 'My Game', 'author': 'Me', 'version': '1.2', 'description': '', 'saves': saves,
             'base': {'game': 'ffd', 'edition': '1.2.0', 'files': {name: facts(original[name]) for name in ('boot_data.dat', 'msg0.msd')},
                      'pictures': {'mc1_0.png': {'size': [16, 16], 'sha256': hashlib.sha256(old).hexdigest()}}},
-            'content': 'ffd-files', 'ruleset': 'ffd', 'needs': [],
+            'content': 'ffd-files', 'ruleset': 'ffd', 'needs': ['own pictures and sounds'],
             'changes': {'boot_data.dat': {**facts(BLADE), 'from': ['boot_data.dat']},
                         'msg0.msd': {**facts(b'my texts of the original'), 'from': ['boot_data.dat', 'msg0.msd']}},
             'own': {'mon2_0.png': facts(monster), 'snd0_4.ogg': facts(song), 'mc80_0.png': facts(monster)},

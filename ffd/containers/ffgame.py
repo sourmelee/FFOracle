@@ -27,6 +27,7 @@ from .obb import convert_for_proper_mode
 
 SUFFIX = '.ffgame'
 FORMAT = 'ffgame/1'
+FEATURES = {'own pictures and sounds'}
 KINDS = (('base', 'game', {'ffd'}), ('content', None, {'ffd-files'}), ('ruleset', None, {'ffd'}))
 FILE_LIMIT, INFO_LIMIT, ENTRY_LIMIT, SIDE_LIMIT = 64 << 20, 4 << 20, 20000, 4096
 ID = re.compile(r'[a-z0-9][a-z0-9-]{7,63}')
@@ -120,7 +121,7 @@ class GameFile:
         _need(isinstance(info, dict))
         newer = 'This game needs a newer FFOracle.'
         _need(isinstance(info.get('format'), str) and info['format'].startswith('ffgame/'))
-        _need(info['format'] == FORMAT and not info.get('needs'), newer)
+        _need(info['format'] == FORMAT and set(info.get('needs') or ()) <= FEATURES, newer)
         for key, inside, known in KINDS:
             _need((info[key][inside] if inside else info[key]) in known, newer)
         _need(ID.fullmatch(info['id']) and type(info['saves']) is int and 0 < info['saves'] < 10 ** 9)
