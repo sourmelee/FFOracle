@@ -15,7 +15,7 @@ sys.path.insert(0, ROOT)
 
 from PIL import Image  # noqa: E402
 
-from ffd.bridge import art, chapter, effects, ends, files, maps, packs, rebuild, scripts, switch, tables, twins  # noqa: E402
+from ffd.bridge import art, chapter, effects, ends, files, language, maps, packs, rebuild, scripts, switch, tables, twins  # noqa: E402
 from ffd.bridge.records import AndroidMap, Event, Layer, PhoneMap  # noqa: E402
 from ffd.bridge.scripts import Report  # noqa: E402
 from ffd.effects.archive import AnmRecord, EfcRecord  # noqa: E402
@@ -437,15 +437,41 @@ class RebuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.dump(4, folder, "Chapter4.sp")
             out, steps = Path(folder) / "out", []
-            sources = SimpleNamespace(phone={4: {}}, android={}, songs={}, pictures={})
+            sources = SimpleNamespace(phone={4: {}}, android={}, songs={}, pictures={}, before={4: b""})
             row = lambda s, g, out, log=None: {"file": rebuild.file_name(s, g)}                  # noqa: E731
-            with mock.patch.object(files, "load", return_value=sources), mock.patch.object(rebuild, "write", row):
+            with mock.patch.object(files, "load", return_value=sources), mock.patch.object(rebuild, "write", row), mock.patch.object(rebuild, "texts"):
                 made = rebuild.rebuild("main.obb", folder, out, log=lambda line: None, progress=lambda i, n, name: steps.append((i, n)))
                 self.assertEqual([p.name for p in made][-2:], ["14_Ending.sp", "04_Chapter4_with_doors.sp"])
                 self.assertEqual((len(made), steps[-1]), (10, (10, 10)))
                 self.assertTrue((out / "README.txt").is_file() and (out / "report.json").is_file())
                 with self.assertRaises(rebuild.Stopped):
                     rebuild.rebuild("main.obb", folder, out, log=lambda line: None, stop=lambda: True)
+
+
+class LanguageTests(unittest.TestCase):
+    def test_a_pack_is_read_back(self):
+        found = {(language.STORY, 3, language.key("あい")): "third", (language.STORY, 255, language.key("あい")): "any", (language.NAME + 4, 255, language.key("か")): "Axe"}
+        self.assertEqual(language.read(language.write(found, "en")), ("en", found))
+        self.assertEqual(language.key("あ\n\u3000い "), language.key("あい"))
+        self.assertNotEqual(language.key("あい", 0), language.key("あい"))
+
+    def test_equal_lines_with_two_translations_keep_their_numbers(self):
+        out = {}
+        language._table(out, language.STORY, 1, [("はい", "Yes"), ("はい", "Yes"), ("はい", "Here!")], True)
+        self.assertEqual(out[language.STORY, 1, language.key("はい")], "Yes")
+        self.assertEqual(out[language.STORY, 1, language.key("はい", 2)], "Here!")
+
+    def test_descriptions_are_put_together(self):
+        parts = language.Parts([("攻撃７ 炎属性", "ATK 7 Element: Fire."), ("攻撃８\r\n竜に有効", "ATK 8\nStrong vs. dragons."), ("速さ２", "SPD 2")])
+        self.assertEqual(parts.say("攻撃９ 速さ３ 炎属性\n竜に有効"), "ATK 9 SPD 3\nElement: Fire. Strong vs. dragons.")
+        self.assertIsNone(parts.say("攻撃９ 氷属性"))
+        self.assertEqual(language.fill(language.by_pattern([("ＨＰを１００回復", "Restores 100 HP")]), "ＨＰを２５０回復"), "Restores 250 HP")
+
+    def test_words_that_fit(self):
+        self.assertEqual(language.flow("A line that ends in the middle of\na sentence.\nNext"), "A line that ends in the middle of a sentence.\nNext")
+        self.assertEqual(language.fit("Sometimes causes Sleep.", [["Sometimes causes", "May cause"]], 12, 2), "May cause Sleep.")
+        self.assertEqual(language.clean("Zoë\u2026 \u201cHi\u201d"), 'Zoe... "Hi"')
+        self.assertEqual(language.spoken("Ann:\nOne\ntwo"), "Ann:\nOne two")
 
 
 class PlaceTests(unittest.TestCase):

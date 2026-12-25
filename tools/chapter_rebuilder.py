@@ -44,7 +44,7 @@ def self_test() -> int:
     import numpy
     counts = [len(load_portset(files.DATA / name).items) for name in ("approved_ports.json", "palette_shape_candidates.json")]
     beside = ROOT / "ffd" / "sprites" / "mappings" / "character_main.json" if not hasattr(sys, "_MEIPASS") else Path(sys._MEIPASS) / "ffd/sprites/mappings/character_main.json"
-    ok = beside.is_file() and min(counts) > 100 and len(files.titles()) >= 5 and (files.DATA / "custom_palettes.json").is_file() and hasattr(tool("mfi"), "Song")
+    ok = beside.is_file() and min(counts) > 100 and len(files.titles()) >= 5 and (files.DATA / "custom_palettes.json").is_file() and hasattr(tool("mfi"), "Song") and (files.DATA / "phone_texts.json").is_file()
     try:
         import soundfile
         import io
@@ -68,6 +68,7 @@ def main(argv=None) -> int:
     p.add_argument("--accepted", help="character sheets accepted in FFOracle's review (local/recreation/remaster), with --run")
     p.add_argument("--accepted-pictures", help="the folder of pictures that was reviewed")
     p.add_argument("--only", help="scenario numbers with commas, with --run (2, 6, 7, 8, 9, 10, 11, 12, 14; 0, 3, 4, 5 with doors)")
+    p.add_argument("--texts", action="store_true", help="with --run: only the English texts")
     p.add_argument("--run", action="store_true", help="work at once, without a window")
     args = p.parse_args(argv)
     if args.self_test:
@@ -80,6 +81,9 @@ def main(argv=None) -> int:
         p.error("--accepted and --accepted-pictures belong together")
     from ffd.bridge import rebuild
     try:
+        if args.texts:
+            rebuild.texts(args.obb, args.dumps, args.out, args.jar)
+            return 0
         rebuild.rebuild(args.obb, args.dumps, args.out, args.jar, [int(x) for x in args.only.split(",")] if args.only else None,
                         accepted=args.accepted, accepted_pictures=args.accepted_pictures, progress=lambda i, n, name: print(f"[{i}/{n}] {name}", flush=True))
     except (OSError, ValueError) as e:

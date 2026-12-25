@@ -12,7 +12,7 @@ from ..tools_view.widgets import HINT_FG, PathEntry
 from . import files, rebuild
 
 ABOUT = ("Makes the nine lost chapters of Final Fantasy Legends from your own Android main.obb and the chapter dumps that are left, "
-         "and the dumped chapters with the doors that the Finale needs. This takes about five minutes. The files are new work after the "
+         "and the dumped chapters with the doors that the Finale needs. This takes about five minutes. The English texts of the Android version come with them, or alone in some seconds. The files are new work after the "
          "Android version, not recovered originals. They hold game data: do not share them.")
 
 
@@ -43,6 +43,8 @@ class RebuildPane(ttk.Frame):
         bar.grid(row=6, column=0, columnspan=2, sticky="ew", pady=6)
         self.start = ttk.Button(bar, text="Rebuild the chapters", command=self.run)
         self.start.pack(side="left")
+        self.words = ttk.Button(bar, text="English texts only", command=lambda: self.run(True))
+        self.words.pack(side="left", padx=4)
         self.halt = ttk.Button(bar, text="Stop", command=self.stop, state="disabled")
         self.halt.pack(side="left", padx=4)
         ttk.Button(bar, text="Open the folder", command=self._open).pack(side="left")
@@ -84,7 +86,7 @@ class RebuildPane(ttk.Frame):
         if folder and os.path.isdir(folder):
             open_in_default_app(folder)
 
-    def run(self) -> None:
+    def run(self, words: bool = False) -> None:
         if self.busy:
             return
         obb, dumps, out, jar = (self.paths[k].get() for k in ("obb", "dumps", "out", "jar"))
@@ -98,10 +100,15 @@ class RebuildPane(ttk.Frame):
         self.log.clear()
         self._stop, self._made, self._state = False, None, (0, 1, "starting")
         self.start.configure(state="disabled")
+        self.words.configure(state="disabled")
         self.halt.configure(state="normal")
 
         def work():
             try:
+                if words:
+                    self._made = [rebuild.texts(obb, dumps, out, jar if os.path.isfile(jar) else None, log=self.log)]
+                    self.log("Choose English under Options in FFTrainman.")
+                    return
                 self._made = rebuild.rebuild(obb, dumps, out, jar if os.path.isfile(jar) else None, **rebuild.reviewed(), log=self.log, progress=self._progress, stop=lambda: self._stop)
             except rebuild.Stopped:
                 self.log("Stopped. The chapters above are complete.")
@@ -124,8 +131,9 @@ class RebuildPane(ttk.Frame):
     def _done(self) -> None:
         self._thread = None
         self.start.configure(state="normal")
+        self.words.configure(state="normal")
         self.halt.configure(state="disabled")
-        self.status.configure(text=f"Done: {len(self._made)} files." if self._made else "Not finished.")
+        self.status.configure(text=f"Done: {len(self._made)} file{'s' * (len(self._made) != 1)}." if self._made else "Not finished.")
         self._tick()
 
     def stop(self) -> None:

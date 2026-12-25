@@ -9,6 +9,9 @@ Examples (paths are your own files; nothing here is shipped, and what comes out 
     # window, and as the stand-alone tools/chapter_rebuilder.py)
     python tools/bridge.py rebuild --obb ../Android/main.obb --dumps ../Mobile/Scratchpads --out rebuilt/
 
+    # Android's English texts for the phone game in FFTrainman (rebuild makes them too)
+    python tools/bridge.py texts --obb ../Android/main.obb --dumps ../Mobile/Scratchpads --out rebuilt/
+
     # the lost chapters as phone files (.sp); 2, 6, 7, 8, 9, 10, 11, 12, 14 or "lost" for all nine
     python tools/bridge.py build lost --sp-dir ../Mobile/Scratchpads --obb ../Android/main.obb --out rebuilt/
 
@@ -140,6 +143,11 @@ def cmd_save(args):
     return 0
 
 
+def cmd_texts(args):
+    rebuild.texts(args.obb, args.dumps, args.out, args.jar, args.language)
+    return 0
+
+
 def cmd_songs(args):
     from ffd.bridge import songs
     from ffd.containers.obb import load_obb_as_dict
@@ -219,6 +227,13 @@ def main(argv=None):
     q.add_argument("--songs", help="folder with songs of your own: 9_name.mld replaces the arrangement of song 9")
     q.add_argument("--accepted", help="local/recreation/remaster: character sheets accepted in the Character review")
     q.add_argument("--accepted-pictures", help="the folder of pictures that was reviewed")
+    q = sub.add_parser("texts", help="Android's texts as a language pack for FFTrainman")
+    q.set_defaults(run=cmd_texts)
+    q.add_argument("--obb", required=True)
+    q.add_argument("--dumps", required=True, help="the folder with your .sp dumps")
+    q.add_argument("--out", required=True)
+    q.add_argument("--jar", help="the phone's jar (only to count)")
+    q.add_argument("--language", choices=("en", "fr"), default="en", help="fr has Android's texts and none of our own")
     q = sub.add_parser("songs", help="drafts of the songs that no phone file has (needs numpy and soundfile or ffmpeg)")
     q.set_defaults(run=cmd_songs)
     q.add_argument("numbers", nargs="?", help="song numbers with commas; default: the four that the lost chapters need")
@@ -235,7 +250,7 @@ def main(argv=None):
     q.add_argument("--sp-dir", required=True)
     q.add_argument("--obb", required=True)
     args = p.parse_args(argv)
-    if args.command not in ("songs", "save") and bool(args.accepted) != bool(args.accepted_pictures):
+    if args.command not in ("songs", "save", "texts") and bool(args.accepted) != bool(args.accepted_pictures):
         p.error("--accepted and --accepted-pictures belong together")
     return args.run(args)
 

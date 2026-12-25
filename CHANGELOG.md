@@ -43,6 +43,9 @@ commit as the changelog entry.
   nine lost chapters and the dumped ones with the doors of the Finale, and writes a report and a README. About five minutes. Dumps are known by their header, whatever they are called;
   fewer dumps work too, with more of Android's pictures (Chapter 1 alone does not: its magic list is an older one).
 - `tools/chapter_rebuilder.py` is what FFTrainman packs into its releases.
+- **The phone game in English**: `tools/bridge.py texts` (and *English texts only* on the page, `--texts` in the stand-alone tool; a whole rebuild makes it too) writes `english.ftlang` for FFTrainman from Android's texts.
+  Both editions hold the same Japanese text, so 1,946 of 1,946 story lines of the dumps, their speakers and every name find their translation. Equipment that Android changed gets its description from the parts that Android's
+  pairs teach. About 200 texts that only the phone has are our own translations (`data/phone_texts.json`, by key, without the Japanese).
 
 ### Changed
 

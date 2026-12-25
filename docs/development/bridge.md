@@ -99,6 +99,23 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
 The phone took 800,000 bytes, so every file runs in FFTrainman only. The single striped picture stands on a test map (9998) that nothing leads to. The files "with doors" of Chapters 1, 3, 4 and 5
 have 1,345 to 1,425 KB.)
 
+## The texts in English
+
+`ffd/bridge/language.py` makes a language pack for FFTrainman (`tools/bridge.py texts`, or with every rebuild). Android's tables hold the phone's Japanese beside each translation (HIGH):
+
+| Text | Android | Match on five dumps |
+|---|---|---|
+| Story, speakers | `msg{chapter}.dat`, 6 languages × (text, speaker) | same number in 3,806 of 3,824 lines, by text or number all |
+| System messages | `system_message.dat` §1 | 428 of 439 at the same number |
+| Battle texts | §4 | 818 of 847, the rest debug texts |
+| Places, characters | §11, §5 (guests only among the speakers) | all |
+| Spells, abilities, commands, items, jobs, monsters | §9, §10, §6, §7, §8, §13 | 5,042 of 5,222, the rest debug entries |
+
+The key is a hash (FNV-1a, 64 bits) of the Japanese text without white space, so the phone's other line breaks do not matter. Equal Japanese lines with several translations also stand by their number. Descriptions that Android worded or
+numbered anew are filled into a pattern (`by_pattern`) or put together from parts (`Parts`: "攻撃" is ATK, "属性" lines, foes), all learned from Android's own pairs, and shortened to the phone's two lines of 36 letters (`fit`).
+Android exchanged two English words (§1: 武器 "Armor", 防具 "Weapons"); `data/phone_texts.json` sets them right.
+`data/phone_texts.json` holds our own translations by key: texts that only the phone has, texts too long for its screens, and the help book, because Android's explains a touch screen. The format of the file stands at the top of the module.
+
 ## Where a room lies
 
 `twins.place` compares the pictures of both versions; where Android drew a room anew (tiles of other numbers), the events that both records have decide, and where one door moved

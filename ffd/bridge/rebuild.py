@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence
 
 from . import chapter as C
-from . import files, packs, songs, switch
+from . import files, language, packs, songs, switch
 
 NAMES = {**C.LOST, **C.DUMPED}
 #: the story dumps; with doors, the Finale visits them
@@ -46,6 +46,11 @@ WHAT IS NOT ORIGINAL
   and every converted effect, chapter by chapter.
 - Songs 9, 10, 14 and 20 are new arrangements.
 - Rooms can be a few cells wider than they were on the phone.
+
+ENGLISH
+english.ftlang holds the texts of the Android version for this game: story,
+names, menus, battles. Keep it in the same folder and choose English under
+Options in FFTrainman (0.0.39 or later).
 
 These files hold game data: do not share them.
 """
@@ -93,6 +98,19 @@ def arranged(android) -> Dict[int, bytes]:
     return {n: songs.transcribe(android[f"sndc0_{n}.dat"], n)[0] for n in songs.NEEDED if f"sndc0_{n}.dat" in android}
 
 
+def texts(obb, dumps, out, jar=None, code: str = "en", log: Callable[[str], None] = print, android=None, phone=None) -> Path:
+    """The language pack for FFTrainman, from Android's texts. Needs some seconds."""
+    from ..containers.obb import load_obb_as_dict
+    android = android or load_obb_as_dict(str(obb), mode="raw")
+    found = language.entries(android, phone if phone is not None else files.load_dumps(dumps), jar, code, counted := {})
+    path = Path(out) / {"en": "english", "fr": "french"}[code]
+    path = path.with_suffix(".ftlang")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(language.write(found, code))
+    log(f"{path.name}: {len(found):,} texts. " + ", ".join(f"{name} {a} of {a + b}" for name, (a, b) in counted.items()))
+    return path
+
+
 def rebuild(obb, dumps, out, jar=None, scenarios: Optional[Sequence[int]] = None, effort: int = 0, own_songs: Optional[Dict[int, bytes]] = None,
             accepted=None, accepted_pictures=None, log: Callable[[str], None] = print,
             progress: Callable[[int, int, str], None] = lambda done, of, name: None, stop: Callable[[], bool] = lambda: False) -> List[Path]:
@@ -128,6 +146,7 @@ def rebuild(obb, dumps, out, jar=None, scenarios: Optional[Sequence[int]] = None
             made.append(out / rows[g]["file"])
     finally:
         packs.EFFORT = before
+    texts(obb, dumps, out, jar, log=log, android=s.android, phone={g: (s.before[g], s.phone[g]) for g in s.phone})
     from .. import __version__
     (out / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "README.txt").write_text(README.format(version=__version__), encoding="utf-8")
