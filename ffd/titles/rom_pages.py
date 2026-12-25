@@ -212,9 +212,9 @@ class SoundTab(_Rom, MusicTab):
             out.append(_Lazy(name=f"{song['name']}   {title or ', '.join(song['where'][:2])}".rstrip(), make=song["make"], ext=ext,
                              fname=song["name"] + ext, info=(f"{title}\n" if title else "") + f"Song {song['number']} {what}.\nHeard in: {where}\n"))
         for sample in game.samples:
-            out.append(_Lazy(name=sample["name"], make=sample["make"], ext=".wav", fname=f"{sample['name']}.wav",
+            out.append(_Lazy(name=sample["name"], make=sample["make"], ext=sample.get("ext", ".wav"), fname=sample["name"] + sample.get("ext", ".wav"),
                              info="One sample as WAV; a loop is stored in the file.\n" if sample["name"].startswith("sample") else
-                             "One recording or sample as WAV.\n"))
+                             f"One recording or sample as {sample.get('ext', '.wav')[1:].upper()}.\n"))
         return out, ""
 
 

@@ -102,14 +102,14 @@ def _square(media, tiles):
 
 
 def once(text: str) -> str:
-    """What a thing is stands up to three times in its message, broken into lines for windows of three widths: once is enough. The last time it
-    may go on with what the others leave out."""
-    words = text.split()
-    while True:
-        same = next((n for n in range(len(words) // 2, 1, -1) if words[:n] == words[n:2 * n]), 0)
-        if not same:
-            return " ".join(words)
-        words = words[same:]
+    """What a thing is stands up to three times in its message, broken into lines for windows of three widths: once is enough. What a book teaches
+    may stand before, and the last time may go on with what the others leave out."""
+    words, at = text.split(), 0
+    while at < len(words):
+        same = next((n for n in range((len(words) - at) // 2, 1, -1) if words[at:at + n] == words[at + n:at + 2 * n] and (at == 0 or words[at + n - 1].endswith("."))), 0)
+        words[at:at + same] = []
+        at += not same
+    return " ".join(words)
 
 
 def rows_of(frames, across: int = 10) -> Image.Image:

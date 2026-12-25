@@ -93,6 +93,8 @@ STATES, PASSING, HEALING = (3, 16), (4,), 23
 class Ff2Tables(DataContext):
     ENGINE_NOTE = ""
     SPELLS = 70                            # rows of the table of spells
+    SPLITS = 61                            # the row that is all FF: the monster splits
+    LAST_BOOK = 0xC0                       # the first thing behind the books
 
     def __init__(self, game: Ff2Game = None):
         self.game, self.rom, self._rows, self._maps, self._emaps, self._index = game, game and game.rom, {}, {}, {}, {}
@@ -348,14 +350,14 @@ class Ff2Tables(DataContext):
                       "look": raw["look"] if raw["look"] != 0xFF else "none"}
             if kind == HEALING:                         # the byte holds what may stay; the bit that is not set is healed
                 fields["states"] = Named(raw["states"], str(self.bits(~raw["states"] & 0xFF, "states")).partition("(")[2].rstrip(")") + " healed")
-            if i == 61:                                 # a row of FF: the monster splits, which is no spell (its kind is 0)
+            if i == self.SPLITS:                        # a row of FF: no spell (its kind is 0)
                 fields["elements"] = fields["states"] = "FF"
             rows.append(self._named("spells", i, body=self._body("spells", i), fields=fields, links=[("thing", "items", 0xC0 + i)] * (i < 40)))
         return rows
 
     def _rows_uses(self):
         users = defaultdict(list)
-        for thing in range(0x10, 0xC0):
+        for thing in range(0x10, self.LAST_BOOK):
             row = self.use_of(thing) if not 0x30 <= thing <= 0x6F else self.rom.row("weapons", thing - 0x30)["use"]
             if row not in (None, 0xFF):
                 users[row].append(self.game.item(thing))

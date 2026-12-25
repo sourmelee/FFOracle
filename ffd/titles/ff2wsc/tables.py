@@ -25,7 +25,7 @@ KEEPERS = {0: "spells", 1: "weapons", 2: "armour", 3: "things"}
 
 class Ff2WscTables(WscTables, Ff2Tables):
     BOOK = "ff2_wsc"
-    SPELLS = 79
+    SPELLS, NAMED_SPELLS = 79, 70           # rows of the spells; those that have a name: spells and acts of monsters
     TABLES = {**{k: v for k, v in nes.TABLES.items() if k != "map_headers"}, "map_headers": ("Maps", ["song", "chance", "encounters", "ground", "ways", "chests"])}
     SOURCE = {"monsters": ("monsters", "ranks"), "formations": ("formations", "ready_first"), "encounters": ("groups",), "weapons": ("weapons",), "armour": ("armour",), "spells": ("spells",), "uses": ("uses",),
               "acts": ("acts",), "rewards": ("rewards",), "shops": ("shops",), "chests": ("chests",)}
@@ -72,16 +72,16 @@ class Ff2WscTables(WscTables, Ff2Tables):
 
     def name(self, key, i):
         if key == "spells":
-            return self.game.marked(*self.pair(key, i)) if i < 70 else self._new_spells.get(i, f"new {i + 1}")
+            return self.game.marked(*self.pair(key, i)) if i < self.NAMED_SPELLS else self._new_spells.get(i, f"new {i + 1}")
         return super().name(key, i)
 
     @cached_property
     def _new_spells(self) -> Dict[int, str]:
         """Rows of the spells behind the Famicom's 70 have no name: what uses them says what they are."""
         out = {}
-        for thing in range(0x10, 0xC0):
+        for thing in range(0x10, self.LAST_BOOK):
             row = self.use_of(thing) if not 0x30 <= thing <= 0x6F else self.rom.row("weapons", thing - 0x30)["use"]
-            if row not in (None, 0xFF) and self.rom.row("uses", row)["spell"] > 70:
+            if row not in (None, 0xFF) and self.rom.row("uses", row)["spell"] > self.NAMED_SPELLS:
                 out[self.rom.row("uses", row)["spell"] - 1] = f"what {self.game.item(thing)} does"
         return out
 

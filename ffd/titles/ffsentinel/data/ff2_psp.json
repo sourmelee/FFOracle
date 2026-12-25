@@ -1,0 +1,1895 @@
+{
+ "_": "Final Fantasy II, 20th Anniversary Edition: the PSP disc (Europe, ULES00987) and the old Android version 6.2. Files of the archive by name; places of tables are addresses in the Android program (libff2.so for ARM, as it lies in memory), hexadecimal. For tools/ff2_psp.py",
+ "archives": {
+  "psp": {
+   "product": "ULES00987",
+   "file": "PSP_GAME/USRDIR/data/ff2_data.bin",
+   "files": 7303
+  },
+  "android": {
+   "package": "com.square_enix.android_googleplay.finalfantasy2",
+   "key": 73750355,
+   "files": 6960,
+   "outer": 469
+  }
+ },
+ "program": {
+  "file": "lib/armeabi-v7a/libff2.so",
+  "size": 3675544,
+  "crc32": "251bc22d"
+ },
+ "texts": {
+  "letters": {
+   "4F": "“",
+   "50": "”",
+   "57": ")",
+   "58": "(",
+   "62": "-",
+   "66": "~",
+   "81": "—",
+   "FD": "\n",
+   "FE": " "
+  },
+  "letters_android": {
+   "54": "G",
+   "55": "H",
+   "56": "I",
+   "57": "J",
+   "58": "K",
+   "59": "L",
+   "5A": "M",
+   "5B": "N",
+   "5C": "O",
+   "5D": "P",
+   "5E": "Q",
+   "5F": "R",
+   "60": "S",
+   "61": "T",
+   "62": "U",
+   "63": "V",
+   "64": "W",
+   "65": "X",
+   "66": "Y",
+   "67": "Z",
+   "68": "a",
+   "69": "b",
+   "6A": "c",
+   "6B": "d",
+   "6C": "e",
+   "6D": "f",
+   "6E": "g",
+   "6F": "h",
+   "70": "i",
+   "71": "j",
+   "72": "k",
+   "73": "l",
+   "74": "m",
+   "75": "n",
+   "76": "o",
+   "77": "p",
+   "78": "q",
+   "79": "r",
+   "7A": "s",
+   "7B": "t",
+   "7C": "u",
+   "7D": "v",
+   "7E": "w",
+   "7F": "x",
+   "80": "y",
+   "81": "z",
+   "17": "-",
+   "19": "~",
+   "1C": ")",
+   "1D": "(",
+   "4F": "?",
+   "84": ",",
+   "85": ".",
+   "87": ":",
+   "88": "?",
+   "89": "!",
+   "8A": "-",
+   "8B": "/",
+   "90": "'",
+   "91": "“",
+   "92": "”",
+   "93": "“",
+   "94": "”",
+   "16": "+",
+   "1F": "Œ",
+   "2E": "Î",
+   "53": "º",
+   "20": "œ",
+   "23": "À",
+   "25": "Â",
+   "27": "Ç",
+   "28": "È",
+   "29": "É",
+   "2A": "Ê",
+   "3A": "à",
+   "3C": "â",
+   "3E": "ç",
+   "3F": "è",
+   "40": "é",
+   "41": "ê",
+   "42": "ë",
+   "45": "î",
+   "46": "ï",
+   "4A": "ô",
+   "4C": "ù",
+   "4E": "û",
+   "51": "»",
+   "52": "«",
+   "FD": "\n",
+   "FE": " "
+  },
+  "codes": {
+   "BA": [
+    "colour 0, white",
+    0
+   ],
+   "BB": [
+    "colour 1",
+    0
+   ],
+   "BC": [
+    "colour 2",
+    0
+   ],
+   "BD": [
+    "colour 3",
+    0
+   ],
+   "C2": [
+    "name of member 0",
+    0
+   ],
+   "C3": [
+    "name of member 1",
+    0
+   ],
+   "C4": [
+    "name of member 2",
+    0
+   ],
+   "C5": [
+    "name of member 3",
+    0
+   ],
+   "C6": [
+    "name of member 4",
+    0
+   ],
+   "C7": [
+    "stands before each word to learn",
+    0
+   ],
+   "C9": [
+    "a word to learn: its number, 1 more",
+    2
+   ],
+   "B2": [
+    "takes in a row of words",
+    2
+   ],
+   "B3": [
+    "a number",
+    0
+   ],
+   "B7": [
+    "a name",
+    0
+   ],
+   "FF": [
+    "end",
+    0
+   ]
+  },
+  "codes_note": "found beside the messages of Dawn of Souls: C2 to C6 stand where it has F3 n, BA and BC where F2 n, C9 where F7; B3 to B9 numbers and names that the program puts in; E5 to FC small pictures | HIGH for those with a name here",
+  "lists_android": [
+   1889,
+   -2
+  ],
+  "lists": {
+   "acts": [
+    2077,
+    30,
+    "what monsters do"
+   ],
+   "keywords": [
+    425,
+    47,
+    "words to learn"
+   ],
+   "places": [
+    472,
+    232,
+    "names of places, of each map by map_place"
+   ],
+   "told": [
+    2106,
+    250,
+    "what a thing is, by its number, then the 42 spells"
+   ],
+   "passing": [
+    14,
+    107,
+    "words of a battle, many of them unused"
+   ]
+  }
+ },
+ "names": {
+  "things": {
+   "at": "2A64E4",
+   "count": 208
+  },
+  "black": {
+   "at": "2A6888",
+   "count": 21
+  },
+  "white": {
+   "at": "2A68DC",
+   "count": 21
+  },
+  "states": {
+   "at": "2A64C8",
+   "count": 7
+  },
+  "monsters": {
+   "at": "291DC4",
+   "count": 177
+  },
+  "members": {
+   "at": "2A6460",
+   "count": 11
+  }
+ },
+ "tables": {
+  "monsters": {
+   "at": "23938A",
+   "size": 26,
+   "count": 177,
+   "fields": [
+    [
+     "size",
+     "u8"
+    ],
+    [
+     "rows_of_colours",
+     "u8"
+    ],
+    [
+     "open_2",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "attack",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "evade_count",
+     "u8"
+    ],
+    [
+     "evade_chance",
+     "u8"
+    ],
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "magic_count",
+     "u8"
+    ],
+    [
+     "magic_chance",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "weak",
+     "u8"
+    ],
+    [
+     "fear",
+     "u8"
+    ],
+    [
+     "absorbs",
+     "u8"
+    ],
+    [
+     "rewards",
+     "u8"
+    ],
+    [
+     "open_23",
+     "u8"
+    ],
+    [
+     "open_24",
+     "u16"
+    ]
+   ],
+   "from": "monsters"
+  },
+  "armour": {
+   "at": "236DD4",
+   "size": 6,
+   "count": 42,
+   "fields": [
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "raises",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ]
+   ],
+   "from": [
+    "things",
+    111
+   ],
+   "new": {
+    "41": 197
+   }
+  },
+  "weapons": {
+   "at": "236ED0",
+   "size": 10,
+   "count": 76,
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "strong_against",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "use",
+     "u8"
+    ],
+    [
+     "open_9",
+     "u8"
+    ]
+   ],
+   "from": [
+    "things",
+    48
+   ],
+   "new": {
+    "64": 194,
+    "65": 195,
+    "66": 196,
+    "67": 198,
+    "68": 199,
+    "69": 200,
+    "70": 201,
+    "71": 202,
+    "72": 203,
+    "73": 204,
+    "74": 205,
+    "75": 206
+   }
+  },
+  "uses": {
+   "at": "2378C8",
+   "size": 6,
+   "count": 145,
+   "fields": [
+    [
+     "spell",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "used_up",
+     "u8"
+    ],
+    [
+     "more",
+     "u8"
+    ]
+   ],
+   "split": [
+    33,
+    "237628"
+   ]
+  },
+  "spells": {
+   "at": "237996",
+   "size": 8,
+   "count": 82,
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "states",
+     "u8"
+    ],
+    [
+     "colours",
+     "u8"
+    ],
+    [
+     "look",
+     "u8"
+    ],
+    [
+     "picture",
+     "u8"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "23A584",
+   "size": 15,
+   "count": 205,
+   "fields": [
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "sizes_0",
+     "u8"
+    ],
+    [
+     "sizes_1",
+     "u8"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "number_0",
+     "u8"
+    ],
+    [
+     "other_0",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "number_1",
+     "u8"
+    ],
+    [
+     "other_1",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "number_2",
+     "u8"
+    ],
+    [
+     "other_2",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "number_3",
+     "u8"
+    ],
+    [
+     "other_3",
+     "u8"
+    ]
+   ]
+  },
+  "groups": {
+   "at": "23D28C",
+   "size": 8,
+   "count": 174,
+   "fields": [
+    [
+     "formation_0",
+     "u8"
+    ],
+    [
+     "formation_1",
+     "u8"
+    ],
+    [
+     "formation_2",
+     "u8"
+    ],
+    [
+     "formation_3",
+     "u8"
+    ],
+    [
+     "formation_4",
+     "u8"
+    ],
+    [
+     "formation_5",
+     "u8"
+    ],
+    [
+     "formation_6",
+     "u8"
+    ],
+    [
+     "formation_7",
+     "u8"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "23B187",
+   "size": 8,
+   "count": 68,
+   "fields": [
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "act_4",
+     "u8"
+    ],
+    [
+     "act_5",
+     "u8"
+    ],
+    [
+     "act_6",
+     "u8"
+    ],
+    [
+     "act_7",
+     "u8"
+    ]
+   ]
+  },
+  "rewards": {
+   "at": "238009",
+   "size": 8,
+   "count": 70,
+   "fields": [
+    [
+     "reward_0",
+     "u8"
+    ],
+    [
+     "reward_1",
+     "u8"
+    ],
+    [
+     "reward_2",
+     "u8"
+    ],
+    [
+     "reward_3",
+     "u8"
+    ],
+    [
+     "reward_4",
+     "u8"
+    ],
+    [
+     "reward_5",
+     "u8"
+    ],
+    [
+     "reward_6",
+     "u8"
+    ],
+    [
+     "reward_7",
+     "u8"
+    ]
+   ]
+  },
+  "ranks": {
+   "at": "237F58",
+   "size": 1,
+   "count": 177,
+   "fields": [
+    [
+     "rank",
+     "u8"
+    ]
+   ],
+   "from": "monsters"
+  },
+  "ready_first": {
+   "at": "237E3C",
+   "size": 1,
+   "count": 177,
+   "fields": [
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "world_zones": {
+   "at": "25EBEC",
+   "size": 1,
+   "count": 128,
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "map_chance": {
+   "at": "25EA18",
+   "size": 1,
+   "count": 459,
+   "fields": [
+    [
+     "below",
+     "u8"
+    ]
+   ]
+  },
+  "map_group": {
+   "at": "23F958",
+   "size": 1,
+   "count": 459,
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "chests": {
+   "at": "2371C8",
+   "size": 4,
+   "count": 280,
+   "fields": [
+    [
+     "what",
+     "u8"
+    ],
+    [
+     "open_1",
+     "u8"
+    ],
+    [
+     "value",
+     "u16"
+    ]
+   ]
+  },
+  "shops": {
+   "at": "380A44",
+   "size": 12,
+   "count": 42,
+   "fields": [
+    [
+     "keeper",
+     "u8"
+    ],
+    [
+     "open_1",
+     "u8"
+    ],
+    [
+     "price_0",
+     "u8"
+    ],
+    [
+     "price_1",
+     "u8"
+    ],
+    [
+     "price_2",
+     "u8"
+    ],
+    [
+     "price_3",
+     "u8"
+    ],
+    [
+     "thing_0",
+     "u8"
+    ],
+    [
+     "thing_1",
+     "u8"
+    ],
+    [
+     "thing_2",
+     "u8"
+    ],
+    [
+     "thing_3",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ]
+   ]
+  },
+  "prices": {
+   "at": "380C3C",
+   "size": 2,
+   "count": 29,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "gil": {
+   "at": "D9830",
+   "size": 2,
+   "count": 16,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "sales": {
+   "at": "380C76",
+   "size": 2,
+   "count": 208,
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "map_place": {
+   "at": "2675E4",
+   "size": 2,
+   "count": 459,
+   "fields": [
+    [
+     "text",
+     "u16"
+    ]
+   ]
+  }
+ },
+ "from_gba": {
+  "things": [
+   [
+    0,
+    171,
+    0
+   ],
+   [
+    172,
+    191,
+    1
+   ],
+   [
+    192,
+    195,
+    2
+   ]
+  ],
+  "spells": [
+   [
+    0,
+    19,
+    0
+   ],
+   [
+    20,
+    39,
+    1
+   ],
+   [
+    40,
+    79,
+    2
+   ]
+  ],
+  "uses": [
+   [
+    0,
+    52,
+    0
+   ],
+   [
+    53,
+    72,
+    1
+   ],
+   [
+    73,
+    143,
+    2
+   ]
+  ],
+  "scripts": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    62,
+    1
+   ],
+   [
+    63,
+    67,
+    3
+   ],
+   [
+    68,
+    111,
+    15
+   ],
+   [
+    112,
+    751,
+    17
+   ],
+   [
+    752,
+    752,
+    19
+   ],
+   [
+    753,
+    813,
+    21
+   ],
+   [
+    814,
+    816,
+    23
+   ]
+  ],
+  "lines": [
+   [
+    0,
+    182,
+    0
+   ],
+   [
+    183,
+    202,
+    1
+   ],
+   [
+    203,
+    437,
+    2
+   ],
+   [
+    438,
+    659,
+    34
+   ],
+   [
+    660,
+    2167,
+    110
+   ],
+   [
+    2168,
+    2187,
+    111
+   ],
+   [
+    2188,
+    2191,
+    112
+   ],
+   [
+    2192,
+    2211,
+    122
+   ],
+   [
+    2212,
+    2231,
+    123
+   ],
+   [
+    2232,
+    2239,
+    124
+   ]
+  ],
+  "lines_android": [
+   [
+    0,
+    182,
+    0
+   ],
+   [
+    183,
+    202,
+    1
+   ],
+   [
+    203,
+    437,
+    2
+   ],
+   [
+    438,
+    659,
+    34
+   ],
+   [
+    660,
+    1776,
+    110
+   ],
+   [
+    1777,
+    2167,
+    108
+   ],
+   [
+    2168,
+    2187,
+    109
+   ],
+   [
+    2188,
+    2191,
+    110
+   ],
+   [
+    2192,
+    2211,
+    120
+   ],
+   [
+    2212,
+    2231,
+    121
+   ],
+   [
+    2232,
+    2239,
+    122
+   ]
+  ]
+ },
+ "labyrinth": {
+  "first_map": 403,
+  "words": 45,
+  "entrances": {
+   "393": 11,
+   "394": 8,
+   "395": 5
+  },
+  "groups": [
+   "192CA4",
+   4,
+   12
+  ],
+  "pairs": [
+   [
+    10,
+    11
+   ],
+   [
+    36,
+    38
+   ],
+   [
+    22,
+    35
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    7,
+    29
+   ]
+  ],
+  "ring": "192B2C",
+  "points": "295C60",
+  "three": "295C3C",
+  "prizes": [
+   198,
+   199,
+   200,
+   201,
+   202,
+   203,
+   204,
+   205,
+   206
+  ],
+  "changes": {
+   "none": "as elsewhere",
+   "neighbours": "battles 1.2 times as often, rare formations often",
+   "same": "battles 0.8 times as often, rare formations often as elsewhere",
+   "pair": "no battles"
+  },
+  "chests": {
+   "file": "MapOtakara_gat",
+   "count": 153,
+   "from_map": 393,
+   "flag": 288,
+   "note": "u16 0 a thing, 1 gil; four things: usually, after a neighbouring word, after one of the same group, after the partner; 0. Chest n of a map from 393 on is row n - 1 (C535C, 1A527A) | HIGH"
+  },
+  "chances": {
+   "usual": "11BCE8",
+   "neighbours": "11BD28",
+   "row 133": "23D24C"
+  },
+  "whole": {
+   "rows": [
+    [
+     116,
+     133
+    ],
+    [
+     134,
+     135
+    ]
+   ],
+   "maps": {
+    "396": [
+     177
+    ],
+    "397": [
+     140
+    ],
+    "400": [
+     188,
+     190,
+     191,
+     192,
+     193,
+     194,
+     195,
+     196,
+     197,
+     198,
+     199,
+     200,
+     201
+    ],
+    "417": [
+     178
+    ],
+    "438": "all"
+   }
+  },
+  "note": "A word n (1 to 45) opens the room of map 402 + n. Its group (four lie in a ring, the last four words belong to none) and that of the word before change the chance of a battle (192B60, 1A67A4: factors at 1A68A8 and 1A68A4) and which place of a row of groups is drawn (11BB70). Each word gives 1 to 5 points for some of nine prizes (192ADC); the counters are added up floor by floor (192D28) and the first that is highest is what the last floor gives (script 881) | HIGH. three: three words a prize, by entrance; what for is open"
+ },
+ "party": {
+  "at": "2364F8",
+  "size": 126,
+  "count": 14
+ },
+ "maps": {
+  "without_own_tiles": [
+   9,
+   25,
+   317,
+   325,
+   326,
+   327,
+   328,
+   329,
+   330,
+   331,
+   332,
+   333,
+   334,
+   335,
+   336,
+   337,
+   338,
+   339,
+   341,
+   342,
+   343
+  ],
+  "at": "24A24A",
+  "size": 82,
+  "count": 459,
+  "side": 48,
+  "packs": 453,
+  "packs_note": "the last six (454 to 459 counted from 1) have no pack: their files lie loose in the archive, map_n_061 on, and the doors of maps 444 and 447 lead there; the list goes on with nine rows of filler | HIGH",
+  "lower": "29B194",
+  "upper": "29B5EC",
+  "does": "29ACE0",
+  "pictures": "2995B4",
+  "colours": "299BA8",
+  "squares": "299498",
+  "looks": "298214",
+  "people": "2985E4",
+  "ways": "29C648",
+  "world": {
+   "side": 256,
+   "does": "29BA48",
+   "squares": [
+    0,
+    40,
+    41,
+    72,
+    73,
+    32,
+    33,
+    397,
+    398,
+    76,
+    365,
+    366,
+    292,
+    70,
+    71,
+    39,
+    395,
+    38,
+    64,
+    331,
+    332,
+    295,
+    75,
+    458,
+    459,
+    460,
+    461,
+    490,
+    491,
+    492,
+    493,
+    65,
+    363,
+    44,
+    298,
+    270,
+    77,
+    301,
+    302,
+    269,
+    364,
+    385,
+    43,
+    268,
+    289,
+    267,
+    266,
+    299,
+    300,
+    297,
+    265,
+    355,
+    356,
+    28,
+    387,
+    388,
+    36,
+    11,
+    329,
+    330,
+    37,
+    68,
+    10,
+    454,
+    455,
+    456,
+    457,
+    69,
+    8,
+    9,
+    486,
+    487,
+    488,
+    489,
+    15,
+    483,
+    448,
+    449,
+    480,
+    481,
+    482,
+    13,
+    25,
+    278,
+    177,
+    145,
+    146,
+    12,
+    144,
+    176,
+    115,
+    14,
+    34,
+    35,
+    66,
+    67,
+    47,
+    42,
+    46,
+    79,
+    74,
+    78
+   ],
+   "note": "map 0: worldmap_zmd is a u16 for each square, the upper byte for the lower layer through this list to four tiles of worldmap_zcl; the upper layer lies ready in wmap_up_osc, 512 by 512 tiles in blocks of 32 by 32 | HIGH: it draws"
+  },
+  "empty_places": {
+   "|#####.##...##...": "6",
+   "|......##...#....": "9",
+   ".......#.#######|#..#.###...##...": "10",
+   "......########.#|": "11",
+   "......#.########|.#######...####.": "12",
+   "......#.########|": "13 15 270 324",
+   "......#.########|.#.#####...####.": "16",
+   "......#.........|.#..............": "25 317 325-335 337-339 341-343",
+   "......#######.##|##...###........": "65",
+   "......#######.##|###..###...##...": "66",
+   "......#######.##|": "67",
+   "......######..##|..######...##...": "248",
+   "......###.####.#|#.######...##...": "250",
+   "......###.######|#.######........": "251",
+   ".........#####.#|.#######...##...": "257 268 287 293 388",
+   ".........#####.#|": "262",
+   "|.##.####...##...": "269",
+   ".........#.#####|.#######...##...": "281",
+   "......###.####.#|": "294",
+   "......#########.|": "295-298",
+   "......#.#######.|": "299",
+   ".........######.|#####0#....##...": "300",
+   "......########..|": "302",
+   "......#..#.#####|": "320",
+   "|########.....#..": "346",
+   "......######..##|..######...####.": "380",
+   ".........#.#####|.#######...####.": "387",
+   "|########......#.": "390",
+   "|...........##b..": "400 449",
+   "|............###.": "403",
+   "|...........###d.": "444",
+   "|...........##c#.": "445",
+   "|...........#bb..": "451-452"
+  },
+  "empty_places_note": "for a disc without its program: which of the sixteen lots of tiles | of colours of a map are filled (#), empty (.) or the same as another (its place); the others fill the last lots, the first colours and those of people from 11 on"
+ },
+ "sound": {
+  "first": 35,
+  "count": 27,
+  "titles": "28E550",
+  "note": "songs bgm35 to bgm61: 35 is entry 35 of Dawn of Souls, so its list of older numbers holds (sound.older there); six pointers a title, one a language, UTF-8 | HIGH: Altair plays 40, The Rebel Army"
+ },
+ "media": {
+  "faces": [
+   "Firion",
+   "Maria",
+   "Guy",
+   "Leon",
+   "Minwu",
+   "Josef",
+   "Gordon",
+   "Leila",
+   "Ricard",
+   "Hilda",
+   "Cid",
+   "Paul",
+   "Scott",
+   "Borghen",
+   "Dark Knight",
+   "Emperor",
+   "Emperor (hell)",
+   "Emperor (heaven)",
+   "Borghen (undead)"
+  ],
+  "faces_note": "by the number in ff2_face_NN; the members are HIGH, the others named by their looks: MEDIUM. Behind the number: 1 a toad, 2 stone, 3 a stone toad, 4 and 5 both in blue (what for is open), a to d as in talk",
+  "looks": [
+   "fpc00",
+   "fpc01",
+   "fpc02",
+   "fpc03",
+   "fpc04",
+   "fpc05",
+   "fpc06",
+   "fpc07",
+   "fpc08",
+   "npc00",
+   "npc01",
+   "npc02",
+   "npc03",
+   "npc04",
+   "npc05",
+   "npc06",
+   "npc07",
+   "npc08",
+   "npc09",
+   "npc10",
+   "npc11",
+   "npc12",
+   "npc13",
+   "npc14",
+   "npc15",
+   "npc16",
+   "npc17",
+   "npc18",
+   "npc19",
+   "npc20",
+   "npc21",
+   "npc22",
+   "npc23",
+   "npc24",
+   "npc25",
+   "npc26",
+   "npc27",
+   "npc28",
+   "npc29",
+   "npc30",
+   "npc31",
+   "npc32",
+   "npc33",
+   "npc34",
+   "npc35",
+   "npc36",
+   "npc37",
+   "npc38",
+   "npc39",
+   "npc40",
+   "npc41",
+   "npc42",
+   "npc43",
+   "npc44",
+   "npc45",
+   "npc46",
+   "npc47",
+   "npc48",
+   "npc49",
+   "npc50",
+   "npc51",
+   "npc52",
+   "npc53",
+   "npc54",
+   "npc55",
+   "npc56",
+   "npc57",
+   "npc58",
+   "npc59",
+   "npc60",
+   "npc61",
+   "npc62",
+   "npc63",
+   "npc64",
+   "npc65",
+   "npc66",
+   "npc67",
+   "npc68",
+   "npc69",
+   "npc70",
+   "npc71",
+   "npc72",
+   "npc73",
+   "npc74",
+   "npc75",
+   "npc76",
+   "npc77",
+   "npc78",
+   "npc79",
+   "npc80",
+   "npc81",
+   "npc82",
+   "npc83",
+   "npc84",
+   "npc85",
+   "npc86",
+   "npc87",
+   "npc36_fpc",
+   "npc89",
+   "npc90",
+   "npc91_0",
+   "npc91_1",
+   "npc91_2",
+   "npc92",
+   "npc93",
+   "npc94",
+   "npc95",
+   "npc96",
+   "npc97",
+   "npc98",
+   "npc99",
+   "npc101",
+   "npc92_1",
+   "npc92_2",
+   "npc93_1",
+   "npc93_2",
+   "npc95_1",
+   "npc95_2",
+   "npc100",
+   "npc99_1",
+   "npc99_2",
+   "npcff"
+  ],
+  "looks_note": "by the look of a person: _dcg tiles, _dob pieces; colours are those of the map that the person names (list at 298214) | HIGH",
+  "party": "fpc%02d_dcl",
+  "members": [
+   "bpc00",
+   "bpc01",
+   "bpc02",
+   "bpc03",
+   "bpc04",
+   "bpc05",
+   "bpc06",
+   "bpc07",
+   "bpc08",
+   "bpc08",
+   "bpc09",
+   "bpc10",
+   "bpc11",
+   "bpc12",
+   "bpc13",
+   "bpc14",
+   "bpc15",
+   "bpc16",
+   "bpc17",
+   "bpc18",
+   "bpc18",
+   "bpc19",
+   "bpc20",
+   "bpc21",
+   "bpc22",
+   "bpc23",
+   "bpc24",
+   "bpc25",
+   "bpc26",
+   "bpc27",
+   "bpc28",
+   "bpc28",
+   "bpc29"
+  ],
+  "member_pieces": "bpc_dob",
+  "monsters": [
+   "ms00",
+   "ms01",
+   "ms02",
+   "ms03",
+   "ms04",
+   "ms05",
+   "ms06",
+   "ms07",
+   "ms08",
+   "ms09",
+   "ms0a",
+   "ms0b",
+   "ms0c",
+   "ms0d",
+   "ms0e",
+   "ms0f",
+   "ms10",
+   "ms11",
+   "ms12",
+   "ms13",
+   "ms14",
+   "ms15",
+   "ms16",
+   "ms17",
+   "ms18",
+   "ms19",
+   "ms1a",
+   "ms1b",
+   "ms1c",
+   "ms1d",
+   "ms1e",
+   "ms1f",
+   "ms20",
+   "ms21",
+   "ms22",
+   "ms23",
+   "ms24",
+   "ms25",
+   "ms26",
+   "ms27",
+   "ms28",
+   "ms29",
+   "ms2a",
+   "ms2b",
+   "ms2c",
+   "ms2d",
+   "ms2e",
+   "ms2f",
+   "ms30",
+   "ms31",
+   "ms32",
+   "ms33",
+   "ms34",
+   "ms35",
+   "ms36",
+   "ms37",
+   "ms38",
+   "ms39",
+   "ms3a",
+   "ms3b",
+   "ms3c",
+   "ms3d",
+   "ms3e",
+   "ms3f",
+   "ms40",
+   "ms41",
+   "ms42",
+   "ms43",
+   "ms44",
+   "ms45",
+   "ms46",
+   "ms47",
+   "ms48",
+   "ms49",
+   "ms4a",
+   "ms4b",
+   "ms4c",
+   "ms4d",
+   "ms4e",
+   "ms4f",
+   "ms50",
+   "ms51",
+   "ms52",
+   "ms53",
+   "ms54",
+   "ms55",
+   "ms56",
+   "ms57",
+   "ms58",
+   "ms59",
+   "ms5a",
+   "ms5b",
+   "ms5c",
+   "ms5d",
+   "ms5e",
+   "ms5f",
+   "ms60",
+   "ms61",
+   "ms62",
+   "ms63",
+   "ms64",
+   "ms65",
+   "ms66",
+   "ms67",
+   "ms68",
+   "ms69",
+   "ms6a",
+   "ms6b",
+   "ms6c",
+   "ms6d",
+   "ms6e",
+   "ms6f",
+   "ms70",
+   "ms71",
+   "ms72",
+   "ms73",
+   "ms74",
+   "ms75",
+   "ms76",
+   "ms77",
+   "ms78",
+   "ms79",
+   "ms7a",
+   "ms7b",
+   "ms7c",
+   "ms7d",
+   "ms7e",
+   "ms7f",
+   "ms80",
+   "ms81",
+   "ms82",
+   "ms83",
+   "ms84",
+   "ms85",
+   "ms86",
+   "ms87",
+   "ms88",
+   "ms89",
+   "ms8a",
+   "ms8b",
+   "ms8c",
+   "ms8d",
+   "ms8e",
+   "ms8f",
+   "ms90",
+   "ms91",
+   "ms92",
+   "ms93",
+   "ms94",
+   "ms95",
+   "ms96",
+   "ms97",
+   "ms98",
+   "ms99",
+   "ms9a",
+   "ms9b",
+   "ms9c",
+   "ms9d",
+   "ms9e",
+   "ms9f",
+   "msa0",
+   "msa1",
+   "msa2",
+   "msa3",
+   "msa4",
+   "ms5a",
+   "ms2e",
+   "ms48",
+   "msa8",
+   "msa9",
+   "msaa",
+   "msaa",
+   "msaa",
+   "msaa",
+   "msaa",
+   "msaa",
+   "msaa"
+  ],
+  "grounds": [
+   "BG00",
+   "BG01",
+   "BG02",
+   "BG03",
+   "BG04",
+   "BG05",
+   "BG06",
+   "BG07",
+   "BG08",
+   "BG09",
+   "BG0A",
+   "BG0B",
+   "BG0C",
+   "BG0D",
+   "BG0E",
+   "BG0F",
+   "BG10",
+   "BG11",
+   "BG12",
+   "BG13",
+   "BG14",
+   "BG15",
+   "BG16",
+   "BG17",
+   "BG18",
+   "BG19",
+   "BG1A",
+   "BG1B",
+   "BG1C",
+   "BG1D",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG22",
+   "BG23",
+   "BG24",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG00",
+   "BG2F",
+   "BG30",
+   "BG31",
+   "BG32",
+   "BG33",
+   "BG34",
+   "BG35",
+   "BG36",
+   "BG37",
+   "BG38",
+   "BG39"
+  ],
+  "weapons": [
+   "btl_w_ff2_punch",
+   "btl_w_tate_bak_31",
+   "btl_w_tate_blo_32",
+   "btl_w_tate_mis_33",
+   "btl_w_tate_gld_34",
+   "btl_w_tate_ice_35",
+   "btl_w_tate_fir_36",
+   "btl_w_tate_dia_37",
+   "btl_w_tate_drg_38",
+   "btl_w_tate_ejs_39",
+   "btl_w_knif",
+   "btl_w_dager",
+   "btl_w_ms_nif",
+   "btl_w_myngo",
+   "btl_w_orih",
+   "btl_w_ripper",
+   "btl_w_neko",
+   "btl_w_tue",
+   "btl_w_mace",
+   "btl_w_ms_mace",
+   "btl_w_wea_b",
+   "btl_w_mju_tue",
+   "btl_w_ckr_tue",
+   "btl_w_mad_tue",
+   "btl_w_iya_tue",
+   "btl_w_dia_mace",
+   "btl_w_jave",
+   "btl_w_spear",
+   "btl_w_ms_spr",
+   "btl_w_trid",
+   "btl_w_mjn_yari",
+   "btl_w_fire_yari",
+   "btl_w_ice_lan",
+   "btl_w_tdr_spr",
+   "btl_w_holy_lan",
+   "btl_w_b_sord",
+   "btl_w_l_sord",
+   "btl_w_ms_sord",
+   "btl_w_kodai",
+   "btl_w_nemuri",
+   "btl_w_wing_s",
+   "btl_w_bld_sord",
+   "btl_w_daichi",
+   "btl_w_frm_sord",
+   "btl_w_ice_bra",
+   "btl_w_defender",
+   "btl_w_sun_bra",
+   "btl_w_exc_sord",
+   "btl_w_masamune",
+   "btl_w_axe",
+   "btl_w_btl_axe",
+   "btl_w_ms_axe",
+   "btl_w_majin_axe",
+   "btl_w_orga_k",
+   "btl_w_poison_ax",
+   "btl_w_roon_axe",
+   "btl_w_yumi",
+   "btl_w_long_bow",
+   "btl_w_ms_bow",
+   "btl_w_moumoku_y",
+   "btl_w_fire_y",
+   "btl_w_ice_y",
+   "btl_w_ff2_punch",
+   "btl_w_yoichi_y",
+   "btl_w_c0_sord",
+   "btl_w_c1_yari",
+   "btl_w_c2_tue",
+   "btl_w_p0",
+   "btl_w_p1",
+   "btl_w_p2",
+   "btl_w_p3",
+   "btl_w_p4",
+   "btl_w_p5",
+   "btl_w_p6",
+   "btl_w_p7",
+   "btl_w_p8"
+  ],
+  "weapons_note": "the picture of a weapon as it is swung: the second of four bytes at 238266, the twelve new ones stand behind (list at 2900B0) | HIGH: every name fits but for number 62, which names none"
+ }
+}

@@ -245,7 +245,7 @@ class SecondTests(Retail, unittest.TestCase):
     @unittest.skipUnless(NES_2, "set FF2_NES_ROM to your Final Fantasy II .nes (Japan)")
     def test_beside_the_famicom(self):
         _compared, found = self.against(NES_2)
-        self.assertEqual({k: v[E.DIFFERENT] for k, v in found.items() if v.get(E.DIFFERENT)}, {"formations": 45, "items": 1, "uses": 21, "acts": 4, "party": 4, "chests": 13, "map_headers": 3})
+        self.assertEqual({k: v[E.DIFFERENT] for k, v in found.items() if v.get(E.DIFFERENT)}, {"formations": 45, "items": 1, "uses": 22, "acts": 4, "party": 4, "chests": 13, "map_headers": 3})
 
 
 if __name__ == "__main__":

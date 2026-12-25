@@ -88,12 +88,14 @@ The old command `python ffd_toolkit.py` still works.
 14. For the later versions of **Final Fantasy** add the PSP disc (`.chd`, 20th Anniversary Edition, Europe), the 3DS version (Japan, as a **decrypted** `.cci`, `.cxi` or `.cia`; an encrypted one is not recognised) and the
     old Android app (`.apk`). Each fills its own entry, and they lend to each other: the PSP's numbers sit in an encrypted program, so without one of the other two its entry has names, texts, maps and pictures only; the app
     has numbers and scripts only and takes the rest from the PSP or the 3DS version. What is borrowed says so.
-15. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+15. For the later versions of **Final Fantasy II** add the PSP disc (`.chd`, 20th Anniversary Edition, Europe) and the old Android app (`.apk`, version 6.2) with its expansion file (`main.204...obb`, or the `.zip` that holds
+    it). The disc shows texts, scripts, maps and pictures by itself; its names and numbers sit in an encrypted program, and the app lends them, marked as borrowed.
+16. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.
-16. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
-16. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+17. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+18. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

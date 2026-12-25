@@ -34,6 +34,7 @@ class Ff2GbaGame(DawnGame, Ff2PsxGame):
     TEXTS = {"lines": "All text", "things": "Names: things", "spells": "Names: spells", "monsters": "Names: monsters", "acts": "Names: what monsters do", "places": "Names: places", "keywords": "Names: words",
              "states": "Names: states", "told": "What a thing, word or spell is"}
     SERVE = {PEOPLE + (script & 0x7FFF): who for script, who in SERVE.items()}
+    SELLS, STANDS_FOR = SELLS, STANDS_FOR
     #: number of who sells -> shop; those of the new shops are the older ones' of the ferry and others, so they get numbers of their own here
     SHOPS = {**Ff2PsxGame.SHOPS, **{NEW_SHOPS + i: i for i in range(28, 42)}}
 
@@ -55,8 +56,10 @@ class Ff2GbaGame(DawnGame, Ff2PsxGame):
     # ------------------------------------------------------------- text
     def own(self, name, i):
         text = self.rom.string(i) if name == "lines" else self.rom.text(name, i)
-        word = lambda n: self.rom.text("keywords", (n - 17) % 15)
-        return spoken(once(text) if name == "told" else text, lambda n: f"[member {n}]", word)
+        return self._spoken(once(text) if name == "told" else text)
+
+    def _spoken(self, text):
+        return spoken(text, lambda n: f"[member {n}]", lambda n: self.rom.text("keywords", (n - 17) % 15))
 
     def item(self, i: int) -> str:
         return self.own("things", i) if 0 <= i < self.book["texts"]["things"]["count"] else ""
@@ -93,12 +96,16 @@ class Ff2GbaGame(DawnGame, Ff2PsxGame):
         return next((word for end, word in ROOMS.items() if self.rom.place(number).endswith(end)), "")
 
     def ways(self, number):
-        return [(kind, x, y, OUT if what.startswith("to a map") else STANDS_FOR.get(what, what), value, place) for kind, x, y, what, value, place in self.rom.ways(number)[0]]
+        return [(kind, x, y, OUT if what.startswith("to a map") else self.STANDS_FOR.get(what, what), value, place) for kind, x, y, what, value, place in self.rom.ways(number)[0]]
 
     def serves(self, who, script):
-        if script == SELLS:
+        if script == self.SELLS:
             return who if who in Ff2PsxGame.SHOPS else NEW_SHOPS + who - FIRST_SELLER
         return self.SERVE.get(script)
+
+    def chest(self, number):
+        kind, value = self.rom.chest(number)
+        return f"{value} gil" if kind == "gil" else self.item(value) + (f", then a battle: {self.tables.name('formations', self.tables.guard_of(number))}" if kind == "guarded" else "")
 
     def drawn(self, number):
         return self.drawn_map(number)
@@ -128,13 +135,17 @@ class Ff2GbaGame(DawnGame, Ff2PsxGame):
             return ["256 x 256 squares", f"{len(found['exits'])} squares lead to {len({e['map'] for e in found['exits']})} maps", "", "Battles depend on where one walks:", "Data Browser, Encounters."]
         used = self.used(number) or (48, 48)
         lines = ["48 x 48 squares" + (f", of which {used[0]} x {used[1]} are used" if used != (48, 48) else ""), f"music: song {self.song(number)}" if self.song(number) is not None else "no music of its own"]
-        lines += [f"on the Famicom: map {self.famicom[number]}"] if number in self.famicom else ["new in this version: Soul of Rebirth"] if number >= FIRST_NEW_MAP else []
+        lines += [f"on the Famicom: map {self.famicom[number]}"] if number in self.famicom else [self.new_map(number)] if number >= FIRST_NEW_MAP else []
         lines += [f"drawn from the layout of an older map: {head['lower'] & 0x3FFF}"] if head["lower"] & 0x8000 else []
         chance, row, ground = self.fights(number)
         lines.append(f"ground behind a battle: {ground}")
         if chance:
             return lines + ["", f"a battle at a step in {chance} of 256 cases (row {row}):", *(f"  {n} of 64: {self.tables.formation_of(f, row)[0]} {self.tables.met(f, row)}" for f, n in zip(self.rom.row("groups", row).values(), CHANCES))]
         return lines + ["", "no battles by chance"]
+
+    @staticmethod
+    def new_map(_number):
+        return "new in this version: Soul of Rebirth"
 
     @cached_property
     def famicom(self) -> Dict[int, int]:

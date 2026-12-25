@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional
 
 #: edition key -> file names that together identify it, in an archive, folder or disc
-MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",),
+MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",), "ff2-psp": ("PSP_GAME/USRDIR/data/ff2_data.bin",),
            "ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.BIN"),       # both games of Origins
            "ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
            "ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
@@ -150,6 +150,28 @@ def _ff1_program(path, size, head) -> Optional[TitleImage]:
         archive.close()
 
 
+def _ff2_android(path, size, head) -> Optional[TitleImage]:
+    """The old Android version of Final Fantasy II: its app, or its expansion file (.obb, or the archive that holds it)."""
+    from .ffsentinel import tool
+    reader, data = tool("ff2_psp"), "ff2-android-data"
+    try:
+        if head[:2] == b"PK":
+            with zipfile.ZipFile(path) as app:
+                names = app.namelist()
+            if reader.BOOK["program"]["file"] in names:
+                reader.Program(str(path))                   # another version keeps its tables elsewhere
+                return TitleImage("ff2-android", path, {path.name: size}, "version 6.2")
+            if not any(name.endswith(".obb") and "finalfantasy2" in name for name in names):
+                return None
+        elif reader.clear(head[:4], reader.BOOK["archives"]["android"]["key"]) != b"ARC1":
+            return None
+        archive = reader.Archive(str(path))
+        archive.close()
+        return TitleImage(data, path, {path.name: size}, "version 6.2") if archive.kind == "android" else None
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return None
+
+
 def _ff4_phone(path, size) -> Optional[TitleImage]:
     """A dump of Final Fantasy IV or The After Years for phones. Its key names the edition and the chapter."""
     from .ff4phone.data import identify as identify_dump
@@ -202,7 +224,7 @@ def open_image(path) -> Optional[TitleImage]:
         if found is not None or path.suffix.lower() == ".jar":
             return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
-        return _ff6_android(path, size, head) or (_ff1_program(path, size, head) if head[:2] == b"PK" else None)
+        return _ff6_android(path, size, head) or (_ff1_program(path, size, head) or _ff2_android(path, size, head) if head[:2] == b"PK" else None)
     if head[0x100:0x104] in (b"NCSD", b"NCCH") or head[:4] == b"\x20\x20\0\0":
         return _ff1_program(path, size, head)
     if head[0xAC:0xB0] == b"BFFE" and size >= 0x1000000:
@@ -244,8 +266,8 @@ def open_image(path) -> Optional[TitleImage]:
         key = identify(files)
         if key == "ff4-psp" and not _ff4_psp(path):         # other PSP games name their archives so too
             return None
-        return TitleImage(key, path, files, "Europe" if key == "ff1-psp" else "USA") if key else None
-    return None
+        return TitleImage(key, path, files, "Europe" if key in ("ff1-psp", "ff2-psp") else "USA") if key else None
+    return _ff2_android(path, size, head) if path.suffix.lower() == ".obb" else None
 
 
 def _nes(path, size) -> Optional[TitleImage]:

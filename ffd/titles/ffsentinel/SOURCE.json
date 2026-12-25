@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "8514083048d14e6e04b1899e92f2a2fc83080fe8",
+ "commit": "589350c2b430efdc2ac6ffa1d44aa669c9ac1f71",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -91,6 +91,9 @@
   "tools/ff1_psp.py": "857ce8c99e1aed9ea21dd65cf9a7d49ccf011beedfe071860bad0e0774cb97bf",
   "tools/ff1_psp_media.py": "42fe63cadeef5ae95205af1d65845d4c8244c7ace7fcd431518f5bf9e876b4ce",
   "data/ff1_psp.json": "eebf6b732eabea93e296b3604f86d6c94a6be881916fa2eefe49f5bb4bca4b27",
+  "tools/ff2_psp.py": "42287532766e2190420b4be7fc4e32434f8e8c4491e3ddef3d27c89284af560d",
+  "tools/ff2_psp_media.py": "7404dbff4eccd33443894363dfcbc520a9b634d33d27996ff963d816f955d8dc",
+  "data/ff2_psp.json": "c6ba7cff1c27924acff6aa3b15e93669edf5801e74fdc0fd55b46d8c475a23b0",
   "tools/ff1_wsc.py": "df0f775ad47dd2f52af3af0aaec39437787d105a27b37b00bd7d80ed54ae0262",
   "tools/ff1_wsc_media.py": "5e6a8a5992652350e692e081d9f8007042f930a5791bdda97d0cc0a89f4611d1",
   "tools/ff1_wsc_sound.py": "fd575d15daf501df85a43da75d59f2e0e3953db15ea6a428895428489defd48b",

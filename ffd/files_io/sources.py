@@ -112,6 +112,11 @@ CARDS = (
                Field("title", "ff2-names", "American prototype", (".nes",), "Without the disc, the English words of the unreleased version stand, marked, beside the Japanese.", optional=True)),
     Card("ff2-psx", (_origins("Final Fantasy Origins, American release: the same disc as for Final Fantasy."),)),
     _dawn("ff2-gba", "Final Fantasy I & II: Dawn of Souls, American release: the same cartridge as for Final Fantasy."),
+    Card("ff2-psp", (Field("title", "ff2-psp", "Disc", (".chd",), "Final Fantasy II, 20th Anniversary Edition. Texts, scripts, maps and pictures are open; the program with all numbers is encrypted."),
+                     Field("title", "ff2-android", "Old Android app", (".apk",), "Lends what the disc hides: names, monsters, things, shops, chests, people and ways, marked as borrowed.", optional=True))),
+    Card("ff2-android", (Field("title", "ff2-android", "App", (".apk",), "Version 6.2, from before the Pixel Remaster: its program has all names and numbers."),
+                         Field("title", "ff2-android-data", "Expansion file", (".obb", ".zip"), "main.204...finalfantasy2.obb, or the .zip that holds it: texts, scripts, maps, pictures, songs."),
+                         Field("title", "ff2-psp", "PSP disc", (".chd",), "Without the expansion file, lends its texts, scripts, maps and pictures, marked as borrowed.", optional=True))),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),
@@ -212,7 +217,7 @@ def recognise(path) -> Field:
         if title is not None:
             return BY_KEY["title", title.key]
         if _app_of_another_game(path):
-            raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI.")
+            raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI, and the old ones of Final Fantasy and Final Fantasy II.")
         return BY_KEY["archive", "apk"]
     if not folder and extension in (".jar", ".sp"):         # a phone version of Final Fantasy IV; Legends has neither of its marks
         title = open_title(path)

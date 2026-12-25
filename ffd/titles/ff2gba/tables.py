@@ -3,6 +3,7 @@ numbers, what is new behind them, and what the program keeps in another way."""
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import cached_property
 
 from ...services.tables import Row
 from ..ff2nes.tables import WEAPONS
@@ -13,19 +14,15 @@ from ..rom_common import Named
 from ..schema_tables import Choice
 
 KEEPERS = {0: "armour", 1: "weapons", 2: "things", 3: "magic"}
-FIRST_WEAPON, NEW_WEAPONS, NEW_ARMOUR = 0x30, range(192, 195), 195        # the three new weapons and the bracers stand behind the books
+FIRST_WEAPON, LAST_BOOK = 0x30, 0xC0        # three new weapons and the bracers stand behind the books
 MEMBERS = 11                               # rows of the party that the program takes: 9 members, Leon of the first battle, Scott
 FIRST_GUARDED = 224                        # chests from here on bring a battle, whose formation is counted from here too
 OLD_FORMATIONS = 128                       # of those from here on none has a second line-up
 
 
-def kind_of(i: int) -> str:
+def kind_of(i: int, last_book: int = LAST_BOOK) -> str:
     """What thing ``i`` is, by its number."""
-    if i in NEW_WEAPONS:
-        return "weapon"
-    if i == NEW_ARMOUR:
-        return "armour"
-    return next(word for below, word in ((0x10, "thing of the story"), (0x2F, "thing"), (0x30, "place"), (0x31, "bare hand"), (0x3A, "shield"), (0x70, "weapon"), (0x98, "armour"), (0xC0, "book")) if i < below)
+    return next(word for below, word in ((0x10, "thing of the story"), (0x2F, "thing"), (0x30, "place"), (0x31, "bare hand"), (0x3A, "shield"), (0x70, "weapon"), (0x98, "armour"), (last_book, "book"), (0x100, "thing of the story")) if i < below)
 
 
 class Ff2GbaTables(Ff2PsxTables):
@@ -63,13 +60,22 @@ class Ff2GbaTables(Ff2PsxTables):
         return bytes(self.rom.member_bytes(i) if source == "party" else self.rom.record(source, i))
 
     # ------------------------------------------------------------ names
+    def thing_of(self, table, i):
+        """The thing that weapon or armour ``i`` is: the new ones stand behind the books."""
+        new = self.game.book["tables"][table].get("new", {})
+        return new[str(i)] if i and str(i) in new else (FIRST_WEAPON if table == "weapons" else ARMOUR) + i
+
+    @cached_property
+    def new_things(self):
+        """{table: {thing: number of the weapon or armour}} of those behind the books."""
+        return {table: {thing: int(i) for i, thing in self.game.book["tables"][table]["new"].items() if thing} for table in ("weapons", "armour")}
+
     def pair(self, key, i):
-        if key == "weapons":
-            return (self.game.item(NEW_WEAPONS[i - 64] if i >= 64 else FIRST_WEAPON + i), "")
-        if key == "armour":
-            return (self.game.item(NEW_ARMOUR if i == 41 else ARMOUR + i) if i else "", "")
+        if key in ("weapons", "armour"):
+            return (self.game.item(self.thing_of(key, i)) if i or key == "weapons" else "", "")
         if key == "spells":
-            return (self.game.own("spells", i) if i < 40 else self.game.own("acts", i - 40) if i < 70 else "", "")
+            named = self.game.book["texts"]["spells"]["count"]
+            return (self.game.own("spells", i) if i < named else self.game.own("acts", i - named) if i < named + 30 else "", "")
         return super().pair(key, i)
 
     def formation_of(self, number, row=None):
@@ -80,9 +86,9 @@ class Ff2GbaTables(Ff2PsxTables):
     # ------------------------------------------------------------ things
     def use_of(self, thing):
         """The row of ``uses`` of a thing or book, or ``None``. The new weapons follow behind the books."""
-        if thing in NEW_WEAPONS:
-            return self.rom.row("weapons", 64 + thing - NEW_WEAPONS[0])["use"]
-        return Ff2PsxTables.use_of(thing) if thing < 0xC0 else None
+        if thing in self.new_things["weapons"]:
+            return self.rom.row("weapons", self.new_things["weapons"][thing])["use"]
+        return Ff2PsxTables.use_of(thing) if thing < self.LAST_BOOK else None
 
     def _rows_monsters(self):
         rows = super()._rows_monsters()
@@ -110,8 +116,7 @@ class Ff2GbaTables(Ff2PsxTables):
             for x, price in self.wares(i):
                 sold[x].append((i, price))
         for number in self._chests():
-            kind, value = rom.chest(number)
-            if kind != "gil":
+            for value in self.in_chest(number):
                 chests[value].append(number)
         for row, monsters in self._having("rewards").items():
             for v in dict.fromkeys(rom.row("rewards", row).values()):
@@ -119,9 +124,9 @@ class Ff2GbaTables(Ff2PsxTables):
                     left[v] += monsters
         who = {shop: number for number, shop in self.game.SHOPS.items()}
         for i in range(1, self.game.book["texts"]["things"]["count"]):
-            kind = kind_of(i)
-            weapon = i - FIRST_WEAPON if 0x30 <= i <= 0x6F else 64 + i - NEW_WEAPONS[0] if i in NEW_WEAPONS else None
-            armour = i - ARMOUR if 0x70 <= i <= 0x97 else 41 if i == NEW_ARMOUR else None
+            weapon = i - FIRST_WEAPON if 0x30 <= i <= 0x6F else self.new_things["weapons"].get(i)
+            armour = i - ARMOUR if 0x70 <= i <= 0x97 else self.new_things["armour"].get(i)
+            kind = "weapon" if i in self.new_things["weapons"] else "armour" if i in self.new_things["armour"] else kind_of(i, self.LAST_BOOK)
             use = rom.row("weapons", weapon)["use"] if weapon is not None else self.use_of(i)
             use = None if use == 0xFF else use
             fields = {"kind": kind, "sells_for": rom.sale(i) or "", "in_battle": self.use(use) if use is not None else "", "sold_in": [f"shop {s}, {price} gil" for s, price in sold[i]], "in_chests": chests[i],
@@ -131,23 +136,23 @@ class Ff2GbaTables(Ff2PsxTables):
             rows.append(self._named("items", i, fields=fields, links=links))
         return rows
 
-    def _gear(self, rows, first, new, start):
+    def _gear(self, key, rows):
         """Links of weapons and armour to the things that they are."""
         for row in rows:
-            row.links = [("thing", "items", new + row.id - start if row.id >= start else n) if table == "items" else (label, table, n) for label, table, n in row.links]
+            row.links = [("thing", "items", self.thing_of(key, row.id)) if table == "items" else (label, table, n) for label, table, n in row.links]
         return rows
 
     def _rows_weapons(self):
-        return self._gear(super()._rows_weapons(), FIRST_WEAPON, NEW_WEAPONS[0], 64)
+        return self._gear("weapons", super()._rows_weapons())
 
     def _rows_armour(self):
-        return self._gear(super()._rows_armour(), ARMOUR, NEW_ARMOUR, 41)
+        return self._gear("armour", super()._rows_armour())
 
     def _rows_spells(self):
         rows = super()._rows_spells()
         for row in rows:
             row.links = [link for link in row.links if link[1] != "items"]           # spells have no number among the things here
-            if row.id < 40:
+            if row.id < self.game.book["texts"]["spells"]["count"]:
                 row.fields["told"] = self.game.own("told", self.game.book["texts"]["things"]["count"] + row.id)
         return rows
 
@@ -168,13 +173,21 @@ class Ff2GbaTables(Ff2PsxTables):
         return {"keeper": Choice(raw["keeper"], {str(k): v for k, v in KEEPERS.items()}), "number": raw["number"], "open_bytes": [raw["open_1"], raw["open_11"]]}
 
     # ------------------------------------------------------------ places
+    def in_chest(self, number) -> list:
+        kind, value = self.rom.chest(number)
+        return [value] if kind != "gil" else []
+
+    def guard_of(self, number) -> int:
+        """The formation that guards a chest."""
+        return number - FIRST_GUARDED if number < 256 else self.game.book["tables"]["chests"]["guards"][str(number)]
+
     def _rows_chests(self):
         rows, places = [], self._chests()
         for i in range(self.rom.count("chests")):
             (kind, value), here = self.rom.chest(i), places.get(i, ())
             if not value and not here:
                 continue
-            fight = (i - FIRST_GUARDED if i < 256 else self.game.book["tables"]["chests"]["guards"][str(i)]) if kind == "guarded" else None
+            fight = self.guard_of(i) if kind == "guarded" else None
             fields = {"holds": f"{value} gil" if kind == "gil" else Named(value, self.game.item(value)), "battle": Named(fight, self.name("formations", fight)) if fight is not None else "",
                       "places": [f"{self.game.map_label(n)} at {x},{y}" for n, x, y in here] or "no square is this chest"}
             rows.append(Row(i, f"{value} gil" if kind == "gil" else self.game.item(value), body=self._body("chests", i), fields=fields, links=[("thing", "items", value)] * (kind != "gil") + [("battle", "formations", fight)] * (fight is not None)
@@ -187,5 +200,5 @@ class Ff2GbaTables(Ff2PsxTables):
 
 def of_the_famicom(game, table: str, n: int):
     """The number that the Famicom edition has for record ``n``, by way of the PlayStation's, for Compare."""
-    new = {"items": NEW_WEAPONS[0], "monsters": 128, "formations": OLD_FORMATIONS, "encounters": 116, "weapons": 64, "armour": 41, "acts": 59, "rewards": 60, "chests": 256, "spells": 79, "uses": 138, "party": 10, "shops": 0x100}.get(table)
+    new = {"items": LAST_BOOK, "monsters": 128, "formations": OLD_FORMATIONS, "encounters": 116, "weapons": 64, "armour": 41, "acts": 59, "rewards": 60, "chests": 256, "spells": 79, "uses": 138, "party": 10, "shops": 0x100}.get(table)
     return ("Advance", n) if new is not None and n >= new else of_wsc(game, table, n)

@@ -47,6 +47,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/dawn.py` | What both games of *Dawn of Souls* for Game Boy Advance share: one loaded cartridge for two editions, its pictures, songs and waves |
 | `ffd/titles/ff1gba/`, `ff2gba/` | The same files for these two, built on `ff1psx/` or `ff1wsc/` and `ff2psx/`; the numbers of what is new or moved come from FFSentinel's `ff1_gba` and `ff2_gba` |
 | `ffd/titles/ff1psp/` | Final Fantasy for PSP, 3DS and the old Android version, built on `ff1gba/`: `game_of` joins the edition's own file with those that lend it a program or an archive; `textures.py` reads the 3DS's textures with numpy |
+| `ffd/titles/ff2psp/` | Final Fantasy II for PSP and the old Android version, built on `ff2gba/`; `game_of` joins an archive (disc or expansion file) with the app's program; maps are drawn with numpy |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -180,6 +181,30 @@ lists whose names the archive holds, and `CLOSED` says why the numbers are missi
 | Text | 3,469 texts, on Android 3,329 |
 | Music | 39 songs and 275 sounds of the 3DS version as WAV; ATRAC3 is not decoded |
 | Compare | `PspLineSide`. Beside *Dawn of Souls*: 194 of 195 monsters, all shops and inns alike, things too but for the chests that hold them; more experience from level 11 on, 22 maps with rarer battles, eight scripts that do something else |
+
+## Final Fantasy II for PSP and Android: what is there
+
+`ffd/titles/ff2psp/`, editions `ff2-psp` and `ff2-android`; the expansion file of the app is a title of its own, `ff2-android-data`. Formats and evidence: FFSentinel's `ff2-psp.md`. Things, spells, uses, scripts and lines keep
+the numbers of *Dawn of Souls* with a few new ones between them (`here` and `there` in FFSentinel's `ff2_psp`), all other rows are the same.
+
+| File | Has | Lacks |
+| --- | --- | --- |
+| PSP disc (`.chd`, Europe) | texts, scripts, maps, pictures, sounds, its gallery | names of things and monsters, tables, people and ways: its program is encrypted; songs are ATRAC3 |
+| Android app (`.apk`, version 6.2) | names, tables, people and ways | all else |
+| Its expansion file (`.obb`, or a `.zip` with it) | texts, scripts, maps, pictures, songs, sounds | the gallery |
+
+`Ff2PspGame.open` is false for a disc without the app: then `CLOSED` stands where names and numbers would. `has_files` is false for an app alone. A chest of the labyrinth has the number of its flag, 288 more than the one its
+map names, since `rom.chest` has other chests under those.
+
+| View | State |
+| --- | --- |
+| Maps | 459, drawn from their tiles at two pixels for one of *Dawn of Souls*. Maps from 393 on are the Arcane Labyrinth; a map whose layout is lent by an older one is cut where its tiles end |
+| Data Browser | 15 tables; *Words of the labyrinth* is new: points for the nine weapons, groups, partners |
+| Script Tools | 2,236 events (2,240 on Android), all commands read; the disc alone lists its 1,270 scripts by number |
+| Gallery | 122 looks, 85 faces, members in battle, 177 monsters, 777 sheets of tiles, 58 grounds, 76 weapons; on the disc 95 pictures of its gallery. Shows of spells are not read yet |
+| Text | 2,978 texts, on Android 2,992 |
+| Music | Android: 27 songs and 376 sounds, Ogg Vorbis as they are. Disc: 699 sounds as WAV |
+| Compare | `PspLine2Side`. Beside *Dawn of Souls* every row of every table is alike but the size of the Emperor, the strength of two uses, one use of the Holy Lance, two chances that a state passes and rarer battles on 119 maps |
 
 ## Final Fantasy II on the Famicom: what is there
 

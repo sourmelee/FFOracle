@@ -847,6 +847,8 @@ class FamicomSide(RomSide):
         fields, links = super().fields(table, row)
         if self.game == FF1:
             fields, links = self._fields_1(table, row, fields, links)
+        elif table in ("acts", "uses"):                        # counted from 1, so that a link to one could be taken for another
+            links = []
         elif table == "shops" and row.id >= 0xDC:              # inns, sanctuaries, ferry and airship: the one tells the price, the other has it in a script
             fields.pop("goods")
         for name, others in (("in_chests", "chests"), ("sold_in", "shops"), ("chests", "chests")):
@@ -878,9 +880,12 @@ class FamicomSide(RomSide):
     def battle_lines(self, bank, slot):
         """What a monster does, without the rules that all share. A line that names a spell or act is known by it."""
         found = [line for line in self.battle.listing(bank, slot)[1] if not line.text.strip().startswith(self.RULES)]
-        act = lambda raw: self.common("spells", int(raw, 16)) if self.game == FF1 else int(raw, 16)
         bare = lambda line: line.text.rpartition(", on ")[2] if line.raw and self.game == FF1 else line.text.replace(" if that is not below 0,", ",")
-        return [Line(line.text, act(line.raw) if line.raw else line.text.split()[0], bare=bare(line), place=(bank, slot, i)) for i, line in enumerate(found)]
+        return [Line(line.text, self._act(int(line.raw, 16)) if line.raw else line.text.split()[0], bare=bare(line), place=(bank, slot, i)) for i, line in enumerate(found)]
+
+    def _act(self, number):
+        """The number that editions share for a spell or act of a monster."""
+        return self.common("spells", number) if self.game == FF1 else number
 
     # what both editions of Final Fantasy know under numbers of their own
     def _goods(self, shop) -> list:
@@ -1039,9 +1044,28 @@ class AdvanceSide(PlayStationSide):
         older = self._older[1].get(number)
         return (self.NEW, number) if older is None else super().script_here(older)
 
+    WORDS_OF_DAWN = 425                    # messages before this are words of a battle and of the menus
+    #: what stands in place of a message that nobody says: the name that a developer gave it
+    UNUSED = re.compile(r"\w*_\w*")
+
+    def spoken(self, strings):
+        """Messages that are not used count as empty."""
+        return super().spoken(["" if self.game == FF2 and isinstance(s, str) and self.UNUSED.fullmatch(s) else s for s in strings])
+
+    @cached_property
+    def _lines_of_dawn(self) -> list:
+        """All messages of the second game that no older version has and no other list shows, by their numbers in Dawn of Souls."""
+        book = tool("ff2_gba").BOOK
+        lists = book["texts"]["lists"]
+        shown = {n for first, last, add in book["lines_from_psx"] for n in range(first + add, last + add + 1)}
+        shown.update(n for name in ("acts", "told", "places") for n in range(lists[name][0], lists[name][0] + lists[name][1]))
+        return [n for n in range(self.WORDS_OF_DAWN, book["texts"]["count"]) if n not in shown]
+
     def texts(self):
         """The things of the first game in the order of the older versions, then what is new."""
         out, game = super().texts(), self.source
+        if self.game == FF2:
+            out["Lines that are new here"] = lambda: [[[game.own("lines", n)]] for n in self._lines_of_dawn]
         if self.game == FF1:
             older = [game.rom.from_wsc(i) for i in range(152)]
             order = older + [n for n in game.things if n not in older]
@@ -1107,6 +1131,79 @@ class PspLineSide(AdvanceSide):
         return out
 
 
+class PspLine2Side(AdvanceSide):
+    """Final Fantasy II, 20th Anniversary Edition (PSP) and the old Android version: Dawn of Souls with the Arcane Labyrinth, for which things, spells, lines and
+    scripts moved on by a few places. Everything is put under the numbers of that version first; what it does not have is of this line."""
+    LATER = "PSP line"
+    #: lists that grew with what is new, and places in the list of files
+    OF_THE_LINE = {"uses": ("users",), "rewards": ("monsters",), "encounters": ("where_of_dawn",), "party": ("open_bytes_of_dawn",), "map_headers": ("colours_of_dawn", "layers_of_dawn", "ways_of_dawn")}
+    #: fields that name a record by its number: (its kind, what is added where 0 is none, the least number that is no record)
+    MOVED = {("items", "in_battle"): ("uses", 0, 0xFF), ("uses", "spell"): ("spells", 1, 0xFF), ("acts", "acts"): ("uses", 1, 0xFFF), ("rewards", "rewards"): ("things", 0, 0xF0),
+             ("chests", "holds"): ("things", 0, 0xFF), ("shops", "goods"): ("things", 0, 0xFF)}
+
+    CHANCES = 27                           # the row of acts that is a list of chances
+
+    def fields(self, table, row):
+        """Numbers of things, spells and uses as Dawn of Souls has them, which are those of the older versions for all that these have too."""
+        fields, links = super().fields(table, row)
+        fields.pop("source", None)
+        for name, value in fields.items():
+            if (table, name) in self.MOVED and not (table == "acts" and row.id == self.CHANCES):
+                fields[name] = [self._moved(n, *self.MOVED[table, name]) for n in value] if isinstance(value, list) else self._moved(value, *self.MOVED[table, name])
+        if table == "items":                                   # the labyrinth's chests by themselves
+            fields["in_chests_of_the_line"] = [n for n in fields["in_chests"] if n.endswith(self.LATER)]
+            fields["in_chests"] = [n for n in fields["in_chests"] if not n.endswith(self.LATER)]
+        apart = self.OF_THE_LINE.get(table, ())
+        return {f"{k.removesuffix('_of_dawn')}_of_the_line" if k in apart else k: v for k, v in fields.items()}, links
+
+    def spoken(self, strings):
+        return super().spoken(["" if s == "NOT USED" else s for s in strings])
+
+    def texts(self):
+        """Every list in the order of Dawn of Souls, then what is new."""
+        out, game, reader, dawn = super().texts(), self.source, tool("ff2_psp"), tool("ff2_gba").BOOK
+        if game.rom.files is None:
+            return {label: make for label, make in out.items() if make() and any(text for row in make() for texts in row for text in texts)}
+        kind, things, spells = game.rom.line_list, dawn["names"]["things"]["count"], game.book["texts"]["spells"]["count"]
+        ordered = lambda numbers, count: numbers + [n for n in range(count) if n not in set(numbers)]
+        thing = ordered([reader.here("things", i) for i in range(things)], game.book["texts"]["things"]["count"])
+        spell = ordered([reader.here("spells", i) for i in range(dawn["texts"]["lists"]["told"][1] - things)], spells)
+        show = lambda name, numbers: lambda: [[[game.own(name, n)]] for n in numbers]
+        words = [reader.here(kind, i) for i in range(self.WORDS_OF_DAWN)]
+        words += [n for n in range(max(words) + 1) if n not in set(words)]
+        after = [reader.here(kind, i) for i in self._lines_of_dawn]
+        known = {*words, *after, *(reader.here(kind, i) for i in range(dawn["texts"]["count"]))}
+        latest = [n for n in game.new_lines if n not in known]
+        out.update({"Names: things": show("things", thing), "Names: spells": show("spells", spell), "Lines that are new here": show("lines", after + latest), "Words of a battle and of the menus": show("lines", words),
+                    "What a thing, word or spell is": show("told", thing[:things] + [len(thing) + n for n in spell] + thing[things:])})
+        return out if game.open else {label: make for label, make in out.items() if label not in ("Names: things", "Names: spells", "Names: monsters", "Names: states")}
+
+    def _act(self, number):
+        return self._moved(number, "uses", 1, 0xFFF)
+
+    def battle_lines(self, bank, slot):
+        """Acts without a name are called after their numbers, which moved on."""
+        there = lambda found: f"new {self._moved(int(found[1]), 'spells', 1, 0xFF)}"
+        return [replace(line, bare=re.sub(r"\bnew (\d+)", there, line.bare)) for line in super().battle_lines(bank, slot)]
+
+    def _moved(self, number, kind, add, end):
+        if not isinstance(number, int) or not add <= number < end:
+            return number
+        there = tool("ff2_psp").there(kind, number - add)
+        return f"{number} of the PSP line" if there is None else there + add
+
+    def meaning(self, table, name):
+        return super().meaning(table, name.removesuffix("_of_the_line"))
+
+    def line_here(self, number):
+        there = self.source.rom.dawn_line(number)
+        return (self.LATER, number) if there is None else (self.NEW, there) if number not in self._older[0] else super().line_here(number)
+
+    def script_here(self, number):
+        there = tool("ff2_psp").there("scripts", number)
+        return (self.LATER, number) if there is None else (self.NEW, there) if number not in self._older[1] else super().script_here(number)
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -1133,7 +1230,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():

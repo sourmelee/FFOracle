@@ -63,7 +63,7 @@ def music(game):
 
 def samples(game):
     for sample in game.samples:
-        yield f"samples/{sample['name']}.wav", lambda p, make=sample["make"]: p.write_bytes(make())
+        yield f"samples/{sample['name']}{sample.get('ext', '.wav')}", lambda p, make=sample["make"]: p.write_bytes(make())
 
 
 def parts(text, scripts) -> dict:

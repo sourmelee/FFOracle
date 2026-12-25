@@ -18,7 +18,31 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-25
+
+### Added
+
+- **Final Fantasy II, 20th Anniversary Edition** for **PSP** (`.chd`, Europe) and the old **Android** version (`.apk` with its expansion file, `.obb` or the `.zip` that holds it): two entries, one game.
+  The *Arcane Labyrinth* is in it: 66 maps, 30 words to learn, 135 chests, 17 formations, `Deumion` and the seven forms of `Phrekyos`, nine weapons, the spells Destroy and Revive with their tomes. 459 maps, 14 tables,
+  2,236 events (2,240 on Android), 122 looks of people, 85 faces, 11 members in battle, as toads and small, 177 monsters, 58 grounds, 76 weapons, 2,978 texts (2,992), 27 songs under the titles of the game's own player
+  and 376 sounds (Ogg Vorbis, from Android), 699 sounds of the disc as WAV, and the disc's gallery: 95 drawings for the game and stills of its film.
+- **How the Arcane Labyrinth works**, read from the Android program: a new table, *Words of the labyrinth*, says for each of the 45 words which of the nine weapons it gives points for (the last floor gives the one with
+  most) and which words belong together. The word before decides how often one meets monsters on a floor and what lies in its chests: a chest names its three contents.
+- **They lend to each other what one of them lacks**, and everything borrowed says so. The PSP's program is encrypted, so names of things and monsters, numbers, people and ways come from the Android version; the disc alone
+  shows its texts, all 1,270 scripts, maps and pictures. The app without its expansion file can borrow those from the disc. Formats and evidence are in FFSentinel's `ff2-psp.md`.
+- **Compare** for both: beside each other, *Dawn of Souls*, *Origins*, the WonderSwan Color and the Famicom.
+
+### Changed
+
+- **Compare** beside *Dawn of Souls*, Final Fantasy II: messages that nobody says, which hold the name a developer gave them, count as empty; the messages that are new since *Origins* are matched by their numbers.
+- What a thing is told once wherever the message says it again for narrower windows.
+
 ### Fixed
+
+- *Dawn of Souls*, Final Fantasy II: the page Maps named a wrong formation for the guarded chests of *Soul of Rebirth*.
+
+### Fixed in the bridge
+
 - Doors between chapters: a script that names the other chapter once for two doors (a passage with two ends) had only the first arrival moved to the phone's picture; the player stood in a closed room.
   Where Android widened a room and drew it anew, the events that both versions have now tell how far it moved, also when only one side moved (Chapter 1, map 901, was a closed room);
   scenes and vehicles arrive where the dump lets them. Before, exits of some 60 rooms of the dumped chapters stood several cells beside their stairs in the files "with doors".
