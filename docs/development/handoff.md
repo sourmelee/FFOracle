@@ -219,6 +219,14 @@ Compare has `PspLineSide`: numbers by way of *Dawn of Souls*. The errors of 0.60
 Compare (`tests/test_ff1_psp_line.py`). Open: what FFSentinel's page leaves open (fifty commands of the added dungeons, the 3DS's models), shields and spells in battle, songs of the disc (ATRAC3), a page for saves. Next: Final Fantasy II for PSP and Android.
 Validation of 0.61.0 on Linux with Tk 9.0: 2,041 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 36 of 36 pages fine with the three files; the disc and the app alone were opened too. Exports are part of the retail tests (tables, texts, scripts). Not run on Windows.
 
+**After 0.63.0, 2026-12-25** (owner: "Yes, of course"): **Final Fantasy Record Keeper (Android)**, `ffd/titles/ffrk/`. Accepted decisions: an edition of its own; the names of figures may lie in the repository, nothing else of the game; a player for everything that moves,
+a battle calculator, and heroes converted for Final Fantasy Dimensions; no release for it alone, the next one takes it along. FFSentinel's readers came along: `js_lite`, `ffrk_cache`, `ffrk_program`, `ffrk_tables`, `ffrk_db`, `ffrk_rules`, `ffrk_media`, copied with
+`ffsentinel_sync.py --only ffrk js_lite` because another session had readers of its own half done (`later` in `SOURCE.json`; the next full copy clears it). Shared files were changed by a few lines only: `sources.py`, `editions.py`, `registry.py`, `titles/__init__.py`,
+`ports/convert.py`. Tests: `tests/test_ffrk.py`, with the owner's files `FFRK_DATA` and `FFRK_APP`.
+Validation on Linux: 2,176 tests, 419 skipped, 1 failure and 2 errors that the commit before has too, because the Dimensions files are not beside that clone; `view_check.py --title` with both files fills every page the edition offers;
+the unpacked folder of 197,000 files opens as well (Python 3.10, without windows).
+Open: Compare has nothing to put beside it; sounds of a show are named, not played; poses for a port are chosen by a fixed list (`port.BATTLE`, `port.FIELD`), not by hand; not run on Windows.
+
 **After 0.63.0, 2026-12-25** (owner: "Sure thing!"): the **Saves** page (`saved-games`, Project) for *Final Fantasy* and *Final Fantasy II* on i-mode phones and *Final Fantasy* for MSX2. `ffd/titles/saved_games.py` holds the common form
 (`SavedGame`, `Part`), `saves.py` of each game fills it, `SavesTab` in `rom_pages.py` shows it; a game joins by having `saves` in its package, the capability `saved-games` in `editions.py` and its family in `WITH_SAVES` (`registry.py`).
 Accepted decisions: read only, one card a saved game, flags beside the events that use them; players' names stay in the owner's files. The MSX2 keeps saves on a second disk, so Sources has a field "User disk". Tests: `tests/test_saved_games.py`

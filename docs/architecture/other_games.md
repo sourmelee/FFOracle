@@ -2,8 +2,8 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-24**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
-Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation). A patch can be laid over every cartridge.
+Snapshot: **2026-12-25**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
 
 ## Rules
 
@@ -13,6 +13,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 - **FFSentinel owns the research.** `ffd/titles/ffsentinel/` is an unmodified copy of its readers and
   schemas; `SOURCE.json` holds the commit and hashes, and a test compares them. To change one, commit the
   change in FFSentinel, then run `python tools/ffsentinel_sync.py`. `--check` reports edits and staleness.
+  `--only TEXT` copies single files while others are still being worked on; `later` in `SOURCE.json` then holds their commit until the next full copy.
 - **Tables come from a schema**, not from a parser per game. Names, links between tables, bit names, byte
   positions, engine offsets, meanings, confidence and citations are read from the JSON.
 
@@ -54,6 +55,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
+| `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -458,3 +460,29 @@ the reader runs those two routines from the owner's library (`thumb.py`) and sho
 | Not there | The 43 building models and the 215 saves of the developers (`ff6_android.py --file`, `ff6_save.py --states` in FFSentinel) |
 
 Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md`, `ff6-psx.md`, `ff6-gba.md` and `ff6-android.md`.
+
+## Final Fantasy Record Keeper: what is there
+
+`ffd/titles/ffrk/`, edition `ffrk-android`: the global version's data as the app had it when its servers closed in September 2022. The folder is `com.dena.west.FFRK` of a phone's `Android/data`, or an archive made from it with
+FFSentinel's `ffrk_cache.py --pack`. The Japanese app (`ffrk-app`, `.apk` 11.9.0) is an optional second file with songs and sounds. Formats, rules and evidence: FFSentinel's `ffrk.md`, `ffrk-media.md` and `ffrk-battle.md`.
+
+- **What is never opened**: cookies, preferences, databases and sign-in files of the app. The reader lists only `cache/ddb_cache` and the answers kept by the app's browser part, and takes names of players and tokens out of those. A test watches which files are opened.
+- **No program runs.** The tables of the battle program come from `ffrk_program.py`, which reads its JavaScript with a small interpreter of its own (`js_lite.py`, without access to files or the network). They equal those of Node.js value for value. HIGH.
+  They take about seven seconds once and are then kept in the graphics cache.
+- **What the server sent is not there**: the enemies' stats and the numbers of abilities. The tables of heroes, Soul Breaks and equipment are what the server had told one account.
+- **Names of figures** are a list in FFSentinel (`data/ffrk_names.json`), since the files number them only. A figure without a name shows its game in brackets.
+
+| View | Content |
+| --- | --- |
+| Maps | 348 dungeon maps, whole; *What moves* lists light, water and figures. A double click plays the map. People, chests and ways came from the server |
+| Script Tools | Field events: what happens at which frame of 557 scenes of the theatre, 3,032 abilities, 541 bosses and 667 menus. Monster scripts: 284, with states, conditions and the pieces of program in them |
+| Gallery | 1,338 sheets of poses, 1,007 bosses, enemies and beasts, 770 pictures of maps, 290 grounds, 18,433 shows, 13,854 icons |
+| Animation | `PlayerTab`: all of these moving. Frames are drawn ahead in a thread; a hero takes 2 ms a frame, an ability about 13, the theatre about 120 |
+| Data Browser | 23 tables: 15 of the server's answers, 5 of the program (3,924 statuses, 242 actions, 96 kinds of effects), 3 of the files |
+| Battle Calculator | FFSentinel's `ffrk_rules`, which was checked beside the game's program |
+| Text | 15 tables |
+| Music | 13 songs and 60 sounds of the Japanese app (Ogg Vorbis). The other songs were streamed; *Songs: loops* lists all 537 |
+| Ports | [Heroes for Dimensions](../development/ports.md#heroes-of-record-keeper-ffdtitlesffrkportpy) |
+| Compare | Not offered: no other edition is read |
+
+`drawing.Canvas` gives the reader's picture (`ffrk_media.Canvas`) 7 to 20 times faster; a test compares them. Tests: `tests/test_ffrk.py`, with your files `FFRK_DATA` and `FFRK_APP`.

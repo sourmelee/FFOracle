@@ -370,8 +370,13 @@ def _character(item, sources, base, opts, ctx, companions=None):
     import os
     from ..sprites.mobile_to_android import load_mapping_spec, convert_mobile_sheet_to_android
     from ..animation.parser import parse_field_anm, parse_btl_anm
-    s = item.source
-    if s.get("compose"):
+    s, keeper, poses = item.source, None, []
+    if s.get("pack") == "figure":
+        # A hero of Record Keeper: the same size of figure, laid out like a sheet of the phone.
+        from ..titles.ffrk import port as keeper
+        mob, chosen, layout, poses = keeper.convert(s, opts)
+        opts = dict(opts, spec=chosen)
+    elif s.get("compose"):
         # G3 (recreation kit): the same drawing, recoloured layer by layer.
         from ..recreation.compose import composed_image
         mob = composed_image(s, sources, base)
@@ -394,6 +399,8 @@ def _character(item, sources, base, opts, ctx, companions=None):
             raise LookupError(f"no default mapping spec for a {size[0]}x{size[1]} chpk sheet; pick one")
     path = spec_name if os.path.isabs(spec_name) or os.path.exists(spec_name) else os.path.join(here, spec_name)
     spec = copy.deepcopy(load_mapping_spec(path))
+    if keeper is not None:
+        spec = keeper.adapt(spec, layout)
     spec.setdefault("mobile_source", {}).update(chpk_entry=int(s["entry"]), palette=int(s.get("palette", 0)))
     at = spec.setdefault("android_target", {})
     if item.target.get("id") is not None:
@@ -416,13 +423,15 @@ def _character(item, sources, base, opts, ctx, companions=None):
     if anim is None:
         raise LookupError(f"the Android base has no {mode} animation entry for spec {os.path.basename(path)}")
     out = convert_mobile_sheet_to_android(mob, anim, spec, fill_missing=False)
-    notes = [f"spec {os.path.basename(path)} ({mode})"]
+    notes = [f"spec {os.path.basename(path)} ({mode})", *poses]
     if opts.get("recolor") is not None:
         notes.append("experimental custom palette; source geometry preserved")
     if companions is not None and opts.get("menu_sheet", True):
         for comp in spec.get("companions") or []:
             cpath = os.path.join(os.path.dirname(path), comp["spec"])
             cspec = copy.deepcopy(load_mapping_spec(cpath))
+            if keeper is not None:
+                cspec = keeper.adapt(cspec, layout)
             cat = cspec.get("android_target", {})
             canim = None
             for e in parse_btl_anm(base.file("btlanm_sp.dat") or b""):

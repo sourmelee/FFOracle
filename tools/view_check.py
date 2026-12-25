@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 #: views that show nothing until the user opens a file or starts a run
 NEEDS_INPUT = {"SaveEditorTab", "CharacterWorkshopTab", "AndroidExportTab",
                "PortOutputTab", "BattleUIPortTab", "SpriteConverterTab", "TilesetGenealogyTab",
-               "BscChecksTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab", "DimensionsExportTab"}
+               "BscChecksTab", "BuildTab", "BattleCensusTab", "FFSmithBakeTab", "ObbToolsTab", "Ff5ExportTab", "DimensionsExportTab"}
 
 
 def widgets(root):

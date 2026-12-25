@@ -205,6 +205,17 @@ The character kind writes the companion `fldchr{job}_{p}_1` too when the spec na
 
 **Not changed:** the Android records themselves, and the Freelancer sheets (the members' field sheets, `character_main.json`, records 0 and 2–6). `tools/ports.py party --freelancer` reports which keys those specs pose unlike Mobile, per record; they are reviewed manual annotations and stay as they are.
 
+## Heroes of Record Keeper (`ffd/titles/ffrk/port.py`)
+
+*Added 2026-12-25.* A hero of *Final Fantasy Record Keeper* is 16 × 24 dots and looks to the left: the cell of the phone game's sheets. So its poses are laid out as such a sheet and take the way of every other `character` item, at twice the size.
+
+- **Source** of the item: `{"slot": "Record Keeper", "pack": "figure", "entry": 107001, "palette": 0, "sheet": "battle", "path": ...}`. It keeps the hero's number and the place of the user's files, no picture. `convert._character` asks `port.convert` for the sheet and lets
+  `port.adapt` fit the mapping spec: cells of 24 × 24 dots, since arms and hair reach beyond 16, and the lying figure in one cell.
+- **`battle`** uses `character_battle.json` with its menu sheet. All 311 heroes and outfits have the poses. Drawn by the Android record, every key shows the same kind of pose as the original: arm raised for the stroke, arm forward for the blow, crouching when weak. HIGH, by eye on every key of `btlanm_sp` 0:9.
+- **`field`** uses `character_main.json` and needs the figure of the theatre, which also shows its face and its back: 143 heroes have one, those of *Dimensions II* do not. It replaces `fldchr13_0` to `fldchr20_0`.
+- A pose larger than 24 × 24 dots loses its edge, and the page says how many dots: 20 heroes, 17 of them by one or two (Cait Sith loses 7, Sazh and Red XIII 4).
+- **Ports → Heroes for Dimensions** (shown for the Record Keeper edition) chooses hero and target and shows sheet, menu sheet and all moves beside the original. The targets come from `boot_data.dat` and `chara_set.dat` of the Android game, which has to be loaded too. **Build** is the page of the other ports.
+
 ## Options ("how", `ffd/ports/convert.py`)
 
 | Option | Values | Meaning |

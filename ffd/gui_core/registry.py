@@ -54,9 +54,10 @@ def _view(key, label, group, *pages, needs=(), **other):
 #: cartridge and disc editions: family -> module and class prefix of its pages (``titles.rom_pages``)
 ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc", "ff1psx": "titles.ff1psx.views:Psx", "ff1gba": "titles.ff1gba.views:Gba", "ff1psp": "titles.ff1psp.views:Psp", "ff13ds": "titles.ff1psp.views:N3ds", "ff1android": "titles.ff1psp.views:Android", "ff1msx": "titles.ff1msx.views:Msx", "ff1imode": "titles.ff1imode.views:Imode", "ff2imode": "titles.ff2imode.views:Imode", "ff2nes": "titles.ff2nes.views:Nes", "ff2wsc": "titles.ff2wsc.views:Wsc", "ff2psx": "titles.ff2psx.views:Psx", "ff2gba": "titles.ff2gba.views:Gba", "ff2psp": "titles.ff2psp.views:Psp", "ff2android": "titles.ff2psp.views:Android", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
-        "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
+        "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
+        "ffrk": "titles.ffrk.views:Rk"}
 #: those whose menus are pictures of their own
-WITH_INTERFACE = ("ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+WITH_INTERFACE = ("ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
 WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose effects are not read yet
@@ -111,7 +112,8 @@ VIEWS = (
                ("Interface", "titles.ff5.views:Ff5InterfaceTab")],
           **_roms(("Characters", "CharacterTab"), ("Monsters", "MonsterTab"), ("Tilesets", "TilesetTab"),
                       ("Backgrounds", "BackgroundTab"), ("Battle effects", "EffectTab"))),
-    _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",)),
+    _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",),
+          ffrk=[("Animation", "titles.ffrk.player:PlayerTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")]),
 
@@ -122,7 +124,7 @@ VIEWS = (
     _view("compare", "Compare", "Data", ("Compare", "comparison.page:CompareTab"), needs=("compare",)),
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
-          needs=("battle",)),
+          needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")]),
 
     _view("text", "Text", "Text & audio", ("Text", "titles.dimensions.views:DimensionsTextTab"), needs=("text",),
           ff5=[("Text", "titles.ff5.views:Ff5TextTab")],
@@ -141,7 +143,8 @@ VIEWS = (
           ("Manual mapping", "sprites.converter_tab:SpriteConverterTab"),
           ("PNG batches", "android_export.tab:AndroidExportTab"),
           ("Build", "ports.tab:PortOutputTab"),
-          ("Lost chapters", "bridge.window:RebuildTab"), needs=("ports",)),
+          ("Lost chapters", "bridge.window:RebuildTab"), needs=("ports",),
+          ffrk=[("Heroes for Dimensions", "titles.ffrk.port_tab:FigurePortTab"), ("Build", "titles.ffrk.port_tab:BuildTab")]),
 
     _view("workshop", "Character Workshop", ADVANCED,
           ("Character Workshop", "character_workshop.tab:CharacterWorkshopTab"), needs=("characters",)),

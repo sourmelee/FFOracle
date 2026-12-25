@@ -3,6 +3,7 @@
 
     python tools/ffsentinel_sync.py                    # from ../FFSentinel
     python tools/ffsentinel_sync.py --from PATH
+    python tools/ffsentinel_sync.py --only ffrk        # these files alone, while others are still being worked on
     python tools/ffsentinel_sync.py --check            # is the copy intact, and is it current?
 
 FFSentinel owns the multi-game research. FFOracle ships a copy so that it works without a
@@ -49,6 +50,7 @@ FILES = ("tools/boot_schema.py", "tools/msd.py", "tools/onepack.py", "tools/ff5_
          "data/ff4_phone_event_commands.json", "data/ff4_phone_fields.json", "data/ff4_phone_snes.json",
          "tools/dimensions.py", "tools/dimensions_lost.py", "tools/legends_figures.py", "tools/inflate_tail.py", "data/ffd_names.json", "schemas/ffd_android_boot_data.json",
          "schemas/ffl_imode_boot_data.json", "schemas/ffl_imode_boot_data_v6.json", "data/picture_names.json")
+FILES += ("tools/js_lite.py", "tools/ffrk_cache.py", "tools/ffrk_program.py", "tools/ffrk_tables.py", "tools/ffrk_db.py", "tools/ffrk_rules.py", "tools/ffrk_media.py", "data/ffrk_names.json")
 
 
 def content(path: Path) -> bytes:
@@ -71,6 +73,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--from", dest="source", type=Path, default=ROOT.parent / "FFSentinel", help="FFSentinel checkout")
     p.add_argument("--check", action="store_true", help="compare only, write nothing")
+    p.add_argument("--only", nargs="+", metavar="TEXT", help="copy only files whose name contains one of these; SOURCE.json notes their commit apart")
     a = p.parse_args(argv)
     if a.check:
         bad = changed_here()
@@ -83,16 +86,20 @@ def main(argv=None) -> int:
         p.error(f"no FFSentinel checkout at {a.source}; pass --from")
     git = lambda *args: subprocess.run(["git", "-C", str(a.source), *args], capture_output=True, text=True,
                                        check=True).stdout.strip()
-    if git("status", "--porcelain", "--", *FILES):
+    chosen = [name for name in FILES if not a.only or any(text in name for text in a.only)]
+    if git("status", "--porcelain", "--", *chosen):
         p.error("these FFSentinel files have uncommitted changes; commit them first")
     record = {"repository": "https://github.com/sourmelee/FFSentinel", "commit": git("rev-parse", "HEAD"), "files": {}}
-    for name in FILES:
+    if a.only:
+        head, record = record["commit"], json.loads((TARGET / "SOURCE.json").read_text(encoding="utf-8"))
+        record["later"] = {**record.get("later", {}), **dict.fromkeys(chosen, head)}
+    for name in chosen:
         target = TARGET / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content(a.source / name))
         record["files"][name] = sha(target)
     (TARGET / "SOURCE.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(f"copied {len(FILES)} files from {record['commit'][:7]}")
+    print(f"copied {len(chosen)} files from {(head if a.only else record['commit'])[:7]}")
     return 0
 
 

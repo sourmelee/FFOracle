@@ -20,6 +20,14 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy Record Keeper (Android, global version)**: a new entry, read from the data folder `com.dena.west.FFRK` of a phone or from an archive of it (the servers closed in September 2022). 23 tables, 348 dungeon maps, 35,700 pictures,
+  284 scripts of enemies in readable form, texts, and with the Japanese app beside it 13 songs and 60 sounds. Cookies and sign-in files in the folder are never opened. FFOracle brings a list of names for 624 figures, which the files number only; everything else is read from your files.
+- **Animation, Record Keeper**: heroes, bosses, enemies, summoned beasts, all 3,032 abilities, 557 theatre scenes, grounds, maps and menus play as in the game, with a list of what happens at which frame. Step, change speed and size, save a picture,
+  or save the whole move as an animated PNG with a clear ground.
+- **Battle Calculator, Record Keeper** (Battle): damage, critical damage, healing, limits, chains, hit chance, turn times and the Soul Break gauge from the game's own rules, with a curve that shows where more attack stops helping.
+- **Ports, Record Keeper heroes for Final Fantasy Dimensions**: a hero of Record Keeper is as large as a figure of the phone game, so all 311 heroes and outfits can become the battle sheet of any job and member, with the small sheet of the menus, and 143 of them
+  a member's own sheet with the walk in four directions. The page shows every move beside the original, and *Build* writes a new `main.obb` or a folder for FFSeraph.
+- `tools/ffsentinel_sync.py --only TEXT`: copy single readers from FFSentinel while others are still being worked on.
 - **Saves** (Project): the saved games in the scratchpads of *Final Fantasy* and *Final Fantasy II* for i-mode phones and on the user disk of *Final Fantasy* for MSX2, which has a field of its own in Sources. Members side by side with
   everything they wear, magic, things, words learnt, place, gil and time, opened chests with what they held, and the flags of the story with the events that use them. They are only read; *Save as JSON* and the export write them out.
 - **Effect Player for Final Fantasy V (Android)**: all 620 effects play, under the names of the spells, weapons, throws, monsters' attacks, scenes and battle backgrounds that show them. A stroke swings the weapon you choose.

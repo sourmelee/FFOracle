@@ -93,11 +93,13 @@ The old command `python ffd_toolkit.py` still works.
 16. For **Final Fantasy** and **Final Fantasy II** on **i-mode phones** add the scratchpads (`.sp`); each finds its game and phone by itself. Keep the `.jar` of the same phone in the same folder: a few lists are in it. With several
     dumps, **Show** at the top of a page chooses between all of them joined and one alone. The *Origins* disc lends English for most lines, marked.
 17. For **Final Fantasy** on **MSX2** add the game disk (`.dsk`, disk 1 of 2). The disk with the English translation, its patch, or the American cartridge puts English beside the Japanese. Disk 2, the user disk, shows its saved game on the page **Saves**, as the scratchpads of the i-mode versions do with theirs.
-18. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+18. For **Final Fantasy Record Keeper** choose the folder `com.dena.west.FFRK` from `Android/data` of a phone that had the game (global version). Its 197,000 small files are slow to copy; an archive of them works too
+    (`python ffd/titles/ffsentinel/tools/ffrk_cache.py FOLDER --pack FILE.zip`). Cookies and sign-in files in the folder are never opened. The Japanese app (`.apk`, version 11.9.0) adds 13 songs and 60 sounds.
+19. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.
-19. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+20. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
 20. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile

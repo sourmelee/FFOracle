@@ -1,0 +1,298 @@
+"""Record Keeper: made-up figures, no game file. With the owner's files: ``FFRK_DATA`` (the app's data folder, or an archive of it) and ``FFRK_APP`` (the Japanese .apk)."""
+import io
+import json
+import os
+import tempfile
+import unittest
+import urllib.parse
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+from PIL import Image
+
+from ffd.data.ffdata import FFData
+from ffd.files_io import sources
+from ffd.sprites.mobile_to_android import convert_mobile_sheet_to_android, load_mapping_spec
+from ffd.titles.ffrk import data, port
+from ffd.titles.ffrk.battle import Attack, percents, reckon
+from ffd.titles.ffrk.drawing import Canvas, M, Picture
+from ffd.titles.ffrk.playback import Playback
+
+DATA, APP = os.environ.get("FFRK_DATA"), os.environ.get("FFRK_APP")
+HERO, FIGURE = "lang/ab/character/player/sab/107001/", "lang/ab/character/dot/player/107001/"
+MAPPINGS = Path(port.__file__).resolve().parents[2] / "sprites" / "mappings"
+#: move -> pictures of the figure, each of its own colour
+MOVES = {"idle": 1, "ready": 1, "attack": 2, "attack_2": 2, "chant_wait": 2, "chant_end": 1, "hands_up": 2, "fatal": 1, "damage": 1, "dead": 1, "walk": 2}
+ALL_ROUND = {**MOVES, "stop": 1, "front": 1, "front_walk": 4, "back": 1, "back_walk": 4, "front_hands_up": 2, "sad": 1, "squat": 1}
+
+
+def colour(move, index):
+    names = [(m, i) for m, n in sorted(ALL_ROUND.items()) for i in range(n)]
+    at = names.index((move, index))
+    return 40 + at * 5, 255 - at * 5, 90 + at % 3 * 60, 255
+
+
+def figure(folder, moves):
+    """{file: bytes} of a figure of 16 x 24 dots; the one that lies is 24 x 12."""
+    sheet, parts, action, x = Image.new("RGBA", (16 * sum(moves.values()) + 24, 24)), {}, {}, 0
+    for move, count in moves.items():
+        frames = []
+        for i in range(count):
+            wide, high = (24, 12) if move == "dead" else (16, 24)
+            sheet.paste(colour(move, i), (x, 0, x + wide, high))
+            parts[f"{move}_{i}.png"] = {"frame": {"x": x, "y": 0, "w": wide, "h": high}, "rotated": False, "sourceSize": {"w": 48, "h": 48},
+                                        "spriteSourceSize": {"x": (48 - wide) // 2, "y": 36 - high, "w": wide, "h": high}}
+            frames.append({"duration": 3, "layer": [{"image": f"./{folder}img.png", "uv": f"{move}_{i}.png", "offset": [0, 0]}]})
+            x += wide
+        action[move] = {"loop": move == "walk", "frame": frames}
+    out = io.BytesIO()
+    sheet.save(out, "PNG")
+    return {folder + "img.png": out.getvalue(), folder + "img.json": json.dumps({"frames": parts}).encode()}, json.dumps({"action": action}).encode()
+
+
+def scene(*nodes, size=(320, 480), tags=None):
+    return {"files": {}, "node": list(nodes), "tags": tags or {}, "size": size}
+
+
+def files():
+    pictures, base = figure(HERO, MOVES)
+    more, whole = figure(FIGURE, ALL_ROUND)
+    return {"js/battle.js": b"", HERO + "base.sajson": base, FIGURE + "107001.sajson": whole, **pictures, **more}
+
+
+class Kept(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+
+    def write(self, where, content):
+        for name, body in content.items():
+            path = self.folder / where / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+        return self.folder / where
+
+    def game(self):
+        return data.FfrkGame(data.open_files(self.write("short", files())))
+
+
+class SourceTests(Kept):
+    def test_folder_archive_and_app(self):
+        found = lambda path: (lambda f: (f.kind, f.key))(sources.recognise(path))
+        self.assertEqual(found(self.write("short", files())), ("title", "ffrk-android"))
+        pack, app = self.folder / "pack.zip", self.folder / "app.apk"
+        with zipfile.ZipFile(pack, "w") as z:
+            z.writestr("@replies/names", "{}")
+            for name, body in files().items():
+                z.writestr(name, body)
+        self.assertEqual(found(pack), ("title", "ffrk-android"))
+        with zipfile.ZipFile(app, "w") as z:
+            z.writestr(data.SONGS + "bgm_07_002.ogg", b"OggS")
+        self.assertEqual(found(app), ("title", "ffrk-app"))
+        with zipfile.ZipFile(self.folder / "other.zip", "w") as z:
+            z.writestr("a.txt", "a")
+        self.assertIsNone(data.open_files(self.folder / "other.zip"))
+
+    def test_the_apps_own_folder_is_read_without_its_sign_in(self):
+        cache = data.tool("ffrk_cache")
+        self.write("app/cache/ddb_cache/0a", {urllib.parse.quote(cache.SITE + name, safe=""): body for name, body in files().items()})
+        secret = {"files/cookies.json", "shared_prefs/a.xml", "databases/b.db", "app_webview/Cookies"}
+        self.write("app", dict.fromkeys(secret, b"secret"))
+        opened, real = [], open
+
+        def watched(path, *a, **k):
+            opened.append(str(path).replace("\\", "/"))
+            return real(path, *a, **k)
+        with mock.patch("builtins.open", watched):
+            game = data.FfrkGame(data.open_files(self.folder / "app"))
+            self.assertEqual(list(game.shows("Heroes")), [107001])
+            port.sheet(game, 107001, "battle")
+        self.assertTrue(any("ddb_cache" in name for name in opened))
+        self.assertFalse([name for name in opened if any(name.endswith(s) for s in secret)])
+
+    def test_names_are_only_names(self):
+        for group, names in json.loads((Path(data.__file__).parents[1] / "ffsentinel/data/ffrk_names.json").read_text(encoding="utf-8")).items():
+            if isinstance(names, dict):
+                for number, name in names.items():
+                    self.assertTrue(number.isdigit() and 0 < len(name) < 70, (group, number))
+
+
+class PortTests(Kept):
+    def test_battle_sheet(self):
+        game = self.game()
+        sheet, notes = port.sheet(game, 107001, "battle")
+        self.assertEqual((sheet.size, notes), ((8 * 24, 2 * 24), []))
+        for (column, row), wanted in port.BATTLE.items():
+            self.assertEqual(sheet.getpixel((column * 24 + 12, row * 24 + 20)), colour(*wanted[0]), wanted)
+        self.assertEqual(sheet.getchannel("A").crop((0, 0, 24, 24)).getbbox(), (4, 0, 20, 24))            # in the middle, on the ground
+
+    def test_poses_land_where_the_android_game_reads_them(self):
+        game = self.game()
+        for kind, (cells, _columns, _rows, name) in port.SHEETS.items():
+            sheet, _notes = port.sheet(game, 107001, kind)
+            spec = port.adapt(load_mapping_spec(str(MAPPINGS / name)), kind)
+            used = {int(k): v for k, v in spec["frame_map"].items() if (v.get("mobile_col"), v.get("mobile_row")) in cells}
+            places = {i: {"x": n % 8 * 52, "y": n // 8 * 52, "w": 48, "h": 48} for n, i in enumerate(sorted(used))}
+            frames = [places.get(i, {"x": 0, "y": 0, "w": 0, "h": 0}) for i in range(max(used) + 1)]
+            spec["android_target"]["output_size"], spec["extra_frames"] = [420, 420], []
+            out = convert_mobile_sheet_to_android(sheet, {"frames": frames}, spec)
+            for i, entry in used.items():
+                wanted = cells[entry["mobile_col"], entry["mobile_row"]][0]
+                x = places[i]["x"] + 24 + entry.get("x_offset", 0)
+                self.assertEqual(out.getpixel((x, places[i]["y"] + 40)), colour(*wanted), (kind, i, wanted))
+
+    def test_only_who_turns_round_walks_everywhere(self):
+        content = files()
+        content[FIGURE + "107001.sajson"] = content[HERO + "base.sajson"].replace(HERO.encode(), HERO.encode())
+        game = data.FfrkGame(data.open_files(self.write("flat", content)))
+        self.assertFalse(port.turns(game, port.sources(game)[107001]))
+        with self.assertRaises(LookupError):
+            port.sheet(game, 107001, "field")
+
+    def test_too_large_a_figure_says_what_is_lost(self):
+        content = files()
+        sheet = json.loads(content[HERO + "img.json"])
+        content[HERO + "img.json"] = json.dumps({"frames": {k: {**v, "spriteSourceSize": {**v["spriteSourceSize"], "y": 10 if k == "dead_0.png" else 9}} for k, v in sheet["frames"].items()}}).encode()
+        action = json.loads(content[HERO + "base.sajson"])
+        action["action"]["idle"]["frame"][0]["layer"].append({"image": f"./{HERO}img.png", "uv": "walk_0.png", "offset": [0, -2]})
+        content[HERO + "base.sajson"] = json.dumps(action).encode()
+        _sheet, notes = port.sheet(data.FfrkGame(data.open_files(self.write("large", content))), 107001, "battle")
+        self.assertEqual(len(notes), 1)
+        self.assertIn("up to 2 dots cut at the edge: idle 0", notes[0])
+
+    def test_items_keep_no_picture(self):
+        game = self.game()
+        source = port.item_source(game, 107001, "battle")
+        self.assertEqual({k: v for k, v in source.items() if k != "path"}, {"slot": "Record Keeper", "pack": "figure", "entry": 107001, "palette": 0, "sheet": "battle"})
+        port.remember(game)
+        image, spec, kind, _notes = port.convert(source, {})
+        self.assertEqual((image.size, spec, kind), ((192, 48), "character_battle.json", "battle"))
+
+
+class DrawingTests(Kept):
+    def test_fast_canvas_equals_the_readers(self):
+        pixels = bytes(v for i in range(16 * 16) for v in (i, 255 - i, i * 7 % 256, 255 if i % 5 else 90))
+        fast, slow = Canvas(64, 48), M.Canvas(64, 48)
+        for canvas, picture in ((fast, Picture(16, 16, pixels)), (slow, M.Picture(16, 16, pixels))):
+            canvas.draw(picture, (1, 0, 0, 1, 20, 20), 16, 16, .5, .5)
+            canvas.draw(picture, (2, 0, 0, 1.5, 40, 30), 16, 16, .5, .5, alpha=.5, colour=(1, .5, 1))
+            canvas.draw(picture, (1, 0, 0, 1, 50, 12), 16, 16, .5, .5, add=True)
+        a, b = fast.picture().data, bytes(slow.picture().data)
+        self.assertEqual(len(a), len(b))
+        self.assertLessEqual(max(abs(x - y) for x, y in zip(a, b)), 1)
+
+    def test_playback_and_animated_png(self):
+        game = self.game()
+        show = game.shows("Heroes")[107001][0]
+        play = Playback(game, show, "walk")
+        self.assertEqual((play.count, play.fps, play.loop), (6, 30, True))                                # two pictures of 3 steps each
+        middle = lambda i: play.render(i, None).getpixel((play.size[0] // 2, play.size[1] // 2))
+        self.assertEqual([middle(i) for i in range(6)], [colour("walk", 0)] * 3 + [colour("walk", 1)] * 3)
+        target = self.folder / "walk.png"
+        play.save(str(target), 2)
+        with Image.open(target) as image:
+            self.assertTrue(image.is_animated)
+            self.assertEqual((image.n_frames, image.size), (2, (32, 48)))                              # without the border; the same picture again only lasts longer
+
+
+class BattleTests(unittest.TestCase):
+    def test_damage(self):
+        base = reckon(Attack()).normal
+        self.assertAlmostEqual(base[0], 600 ** 1.8 / 5000 ** .5 * 2, delta=6)
+        self.assertAlmostEqual(base[1] / base[0], 1.03, places=2)
+        ratio = lambda **k: round(reckon(Attack(**k)).normal[0] / base[0], 2)
+        self.assertEqual([ratio(element=150), ratio(breaks=(-50,)), ratio(equip=20, attach=50), ratio(rows="back to back"), ratio(rows="back to back", ranged=True), ratio(defending=True)],
+                         [1.5, 1.41, 1.7, .3, 1.0, .5])
+        self.assertLess(reckon(Attack(element=-100)).normal[1], 0)
+        self.assertEqual(reckon(Attack(factor=30000)).normal, (9999, 9999))
+        self.assertEqual(reckon(Attack(factor=30000, levels=1)).normal, (19999, 19999))
+
+    def test_percents(self):
+        self.assertEqual(percents("30, 50% -40"), (30, 50, -40))
+        with self.assertRaises(ValueError):
+            percents("a")
+
+
+class WindowTests(Kept):
+    def test_pages(self):
+        import tkinter as tk
+        from ffd.gui_core import registry
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        store = FFData()
+        store.set_archive("obb", str(self.write("short", files())))
+        root.data = store
+        made = {}
+        for key in ("animation", "battle", "ports"):
+            for page in registry.BY_KEY[key].pages_for("ffrk"):
+                view = made[page.target.rsplit(":", 1)[1]] = page.cls(root, root)
+                view.on_data_change()
+        player, calculator, heroes = made["PlayerTab"], made["CalculatorTab"], made["FigurePortTab"]
+        player.goto("Heroes", 107001)
+        root.update()
+        self.assertIn("Cloud: ", player.note.cget("text"))
+        player._open(player.show, "walk")
+        self.assertTrue(player.playing)
+        player.toggle()
+        self.assertFalse(player.playing or player.moving)
+        self.assertIn("2,837 to 2,922", calculator.big.cget("text"))
+        calculator.vars["stat"].set("x")
+        self.assertIn("not a number", calculator.small.cget("text"))
+        heroes.heroes.selection_set("107001")
+        heroes._show()
+        self.assertEqual(heroes.image.size, (2 * 8 * 24, 2 * 2 * 24))
+        for view in made.values():
+            view.destroy()
+
+
+@unittest.skipUnless(DATA, "set FFRK_DATA to the data folder of Final Fantasy Record Keeper, or to an archive of it")
+class OwnersFilesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.game = data.FfrkGame(data.open_files(DATA), data.open_files(APP) if APP else None)
+
+    def test_tables_fill_and_their_links_resolve(self):
+        tables = self.game.tables
+        for key in tables.specs:
+            rows = tables.rows(key)
+            self.assertTrue(rows, key)
+            for row in rows:
+                for label, table, i in row.links:
+                    if table in tables.specs:
+                        self.assertIsNotNone(tables.row(table, i), (key, row.id, label, table, i))
+        self.assertEqual([len(tables.rows(k)) for k in ("statuses", "bundles", "actions", "scripts")], [3924, 258, 242, 284])
+
+    def test_everything_that_moves_opens(self):
+        self.assertEqual([len(self.game.shows(kind)) for kind in ("Heroes", "Bosses", "Abilities", "Theatre", "Dungeon maps")], [311, 541, 3032, 557, 348])
+        for kind in data.KINDS:
+            shows = [show for files in self.game.shows(kind).values() for show in files]
+            for show in shows[::max(1, len(shows) // 12)]:
+                play = Playback(self.game, show)
+                self.assertEqual(play.render(play.count // 2).size, play.size, show)
+
+    def test_every_hero_becomes_a_sheet(self):
+        found = port.sources(self.game)
+        for number, source in found.items():
+            _sheet, notes = port.sheet(self.game, number, "battle")
+            self.assertFalse([n for n in notes if "no pose" in n], number)
+        self.assertEqual((len(found), sum(port.turns(self.game, s) for s in found.values())), (311, 143))
+
+    def test_scripts_and_cues(self):
+        from ffd.titles.ffrk.scripts import FfrkAiService, FfrkEventService
+        self.assertEqual(len(list(FfrkAiService(self.game).scripts(0))), 284)
+        self.assertTrue(FfrkEventService(self.game).lines(self.game.shows("Abilities")[10908][0]))
+
+    @unittest.skipUnless(APP, "set FFRK_APP to the Japanese app")
+    def test_songs(self):
+        self.assertEqual((len(self.game.songs), len(self.game.samples)), (13, 60))
+        self.assertEqual(self.game.songs[0]["make"]()[:4], b"OggS")
+
+
+if __name__ == "__main__":
+    unittest.main()

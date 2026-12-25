@@ -30,6 +30,7 @@ FF3 = "Final Fantasy III"
 FF4 = "Final Fantasy IV"
 FF5 = "Final Fantasy V"
 FF6 = "Final Fantasy VI"
+RECORD_KEEPER = "Final Fantasy Record Keeper"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
@@ -110,6 +111,8 @@ EDITIONS = (
             "a Final Fantasy VI Advance file (.gba, USA)", "ff6gba"),
     Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _ROM, lambda data: "ff6-psx" in data.titles,
             "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
+    Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,
+            "the data folder of Final Fantasy Record Keeper for Android", "ffrk"),
 )
 BY_KEY = {e.key: e for e in EDITIONS}
 
