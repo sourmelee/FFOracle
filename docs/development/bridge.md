@@ -70,7 +70,7 @@ The animation numbers of `btlanm` do not carry over: of 105 records that both ed
 
 **What stops the phone's program and Android passes over** (HIGH, each seen as an exception of the jar): a missing effect (`class_10.method_331`), an event of kind 0 without a figure because the map has more than
 31 (`method_447`), a command for a missing figure (0x20, 0x25, 0x5a, 0x68), party or bag number 2 (0x71; the phone has two), a way with parameter 6 = 1 on an event without a figure (common event 260 opens the door's picture), and
-the ships' common event 267 on a world map without events 1 to 5. The builder mends all of them.
+the ships' common event 267 on a world map without events 1 to 5, a name in `<` `>` in a battle text (`class_20.method_1053` takes it for a tag), and battle op 0x35 (another picture) on a monster that still fades. The builder mends all of them.
 
 A map of a recovered record that is narrower than Android's gets its place from the doors that both editions share where its tiles do not tell it (map 2700 of the Finale: 13 columns).
 

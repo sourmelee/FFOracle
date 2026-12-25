@@ -33,7 +33,7 @@ commit as the changelog entry.
 ### Fixed
 
 - Rebuilt chapters, found by running them in the original program: map effects that were missing, a 32nd figure on a map, a third party or bag, doors that open a picture they do not have, commands for events
-  without a figure, and the confirm key in a flight over a world map each stopped it.
+  without a figure, the confirm key in a flight over a world map, names in angle brackets in battle texts, and a monster that changes its picture right after an action each stopped it.
 - Android numbers the title effects (bank 7) anew; the numbers of converted scripts are translated.
 - `bip.dat` of a rebuilt chapter holds the pictures of all dumps, not of one.
 - Rebuilt chapters: tiles that only Android's sheets have are drawn into the phone's sheets and keep their numbers, and the ways of tiles come from Android. Closed doors stopped the story of Dusk.

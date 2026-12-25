@@ -27,7 +27,7 @@ from ..events.layouts import LAYOUTS
 from ..mobile import anim as mobile_anim
 from ..ports import phone_style
 from . import art, effects, ends, maps, packs, tables, twins
-from .records import AndroidMap, PhoneMap
+from .records import AndroidMap, Event, PhoneMap
 from .scripts import NOTHING, Report
 
 #: scenario -> name; the phone's own table (section 0) has 16
@@ -628,12 +628,10 @@ def _no_ships(m: PhoneMap, report: Report):
     """A scene that turns on the look of the world map (0x64, bit 2048) in a hall also wakes the common event of the ships (267), for
     which events 1 to 5 are ships. In the last hall five people stand there: the confirm key put the player aboard one of them, for good.
     The event is told what it finds out for itself on every other map: no ships here (flag 0:4)."""
-    if m.flags & maps.WORLD3D and not {1, 2, 3, 4, 5} <= {e.number for e in m.events}:                        # a flight shown on a world map: the same loop
-        report["scenes on a world map without its ships"] += 1                                         # would ask for events that are not there
-        for e in m.events:
-            if e.commands:
-                e.commands = ends.insert(e.commands, 0, [NO_SHIPS])
-        return
+    if m.flags & maps.WORLD3D:                                                                     # a flight shown on a world map: the same loop asks events
+        for number in sorted({1, 2, 3, 4, 5} - {e.number for e in m.events}):                          # 1 to 5 whether they are there, and the phone stops at a missing number
+            report["ships that a scene on a world map does not have, as events that never appear"] += 1
+            m.events.append(Event(number.to_bytes(2, "big") + b"\xff\xff\x01\x01\x01\x01\0" + b"\x01\0\0\0\x01" + b"\x01\0\0\0\0" + bytes(41), []))
     if m.flags & maps.WORLD3D or any(e.number in range(1, 6) and e.head[8] == 8 for e in m.events):
         return
     for e in m.events:
@@ -833,11 +831,13 @@ def _battle_scripts(s: Sources, values: str, monsters: Set[int], events: Set[int
     final = tables.final_battle_texts(s.android["bem.dat"])
     later = [r[0] for r in system_texts(s.android["system_message.dat"], TEXT_SECTION)]
     old = [tables.read_battle_texts(s.phone[g]["bem.dat"]) for g in s.order]
+    party = tables.read_party(s.phone[s.order[0]]["chara_set.dat"])[0]
+    names = {n[1:1 + n[0]].decode("cp932"): i for i, (n, _b) in reversed(list(enumerate(party)))}
     texts = []
     for i in range(max(used) + 1):
         ours = next((t[i].decode("cp932") for t in old if i < len(t) and t[i] and "予約" not in t[i].decode("cp932") and "予備" not in t[i].decode("cp932")), "")
         text = ours or (final[i] if i < len(final) else "") or (later[i] if i < len(later) else "")
-        texts.append(text if i in used or ours else "")
+        texts.append(tables.name_tags(text, names) if i in used or ours else "")
     return out, tables.write_battle_texts(texts)
 
 

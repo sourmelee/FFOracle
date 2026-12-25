@@ -8,6 +8,7 @@ sections are numbered differently (:data:`SECTION`). So "converting" them means 
 """
 from __future__ import annotations
 
+import re
 import struct
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -305,7 +306,7 @@ def convert_battle_script(b: Script, to_android: bool, report: Optional[Report] 
     starts = [2 * k + h for k, h in enumerate(hooks) if h >= 0] + [8]
     code = reach(b, starts, 8, len(b))
     new, out, p = {}, bytearray(b[:8]), 8
-    jumps = []
+    jumps, before = [], 0
     while p < len(b):
         new[p] = len(out)
         ins = code.get(p)
@@ -318,6 +319,9 @@ def convert_battle_script(b: Script, to_android: bool, report: Optional[Report] 
             raw = raw + b"\0" if to_android else raw[:7]
         elif ins.op == 0xF3 and not to_android:
             raw = b""
+        elif ins.op == 0x35 and before == 0x64 and not to_android:                              # another picture right after an action: a monster that it
+            raw = b"\x02\x14" + raw                                                             # struck down still fades, and the phone would divide by zero
+        before = before if ins.op == 0x0B else ins.op
         if ins.target is not None:
             back = ins.target - ins.args["rel"] - p                                             # where the s16 stands in the instruction
             jumps.append((len(out) + back, ins.target))
@@ -345,6 +349,13 @@ def _script_lines(b: Script, android: bool):
 def script_messages(b: Script, android: bool) -> set:
     """Numbers of the battle texts that a record shows."""
     return {i.args["msg"] for i in _script_lines(b, android) if "msg" in i.args}
+
+
+def name_tags(text: str, names: Mapping[str, int]) -> str:
+    """Android's battle texts name people as ``<ソール>`` in a few places. The phone reads ``<`` as the start of a tag and stops at one it
+    does not know, so a member becomes ``<cha0>`` (the name the player gave) and any other name stands in wide brackets."""
+    known = lambda m: f"<cha{names[m[1]]}>" if m[1] in names else f"\uff1c{m[1]}\uff1e"                       # noqa: E731
+    return re.sub(r"<([^<>\n\x00-\x7f]{1,10})>", known, text)
 
 
 def script_grounds(b: Script) -> set:

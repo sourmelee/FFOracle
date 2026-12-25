@@ -146,6 +146,9 @@ class TableTests(unittest.TestCase):
             b = tables.write_battle_scripts(banks, form)
             self.assertEqual(struct.unpack("<I" if form else ">I", b[:4])[0], 2 if form else 12)
 
+    def test_names_in_battle_texts(self):
+        self.assertEqual(tables.name_tags("<ソール>「<cha1>」<水晶の目><ite<bsv0>>", {"ソール": 0}), "<cha0>「<cha1>」＜水晶の目＞<ite<bsv0>>")
+
     def test_names_break_where_the_phone_breaks_them(self):
         for text, rows in (("天空樹　上層部", "天空樹　\n上層部"), ("海底神殿　２Ｆ", "海底神殿　２Ｆ"), ("クリスタルの神殿　１Ｆ", "クリスタルの\n神殿　１Ｆ"),
                            ("氷結の浸食洞　Ｂ１Ｆ", "氷結の浸食洞　\nＢ１Ｆ"), ("城", "城"), (chapter.NO_NAME, "")):

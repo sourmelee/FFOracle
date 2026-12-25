@@ -636,7 +636,7 @@ class _Writer:
         self.params: List[bytes] = []
         self.motions: List[bytes] = []
         self.layers: List[bytes] = []
-        self.full = False
+        self.full, self.fades = False, True
 
     def fits(self) -> bool:
         return not self.full and len(self.params) <= 256 and len(self.motions) <= 256 and len(self.layers) <= 255
@@ -650,6 +650,7 @@ class _Writer:
     def layer(self, what, seen: Dict[int, tuple], bank: int, length: int):
         _name, kind, ident = what
         anim = self.named.get(ident) if kind == 1 else None
+        self.fades = _name != "figure"                                                           # a fade still running stops the program when the figure changes its picture
         shows = {k: v[0] for k, v in seen.items() if v[0] is not None}
         shown = self._show(kind, anim, shows, length) if shows or kind != 1 or what[0] != "figure" else []
         moved = self._moves({k: (v[1], v[2]) for k, v in seen.items() if v[1] is not None}, bank)
@@ -704,7 +705,7 @@ class _Writer:
                 made = self._pieces(part, lambda k: 0, alpha,
                                     lambda k, a, tween: bytes([flags, 0x40 | (0x20 if tween else 0), number]) + (bytes([pace]) if pace != 16 else b"")
                                     + bytes([a]))
-                if len(made) == 1 or single:
+                if len(made) == 1 or single and self.fades:
                     out += made
                     i = j + 1
                     continue
@@ -725,6 +726,7 @@ class _Writer:
     def _pieces(self, run, same, alpha, write, fades: bool = True) -> List[Tuple[int, bytes]]:
         """Keys for a stretch of frames: a new one where something changes at once or where the alpha value bends (a standing frame of an
         animation does not fade, there it goes in steps)."""
+        fades = fades and self.fades
         out, i = [], 0
         while i < len(run):
             j = i
