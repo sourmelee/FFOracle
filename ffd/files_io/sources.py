@@ -83,6 +83,12 @@ def _phone(key, chapters, more, fields=()):
     return Card(key, fields, tuple(Field("title", f"{key}:{slot}", label, (".sp",) if slot != "S" else (".jar",)) for slot, label in (*chapters, *spare)))
 
 
+def _imode(key, phones, what, *fields):
+    """An i-mode edition: a field for each phone whose dump is known, and one for another."""
+    slots = (*((phone, phone) for phone in phones), ("other", "Another phone"))
+    return Card(key, fields, tuple(Field("title", f"{key}:{slot}", label, (".sp",), what if i == 0 else "") for i, (slot, label) in enumerate(slots)))
+
+
 CARDS = (
     Card("ffd-android", (
         Field("archive", "obb", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
@@ -105,6 +111,8 @@ CARDS = (
     Card("ff1-3ds", (_n3ds("Japanese release, sold online, as a decrypted image. An encrypted one cannot be read."),)),
     Card("ff1-android", (_android("Version 5 of the app from before the Pixel Remaster: tables and scripts. It fetched maps, pictures and texts from the publisher."),
                          Field("title", "ff1-psp", "PSP disc", (".chd",), "Lends texts, maps and pictures, marked as borrowed.", optional=True), _n3ds("Lends the same without a PSP disc, and the songs.", True))),
+    _imode("ff1-imode", ("P900i", "P900iV", "N900iS", "N905i"), "The scratchpad; keep its .jar in the same folder. One dump shows the whole game, several their songs side by side.",
+           _origins("Its Final Fantasy says most lines in the same words: that English stands, marked, beside the Japanese.", True)),
     _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff2-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
@@ -117,6 +125,8 @@ CARDS = (
     Card("ff2-android", (Field("title", "ff2-android", "App", (".apk",), "Version 6.2, from before the Pixel Remaster: its program has all names and numbers."),
                          Field("title", "ff2-android-data", "Expansion file", (".obb", ".zip"), "main.204...finalfantasy2.obb, or the .zip that holds it: texts, scripts, maps, pictures, songs."),
                          Field("title", "ff2-psp", "PSP disc", (".chd",), "Without the expansion file, lends its texts, scripts, maps and pictures, marked as borrowed.", optional=True))),
+    _imode("ff2-imode", ("P900iV", "P901iS"), "The scratchpad; keep its .jar in the same folder. One dump shows the whole game, two their songs side by side.",
+           _origins("Its Final Fantasy II has the partners of most lines: that English stands, marked, beside the Japanese.", True)),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),

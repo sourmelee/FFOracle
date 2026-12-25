@@ -183,6 +183,17 @@ def _ff4_phone(path, size) -> Optional[TitleImage]:
     return title
 
 
+def _imode(path, size) -> Optional[TitleImage]:
+    """A dump of Final Fantasy or Final Fantasy II for i-mode phones. Its key names the edition and the phone."""
+    from .imode import identify as identify_dump
+    dump = identify_dump(path)
+    if dump is None:
+        return None
+    title = TitleImage(f"{dump.edition}:{dump.slot}", path, {path.name: size}, f"{dump.label}, {dump.version}")
+    title.dump = dump
+    return title
+
+
 def fits(key: str, title) -> bool:
     """Whether a loaded file may stand in the field ``key``: phone dumps in any field of their edition, cartridges beside them by version."""
     from .ff4phone.data import CARTRIDGES
@@ -220,7 +231,7 @@ def open_image(path) -> Optional[TitleImage]:
     except OSError:
         return None
     if path.suffix.lower() == ".jar" or head[4:16] == b"\xff" * 12:
-        found = _ff4_phone(path, size)
+        found = _imode(path, size) or _ff4_phone(path, size)
         if found is not None or path.suffix.lower() == ".jar":
             return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":

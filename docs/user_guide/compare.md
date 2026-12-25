@@ -45,6 +45,7 @@ WonderSwan Color, PlayStation, Advance, PSP, Android; I on 3DS too), IV (SNES, A
   what they do to the story (flags, things, people, battles, ways), because this version staged its scenes anew; how people walk and wait there is not compared.
 - **By what both know** for Final Fantasy on PSP, 3DS and Android: the same, by way of the numbers of *Dawn of Souls*. Tables that one of them borrowed are compared as if they were its own; the label of the entry says where they come from.
 - **By what both know** for Final Fantasy II on PSP and Android: the same, with things, spells, lines and scripts moved back to the numbers of *Dawn of Souls* first. This version puts a name before most lines that were said without one; such a line counts as different.
+- **By what both know** for Final Fantasy and II on i-mode phones: things, chests, shops, lines and maps under the numbers of the older editions. The same line stands side by side even where one says it in kanji. Event scripts are compared among the dumps alone, since these phones have a script language of their own.
 - **By a table of counterparts** for Final Fantasy IV on phones and on the cartridge: maps, monsters, their scripts and pictures. The rest of these two is matched by name.
 - **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
   Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.

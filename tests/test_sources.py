@@ -35,7 +35,7 @@ class FieldTests(unittest.TestCase):
 
     def test_every_edition_has_a_card(self):
         self.assertEqual([c.edition for c in sources.CARDS], [e.key for e in editions.EDITIONS])
-        self.assertEqual(len(sources.BY_KEY), len(sources.FIELDS) - 15)               # Final Fantasy for PSP, 3DS and Android lend to each other in four more fields, Final Fantasy II for PSP and Android in two; the PSP disc of FF4 fills three cards, that of Origins four, the American versions of I and II and Dawn of Souls (with its patch) two each
+        self.assertEqual(len(sources.BY_KEY), len(sources.FIELDS) - 17)               # Final Fantasy for PSP, 3DS and Android lend to each other in four more fields, Final Fantasy II for PSP and Android in two; the PSP disc of FF4 fills three cards, that of Origins six, the American versions of I and II and Dawn of Souls (with its patch) two each
         for card in sources.CARDS:
             for field in card.fields:
                 self.assertTrue(field.what.endswith("."), field)

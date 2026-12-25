@@ -152,7 +152,7 @@ SPREAD = {
     'weapons': 'order classes damage hit evade casts elements strong_against strength stamina agility intelligence critical hp_percent mp_percent open_18+open_19 price sells_for',
     'armour': 'order classes absorb weight evades casts resists strength stamina agility intelligence hp_percent mp_percent open_16 price sells_for',
     'items': 'order picture whom where number power price sells_for', 'spells': 'where whom power+open_3 elements+open_5 kind number chance level cost price',
-    'formations': 'open_0 no_running surprise ' + ' '.join('%s_%d' % (w, k) for k in range(4) for w in ('monster', 'fewest', 'most')),
+    'formations': 'field no_running surprise ' + ' '.join('%s_%d' % (w, k) for k in range(4) for w in ('monster', 'fewest', 'most')),
     'acts': 'spell_chance act_chance ' + ' '.join('spell_%d' % k for k in range(8)) + ' end_1 act_0 act_1 act_2 act_3 end_2'}
 
 

@@ -818,7 +818,7 @@ class FamicomSide(RomSide):
 
     def __init__(self, key, label, game, game_name, events, battle):
         self.shown = game
-        plain = game if game.names is None else type(game)(game.key, game.path, None, game.version)
+        plain = game if game.names is None else game.without_english() if hasattr(game, "without_english") else type(game)(game.key, game.path, None, game.version)
         super().__init__(key, label, plain, game_name, events, battle)
 
     @lru_cache(maxsize=None)
@@ -860,6 +860,8 @@ class FamicomSide(RomSide):
     def _fields_1(self, table, row, fields, links):
         if table == "shops":
             fields["kind"], fields["goods"], links = str(fields["kind"]).partition("(")[2].rstrip(")"), self._goods(row.id), []
+        elif table == "formations" and "field" in fields:       # the Famicom numbers the kinds of line-up in another order
+            fields["field"] = str(fields["field"]).partition("(")[2].rstrip(")").replace("the last enemy", "one large one") or fields["field"]
         elif table in ("weapons", "armour", "spells"):
             fields["learnt_by" if table == "spells" else "worn_by"] = self._allowed(table, row.id)
             if table != "spells":
@@ -974,6 +976,9 @@ class WonderSwanSide(FamicomSide):
         if self.game == FF1:                                # one list there, several with other numbers here
             back = {n: (name, i) for name, found in self.source.there.items() for i, (listed, n) in found.items() if listed == "names"}
             out["Names: things, spells, classes"] = lambda: [[[self.source.own(*back[n]) if n in back else ""]] for n in range(256)]
+            count = self.source.book["texts"]["classes"]["count"]
+            if count == 16:                                 # the later classes behind the first ones, as every other version has them; the four without a use last
+                out["Names: classes"] = lambda: [[[self.source.own("classes", i)]] for i in (*range(6), *range(8, 14), 6, 7, 14, 15)]
         return out
 
     def _goods(self, shop):
@@ -1204,6 +1209,65 @@ class PspLine2Side(AdvanceSide):
         return (self.LATER, number) if there is None else (self.NEW, there) if number not in self._older[1] else super().script_here(number)
 
 
+class ImodeSide(WonderSwanSide):
+    """Final Fantasy I and II for i-mode, made from the WonderSwan Color's data. Their scripts are another language and belong to maps, so they are
+    compared among the dumps alone; a line stands beside the line there that says the same."""
+    event_code = event_operands = "imode"
+    OWN, APART = "i-mode", "of_imode"
+    #: numbers and words of its own: places, pictures, songs, and maps drawn to another size
+    HERE_ALONE = {"formations": ("met_in",), "encounters": ("where", "rate"), "shops": ("places",), "chests": ("places",), "inns": ("place",), "items": ("kind", "sold_in"), "weapons": ("picture", "colours"), "monsters": ("rows_of_colours",),
+                  "uses": ("users",), "party": ("open_bytes",),
+                  "map_headers": ("wide", "high", "picture_set", "colours", "song", "ground", "ways", "layout", "squares", "outside")}
+
+    def line_here(self, number):
+        there = self.source.there_number("lines", number)
+        return ("i-mode", number) if there is None else there
+
+    def script_here(self, number):
+        return "i-mode", number
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """The maps under the older numbers, with the scripts of each."""
+        return {self._own(k): v for k, v in RomSide.event_maps(self).items()}
+
+    def event_lines(self, key, tables=None):
+        return RomSide.event_lines(self, key, tables)
+
+    def texts(self):
+        """Every list in the order of the WonderSwan Color, what has no partner there behind it."""
+        out, game = FamicomSide.texts(self), self.source
+
+        def ordered(name, count):
+            there = {}
+            for i in range(count):
+                there.setdefault(game.there_number(name, i), i)
+            last = max((n for n in there if n is not None), default=-1)
+            taken = set(there.values()) - {there.get(None)}
+            return [there.get(n) for n in range(last + 1)], [i for i in range(count) if i not in taken]
+
+        def show(name, numbers):
+            return lambda: [[["" if i is None else game.own(name, i)]] for i in numbers]
+        if self.game == FF1:
+            for name, label in game.TEXTS.items():
+                if name == "places":
+                    out[f"{label} (phones)"] = out.pop(label)
+                elif name != "classes" and game.there_number(name, 1) is not None:
+                    known, new = ordered(name, game.book["texts"][name]["count"])
+                    out[label] = show(name, known + new)
+        else:
+            from ..titles.ff2wsc.data import line_lists
+            known, new = ordered("lines", len(game._lines))
+            out.pop(game.TEXTS["lines"])
+            lists = {label: show("lines", [known[n] if n < len(known) else None for n in numbers]) for label, numbers in line_lists().items()}
+            out = {**lists, "Lines that only the phones have": show("lines", new), **out}
+        return out
+
+    def pictures(self, kind):
+        """Monsters keep their numbers; every other picture is drawn or put together anew."""
+        return {k if k.startswith("monster") else self._own(k): shown for k, shown in RomSide.pictures(self, kind).items()}
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -1238,6 +1302,15 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0].partition(";")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))
+    if titles:
+        from ..titles import imode as phones
+        for name, key, package in ((FF1, phones.FF1, "ff1imode"), (FF2, phones.FF2, "ff2imode")):
+            module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
+            joined = module.game_of(data, key, phones.JOINED)
+            services = [getattr(scripts, n) for n in vars(scripts) if n.endswith(("EventService", "AiService")) and vars(scripts)[n].__module__ == scripts.__name__]
+            for view in (joined.views if joined else ()):
+                label = "all dumps joined" if view == phones.JOINED else view if len(joined.all_dumps) > 1 else joined.all_dumps[0].version
+                out.append(ImodeSide(key if view in (phones.JOINED, joined.views[0]) else f"{key}:{view}", f"i-mode, {label}", module.game_of(data, key, view), name, *services))
     return out
 
 

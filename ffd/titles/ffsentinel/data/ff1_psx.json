@@ -188,11 +188,11 @@
    "fields": [["experience", "u16"], ["gil", "u16"], ["hp", "u16"], ["morale", "u8"], ["acts", "u8"], ["evade", "u8"], ["absorb", "u8"], ["hits", "u8"], ["accuracy", "u8"], ["damage", "u8"], ["critical", "u8"], ["touch_element", "u8"], ["touch", "u8"], ["kinds", "u8"], ["magic_defence", "u8"], ["weak", "u8"], ["resists", "u8"]]
   },
   "formations": {
-   "at": "BATTLE B1D09",
+   "at": "BATTLE B1D08",
    "size": 15,
    "count": 256,
    "note": "rows 128 to 255 are the second line-ups, which the Famicom keeps in the same row; at most two for the first two monsters there | HIGH",
-   "fields": [["no_running", "u8"], ["surprise", "u8"], ["monster_0", "u8"], ["fewest_0", "u8"], ["most_0", "u8"], ["monster_1", "u8"], ["fewest_1", "u8"], ["most_1", "u8"], ["monster_2", "u8"], ["fewest_2", "u8"], ["most_2", "u8"], ["monster_3", "u8"], ["fewest_3", "u8"], ["most_3", "u8"], ["field", "u8"]]
+   "fields": [["field", "u8"], ["no_running", "u8"], ["surprise", "u8"], ["monster_0", "u8"], ["fewest_0", "u8"], ["most_0", "u8"], ["monster_1", "u8"], ["fewest_1", "u8"], ["most_1", "u8"], ["monster_2", "u8"], ["fewest_2", "u8"], ["most_2", "u8"], ["monster_3", "u8"], ["fewest_3", "u8"], ["most_3", "u8"]]
   },
   "acts": {
    "at": "BATTLE B2C88",

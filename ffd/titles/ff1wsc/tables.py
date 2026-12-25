@@ -21,6 +21,8 @@ WEAPONS, ARMOUR = 0x40, 0x70               # number of the first weapon and of t
 RIVERS, SOUTH, SEA, OTHER, INSIDE = 64, 65, 66, {"3": 100, "4": 200}, 1000
 #: kind of ground of the world -> number of its picture, set of formations (C000:4642)
 GROUNDS = range(1, 13)
+#: line-ups on the screen; the Famicom counts the second and the third the other way round
+FIELDS = {0: nes.FIELDS[0], 1: nes.FIELDS[2], 2: nes.FIELDS[1], 3: nes.FIELDS[3], 4: "one large one"}
 KINDS = ((0x01, "none"), (0x12, "thing of the story"), (0x20, "none"), (0x26, "thing"), (0x40, "none"), (0x68, "weapon"), (0x70, "none"), (0x98, "armour"), (0x100, "none"))
 ACT = "each act by its row of the spells less 65"
 
@@ -46,7 +48,7 @@ class Ff1WscTables(WscTables):
     SOURCE = {"monsters": ("monsters",), "formations": ("formations", ("formations", 128)), "weapons": ("weapons", "weapons_worn", "weapon_prices"), "armour": ("armour", "armour_worn", "armour_prices"),
               "spells": ("spells", "spells_learnt", "spell_prices"), "acts": ("acts",), "classes": ("classes",), "levels": ("growth",)}
     OWN_BYTES = {
-        "formations": {"no_running": [0], "surprise": [1], "monsters": [2, 5, 8, 11], "numbers": [3, 4, 6, 7, 9, 10, 12, 13], "field": [14], "other_numbers": [*range(17, 29)], "other_flags": [15, 16, 29]},
+        "formations": {"field": [0], "no_running": [1], "surprise": [2], "monsters": [3, 6, 9, 12], "numbers": [4, 5, 7, 8, 10, 11, 13, 14], "other_numbers": [*range(18, 30)], "other_flags": [15, 16, 17]},
         "acts": {"spell_chance": [0], "act_chance": [1], "spells": list(range(2, 11)), "acts": list(range(11, 16))}, "encounters": {"formations": list(range(8))}, "chests": {"holds": [0, 1]},
         "weapons": {"worn_by": [8, 9], "price": [10, 11]}, "armour": {"worn_by": [4, 5], "price": [6, 7]}, "spells": {"learnt_by": [7, 8], "price": [9, 10]}, "map_headers": {"layout": [0], "picture_set": [1], "standing": [2], "rooms": [3]}}
     HIDDEN = frozenset(("formations", "acts", "encounters", "chests"))
@@ -55,8 +57,8 @@ class Ff1WscTables(WscTables):
     MEANING = {
         ("monsters", "hp"): "hit points; those of the last ten enemies are twice the Famicom's | HIGH", ("monsters", "acts"): "its row of the acts; none: it only strikes | HIGH", ("monsters", "met_in"): "formations with it",
         ("formations", "monsters"): "up to four kinds | HIGH", ("formations", "numbers"): "fewest and most of each kind | HIGH", ("formations", "other_numbers"): "the second line-up, a row of its own here: 128 further on | HIGH",
-        ("formations", "other_flags"): "the first two bytes and the last of the second line-up", ("formations", "surprise"): "as on the Famicom, asked of the first member who stands | HIGH | 6000:1E58",
-        ("formations", "no_running"): "HIGH", ("formations", "field"): "the field of the Famicom's screen: 0 nine small ones, 1 four large ones, 2 both, 3 a fiend, 4 the last enemy | HIGH that the values are the Famicom's",
+        ("formations", "other_flags"): "the first three bytes of the second line-up: its field, running, surprise", ("formations", "surprise"): "as on the Famicom, asked of the first member who stands | HIGH | 6000:1E58",
+        ("formations", "no_running"): "HIGH", ("formations", "field"): "what kind of line-up stands on the screen; 1 and 2 have changed places since the Famicom | HIGH, by the sizes of the monsters",
         ("formations", "met_in"): "rows of the encounters, maps with a square that holds this battle, and scripts",
         ("encounters", "formations"): "drawn with 12, 12, 12, 12, 6, 6, 3 and 1 chances of 64 | HIGH | C000:45E7", ("encounters", "chances"): "of each of the eight | HIGH",
         ("encounters", "rate"): "chances of 1024 at the first and at the sixteenth step since the last battle | HIGH | 7000:48D6", ("encounters", "where"): "a field of the world (32 by 32 squares), a kind of ground, or a map | HIGH | C000:462D",
@@ -160,7 +162,7 @@ class Ff1WscTables(WscTables):
             second = self.rom.row("formations", i + 128)
             count = [f"{lo} to {hi}" if lo != hi else str(lo) for _m, lo, hi in self._of(i)]
             fields = {"monsters": [Named(m, self.name("monsters", m)) for m in kinds], "numbers": count, "other_numbers": self._line_up(i, True), "surprise": raw["surprise"], "no_running": "yes" if raw["no_running"] & 1 else "",
-                      "field": Choice(raw["field"], {str(k): v for k, v in nes.FIELDS.items()}), "other_flags": [second["no_running"], second["surprise"], second["field"]], "met_in": [words for _t, _n, words in where] or "nothing names it"}
+                      "field": Choice(raw["field"], {str(k): v for k, v in FIELDS.items()}), "other_flags": [second["field"], second["no_running"], second["surprise"]], "met_in": [words for _t, _n, words in where] or "nothing names it"}
             rows.append(Row(i, self._line_up(i) or self._line_up(i, True), body=self._body("formations", i), fields=fields, links=[("monster", "monsters", m) for m in kinds] + [("met", t, n) for t, n, _w in where if t]))
         return rows
 

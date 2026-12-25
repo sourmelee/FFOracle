@@ -126,7 +126,7 @@ class FirstTests(Disc, unittest.TestCase):
     @unittest.skipUnless(WSC_1, "set FF1_WSC_ROM to your Final Fantasy .wsc (Japan)")
     def test_beside_the_wonderswan(self):
         _compared, found = self.beside(WSC_1)
-        self.assertEqual(found, {"monsters": {"different": 1}, "formations": {"different": 2}, "spells": {"different": 3}, "classes": {"different": 1}, "levels": {"different": 1},
+        self.assertEqual(found, {"monsters": {"different": 1}, "formations": {"different": 1}, "spells": {"different": 3}, "classes": {"different": 1}, "levels": {"different": 1},
                                  "chests": {"different": 10}, "map_headers": {"different": 37}, "scripts": {"different": 128, "only B": 1}})
 
     @unittest.skipUnless(WSC_1, "set FF1_WSC_ROM to your Final Fantasy .wsc (Japan)")

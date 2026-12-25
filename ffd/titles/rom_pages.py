@@ -406,7 +406,7 @@ class _Viewed:
         views = game.views if game else []
         self.view_box.configure(values=views)
         self.view_var.set(game.view if game else "")
-        self.view_note.configure(text="" if game is None else "a record comes from the latest chapter that fills it; equal maps and pictures are shown once" if game.view == views[0] else "this dump alone")
+        self.view_note.configure(text="" if game is None else getattr(game, "view_note", "") or ("a record comes from the latest chapter that fills it; equal maps and pictures are shown once" if game.view == views[0] else "this dump alone"))
 
     def on_data_change(self):
         super().on_data_change()

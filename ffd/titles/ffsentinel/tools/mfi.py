@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MFi songs (.mld) of i-mode phones: titles, contents and MIDI. Used by Final Fantasy Legends, Final Fantasy IV and The After Years.
+"""MFi songs (.mld) of i-mode phones: titles, contents and MIDI. Used by Final Fantasy, Final Fantasy II, Final Fantasy Legends, Final Fantasy IV and The After Years.
 
   python3 -B tools/mfi.py FILE.mld [...] [--midi DIR]        title, date, length; writes DIR/name.mid
   python3 -B tools/mfi.py --archive FILE [--midi DIR]        all songs of an archive that ff4_phone.py or dimensions.py opens
@@ -10,7 +10,8 @@ A track has four voices. Event: wait, then
   a note:     voice (2 bits) and key (6), length, loudness (6) and octave (2: 0, +1, -2, -1). Key 0 is A2 (MIDI 45), on the drum channel 35.
   FF command: C0 to CF tempo (the low bits: ticks a beat), DC wait of 256 ticks each, DD loop, D0 part of the song, DF end; E0 voice, E1 bank, E2 volume, E3 side, E4 and E9 pitch
               bend (coarse and fine, 32 = none), E7 its range, EA vibrato, F0 and on: data of the sound chip, with a u16 length.
-Not read: E8, and the voices that a song brings along (bank 54). Read-only, standard library only; keep the output local.
+  3F, 7F or BF command: of the fourth form of MFi, one byte below 80 and one more than `exst` tells, else `exst` bytes; 7F 00 and 7F 80 come with sounds that bring a wave along.
+Not read: E8, those, and the voices that a song brings along (bank 54). Read-only, standard library only; keep the output local.
 """
 import argparse, os, re, struct, sys
 
@@ -45,7 +46,7 @@ class Song:
             if s & 63 != 63: n = 1 + self.note; out.append((t, None, d[p - 1:p + n])); p += n; continue
             c = d[p]; p += 1
             if c >= 0xF0: n = struct.unpack_from('>H', d, p)[0]; p += 2
-            else: n = 1 if s == 255 else self.extra * (1 if c < 0x80 else 2)
+            else: n = 1 if s == 255 else self.extra + 1 if c < 0x80 else self.extra
             if s == 255: out.append((t, c, d[p:p + n]))
             if s == 255 and c == 0xDC: t += 256 * d[p]
             p += n
@@ -72,7 +73,7 @@ class Song:
                 elif c == 0xE1: bank[ch] = n
                 elif c == 0xE0 and ch != DRUMS: out.append((t, 3, bytes((0xC0 | ch, n + 64 * (bank.get(ch, 2) == 3)))))
                 elif c in (0xE2, 0xE3): out.append((t, 3, bytes((0xB0 | ch, 7 if c == 0xE2 else 10, min(127, 2 * n + (n > 31))))))
-                elif c in (0xE4, 0xE9): pair = bend.setdefault(ch, [32, 32]); pair[c == 0xE9] = n; z = 8192 + 4 * (64 * (pair[0] - 32) + pair[1] - 32); out.append((t, 4, bytes((0xE0 | ch, z & 127, z >> 7))))
+                elif c in (0xE4, 0xE9): pair = bend.setdefault(ch, [32, 32]); pair[c == 0xE9] = n; z = max(0, 8192 + 4 * (64 * (pair[0] - 32) + pair[1] - 32)); out.append((t, 4, bytes((0xE0 | ch, z & 127, z >> 7))))
                 elif c == 0xE7: out += [(t, 3, bytes((0xB0 | ch, a, y))) for a, y in ((101, 0), (100, 0), (6, n))]
                 elif c == 0xEA: out.append((t, 3, bytes((0xB0 | ch, 1, 2 * n))))
         out.sort(key=lambda e: e[:2]); body, now = bytearray(), 0

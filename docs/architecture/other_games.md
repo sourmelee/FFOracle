@@ -48,6 +48,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1gba/`, `ff2gba/` | The same files for these two, built on `ff1psx/` or `ff1wsc/` and `ff2psx/`; the numbers of what is new or moved come from FFSentinel's `ff1_gba` and `ff2_gba` |
 | `ffd/titles/ff1psp/` | Final Fantasy for PSP, 3DS and the old Android version, built on `ff1gba/`: `game_of` joins the edition's own file with those that lend it a program or an archive; `textures.py` reads the 3DS's textures with numpy |
 | `ffd/titles/ff2psp/` | Final Fantasy II for PSP and the old Android version, built on `ff2gba/`; `game_of` joins an archive (disc or expansion file) with the app's program; maps are drawn with numpy |
+| `ffd/titles/imode.py`, `ff1imode/`, `ff2imode/` | Final Fantasy and II for i-mode phones, built on `ff1wsc/` and `ff2wsc/`; `imode.py` has what both share: dumps apart or joined, maps, songs of every dump, scripts of the stack machine |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -205,6 +206,24 @@ map names, since `rom.chest` has other chests under those.
 | Text | 2,978 texts, on Android 2,992 |
 | Music | Android: 27 songs and 376 sounds, Ogg Vorbis as they are. Disc: 699 sounds as WAV |
 | Compare | `PspLine2Side`. Beside *Dawn of Souls* every row of every table is alike but the size of the Emperor, the strength of two uses, one use of the Holy Lance, two chances that a state passes and rarer battles on 119 maps |
+
+## Final Fantasy and II for i-mode phones: what is there
+
+Editions `ff1-imode` and `ff2-imode`. A dump is a scratchpad (`.sp`, 409,600 bytes, or 64 more with a head); its `.jar` holds a few lists (sums in chests, what classes begin with), so without it those are missing and the entry
+says so. A title's key names edition and phone (`ff1-imode:P900i`). Formats and evidence: FFSentinel's `ff1-imode.md` and `ff2-imode.md`.
+
+`Rom` in each `data.py` answers like the reader of the WonderSwan Color cartridge, so that its tables work with few changes. `ImodeGame` chooses the view: `JOINED`, or one dump. Tables, texts, maps and pictures come from the
+latest dump (`imode.ORDER`), because the dumps differ in songs and sounds alone; the first of all, `P900i`, writes the kind of a thing before its name.
+
+| View | Final Fantasy | Final Fantasy II |
+| --- | --- | --- |
+| Maps | 68: shops, inns and churches have no rooms here | 306 on 152 layouts; maps that share a layout share its scripts, and `reached` follows them for the map in question |
+| Data Browser | 14 tables | 14 tables |
+| Script Tools | 546 events, 32 commands | 1,156 events, 40 commands |
+| Gallery | 75 characters, 128 monsters, 37 sets of squares, 14 grounds, 45 effects, 4 of the interface | 86, 128, 30, 30, 19, 3 |
+| Text | 852 | 1,738 |
+| Music | 218 (four dumps) as MIDI | 139 (two dumps) |
+| Compare | `ImodeSide`. The scripts are another language than everywhere else, so they are compared among the dumps alone | the same |
 
 ## Final Fantasy II on the Famicom: what is there
 

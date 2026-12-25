@@ -6,7 +6,7 @@ from collections import defaultdict
 from functools import cached_property
 
 from ...services.tables import Row
-from ..ff1wsc.tables import CHANCES, GROUNDS, INSIDE, OTHER, RIVERS, SEA, SOUTH, WORLD, Ff1WscTables, of_the_famicom as of_wsc
+from ..ff1wsc.tables import CHANCES, FIELDS, GROUNDS, INSIDE, OTHER, RIVERS, SEA, SOUTH, WORLD, Ff1WscTables, of_the_famicom as of_wsc
 from ..ffsentinel import tool
 from ..rom_common import Named
 from ..schema_tables import Choice
@@ -34,7 +34,7 @@ class Ff1GbaTables(Ff1WscTables):
     SOURCE = {"monsters": ("monsters",), "formations": ("formations", ("formations", 128)), "weapons": ("weapons",), "armour": ("armour",), "spells": ("spells",), "acts": ("acts",), "classes": ("start",), "levels": ("growth",),
               "chests": ("chests",), "dungeons": ("dungeons",), "items": ("items",)}
     OWN_BYTES = {
-        "formations": {"open_bytes": [0, 3, 7, 11, 15, 19], "no_running": [1], "surprise": [2], "monsters": [4, 8, 12, 16], "numbers": [5, 6, 9, 10, 13, 14, 17, 18], "other_numbers": list(range(20, 40))},
+        "formations": {"field": [0], "open_bytes": [3, 7, 11, 15, 19], "no_running": [1], "surprise": [2], "monsters": [4, 8, 12, 16], "numbers": [5, 6, 9, 10, 13, 14, 17, 18], "other_numbers": list(range(20, 40))},
         "acts": {"spell_chance": [0], "act_chance": [1], "spells": list(range(2, 11)), "acts": list(range(11, 16))}, "encounters": {"formations": list(range(16))}, "chests": {"holds": [0, 1, 2, 3]},
         "monsters": {"drops": [28, 29, 30]}, "weapons": {"worn_by": [2, 3]}, "armour": {"worn_by": [2, 3]}, "spells": {"learnt_by": [16, 17]}, "levels": {"rises": [0]}, "classes": {"magic_defence": [12], "equipment": [13, 14]},
         "dungeons": {"floors": [0, 2], "fixed": [0, 1, 4, 5, 6, 7], "drawn": [2, 3], "chests": [8, 9, 10, 11]},
@@ -133,7 +133,7 @@ class Ff1GbaTables(Ff1WscTables):
         for i in self.FORMATIONS:
             raw, kinds, where = self.rom.row("formations", i), self._kinds(i), self._met[i]
             fields = {"monsters": [Named(m, self.name("monsters", m)) for m in kinds], "numbers": [f"{lo} to {hi}" if lo != hi else str(lo) for _m, lo, hi in self._of(i)], "other_numbers": self._line_up(i, True) if i < NEW_FORMATIONS else "",
-                      "surprise": raw["surprise"], "no_running": "yes" if raw["no_running"] & 1 else "", "open_bytes": [value for name, value in raw.items() if name.startswith("open_")], "met_in": [words for _t, _n, words in where] or "nothing names it"}
+                      "surprise": raw["surprise"], "no_running": "yes" if raw["no_running"] & 1 else "", "field": Choice(raw["field"], {str(k): v for k, v in FIELDS.items()}), "open_bytes": [value for name, value in raw.items() if name.startswith("open_")], "met_in": [words for _t, _n, words in where] or "nothing names it"}
             rows.append(Row(i, self._line_up(i) or self._line_up(i, True), body=self._body("formations", i), fields=fields, links=[("monster", "monsters", m) for m in kinds] + [("met", t, n) for t, n, _w in where if t]))
         return rows
 

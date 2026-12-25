@@ -660,11 +660,15 @@
    ]
   },
   "formations": {
-   "at": "19010F",
+   "at": "19010E",
    "size": 15,
    "count": 256,
-   "note": "rows 128 to 255 are the second line-ups, which the Famicom keeps in the same row; at most two for the first two monsters there | HIGH",
+   "note": "field first: 0 nine small monsters, 1 small and large, 2 four large, 3 a fiend, 4 one large | HIGH: it fits the sizes of the monsters of every row (the i-mode version has the same rows with their sizes). rows 128 to 255 are the second line-ups, which the Famicom keeps in the same row; at most two for the first two monsters there | HIGH",
    "fields": [
+    [
+     "field",
+     "u8"
+    ],
     [
      "no_running",
      "u8"
@@ -719,10 +723,6 @@
     ],
     [
      "most_3",
-     "u8"
-    ],
-    [
-     "field",
      "u8"
     ]
    ]

@@ -20,6 +20,14 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy and Final Fantasy II for i-mode phones** (Japan, 2004 and 2005; `.sp` scratchpads, each with its `.jar` beside it): two entries, with every dump apart and all of them joined, as for Final Fantasy IV on phones.
+  Joined, everything stands once and the songs and sounds of every phone stand side by side, under the titles that the songs themselves have. Known are the dumps of `P900i`, `P900iV`, `N900iS` and `N905i` for the first
+  game, of `P900iV` and `P901iS` for the second; another phone has a field of its own.
+  Final Fantasy: 14 tables, 68 maps, 546 events, 852 texts, 218 songs and sounds (MIDI). Final Fantasy II: 14 tables, 306 maps, 1,156 events, 1,738 texts, 139 songs and sounds. Pictures of both: people, members in battle,
+  monsters, sets of squares, grounds, weapons and spells in battle, signs and titles. The *Origins* disc lends its English, marked, wherever the older Japanese version says the same: 312 of 334 and 435 of 725 lines, and names of all kinds.
+- **Script Tools** writes what the phones' little machine with a stack reckons as one line a statement: `if map is not 252, goes on at 0012`.
+- **Compare** for both: among the dumps, and beside every other edition, with things, chests, shops, inns, lines and maps under the older numbers. What it shows: the first game mends the Flame Sword and the Ice Brand (fire and ice again; on
+  the WonderSwan Color and in *Origins* they are one bit off) and the sum in one chest; the second has the prices, chests and monsters that everybody knows from *Dawn of Souls*, on the maps of the WonderSwan Color.
 - **Rebuild the lost phone chapters in one go**, from your own Android `main.obb` and the chapter dumps that are left: *Ports → Lost chapters* in the window,
   `tools/bridge.py rebuild --obb --dumps --out`, or the small stand-alone `tools/chapter_rebuilder.py` (a window of its own, or `--run`). It arranges the four songs, builds the
   nine lost chapters and the dumped ones with the doors of the Finale, and writes a report and a README. About five minutes. Dumps are known by their header, whatever they are called;
@@ -28,12 +36,15 @@ commit as the changelog entry.
 
 ### Changed
 
+- Compare puts the names of the twelve classes of Final Fantasy side by side in every edition; the WonderSwan Color and *Origins* keep four unused names between them.
+- Songs of Final Fantasy IV and *The After Years* on phones: a fourth form of the phones' music file is read, and no song fails any more.
 - Rebuilt chapters use the **monster drafts** of `data/palette_shape_candidates.json` (the phone's shapes in colours found by comparison) before a stand-in from Android's picture:
   13 pictures over the twelve files. The report lists them apart; `--no-drafts` leaves them out.
 - The songs of rebuilt chapters no longer need scipy, and ffmpeg only without `soundfile`. The songs are byte for byte the same.
 
 ### Fixed
 
+- **Formations of Final Fantasy** (WonderSwan Color, *Origins*, *Dawn of Souls*, PSP, 3DS, Android): the kind of line-up was read from the record before. Beside the Famicom 24 formations differ now instead of 96.
 - The rebuilt Dancer chapter shows its name on the title: a dump has the effect for it but not the picture, so the place stayed empty.
 
 ## [0.62.0] - 2026-12-25

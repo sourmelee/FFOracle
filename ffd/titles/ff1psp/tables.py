@@ -18,7 +18,7 @@ class Ff1PspTables(Ff1GbaTables):
     BOOK = "ff1_psp"
     TABLES = {key: (label, [*columns, *(["quick"] if key == "monsters" else [])]) for key, (label, columns) in Ff1GbaTables.TABLES.items()}
     OWN_BYTES = {**Ff1GbaTables.OWN_BYTES, "spells": {"learnt_by": [14, 15]}, "encounters": {"formations": list(range(8))},
-                 "formations": {"open_bytes": [0], "no_running": [1], "surprise": [2], "monsters": [3, 6, 9, 12], "numbers": [4, 5, 7, 8, 10, 11, 13, 14], "other_numbers": list(range(15, 30))},
+                 "formations": {"field": [0], "no_running": [1], "surprise": [2], "monsters": [3, 6, 9, 12], "numbers": [4, 5, 7, 8, 10, 11, 13, 14], "other_numbers": list(range(15, 30))},
                  "map_headers": {"wide": [0, 1, 2, 3], "high": [0, 1, 2, 3], "picture_set": [4], "rooms": [5], "own_name": [6], "texts": list(range(16, 24)), "open_bytes": [7, *range(8, 16), *range(24, 40)]}}
     FORMATIONS = (*range(128), *range(NEW_FORMATIONS, 616))
     MEANING = {**Ff1GbaTables.MEANING, ("monsters", "quick"): "added to its agility when the order of a round is drawn | HIGH | the Java of the Android version", ("map_headers", "texts"): "packs that have what is said here | HIGH",

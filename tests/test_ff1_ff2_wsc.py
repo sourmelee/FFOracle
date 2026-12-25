@@ -208,7 +208,7 @@ class FirstTests(Retail, unittest.TestCase):
     def test_beside_the_famicom(self):
         compared, found = self.against(NES_1)
         self.assertFalse(compared.a.event_operands == compared.b.event_operands)
-        self.assertEqual({k: v[E.DIFFERENT] for k, v in found.items() if v.get(E.DIFFERENT)}, {"monsters": 10, "formations": 96, "items": 5, "weapons": 2, "armour": 1, "spells": 5, "acts": 5, "classes": 1, "levels": 1,
+        self.assertEqual({k: v[E.DIFFERENT] for k, v in found.items() if v.get(E.DIFFERENT)}, {"monsters": 10, "formations": 24, "items": 5, "weapons": 2, "armour": 1, "spells": 5, "acts": 5, "classes": 1, "levels": 1,
                                                                                                "chests": 3, "map_headers": 5})
         with tempfile.TemporaryDirectory() as folder:
             self.assertGreater(E.write_differences(compared, folder, log=lambda _text: None), 12)
