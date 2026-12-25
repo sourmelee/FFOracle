@@ -78,6 +78,7 @@ class Sources:
         self.before = {g: b for g, (b, _f) in dumps.items()}
         self.phone = {g: f for g, (_b, f) in dumps.items()}
         self.android, self.approved, self.recovered = android, approved or (lambda *a: None), dict(recovered or {})
+        self.draft = lambda *a: None                                                             # drawings from the phone's art that nobody has approved yet
         self.songs, self.titles = dict(songs or {}), dict(titles or {})
         self._workshop: Optional[effects.Workshop] = None
         self.plain_hits = False                                                                    # battle effects that no dump has: a plain hit, for smaller files
@@ -975,7 +976,8 @@ def _monster_pictures(s: Sources, built: Built, fighters: Mapping[int, Tuple[int
         pictures = [_entry_picture(parts, k) for k in range(len(parts))]
         for k in range(len(parts), last + 1):
             im = s.approved("mon", model, k)
-            small = art.pad(art.half(im)[0]) if im is not None else None
+            draft = s.draft("mon", model, k) if im is None and s.missing == "stand-in" else None
+            small = art.pad(art.half(im or draft)[0]) if im or draft else None
             if small is not None and pictures and small.size != pictures[0].size:
                 small = _fit(small, pictures[0].size)
             if small is None and (styled := s.styled("mon", model, k)) is not None:
@@ -987,6 +989,8 @@ def _monster_pictures(s: Sources, built: Built, fighters: Mapping[int, Tuple[int
                 size = pictures[0].size if pictures else _android_size(s, model, k)
                 small = pictures[0] if pictures else art.placeholder_figure(*size, model, k)
                 (built.stand_ins if pictures else built.placeholders)["monsters, in their first colours" if pictures else "monsters"].append((model, k))
+            elif draft:
+                built.stand_ins["monsters, drafts from the phone's art"].append((model, k))
             else:
                 built.approved["monsters"].append((model, k))
             pictures.append(small)

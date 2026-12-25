@@ -5,6 +5,10 @@ Examples (paths are your own files; nothing here is shipped, and what comes out 
     # how well does it work? round trips, and dumped chapters rebuilt without their dump
     python tools/bridge.py check --sp-dir ../Mobile/Scratchpads --obb ../Android/main.obb
 
+    # everything at once: the nine lost chapters with their songs, and the dumped ones with the doors of the Finale (also in the FFOracle
+    # window, and as the stand-alone tools/chapter_rebuilder.py)
+    python tools/bridge.py rebuild --obb ../Android/main.obb --dumps ../Mobile/Scratchpads --out rebuilt/
+
     # the lost chapters as phone files (.sp); 2, 6, 7, 8, 9, 10, 11, 12, 14 or "lost" for all nine
     python tools/bridge.py build lost --sp-dir ../Mobile/Scratchpads --obb ../Android/main.obb --out rebuilt/
 
@@ -33,13 +37,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from ffd.bridge import chapter as C, check, files, packs, switch   # noqa: E402
+from ffd.bridge import chapter as C, check, files, packs, rebuild, switch   # noqa: E402
 
 NAMES = {**C.LOST, **{g: n for g, n in C.DUMPED.items()}}
 
 
 def _sources(args):
-    s = files.load(args.sp_dir, args.obb, args.jar, not args.no_recipes, args.accepted, args.accepted_pictures, _songs(args), not getattr(args, "no_recovered", False), getattr(args, "missing", "stand-in"))
+    s = files.load(args.sp_dir, args.obb, args.jar, not args.no_recipes, args.accepted, args.accepted_pictures, _songs(args), not getattr(args, "no_recovered", False), getattr(args, "missing", "stand-in"),
+                   not getattr(args, "no_drafts", False))
     s.world = not getattr(args, "closed", False)
     s.plain_hits = getattr(args, "plain_hits", False)
     if getattr(args, "overlay", None):
@@ -64,35 +69,17 @@ def cmd_build(args):
     out.mkdir(parents=True, exist_ok=True)
     packs.EFFORT = args.effort
     ledger = switch.Originals.load(args.originals) if args.originals and Path(args.originals).is_file() else switch.Originals()
-    rows = {}
-    for g in _scenarios(args.scenarios):
-        built = C.build(s, g, args.values, ledger=ledger)
-        raw, over = C.scratchpad(s, built)
-        name = f"{g:02d}_{NAMES[g].replace(' ', '_')}{'_with_doors' if g in s.phone else ''}.sp"
-        (out / name).write_bytes(raw)
-        rows[g] = {"file": name, "bytes": len(raw), "over the phone's size": over, "maps": len(built.maps),
-                   "maps from": _count(built.maps.values()), "conversion": dict(sorted(built.report.items())),
-                   "stand-ins, not approved": {k: sorted(map(str, v)) for k, v in built.stand_ins.items() if v},
-                   "placeholders": {k: sorted(map(str, v)) for k, v in built.placeholders.items() if v},
-                   "approved pictures": {k: sorted(map(str, v)) for k, v in built.approved.items() if v},
-                   "missing": {k: v for k, v in built.missing.items() if v}}
-        print(f"{name}: {len(built.maps)} maps, {len(raw):,} bytes" + (f" - {over:,} over what a phone holds: for FFTrainman only" if over else ""))
-        for k, v in built.stand_ins.items():
-            print(f"  stand-ins, {k}: {len(v)}")
-        for k, v in built.placeholders.items():
-            print(f"  placeholders, {k}: {len(v)}")
+    rows = {g: rebuild.write(s, g, out, args.values, ledger) for g in _scenarios(args.scenarios)}
     (out / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     if args.originals:
         ledger.save(args.originals)
     return 0
 
 
-def _count(values):
-    out = {}
-    for v in values:
-        key = "a dumped map that looks alike" if v.startswith("map ") else v
-        out[key] = out.get(key, 0) + 1
-    return out
+def cmd_rebuild(args):
+    made = rebuild.rebuild(args.obb, args.dumps, args.out, args.jar, None, args.effort, _songs(args), args.accepted, args.accepted_pictures,
+                           progress=lambda i, n, name: print(f"[{i}/{n}] {name}", flush=True))
+    return 0 if made else 1
 
 
 def cmd_to_android(args):
@@ -217,10 +204,21 @@ def main(argv=None):
         q.add_argument("--plain-hits", action="store_true", help="a plain hit for the battle effects that no dump has (about 0.5 MB less a chapter)")
         q.add_argument("--closed", action="store_true", help="without the doors between the Finale and the earlier chapters, which only FFTrainman can open")
         q.add_argument("--no-recipes", action="store_true", help="placeholders in place of pictures from data/approved_ports.json")
+        q.add_argument("--no-drafts", action="store_true", help="Android's pictures in the phone's style where only an unreviewed draft exists (data/palette_shape_candidates.json)")
         q.add_argument("--no-recovered", action="store_true", help="do not use what the Gladiators' Hall dump kept of the Finale")
         q.add_argument("--accepted", help="local/recreation/remaster: character sheets accepted in the Character review")
         q.add_argument("--accepted-pictures", help="the folder of pictures that was reviewed")
-    q = sub.add_parser("songs", help="drafts of the songs that no phone file has (needs numpy, scipy, ffmpeg)")
+    q = sub.add_parser("rebuild", help="all lost chapters, the songs they need and the visits from the Finale in one go")
+    q.set_defaults(run=cmd_rebuild)
+    q.add_argument("--obb", required=True, help="your Android main.obb")
+    q.add_argument("--dumps", required=True, help="the folder with your .sp dumps, under any name")
+    q.add_argument("--out", required=True, help="folder for the rebuilt chapters")
+    q.add_argument("--jar", help="the phone's jar (a few more pictures)")
+    q.add_argument("--effort", type=int, default=0, help="5 = zopfli (pip install zopfli): about 8 %% smaller, many times slower")
+    q.add_argument("--songs", help="folder with songs of your own: 9_name.mld replaces the arrangement of song 9")
+    q.add_argument("--accepted", help="local/recreation/remaster: character sheets accepted in the Character review")
+    q.add_argument("--accepted-pictures", help="the folder of pictures that was reviewed")
+    q = sub.add_parser("songs", help="drafts of the songs that no phone file has (needs numpy and soundfile or ffmpeg)")
     q.set_defaults(run=cmd_songs)
     q.add_argument("numbers", nargs="?", help="song numbers with commas; default: the four that the lost chapters need")
     q.add_argument("--obb", required=True)

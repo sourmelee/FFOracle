@@ -11,10 +11,11 @@ song with one loop. On song 31, which a phone
 file has, 66 of 100 heard notes stand in the phone's score and 53 of 100 of its notes were heard (pitch class, 60 ms); the phone's own
 arrangement differs from the chiptune, so the true figures are better. That is a sketch to work from, no more.
 
-Needs numpy, scipy and ffmpeg; everything else in the package works without them.
+Needs numpy and either soundfile or ffmpeg; everything else in the package works without them.
 """
 from __future__ import annotations
 
+import io
 import struct
 import subprocess
 from dataclasses import dataclass
@@ -46,15 +47,43 @@ def decode(b: bytes) -> Tuple["object", Optional[Tuple[float, float]]]:
     if b[:4] != b"mtxs":
         raise ValueError("no mtxs sound")
     length, start, end = struct.unpack_from("<3I", b, 4)
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "pipe:1"], input=b[16:], stdout=subprocess.PIPE, check=True).stdout
-    return np.frombuffer(raw, "<f4"), (start / 44100, end / 44100) if 0 <= start < end <= length else None
+    return _samples(b[16:]), (start / 44100, end / 44100) if 0 <= start < end <= length else None
+
+
+def _samples(ogg: bytes):
+    """Ogg Vorbis as mono samples at ``RATE``: with ``soundfile`` where it is installed, else with ffmpeg."""
+    import numpy as np
+    try:
+        import soundfile
+    except (ImportError, OSError):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "pipe:1"], input=ogg, stdout=subprocess.PIPE, check=True).stdout
+        return np.frombuffer(raw, "<f4")
+    x, rate = soundfile.read(io.BytesIO(ogg), dtype="float32", always_2d=True)
+    if rate != 2 * RATE:
+        raise ValueError(f"{rate} samples a second, expected {2 * RATE}")
+    n = np.arange(-32, 33)                                                                      # half the rate: low-pass, then every other sample
+    low = np.sinc(n * 0.97 / 2) * np.kaiser(65, 9)
+    mono = x.sum(1) * 0.5 ** 0.5 if x.shape[1] == 2 else x[:, 0]                                # as loud as ffmpeg mixes it
+    return np.convolve(mono, low / low.sum(), "same")[::2].astype("<f4")
 
 
 def _spectrum(x, size):
+    """Short-time spectrum (Hann window, zeros around the sound), scaled as ``scipy.signal.stft`` does."""
     import numpy as np
-    from scipy import signal
-    f, _t, z = signal.stft(x, RATE, window="hann", nperseg=size, noverlap=size - HOP, boundary="zeros")
-    return f, np.abs(z)
+    x = np.concatenate([np.zeros(size // 2), x, np.zeros(size // 2)])
+    x = np.concatenate([x, np.zeros(-(len(x) - size) % HOP)])
+    window = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(size) / size)
+    frames = np.lib.stride_tricks.sliding_window_view(x, size)[::HOP]
+    z = np.empty((size // 2 + 1, len(frames)), "f8")
+    for i in range(0, len(frames), 256):
+        z[:, i:i + 256] = np.abs(np.fft.rfft(frames[i:i + 256] * window, axis=1)).T / window.sum()
+    return np.fft.rfftfreq(size, 1 / RATE), z
+
+
+def _median5(a):
+    """Median of five neighbours along the rows, zeros outside."""
+    import numpy as np
+    return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(a, ((0, 0), (2, 2))), 5, axis=1), axis=-1)
 
 
 def _waves(f):
@@ -118,8 +147,7 @@ def listen(x):
 
 def find_notes(strength, clear, on=0.08, ratio=0.15, rise=2.2, voices=6, shortest=6, one_below=52) -> List[Note]:
     import numpy as np
-    from scipy import signal
-    q = signal.medfilt2d(strength.astype(float), (1, 5)) / np.percentile(strength.max(0), 95)
+    q = _median5(strength.astype(float)) / np.percentile(strength.max(0), 95)
     q = np.where(clear > 0.016 * np.percentile(clear.max(0), 95), q, 0)
     m, low = q.copy(), one_below - LOW
     m[:low] = np.where(m[:low] >= m[:low].max(0) - 1e-9, m[:low], 0)                            # one bass note at a time

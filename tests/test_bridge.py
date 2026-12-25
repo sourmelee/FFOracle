@@ -4,14 +4,18 @@ What needs the games is measured by ``tools/bridge.py check``."""
 import os
 import struct
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PIL import Image  # noqa: E402
 
-from ffd.bridge import art, chapter, effects, ends, maps, packs, scripts, switch, tables, twins  # noqa: E402
+from ffd.bridge import art, chapter, effects, ends, files, maps, packs, rebuild, scripts, switch, tables, twins  # noqa: E402
 from ffd.bridge.records import AndroidMap, Event, Layer, PhoneMap  # noqa: E402
 from ffd.bridge.scripts import Report  # noqa: E402
 from ffd.effects.archive import AnmRecord, EfcRecord  # noqa: E402
@@ -396,6 +400,42 @@ class SongTests(unittest.TestCase):
         notes = [(t, v) for k in range(3) for t, c, v in song.events(k) if c is None]
         self.assertEqual([t for t, _v in notes], [0, 0, 600, 855, 24])                         # 300 ticks are two notes
         self.assertEqual((song.title, song.events(0)[-1][0]), ("試作", 960))
+
+
+class RebuildTests(unittest.TestCase):
+    def dump(self, scenario, folder, name, size=files.DUMP_SIZE):
+        before = bytearray(packs.DUMP + packs.DIRECTORY)
+        before[packs.DUMP + 8:packs.DUMP + 10] = bytes([scenario] * 2)
+        raw, _over = packs.write_scratchpad(bytes(before), {"ver.txt": b"1"})
+        (Path(folder) / name).write_bytes(raw.ljust(size, b"\0"))
+
+    def test_dumps_are_known_by_their_header(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.dump(3, folder, "whatever.sp")
+            self.dump(4, folder, "copy of 4.sp")
+            self.dump(4, folder, "Chapter4.sp")
+            self.dump(0, folder, "rebuilt.sp", files.DUMP_SIZE + 5)                              # larger than a phone's: not a dump
+            self.dump(9, folder, "lost.sp")
+            (Path(folder) / "broken.sp").write_bytes(bytes(100))
+            found = files.find_dumps(folder)
+            self.assertEqual({k: p.name for k, p in found.items()}, {3: "whatever.sp", 4: "Chapter4.sp"})
+            self.assertEqual(files.find_dumps(list(found.values())), found)
+            with self.assertRaises(FileNotFoundError):
+                rebuild.rebuild("main.obb", Path(folder) / "none", folder)
+
+    def test_all_chapters_and_a_stop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.dump(4, folder, "Chapter4.sp")
+            out, steps = Path(folder) / "out", []
+            sources = SimpleNamespace(phone={4: {}}, android={}, songs={})
+            row = lambda s, g, out, log=None: {"file": rebuild.file_name(s, g)}                  # noqa: E731
+            with mock.patch.object(files, "load", return_value=sources), mock.patch.object(rebuild, "write", row):
+                made = rebuild.rebuild("main.obb", folder, out, log=lambda line: None, progress=lambda i, n, name: steps.append((i, n)))
+                self.assertEqual([p.name for p in made][-2:], ["14_Ending.sp", "04_Chapter4_with_doors.sp"])
+                self.assertEqual((len(made), steps[-1]), (10, (10, 10)))
+                self.assertTrue((out / "README.txt").is_file() and (out / "report.json").is_file())
+                with self.assertRaises(rebuild.Stopped):
+                    rebuild.rebuild("main.obb", folder, out, log=lambda line: None, stop=lambda: True)
 
 
 class PlaceTests(unittest.TestCase):

@@ -18,6 +18,20 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Rebuild the lost phone chapters in one go**, from your own Android `main.obb` and the chapter dumps that are left: *Ports → Lost chapters* in the window,
+  `tools/bridge.py rebuild --obb --dumps --out`, or the small stand-alone `tools/chapter_rebuilder.py` (a window of its own, or `--run`). It arranges the four songs, builds the
+  nine lost chapters and the dumped ones with the doors of the Finale, and writes a report and a README. About five minutes. Dumps are known by their header, whatever they are called;
+  fewer dumps work too, with more of Android's pictures (Chapter 1 alone does not: its magic list is an older one).
+- `tools/chapter_rebuilder.py` is what FFTrainman packs into its releases.
+
+### Changed
+
+- Rebuilt chapters use the **monster drafts** of `data/palette_shape_candidates.json` (the phone's shapes in colours found by comparison) before a stand-in from Android's picture:
+  13 pictures over the twelve files. The report lists them apart; `--no-drafts` leaves them out.
+- The songs of rebuilt chapters no longer need scipy, and ffmpeg only without `soundfile`. The songs are byte for byte the same.
+
 ## [0.62.0] - 2026-12-25
 
 ### Added

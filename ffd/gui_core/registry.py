@@ -137,7 +137,8 @@ VIEWS = (
           ("Recolor", "ports.character_tab:CharacterRecolorTab"),
           ("Manual mapping", "sprites.converter_tab:SpriteConverterTab"),
           ("PNG batches", "android_export.tab:AndroidExportTab"),
-          ("Build", "ports.tab:PortOutputTab"), needs=("ports",)),
+          ("Build", "ports.tab:PortOutputTab"),
+          ("Lost chapters", "bridge.window:RebuildTab"), needs=("ports",)),
 
     _view("workshop", "Character Workshop", ADVANCED,
           ("Character Workshop", "character_workshop.tab:CharacterWorkshopTab"), needs=("characters",)),

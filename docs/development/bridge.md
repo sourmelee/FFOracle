@@ -16,6 +16,11 @@ python tools/bridge.py save android --phone Chapter4.sp --android save.bin --and
 python tools/bridge.py songs      --obb main.obb --out songs/                       # drafts of four songs that no phone file has
 ```
 
+**All at once:** *Ports → Lost chapters* in the window, `tools/bridge.py rebuild --obb main.obb --dumps DUMPS --out rebuilt/`, or `tools/chapter_rebuilder.py` (its own small window; `--run` without one).
+`ffd/bridge/rebuild.py` arranges the songs, builds the nine lost chapters and the dumped ones "with doors", and writes `report.json` and `README.txt`. Dumps are known by bytes 8 and 9 of their header and
+by their size of 800,064 bytes, not by their name. One dump of Chapter 3, 4, 5 or the Gladiators' Hall is enough; what others would have given comes from Android (checked with one dump of Chapter 4, with the
+Hall alone, and with Chapter 1 and the Hall). The same files always give the same result.
+
 `build` also takes `--values phone|android` (whose numbers fill the tables), `--songs DIR`, `--overlay DIR` (Android files in place of the archive's), `--originals FILE` and
 `--effort N` (zopfli; with it the packed chapters are about 8 % smaller than with zlib). A `report.json` beside the chapters lists every placeholder, every approved
 picture used and everything a conversion could not carry over.
@@ -51,7 +56,7 @@ Saves come back identical but for experience, which may differ by one point wher
 ## How a lost chapter is built
 
 Best first: what the phone itself left (tables, common events, pictures, effects and songs of the five dumps; 15 maps and all sounds of Finale 1 from the unused end of the
-Gladiators' Hall dump; the dialogue), then Android's record converted, then pictures that were approved, then a **stand-in**: Android's picture in the phone's big pixels and few colours
+Gladiators' Hall dump; the dialogue), then Android's record converted, then pictures that were approved, then the **monster drafts** of `data/palette_shape_candidates.json` (13 pictures; `--no-drafts`), then a **stand-in**: Android's picture in the phone's big pixels and few colours
 (`docs/development/ports.md`). Stand-ins are listed apart in `report.json` ("stand-ins, not approved") and wait for a review. What not even that can give (characters whose
 cells no file cuts, pictures that Android lost) gets a **placeholder that is meant to be seen**: magenta stripes and the number of the missing picture; `--missing placeholder` builds
 all of them so.

@@ -233,6 +233,9 @@ discs and of the FF6 Android archive hold a lock while they read, since pages lo
 Open: what FFSentinel's two pages leave open (the rows that show a spell, commands from 60 on, rules of battle, a real save), a page of effects, a page for saves. Next: PSP, then phones, then MSX.
 Validation of 0.60.0 on Linux with Tk 9.0: 1,999 tests, 49 skipped, one module not run (`pytest` missing); one rule of `test_patches` had to learn that a cartridge may serve two entries, and passes since; a one-byte IPS reaches both games; `view_check.py --title` finds 88 of 88 pages fine with the cartridge, the disc, both WonderSwan Color and both Famicom cartridges; both editions exported in full. Not run on Windows.
 
+**Unreleased, 2026-12-25: the lost chapters in one go.** `ffd/bridge/rebuild.py`, its window `ffd/bridge/window.py` (*Ports → Lost chapters*), `tools/bridge.py rebuild` and `tools/chapter_rebuilder.py`, which
+FFTrainman packs. Monster drafts are used before they are reviewed (owner decision). Songs without scipy and ffmpeg, byte for byte the same. Validation: `tests/test_bridge.py`, full runs with six, two and one dump.
+
 **0.61.0, 2026-12-25 (with the entries above): rebuilt chapters that can be played to their ends.** Stand-ins instead of stripes, Android's added tiles and ways, the open world of the Finale with files "with doors" for the
 dumped chapters, mended ends (`docs/development/bridge.md`). Validation: `tests/test_bridge.py`; FFTrainman's story probe reaches the end of all nine rebuilt chapters, the last with four routes.
 Since then (unreleased): all nine equal the original program frame by frame (179,433 updates, 1,095 battles); events tell where a widened room lies; the pictures monsters change into are there.

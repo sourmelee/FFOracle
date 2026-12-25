@@ -48,7 +48,8 @@ projects contain and how to keep research portable.
 | Align and review unresolved party poses | Advanced → Character Workshop → Party poses | [Party pose alignment](docs/development/character_party_poses.md) |
 | Create a character from a custom wardrobe | Advanced → Character Workshop → Character Creator | [Character Creator](docs/user_guide/graphics.md#character-creator) |
 | Mix retail Mobile body, hair and outfit layers with palette swaps (local export only) | `tools/character_retail_wardrobe.py`, then Character Creator | [Retail reference wardrobe](docs/development/character_creator.md#retail-reference-wardrobe) |
-| Convert chapters and saves between the phone and Android, or build the nine lost phone chapters | `tools/bridge.py check`, `build`, `to-android`, `save`, `songs` | [The bridge](docs/development/bridge.md) |
+| Rebuild the nine lost phone chapters from your own Android `.obb` and `.sp` dumps | Ports → Lost chapters, or `tools/bridge.py rebuild` | [The bridge](docs/development/bridge.md) |
+| Convert chapters and saves between the phone and Android, or build single chapters | `tools/bridge.py check`, `build`, `to-android`, `save`, `songs` | [The bridge](docs/development/bridge.md) |
 | Turn a retail layer mix into a Ports recipe | `tools/recreation.py compose`, then `gallery` | [Recreation kit](docs/development/recreation_kit.md#m4-status-2026-12-15) |
 | Review external Mobile character sheets, recovered donors grouped by target, and the `fldchr154_1` palette and pose draft | `python tools/recreation.py remaster --view` | [External references and protection](docs/development/recreation_kit.md#external-character-references) |
 | Preview the 15 individual corrections and 10 donor groups | `python tools/ports.py preview` with disabled drafts included | [Field correction drafts](docs/development/field_corrections.md) |

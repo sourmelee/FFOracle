@@ -12,6 +12,7 @@
 | [Character Lab](../development/character_lab.md) | Experimental character recoloring and Mobile-to-Android conversion |
 | [Linked Maps](../development/linked_maps.md) | Compare maps and trace their tile sources |
 | [Tileset Genealogy](../development/tileset_genealogy_gui.md) | Run and inspect cross-chapter tileset analysis |
+| [Lost chapters](../development/bridge.md) | Rebuild the nine lost phone chapters from your own Android archive and dumps |
 | [Conversion and packaging](../development/ports.md) | Build port sets and export assets |
 | [Detailed toolkit reference](../reference/toolkit_reference.md) | Look up a view, parser or command |
 
