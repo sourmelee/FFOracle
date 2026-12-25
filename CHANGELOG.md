@@ -18,6 +18,17 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Stand-ins in rebuilt chapters.** Missing characters, monsters and tile sheets are Android's pictures in the phone's style instead of magenta stripes; `report.json` lists them apart as not approved.
+  `--missing placeholder` keeps the old way.
+
+### Fixed
+
+- Rebuilt chapters: tiles that only Android's sheets have are drawn into the phone's sheets and keep their numbers, and the ways of tiles come from Android. Closed doors stopped the story of Dusk.
+- Rebuilt first part of the Finale: ways to a map that the phone had narrower (the last hall) led outside it.
+- Phone-style pictures: one new colour for each colour of the phone, from the places where Android's colour is nearest (monsters 98 % right, before 94 %); tile sheets are no longer recoloured.
+
 ## [0.60.0] - 2026-12-25
 
 ### Added

@@ -51,8 +51,15 @@ Saves come back identical but for experience, which may differ by one point wher
 ## How a lost chapter is built
 
 Best first: what the phone itself left (tables, common events, pictures, effects and songs of the five dumps; 15 maps and all sounds of Finale 1 from the unused end of the
-Gladiators' Hall dump; the dialogue), then Android's record converted, then pictures that were approved, then a **placeholder that is meant to be seen**: magenta stripes
-and the number of the missing picture; a known drawing with unknown colours is tinted magenta.
+Gladiators' Hall dump; the dialogue), then Android's record converted, then pictures that were approved, then a **stand-in**: Android's picture in the phone's big pixels and few colours
+(`docs/development/ports.md`). Stand-ins are listed apart in `report.json` ("stand-ins, not approved") and wait for a review. What not even that can give (characters whose
+cells no file cuts, pictures that Android lost) gets a **placeholder that is meant to be seen**: magenta stripes and the number of the missing picture; `--missing placeholder` builds
+all of them so.
+
+Tiles that only Android's sheets have are drawn into the same empty places of the phone's sheets, and the ways of all tiles (`capk.dat`) are Android's: a dump holds the ways
+of its own time, with default rows for sheets that its chapter does not use. With them a closed way stood where a door is, and Dusk stopped at its 16th map (HIGH: map 307, 14/10).
+
+A map of a recovered record that is narrower than Android's gets its place from the doors that both editions share where its tiles do not tell it (map 2700 of the Finale: 13 columns).
 
 Approved pictures come from `data/approved_ports.json` (at half size) and, with `--accepted … --accepted-pictures …`, from character sheets accepted in the Character
 review (`local/recreation/remaster`), which are drawn in the phone's size.
