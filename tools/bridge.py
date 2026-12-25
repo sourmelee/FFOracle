@@ -77,7 +77,8 @@ def cmd_build(args):
 
 
 def cmd_rebuild(args):
-    made = rebuild.rebuild(args.obb, args.dumps, args.out, args.jar, None, args.effort, _songs(args), args.accepted, args.accepted_pictures,
+    made = rebuild.rebuild(args.obb, args.dumps, args.out, args.jar, None, args.effort, _songs(args), log=print,
+                           **({"accepted": args.accepted, "accepted_pictures": args.accepted_pictures} if args.accepted else rebuild.reviewed()),
                            progress=lambda i, n, name: print(f"[{i}/{n}] {name}", flush=True))
     return 0 if made else 1
 

@@ -20,6 +20,7 @@ python tools/bridge.py songs      --obb main.obb --out songs/                   
 `ffd/bridge/rebuild.py` arranges the songs, builds the nine lost chapters and the dumped ones "with doors", and writes `report.json` and `README.txt`. Dumps are known by bytes 8 and 9 of their header and
 by their size of 800,064 bytes, not by their name. One dump of Chapter 3, 4, 5 or the Gladiators' Hall is enough; what others would have given comes from Android (checked with one dump of Chapter 4, with the
 Hall alone, and with Chapter 1 and the Hall). The same files always give the same result.
+Sheets accepted in this installation's Character review (`local/recreation/remaster`) are used where there are any. Recipes that could not be made are named at the end of the log.
 
 `build` also takes `--values phone|android` (whose numbers fill the tables), `--songs DIR`, `--overlay DIR` (Android files in place of the archive's), `--originals FILE` and
 `--effort N` (zopfli; with it the packed chapters are about 8 % smaller than with zlib). A `report.json` beside the chapters lists every placeholder, every approved

@@ -81,6 +81,13 @@ def write(s: C.Sources, scenario: int, out: Path, values: str = "phone", ledger=
             "approved pictures": listed(built.approved), "missing": {k: v for k, v in built.missing.items() if v}}
 
 
+def reviewed() -> dict:
+    """The character sheets that were accepted in this installation's Character review, where there are any."""
+    from ..recreation.remaster import CHARACTERS, LOCAL
+    here = (LOCAL / "characters.json").is_file() and (LOCAL / "reviews").is_dir() and CHARACTERS.is_dir()
+    return {"accepted": LOCAL, "accepted_pictures": CHARACTERS} if here else {}
+
+
 def arranged(android) -> Dict[int, bytes]:
     """The songs that no phone file has, from Android's chiptunes."""
     return {n: songs.transcribe(android[f"sndc0_{n}.dat"], n)[0] for n in songs.NEEDED if f"sndc0_{n}.dat" in android}
@@ -103,6 +110,8 @@ def rebuild(obb, dumps, out, jar=None, scenarios: Optional[Sequence[int]] = None
         log(f"Not there: {', '.join(absent)}. More pictures and texts will be Android's.")
     progress(0, 1, "reading your files")
     s = files.load(list(found.values()), obb, jar, True, accepted, accepted_pictures)
+    if s.pictures:
+        log(f"Character sheets accepted in the review: {len(s.pictures)}")
     s.world = True
     s.songs.update(arranged(s.android))
     s.songs.update(own_songs or {})
@@ -123,5 +132,8 @@ def rebuild(obb, dumps, out, jar=None, scenarios: Optional[Sequence[int]] = None
     (out / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "README.txt").write_text(README.format(version=__version__), encoding="utf-8")
     progress(len(wanted), len(wanted), "done")
+    for get in (getattr(s, "approved", None), getattr(s, "draft", None)):                         # a recipe may need the jar or a dump that is not there
+        for stem, why in sorted(getattr(get, "failed", {}).items()):
+            log(f"picture {stem} not made from its recipe: {why}")
     log(f"{len(made)} files in {out} after {time.time() - begun:.0f} seconds.")
     return made

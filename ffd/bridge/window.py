@@ -102,7 +102,7 @@ class RebuildPane(ttk.Frame):
 
         def work():
             try:
-                self._made = rebuild.rebuild(obb, dumps, out, jar if os.path.isfile(jar) else None, log=self.log, progress=self._progress, stop=lambda: self._stop)
+                self._made = rebuild.rebuild(obb, dumps, out, jar if os.path.isfile(jar) else None, **rebuild.reviewed(), log=self.log, progress=self._progress, stop=lambda: self._stop)
             except rebuild.Stopped:
                 self.log("Stopped. The chapters above are complete.")
             except (OSError, ValueError) as e:                                                    # a wrong file, a full disk
