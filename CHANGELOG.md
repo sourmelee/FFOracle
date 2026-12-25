@@ -36,6 +36,8 @@ commit as the changelog entry.
 
 - Rebuilt chapters, found by running them in the original program: map effects that were missing, a 32nd figure on a map, a third party or bag, doors that open a picture they do not have, commands for events
   without a figure, the confirm key in a flight over a world map, names in angle brackets in battle texts, a monster that changes its picture right after an action, and the wait for a battle message that is to stay (Finale 1, one battle) each stopped it.
+- Rebuilt chapters hold the pictures a monster changes into during a fight (the last boss's other forms, and seven more), and monsters drawn as characters (numbers from 512 on) take them from the character
+  sheets; those had been counted as missing pictures. Colours that neither edition has are the picture's first ones, not magenta.
 - Android numbers the title effects (bank 7) anew; the numbers of converted scripts are translated.
 - `bip.dat` of a rebuilt chapter holds the pictures of all dumps, not of one.
 - Rebuilt chapters: tiles that only Android's sheets have are drawn into the phone's sheets and keep their numbers, and the ways of tiles come from Android. Closed doors stopped the story of Dusk.

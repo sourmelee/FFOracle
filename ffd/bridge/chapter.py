@@ -777,8 +777,9 @@ def build(s: Sources, scenario: int, values: str = "phone", log: Callable[[str],
     built.files["chara_set.dat"] = tables.write_party(party, bytes([len(lists)]) + b"".join(lists))
 
     # ---- field pictures
-    _field_pictures(s, built, ours, theirs, party, boot)
-    _monster_pictures(s, built, monsters)
+    fighters = _fighters(monsters, scripts[0])
+    _field_pictures(s, built, ours, theirs, party, boot, fighters)
+    _monster_pictures(s, built, fighters)
     _tile_sheets(s, built, ours, boot)
     _packs(s, built, ours, scenario, boot)
 
@@ -850,7 +851,21 @@ def _variants(s: Sources, family: str, number: int) -> List[Image.Image]:
         out.append(im)
 
 
-def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot):
+def _fighters(monsters: Mapping[int, bytes], scripts: Sequence[Optional[bytes]]) -> Dict[int, Tuple[int, int]]:
+    """Picture of a monster -> (last palette, record that moves it): of the table, and of scripts that change it in the fight. From 512 on it is a character's sheet."""
+    out: Dict[int, Tuple[int, int]] = {}
+    for i, body in monsters.items():
+        looks = [(struct.unpack_from(">h", body, 56)[0], body[58])]
+        for ins in tables._script_lines(scripts[i], False) if i < len(scripts) and scripts[i] else ():
+            if ins.name == "ENEMY_MODEL":
+                looks.append((ins.args["model"], ins.args["variant"]))
+        for model, palette in looks:
+            if model >= 0:
+                out[model] = max(out.get(model, (0, 0))[0], palette), max(body[59] - 1, 0)
+    return out
+
+
+def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot, fighters: Mapping[int, Tuple[int, int]]):
     sheets, common = s.merged("chpk.dat"), s.common("chpk.dat")
     wanted = set(common) | set(JOB_SHEETS[built.scenario]) | {r[1][35] for r in party}
     wanted |= {i for i in _animation_pictures(s)[1] if i < len(sheets) and sheets[i]}
@@ -872,6 +887,12 @@ def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot):
                     if c[2] & 1:
                         drawn[c[6]][c[5]] += 1
                         records.add(c[5])
+    for model, (last, record) in fighters.items():
+        if model >= 512:
+            wanted.add(model - 512)
+            palettes[model - 512] = max(palettes[model - 512], last)
+            drawn[model - 512][record] += 1
+            records.add(record)
     animations, layouts = [], {}
     for i, (mine, android) in enumerate(s.animations()):
         record = AnmRecord.parse(android) if android else None
@@ -915,10 +936,10 @@ def _field_pictures(s: Sources, built: Built, ours, theirs, party, boot):
             else:
                 missing.append(len(pictures))
                 pictures.append(None)
-                built.placeholders["characters"].append((number, k))
         known = next((p for p in pictures if p is not None), None)
-        for k in missing:
-            pictures[k] = recolour(known, k) if known is not None else art.placeholder_sheet(sprites, size, number, k)
+        for k in missing:                                                                      # Android has no such colours either: the first ones
+            pictures[k] = known if known is not None else art.placeholder_sheet(sprites, size, number, k)
+            (built.placeholders if known is None else built.stand_ins)["characters" if known is None else "characters, in their first colours"].append((number, k))
         size = max([size[0]] + [p.width for p in pictures]), max([size[1]] + [p.height for p in pictures])
         out[number] = art.write_entry([_canvas(p, size) for p in pictures])
     built.files["chpk.dat"] = packs.write_pack(out)
@@ -930,13 +951,12 @@ def _animation_pictures(s: Sources) -> Tuple[Set[int], Set[int]]:
     return {i for i in ids if i < 512}, {i - 512 for i in ids if i >= 512}
 
 
-def _monster_pictures(s: Sources, built: Built, monsters: Mapping[int, bytes]):
+def _monster_pictures(s: Sources, built: Built, fighters: Mapping[int, Tuple[int, int]]):
     have = s.merged("ene.dat")
     drawn = {i for i in _animation_pictures(s)[0] if i < len(have) and have[i]}
     wanted: Dict[int, int] = {i: 0 for i in s.common("ene.dat") | drawn}
-    for body in monsters.values():
-        model, palette = struct.unpack_from(">h", body, 56)[0], body[58]
-        if model >= 0:
+    for model, (palette, _record) in fighters.items():
+        if model < 512:
             wanted[model] = max(wanted.get(model, 0), palette)
     out = [b""] * (max(wanted) + 1)
     for model, last in sorted(wanted.items()):
@@ -958,8 +978,8 @@ def _monster_pictures(s: Sources, built: Built, monsters: Mapping[int, bytes]):
                 built.stand_ins["monsters"].append((model, k))
             elif small is None:
                 size = pictures[0].size if pictures else _android_size(s, model, k)
-                small = recolour(pictures[0], k) if pictures else art.placeholder_figure(*size, model, k)
-                built.placeholders["monsters"].append((model, k))
+                small = pictures[0] if pictures else art.placeholder_figure(*size, model, k)
+                (built.stand_ins if pictures else built.placeholders)["monsters, in their first colours" if pictures else "monsters"].append((model, k))
             else:
                 built.approved["monsters"].append((model, k))
             pictures.append(small)
@@ -987,19 +1007,6 @@ def _canvas(im: Image.Image, size) -> Image.Image:
         return im
     out = Image.new("RGBA", size, (0, 0, 0, 0))
     out.paste(im, (0, 0))
-    return out
-
-
-def recolour(im: Image.Image, k: int) -> Image.Image:
-    """A known drawing whose colours for this monster are unknown: magenta tint, so that it is seen as open."""
-    out = im.copy()
-    px = out.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a:
-                light = (3 * r + 6 * g + b) // 10
-                px[x, y] = (min(255, light + 70), light // 2, min(255, light + 50 - 20 * (k % 3)), a)
     return out
 
 
@@ -1073,8 +1080,8 @@ def _tile_sheets(s: Sources, built: Built, ours, boot):
                 im, styled = s.approved("mc", sheet, k), None
                 if im is None:
                     styled = _sheet_palette(s, sheet, pictures[0], k)
-                    pictures.append(styled or recolour(pictures[0], k))
-                    (built.stand_ins if styled else built.placeholders)["tile sheet palettes"].append((sheet, k))
+                    pictures.append(styled or pictures[0])
+                    built.stand_ins["tile sheet palettes" if styled else "tile sheets, in their first colours"].append((sheet, k))
                 else:
                     pictures.append(art.half(im)[0])
                     built.approved["tile sheet palettes"].append((sheet, k))
@@ -1229,7 +1236,7 @@ def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
             if entry == len(pictures):
                 pictures.append(b"")
             pictures[entry] = art.write_entry([picture])
-            built.placeholders["title"].append(scenario)
+            (built.stand_ins if scenario in s.titles else built.placeholders)["title"].append(scenario)
             width = picture.width
         else:
             width = _entry_picture(packs.read_pack(pictures[entry]), 0).getbbox()[2]

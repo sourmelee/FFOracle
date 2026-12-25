@@ -408,6 +408,14 @@ class BattleScriptTests(unittest.TestCase):
         self.assertEqual(self.phone(bytes.fromhex("0c002b01 0e ff")), bytes.fromhex("0c002b00 0e ff"))
         self.assertEqual(self.phone(bytes.fromhex("0c002b01 020a 0d ff")), bytes.fromhex("0c002b01 020a 0d ff"))
 
+    def test_pictures_that_a_fight_asks_for(self):
+        body = bytearray(64)
+        body[56:60] = struct.pack(">hBB", 144, 2, 0)
+        figure = bytearray(64)
+        figure[56:60] = struct.pack(">hBB", 512 + 22, 0, 4)
+        script = struct.pack(">4h", 8, -1, -1, -1) + bytes.fromhex("35 0092 01 00 ff")                    # changes into 146, palette 1
+        self.assertEqual(chapter._fighters({0: bytes(body), 1: bytes(figure)}, [script]), {144: (2, 0), 146: (1, 0), 534: (0, 3)})
+
 
 if __name__ == "__main__":
     unittest.main()
