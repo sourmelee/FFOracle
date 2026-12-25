@@ -587,8 +587,8 @@ def _title_effects(s: Sources, m: PhoneMap, theirs: AndroidMap, scenario: int, r
     if any(_shows(c) in ANDROID_TITLES for e in theirs.events for c in e.commands):
         ids = _title_numbers(dict(enumerate(s.boot[s.order[0]])), scenario)
         chapter, number = OPENINGS[ids[0] == DARK_TITLE]
-        model = s.phone_maps(chapter).get(number)
-        like = _title_numbers(dict(enumerate(s.boot[chapter])), chapter)
+        model = s.phone_maps(chapter).get(number) if chapter in s.boot else None                  # that dump may be left out
+        like = _title_numbers(dict(enumerate(s.boot[chapter])), chapter) if model else ()
         body = next((e.commands for e in model.events if any(_shows(c) == like[1] + 1 for c in e.commands)), None) if model else None
         for e in m.events if body else ():
             start = next((i for i in range(len(e.commands) - 1) if e.commands[i][:1] == b"\x2a" and e.commands[i + 1] == b"\x32\x14"), None)

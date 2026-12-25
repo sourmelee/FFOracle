@@ -77,19 +77,21 @@ A map of a recovered record that is narrower than Android's gets its place from 
 Approved pictures come from `data/approved_ports.json` (at half size) and, with `--accepted … --accepted-pictures …`, from character sheets accepted in the Character
 review (`local/recreation/remaster`), which are drawn in the phone's size.
 
-| Chapter | Maps | Size | Placeholders: characters / monster pictures / tile sheets |
-|---|---|---|---|
-| 2 Dragoon | 92 | fits | 0 / 6 / 0 |
-| 6 Memorist | 128 | +69 KB | 0 / 20 / 2 |
-| 7 Dancer | 128 | +101 KB | 7 / 14 / 2 |
-| 8 Paladin | 130 | +85 KB | 4 / 15 / 0 |
-| 9 Ninja | 118 | +30 KB | 2 / 20 / 1 |
-| 10 Dusk | 137 | +51 KB | 2 / 34 / 1 |
-| 11 Finale 1 | 106 | +205 KB | 19 / 50 / 12 |
-| 12 Finale 2 | 116 | +4 KB | 3 / 55 / 4 |
-| 14 Ending | 65 | +51 KB | 22 / 0 / 2 |
+| Chapter | Maps | Size, KB | Characters | Monster pictures | Tile sheets + palettes | Effects | Stripes |
+|---|---|---|---|---|---|---|---|
+| 2 Dragoon | 92 | 1,277 | 0 | 5 | 0 + 2 | 97 | none |
+| 6 Memorist | 128 | 1,402 | 0 | 18 | 2 + 3 | 94 | none |
+| 7 Dancer | 128 | 1,445 | 7 | 14 | 2 + 3 | 101 | none |
+| 8 Paladin | 130 | 1,392 | 2 | 14 | 0 + 4 | 100 | none |
+| 9 Ninja | 118 | 1,357 | 2 | 19 | 1 + 2 | 100 | none |
+| 10 Dusk | 137 | 1,396 | 2 | 32 | 1 + 1 | 103 | none |
+| 11 Finale 1 | 106 | 1,759 | 18 | 30 | 12 + 3 | 96 | 1 |
+| 12 Finale 2 | 116 | 1,421 | 1 | 56 | 4 + 2 | 103 | none |
+| 14 Ending | 65 | 1,449 | 7 | 0 | 2 + 0 | 114 | none |
 
-(With both sources of approved pictures; "size" against the phone's 800,000 bytes. A larger chapter runs in FFTrainman only.)
+(FFOracle `46ca2e4`, 2026-12-25, with both sources of approved pictures, `--effort 5`. The columns count **stand-ins**: Android's pictures in the phone's big pixels and few colours, not approved by anybody.
+The phone took 800,000 bytes, so every file runs in FFTrainman only. The single striped picture stands on a test map (9998) that nothing leads to. The files "with doors" of Chapters 1, 3, 4 and 5
+have 1,345 to 1,425 KB.)
 
 ## Where a room lies
 
@@ -101,16 +103,16 @@ MEDIUM for the rest. Rooms that Android built more than twice as large keep Andr
 ## Checks
 
 * `tools/bridge.py check`: all 522 phone and 1,679 Android maps are read and written back identically; a chapter goes to Android and back identically; the 980 maps of lost
-  chapters go to the phone and back identically; all 840 battle scripts too.
+  chapters go to the phone and back identically; 839 of 840 battle scripts too (in one, a wait that would hold the phone for ever is mended).
 * **Dumped chapters rebuilt as if their dump were lost** (Ranger / Bard / Dark Knight): map cells 97.7 / 98.1 / 98.3 % right, commands 95.8 / 94.9 / 98.1 % equal and at least
   99.2 % of the same kind, monsters of every formation right, names 98 / 90 / 89 %, but the size of only 50 / 78 / 74 % of the maps: where Android widened a room, the
   rebuilt one stays wide.
 * **Against the recovered maps of Finale 1**: 12 of 14 maps agree in 99 % of their cells; Android remade map 2630 with another tile sheet, 9998 is a test map.
 * **The original program** (`tools/mobile_oracle.py tables|maps|images|fieldchr --sp FILE`, the jar in a Java VM) reads all nine chapters: 1,018 maps loaded, 0 mismatches in tables, pictures
   and animations. It starts Dragoon's title screen and offers the new game.
-* FFTrainman 0.0.35 plays them with its explorer, from Dawn's clear save: **Dragoon (69 of 92 maps, 198 battles), Memorist (78 maps, 495 battles), Paladin (93 maps, 300
-  battles) and the Ending run to the chapter's end.** In Dancer (30 maps), Ninja (68), Dusk (16) and both parts of the Finale (37 and 86) nothing stops with an error, but the explorer does
-  not find the next step of the story: open whether that is the explorer or the conversion.
+* **Played through**: FFTrainman's explorer reaches the end of all nine, in four orders each, without an error (FFTrainman, `docs/trainman/LATER_CHAPTERS.md`).
+* **Against the original program, frame by frame**: every map of all nine for 180 updates (179,433 updates together), the maps of the four files "with doors" for 60, 1,095 battles fought to their end:
+  no difference in the state and no exception. This says that the files are sound, not that the lost chapters looked like this.
 
 ## The gallery
 

@@ -228,7 +228,8 @@ Validation of 0.60.0 on Linux with Tk 9.0: 1,999 tests, 49 skipped, one module n
 
 **0.61.0, 2026-12-25 (with the entries above): rebuilt chapters that can be played to their ends.** Stand-ins instead of stripes, Android's added tiles and ways, the open world of the Finale with files "with doors" for the
 dumped chapters, mended ends (`docs/development/bridge.md`). Validation: `tests/test_bridge.py`; FFTrainman's story probe reaches the end of all nine rebuilt chapters, the last with four routes.
-Useful next step: compare the rebuilt files with the original program frame by frame; review the stand-ins.
+Since then (unreleased): all nine equal the original program frame by frame (179,433 updates, 1,095 battles); events tell where a widened room lies; the pictures monsters change into are there.
+`tools/bridge_gallery.py` makes a page of what is left, rebuilt and missing. Useful next step: the owner's review of the stand-ins (the page writes `gallery_choices.json`), then the English texts.
 
 **0.59.0, 2026-12-25 (with the PlayStation editions below):** the ends of rebuilt chapters and the ways between chapters (`ffd/bridge/ends.py`); Dragoon, Memorist, Paladin and the Ending play to their end in FFTrainman. Next: the story steps where its explorer stops in Dancer, Ninja, Dusk and the Finale, and whether the Finale should carry the towns of other chapters.
 
