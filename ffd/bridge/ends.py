@@ -81,11 +81,23 @@ def _open(scenario: int, other: int) -> bool:
     return scenario > DUSK or other > DUSK
 
 
+TARGET = {0x3B: 4, 0x3D: 24, 0x3F: 1}                                      # jumps: where the line stands
+
+
+def target(c: bytes) -> Optional[int]:
+    return int.from_bytes(c[TARGET[c[0]]:TARGET[c[0]] + 2], "big") if c and c[0] in TARGET else None
+
+
 def doors(commands: List[bytes], scenario: int) -> Set[int]:
     """The lines of a script that lead to a chapter of the open world: from the first that names it to the call that changes the map."""
     out: Set[int] = set()
     first = other = None
+    open_: Dict[int, int] = {}                                                                     # line that a jump leads to -> the chapter named before the jump
     for i, c in enumerate(commands):
+        if other is None and i in open_:
+            first, other = i, open_[i]
+        if other is not None and (target(c) or 0) > i:
+            open_.setdefault(target(c), other)
         if len(c) == 17 and c[0] == 3 and c[3:5] == SCENARIO[:2]:
             first = i if first is None else first
             if c[3:7] == SCENARIO:

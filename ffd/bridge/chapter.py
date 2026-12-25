@@ -133,7 +133,7 @@ class Sources:
                 else:
                     f = self.known().twin(a)
                     got = f[5] if f else None
-            self._places[key] = got
+            self._places[key] = None if a is not None and maps.another_room(a, got) else got
         return self._places[key]
 
     def known(self) -> twins.Known:
@@ -649,6 +649,10 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
     theirs = {n: a for n, a in s.android_maps(scenario).items() if n != COMMON}
     kept = s.phone_maps(scenario) if scenario in s.recovered or scenario in s.phone else {}
     found = {n: s.known().twin(a, without) if a.layers and a.layers[0].cells else None for n, a in theirs.items()}
+    for n, f in found.items():
+        if f and (maps.another_room(theirs[n], f[5]) or n in kept and s.place(scenario, n) is None):
+            found[n] = None
+            built.report["rooms that Android built anew, in its size"] += 1
     places = maps.Places({n: f[5] for n, f in found.items() if f}, s.place)
     places.update({n: p for n, p in ((n, s.place(scenario, n)) for n in kept) if p})
     if scenario in s.phone:

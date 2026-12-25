@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
-from . import scripts
+from . import ends, scripts
 from .records import ATTR0, FAR, WORLD3D, AndroidMap, Event, Layer, PhoneMap
 from .scripts import Report
 
@@ -37,6 +37,15 @@ class Place:
     source: str = "Android's size"
 
 
+def another_room(a: AndroidMap, there: Optional[Place]) -> bool:
+    """Android built the room anew, more than twice as large: two or more events of it have no cell in the phone's picture."""
+    if there is None or 2 * there.width * there.height >= a.width * a.height:
+        return False
+    out = [e for e in a.events if e.head[4] and e.head[2] + e.head[3] > 8                          # those in the corner wait there on both
+           and not (e.head[2] - there.dx < there.width and e.head[2] + e.head[4] - there.dx > 0 and e.head[3] - there.dy < there.height and e.head[3] + e.head[5] - there.dy > 0)]
+    return len(out) > 1
+
+
 class Places(Dict[int, Place]):
     """The places of a chapter's maps. ``other``: (scenario, map) -> the place in another chapter, for the doors of the open world."""
 
@@ -57,6 +66,8 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
     """The commands with every named cell moved from Android's to the phone's picture (``back``: the other way)."""
     sign = 1 if back else -1
     out, known, scenario = list(commands), {}, None
+    moved = set()
+    branches: Dict[int, tuple] = {}                                                               # line that a jump leads to -> what was set before the jump
 
     def cell(i, px, py, size, place, bounds=None):
         c = out[i]
@@ -78,9 +89,13 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
         return not back and not (0 <= x - there.dx < there.width and 0 <= y - there.dy < there.height) and x < there.width and y < there.height
 
     for i, c in enumerate(commands):
+        if i in branches and scenario is None and not known:
+            known, scenario = dict(branches[i][0]), branches[i][1]
         if not c:
             continue
         op = c[0]
+        if op in ends.TARGET and ends.target(c) > i and (known or scenario is not None):
+            branches.setdefault(ends.target(c), (dict(known), scenario))
         if op == 0x20:                                                                       # an actor put at a cell
             cell(i, 5 if c[1] & 2 and not c[2] & 4 else None, 6 if c[1] & 4 and not c[2] & 8 else None, 1, here, limits)
         elif op == 0x2F:
@@ -106,8 +121,9 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
                 there = other(scenario, value(rule[0])) if scenario is not None and other else places.get(value(rule[0]))
                 if there and not hidden(there, value(rule[1]), value(rule[2])):
                     for v, d in zip(rule[1:], (there.dx, there.dy)):
-                        if d and value(v) >= 0:
+                        if d and value(v) >= 0 and known[v] not in moved:
                             line, p = known[v]
+                            moved.add(known[v])
                             out[line] = _put(out[line], p, value(v) + sign * d, 4)
             known = {}
             scenario = None

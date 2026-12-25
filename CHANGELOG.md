@@ -59,6 +59,8 @@ commit as the changelog entry.
 
 - Rebuilt chapters, found by running them in the original program: map effects that were missing, a 32nd figure on a map, a third party or bag, doors that open a picture they do not have, commands for events
   without a figure, the confirm key in a flight over a world map, names in angle brackets in battle texts, a monster that changes its picture right after an action, and the wait for a battle message that is to stay (Finale 1, one battle) each stopped it.
+- Doors between chapters: a script that names the other chapter once for two doors (a passage with two ends) had only the first arrival moved to the phone's picture; the player stood in a closed room.
+  Four rooms that Android built anew, more than twice as large, keep Android's size where the Finale visits them.
 - Rebuilt chapters hold the pictures a monster changes into during a fight (the last boss's other forms, and seven more), and monsters drawn as characters (numbers from 512 on) take them from the character
   sheets; those had been counted as missing pictures. Colours that neither edition has are the picture's first ones, not magenta.
 - Android numbers the title effects (bank 7) anew; the numbers of converted scripts are translated.

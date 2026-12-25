@@ -11,8 +11,9 @@ sys.path.insert(0, ROOT)
 
 from PIL import Image  # noqa: E402
 
-from ffd.bridge import art, chapter, effects, maps, packs, scripts, switch, tables, twins  # noqa: E402
+from ffd.bridge import art, chapter, effects, ends, maps, packs, scripts, switch, tables, twins  # noqa: E402
 from ffd.bridge.records import AndroidMap, Event, Layer, PhoneMap  # noqa: E402
+from ffd.bridge.scripts import Report  # noqa: E402
 from ffd.effects.archive import AnmRecord, EfcRecord  # noqa: E402
 from ffd.mobile import anim, images  # noqa: E402
 
@@ -395,6 +396,20 @@ class SongTests(unittest.TestCase):
         notes = [(t, v) for k in range(3) for t, c, v in song.events(k) if c is None]
         self.assertEqual([t for t, _v in notes], [0, 0, 600, 855, 24])                         # 300 ticks are two notes
         self.assertEqual((song.title, song.events(0)[-1][0]), ("試作", 960))
+
+
+class BranchTests(unittest.TestCase):
+    def test_a_script_that_names_a_chapter_once_for_two_doors(self):
+        """A passage with two ends: the script asks where the player looks, and goes to one of two cells of the other chapter's map."""
+        def go(x, y):
+            return b"\x6b\x02\x03" + b"".join(k.to_bytes(2, "big") + v.to_bytes(4, "big") for k, v in ((0, 450), (2, x), (3, y)))
+        call = bytes.fromhex("66010001040000")
+        lines = [bytes.fromhex("0300000005000300000000000700000000"), bytes.fromhex("3d00000500000001000000040600000000000000000000000004"),
+                 go(16, 30), call, go(16, 11), call]
+        self.assertEqual(ends.doors(lines, 11), {0, 1, 2, 3, 4, 5})
+        inside = maps.Place(6, 0, 21, 42)
+        moved = maps.move(lines, maps.Place(0, 0, 9, 9), maps.Places({}, lambda chapter, number: inside if (chapter, number) == (0, 450) else None), False, (9, 9), Report())
+        self.assertEqual(moved[2:], [go(10, 30), call, go(10, 11), call])
 
 
 class BattleScriptTests(unittest.TestCase):
