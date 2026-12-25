@@ -46,6 +46,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1psx/`, `ff2psx/` | The same files for these two, built on `ff1wsc/` and `ff2wsc/`: the disc's programs are ports of that version |
 | `ffd/titles/dawn.py` | What both games of *Dawn of Souls* for Game Boy Advance share: one loaded cartridge for two editions, its pictures, songs and waves |
 | `ffd/titles/ff1gba/`, `ff2gba/` | The same files for these two, built on `ff1psx/` or `ff1wsc/` and `ff2psx/`; the numbers of what is new or moved come from FFSentinel's `ff1_gba` and `ff2_gba` |
+| `ffd/titles/ff1psp/` | Final Fantasy for PSP, 3DS and the old Android version, built on `ff1gba/`: `game_of` joins the edition's own file with those that lend it a program or an archive; `textures.py` reads the 3DS's textures with numpy |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -148,13 +149,37 @@ are carried over from the WonderSwan Color, so tables, maps and scripts keep its
 
 | View | State |
 | --- | --- |
-| Maps | 211 and 393. Maps 120 to 210 of the first game are *Soul of Chaos*; which floors a map serves, what is met and what its chests hold by depth stand in its notes. Rooms are drawn open |
+| Maps | 212 and 393. Maps 120 to 211 of the first game are *Soul of Chaos*; which floors a map serves, what is met and what its chests hold by depth stand in its notes. Rooms are drawn open |
 | Data Browser | 17 and 14 tables. The first game has `dungeons` and `hoards` for *Soul of Chaos*. Things, weapons and armour have one numbering there (`FIRST` in FFSentinel's `ff1_gba`); bytes without a known use are named `open_…` |
-| Script Tools | 1,818 and 1,309 events. The commands from 60 on are new in this version; those that are not read stand as numbers |
+| Script Tools | 1,821 and 1,309 events. The commands from 60 on are new in this version; those that are not read stand as numbers |
 | Gallery | 212 and 109 looks of members and people, 195 and 169 monsters, 84 and 340 sheets of tiles, 39 and 58 grounds, 65 and 67 weapons as they are swung, the bare hand among them. How a spell looks is not read; the rows that tell it are found |
-| Text | 3,186 and 2,240 texts; those of the menus and of *Soul of Rebirth* among them |
+| Text | 3,187 and 2,240 texts; those of the menus and of *Soul of Rebirth* among them |
 | Music | 634 songs and sounds and 354 waves, the same list in both entries |
 | Compare | `AdvanceSide`, in the numbers of the other edition. For the first game a script is compared by its deeds (`by_deeds`: flags, things, people, battles, ways): beside *Origins* 353 of the 429 scripts that both have do the same. The second game's are compared line by line: 797 of 890 do the same |
+
+## Final Fantasy for PSP, 3DS and Android: what is there
+
+`ffd/titles/ff1psp/`, editions `ff1-psp`, `ff1-3ds` and `ff1-android`, each a title of its own. Formats and evidence: FFSentinel's `ff1-psp.md`. All three hold the 20th Anniversary Edition; monsters, things, spells, maps, lines and
+scripts keep the numbers of *Dawn of Souls* with a few new ones between them (`here` and `there` in FFSentinel's `ff1_psp`).
+
+| File | Has | Lacks |
+| --- | --- | --- |
+| PSP disc (`.chd`, Europe) | maps, pictures, texts, songs as ATRAC3 | tables and scripts: its program is encrypted |
+| 3DS image, decrypted (`.cci`, `.cxi`, `.cia`; Japan) | everything, the English texts too | nothing; its models of maps are not read |
+| Android app (`.apk`, version 5) | tables and scripts | texts, maps, pictures and songs, which it fetched from the publisher |
+
+`game_of` picks what lends: the program of the 3DS version, or else of the app, for the PSP; the archive of the PSP, or else of the 3DS version, for the app. `Ff1PspGame.open` is false for a disc without a lender: then `tables` has the
+lists whose names the archive holds, and `CLOSED` says why the numbers are missing. A borrowed record has the field `source`, a borrowed table "(borrowed)" in its label.
+
+| View | State |
+| --- | --- |
+| Maps | 260, on Android 120. Maps from 212 on are *Labyrinth of Time*; its monsters depend on the minutes since one came in. The 3DS builds models on its squares; here they lie flat |
+| Data Browser | 17 tables, on Android 15 |
+| Script Tools | 2,959 events, on Android 1,746. A line comes from the texts of the map one is on when it is said, so a script is read for a map (`where` in FFSentinel's `ff1_psp`) |
+| Gallery | 239 looks, 203 monsters, 84 sheets of tiles, 238 grounds (117 from the 3DS), 67 weapons as they are swung. Shields and spells are not read into pictures yet |
+| Text | 3,469 texts, on Android 3,329 |
+| Music | 39 songs and 275 sounds of the 3DS version as WAV; ATRAC3 is not decoded |
+| Compare | `PspLineSide`. Beside *Dawn of Souls*: 194 of 195 monsters, all shops and inns alike, things too but for the chests that hold them; more experience from level 11 on, 22 maps with rarer battles, eight scripts that do something else |
 
 ## Final Fantasy II on the Famicom: what is there
 

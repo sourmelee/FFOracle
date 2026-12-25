@@ -239,7 +239,7 @@ class Ff1Tables(DataContext):
         for i in range(self.rom.count("acts")):
             spell, act, spells, acts = self.rom.acts(i)
             named = lambda numbers: [Named(s, self.name("spells", s)) for s in numbers]
-            fields = {"spell_chance": f"{spell} of 129", "spells": named(spells) if spell else "", "act_chance": f"{act} of 129", "acts": named(acts) if act else "", "monsters": [Named(m, self.name("monsters", m)) for m in having[i]]}
+            fields = {"spell_chance": f"{spell} of 129" if spell else "never", "spells": named(spells) if spell else "", "act_chance": f"{act} of 129" if act else "never", "acts": named(acts) if act else "", "monsters": [Named(m, self.name("monsters", m)) for m in having[i]]}
             rows.append(Row(i, self._acts_name(i), body=self._body("acts", i), fields=fields, links=[("spell", "spells", s) for s in dict.fromkeys((*spells, *acts))] + [("monster", "monsters", m) for m in having[i]]))
         return rows
 

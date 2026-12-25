@@ -222,7 +222,7 @@ class Ff1WscTables(WscTables):
             spell, act, spells, acts = self.rom.acts(i)
             acts = [a + 65 for a in acts]
             named = lambda numbers: [Named(s, self.game.act(s)) for s in numbers]
-            fields = {"spell_chance": f"{spell} of 129", "spells": named(spells) if spell else "", "act_chance": f"{act} of 129", "acts": named(acts) if act else "", "monsters": [Named(m, self.name("monsters", m)) for m in having[i]]}
+            fields = {"spell_chance": f"{spell} of 129" if spell else "never", "spells": named(spells) if spell else "", "act_chance": f"{act} of 129" if act else "never", "acts": named(acts) if act else "", "monsters": [Named(m, self.name("monsters", m)) for m in having[i]]}
             rows.append(Row(i, self._acts_name(i), body=self._body("acts", i), fields=fields, links=[("spell", "spells", s) for s in dict.fromkeys((*spells, *acts))] + [("monster", "monsters", m) for m in having[i]]))
         return rows
 

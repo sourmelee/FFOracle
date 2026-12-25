@@ -43,6 +43,7 @@ WonderSwan Color, PlayStation and Advance), IV (SNES, Advance, PlayStation, phon
   their place, maps by a list of partners that follows doors, chests and pictures. Values stand in the units of the cartridge. Commands, shops and encounters of maps go by name or by what they hold.
 - **By what both know** for *Dawn of Souls* too: its things, weapons and armour are put in the numbers of the other edition, and what is new stands after them. The event scripts of the first game are compared by
   what they do to the story (flags, things, people, battles, ways), because this version staged its scenes anew; how people walk and wait there is not compared.
+- **By what both know** for Final Fantasy on PSP, 3DS and Android: the same, by way of the numbers of *Dawn of Souls*. Tables that one of them borrowed are compared as if they were its own; the label of the entry says where they come from.
 - **By a table of counterparts** for Final Fantasy IV on phones and on the cartridge: maps, monsters, their scripts and pictures. The rest of these two is matched by name.
 - **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
   Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.

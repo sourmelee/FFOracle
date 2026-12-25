@@ -62,6 +62,16 @@ def _cartridge(key, extensions, what, *more):
                                                             "Your file is not changed.", optional=True), *more))
 
 
+def _n3ds(note, optional=False):
+    """Final Fantasy for 3DS, an edition of its own that lends its tables to the PSP version."""
+    return Field("title", "ff1-3ds", "3DS image", (".cci", ".3ds", ".cxi", ".cia"), note, optional=optional)
+
+
+def _android(note, optional=False):
+    """The old Android version of Final Fantasy: the same tables, in Java."""
+    return Field("title", "ff1-android", "Old Android app" if optional else "App", (".apk",), note, optional=optional)
+
+
 def _dawn(edition, what):
     """The cartridge with Final Fantasy I and II, and the patch that may be laid over it: both stand on the cards of both games."""
     return Card(edition, _cartridge("ff1-gba", (".gba",), what).fields)
@@ -89,6 +99,12 @@ CARDS = (
                Field("title", "ff1-names", "American Famicom version", (".nes",), "Without the disc, its English words stand, marked, beside the Japanese.", optional=True)),
     Card("ff1-psx", (_origins("Final Fantasy Origins, American release. One disc for Final Fantasy and Final Fantasy II."),)),
     _dawn("ff1-gba", "Final Fantasy I & II: Dawn of Souls, American release. One cartridge for both games."),
+    Card("ff1-psp", (Field("title", "ff1-psp", "Disc", (".chd",), "Final Fantasy, 20th Anniversary Edition. Maps, pictures and texts are open; the program with all numbers is encrypted."),
+                     _n3ds("Lends the numbers that the disc hides: monsters, things, shops, chests, people and scripts, marked as borrowed. All 260 maps.", True),
+                     _android("The same without a 3DS image, for the 120 maps of the older game.", True))),
+    Card("ff1-3ds", (_n3ds("Japanese release, sold online, as a decrypted image. An encrypted one cannot be read."),)),
+    Card("ff1-android", (_android("Version 5 of the app from before the Pixel Remaster: tables and scripts. It fetched maps, pictures and texts from the publisher."),
+                         Field("title", "ff1-psp", "PSP disc", (".chd",), "Lends texts, maps and pictures, marked as borrowed.", optional=True), _n3ds("Lends the same without a PSP disc, and the songs.", True))),
     _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff2-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",

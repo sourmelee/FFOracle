@@ -99,7 +99,7 @@ class ScriptTab(_Rom, ScriptToolsTab):
             self.ctx, self.bsc, self.ev = self.GAME.tables(), None, _NoEvents()
             return self.MISSING
         self.ctx, self.bsc, self.ev = game.tables, self.GAME.ai(game), self.GAME.events(game)
-        return self.GAME.ai_note
+        return getattr(self.bsc, "note", "") or self.GAME.ai_note
 
     def open_event(self, group, number, index, line=0):
         """Show one event, for jumps from the Maps view and from links."""

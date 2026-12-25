@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Dict, Iterable, Optional
 
 #: edition key -> file names that together identify it, in an archive, folder or disc
-MARKERS = {"ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.BIN"),       # both games of Origins
+MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",),
+           "ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.BIN"),       # both games of Origins
            "ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
            "ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
@@ -128,6 +129,27 @@ def _ff6_android(path, size, head) -> Optional[TitleImage]:
     return TitleImage(LIBRARY, path, {path.name: size}) if known else None
 
 
+def _ff1_program(path, size, head) -> Optional[TitleImage]:
+    """Final Fantasy for 3DS (a decrypted image) and the app of its old Android version."""
+    from .ffsentinel import tool
+    if head[:2] == b"PK":
+        try:
+            with zipfile.ZipFile(path) as app:
+                known = {"classes.dex", "assets/logicData.bin", "assets/worldBnm.bin"} <= set(app.namelist())
+        except (OSError, zipfile.BadZipFile):
+            return None
+        return TitleImage("ff1-android", path, {path.name: size}, "version 5") if known else None
+    reader = tool("ff1_psp")
+    try:
+        archive = reader.Archive(str(path))
+    except Exception:                                       # encrypted, or another game
+        return None
+    try:
+        return TitleImage("ff1-3ds", path, {name: row[1] for name, row in archive.rows.items()}, "Japan") if archive.kind == "3ds" else None
+    finally:
+        archive.close()
+
+
 def _ff4_phone(path, size) -> Optional[TitleImage]:
     """A dump of Final Fantasy IV or The After Years for phones. Its key names the edition and the chapter."""
     from .ff4phone.data import identify as identify_dump
@@ -180,7 +202,9 @@ def open_image(path) -> Optional[TitleImage]:
         if found is not None or path.suffix.lower() == ".jar":
             return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
-        return _ff6_android(path, size, head)
+        return _ff6_android(path, size, head) or (_ff1_program(path, size, head) if head[:2] == b"PK" else None)
+    if head[0x100:0x104] in (b"NCSD", b"NCCH") or head[:4] == b"\x20\x20\0\0":
+        return _ff1_program(path, size, head)
     if head[0xAC:0xB0] == b"BFFE" and size >= 0x1000000:
         return TitleImage("ff1-gba", path, {path.name: size}, "USA")                             # both games of Dawn of Souls
     if head[0xAC:0xB0] == b"BZ4E" and size >= 0x800000:
@@ -220,7 +244,7 @@ def open_image(path) -> Optional[TitleImage]:
         key = identify(files)
         if key == "ff4-psp" and not _ff4_psp(path):         # other PSP games name their archives so too
             return None
-        return TitleImage(key, path, files, "USA") if key else None
+        return TitleImage(key, path, files, "Europe" if key == "ff1-psp" else "USA") if key else None
     return None
 
 

@@ -2,6 +2,7 @@
 9000 on. A command brings its own length here and another layout of its values; the words come from FFSentinel's reader."""
 from __future__ import annotations
 
+from ...services.scripts import BscLine
 from ..ff1wsc.scripts import BATTLE, BY_MAP, CALL, COMMON, FLAG, GO, JUMP, OWN, SHARED, THING, Ff1WscAiService, Ff1WscEventService
 from ..ffsentinel import tool
 from ..wsc_common import WscEventService
@@ -9,6 +10,8 @@ from ..wsc_common import WscEventService
 NEW = 5
 LISTS = {SHARED: ("people", "Scripts that people and squares share, from 5000"), OWN: ("squares", "Scripts of single squares and people, from 8000"), COMMON: ("common", "Common scripts, from 4000"), NEW: ("more", "Scripts that are new here, from 9000")}
 SAY, ASK = 0x05, 0x29
+SPELL_LOT, ACT_LOT = 200, 128              # a spell or an act comes when its chance is above a lot of so many (79C74, 79CBE)
+LAST_MASTER = 195                          # the first of the eight forms of the master of Labyrinth of Time, of the PSP line
 
 
 class Ff1GbaEventService(Ff1WscEventService):
@@ -99,5 +102,22 @@ class Ff1GbaEventService(Ff1WscEventService):
 
 
 class Ff1GbaAiService(Ff1WscAiService):
-    RULE = "the rule of every monster on the older versions, with the numbers of this one, whose own program is not read here yet"
+    RULE = "the rule of every monster, with the numbers of this version (its program draws the lots of the Java of the old Android version)"
     FIRST_SPELL = 0
+
+    def listing(self, _bank, slot):
+        rom, whom = self.game.rom, tool("ff1_nes").BOOK["whom"]
+        monster, lines = rom.row("monsters", slot), [BscLine(0, "", self.RULE, "turn")]
+        add = lambda text: lines.append(BscLine(len(lines), "", "  " + text, ""))
+        add("held or asleep: it does nothing; confused: it strikes one of its own side")
+        add(f"runs when {monster['morale']} - level of the first member, plus 0 to 49, is below 80, unless the formation forbids to run")
+        if slot >= LAST_MASTER:
+            add("the master of Labyrinth of Time: every fifth round it seals")
+        if monster["acts"] != 0xFF:
+            spell, act, spells, acts = rom.acts(monster["acts"])
+            for chance, of, listed, what in ((spell, SPELL_LOT, spells, "a spell, unless it is silent,"), (act, ACT_LOT, [a + 65 for a in acts], "an act")):
+                if chance and listed:
+                    add(f"else {what} in {min(chance, of)} of {of} cases, in this order and from the front again:")
+                    lines += [BscLine(len(lines) + k, f"{s:02x}", f"      {self.game.act(s)}, on {whom.get(str(rom.row('spells', s)['whom']), 'one')}", "") for k, s in enumerate(listed)]
+        add("else it strikes a member who stands: the first in 100 of 200 cases, the second in 50, the third and the fourth in 25 each")
+        return {"slot": slot}, lines

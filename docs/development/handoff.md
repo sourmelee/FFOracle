@@ -212,6 +212,13 @@ no page shows them yet. Retail tests: `FF2_NES_ROM`, `FF2_NES_USA_ROM` (`tests/t
 Validation on Linux with Tk 9.0: 1,878 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 13 of 13 pages fine; a one-byte IPS and a saved project with
 cartridge, patch and American version read back. Not run on Windows.
 
+**0.61.0, 2026-12-25: Final Fantasy (PSP, 3DS, old Android version).** `ffd/titles/ff1psp/` builds on `ff1gba/`. Accepted decisions: three entries, each with its own file; a file that lacks something borrows it from
+another, always marked (`source`, "(borrowed)"), and shows what it has when nothing is there to borrow from. The PSP's program is encrypted and is left so. `sources` has two new kinds of file: a decrypted 3DS image and an
+`.apk` (`_n3ds`, `_android`), with lenders as optional fields. FFSentinel's readers came along: `ctr`, `ctr_sound`, `dex`, `ff1_psp`, `ff1_psp_media`; `textures.py` replaces the slow texture reader with one in numpy and is tested against it.
+Compare has `PspLineSide`: numbers by way of *Dawn of Souls*. The errors of 0.60.0 in *Dawn of Souls* that this work showed are listed in the changelog. Retail tests: `FF1_PSP_DISC`, `FF1_3DS_IMAGE`, `FF1_ANDROID_APP`, with `DAWN_ROM` for
+Compare (`tests/test_ff1_psp_line.py`). Open: what FFSentinel's page leaves open (fifty commands of the added dungeons, the 3DS's models), shields and spells in battle, songs of the disc (ATRAC3), a page for saves. Next: Final Fantasy II for PSP and Android.
+Validation of 0.61.0 on Linux with Tk 9.0: 2,041 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 36 of 36 pages fine with the three files; the disc and the app alone were opened too. Exports are part of the retail tests (tables, texts, scripts). Not run on Windows.
+
 **0.60.0, 2026-12-25: Final Fantasy and Final Fantasy II (Game Boy Advance, *Dawn of Souls*).** `ffd/titles/ff1gba/` and `ff2gba/` build on the PlayStation and WonderSwan Color editions; `dawn.py` holds what both
 share. Accepted decision: two entries for one cartridge (`titles.SAME_FILE` names editions that read the file of another). Compare has `AdvanceSide`: things in the numbers of the other edition (`from_wsc` of FFSentinel's
 `ff1_gba`), and the scripts of the first game by what they do to the story (`by_deeds`), because their scenes were staged anew. The PlayStation's maps are drawn with rooms open now (`squares(m, closed=False)`), and the readers of
@@ -219,7 +226,7 @@ discs and of the FF6 Android archive hold a lock while they read, since pages lo
 Open: what FFSentinel's two pages leave open (the rows that show a spell, commands from 60 on, rules of battle, a real save), a page of effects, a page for saves. Next: PSP, then phones, then MSX.
 Validation of 0.60.0 on Linux with Tk 9.0: 1,999 tests, 49 skipped, one module not run (`pytest` missing); one rule of `test_patches` had to learn that a cartridge may serve two entries, and passes since; a one-byte IPS reaches both games; `view_check.py --title` finds 88 of 88 pages fine with the cartridge, the disc, both WonderSwan Color and both Famicom cartridges; both editions exported in full. Not run on Windows.
 
-**Unreleased, 2026-12-25: rebuilt chapters that can be played to their ends.** Stand-ins instead of stripes, Android's added tiles and ways, the open world of the Finale with files "with doors" for the
+**0.61.0, 2026-12-25 (with the entries above): rebuilt chapters that can be played to their ends.** Stand-ins instead of stripes, Android's added tiles and ways, the open world of the Finale with files "with doors" for the
 dumped chapters, mended ends (`docs/development/bridge.md`). Validation: `tests/test_bridge.py`; FFTrainman's story probe reaches the end of all nine rebuilt chapters, the last with four routes.
 Useful next step: compare the rebuilt files with the original program frame by frame; review the stand-ins.
 

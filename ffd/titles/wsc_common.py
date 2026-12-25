@@ -189,7 +189,7 @@ def tiles(found, colours, across: int = 16) -> Image.Image:
 
 
 # ------------------------------------------------------------------ tables
-SIZE = {"u8": 1, "u16": 2, "u24": 3, "u32": 4}
+SIZE = {"u8": 1, "u16": 2, "u24": 3, "u32": 4, "s32": 4}
 
 
 class WscTables(DataContext):

@@ -454,7 +454,7 @@
   "formations": {
    "at": "2288B4",
    "size": 20,
-   "count": 372,
+   "count": 369,
    "note": "a second list line-ups at 22D3E4 | HIGH",
    "fields": [
     [
@@ -786,7 +786,7 @@
   "ground_of_map": {
    "at": "2176F8",
    "size": 1,
-   "count": 211,
+   "count": 212,
    "note": "the ground of a battle by the map; that of the world comes from the square (world_battles) | 805B278 | HIGH",
    "fields": [
     [
@@ -863,7 +863,7 @@
  "maps": {
   "at": "21F274",
   "size": 32,
-  "count": 211,
+  "count": 212,
   "fields": [
    "layer",
    "tileset",
@@ -874,7 +874,7 @@
    "list",
    "list_length"
   ],
-  "note": "0 the world (255 by 255; floors 149, 198 and 210 are of the same kind: their pictures have a byte a point, so a tile is 64 bytes and there is one table of 128 colours), 1 to 123 the maps of the WonderSwan Color, then the floors of Soul of Chaos | 8068FBC, 8067B24 | HIGH",
+  "note": "0 the world (255 by 255; floors 149, 198, 210 and 211 are of the same kind: their pictures have a byte a point, so a tile is 64 bytes and there is one table of 128 colours), 1 to 123 the maps of the WonderSwan Color, then the floors of Soul of Chaos | 8068FBC, 8067B24 | HIGH",
   "tilesets": "21DC54",
   "tileset_size": 36,
   "tileset_note": "pointers: squares (LZ77, 12 bytes of head, rows of 64 u16: square n stands at row 2 x (n >> 4), column 2 x (n & 15), its upper half 32 columns on, the form with closed rooms 32 rows on), pictures (LZ77, 8 bytes of head, 4 bits a dot), colours, colours while the rooms are closed, what a square does (two bytes each), then what moves | HIGH: 210 maps draw",
@@ -898,7 +898,39 @@
   "09": "wait, so many pictures",
   "27": "the text is written out",
   "2B": "battle",
-  "note": "names that differ from those of the WonderSwan Color, whose other names hold up to 53. Those from 60 on are open. The commands that carry the story (deed): text and question u16 line; flag u8 flag, u8 what, u32 place; battle u8 row of fixed_battles; thing u8 what, u8 row of story_things; go to a map u8 kind, u8 map, u16 x, u16 y in squares; elements u16 number | HIGH: 399 of 448 scripts do the same deeds in the same order as on the PlayStation"
+  "60": "the talk is over",
+  "61": "the prologue",
+  "62": "another layer for this map",
+  "63": "yes or no",
+  "64": "the window with the gil",
+  "65": "by how many are dead",
+  "66": "choose one who is dead",
+  "67": "a scene of the program",
+  "68": "teleport",
+  "69": "wait for the show of a picture",
+  "6A": "a place to teleport back to",
+  "6B": "a person turns grey",
+  "6C": "the epilogue",
+  "6D": "the names of the staff",
+  "6E": "the picture turns black",
+  "6F": "the sign of the game",
+  "70": "the next names of the staff",
+  "71": "the squares stop moving",
+  "72": "the game ends",
+  "73": "where a person may walk",
+  "74": "the walk of a person starts anew",
+  "75": "the squares are as they were",
+  "76": "a person looks like another",
+  "77": "another thing on this square",
+  "78": "a battle begins",
+  "79": "a person fades",
+  "7A": "a person bobs",
+  "7B": "keep this place",
+  "7C": "where the ship is",
+  "7D": "how clear a person is",
+  "AA": "a boss changes his shape",
+  "AB": "a show on the map",
+  "note": "names that differ from those of the WonderSwan Color, whose other names hold up to 53. Those of 60 to 7D, AA and AB are named after the Java program of the old Android version, which has the same scripts (tools/ff1_psp.py; HIGH); 80 to A9, AC and AD, used only in Soul of Chaos, are open. The commands that carry the story (deed): text and question u16 line; flag u8 flag, u8 what, u32 place; battle u8 row of fixed_battles; thing u8 what, u8 row of story_things; go to a map u8 kind, u8 map, u16 x, u16 y in squares; elements u16 number | HIGH: 399 of 448 scripts do the same deeds in the same order as on the PlayStation"
  },
  "rises": [
   "much HP",
@@ -996,6 +1028,10 @@
  },
  "chaos": {
   "first": 135,
+  "forms": {
+   "210": 149,
+   "211": 149
+  },
   "sets": {
    "0": "217DF4",
    "10": "217DF4",
@@ -1027,9 +1063,15 @@
    "176": "217F74",
    "198": "217C94",
    "149": "217CD4",
-   "210": "217CD4"
+   "210": "217CD4",
+   "211": "217CD4"
   },
-  "note": "enemies of Soul of Chaos: rows of eight u16 formations, a row for each ten floors; which rows, by the first byte of the row of the floor (floors: line_up), some maps have their own. 55 fills rows that no floor reaches. The two worlds 149 and 210 have one row for the land and the next for rivers | 805B534 | HIGH"
+  "note": "enemies of Soul of Chaos: rows of eight u16 formations, a row for each ten floors; which rows, by the first byte of the row of the floor (floors: line_up), some maps have their own. 55 fills rows that no floor reaches. The worlds 149, 210 and 211, three forms of one floor, have one row for the land and the next for rivers | 805B534 | HIGH"
+ },
+ "item_spells": {
+  "at": "226EA4",
+  "count": 43,
+  "note": "u16 for each thing from 1 on: the row of the spells that it does in battle, 255 none. The field number of a thing itself is another list, for the menu (open) | HIGH: potions, tonics, fangs and curtains meet rows that do what their words say"
  },
  "from_wsc": {
   "keys": {

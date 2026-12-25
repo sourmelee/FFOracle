@@ -18,7 +18,30 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-25
+
 ### Added
+
+- **Final Fantasy, 20th Anniversary Edition** for **PSP** (`.chd`, Europe), the **Nintendo 3DS** version (a decrypted `.cci`, `.cxi` or `.cia`, Japan) and the old **Android** version (`.apk`): three entries, one game.
+  *Labyrinth of Time* is in it: 48 maps, 247 formations, eight forms of its master, eight weapons and pieces of armour, 13 chests, the monsters by the minutes that one has been inside. 260 maps (120 on Android),
+  17 tables, 2,959 events (1,746), 239 looks, 203 monsters, 238 grounds and 67 weapons as they are swung, 3,469 texts, 39 songs under the titles of the game's own player and 275 sounds as WAV (from the 3DS).
+- **They lend to each other what one of them lacks**, and every borrowed table, note and song says so. The PSP keeps maps, pictures and words in the open, but its numbers and scripts sit in an encrypted program: with
+  the 3DS version or the app beside it they are filled in from there. The app fetched maps, pictures and words from the publisher: the PSP or the 3DS version lends those. Alone, the disc shows names, texts, maps and
+  pictures, the app its tables and scripts without names. Formats and evidence are in FFSentinel's `ff1-psp.md`.
+- **Compare** for the three: beside each other, *Dawn of Souls*, *Origins*, the WonderSwan Color and the Famicom. What is new since *Dawn of Souls* stands after what both have.
+- Data Browser, Final Fantasy: a chance of nothing says "never".
+
+### Changed
+
+- **The rule of each monster** of *Dawn of Souls* is complete: whom it picks, how it draws spells and acts, when it flees, read from the Java of the Android version and checked in the cartridge.
+
+### Fixed
+
+- *Dawn of Souls*, Final Fantasy: it has 212 maps, not 211 (the last, a floor of Hellfire Chasm, was missing and the one before it lacked its dungeon), and 369 formations, not 372 (three rows were text).
+- *Dawn of Souls*, Final Fantasy: **what a thing does in battle** was read from the wrong field, so weapons, armour and things named a wrong spell or none. The list that the game uses is read now.
+- *Dawn of Souls*, Final Fantasy: chances of a monster's spells are of 200 and those of its acts of 128, not of 129; commands 60 to 7D, AA and AB have names.
+
+### Added by the bridge between the phone and Android
 
 - **Stand-ins in rebuilt chapters.** Missing characters, monsters and tile sheets are Android's pictures in the phone's style instead of magenta stripes; `report.json` lists them apart as not approved.
   `--missing placeholder` keeps the old way.
@@ -32,7 +55,7 @@ commit as the changelog entry.
   `gallery_choices.json`. The page is for the owner's disk; it holds pictures of the game.
 - **Openings as on the phone.** Rebuilt chapters show logo, part and chapter name the way the openings of the dumps do; Android's titles for other languages go.
 
-### Fixed
+### Fixed in the bridge
 
 - Rebuilt chapters, found by running them in the original program: map effects that were missing, a 32nd figure on a map, a third party or bag, doors that open a picture they do not have, commands for events
   without a figure, the confirm key in a flight over a world map, names in angle brackets in battle texts, a monster that changes its picture right after an action, and the wait for a battle message that is to stay (Finale 1, one battle) each stopped it.

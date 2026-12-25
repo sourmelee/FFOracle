@@ -83,7 +83,8 @@ class Ff1GbaGame(DawnGame, Ff1WscGame):
         """Row of the spells -> the first thing that does it."""
         out = {}
         for i in range(1, self.rom.count("items")):
-            out.setdefault(self.rom.row("items", i)["number"], FIRST["items"] + i)
+            if self.rom.does(i) is not None:
+                out.setdefault(self.rom.does(i), FIRST["items"] + i)
         return out
 
     def texts(self, borrowed=True):

@@ -37,10 +37,10 @@ class Ff1GbaTables(Ff1WscTables):
         "formations": {"open_bytes": [0, 3, 7, 11, 15, 19], "no_running": [1], "surprise": [2], "monsters": [4, 8, 12, 16], "numbers": [5, 6, 9, 10, 13, 14, 17, 18], "other_numbers": list(range(20, 40))},
         "acts": {"spell_chance": [0], "act_chance": [1], "spells": list(range(2, 11)), "acts": list(range(11, 16))}, "encounters": {"formations": list(range(16))}, "chests": {"holds": [0, 1, 2, 3]},
         "monsters": {"drops": [28, 29, 30]}, "weapons": {"worn_by": [2, 3]}, "armour": {"worn_by": [2, 3]}, "spells": {"learnt_by": [16, 17]}, "levels": {"rises": [0]}, "classes": {"magic_defence": [12], "equipment": [13, 14]},
-        "dungeons": {"floors": [0, 2], "fixed": [0, 1, 4, 5, 6, 7], "drawn": [2, 3], "chests": [8, 9, 10, 11]}, "items": {"does": [5]},
+        "dungeons": {"floors": [0, 2], "fixed": [0, 1, 4, 5, 6, 7], "drawn": [2, 3], "chests": [8, 9, 10, 11]},
         "map_headers": {"wide": [0, 1, 2, 3], "high": [0, 1, 2, 3], "picture_set": [4, 5, 6, 7], "rooms": [8, 9, 10, 11], "own_name": list(range(12, 24)), "open_bytes": list(range(24, 32))}}
     HIDDEN = frozenset(("formations", "acts", "encounters", "chests", "dungeons"))
-    FORMATIONS = (*range(128), *range(NEW_FORMATIONS, 372))
+    FORMATIONS = (*range(128), *range(NEW_FORMATIONS, 369))
     NAMED = {"monsters": ("monsters", 0), "items": ("items", 0), "weapons": ("items", FIRST["weapons"]), "armour": ("items", FIRST["armour"]), "classes": ("classes", 0)}
     MEANING = {
         **{at: " | ".join(part for part in text.split(" | ") if ":" not in part or part.startswith(("HIGH", "MEDIUM", "LOW"))) for at, text in Ff1WscTables.MEANING.items() if at[1] not in _OLD and at[0] not in ("grounds",)},
@@ -48,7 +48,7 @@ class Ff1GbaTables(Ff1WscTables):
         ("monsters", "resists_more"): "bits that the older versions lack | HIGH, what they stand for is open", ("monsters", "open_17"): "open", ("formations", "open_bytes"): "open", ("formations", "other_numbers"): "the second line-up, 128 further on in the list; formations from 256 on have none | HIGH",
         ("formations", "surprise"): "as on the WonderSwan Color | HIGH", ("encounters", "where"): "a field of the world (32 by 32 squares), a kind of ground, a map, or ten floors of a dungeon of Soul of Chaos | HIGH | 805B534",
         ("encounters", "rate"): "chances of 1024 at the first and at the sixteenth step since the last battle | HIGH | 806682C", ("items", "kind"): "by the list it is in | HIGH", ("items", "price"): "gil | HIGH", ("items", "sells_for"): "gil; this version keeps it for each thing | HIGH",
-        ("items", "does"): "its row of the spells | HIGH", ("items", "dropped_by"): "monsters that leave it", ("items", "whom"): "as with the spells | MEDIUM", ("items", "where"): "bit 0 from the menu, bit 1 in battle | MEDIUM", ("items", "power"): "how much it heals or adds | MEDIUM",
+        ("items", "does"): "the row of the spells that it does in battle | HIGH | 226EA4", ("items", "number"): "its number in another list, for the menu: open", ("items", "dropped_by"): "monsters that leave it", ("items", "whom"): "as with the spells | MEDIUM", ("items", "where"): "bit 0 from the menu, bit 1 in battle | MEDIUM", ("items", "power"): "how much it heals or adds | MEDIUM",
         ("weapons", "critical"): "chance of a critical hit, a field of its own here | HIGH", ("weapons", "raises"): "what it adds to the one who has it | HIGH | 801591C to 8015F08", ("armour", "raises"): "what it adds to the one who wears it | HIGH | 80159B4 to 8015F08",
         ("armour", "part"): "by its number: 1 to 27 body, 28 to 41 shields and cloaks, 42 to 57 head, 58 to 70 hands | HIGH", ("weapons", "order"): "its place in the sorted list | MEDIUM", ("armour", "order"): "its place in the sorted list | MEDIUM", ("items", "picture"): "open", ("items", "order"): "its place in the sorted list | MEDIUM",
         ("weapons", "evade"): "HIGH", ("armour", "evades"): "added to the chance to evade | HIGH", ("spells", "cost"): "magic points | HIGH", ("spells", "price"): "gil in a shop | HIGH", ("spells", "learnt_by"): "a set bit allows it | HIGH",
@@ -61,7 +61,7 @@ class Ff1GbaTables(Ff1WscTables):
         ("map_headers", "encounters"): "its rows | HIGH | 805B534", ("map_headers", "rooms"): "0 a world with pictures of 128 colours, 1 it has rooms that are shown when one stands inside, 2 none | HIGH", ("map_headers", "picture_set"): "which set of tiles, squares and colours | HIGH",
         ("map_headers", "ground"): "the picture behind a battle | HIGH | 805B278", ("map_headers", "of_chaos"): "its kind of floor, which chooses the monsters; where one comes in; where chests may stand | HIGH | 8064DD0",
         ("grounds", "picture"): "behind a battle | HIGH | 805B534", ("grounds", "formations"): "which rows of the encounters | HIGH | 805B534", ("grounds", "rate"): "chances of 1024 by steps since the last battle | HIGH | 806682C",
-        ("dungeons", "floors"): "how many | HIGH | 8064DD0", ("dungeons", "fixed"): "floors that are always the same, with their depth | HIGH | 8064DD0", ("dungeons", "drawn"): "maps for the other floors: each is drawn once, in an order that the lot decides | HIGH | 8064DD0",
+        ("acts", "spell_chance"): "HIGH | 8079C74", ("acts", "act_chance"): "HIGH | 8079CBE", ("dungeons", "floors"): "how many | HIGH | 8064DD0", ("dungeons", "fixed"): "floors that are always the same, with their depth | HIGH | 8064DD0", ("dungeons", "drawn"): "maps for the other floors: each is drawn once, in an order that the lot decides | HIGH | 8064DD0",
         ("dungeons", "chests"): "a list for each floor of what its chests hold | HIGH | 805C834", ("map_headers", "own_name"): "three names, the same for most; floors of Soul of Chaos have none of their own | HIGH", ("map_headers", "open_bytes"): "a list and its length: open",
         ("hoards", "floor"): "its depth, 1 the first | HIGH", ("hoards", "holds"): "what its chests hold, whichever map the floor is; the map has the places for them | HIGH | 805C834", ("hoards", "dungeon"): "HIGH"}
     MEANING.update({(table, name): "open" for table, names in {"spells": ("open_3", "open_5", "open_11")}.items() for name in names})
@@ -118,6 +118,13 @@ class Ff1GbaTables(Ff1WscTables):
             row.links += [("drops", "items", thing)] * (thing is not None)
         return rows
 
+    def _rows_acts(self):
+        rows = super()._rows_acts()
+        for row in rows:
+            raw = self.rom.row("acts", row.id)
+            row.fields.update({f"{kind}_chance": f"{min(raw[kind + '_chance'], lot)} of {lot}" if raw[kind + "_chance"] else "never" for kind, lot in (("spell", 200), ("act", 128))})
+        return rows
+
     def _fixed(self):
         return [self.rom.fixed(n)[0] for n in range(self.game.book["fixed_battles"]["count"])]
 
@@ -126,13 +133,13 @@ class Ff1GbaTables(Ff1WscTables):
         for i in self.FORMATIONS:
             raw, kinds, where = self.rom.row("formations", i), self._kinds(i), self._met[i]
             fields = {"monsters": [Named(m, self.name("monsters", m)) for m in kinds], "numbers": [f"{lo} to {hi}" if lo != hi else str(lo) for _m, lo, hi in self._of(i)], "other_numbers": self._line_up(i, True) if i < NEW_FORMATIONS else "",
-                      "surprise": raw["surprise"], "no_running": "yes" if raw["no_running"] & 1 else "", "open_bytes": [raw[f"open_{k}"] for k in (0, 3, 7, 11, 15, 19)], "met_in": [words for _t, _n, words in where] or "nothing names it"}
+                      "surprise": raw["surprise"], "no_running": "yes" if raw["no_running"] & 1 else "", "open_bytes": [value for name, value in raw.items() if name.startswith("open_")], "met_in": [words for _t, _n, words in where] or "nothing names it"}
             rows.append(Row(i, self._line_up(i) or self._line_up(i, True), body=self._body("formations", i), fields=fields, links=[("monster", "monsters", m) for m in kinds] + [("met", t, n) for t, n, _w in where if t]))
         return rows
 
     def part(self, number, k, many) -> str:
         """What row ``k`` of the ``many`` that a floor of Soul of Chaos has is for."""
-        if number in (149, 210):
+        if number in (149, 210, 211):                       # one floor in three forms
             return "on rivers" if k else "on land"
         return f"floors {10 * k + 1} to {10 * k + 10}" if many > 1 else ""
 
@@ -155,7 +162,8 @@ class Ff1GbaTables(Ff1WscTables):
         return out
 
     def _ground(self, kind):
-        at = int(self.game.book["world_battles"]["kinds"], 16) + 4 * (2 * kind if kind < 3 else kind + 3)
+        W = self.game.book["world_battles"]
+        at = int(W["kinds"], 16) + W.get("kind_size", 4) * (2 * kind if kind < 3 else kind + 3)
         return self.rom.b[at], self.rom.b[at + 1]
 
     @staticmethod
@@ -213,11 +221,11 @@ class Ff1GbaTables(Ff1WscTables):
             kind, i = self.rom.split(n)
             price, sells = self.rom.price(n) or ("", "")
             raw = self.rom.row("items", i) if kind == "items" and i < self.rom.count("items") else {}
-            does = raw.get("number")
+            does = self.rom.does(i) if kind == "items" else None
             links = [("weapon", "weapons", i)] * (kind == "weapons") + [("armour", "armour", i)] * (kind == "armour") + [("does", "spells", does)] * bool(does)
             links += [("shop", "shops", s) for s in self._sold["items", n]] + [("chest", "chests", c) for c in self._found[n]] + [("Soul of Chaos", "hoards", h) for h in dict.fromkeys(self._hoarded[n])] + [("left by", "monsters", m) for m in self._dropped[n]]
             fields = {"kind": KINDS[kind], "price": price or "", "sells_for": sells or "", "does": Named(does, self.game.act(does)) if does else "", "sold_in": self._sold["items", n], "in_chests": self._found[n],
-                      "dropped_by": [Named(m, self.name("monsters", m)) for m in self._dropped[n]], "told": self.game.own("items_told", n), **{k: raw.get(k, "") for k in ("whom", "where", "power", "order", "picture")}}
+                      "dropped_by": [Named(m, self.name("monsters", m)) for m in self._dropped[n]], "told": self.game.own("items_told", n), **{k: raw.get(k, "") for k in ("whom", "where", "power", "number", "order", "picture")}}
             rows.append(Row(n, self.game.item(n), body=self._record(kind, i) if raw else b"", fields=fields, links=links))
         return rows
 
@@ -247,7 +255,8 @@ class Ff1GbaTables(Ff1WscTables):
             for i in range(1, self.rom.count(table)):
                 users[self.rom.row(table, i)["casts"]].append((table, i))
         for i in range(1, self.rom.count("items")):
-            users[self.rom.row("items", i)["number"]].append(("items", FIRST["items"] + i))
+            if self.rom.does(i) is not None:
+                users[self.rom.does(i)].append(("items", FIRST["items"] + i))
         for i in range(1, self.rom.count("spells")):
             raw, learnt = self.rom.row("spells", i), i <= self.rom.count("spells_learnt")
             fields = {**raw, "kind": Choice(raw["kind"], {str(int(k, 16)): v for k, v in book["spell_kinds"].items()}), "elements": self.bits(raw["elements"], "elements"), "whom": Choice(raw["whom"], book["whom"]),
@@ -331,7 +340,7 @@ class Ff1GbaTables(Ff1WscTables):
             chests, floor = sorted({c["number"] for c in found["chests"]}), self.rom.floor(number)
             of_chaos = [f"kind of floor {floor['kind']}", *(f"one comes in at {x},{y}" for x, y in floor["ways"]), *(f"a chest may stand at {x},{y}{', in a room' if inside else ''}" for x, y, inside in floor["chests"])] if floor["kind"] is not None else ""
             fields = {"wide": len(shape[0]), "high": len(shape), "picture_set": head["tileset"], "rooms": head["kind"], "song": self.game.song(number), "rate": (self._growing(rate) or "") if number != WORLD else "by the kind of ground", "encounters": met[number] if len(met[number]) > 1 else met[number][0] if met[number] else "",
-                      "ground": self.rom.row("ground_of_map", number)["ground"] if number != WORLD else "by the kind of ground", "ways": [self.game.map_label(n) for n in ways], "chests": chests, "of_chaos": of_chaos, "own_name": self.game.own("plans", number), "open_bytes": f"{head['list_length']} at {head['list']:06X}" if head["list"] else ""}
+                      "ground": "by the kind of ground" if number == WORLD else self.rom.row("ground_of_map", number)["ground"] if number < self.rom.count("ground_of_map") else "named by the battle", "ways": [self.game.map_label(n) for n in ways], "chests": chests, "of_chaos": of_chaos, "own_name": self.game.own("plans", number), "open_bytes": f"{head['list_length']} at {head['list']:06X}" if head.get("list") else ""}
             rows.append(Row(number, self.game.place(number), body=self._body("map_headers", number), fields=fields,
                             links=[("encounters", "encounters", i) for i in met[number]] + [("way", "map_headers", n) for n in ways] + [("chest", "chests", c) for c in chests]))
         return rows

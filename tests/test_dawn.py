@@ -39,7 +39,7 @@ class SchemaTests(unittest.TestCase):
 
     def test_formations_by_number(self):
         first, second = tables_1.Ff1GbaTables(), tables_2.Ff2GbaTables
-        self.assertEqual([first.formation_of(n) for n in (5, 133, 255, 256, 371)], [(5, False), (5, True), (127, True), (256, False), (371, False)])
+        self.assertEqual([first.formation_of(n) for n in (5, 133, 255, 256, 368)], [(5, False), (5, True), (127, True), (256, False), (368, False)])
         self.assertEqual([tables_1.Ff1GbaTables.map_of(n) for n in (3, 1003, 2000, 2121)], [None, 3, 135, 147])
 
         class Game:
@@ -114,9 +114,9 @@ class Cartridge(Retail):
 @unittest.skipUnless(ROM, "set DAWN_ROM to your Final Fantasy I & II: Dawn of Souls .gba (USA)")
 class FirstTests(Cartridge, unittest.TestCase):
     KEY, data, export, events, ai = "ff1-gba", data_1, export_1, scripts_1.Ff1GbaEventService, scripts_1.Ff1GbaAiService
-    ROWS = {"monsters": 195, "formations": 244, "encounters": 281, "items": 213, "weapons": 64, "armour": 70, "spells": 115, "acts": 69, "classes": 12, "levels": 588, "shops": 51, "inns": 16,
-            "chests": 256, "grounds": 12, "map_headers": 211, "dungeons": 4, "hoards": 65}
-    MAPS, LOOK_AT, EVENTS, MEMBERS, TEXTS, SONGS, WAVES = (211, 67), (0, 1, 31, 58, 124, 147, 149, 173), 1818, "classes", 3186, 634, 354
+    ROWS = {"monsters": 195, "formations": 241, "encounters": 283, "items": 213, "weapons": 64, "armour": 70, "spells": 115, "acts": 69, "classes": 12, "levels": 588, "shops": 51, "inns": 16,
+            "chests": 256, "grounds": 12, "map_headers": 212, "dungeons": 4, "hoards": 65}
+    MAPS, LOOK_AT, EVENTS, MEMBERS, TEXTS, SONGS, WAVES = (212, 67), (0, 1, 31, 58, 124, 147, 149, 173, 211), 1821, "classes", 3187, 634, 354
     PICTURES = {"characters": 212, "monsters": 195, "tilesets": 84, "backgrounds": 39, "effects": 65}
 
     def test_values(self):
@@ -131,11 +131,11 @@ class FirstTests(Cartridge, unittest.TestCase):
 
     @unittest.skipUnless(DISC, "set ORIGINS_DISC to your Final Fantasy Origins .chd (USA)")
     def test_beside_the_playstation(self):
-        self.assertEqual(self.beside(), {"monsters": {"different": 13, "only B": 67}, "formations": {"different": 10, "only B": 116}, "encounters": {"only B": 163}, "items": {"different": 59, "only B": 110},
+        self.assertEqual(self.beside(), {"monsters": {"different": 13, "only B": 67}, "formations": {"different": 10, "only B": 113}, "encounters": {"only B": 165}, "items": {"different": 59, "only B": 110},
                                          "weapons": {"different": 22, "only B": 24}, "armour": {"different": 26, "only B": 30}, "spells": {"different": 90, "only A": 3, "only B": 25},
-                                         "acts": {"different": 6, "only B": 25}, "classes": {"different": 12}, "levels": {"different": 294, "only B": 294}, "shops": {"different": 8, "only B": 11},
-                                         "inns": {"only B": 3}, "chests": {"different": 18, "only B": 4}, "map_headers": {"different": 32, "only B": 87},
-                                         "scripts": {"different": 76, "only A": 2, "only B": 396}})
+                                         "acts": {"different": 44, "only B": 25}, "classes": {"different": 12}, "levels": {"different": 294, "only B": 294}, "shops": {"different": 8, "only B": 11},
+                                         "inns": {"only B": 3}, "chests": {"different": 18, "only B": 4}, "map_headers": {"different": 32, "only B": 88},
+                                         "scripts": {"different": 76, "only A": 2, "only B": 397}})
 
 
 @unittest.skipUnless(ROM, "set DAWN_ROM to your Final Fantasy I & II: Dawn of Souls .gba (USA)")

@@ -1,0 +1,1554 @@
+{
+ "_": "Final Fantasy of the PSP line: 20th Anniversary (PSP), the 3DS version and the old Android version. Archives, names of files and texts; places of tables in the program of the 3DS version (offsets in the unpacked .code, hexadecimal; the program stands at 100000) and names of the same tables in the Android program (app). | evidence and labels: docs/games/ff1-psp.md",
+ "archives": {
+  "psp": {
+   "product": "ULES00986",
+   "file": "PSP_GAME/USRDIR/data/ff1psp.dpk",
+   "files": 2034
+  },
+  "3ds": {
+   "product": "CTR-N-JFFJ",
+   "file": "crown.dpk",
+   "files": 2559
+  },
+  "android": {
+   "package": "com.square_enix.android_googleplay.finalfantasy",
+   "file": "ff1psp.bin",
+   "files": 1319
+  }
+ },
+ "texts": {
+  "languages": {
+   "en": "us",
+   "ja": "j2",
+   "kana": ""
+  },
+  "names": {
+   "items": [
+    "fm_extern18%s",
+    "item_name"
+   ],
+   "weapons": [
+    "fm_extern18%s",
+    "weapon_name"
+   ],
+   "armour": [
+    "fm_extern18%s",
+    "armor_name"
+   ],
+   "keys": [
+    "fm_extern18%s",
+    "key_name"
+   ],
+   "spells": [
+    "fm_extern18%s",
+    "magic_name"
+   ],
+   "monsters": [
+    "fm_mon_book%s",
+    "monster_name"
+   ],
+   "classes": [
+    "fm_camp%s",
+    "job_name"
+   ],
+   "places": [
+    "fm_camp%s",
+    "place_name"
+   ],
+   "acts": [
+    "font_battle%s",
+    "monster_attack"
+   ]
+  },
+  "told": {
+   "items": [
+    "fm_extern18%s",
+    "item_exp"
+   ],
+   "weapons": [
+    "fm_extern18%s",
+    "weapon_exp"
+   ],
+   "armour": [
+    "fm_extern18%s",
+    "armor_exp"
+   ],
+   "spells": [
+    "fm_extern18%s",
+    "magic_exp"
+   ],
+   "keys": [
+    "fm_camp%s",
+    "key_exp"
+   ],
+   "classes": [
+    "fm_newgame%s",
+    "job_exp"
+   ]
+  }
+ },
+ "codes": {
+  "1": "new line",
+  "2": "nothing",
+  "3": "new window",
+  "4": "what a chest gives",
+  "5": "a price",
+  "6": "who is dead",
+  "7": "how many are found",
+  "8": "which dragon",
+  "9": "how many are left",
+  "10": "names of monsters",
+  "11": "experience",
+  "12": "which floor",
+  "13": "a thing",
+  "35": "how many more",
+  "37": "which rank",
+  "38": "a prize",
+  "44": "paces",
+  "45": "a number",
+  "46": "a kind of dragon",
+  "47": "how many are left"
+ },
+ "commands": {
+  "BA": "the party is put at",
+  "BB": "fade half-way",
+  "BC": "wait for that fade",
+  "BD": "the picture moves to",
+  "BE": "if a block can be pushed",
+  "BF": "walk further",
+  "D3": "whether the screen may go dark",
+  "EF": "the guide walks by himself",
+  "note": "names after the Java program of the old Android version, beside those of data/ff1_gba.json; the other fifty from B0 on are used only in Labyrinth of Time and are open | HIGH"
+ },
+ "media": {
+  "looks": [
+   "SERA NPC_00_AOB 0 05_00 05_00 32x32 0,2,4,6,11,12,8,13",
+   "WOMAN NPC_01_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "WOMAN NPC_01_AOB 1 03_00 03_00 32x32 0,2,4,6",
+   "G_MOTHER NPC_02_AOB 0 0A_01 0A_01 32x32 0,2,4,6",
+   "DANCER NPC_03_AOB 0 03_00 03_00 32x32 0,2,4,6,1,0",
+   "DANCER NPC_03_AOB 1 03_00 03_00 32x32 0,2,4,6,1,0",
+   "DANCER NPC_03_AOB 2 03_00 03_00 32x32 0,2,4,6,1,0",
+   "DANCER NPC_03_AOB 3 03_00 03_00 32x32 0,2,4,6,1,0",
+   "DANCER NPC_03_AOB 4 03_00 03_00 32x32 0,2,4,6,1,0",
+   "DANCER NPC_03_AOB 5 03_00 03_00 32x32 0,2,4,6,1,0",
+   "B_CRYSTAL NPC_04_AOB 0 05_00 05_00 32x32 0",
+   "WITCH NPC_05_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "MERMAID_SPIRIT NPC_06_AOB 0 03_00 03_00 32x32 0,0,4,2",
+   "GUARD NPC_07_AOB 0 03_00 03_00 32x32 0,2,4,6,8,10",
+   "SCHOLAR NPC_08_AOB 0 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "SCHOLAR NPC_08_AOB 1 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "SCHOLAR NPC_08_AOB 2 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "SCHOLAR NPC_08_AOB 3 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "SCHOLAR NPC_08_AOB 4 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "SCHOLAR NPC_08_AOB 5 03_00 03_00 32x32 0,2,4,6,8,9,10,11,12,13",
+   "STRONG NPC_09_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "STRONG NPC_09_AOB 1 03_00 03_00 32x32 0,2,4,6",
+   "STRONG NPC_09_AOB 2 03_00 03_00 32x32 0,2,4,6",
+   "MAN NPC_0A_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "OLDMAN NPC_0B_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "DOWAHU NPC_0C_AOB 0 11_00 11_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 0 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 1 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 2 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 3 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 4 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID NPC_0D_AOB 5 04_00 04_00 32x32 0,2,4,6",
+   "MERMAID_EX NPC_89_AOB 0 - - - -",
+   "RUFEIN NPC_0E_AOB 0 18_00 18_00 32x32 0,2,4,6",
+   "KING NPC_0F_AOB 0 0A_00 0A_00 32x32 0,2,4,6,8",
+   "KING NPC_0F_AOB 1 0A_00 0A_00 32x32 0,2,4,6,8",
+   "BROOM NPC_10_AOB 0 0C_00 0C_00 32x32 2,2,2,2",
+   "BAT NPC_11_AOB 0 01_00 01_00 32x32 0,2,4,6",
+   "GARLAND NPC_12_AOB 0 05_00 05_00 32x32 0,2,4,6,8",
+   "PIRATE NPC_13_AOB 0 03_00 03_00 32x32 0,2,4,6,8",
+   "PIRATE NPC_13_AOB 1 03_00 03_00 32x32 0,2,4,6,8",
+   "FAIRY NPC_14_AOB 0 0C_00 0C_00 32x32 0,2,4,6",
+   "FAIRY NPC_14_AOB 1 0C_00 0C_00 32x32 0,2,4,6",
+   "ROBOT NPC_15_AOB 0 0E_00 0E_00 32x32 0,2,4,6",
+   "ROBOT NPC_15_AOB 1 0E_00 0E_00 32x32 0,2,4,6",
+   "DRAGON NPC_16_AOB 0 03_00 03_00 32x32 0,2,4,6",
+   "B_MAGICIAN NPC_17_AOB 0 02_01 02_01 32x32 0,0,0,0",
+   "ELF_DOCTOR NPC_18_AOB 0 02_00 02_00 32x32 0,2,4,6",
+   "ELF NPC_19_AOB 0 02_00 02_00 32x32 0,2,4,6",
+   "ELF_PRINCE NPC_1A_AOB 0 02_00 02_00 32x32 0,2,4,6,8",
+   "LITHOGRAPH NPC_1B_AOB 0 01_00 01_00 32x32 0,0,0,0",
+   "W_MAGICIAN NPC_1C_AOB 0 02_01 02_01 32x32 0,0,0,0",
+   "VAMPIRE NPC_1D_AOB 0 01_00 01_00 32x32 2,2,0",
+   "ITEM NPC_1E_AOB 0 03_00 03_00 32x32 0",
+   "B_MAGICIAN2 NPC_1F_AOB 0 03_00 03_00 32x32 0",
+   "MATOYA NPC_20_AOB 0 15_00 15_00 32x32 0,2,4,6",
+   "RUKAN NPC_21_AOB 0 08_00 08_00 32x32 0,2,4,6",
+   "SADA NPC_22_AOB 0 09_00 09_00 32x32 0,2,4,6",
+   "UNE NPC_23_AOB 0 17_00 17_00 32x32 0,2,4,6",
+   "NERIKU NPC_24_AOB 0 11_00 11_00 32x32 0,2,4,6,8",
+   "SUMISU NPC_25_AOB 0 11_00 11_00 32x32 0,2,4,6,8",
+   "IMOUTO NPC_26_AOB 0 0A_00 0A_00 32x32 0,2,4,6",
+   "OUHI NPC_27_AOB 0 0A_00 0A_00 32x32 0,2,4,6",
+   "OUHI NPC_27_AOB 1 0A_00 0A_00 32x32 0,2,4,6",
+   "BUKIYA NPC_28_AOB 0 08_00 08_00 32x32 0",
+   "BOUGU NPC_29_AOB 0 08_00 08_00 32x32 0",
+   "YADOYA NPC_2A_AOB 0 03_00 03_00 32x32 0",
+   "SINPU NPC_2B_AOB 0 02_01 02_01 32x32 0,0,0,0",
+   "CARAVAN NPC_2C_AOB 0 19_00 19_00 32x32 0",
+   "BIKE NPC_2D_AOB 0 16_00 16_00 32x32 0,2,4,6",
+   "W_MAGICIAN2 NPC_2E_AOB 0 03_00 03_00 32x32 0",
+   "ASUTOSU1 NPC_2F_AOB 0 12_00 12_00 32x32 0,2,4,6,8",
+   "ASUTOSU2 NPC_30_AOB 0 12_00 12_00 32x32 0",
+   "TENSI NPC_31_AOB 0 02_01 02_01 32x32 0,0",
+   "TENSI_BALL NPC_33_AOB 0 02_01 02_01 32x32 0,0",
+   "ROPE NPC_34_AOB 0 04_00 04_00 32x32 0",
+   "HAMMER NPC_35_AOB 0 11_00 11_00 32x32 0",
+   "ELECT NPC_36_AOB 0 0F_00 0F_00 32x32 0",
+   "ELF_FORETELLER NPC_37_AOB 0 02_01 02_01 32x32 0,2,4,6",
+   "KAOS_BALL NPC_3A_AOB 0 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 1 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 2 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 3 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 4 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 5 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 6 01_00 01_00 32x32 0",
+   "KAOS_BALL NPC_3A_AOB 7 01_00 01_00 32x32 0",
+   "FLOAT NPC_3B_AOB 0 0B_00 0B_00 32x32 0",
+   "STAR NPC_3C_AOB 0 06_00 06_00 32x32 0",
+   "ADAMAN NPC_3D_AOB 0 11_00 11_00 32x32 0,0,0,0",
+   "EXCALIBUR NPC_3E_AOB 0 11_00 11_00 32x32 0,0,0,0",
+   "SUBMARINE NPC_3F_AOB 0 03_00 03_00 32x32 0,0",
+   "DAIJIN NPC_40_AOB 0 0A_00 0A_00 32x32 0,2,4,6",
+   "EARTH_MONUMENT NPC_43_AOB 0 05_00 05_00 32x32 0",
+   "WATER_MONUMENT NPC_44_AOB 0 05_00 05_00 32x32 0",
+   "FIRE_MONUMENT NPC_45_AOB 0 05_00 05_00 32x32 0",
+   "WIND_MONUMENT NPC_46_AOB 0 05_00 05_00 32x32 0",
+   "BEDROLL NPC_47_AOB 0 CMN CMN 32x32 0",
+   "TENT NPC_48_AOB 0 CMN CMN 32x32 0",
+   "COTTAGE NPC_49_AOB 0 CMN CMN 32x32 0",
+   "KING_DRAGON NPC_50_AOB 0 10_00 10_00 128x80 0,0",
+   "KING_DRAGON NPC_50_AOB 1 10_00 10_00 128x80 0,0",
+   "GIANT NPC_51_AOB 0 06_00 06_00 64x64 0,2,4,6",
+   "RICH NPC_52_AOB 0 01_00 01_00 64x64 0,0,0,0,0",
+   "MALILITH NPC_53_AOB 0 07_00 07_00 64x64 0,0,0,0,0",
+   "KURAKEN NPC_54_AOB 0 04_00 04_00 64x64 0,0,0,0,0",
+   "THIAMAT NPC_55_AOB 0 14_00 14_00 64x64 0,0,0,0,0",
+   "KAOS NPC_56_AOB 0 05_00 05_00 64x64 0,0,0,0",
+   "CRYSTAL_Y NPC_57_AOB 0 01_00 01_00 32x48 0",
+   "CRYSTAL_R NPC_58_AOB 0 07_00 07_00 32x48 0",
+   "CRYSTAL_B NPC_59_AOB 0 04_00 04_00 32x48 0",
+   "CRYSTAL_G NPC_5A_AOB 0 14_00 14_00 32x48 0",
+   "CRYSTAL_Y NPC_57_AOB 1 01_00 01_00 32x48 0",
+   "CRYSTAL_R NPC_58_AOB 1 07_00 07_00 32x48 0",
+   "CRYSTAL_B NPC_59_AOB 1 04_00 04_00 32x48 0",
+   "CRYSTAL_G NPC_5A_AOB 1 14_00 14_00 32x48 0",
+   "CRYSTAL_HOLE NPC_5B_AOB 0 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 1 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 2 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 3 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 4 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 5 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 6 01_00 01_00 64x64 1",
+   "CRYSTAL_HOLE NPC_5B_AOB 7 01_00 01_00 64x64 1",
+   "HITODAMA NPC_5C_AOB 0 EX00_F00 EX00_F00 32x64 0,0,0,0",
+   "HITODAMA NPC_5C_AOB 1 EX00_F00 EX00_F00 32x64 0,0,0,0",
+   "TREE NPC_5D_AOB 0 EX01_R13 EX01_R13 48x80 0,0,0,0",
+   "CHILD NPC_5E_AOB 0 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "CHILD NPC_5E_AOB 1 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "CHILD NPC_5E_AOB 2 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "CHILD NPC_5E_AOB 3 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "CHILD NPC_5E_AOB 4 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "CHILD NPC_5E_AOB 5 EX03_R73 EX03_R73 32x32 4,0,2,6",
+   "BROKEN_ROBOT NPC_5F_AOB 0 EX02_F00 EX02_F00 48x48 0,1,2,3,4,5,6,7,8",
+   "GIANT_BEAVER NPC_60_AOB 0 EX03_R60 EX03_R60 32x32 4,0,2,6",
+   "WOMAN NPC_01_AOB 2 03_00 03_00 32x32 0,2,4,6",
+   "GUARD NPC_07_AOB 1 03_00 03_00 32x32 0,2,4,6,8,10",
+   "STRONG NPC_09_AOB 3 03_00 03_00 32x32 0,2,4,6",
+   "MAN NPC_0A_AOB 1 03_00 03_00 32x32 0,2,4,6",
+   "OLDMAN NPC_0B_AOB 1 03_00 03_00 32x32 0,2,4,6",
+   "WOMAN NPC_01_AOB 3 03_00 03_00 32x32 0,2,4,6",
+   "MAN NPC_0A_AOB 2 03_00 03_00 32x32 0,2,4,6",
+   "GUARD NPC_07_AOB 2 03_00 03_00 32x32 0,2,4,6,8,10",
+   "AKA NPC_7F_AOB 0 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "AKA NPC_7F_AOB 1 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "SHIRO NPC_7F_AOB 0 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "SHIRO NPC_7F_AOB 1 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "KURO NPC_7F_AOB 0 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "KURO NPC_7F_AOB 1 EX03_R30 EX03_R30 32x32 0,2,4,6",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC11 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC20 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC21 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC30 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC31 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC40 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC41 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC50 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC51 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC60 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC61 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "CANOE_STOP CANOE_AOB 0 CMN CMN 32x32 0,2,4,6",
+   "CANOE_STOP CANOE_AOB 1 CMN CMN 32x32 0,2,4,6",
+   "CANOE_MOVE CANOE2_AOB 0 CMN CMN 32x32 0,2,4,6",
+   "SHIP_STOP SHIP_AOB 0 CMN CMN 32x32 0,2,4,6",
+   "SHIP_STOP SHIP_AOB 1 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 0 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 1 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 2 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 3 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 4 CMN CMN 32x32 0,2,4,6",
+   "SHIP_MOVE SHIP2_AOB 5 CMN CMN 32x32 0,2,4,6",
+   "AIR_STOP ASHIP_AOB 0 CMN CMN 32x32 0,1,2,3",
+   "AIR_MOVE ASHIP2_AOB 0 CMN CMN 32x96 0,4,8,12",
+   "AIR_UP ASHIP3_AOB 0 CMN CMN 48x96 18,27,0,9",
+   "AIR_DOWN ASHIP4_AOB 0 CMN CMN 48x96 0,9,18,27",
+   "KAKERA_BLUE KAKERA4B_AOB 0 04_00 04_00 16x16 0",
+   "KAKERA_RED KAKERA4R_AOB 0 05_00 05_00 16x16 0",
+   "KAKERA_GREEN KAKERA4G_AOB 0 05_00 05_00 16x16 0",
+   "KAKERA_YELLOW KAKERA4Y_AOB 0 01_00 01_00 16x16 0",
+   "BIKKURI BIKKURI_AOB 0 CMN CMN 32x32 0",
+   "LAYZ LAYZ_AOB 0 02_01 02_01 40x42 0",
+   "WATER W_EFFECT_AOB 0 CMN CMN 64x96 0",
+   "TRAP TRAP_AOB 0 0B_00 0B_00 32x32 0,0,0,0",
+   "TEREPO TERE_AOB 0 - - - -",
+   "CLASS_CHANGE1 CLSCHG1_AOB 0 10_00 10_00 32x32 0",
+   "CLASS_CHANGE2 CLSCHG2_AOB 0 10_00 10_00 24x24 0",
+   "CLASS_CHANGE3 CLSCHG3_AOB 0 10_00 10_00 32x48 0",
+   "EXTRA_KONERIA WORLD_OBJ00_AOB 0 00 00 64x80 0,0,0,0",
+   "EXTRA_KAOSU WORLD_OBJ01_AOB 0 00 00 128x64 0,0,0,0",
+   "EXTRA_ELF WORLD_OBJ02_AOB 0 00 00 128x64 0,0,0,0",
+   "EXTRA_SIREN WORLD_OBJ03_AOB 0 00 00 64x80 0,0,0,0",
+   "EXTRA_SINKIRO WORLD_OBJ04_AOB 0 00 00 64x96 0,0,0,0",
+   "EXTRA_GIRUMON WORLD_OBJ05_AOB 0 00 00 128x64 0,0,0,0",
+   "EXTRA_CLOUD HKUMO_OBJ_AOB 0 14_00 14_00 288x64 0",
+   "EXTRA_CLOUD HKUMO_OBJ_AOB 1 14_00 14_00 288x64 0",
+   "ENDING_LOGO F_ED_OBJ_AOB 0 - - - -",
+   "CRYSTAL_HOLE_K0 NPC_8C_AOB 0 05_00 05_00 64x64 1",
+   "CHAPON NPC_8D_AOB 0 0C_00 0C_00 32x32 1,1,1,1",
+   "TAKARABAKO NPC_8E_AOB 0 EX02_F00 EX02_F00 32x32 0,0,0,0,1,1,1,1",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "MATOYA2 NPC_20_AOB 0 15_00 15_00 32x32 0,2,4,6",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "KURONO NPC_0E_AOB 0 05_00 05_00 32x32 0,2,4,6",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "STONE_DRAGON NPC_16_AOB 0 NEW09 NEW09 32x32 0,2,4,6",
+   "STONE_MERMAID NPC_0D_AOB 0 NEW09 NEW09 32x32 0,2,4,6",
+   "STONE_BAT NPC_11_AOB 0 NEW09 NEW09 32x32 0,2,4,6",
+   "STONE_FAIRY NPC_14_AOB 0 NEW09 NEW09 32x32 0,2,4,6",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "ROBOT2 NPC_15_AOB 0 NEW23 NEW23 32x32 0,2,4,6",
+   "PC10 NPC_15_AOB 0 - - - -",
+   "DRAGON1 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON3 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON5 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON9 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON10 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON11 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON15 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON16 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "DRAGON17 NPC_16_AOB 0 NEW15 NEW15 32x32 0,2,4,6",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "HIKARI NPC_5C_AOB 0 NEW05 NEW05 32x64 0,0,0,0",
+   "PC10 PC10_AOB 0 CMN CMN 32x32 0,2,4,6,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+   "BIKE02 NPC_2D_AOB 0 EX01_R13 EX01_R13 32x32 0,2,4,6"
+  ],
+  "weapons": [
+   "WEAPON_PUNCH",
+   "WEAPON_NUN",
+   "WEAPON_KNIF",
+   "WEAPON_TUE",
+   "WEAPON_REIPIA",
+   "WEAPON_HUNMAR",
+   "WEAPON_G_SORD",
+   "WEAPON_BATLAX",
+   "WEAPON_SIMITAR",
+   "WEAPON_TETUNUN",
+   "WEAPON_DAGER",
+   "WEAPON_SYAKU",
+   "WEAPON_REIPIA",
+   "WEAPON_L_SORD",
+   "WEAPON_G_AX",
+   "WEAPON_FOULCYON",
+   "WEAPON_M_NIF",
+   "WEAPON_M_SORD",
+   "WEAPON_M_HUNMAR",
+   "WEAPON_M_AX",
+   "WEAPON_FRIMSORD",
+   "WEAPON_ICEBRAND",
+   "WEAPON_WILMKILL",
+   "WEAPON_G_SORD",
+   "WEAPON_SUN_B",
+   "WEAPON_SANGO",
+   "WEAPON_WEA_B",
+   "WEAPON_R_BLEDE",
+   "WEAPON_TIKARA",
+   "WEAPON_RIGHTAX",
+   "WEAPON_IYASI",
+   "WEAPON_MAJYUTU",
+   "WEAPON_DEFFEN",
+   "WEAPON_MADOUSI",
+   "WEAPON_REIPIA",
+   "WEAPON_CAT",
+   "WEAPON_TLHAM",
+   "WEAPON_REIPIA",
+   "WEAPON_SASUKE",
+   "WEAPON_XCARIVER",
+   "WEAPON_MASAMUNE",
+   "WEAPON_ALTEMA",
+   "WEAPON_RAGUNA",
+   "WEAPON_MURA",
+   "WEAPON_LIGHE",
+   "WEAPON_ROON",
+   "WEAPON_SABAKI",
+   "WEAPON_DARAKK",
+   "WEAPON_DEURL",
+   "WEAPON_BREVE_B",
+   "WEAPON_DETH",
+   "WEAPON_ENHANT",
+   "WEAPON_GIGANT",
+   "WEAPON_DAIKING",
+   "WEAPON_ROONA",
+   "WEAPON_OGAR",
+   "WEAPON_KIKU",
+   "WEAPON_ASYURA",
+   "WEAPON_KOTETU",
+   "WEAPON_WAR",
+   "WEAPON_ASAIN",
+   "WEAPON_ORIHAL",
+   "WEAPON_MEIJI",
+   "WEAPON_GRADI",
+   "WEAPON_KENJYA",
+   "WEAPON_G_SORD",
+   "WEAPON_DAGER",
+   ""
+  ],
+  "members": 12,
+  "poses": 12,
+  "grounds": 41,
+  "monsters": 203,
+  "bosses": [
+   128,
+   144
+  ],
+  "note": "looks: how people look on maps, by the number that a thing on a map has: picture, course, row of colours, pack of the PSP and of the 3DS version (MEV_ before it; CMN: the pack that is always there), size of a picture, picture for each way he looks. weapons: pack in WEAPON.PCK for each weapon, 0 the bare hand. A monster has the picture of its own number: 0 to 127 MS_00 to MS_7F, 128 to 144 BOSS_00 to BOSS_10, 145 on MS_80 on. From tables of the Android program | HIGH"
+ },
+ "new_here": {
+  "monsters": [
+   195,
+   196,
+   197,
+   198,
+   199,
+   200,
+   201,
+   202
+  ],
+  "weapons": [
+   65,
+   66,
+   67
+  ],
+  "armour": [
+   28,
+   29,
+   30,
+   45,
+   62
+  ],
+  "spells": [
+   102
+  ],
+  "maps": [
+   212,
+   259
+  ],
+  "note": "numbers that Dawn of Souls does not have; what stands behind one of them moved on by one"
+ },
+ "labyrinth": {
+  "first_map": 212,
+  "last_map": 241,
+  "formations": 512,
+  "a_tier": 8,
+  "rate": 4,
+  "frames": [
+   18000,
+   36000,
+   54000,
+   72000,
+   90000,
+   108000,
+   126000
+  ],
+  "note": "Labyrinth of Time: its battles go by the time since one came in, in frames; eight formations a tier, each as likely; the row of chances by steps is that of maps with 4 | CheckEncountNewDungeon of the Android program | HIGH"
+ },
+ "program": {
+  "base": "100000",
+  "item_spells": {
+   "at": "239BE4",
+   "count": 43
+  },
+  "name_index": {
+   "keys": [
+    "1E8A10",
+    37
+   ],
+   "items": [
+    "1E8AA4",
+    44
+   ],
+   "weapons": [
+    "1E8B54",
+    68
+   ],
+   "armour": [
+    "1E8C64",
+    76
+   ]
+  },
+  "size": 2895872,
+  "maps": {
+   "at": "2322DC",
+   "size": 40,
+   "count": 260
+  },
+  "elements": "2273D8",
+  "ways": "22BCCC",
+  "way_size": 12,
+  "logic": {
+   "at": "291160",
+   "size": 116344,
+   "base": "8000F88"
+  },
+  "groups": [
+   [
+    4000,
+    "12BDC",
+    15,
+    "common"
+   ],
+   [
+    5000,
+    "12A64",
+    91,
+    "people"
+   ],
+   [
+    8000,
+    "1267C",
+    247,
+    "squares"
+   ],
+   [
+    9000,
+    "11614",
+    790,
+    "more"
+   ]
+  ],
+  "enter": "1226C",
+  "lines": {
+   "at": "2278ED",
+   "count": 1453,
+   "areas": "291044",
+   "area_count": 32,
+   "common": "240-242 1052 1137 1157 1197-1199 1201 1285-1286 1300 1372-1388 1447 1451"
+  },
+  "rates": {
+   "maps": "22CDAC",
+   "world": "22CDC4"
+  },
+  "fixed": {
+   "at": "22CDF4",
+   "count": 45
+  },
+  "story_things": {
+   "at": "22E250",
+   "count": 47
+  },
+  "shops": {
+   "at": "21C86C",
+   "count": 51
+  },
+  "world": {
+   "squares": "27E8E8",
+   "kind_size": 2,
+   "kinds": "22CEA8",
+   "drawn": "22CEE8",
+   "zones": "22CF28",
+   "river": "22D128"
+  },
+  "chaos": {
+   "sets": {
+    "0": "22DC5C",
+    "10": "22DC5C",
+    "18": "22DC5C",
+    "1": "22DB5C",
+    "3": "22DB5C",
+    "6": "22DB5C",
+    "2": "22DC1C",
+    "9": "22DC1C",
+    "17": "22DC1C",
+    "4": "22DA7C",
+    "21": "22DA7C",
+    "5": "22DC9C",
+    "12": "22DC9C",
+    "20": "22DC9C",
+    "7": "22DB9C",
+    "8": "22DBDC",
+    "22": "22DBDC",
+    "11": "22DCDC",
+    "14": "22DCDC",
+    "19": "22DCDC",
+    "15": "22DBDC"
+   },
+   "own": {
+    "144": "22DA6C",
+    "138": "22DABC",
+    "188": "22DABC",
+    "139": "22DD9C",
+    "176": "22DDDC",
+    "198": "22DAFC",
+    "149": "22DB3C",
+    "210": "22DB3C",
+    "211": "22DB3C"
+   }
+  }
+ },
+ "tables": {
+  "monsters": {
+   "at": "237BD0",
+   "size": 36,
+   "count": 203,
+   "fields": [
+    [
+     "experience",
+     "u16"
+    ],
+    [
+     "gil",
+     "u16"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "morale",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "touch_element",
+     "u8"
+    ],
+    [
+     "open_17",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u16"
+    ],
+    [
+     "weak",
+     "u8"
+    ],
+    [
+     "weak_more",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "resists_more",
+     "u8"
+    ],
+    [
+     "drop_kind",
+     "u8"
+    ],
+    [
+     "drop",
+     "u8"
+    ],
+    [
+     "drop_chance",
+     "u8"
+    ],
+    [
+     "open_29",
+     "u8"
+    ],
+    [
+     "open_30",
+     "u8"
+    ],
+    [
+     "open_31",
+     "u8"
+    ],
+    [
+     "quick",
+     "s32"
+    ]
+   ],
+   "app": "Src.MonsterData.dataTable"
+  },
+  "weapons": {
+   "at": "1E9054",
+   "size": 28,
+   "count": 68,
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "classes",
+     "u16"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ],
+    [
+     "elements",
+     "u16"
+    ],
+    [
+     "strong_against",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "hp_percent",
+     "u8"
+    ],
+    [
+     "mp_percent",
+     "u8"
+    ],
+    [
+     "open_18",
+     "u8"
+    ],
+    [
+     "open_19",
+     "u8"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ],
+   "app": "Status.FF1_item.Weapon_Data"
+  },
+  "armour": {
+   "at": "1E97C4",
+   "size": 28,
+   "count": 76,
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "classes",
+     "u16"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "evades",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ],
+    [
+     "resists",
+     "u16"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "hp_percent",
+     "u8"
+    ],
+    [
+     "mp_percent",
+     "u8"
+    ],
+    [
+     "open_16",
+     "u32"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ],
+   "app": "Status.FF1_item.Protector_Data"
+  },
+  "items": {
+   "at": "1E8D94",
+   "size": 16,
+   "count": 44,
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "picture",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "where",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "power",
+     "u16"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ],
+   "app": "Status.FF1_item.Item_Data"
+  },
+  "spells": {
+   "at": "1EA1B0",
+   "size": 14,
+   "count": 117,
+   "fields": [
+    [
+     "where",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "open_5",
+     "u8"
+    ],
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "cost",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ],
+    [
+     "price",
+     "u16"
+    ]
+   ],
+   "app": "Status.FF1_magic.Magic_Data"
+  },
+  "spells_learnt": {
+   "at": "1EA818",
+   "size": 2,
+   "count": 64,
+   "fields": [
+    [
+     "classes",
+     "u16"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "234FC8",
+   "size": 15,
+   "count": 616,
+   "fields": [
+    [
+     "open_0",
+     "u8"
+    ],
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "surprise",
+     "u8"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "fewest_0",
+     "u8"
+    ],
+    [
+     "most_0",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "fewest_1",
+     "u8"
+    ],
+    [
+     "most_1",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "fewest_2",
+     "u8"
+    ],
+    [
+     "most_2",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "fewest_3",
+     "u8"
+    ],
+    [
+     "most_3",
+     "u8"
+    ]
+   ],
+   "app": "Src.FF1BattleMonsterSet.MonsterSetBox"
+  },
+  "acts": {
+   "at": "2374AB",
+   "size": 16,
+   "count": 77,
+   "fields": [
+    [
+     "spell_chance",
+     "u8"
+    ],
+    [
+     "act_chance",
+     "u8"
+    ],
+    [
+     "spell_0",
+     "u8"
+    ],
+    [
+     "spell_1",
+     "u8"
+    ],
+    [
+     "spell_2",
+     "u8"
+    ],
+    [
+     "spell_3",
+     "u8"
+    ],
+    [
+     "spell_4",
+     "u8"
+    ],
+    [
+     "spell_5",
+     "u8"
+    ],
+    [
+     "spell_6",
+     "u8"
+    ],
+    [
+     "spell_7",
+     "u8"
+    ],
+    [
+     "end_1",
+     "u8"
+    ],
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "end_2",
+     "u8"
+    ]
+   ],
+   "app": "Src.FF1BattleMonsterSet.MsActTbl"
+  },
+  "encounters": {
+   "at": "22D634",
+   "size": 8,
+   "count": 135,
+   "fields": [
+    [
+     "formation_0",
+     "u8"
+    ],
+    [
+     "formation_1",
+     "u8"
+    ],
+    [
+     "formation_2",
+     "u8"
+    ],
+    [
+     "formation_3",
+     "u8"
+    ],
+    [
+     "formation_4",
+     "u8"
+    ],
+    [
+     "formation_5",
+     "u8"
+    ],
+    [
+     "formation_6",
+     "u8"
+    ],
+    [
+     "formation_7",
+     "u8"
+    ]
+   ],
+   "app": "Field.FF1FieldData.encount_tbl_sub_map"
+  },
+  "chests": {
+   "at": "22DE1C",
+   "size": 4,
+   "count": 269,
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "mark",
+     "u16"
+    ]
+   ],
+   "app": "Field.FF1FieldData.FF1TakaraData"
+  },
+  "experience": {
+   "at": "1E8888",
+   "size": 4,
+   "count": 98,
+   "fields": [
+    [
+     "total",
+     "u32"
+    ]
+   ]
+  },
+  "start": {
+   "at": "21CE82",
+   "size": 16,
+   "count": 6,
+   "fields": [
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "magic",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "luck",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "defends_magic",
+     "u8"
+    ],
+    [
+     "weapon",
+     "u8"
+    ],
+    [
+     "armour",
+     "u8"
+    ],
+    [
+     "end",
+     "u8"
+    ]
+   ]
+  },
+  "growth": {
+   "at": "23797B",
+   "size": 1,
+   "count": 594,
+   "fields": [
+    [
+     "rises",
+     "u8"
+    ]
+   ]
+  },
+  "hit_gain": {
+   "at": "239CF1",
+   "size": 1,
+   "count": 12,
+   "fields": [
+    [
+     "value",
+     "u8"
+    ]
+   ]
+  },
+  "defence_gain": {
+   "at": "239CFD",
+   "size": 1,
+   "count": 12,
+   "fields": [
+    [
+     "value",
+     "u8"
+    ]
+   ]
+  },
+  "ground_of_map": {
+   "at": "22D540",
+   "size": 1,
+   "count": 244,
+   "fields": [
+    [
+     "ground",
+     "u8"
+    ]
+   ],
+   "app": "Field.FF1FieldData.bg_table_in_submap"
+  },
+  "dungeons": {
+   "at": "22FBA4",
+   "size": 12,
+   "count": 4,
+   "fields": [
+    [
+     "fixed",
+     "u8"
+    ],
+    [
+     "first_fixed",
+     "u8"
+    ],
+    [
+     "drawn",
+     "u8"
+    ],
+    [
+     "first_drawn",
+     "u8"
+    ],
+    [
+     "places",
+     "u32"
+    ],
+    [
+     "list",
+     "u32"
+    ]
+   ]
+  },
+  "floors": {
+   "at": "22F7FC",
+   "size": 12,
+   "count": 75,
+   "fields": [
+    [
+     "line_up",
+     "u8"
+    ],
+    [
+     "ways_in",
+     "u8"
+    ],
+    [
+     "most",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "ways",
+     "u32"
+    ],
+    [
+     "chests",
+     "u32"
+    ]
+   ]
+  }
+ },
+ "maps": {
+  "named": "0-0:0 1-7:2+ 8-16:8 17-22:9 23-25:10+ 26-27:12 28-29:13 30-43:14+ 44-47:27+ 48-54:30 55-58:31+ 59-65:34 66-67:35+ 68-69:36+ 70-71:37+ 72-76:38 77-85:39+ 86-98:47+ 99-105:59 106-111:60 112-113:61 114-115:62 116-117:63 118-123:64+ 124-134:75 135-139:72 140-149:73 150-169:74 170-209:75 210-211:73 212-259:76",
+  "packs": {
+   "00": "0 149 210-211",
+   "01_00": "1-5 135-137 183-187 199 212-215 249",
+   "02_00": "6",
+   "02_01": "7",
+   "02_02": "8-11",
+   "02_03": "12-16 157",
+   "03_00": "17",
+   "03_01": "18-19",
+   "03_02": "20-22",
+   "04_00": "23-30 122 150-152 154-156 163 166 168",
+   "05_00": "31 242 244",
+   "05_01": "32-39 158-160 243 245-248",
+   "06_00": "40 120 195-196",
+   "07_00": "41-46 121 140-141 145-148 177 180",
+   "08_00": "47",
+   "08_01": "48-51",
+   "08_02": "52-54",
+   "09_00": "55",
+   "0a_00": "56-57",
+   "0a_01": "58",
+   "0a_02": "59-62 134",
+   "0a_03": "63-65",
+   "0b_00": "66-70 165 178-179 200-205",
+   "0c_00": "71",
+   "0c_01": "72-74",
+   "0c_02": "75-76 116-117",
+   "0d_00": "77-79 224 227-228 232 238-241 253 258",
+   "0e_00": "80-82",
+   "0f_00": "83 142-143 181 194",
+   "10_00": "84-86 164",
+   "11_00": "87 216 219-220 223 226 252 257",
+   "12_00": "88 229 231 234-237 251 254 256 259",
+   "13_00": "89-91 162 197 206-208 217-218 221-222 230 250 255",
+   "14_00": "92-96 127 167 170-171 173 189-192 233",
+   "15_00": "97",
+   "16_00": "98 175",
+   "16_01": "99-102 124-125 209",
+   "16_02": "103-105 126",
+   "17_00": "106",
+   "17_01": "107-109 129-130 132-133",
+   "17_02": "110-111",
+   "18_00": "112 153",
+   "18_01": "113",
+   "19_00": "114 119 139",
+   "19_01": "115",
+   "1a_00": "118",
+   "ex03_entr": "123",
+   "ex03_sh04": "128",
+   "ex00_r02": "138",
+   "ex01_r02": "144 225",
+   "ex02_r20": "161",
+   "ex02_r40": "169",
+   "ex03_fx02": "172",
+   "ex03_r00": "174",
+   "ex03_r20": "176",
+   "ex03_r30": "182",
+   "ex03_r40": "188",
+   "ex03_r45": "193",
+   "ex03_r54": "198",
+   "ex03_r73": "131"
+  },
+  "elsewhere": {
+   "map_0c_02_02": 116,
+   "map_0c_02_03": 117,
+   "map_ex03_r25": 145,
+   "map_ex02_r30": 146,
+   "map_ex03_r22": 147,
+   "map_ex03_r23": 148,
+   "map_ex03_r50": 154,
+   "map_ex03_r51": 155,
+   "map_ex03_r52": 156,
+   "map_ex03_r53": 163,
+   "map_ex01_r10": 165,
+   "map_ex03_r55": 166,
+   "map_ex01_r11": 178,
+   "map_ex01_r12": 179,
+   "map_ex01_r03": 181,
+   "map_ex02_r01": 194,
+   "map_ex02_r02": 195,
+   "map_ex02_r03": 196,
+   "map_ex02_r22": 197,
+   "map_ex02_r31": 199
+  },
+  "fine": {
+   "6": "map_02_00",
+   "7": "map_02_01",
+   "17": "map_03_00",
+   "31": "map_05_00",
+   "32": "map05_01_00",
+   "33": "map05_01_01",
+   "34": "map05_01_02",
+   "35": "map05_01_03",
+   "36": "map05_01_04",
+   "37": "map05_01_05",
+   "38": "map05_01_06",
+   "39": "map05_01_07",
+   "55": "map_09_00",
+   "58": "map_0a_01",
+   "80": "map_0e_00",
+   "81": "map_0e_01",
+   "82": "map_0e_02",
+   "87": "map_11_00",
+   "97": "map_15_00",
+   "112": "map_18_00",
+   "114": "map_19_00",
+   "120": "map_ex00_e",
+   "121": "map_ex01_e",
+   "122": "map_ex02_e",
+   "123": "map_ex03_e",
+   "128": "map_ex03_sh04",
+   "131": "map_ex03_r73",
+   "135": "map_ex_00_f00",
+   "136": "map_ex_00_r00",
+   "137": "map_ex_00_r01",
+   "158": "map_ex_02_r11",
+   "159": "map_ex_02_r12",
+   "160": "map_ex_02_r13",
+   "172": "map_ex03_fx02",
+   "175": "map_ex_03_r10",
+   "183": "map_ex_03_r31",
+   "184": "map_ex_03_r32",
+   "185": "map_ex_03_r33",
+   "186": "map_ex_03_r34",
+   "187": "map_ex_03_r35",
+   "199": "map_ex_02_r31"
+  },
+  "pictures": {
+   "48": "map_08_01_00",
+   "49": "map_08_01_01",
+   "50": "map_08_01_02",
+   "51": "map_08_01_03",
+   "99": "map_16_01_00",
+   "100": "map_16_01_01",
+   "101": "map_16_01_02",
+   "102": "map_16_01_03",
+   "103": "map_16_02_00",
+   "104": "map_16_02_01",
+   "105": "map_16_02_02",
+   "107": "map_17_01_00",
+   "108": "map_17_01_01",
+   "109": "map_17_01_02",
+   "123": "map_ex03_e",
+   "124": "map_16_01_02",
+   "125": "map_16_01_00",
+   "126": "map_16_02_02",
+   "129": "map_17_01_00",
+   "130": "map_17_01_00",
+   "132": "map_17_01_00",
+   "133": "map_17_01_00",
+   "153": "map_ex02_r00",
+   "175": "map_ex_03_r10",
+   "209": "map_16_01_00",
+   "242": "ex_map031"
+  },
+  "plain": "0 18-19 72-74 115 119 149 198 210-211 244 250 255",
+  "world_above": "1 4 16-32 34-73 75-83 85-111 115-123 126-127 131 133-139 142-143 147-151 156-157 160-167 172-173 176-179 181-183 188-189 192-206 210-215 220-223 230-233 246-256 258 262-264 267-269 278-280 293-296 304 307 312-313 320-323 336 339-340 342 352-361 364-370 372 374-413 416 418-420 423 425-429 432-436 439-464 466-495 497-511"
+ }
+}

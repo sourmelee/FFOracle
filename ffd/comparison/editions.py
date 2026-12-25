@@ -806,6 +806,7 @@ class LegendsSide(_Dimensions):
 
 # ------------------------------------------------------------------ Final Fantasy I and II
 FIRST_NEW_SCRIPT = 9000                    # scripts of Final Fantasy from here on are new in Dawn of Souls
+FIRST_LATER_LINE = 1137                    # lines from here on belong to Labyrinth of Time
 FIRST_SUM = 0x6C                           # the first number of the Famicom's names in Final Fantasy that stands for gil
 
 
@@ -851,7 +852,7 @@ class FamicomSide(RomSide):
         for name, others in (("in_chests", "chests"), ("sold_in", "shops"), ("chests", "chests")):
             if isinstance(fields.get(name), list) and all(isinstance(n, int) for n in fields[name]):
                 known = ((self.common(others, n), n) for n in fields[name])
-                fields[name] = sorted(f"{n} of the {self.label.partition(',')[0]}" if isinstance(number, tuple) else str(number) for number, n in known)
+                fields[name] = sorted(f"{number[1]} of the {number[0]}" if isinstance(number, tuple) else str(number) for number, n in known)
         return fields, links
 
     def _fields_1(self, table, row, fields, links):
@@ -1069,6 +1070,43 @@ class AdvanceSide(PlayStationSide):
         return "an event gives it" if words.startswith("nothing") else words if thing is None else f"thing {self._named('items', [thing])[0]}"
 
 
+class PspLineSide(AdvanceSide):
+    """Final Fantasy, 20th Anniversary Edition (PSP), the 3DS and the old Android version: Dawn of Souls with Labyrinth of Time. What that version
+    has too is put under its numbers; the rest has numbers of this line."""
+    LATER = "PSP line"
+    #: fields that say something else than on the cartridge: places in sorted lists that grew, bytes of another layout
+    OF_THE_LINE = {"weapons": ("order",), "armour": ("order",), "formations": ("open_bytes_of_dawn", "met_in_of_dawn"), "monsters": ("met_in_of_dawn",), "spells": ("used_by_of_dawn", "number"), "map_headers": ("open_bytes", "own_name", "ways_of_dawn"),
+                   "items": ("order", "picture")}
+
+    def fields(self, table, row):
+        fields, links = super().fields(table, row)
+        apart = self.OF_THE_LINE.get(table, ())
+        return {f"{k.removesuffix('_of_dawn')}_of_the_line" if k in apart else k: v for k, v in fields.items() if k != "source"}, links
+
+    def meaning(self, table, name):
+        return super().meaning(table, name.removesuffix("_of_the_line"))
+
+    def line_here(self, number):
+        return (self.LATER, number) if number >= FIRST_LATER_LINE else super().line_here(number)
+
+    def script_here(self, number):
+        book = tool("ff1_gba").BOOK["scripts"]
+        known = any(first <= number < first + book["counts"][name] for first, _many, _at, name in book["groups"])
+        return super().script_here(number) if known else (self.LATER, number)
+
+    def texts(self):
+        out, game, reader = super().texts(), self.source, tool("ff1_psp")
+        if game.rom.files is None:
+            return {}
+        dawn = [first + reader.here(kind, i) for kind, first in tool("ff1_gba").FIRST.items() for i in range(1, tool("ff1_gba").BOOK["texts"][kind]["count"])]
+        older = [game.rom.from_wsc(i) for i in range(152)]
+        order = older + [n for n in dawn if n not in older and n in game.things]
+        order += [n for n in game.things if n not in order]
+        for label, name in (("Names: things", "items"), ("What a thing is", "items_told")):
+            out[label] = lambda name=name: [[[game.own(name, n) if n else ""]] for n in order]
+        return out
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -1095,13 +1133,13 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
             game = noted(data, key, module.game_of(data, key)) if key in titles or SAME_FILE.get(key) in titles else None
             if game is not None:
-                version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0]
+                version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0].partition(";")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))
     return out
 
