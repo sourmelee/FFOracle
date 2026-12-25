@@ -64,7 +64,9 @@ not a replacement for the animation's timing/loop metadata. Refer to
 **Graphics → Effect Player** provides effect playback, layers and inspection using
 the existing effect services. Playback and background prebuffering stop when the
 view is hidden. Its cached frames are bounded; large effects may not fit entirely
-in the prebuffer. Read [effects](../formats/effects.md) and
+in the prebuffer. **colours** lists the colourings that an effect has, by the spells or
+weapons that use each; **weapon** puts one into the hand where an effect swings one.
+The page is there for Final Fantasy Dimensions and for Final Fantasy V on Android. Read [effects](../formats/effects.md) and
 [Mobile effects](../formats/mobile_effects.md) before interpreting a render as a
 native-engine result.
 

@@ -341,6 +341,25 @@ class AndroidNames:
             return None
 
     @cached_property
+    def _coloured(self) -> List[Tuple[int, int, str]]:
+        """[(entry of bank 4, its colour, name)] of spells and of the hits of weapons; colour 0 = as drawn."""
+        word = lambda b, o: b[o] << 8 | b[o + 1]
+        return ([(word(r.body, o) - 1, r.body[o + 2], r.name) for r in self.tables.rows("magic") for o in (37, 40, 43)]
+                + [(word(r.body, 48) - 1, r.body[50], r.name) for r in self.tables.rows("items") if 0 < r.body[0] < 16])
+
+    def colour_names(self, bank, entry) -> Dict[int, str]:
+        """Colour of an effect -> what is shown in it."""
+        out = defaultdict(list)
+        for number, colour, name in self._coloured if bank == 4 else ():
+            if number == entry and name:
+                out[colour].append(name)
+        return {colour: unique(names) for colour, names in out.items()}
+
+    def weapons(self, _bank, _entry) -> List[Tuple[str, int, int]]:
+        """[(name, picture, palette)] of what a member can hold in the hand."""
+        return [(r.name, r.body[43], r.body[44]) for r in self.tables.rows("items") if 0 < r.body[0] < 16 and r.name]
+
+    @cached_property
     def effect_users(self) -> Dict[Tuple[int, int], List[str]]:
         """(bank, entry) of ``btlefc_sp.dat`` -> names of what plays it."""
         out = defaultdict(list)
@@ -349,14 +368,12 @@ class AndroidNames:
             if entry >= 0 and name and name not in out[bank, entry]:
                 out[bank, entry].append(name)
 
-        word = lambda b, o: b[o] << 8 | b[o + 1]
+        for entry, _colour, name in self._coloured:
+            add(4, entry, name)
         for r in self.tables.rows("magic"):
-            for o in (37, 40, 43):
-                add(4, word(r.body, o) - 1, r.name)
             add(1, r.body[46] - 1, r.name and r.name + " (casting)")
         for r in self.tables.rows("items"):
             if 0 < r.body[0] < 16:
-                add(4, word(r.body, 48) - 1, r.name)
                 add(1, r.body[45] if r.body[45] != 61 else -1, r.name + " (thrown)")
         svc = self._scripts
         for bank in (0, 1) if svc else ():

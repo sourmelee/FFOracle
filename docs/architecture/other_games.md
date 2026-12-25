@@ -397,7 +397,8 @@ the edition has no `tables` and no `compare` capability, and its notes point to 
 | Text | Every message table in 12 languages |
 | Music | 264 files; 68 with titles, loop points listed |
 | Export | Tables, text, scripts, pictures, maps, music, raw files |
-| Not yet | Animation, Effect Player, Save Editor, Battle Sandbox, Compare, Ports |
+| Effect Player | 620 effects of battle and field (`btlefc_sp.dat`), named by what plays them, with the colours of variants and the weapon of choice |
+| Not yet | Animation, Save Editor, Battle Sandbox, Ports |
 
 ## Final Fantasy V on SNES, Advance and PlayStation: what is there
 

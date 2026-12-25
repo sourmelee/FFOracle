@@ -131,6 +131,10 @@ class SineTable:
 
 
 # ---------------------------------------------------------------- record ----
+#: what ``ResetEnvColorMode`` leaves
+NO_ENV = (0, (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 1.0))
+
+
 class EffectData:
     """One effect record (``bytes`` starting at the record's section table)."""
 
@@ -153,6 +157,18 @@ class EffectData:
 
     def loop(self, k):
         return self._at(4, 6, k, '<3h')
+
+    @property
+    def variants(self) -> int:
+        """How many colourings of the record section 23 holds."""
+        return max(0, struct.unpack_from('<i', self.raw, self.base + self.sec[23])[0])
+
+    def variant(self, i):
+        """(mode, colour, added colour) of colouring *i*, each colour four floats, or ``None``."""
+        if not 0 <= i < self.variants:
+            return None
+        v = struct.unpack_from('<i8f', self.raw, self.base + self.sec[23] + 4 + 36 * i)
+        return v[0], v[1:5], v[5:9]
 
     def blob(self, sec, stride, idx, n):
         o = self.base + self.sec[sec] + stride * idx
@@ -420,18 +436,21 @@ class DrawCtrl:
     image (kind 1), MtxAnmCtrl (kind 3), nested controller (kind 4)."""
 
     def __init__(self, w=640, h=384, pos=(0.0, 0.0, 0.0), flip=0, color=0xffffffff, nested=False,
-                 variant=-1, matrix=True, bound=None):
+                 variant=-1, matrix=True, bound=None, full=False):
         self.w, self.h, self.pos, self.flip, self.color = w, h, pos, flip, color
         self.nested, self.variant, self.matrix = nested, variant, matrix
         self.bound = bound or {}
+        self.full = full                               # also what the oracle has not run: ``efc`` and ``env`` operations
 
 
 def draw_ops(d: EffectData, kps: list, c: DrawCtrl, tag_layers: bool = False) -> list:
     """``MtxEfcData::Draw`` as an ordered list of graphics operations (the matrix stack is the
     field's centred 2D ortho: x right, y down, (0, 0) = screen centre).  Kind-3 layers emit
     ``('anm', layer, anime_id, frame, flip, rgba)`` — the MtxAnmCtrl fields set right before
-    ``MtxAnmCtrl::Draw``.  Nested (kind 4) layers and the variant environment colour are not
-    modelled (raise).  *tag_layers* adds a ``('layer', k)`` marker before each drawn layer (for
+    ``MtxAnmCtrl::Draw``.  Nested (kind 4) layers and variant colours raise unless ``c.full`` is set (read
+    from the ARM code, §3.4; not run by the oracle).  Then a nested layer emits ``('efc', layer, time, flip,
+    rgba)``, what the child controller gets right before its own ``Draw``, and a variant ``('env', mode,
+    colour, add)`` before and after each layer.  *tag_layers* adds a ``('layer', k)`` marker before each drawn layer (for
     ``ffd.images.graphics3d.apply_efc_ops``)."""
     ops = [('push',)]
     x, y, z = c.pos
@@ -441,12 +460,15 @@ def draw_ops(d: EffectData, kps: list, c: DrawCtrl, tag_layers: bool = False) ->
     ops.append(('translate', x, y, z))
     base_col = from_rgba(c.color)
     parent = None
+    env = d.variant(c.variant) if c.full and not c.nested else None
     for li in range(d.nlayers):
         L = d.layer(li)
         if L[0] != 0:
             continue
-        if c.variant >= 0 and not c.nested:
+        if c.variant >= 0 and not c.nested and not c.full:
             raise NotImplementedError('variant environment colour')
+        if env:
+            ops.append(('env', *env))
         kp = kps[li]
         col = list(base_col)
         if tag_layers:
@@ -484,7 +506,12 @@ def draw_ops(d: EffectData, kps: list, c: DrawCtrl, tag_layers: bool = False) ->
                 fr = fma32(kp.gf(0xc), f32(kp.gf(0x90) - kp.gf(0x94)), fr)
             ops.append(('anm', li, kp.gh(6), fr, kp.gh(0xa), to_rgba(col)))
         elif kind == 4 and not c.nested and vis and c.bound.get(li):
-            raise NotImplementedError('nested effect layer draw')
+            if not c.full:
+                raise NotImplementedError('nested effect layer draw')
+            t = kp.gf(8)
+            if kp.gh(4) == 0:
+                t = fma32(kp.gf(0xc), f32(kp.gf(0x90) - kp.gf(0x94)), t)
+            ops.append(('efc', li, t, kp.gh(6), to_rgba(col)))
         elif kind == 5 and vis:
             w_, h_ = kp.gf(8), kp.gf(0xc)
             ops.append(('rect_fill' if kp.gi(4) else 'rect', trunc_i32(f32(w_ * -0.5)), trunc_i32(f32(h_ * -0.5)),
@@ -497,6 +524,8 @@ def draw_ops(d: EffectData, kps: list, c: DrawCtrl, tag_layers: bool = False) ->
                 outer = [col[0], col[1], col[2], f32(kp.gf(0x10) * alpha)]
                 ops.append(('circle_fill', kp.gf(8), to_rgba(outer), to_rgba(inner), kp.gi(0xc)))
         ops.append(('pop',))
+        if env:
+            ops.append(('env', *NO_ENV))
         if not child:
             parent = kp
     ops.append(('blend', 1))

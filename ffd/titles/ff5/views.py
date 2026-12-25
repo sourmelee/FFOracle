@@ -3,6 +3,7 @@ FFD / FFL views on FF5 data; maps, text, export and boot data are FF5's own."""
 from __future__ import annotations
 
 from ...browser.tab import MONO, DataBrowserTab
+from ...effects.tab import EffectPlayerTab
 from ...gui_core.asset_gallery import AssetGalleryTab
 from ...gui_core.base import TabBase
 from ...gui_core.image_panel import ImagePanel
@@ -13,6 +14,7 @@ from ..ffsentinel.tools import boot_schema, msd
 from ..pages import TitleExportTab, TitleTextTab
 from . import maps as M
 from .data import WORLDS, Ff5Android, Ff5BscService, Ff5DataContext, Ff5EventService, game_of, tracks
+from .effects import BANKS, EffectNames, Ff5Assets
 from .pictures import Ff5Pictures
 
 MISSING = "Load the Android .obb of Final Fantasy V in Project > Sources."
@@ -39,6 +41,26 @@ class Ff5DataBrowserTab(DataBrowserTab):
         from ...browser.pictures import ff5_android
         game = game_of(self.data)
         return ff5_android(game.files, table, row) if game else None
+
+
+class Ff5EffectPlayerTab(EffectPlayerTab):
+    RAW_FOLDER = False
+
+    def _assets(self):
+        game = game_of(self.data)
+        return Ff5Assets(game) if game else None
+
+    def _missing(self, _error):
+        return MISSING
+
+    def _names(self):
+        game = game_of(self.data)
+        if game is not None and not hasattr(game, "effect_names"):
+            game.effect_names = EffectNames(game)
+        return game.effect_names if game else None
+
+    def _bank_name(self, bank):
+        return BANKS.get(bank, "")
 
 
 class Ff5ScriptToolsTab(ScriptToolsTab):

@@ -259,7 +259,7 @@ class PageTests(unittest.TestCase):
                 self.assertIsNot(app._shown, ffd_page)              # same entry, FF5's own page
                 self.assertEqual(app._current, "data")
                 nav = [app.nav.item(i, "text") for g in app.nav.get_children() for i in app.nav.get_children(g)]
-                self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Data Browser", "Compare", "Text", "Music"])
+                self.assertEqual(nav, ["Sources", "Export", "Maps", "Script Tools", "Gallery", "Effect Player", "Data Browser", "Compare", "Text", "Music"])
                 for view in registry.VIEWS:
                     for page in view.other.get("ff5", ()):
                         self.assertIsInstance(app.open_view(page.cls), page.cls, page.target)
@@ -299,6 +299,19 @@ class RetailTests(unittest.TestCase):
             game_map = self.game.map(*key)
             image, step = maps.render(self.game, game_map)
             self.assertEqual(image.width * step // maps.CHIP, game_map.info["width"])
+
+    def test_effects_have_names_and_draw(self):
+        from ffd.services.effects import EffectSession
+        from ffd.titles.ff5.effects import EffectNames, Ff5Assets
+        names, session = EffectNames(self.game), EffectSession(Ff5Assets(self.game))
+        self.assertEqual([n for _b, n in session.index()], [10, 28, 34, 14, 411, 34, 51, 3, 35])
+        fire = next(r for r in self.game.tables.rows("magic") if r.id == 1)
+        self.assertIn(fire.name, names.effect_name(4, fire.fields["cast_effect"] - 1))
+        self.assertEqual(names.copies[5, 4], (4, 363))                    # Shiva's stands in both banks
+        session.load(4, fire.fields["cast_effect"] - 1)
+        frames = [session.render(f) for f in range(0, session.duration, 8)]
+        self.assertGreater(max(r.stats["pixels"] for r in frames), 1000)
+        self.assertEqual([m for r in frames for m in r.stats["missing"]], [])
 
     def test_every_script_lists(self):
         with tempfile.TemporaryDirectory() as folder:

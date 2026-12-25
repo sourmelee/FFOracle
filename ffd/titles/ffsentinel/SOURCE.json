@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourmelee/FFSentinel",
- "commit": "bb3a47a0adbd7cfe8a14e4735562f50f2c7a0e27",
+ "commit": "78b96dfe67bf976bdd3607302942f455dcd871b4",
  "files": {
   "tools/boot_schema.py": "2cc1a7a58862d168d5b09e15b2fbb44b88a464e4da489a858f8b28ea4cf24ba4",
   "tools/msd.py": "64c3e8f610d8d20cfac5ffdc236d4c3941d44d8765269311d16cc328059c1786",
@@ -10,7 +10,7 @@
   "tools/ff5_form.py": "7bc5b56b1d7c6787c5b3a5c7a03a6df1ab983137558ccd329f9b68a894ef7c36",
   "tools/ff5_anm.py": "6602280023ef85edfd35f62d799a9656d5ba29fe823e1ed930328c49cdf7f8bd",
   "data/ff5_event_opcodes.json": "566f096706b987fb5f42d27d0d3e41e25ee916954cbb3fc259a0dcd773449ccd",
-  "schemas/ff5_android_boot_data_ad.json": "1e6068c09a9de75f3f272c15028ae41e93a4bdf9bb77d11fe3733659de075b27",
+  "schemas/ff5_android_boot_data_ad.json": "dd31fa6eb85ccf73e570aa82aa60be37be0d2feb5984ad1a10380247435ea4ad",
   "tools/ff5_rom.py": "f39297bf75b17836cea53972294f08c49bcd274da0f0562cb4ac893eddc5d88d",
   "tools/ff5_script.py": "9e2fc594ce1bee7800d18921ce36aa64f1c4d184baa09aeeb36c66e6fd592b27",
   "tools/ff5_snes_media.py": "2f1886ec3919fc63f31d907b9b4f99ed87021276c9ec163a8698740e94d738ad",

@@ -293,3 +293,5 @@ historical recovery. See the source-bound report above for limits.
 - **The title effects are numbered anew on Android, and it still holds the Japanese title cards (2026-12-25, `development/bridge.md`).** Bank 7 agrees only for 0–3, 11 and 43–45; from 5 on Android has each card in five languages, among them 第2章 to 第4章 and the names of
   the nine middle chapters.
 - **`btlanm` records with the same number are not the same animations (2026-12-25).** 81 of 105 differ in their animations or their order; effects pair by number, animations do not.
+- **Effects inside effects and the colours of variants play (2026-12-25, `formats/effects.md` §3.4).** A layer of kind 4 holds (visible, hold, flip, start, speed) and draws another record by its own clock; section 23 holds colourings that a spell's row
+  asks for by number (1 = the first): *Osmose* is *Drain* in blue, hits of weapons have one for each element. Both were read from the code and agree with what 1,312 records of two games show; the oracle has not run them.

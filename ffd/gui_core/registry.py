@@ -113,7 +113,7 @@ VIEWS = (
                       ("Backgrounds", "BackgroundTab"), ("Battle effects", "EffectTab"))),
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",)),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
-          needs=("effects",)),
+          needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")]),
 
     _view("data", "Data Browser", "Data",
           ("Browser", "browser.tab:DataBrowserTab"), needs=("tables",),

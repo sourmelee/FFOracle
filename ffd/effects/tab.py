@@ -21,6 +21,7 @@ BGS = {'dark': (0.10, 0.10, 0.12), 'black': (0.0, 0.0, 0.0), 'grey': (0.5, 0.5, 
 class EffectPlayerTab(TabBase):
     LABEL = "Effect Player"
     WANTS_APP = True
+    RAW_FOLDER = True                       # the files may also come from a folder
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -40,7 +41,8 @@ class EffectPlayerTab(TabBase):
     def _build(self):
         top = ttk.Frame(self)
         top.pack(fill='x', padx=6, pady=(6, 2))
-        ttk.Button(top, text='Raw folder…', command=self._choose_dir).pack(side='left')
+        if self.RAW_FOLDER:
+            ttk.Button(top, text='Raw folder…', command=self._choose_dir).pack(side='left')
         self.src_lbl = ttk.Label(top, text='', foreground='#555')
         self.src_lbl.pack(side='left', padx=8)
         self.sine_lbl = ttk.Label(top, text='', foreground='#a40')
@@ -57,7 +59,7 @@ class EffectPlayerTab(TabBase):
         fe.bind('<KeyRelease>', lambda _e: self._fill_records())
         self.rec = ttk.Treeview(left, columns=('info',), show='tree headings', selectmode='browse', height=20)
         self.rec.heading('#0', text='bank / entry')
-        self.rec.heading('info', text='duration, layers')
+        self.rec.heading('info', text='what plays it, frames, layers')
         self.rec.column('#0', width=80, stretch=False)
         self.rec.column('info', width=150)
         sb = ttk.Scrollbar(left, orient='vertical', command=self.rec.yview)
@@ -118,11 +120,23 @@ class EffectPlayerTab(TabBase):
         fb.bind('<<ComboboxSelected>>', lambda _e: self._redraw())
         self.show_obj = tk.BooleanVar(value=True)
         ttk.Checkbutton(opt, text='objects', variable=self.show_obj, command=self._redraw).pack(side='left', padx=4)
-        ttk.Button(opt, text='PNG…', command=self._export_png).pack(side='right')
-        ttk.Button(opt, text='Pre-render', command=self._prerender).pack(side='right', padx=2)
-        ttk.Button(opt, text='Sheet…', command=self._export_sheet).pack(side='right', padx=2)
-        ttk.Label(mid, text='left-drag = base object, right-drag = target object (screen px)',
-                  foreground='#777').pack(anchor='w')
+        look = ttk.Frame(mid)
+        look.pack(fill='x', pady=(2, 0))
+        ttk.Label(look, text='colours').pack(side='left')
+        self.colour = ttk.Combobox(look, width=36, state='disabled')
+        self.colour.pack(side='left', padx=(2, 8))
+        self.colour.bind('<<ComboboxSelected>>', lambda _e: self._set_colour())
+        ttk.Label(look, text='weapon').pack(side='left')
+        self.weapon = ttk.Combobox(look, width=24, state='disabled')
+        self.weapon.pack(side='left', padx=2)
+        self.weapon.bind('<<ComboboxSelected>>', lambda _e: self._set_weapon())
+        self._weapons = []
+        out = ttk.Frame(mid)
+        out.pack(fill='x', pady=(2, 0))
+        ttk.Label(out, text='left-drag = base object, right-drag = target object', foreground='#777').pack(side='left')
+        ttk.Button(out, text='PNG…', command=self._export_png).pack(side='right')
+        ttk.Button(out, text='Sheet…', command=self._export_sheet).pack(side='right', padx=2)
+        ttk.Button(out, text='Pre-render', command=self._prerender).pack(side='right')
         self.stat_lbl = ttk.Label(mid, text='', foreground='#555')
         self.stat_lbl.pack(anchor='w')
         body.add(mid, weight=3)
@@ -154,14 +168,15 @@ class EffectPlayerTab(TabBase):
         right.add(self.anm, text='Animation')
         body.add(right, weight=2)
         self._body = body
-        self.after(80, self._init_sashes)
+        self._sashed = False
+        body.bind('<Configure>', self._init_sashes)
 
-    def _init_sashes(self):
-        try:
-            self._body.sashpos(0, 250)
-            self._body.sashpos(1, 250 + 670)
-        except Exception:
-            pass
+    def _init_sashes(self, event):
+        """Room for the names and the whole picture, once the page has its real width."""
+        if event.widget is self._body and event.width > 900 and not self._sashed:
+            self._sashed = True
+            left = min(340, event.width - 660 - 260)
+            self.after_idle(lambda: (self._body.sashpos(0, left), self._body.sashpos(1, left + 660)))
 
     # --------------------------------------------------------------- data
     def on_data_change(self):
@@ -172,12 +187,14 @@ class EffectPlayerTab(TabBase):
         self.lay.delete(*self.lay.get_children())
         for text in (self.kfp,self.ops,self.anm):
             text.delete('1.0','end')
-        src = AssetSource(self.data, self.raw_dir)
+        src = self._assets()
         try:
+            if src is None:
+                raise FileNotFoundError
             self.sess = S.EffectSession(src)
         except FileNotFoundError as e:
             self.sess = None
-            self.src_lbl.config(text=f'{e} — load an .obb or choose the raw_obb folder')
+            self.src_lbl.config(text=self._missing(e))
             self.rec.delete(*self.rec.get_children())
             return
         self.src_lbl.config(text=src.describe())
@@ -185,6 +202,23 @@ class EffectPlayerTab(TabBase):
                              'sine table approximated (libjniproxy.so not found: set FFD_LIBJNIPROXY)')
         self._summaries = {}
         self._fill_records()
+
+    # what another game with the same files answers in its own way
+    def _assets(self):
+        return AssetSource(self.data, self.raw_dir)
+
+    def _missing(self, error):
+        return f'{error} — load an .obb or choose the raw_obb folder'
+
+    def _names(self):
+        """An object with ``effect_name``, ``colour_names`` and ``weapons`` of (bank, entry), or ``None``."""
+        from ..titles.dimensions.tables import dimensions_tables
+        tables = dimensions_tables(self.data, self.raw_dir)
+        return tables.names if tables.available() else None
+
+    def _bank_name(self, bank):
+        from ..services.names import EFFECT_BANKS
+        return EFFECT_BANKS[bank] if bank < len(EFFECT_BANKS) else ''
 
     def _choose_dir(self):
         d = filedialog.askdirectory(title='Folder with btlefc_sp.dat / btlanm_sp.dat / efcimg*.dat')
@@ -195,15 +229,11 @@ class EffectPlayerTab(TabBase):
     def _fill_records(self):
         if self.sess is None:
             return
-        from ..services.names import EFFECT_BANKS
-        from ..titles.dimensions.tables import dimensions_tables
-        tables = dimensions_tables(self.data, self.raw_dir)
-        names = tables.names if tables.available() else None
+        names = self._names()
         flt = self.filter_var.get().strip().lower()
         self.rec.delete(*self.rec.get_children())
         for b, n in self.sess.index():
-            about = EFFECT_BANKS[b] if b < len(EFFECT_BANKS) else ''
-            node = self.rec.insert('', 'end', iid=f'b{b}', text=f'bank {b}', values=(f'{about}: {n} entries',),
+            node = self.rec.insert('', 'end', iid=f'b{b}', text=f'bank {b}', values=(f'{self._bank_name(b)}: {n} entries'.lstrip(': '),),
                                    open=bool(flt))
             for e in range(n):
                 key = (b, e)
@@ -237,8 +267,34 @@ class EffectPlayerTab(TabBase):
         self.on_hide()
         self.sess.load(b, e)
         self.hidden = set()
+        self._fill_looks(b, e)
         self.slider.configure(to=max(1, self.sess.duration))
         self._seek(0)
+
+    # ------------------------------------------------- colours and weapon
+    def _fill_looks(self, bank, entry):
+        """The colourings that the record has, and the weapons that may be in the hand where it draws one."""
+        names, colours = self._names(), self.sess.data.variants
+        shown = names.colour_names(bank, entry) if names and colours else {}
+        rows = [f"{i} {'as drawn' if i == 0 else ''}{': ' if i == 0 and shown.get(0) else ''}{shown.get(i, '')}" for i in range(colours + 1)]
+        self.colour.configure(values=rows, state='readonly' if colours else 'disabled')
+        self.colour.set(rows[0] if colours else '')
+        armed = any(L.type == 0 and L.kind in (2, 3) and L.a == 2 for L in self.sess.layers)
+        self._weapons = names.weapons(bank, entry) if names and armed else []
+        self.weapon.configure(values=['none'] + [w[0] for w in self._weapons], state='readonly' if self._weapons else 'disabled')
+        self.weapon.set(self._weapons[0][0] if self._weapons else '')
+        self.sess.set_weapon(self._weapons[0][1:] if self._weapons else None)
+
+    def _set_colour(self):
+        self._cancel_prerender()
+        self.sess.variant = self.colour.current() - 1
+        self._redraw()
+
+    def _set_weapon(self):
+        self._cancel_prerender()
+        i = self.weapon.current()
+        self.sess.set_weapon(self._weapons[i - 1][1:] if i > 0 else None)
+        self._redraw()
 
     # ---------------------------------------------------------- transport
     def _toggle(self):

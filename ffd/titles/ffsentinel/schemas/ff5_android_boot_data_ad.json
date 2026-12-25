@@ -253,9 +253,9 @@
      "name": "cast_effect",
      "type": "s16be",
      "rt": "0x6c",
-     "meaning": "effect 0 id + 1 (cast)",
-     "confidence": "HIGH for where; MEDIUM roles",
-     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+     "meaning": "effect 0 id + 1, in bank 4 of btlefc_sp.dat: played once on every target",
+     "confidence": "HIGH",
+     "cite": "PlayMagicEffectInMagic 106157; PlayTargetMagicEffect 106255"
     },
     {
      "at": 42,
@@ -271,9 +271,9 @@
      "name": "party_effect",
      "type": "s16be",
      "rt": "0x70",
-     "meaning": "effect 1 id + 1 (party caster)",
-     "confidence": "HIGH for where; MEDIUM roles",
-     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+     "meaning": "effect 1 id + 1, bank 4: played once instead of effect 0 when the targets are members, and more than one of them or no effect 0",
+     "confidence": "HIGH",
+     "cite": "PlayMagicEffectInMagic 106157; PlayTargetMagicEffect 106255"
     },
     {
      "at": 45,
@@ -289,9 +289,9 @@
      "name": "enemy_effect",
      "type": "s16be",
      "rt": "0x74",
-     "meaning": "effect 2 id + 1 (enemy caster)",
-     "confidence": "HIGH for where; MEDIUM roles",
-     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+     "meaning": "effect 2 id + 1, bank 4: the same when the targets are monsters",
+     "confidence": "HIGH",
+     "cite": "PlayMagicEffectInMagic 106157; PlayTargetMagicEffect 106255"
     },
     {
      "at": 48,
@@ -307,9 +307,9 @@
      "name": "hit_effect",
      "type": "s16be",
      "rt": "0x78",
-     "meaning": "effect 3 id + 1 (hit)",
-     "confidence": "HIGH for where; MEDIUM roles",
-     "cite": "PlayMagicEffectInMagic 106157; PlayAttackEffect 105990"
+     "meaning": "effect 3 id + 1, bank 4: Spellblade: the hit of a charged weapon, in place of the hit effect of the weapon; with display flag 0x2000 also on a target that the spell struck",
+     "confidence": "HIGH",
+     "cite": "PlayAttackEffect 105990; PlayTargetMagicEffect 106368"
     },
     {
      "at": 51,
@@ -924,7 +924,7 @@
      "type": "s16be",
      "rt": "0xbc",
      "count": 6,
-     "meaning": "six values: [0] attack effect, [1] its variant (also the throw variant), [2] thrown-weapon effect, [3] attack motion, [4] hit effect + 1, [5] hit effect variant",
+     "meaning": "six values: [0] picture of the weapon in the hand, efcimg0_{n}, [1] its palette (also the variant of a throw), [2] effect of a throw, entry of bank 1 (23 for what is not thrown), [3] motion: bank 2 plays entry 2 + 2 x motion + hand, [4] hit effect + 1, in bank 4, [5] hit effect variant",
      "confidence": "HIGH for where",
      "cite": "EffectPlay 119099; PlayThrowItemEffect 106048; PlayAttackMotion 105880; PlayAttackEffect 105963"
     },

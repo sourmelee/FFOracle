@@ -65,6 +65,7 @@ class Canvas:
         self.m = np.eye(3)
         self.stack = []
         self.blend = 1
+        self.env = 0, (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 1.0)       # environment colour: mode, colour, added colour
         self.stats = {'quads': 0, 'pixels': 0, 'missing_textures': set()}
 
     # ---- matrix stack
@@ -174,7 +175,15 @@ class Canvas:
             if not ok.all():
                 iy, ix, tu, tv = iy[ok], ix[ok], tu[ok], tv[ok]
             texel = tex[tv, tu]
-        src = texel * col
+        mode, env, add = self.env
+        if mode in (1, 2) and tex is not None:
+            # BindTexture(tex, colour): GL_BLEND, black of the texture -> the added colour, white -> the colour mixed towards env
+            f = env[3]
+            to = [col[k] * (1 - f) + env[k] * f if mode == 1 else 1.0 for k in range(3)]       # mode 2 clamps upwards, to white
+            to, fro = np.minimum(np.array(to, np.float32), 1), np.minimum(np.array(add[:3], np.float32), 1)
+            src = np.concatenate([fro * (1 - texel[:, :3]) + to * texel[:, :3], texel[:, 3:] * col[3]], 1)
+        else:
+            src = texel * col
         self.stats['quads'] += 1
         self._blend(iy + box[1], ix + box[0], src[:, :3], src[:, 3])
 
@@ -256,10 +265,11 @@ TextureFn = Callable[[int, int], Optional[np.ndarray]]      # (group, entry) -> 
 
 
 def render_ops(canvas: Canvas, ops: list, layer_anime: dict, textures: TextureFn, layer_image: dict = None,
-               log: list = None) -> None:
+               log: list = None, nested=None) -> None:
     """Execute a ``keyframe.draw_ops`` stream.  ``layer_anime[li] = AnimeData`` for kind-3 layers
     (``MtxAnmCtrl::Draw``: push, flip, ``MtxAnmData::Draw`` at (int)frame, pop);
-    ``layer_image[li] = (group, entry)`` for kind-1 layers."""
+    ``layer_image[li] = (group, entry)`` for kind-1 layers; ``nested(canvas, layer, time, flip,
+    rgba)`` draws the effect a kind-4 layer holds."""
     layer_image = layer_image or {}
     cur_layer = None
     for op in ops:
@@ -302,6 +312,11 @@ def render_ops(canvas: Canvas, ops: list, layer_anime: dict, textures: TextureFn
                              (pr[0] << 24) | (pr[1] << 16) | (pr[2] << 8) | pr[3], 9)
                 canvas.pop()
             canvas.pop()
+        elif k == 'env':
+            canvas.env = op[1:]
+        elif k == 'efc':
+            if nested is not None:
+                nested(canvas, *op[1:])
         elif k == 'image':
             x, y, w, h, u, v, fl, rgba = op[1:]
             g_e = layer_image.get(cur_layer)

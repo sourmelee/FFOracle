@@ -137,6 +137,79 @@ class TestRender(unittest.TestCase):
         self.assertAlmostEqual(float(c.px[0, 0, 0]), 0.5)
 
 
+class TestNestedEffects(unittest.TestCase):
+    """A layer of kind 4 holds a whole effect with a clock of its own."""
+
+    @classmethod
+    def setUpClass(cls):
+        from ffd.effects.archive import EfcRecord
+        from ffd.services.effects import EffectSession
+
+        def holder(start=0.0, speed=1.0, hold=0, child=1):
+            r = EfcRecord(duration=10, layers=[[0, 4, 0, child, 1, 0, 0, 0]], tracks=[[0, 1, 0, 0, 0]], keys=[[0, 0, 0]])
+            r.add_value(9, struct.pack('<ihhff', 1, hold, 0, start, speed))
+            return r.build()
+
+        inner = EfcRecord(duration=10, layers=[[0, 5, 0, 0, 1, 0, 0, 0]], tracks=[[0, 2, 0, 0, 0]], keys=[[0, 0, 0], [5, 0, 1]])
+        for width in (10.0, 40.0):                       # a filled rectangle that grows at frame 5
+            inner.add_value(10, struct.pack('<iiffi', 1, 1, width, 8.0, 0))
+        records = [holder(), inner.build(), holder(start=5.0, speed=0.0), holder(hold=1), holder(child=9)]
+        offsets, at = [], 4 + 4 * (len(records) + 1)
+        for raw in records:
+            offsets.append(at)
+            at += len(raw)
+        bank = struct.pack(f'<{len(records) + 2}i', len(records), *offsets, at) + b''.join(records)
+        raw = struct.pack('<3i', 1, 12, 12 + len(bank)) + bank
+
+        class Files:
+            get = staticmethod(lambda name: raw if name == 'btlefc_sp.dat' else None)
+            image = staticmethod(lambda stem: None)
+            describe = staticmethod(lambda: 'test')
+        cls.session = EffectSession(Files())
+
+    def width(self, entry, frame):
+        self.session.load(0, entry)
+        result = self.session.render(frame)
+        shown = np.asarray(result.image.convert('RGB')).astype(int)
+        return int((shown != shown[0, 0]).any(2).any(0).sum()), result.notes
+
+    def test_the_inner_effect_plays_by_the_clock_of_the_layer(self):
+        self.assertEqual([self.width(1, f)[0] for f in (0, 4, 5, 9)], [10, 10, 40, 40])      # alone
+        self.assertEqual([self.width(0, f)[0] for f in (0, 4, 5, 9)], [10, 10, 40, 40])
+        self.assertEqual([self.width(2, f)[0] for f in (0, 9)], [40, 40])                    # starts at 5 and stands
+        self.assertEqual([self.width(3, f)[0] for f in (0, 9)], [10, 10])                    # held at its start
+
+    def test_variant_colours_reach_pictures_only(self):
+        from ffd.effects.archive import EfcRecord
+        from ffd.effects.keyframe import NO_ENV, DrawCtrl, EffectData, KeyFrameParam, View, draw_ops, set_view_param
+        from ffd.effects.render import Canvas, render_ops
+        r = EfcRecord(duration=4, layers=[[0, 1, 0, 0, 1, 0, 0, 0]], tracks=[[0, 1, 0, 0, 0]], keys=[[0, 0, 0]],
+                      variants=struct.pack('<i', 2) + struct.pack('<i8f', 1, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0, 1.0, 1.0)
+                      + struct.pack('<i8f', 2, *(0.2,) * 4, *(0.0,) * 4))
+        r.add_value(6, struct.pack('<i5f', 1, 0.0, 0.0, 2.0, 1.0, 0.0))
+        data = EffectData(r.build())
+        self.assertEqual((data.variants, data.variant(2), data.variant(-1)), (2, None, None))
+        kps = [KeyFrameParam()]
+        set_view_param(data, kps, 0, View(8, 8))
+        with self.assertRaises(NotImplementedError):                # the oracle's own stream has no colours
+            draw_ops(data, kps, DrawCtrl(8, 8, variant=0, bound={0: True}))
+        texture = np.array([[[0, 0, 0, 1], [1, 1, 1, 1]]], np.float32)       # a black and a white dot
+
+        def drawn(variant):
+            ops = draw_ops(data, kps, DrawCtrl(8, 8, variant=variant, bound={0: True}, full=True), tag_layers=True)
+            canvas = Canvas(8, 8, (0.0, 0.0, 0.0))
+            render_ops(canvas, ops, {}, lambda *_key: texture, {0: (0, 0)})
+            self.assertEqual(canvas.env, NO_ENV)                    # taken back after the layer
+            at = np.argwhere(canvas.px.any(2))
+            return canvas.px[at[0][0], 3:5].round(2).tolist() if len(at) else None
+        self.assertEqual(drawn(-1), [[0, 0, 0], [1, 1, 1]])
+        self.assertEqual(drawn(0), [[0, 0, 1], [1, .5, .5]])        # black takes the added colour, white goes half way to red
+        self.assertEqual(drawn(1), [[0, 0, 0], [1, 1, 1]])          # mode 2 clamps upwards, as the original does
+
+    def test_a_layer_that_names_no_effect_is_said(self):
+        self.assertEqual(self.width(4, 0), (0, ['nested effect layers [0] name no effect of the file']))
+
+
 def _retail():
     return np is not None and all(os.path.isfile(os.path.join(RAW, f)) for f in ('btlefc_sp.dat', 'btlanm_sp.dat'))
 

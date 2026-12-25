@@ -35,8 +35,8 @@ tools, Data browsers**.
   (the btlanm record: animations, keys, loops, parts drawn this frame); PNG / contact-sheet
   export; frame cache + *Pre-render* for smooth playback. Backed by `ffd/effects/anime.py`
   (MtxAnmData), `ffd/effects/render.py` (software MtxGraphics3D) and `ffd/services/effects.py`.
-  Known gaps: nested (kind-4) layers skipped, event layers ignored, variant colours, weapon /
-  object-bound animation layers drawn as placeholders.
+  Known gaps: event layers ignored, object-bound animation layers drawn as
+  placeholders.
 
 ## Phase 2 — Data Browser (DONE, 0.12.0)
 

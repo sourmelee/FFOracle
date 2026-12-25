@@ -22,6 +22,14 @@ commit as the changelog entry.
 
 - **Saves** (Project): the saved games in the scratchpads of *Final Fantasy* and *Final Fantasy II* for i-mode phones and on the user disk of *Final Fantasy* for MSX2, which has a field of its own in Sources. Members side by side with
   everything they wear, magic, things, words learnt, place, gil and time, opened chests with what they held, and the flags of the story with the events that use them. They are only read; *Save as JSON* and the export write them out.
+- **Effect Player for Final Fantasy V (Android)**: all 620 effects play, under the names of the spells, weapons, throws, monsters' attacks, scenes and battle backgrounds that show them. A stroke swings the weapon you choose.
+- **Effect Player, both games**: effects inside effects play (1,252 layers in Final Fantasy Dimensions and 1,982 in Final Fantasy V were left out before), and an effect with colours of its own shows them by name: *Osmose* is *Drain* in blue,
+  a hit takes the colour of its element.
+
+### Changed
+
+- **Effect Player**: more room for the names, and the buttons for pictures no longer fall off the edge.
+- **Data Browser, Final Fantasy V (Android)**: the four effects of a spell say when each is shown: on every target, on the whole party, on all monsters, or as the blow of a Spellblade.
 
 ## [0.63.0] - 2026-12-25
 

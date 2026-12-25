@@ -122,6 +122,7 @@ class EffectSession:
         # draw btlanm_sp bank 2 over efcimg0_{image}_{palette} (BattleClass::ReadWeaponImage);
         # None leaves them out, as the battle does without a weapon
         self.weapon = None
+        self.variant = -1                   # which colouring of the record (section 23), -1 = as the pictures are
         self._tex = ByteLRU(64*1024*1024, 128)
         self._cache = ByteLRU(64*1024*1024, 160)
         self.cache_limit = 160
@@ -148,9 +149,29 @@ class EffectSession:
     def load(self, bank: int, entry: int):
         self.bank, self.entry = bank, entry
         self.data = K.EffectData(self.efc, record_offset(self.efc, bank, entry))
-        self.layers = []
-        for i in range(self.data.nlayers):
-            L = self.data.layer(i)
+        self.layers = self._layers(self.data)
+        counts = dict(self.index())
+        self.children = {}                              # layer -> (record, its layers) of the effect it holds
+        for L in self.layers:
+            if L.type == 0 and L.kind == 4 and 0 <= L.b < counts.get(L.a, 0):
+                inner = K.EffectData(self.efc, record_offset(self.efc, L.a, L.b))
+                self.children[L.index] = inner, self._layers(inner)
+        self._cache.clear()
+        self.variant = -1
+        self.reset()
+
+    def set_weapon(self, weapon):
+        """Put a weapon, (picture, palette) of ``efcimg0``, into the hand, or take it away with ``None``."""
+        if weapon != self.weapon:
+            self.weapon = weapon
+            if self.bank is not None:
+                self.layers = self._layers(self.data)
+                self._cache.clear()
+
+    def _layers(self, data) -> list:
+        layers = []
+        for i in range(data.nlayers):
+            L = data.layer(i)
             li = LayerInfo(i, L[0], L[1], L[2], L[3], L)
             if L[0] == 0 and L[1] in (2, 3) and L[2] not in (0, 1, 2, 5) and L[2] >= 0 and self.anm:
                 try:
@@ -164,9 +185,8 @@ class EffectSession:
                     li.anime.bindings = [(0, int(img), int(pal))] * max(1, li.anime.n_images)
                 except (struct.error, IndexError):
                     li.anime = None
-            self.layers.append(li)
-        self._cache.clear()
-        self.reset()
+            layers.append(li)
+        return layers
 
     @property
     def duration(self) -> int:
@@ -210,12 +230,11 @@ class EffectSession:
     def evaluate(self, n: int) -> FrameResult:
         self._advance_to(n)
         notes = []
-        # nested (kind 4) layers are not modelled yet: leave them unbound so the stream skips them
-        nested = [L.index for L in self.layers if L.type == 0 and L.kind == 4]
-        if nested:
-            notes.append(f'nested effect layers {nested} skipped (not modelled)')
-        dc = K.DrawCtrl(self.w, self.h, flip=self.flip, color=self.color, matrix=True,
-                        bound={L.index: True for L in self.layers if L.type == 0 and L.kind != 4})
+        lost = [L.index for L in self.layers if L.type == 0 and L.kind == 4 and L.a >= 0 and L.index not in self.children]
+        if lost:
+            notes.append(f'nested effect layers {lost} name no effect of the file')
+        dc = K.DrawCtrl(self.w, self.h, flip=self.flip, color=self.color, matrix=True, full=True, variant=self.variant,
+                        bound={L.index: True for L in self.layers if L.type == 0 and (L.kind != 4 or L.index in self.children)})
         try:
             ops = K.draw_ops(self.data, self._kps, dc)
         except NotImplementedError as e:
@@ -223,9 +242,23 @@ class EffectSession:
             ops = []
         return FrameResult(n, [bytes(k.b) for k in self._kps], ops, notes=notes)
 
-    def annotate(self, ops: list) -> list:
+    def _draw_nested(self, log):
+        """What draws the effect inside a layer: its own clock, no position and no anchors, flip and colour from the layer."""
+        def draw(canvas, li, time, flip, rgba):
+            data, layers = self.children[li]
+            kps = [K.KeyFrameParam() for _ in range(data.nlayers)]
+            view = self._view()
+            view.nested = True
+            K.set_view_param(data, kps, int(time), view)
+            ops = K.draw_ops(data, kps, K.DrawCtrl(self.w, self.h, flip=flip, color=rgba, nested=True, matrix=False,
+                                                   bound={L.index: True for L in layers if L.type == 0 and L.kind != 4}))
+            render_ops(canvas, self.annotate(ops, layers), {L.index: L.anime for L in layers if L.anime is not None}, self.texture,
+                       {L.index: (L.a, L.b) for L in layers if L.kind == 1 and L.type == 0}, log)
+        return draw
+
+    def annotate(self, ops: list, layers: Optional[list] = None) -> list:
         """Insert ``('layer', li)`` markers: every depth-1 ``push`` opens the next drawable layer."""
-        drawable = [L.index for L in self.layers if L.type == 0]
+        drawable = [L.index for L in layers or self.layers if L.type == 0]
         out, depth, it = [], 0, iter(drawable)
         for op in ops:
             if op[0] == 'push':
@@ -239,7 +272,7 @@ class EffectSession:
 
     def render(self, n: int, zoom: int = 1, hide: set = frozenset(), solo: Optional[int] = None) -> FrameResult:
         key = (n, zoom, frozenset(hide), solo, self.bg, self.flip, self.color, tuple(self.base_pos),
-               tuple(self.target_pos), self.obj_size)
+               tuple(self.target_pos), self.obj_size, self.variant)
         hit = self._cache.get(key)
         if hit is not None:
             self._cache.move_to_end(key)
@@ -252,7 +285,7 @@ class EffectSession:
 
     def cached(self, n: int, zoom: int = 1, hide: set = frozenset(), solo: Optional[int] = None) -> bool:
         return (n, zoom, frozenset(hide), solo, self.bg, self.flip, self.color, tuple(self.base_pos),
-                tuple(self.target_pos), self.obj_size) in self._cache
+                tuple(self.target_pos), self.obj_size, self.variant) in self._cache
 
     def _render(self, n: int, zoom: int, hide, solo) -> FrameResult:
         r = self.evaluate(n)
@@ -263,7 +296,7 @@ class EffectSession:
         anime = {L.index: L.anime for L in self.layers if L.anime is not None}
         image = {L.index: (L.a, L.b) for L in self.layers if L.kind == 1 and L.type == 0}
         log = []
-        render_ops(cv, ops, anime, self.texture, image, log)
+        render_ops(cv, ops, anime, self.texture, image, log, self._draw_nested(log))
         r.image = cv.to_image(zoom)
         r.stats = {'quads': cv.stats['quads'], 'pixels': cv.stats['pixels'],
                    'missing': sorted(x for x in cv.stats['missing_textures'] if x)}
@@ -287,7 +320,7 @@ def _filter_layers(ops, hide, solo):
         if op[0] == 'push':
             depth += 1
         if skip and depth >= 2 and op[0] not in ('push', 'pop'):
-            if op[0] in ('anm', 'image', 'rect', 'rect_fill', 'circle', 'circle_fill'):
+            if op[0] in ('anm', 'efc', 'image', 'rect', 'rect_fill', 'circle', 'circle_fill'):
                 continue
         if op[0] == 'pop':
             depth -= 1

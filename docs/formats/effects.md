@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Section index](README.md)
 
-*Rewritten 2026-09-28 (FFOracle 0.11.x; §4 rendering added the same day); audit snapshot 2026-11-19. Replaces the 2026-06-10 "viewer-only, largely undecoded"
+*Rewritten 2026-09-28 (FFOracle 0.11.x; §4 rendering added the same day); audit snapshot 2026-12-25. Replaces the 2026-06-10 "viewer-only, largely undecoded"
 page. Everything below is **HIGH, ARM** unless labelled otherwise: executed natively under Unicorn
 by `tools/effect_oracle.py` and reproduced by the models `ffd/effects/lifecycle.py` and
 `ffd/effects/keyframe.py`. Citations: `libjniproxy_c.c` line (c:) and ELF address (Ghidra labels
@@ -259,15 +259,25 @@ mismatches (2026-10-27); mutation of `graphics3d.apply_efc_ops` with the matrix 
 calls against the fixture: 146 mutants, 138 killed, the 8 survivors equivalent (`maps.md` "The
 frame").
 
-Read from the ARM code, **not modelled** (the model raises): the **variant environment colour**
+Read from the ARM code and **modelled without the oracle** (MEDIUM; 2026-12-25): the **variant environment colour**
 — with variant ≥ 0, nested bit 0 clear and variant below the data's count (+0x80), each drawn
 layer first loads the env colour mode and colours (+0x5bc / +0x5c0 / +0x5d0) from the data's
 table +0x88 (0x24-byte entries: mode, four env, four add colours) and afterwards calls
 `ResetEnvColorMode` — mode 0, env (1, 1, 1, 1), add (0, 0, 0, 1): the defaults, not what was set
-before; and **kind 4** (a nested effect, unless nested bit 0): the child controller
-(`EfcRefObj` +0x10) gets position 0, time = start (+8) + speed (+0xc) · (+0x90 − +0x94) when +4
-= 0, flip = +6, the colour; then its `SetViewParam`, its clock (+0x34 += +0x38 when +0x1a) and
-its `MtxEfcData::Draw` without a matrix.
+before. The number in a spell's or weapon's row is one more than the entry (0 = as drawn; `EffectPlay` keeps
+number − 1). `draw_ops` gives `env` operations around each layer when `DrawCtrl.full` is set; `render.py` mixes a
+texture as `BindTexture` does (§4.2): black takes the added colour, white the layer's colour mixed towards env.
+Layers of nested effects keep what the layer around them loaded.
+
+Also so (MEDIUM; 2026-12-25): **kind 4**, a
+nested effect, unless nested bit 0. Its content is a 16-byte entry of section 9: visible i32, hold
+i16, flip i16, start f32, speed f32. The child controller (`EfcRefObj` +0x10) gets position 0, time =
+start (+8), plus speed (+0xc) · (+0x90 − +0x94) when hold (+4) is 0, flip = +6, the colour; then its
+`SetViewParam`, its clock (+0x34 += +0x38 when +0x1a) and its `MtxEfcData::Draw` without a matrix.
+`draw_ops` gives an `efc` operation for it when `DrawCtrl.full` is set and raises otherwise, as
+the oracle's fixtures expect; `ffd/services/effects.py` draws the child into the same canvas. The
+files agree with this reading: 1,252 layers of Final Fantasy Dimensions and 1,982 of Final Fantasy V
+(Android) hold an effect, and no such effect of Final Fantasy V holds another.
 
 ### 3.5 Drawing effect objects — HIGH (ARM, 2026-10-26)
 
@@ -428,7 +438,8 @@ three encodings: `ICP` paletted (`ffd.containers.obb.decode_icp`), plain PNG, an
 
 Every record evaluates; 196 btlanm records parse and draw at every frame. Part orientations in
 use: 0 (most), 1, 2, 3, 4, 6; 29 parts rotate; 11 parts carry a non-white colour. Nested effect
-layers (kind 4) are skipped by the preview (§5).
+layers (kind 4) play since 2026-12-25 (§3.4). The same reader plays the 620 records of Final Fantasy V
+for Android, whose file has the same form (`ffd/titles/ff5/effects.py`).
 
 ## 5. Writing effects; the Mobile originals
 
@@ -448,8 +459,7 @@ layers (kind 4) are skipped by the preview (§5).
 * **Event layers (type 1) — read 2026-12-23, HIGH:** the second track is a **sound** at a frame: its keys index section 22, whose s16 is the number of `snd2_{n}` (all of them exist).
   The fourth track is the colour of the battle background (`MtxEfcData::SetViewParam`, taken up in `BattleClass::BattleMain`).
   `ffd.services.names.effect_parts` reads both. The first and third track have no retail key with a meaning found yet.
-* **Presentation-only, not modelled**: the playing of event layers (battle's MtxEfcEventCtrl), nested-effect
-  (kind 4) drawing and variant environment colours (both read from the ARM code: §3.4), the
+* **Presentation-only, not modelled**: the playing of event layers (battle's MtxEfcEventCtrl), the
   MtxObjCtrl updates `SetViewParam` makes for layers bound to the base / target object. Drawing
   in the 3D field mode is modelled (`maps.md` "The frame", family `mapfield`).
 * **`ffd/images/graphics3d.py` mutation check** (`tools/mutation_check.py run --module

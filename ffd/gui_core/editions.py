@@ -93,7 +93,7 @@ EDITIONS = (
     Edition("ff4ay-psp", FF4, "The After Years, PSP", "PSP", _ROM, lambda data: "ff4-psp" in data.titles,
             "the disc of Final Fantasy IV: The Complete Collection for PSP (.chd, USA)", "ff4aypsp"),
     Edition("ff5-android", FF5, "Android", "Android",
-            frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio", "boot"}),
+            frozenset({"export", "maps", "scripts", "effects", "gallery", "tables", "compare", "text", "audio", "boot"}),
             lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),
     Edition("ff5-snes", FF5, "SNES", "SNES", _ROM, lambda data: "ff5-snes" in data.titles,
             "a Final Fantasy V cartridge file (.sfc), Japanese or RPGe", "ff5snes"),
