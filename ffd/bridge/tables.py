@@ -336,9 +336,17 @@ def convert_battle_script(b: Script, to_android: bool, report: Optional[Report] 
     return bytes(out)
 
 
-def script_messages(b: Script, android: bool) -> set:
-    """Numbers of the battle texts that a record shows."""
+def _script_lines(b: Script, android: bool):
     reach = android_bsc.iter_reachable if android else mobile_bsc.iter_reachable
     hooks = struct.unpack_from(">4h", b, 0)
-    code = reach(b, [2 * k + h for k, h in enumerate(hooks) if h >= 0] + [8], 8, len(b))
-    return {i.args["msg"] for i in code.values() if "msg" in i.args}
+    return reach(b, [2 * k + h for k, h in enumerate(hooks) if h >= 0] + [8], 8, len(b)).values()
+
+
+def script_messages(b: Script, android: bool) -> set:
+    """Numbers of the battle texts that a record shows."""
+    return {i.args["msg"] for i in _script_lines(b, android) if "msg" in i.args}
+
+
+def script_grounds(b: Script) -> set:
+    """Backgrounds that a record of the phone's changes to (LOAD_BG)."""
+    return {i.args["bg"] for i in _script_lines(b, False) if i.name == "LOAD_BG"}

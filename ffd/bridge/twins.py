@@ -42,7 +42,7 @@ def offset(p: PhoneMap, a: AndroidMap) -> Optional[Tuple[float, int, int]]:
     return best[0] / total, best[1], best[2]
 
 
-def _arrivals(m) -> Dict[Tuple[int, int], Tuple[int, int, int]]:
+def arrivals(m) -> Dict[Tuple[int, int], Tuple[int, int, int]]:
     """{(event, which jump): (map, x, y)} of the map changes in a map's scripts."""
     out = {}
     for e in m.events:
@@ -61,8 +61,8 @@ def by_ways(ours: Mapping[int, PhoneMap], theirs: Mapping[int, AndroidMap], numb
     found = set()
     for n, m in ours.items():
         if n in theirs:
-            b = _arrivals(theirs[n])
-            for k, (to, x, y) in _arrivals(m).items():
+            b = arrivals(theirs[n])
+            for k, (to, x, y) in arrivals(m).items():
                 if to == number and x >= 0 and b.get(k, (None,))[0] == number:
                     found.add((b[k][1] - x, b[k][2] - y))
     return found.pop() if len(found) == 1 else None

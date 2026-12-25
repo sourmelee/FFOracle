@@ -37,6 +37,14 @@ class Place:
     source: str = "Android's size"
 
 
+class Places(Dict[int, Place]):
+    """The places of a chapter's maps. ``other``: (scenario, map) -> the place in another chapter, for the doors of the open world."""
+
+    def __init__(self, rows=(), other: Optional[Callable[[int, int], Optional[Place]]] = None):
+        super().__init__(rows)
+        self.other = other
+
+
 def _s16(b, p):
     return int.from_bytes(b[p:p + 2], "big", signed=True)
 
@@ -48,7 +56,7 @@ def _put(c: bytes, p: int, value: int, size: int) -> bytes:
 def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: bool, limits: Tuple[int, int], report: Report) -> List[bytes]:
     """The commands with every named cell moved from Android's to the phone's picture (``back``: the other way)."""
     sign = 1 if back else -1
-    out, known = list(commands), {}
+    out, known, scenario = list(commands), {}, None
 
     def cell(i, px, py, size, place, bounds=None):
         c = out[i]
@@ -94,15 +102,19 @@ def move(commands: List[bytes], here: Place, places: Mapping[int, Place], back: 
             rule = PLACES_IN_CALLS.get(_s16(c, 3))
             if rule and all(v in known for v in rule):
                 value = lambda v: int.from_bytes(out[known[v][0]][known[v][1]:known[v][1] + 4], "big", signed=True)   # noqa: E731
-                there = places.get(value(rule[0]))
+                other = getattr(places, "other", None)
+                there = other(scenario, value(rule[0])) if scenario is not None and other else places.get(value(rule[0]))
                 if there and not hidden(there, value(rule[1]), value(rule[2])):
                     for v, d in zip(rule[1:], (there.dx, there.dy)):
                         if d and value(v) >= 0:
                             line, p = known[v]
                             out[line] = _put(out[line], p, value(v) + sign * d, 4)
             known = {}
+            scenario = None
+        elif op == 0x03 and len(c) == 17 and c[2:7] == b"\0\0\5\0\3":                              # variable 5:3: the next change of the map leads to another chapter
+            scenario = int.from_bytes(c[13:17], "big", signed=True)
         elif op == 0x57:
-            known = {}
+            known, scenario = {}, None
     return out
 
 

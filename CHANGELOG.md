@@ -22,10 +22,15 @@ commit as the changelog entry.
 
 - **Stand-ins in rebuilt chapters.** Missing characters, monsters and tile sheets are Android's pictures in the phone's style instead of magenta stripes; `report.json` lists them apart as not approved.
   `--missing placeholder` keeps the old way.
+- **The open world of the Finale** (`ffd/bridge/ends.py`): the 147 doors of its first part into earlier chapters, the three of the second and the 150 ways back stay in the rebuilt files, for FFTrainman, which
+  opens the other chapter's file there. `tools/bridge.py build 0,3,4,5` writes the dumped chapters "with doors". `--closed` leaves the ways out.
 
 ### Fixed
 
 - Rebuilt chapters: tiles that only Android's sheets have are drawn into the phone's sheets and keep their numbers, and the ways of tiles come from Android. Closed doors stopped the story of Dusk.
+- Rebuilt second part of the Finale: the last battle stopped because a background that only its script names was missing; the card after it stopped because the figure it stands on was missing; in the last hall
+  the confirm key could put the player aboard a person for good.
+- Rebuilt chapters: battle backgrounds with all palettes that their maps ask for.
 - Rebuilt first part of the Finale: ways to a map that the phone had narrower (the last hall) led outside it.
 - Phone-style pictures: one new colour for each colour of the phone, from the places where Android's colour is nearest (monsters 98 % right, before 94 %); tile sheets are no longer recoloured.
 

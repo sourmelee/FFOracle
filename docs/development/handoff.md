@@ -219,6 +219,10 @@ discs and of the FF6 Android archive hold a lock while they read, since pages lo
 Open: what FFSentinel's two pages leave open (the rows that show a spell, commands from 60 on, rules of battle, a real save), a page of effects, a page for saves. Next: PSP, then phones, then MSX.
 Validation of 0.60.0 on Linux with Tk 9.0: 1,999 tests, 49 skipped, one module not run (`pytest` missing); one rule of `test_patches` had to learn that a cartridge may serve two entries, and passes since; a one-byte IPS reaches both games; `view_check.py --title` finds 88 of 88 pages fine with the cartridge, the disc, both WonderSwan Color and both Famicom cartridges; both editions exported in full. Not run on Windows.
 
+**Unreleased, 2026-12-25: rebuilt chapters that can be played to their ends.** Stand-ins instead of stripes, Android's added tiles and ways, the open world of the Finale with files "with doors" for the
+dumped chapters, mended ends (`docs/development/bridge.md`). Validation: `tests/test_bridge.py`; FFTrainman's story probe reaches the end of all nine rebuilt chapters, the last with four routes.
+Useful next step: compare the rebuilt files with the original program frame by frame; review the stand-ins.
+
 **0.59.0, 2026-12-25 (with the PlayStation editions below):** the ends of rebuilt chapters and the ways between chapters (`ffd/bridge/ends.py`); Dragoon, Memorist, Paladin and the Ending play to their end in FFTrainman. Next: the story steps where its explorer stops in Dancer, Ninja, Dusk and the Finale, and whether the Finale should carry the towns of other chapters.
 
 **0.59.0, 2026-12-25: Final Fantasy and Final Fantasy II (PlayStation, *Final Fantasy Origins*).** `ffd/titles/ff1psx/` and `ff2psx/` inherit from `ff1wsc/` and `ff2wsc/`, whose classes got hooks for what

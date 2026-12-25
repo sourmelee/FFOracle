@@ -261,7 +261,7 @@ class EndTests(unittest.TestCase):
         out = []
         for number, kind, commands in events:
             head = bytearray(60 if phone else 63)
-            head[1], head[7] = number, kind
+            head[:2], head[7] = number.to_bytes(2, "big"), kind
             out.append(Event(bytes(head), list(commands)))
         return SimpleNamespace(width=size, height=size, events=out)
 
@@ -284,6 +284,33 @@ class EndTests(unittest.TestCase):
         ours = {n: self.map(*[(e.number, e.head[7], e.commands) for e in m.events], phone=True) for n, m in world.items()}
         self.assertEqual(ends.close(ours, world, donor, 2, last, found, report), 91)
         self.assertEqual([c for c in ours[90].events[0].commands if c[0] == 0x6B], [self.jump(91)])
+
+    def test_doors_of_the_open_world_stay(self):
+        from ffd.bridge import chapter, ends, scripts
+        other = lambda n: bytes.fromhex("03090000050003000000000007") + n.to_bytes(4, "big")                         # noqa: E731
+        page = bytes.fromhex("0309000005000200000000000700000004")
+        asks = bytes.fromhex("3d000001000000010000000a08020000000000000001") + b"\0\0\0\6"
+        call, end = bytes.fromhex("66010001040000"), b"\x57"
+        script = [other(11), self.jump(1), page, asks, b"\0\0", call, end, other(4), self.jump(3), call]
+        self.assertEqual(ends.doors(script, 2), {0, 1, 2, 3, 4, 5})                                                    # the way to 4 is no way of the open world
+        self.assertEqual(ends.doors(script, 11), {7, 8, 9})
+        report = scripts.Report()
+        kept = chapter.fold(list(script), report, 1, False, ends.doors(script, 2))
+        self.assertEqual(kept[:6], script[:6])
+        self.assertNotEqual(kept[7], script[7])
+
+    def test_lines_put_in_front_move_the_jumps_behind(self):
+        from ffd.bridge import ends
+        got = ends.insert([b"\x3f\0\3", b"\x3f\0\1", b"\x32\1", b"\x57"], 1, [b"\x32\7", b"\x32\7"])
+        self.assertEqual(got, [b"\x3f\0\5", b"\x32\7", b"\x32\7", b"\x3f\0\1", b"\x32\1", b"\x57"])
+
+    def test_teleport_leads_home(self):
+        from ffd.bridge import ends
+        common = self.map((ends.TELEPORT, 1, [b"\x3f\0\2", b"\x57", ends.RETURN + bytes(20), b"\x57"]), phone=True)
+        got = ends.teleport_home(common).events[0].commands
+        self.assertEqual([c[0] for c in got], [0x3F, 0x57, 0x3D, 0x03, 0x6B, 0x57])
+        self.assertEqual((got[2][24:26], len(got[2]), len(got[3])), (b"\0\4", 26, 17))
+        self.assertEqual(got[0], b"\x3f\0\2")
 
     def test_a_chapter_without_a_save_map_gets_one(self):
         from ffd.bridge import ends, scripts

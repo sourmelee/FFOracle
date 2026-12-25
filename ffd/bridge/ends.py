@@ -8,13 +8,15 @@ Finale (2770, 2771), though nothing leads there any more; the three dumped chapt
 (HIGH). Here every last script of a lost chapter leads there again. Dragoon and the second part of the Finale have no such map: they
 get one after Ranger's, and the place to go on is estimated (LOW).
 
-The other ways into another chapter (crystals of a cleared chapter, the doors of the open world of the Finale) have no
-counterpart in a file of one chapter and are left out.
+The open world of the Finale reuses 113 places of the ten chapters before it: its doors write another scenario to 5:3, and scripts
+behind flag 5:10 lead back. A phone holds one chapter and its program does not know 5:3, but FFTrainman opens the other chapter's
+file there. These ways are kept as Android has them (:func:`doors`), with the cells of the phone's maps. The phone's own program
+never sees flag 5:10 in a chapter before the Finale. The crystals that lead from one cleared chapter to the next but one stay out.
 """
 from __future__ import annotations
 
 import copy
-from typing import Dict, List, Mapping, NamedTuple, Optional, Tuple
+from typing import Dict, List, Mapping, NamedTuple, Optional, Set, Tuple
 
 from .records import AndroidMap, Event, PhoneMap
 from .scripts import Report
@@ -75,6 +77,69 @@ def ways(theirs: Mapping[int, AndroidMap], scenario: int) -> List[Way]:
     return out
 
 
+def _open(scenario: int, other: int) -> bool:
+    return scenario > DUSK or other > DUSK
+
+
+def doors(commands: List[bytes], scenario: int) -> Set[int]:
+    """The lines of a script that lead to a chapter of the open world: from the first that names it to the call that changes the map."""
+    out: Set[int] = set()
+    first = other = None
+    for i, c in enumerate(commands):
+        if len(c) == 17 and c[0] == 3 and c[3:5] == SCENARIO[:2]:
+            first = i if first is None else first
+            if c[3:7] == SCENARIO:
+                other = int.from_bytes(c[13:17], "big", signed=True)
+        elif _is_jump(c):
+            if other not in (None, scenario) and _open(scenario, other):
+                call = next((k for k in range(i, len(commands)) if commands[k][:1] in (b"\x66", b"\x57")), i)     # flags of the other chapter may still choose the cell
+                out.update(range(first, call + 1))
+            first = other = None
+        elif c[:1] == b"\x57":
+            first = other = None
+    return out
+
+
+ASKED = b"\1\0\0" + SCENARIO[:2] + OPEN_WORLD.to_bytes(4, "big")                 # a flag of bank 5, number 10, in a condition
+
+
+def _asks(e: Event) -> bool:
+    """Whether a script, or its being there at all, depends on flag 5:10."""
+    heads = (e.head[9:14], e.head[14:19])
+    return any(h[0] and h[1] == 5 and int.from_bytes(h[2:4], "big") == OPEN_WORLD for h in heads) or any(c[:1] == b"\x3d" and ASKED in c for c in e.commands)
+
+
+def leads_home(m: AndroidMap, scenario: int) -> bool:
+    """A map of an earlier chapter that the Finale uses: a script of it leads back there, or asks whether the world is open."""
+    return scenario <= DUSK and any(doors(e.commands, scenario) or _asks(e) for e in m.events)
+
+
+TELEPORT, RETURN = 265, b"\x6b\2\4\0\4"                                    # common event: Teleport; the change of the map to the place kept by 0x5e
+HOME = (bytes.fromhex("3d000001000000050000000a08020000000000000001") + bytes(4), bytes.fromhex("0309000005000300000000000700000000")[:13] + (DUSK + 1).to_bytes(4, "big"))
+
+
+def insert(commands: List[bytes], at: int, new: List[bytes]) -> List[bytes]:
+    """New lines in front of line ``at``; jumps to the lines behind it move along."""
+    out = []
+    for c in commands:
+        p = {0x3B: 4, 0x3D: 24, 0x3F: 1}.get(c[0]) if c else None
+        if p and int.from_bytes(c[p:p + 2], "big") > at:
+            c = c[:p] + (int.from_bytes(c[p:p + 2], "big") + len(new)).to_bytes(2, "big") + c[p + 2:]
+        out.append(c)
+    return out[:at] + list(new) + out[at:]
+
+
+def teleport_home(common: PhoneMap) -> PhoneMap:
+    """Teleport in a place that the Finale borrowed: the kept place is on the Finale's world (common event 265 of Android, lines 104 to 108)."""
+    common = copy.deepcopy(common)
+    e = next((e for e in common.events if e.number == TELEPORT), None)
+    at = next((i for i, c in enumerate(e.commands) if c.startswith(RETURN)), None) if e else None
+    if at is not None:
+        ask, go = HOME
+        e.commands = insert(e.commands, at, [ask[:-2] + (at + 2).to_bytes(2, "big"), go])
+    return common
+
+
 def _save_map(theirs: Mapping[int, AndroidMap]) -> Optional[int]:
     for n, m in theirs.items():
         for e in m.events:
@@ -111,8 +176,9 @@ def _cut(e: Event, first: int) -> bool:
     return True
 
 
-def leave_out(theirs: Mapping[int, AndroidMap], scenario: int, report: Report) -> Optional[Way]:
-    """Takes the ways to other chapters out of the scripts; gives back the one that ends the chapter."""
+def leave_out(theirs: Mapping[int, AndroidMap], scenario: int, report: Report, world: bool = False) -> Optional[Way]:
+    """Takes the ways to other chapters out of the scripts; gives back the one that ends the chapter. ``world``: the open world of the
+    Finale stays."""
     found, last = ways(theirs, scenario), None
     for w in found:
         m = theirs[w.map]
@@ -121,6 +187,8 @@ def leave_out(theirs: Mapping[int, AndroidMap], scenario: int, report: Report) -
             continue
         if _closes(m, e, w):
             last = w
+            continue
+        if world and _open(scenario, w.scenario):
             continue
         report.lost("a way into another chapter left out", (w.map, w.event, w.scenario, w.target))
         inside = [i for i, c in enumerate(e.commands) if _is_jump(c) and jump_values(c)[0] in theirs]
@@ -161,4 +229,9 @@ def close(ours: Dict[int, PhoneMap], theirs: Mapping[int, AndroidMap], donor: Ma
         event.commands = [to_map(card[-2], before), card[-1]]
     else:
         event.commands = [to_map(c, save) if _is_jump(c) else c for c in card]
+        figure = next((e for e in (light or donor[CARD_MAP]).events if e.number == 1), None)          # the words on the card stand on it
+        m = ours[last.map]
+        if figure and not any(e.number == 1 and e.head[7] == 0 for e in m.events):
+            free = next(k for k in range(2, 100) if all(e.number != k for e in m.events))
+            m.events = [Event(free.to_bytes(2, "big") + e.head[2:], e.commands) if e.number == 1 else e for e in m.events] + [copy.deepcopy(figure)]
     return save

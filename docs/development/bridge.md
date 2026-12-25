@@ -92,15 +92,26 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
   battles) and the Ending run to the chapter's end.** In Dancer (30 maps), Ninja (68), Dusk (16) and both parts of the Finale (37 and 86) nothing stops with an error, but the explorer does
   not find the next step of the story: open whether that is the explorer or the conversion.
 
+## The open world of the Finale
+
+On Android a script that writes another scenario to variable 5:3 and then jumps means a map of that scenario (HIGH: `FieldClass::LoadData`). The Finale reuses the earlier chapters
+that way: 147 doors lead from the first part into maps of the scenarios 0 and 2 to 10, three from the second part into Ranger's Alfheim, and 150 scripts behind flag 5:10 lead back. Rusalka's crane
+passes through a warehouse of Bard (map 209), so the story itself needs one of them.
+
+* A rebuilt file keeps these ways with their lines as Android has them (`ends.doors`), the page register 5:2 included, and with the cells of the phone's maps (`Sources.place`). A phone's
+  program ignores both variables and never sees flag 5:10 in a chapter before the Finale, so nothing changes for it. **FFTrainman** opens the other chapter's file there. `--closed` leaves the ways out.
+* The four dumped chapters lack those scripts, and 37 of the places. `build 0,3,4,5` writes files "with doors": the dump's tables, pictures and cells, Android's scripts throughout, because
+  Android mended what a second visit would start again (map 1015 of Bard asks flag 1:65, the phone 1:66). They serve visits from the Finale; the dumps stay what one plays.
+* Teleport in a borrowed place leads to the Finale's world (Android's common event 265, lines 104 to 108; `ends.teleport_home`).
+* How the phone's own Finale had them is unknown. Its first part ended with the gate `0x61`, chapter 12 (map 2760, recovered; HIGH).
+
 ## Limits
 
 * Effects that only lost chapters used: a few field effects do not show; 89 battle effects show the plain hit instead, because an action without its effect stops the
   phone's program. Android's screen filter (`0x96`) has no counterpart.
 * The phone has places for 31 figures on a map besides the player (HIGH: `class_10.field_327`, 32 rows). Five maps of Dancer and Finale 2 have more on Android (340, 360, 395;
   1698, 1699): 38 figures without a script are left out there and listed in the report.
-* **Ways between chapters.** On Android a script that writes another scenario to variable 5:3 and jumps means a map of that scenario (HIGH: `FieldClass::LoadData`). A phone file holds one
-  chapter: crystals to other chapters are left out (1 or 2 per chapter), and the first part of the Finale loses 147 doors into the towns of earlier chapters. How the phone's Finale had them
-  is unknown. A few jumps to maps that no chapter has remain on test maps.
+* A few jumps to maps that no chapter has remain on test maps. The crystals from one cleared chapter to the next but one are left out.
 * Where Dragoon and the second part of the Finale go on after their save is estimated (LOW); the other places are the original's.
 * Shops show 16 goods on the phone; six shops of Finale 1 have more and lose the rest.
 * **The songs are new work**, drafts heard by a program from Android's chiptunes: 9, 10, 14 and 20. Song 15 has a name and no music on either platform; 43 and 45 are reserved numbers.

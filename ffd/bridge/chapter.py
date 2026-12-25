@@ -18,7 +18,7 @@ import re
 import struct
 from collections import Counter, OrderedDict, defaultdict
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from PIL import Image
 
@@ -65,6 +65,9 @@ class Sources:
         if missing not in ("stand-in", "placeholder"):
             raise ValueError(f"missing art: {missing}")
         self.missing = missing
+        self.world = True                                                                          # keep the ways between chapters that the Finale's world needs
+        self._places: Dict[Tuple[int, int], Optional[maps.Place]] = {}
+        self._ways: Dict[int, tuple] = {}
         self._added = self._sheet_tiles = None
         self.before = {g: b for g, (b, _f) in dumps.items()}
         self.phone = {g: f for g, (_b, f) in dumps.items()}
@@ -103,6 +106,27 @@ class Sources:
                     out[number] = AndroidMap.read(blob[at:at + size])
                 at += size
         return out
+
+    def place(self, scenario: int, number: int) -> Optional[maps.Place]:
+        """Where the phone's cells of a map lie in Android's, for any chapter."""
+        key = scenario, number
+        if key not in self._places:
+            if scenario not in self._ways:
+                ours = self.phone_maps(scenario)
+                self._ways[scenario] = ours, self.android_maps(scenario) if f"mpkh{scenario}.dat" in self.android else {}
+            ours, theirs = self._ways[scenario]
+            m, a, got = ours.get(number), theirs.get(number), None
+            if a is not None and a.layers and a.layers[0].cells and number != COMMON:
+                if m is not None and m.cells[0]:
+                    got = twins.place(m, a, "recovered" if scenario in self.recovered else "dump")
+                    moved = twins.by_ways(ours, theirs, number) if (m.width, m.height) != (a.width, a.height) else None
+                    if moved:                                                                      # where its pictures are other tiles, its doors tell
+                        got = maps.Place(*moved, m.width, m.height, got.source)
+                else:
+                    f = self.known().twin(a)
+                    got = f[5] if f else None
+            self._places[key] = got
+        return self._places[key]
 
     def known(self) -> twins.Known:
         if self._known is None:
@@ -436,15 +460,21 @@ def _title_numbers(sections: Mapping[int, bytes], scenario: int) -> List[int]:
     return [detail[f"v940[{k}]"] for k in range(3)]
 
 
-def fold(commands: List[bytes], report: Report, page: int = -1, closed: bool = False) -> List[bytes]:
+NO_SHIPS = bytes.fromhex("0400000000040001")                      # flag 0:4 = 1
+
+
+def fold(commands: List[bytes], report: Report, page: int = -1, closed: bool = False, keep: Iterable[int] = ()) -> List[bytes]:
     """Conditions on variables that only Android's program sets, decided once: true = go on, false = jump. ``closed``: so is flag 5:10,
     which opens the world of the Finale in earlier chapters; no script of the three dumps asks for it. Android's scripts also turn
     to the flags of other chapters (variable 5:2 = page); a phone has only its own chapter's, so there everything is still 0 and what
-    is written goes nowhere."""
+    is written goes nowhere. ``keep``: lines that stay (:func:`ends.doors`)."""
     out, now = [], page
     s16 = lambda b, p: int.from_bytes(b[p:p + 2], "big", signed=True)                             # noqa: E731
     s32 = lambda b, p: int.from_bytes(b[p:p + 4], "big", signed=True)                             # noqa: E731
-    for c in commands:
+    for i, c in enumerate(commands):
+        if i in keep:
+            out.append(c)
+            continue
         elsewhere = now != page
         if c and c[0] == 3 and len(c) == 17 and c[4] == CONSTANT_BANK:
             if s16(c, 5) == PAGE_REGISTER and not c[2]:
@@ -526,21 +556,37 @@ def _chunks(rows: Sequence[Tuple[int, bytes]], limit: int) -> List[List[Tuple[in
     return out
 
 
+def _no_ships(m: PhoneMap, report: Report):
+    """A scene that turns on the look of the world map (0x64, bit 2048) in a hall also wakes the common event of the ships (267), for
+    which events 1 to 5 are ships. In the last hall five people stand there: the confirm key put the player aboard one of them, for good.
+    The event is told what it finds out for itself on every other map: no ships here (flag 0:4)."""
+    if m.flags & maps.WORLD3D or any(e.number in range(1, 6) and e.head[8] == 8 for e in m.events):
+        return
+    for e in m.events:
+        if any(len(c) == 5 and c[0] == 0x64 and c[2] & 16 and int.from_bytes(c[3:5], "big") & 2048 for c in e.commands):
+            report["scenes in the look of the world map without its ships"] += 1
+            k = 0
+            while k < len(e.commands):                                                             # after each scene that it calls: the common events clear the flag when a map begins
+                if e.commands[k][:1] == b"\x66":
+                    e.commands = ends.insert(e.commands, k + 1, [NO_SHIPS])
+                    k += 1
+                k += 1
+
+
 def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=()) -> Tuple[Dict[int, PhoneMap], Dict[int, AndroidMap]]:
     theirs = {n: a for n, a in s.android_maps(scenario).items() if n != COMMON}
-    kept = s.phone_maps(scenario) if scenario in s.recovered else {}
+    kept = s.phone_maps(scenario) if scenario in s.recovered or scenario in s.phone else {}
     found = {n: s.known().twin(a, without) if a.layers and a.layers[0].cells else None for n, a in theirs.items()}
-    places = {n: f[5] for n, f in found.items() if f}
-    for n, m in kept.items():
-        if n in theirs and m.cells[0] and theirs[n].layers:
-            places[n] = twins.place(m, theirs[n], "recovered")
-            moved = twins.by_ways(kept, theirs, n) if (m.width, m.height) != (theirs[n].width, theirs[n].height) else None
-            if moved:                                                                              # its pictures are other tiles, its doors are not
-                places[n] = maps.Place(*moved, m.width, m.height, "recovered")
+    places = maps.Places({n: f[5] for n, f in found.items() if f}, s.place)
+    places.update({n: p for n, p in ((n, s.place(scenario, n)) for n in kept) if p})
+    if scenario in s.phone:
+        # For the open world of the Finale the scripts must be Android's throughout: it mended what a second visit would start again (the
+        # tree of Bard asks flag 1:65, the phone 1:66) and moved some arrivals. Without that world the dump's records stay.
+        kept = {} if s.world else {n: m for n, m in kept.items() if n in theirs}
     out, page = {}, flag_page(s.tables, scenario)
     raws = {n: a.write() for n, a in theirs.items()} if ledger is not None else {}
     ways = ends.ways(theirs, scenario)
-    last = ends.leave_out(theirs, scenario, built.report)
+    last = ends.leave_out(theirs, scenario, built.report, s.world)
     for n, a in theirs.items():
         report = built.report
         report.here = (n,)
@@ -548,10 +594,13 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
         first = ledger.of("map", raw) if ledger is not None else None
         if n in kept or first:
             out[n] = PhoneMap.read(first) if first else kept[n]
-            built.maps[n] = "the phone's record, " + ("kept" if first else "recovered")
+            built.maps[n] = "the phone's record, " + ("kept" if first or scenario in s.phone else "recovered")
             continue
         for e in a.events:
-            e.commands = fold(e.commands, report, page, scenario <= ends.DUSK)
+            doors = ends.doors(e.commands, scenario) if s.world else ()
+            if doors:
+                report["ways between the chapters of the open world"] += 1
+            e.commands = fold(e.commands, report, page, scenario <= ends.DUSK and not s.world, doors)
         f = found[n]
         out[n] = maps.to_phone(a, s.map_name(a.name), places.get(n), places, (f[3], f[4]) if f else None, report,
                                s.stand_ins() if s.missing != "stand-in" else {})
@@ -560,13 +609,19 @@ def build_maps(s: Sources, scenario: int, built: Built, ledger=None, without=())
             built.end = ends.close(out, theirs, s.phone_maps(ends.CARD_CHAPTER), scenario, last, ways, report, light)
             for k in set(out) - set(theirs):
                 built.maps[k] = "made after Ranger's"
+        _no_ships(out[n], report)
         for number in maps.order_figures(out[n]):
             report.lost("a figure past the 31 that the phone shows on a map", (n, number))
         built.maps[n] = f[5].source if f else "Android's"
         if ledger is not None:
             ledger.keep("map", out[n].write(), raw)
     donor = s.phone_maps(scenario) if scenario in s.phone else {}
+    for n, m in donor.items():
+        if n not in theirs and n != COMMON:
+            out[n], built.maps[n] = m, "the phone's record, kept"
     out[COMMON] = donor[COMMON] if COMMON in donor else s.phone_maps(s.order[0])[COMMON]
+    if s.world and scenario <= ends.DUSK:
+        out[COMMON] = ends.teleport_home(out[COMMON])
     built.maps[COMMON] = "the phone's record (common events)"
     return out, theirs
 
@@ -577,6 +632,9 @@ def build(s: Sources, scenario: int, values: str = "phone", log: Callable[[str],
     if values not in tables.VALUES:
         raise ValueError(f"values: {values}, expected one of {tables.VALUES}")
     built = Built(scenario)
+    order = sorted((g for g in NEWEST if g in s.phone), key=lambda g: g != scenario)                   # a dumped chapter: its own files first
+    if order != s.order:
+        s.order, s._animations, s._stand_ins, s._added, s._sheet_tiles = order, None, None, None, None
     report, boot = built.report, list(s.boot[s.order[0]])
     ours, theirs = build_maps(s, scenario, built, ledger)
     log(f"{len(ours)} maps")
@@ -656,7 +714,8 @@ def build(s: Sources, scenario: int, values: str = "phone", log: Callable[[str],
         built.files[f"mpk{k}.dat"] = b"".join(b for _n, b in c)
     built.files["boot_data.dat"] = packs.write_boot(boot)
     built.files["ver.txt"] = s.phone[s.order[0]]["ver.txt"]
-    built.files["ver_debug.txt"] = s.phone[s.order[0]]["ver_debug.txt"]
+    if "ver_debug.txt" in s.phone[s.order[0]]:
+        built.files["ver_debug.txt"] = s.phone[s.order[0]]["ver_debug.txt"]
     built.files = OrderedDict(sorted(built.files.items()))
     return built
 
@@ -981,14 +1040,40 @@ def _wall(chip: bytes, i: int) -> int:
     return int(chip[2 + 7 * i + 3] & 15 == 0)
 
 
+def _ground(s: Sources, built: Built, number: int, entry: bytes, last: int) -> bytes:
+    """A battle background with the palettes up to ``last``: from the dump that has the most, else its first one in the light of Android's painting."""
+    import numpy as np
+    for g in s.order:
+        rows = packs.read_pack(s.phone[g]["bg.dat"])
+        if number < len(rows) and rows[number] and len(packs.read_pack(rows[number])) > len(packs.read_pack(entry)):
+            entry = rows[number]
+    parts = packs.read_pack(entry)
+    if len(parts) > last:
+        return entry
+    pictures = [_entry_picture(parts, k) for k in range(len(parts))]
+    mean = lambda im: np.asarray(im.convert("RGB")).reshape(-1, 3).mean(0) + 4                   # noqa: E731
+    for k in range(len(parts), last + 1):
+        same, wanted = _android_picture(s, f"btlbg{number}_0"), _android_picture(s, f"btlbg{number}_{k}")
+        if same is None or wanted is None:
+            break
+        a = np.asarray(pictures[0].convert("RGBA")).astype(float).copy()
+        a[..., :3] = (a[..., :3] * mean(wanted) / mean(same)).clip(0, 255)
+        pictures.append(Image.fromarray(np.rint(a).astype(np.uint8)))
+        built.stand_ins["battle background palettes"].append((number, k))
+    return art.write_entry(pictures) if len(pictures) > len(parts) else entry
+
+
 def _packs(s: Sources, built: Built, ours, scenario: int, boot):
     # backgrounds
     used = set(s.common("bg.dat"))
     songs = set()
     for chip in read_chips(built.files["capk.dat"]).values():                                 # a tile names the background of a battle on it
         used |= {struct.unpack_from(">I", chip, 2 + 7 * i)[0] >> 18 & 63 for i in range((len(chip) - 4) // 7)}
+    light: Dict[int, int] = defaultdict(int)                                                  # background -> last palette that a map asks for
     for m in ours.values():
         used |= set(m.battle_bg[:2])
+        for i, p in zip(m.battle_bg[:2], m.battle_bg[2:4]):
+            light[i] = max(light[i], p if m.areas else 0)
         songs |= {m.song, m.battle_song}
         for e in m.events:
             for c in e.commands:
@@ -996,8 +1081,15 @@ def _packs(s: Sources, built: Built, ours, scenario: int, boot):
                     used.add(struct.unpack_from(">h", c, 5)[0])
                     songs.add(struct.unpack_from(">h", c, 14)[0])
     songs |= _uses(e for m in ours.values() for e in m.events)["bgm"]
+    for bank in tables.read_battle_scripts(built.files["bsc.dat"]):
+        for b in bank:
+            used |= tables.script_grounds(b) if b else set()
     for name in ("bg.dat", "bganm.dat"):
         rows = s.merged(name)
+        if name == "bg.dat":
+            for i, last in light.items():
+                if 0 <= i < len(rows) and rows[i]:
+                    rows[i] = _ground(s, built, i, rows[i], last)
         for i in sorted(used):
             if i >= 0 and (i >= len(rows) or not rows[i]) and i < 100 and name == "bg.dat":
                 built.missing["battle backgrounds"].append(i)
