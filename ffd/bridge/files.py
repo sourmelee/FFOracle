@@ -121,7 +121,7 @@ def accepted_references(remaster, pictures) -> Dict[Tuple[str, int, int], Image.
 
 
 def titles() -> Dict[int, Image.Image]:
-    """Strips with the names of the four chapters whose title picture no dump has (``data/bridge_titles.json``: rows of dots, set in
+    """Strips with the names of the five chapters whose title picture no dump has (``data/bridge_titles.json``: rows of dots, set in
     PixelMplus12). They stand in for the lost drawings."""
     out = {}
     path = DATA / "bridge_titles.json"

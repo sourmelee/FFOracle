@@ -32,6 +32,10 @@ commit as the changelog entry.
   13 pictures over the twelve files. The report lists them apart; `--no-drafts` leaves them out.
 - The songs of rebuilt chapters no longer need scipy, and ffmpeg only without `soundfile`. The songs are byte for byte the same.
 
+### Fixed
+
+- The rebuilt Dancer chapter shows its name on the title: a dump has the effect for it but not the picture, so the place stayed empty.
+
 ## [0.62.0] - 2026-12-25
 
 ### Added

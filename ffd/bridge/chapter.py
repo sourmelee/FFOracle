@@ -1234,7 +1234,15 @@ def _title(s: Sources, built: Built, boot, scenario: int, effects, pictures):
     for k, number in enumerate(ids):
         while len(bank) <= number + 1:
             bank.append(b"")
-        if bank[number] or (k and not number):
+        if k and not number:
+            continue
+        if bank[number]:                                                                          # Dancer: a dump has the effect and not its picture
+            e = bank[number]
+            entry = e[e.index(TITLE_MARK) + 3] if len(e) == TITLE_SIZE and TITLE_MARK in e else None
+            if entry is not None and not (entry < len(pictures) and pictures[entry]):
+                pictures.extend([b""] * (entry + 1 - len(pictures)))
+                pictures[entry] = art.write_entry([s.titles.get(scenario) or art.placeholder_figure(72, 18, scenario)])
+                (built.stand_ins if scenario in s.titles else built.placeholders)["title"].append(scenario)
             continue
         like = next((e for e in bank if len(e) == TITLE_SIZE and TITLE_MARK in e and TITLE_END in e), None)
         if like is None:
