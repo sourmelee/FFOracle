@@ -139,10 +139,11 @@ class Forms(unittest.TestCase):
 
 class Fields(unittest.TestCase):
     def test_every_cartridge_takes_a_patch_and_nothing_else_does(self):
+        from ffd import titles
         from ffd.files_io import sources
         for card in sources.CARDS:
             kinds = [f.kind for f in card.fields]
-            cartridge = any(f.kind == "title" and f.label == "Cartridge" and f.key == card.edition for f in card.fields)
+            cartridge = any(f.kind == "title" and f.label == "Cartridge" and f.key == titles.SAME_FILE.get(card.edition, card.edition) for f in card.fields)
             self.assertEqual("patch" in kinds, cartridge, card.edition)
         for field in sources.FIELDS:
             if field.kind == "patch":

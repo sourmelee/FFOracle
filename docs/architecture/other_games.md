@@ -44,6 +44,8 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1wsc/`, `ff2wsc/` | The same files for these two; *Final Fantasy Origins*, or else the Famicom's American versions, lend them English |
 | `ffd/titles/origins.py` | What both games of *Final Fantasy Origins* for PlayStation share: one loaded disc for two editions, names of areas, codes in texts told in words |
 | `ffd/titles/ff1psx/`, `ff2psx/` | The same files for these two, built on `ff1wsc/` and `ff2wsc/`: the disc's programs are ports of that version |
+| `ffd/titles/dawn.py` | What both games of *Dawn of Souls* for Game Boy Advance share: one loaded cartridge for two editions, its pictures, songs and waves |
+| `ffd/titles/ff1gba/`, `ff2gba/` | The same files for these two, built on `ff1psx/` or `ff1wsc/` and `ff2psx/`; the numbers of what is new or moved come from FFSentinel's `ff1_gba` and `ff2_gba` |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
@@ -138,6 +140,21 @@ are carried over from the WonderSwan Color, so tables, maps and scripts keep its
 | Text | 1,900 and 2,714 texts |
 | Music | Songs, then sounds, as MIDI from the disc's `AKAO` data; waves as WAV. A set of sounds of the second game shows its first eight |
 | Compare | Beside the WonderSwan Color, the scripts included, and beside the Famicom. `WscEventService.does` tells what a command does without its places and in the numbers of the WonderSwan Color (FFSentinel's `alike`): 357 of 449 and 514 of 706 scripts do the same |
+
+## Dawn of Souls on Game Boy Advance: what is there
+
+`ffd/titles/ff1gba/` and `ff2gba/`, editions `ff1-gba` and `ff2-gba`, one cartridge (`.gba`, USA) under the title key `ff1-gba` (`titles.SAME_FILE`). Formats and evidence: FFSentinel's `ff1-gba.md` and
+`ff2-gba.md`. Both are ports in the line of the WonderSwan Color and the PlayStation: tables, maps and scripts keep most numbers, and the new parts stand behind them.
+
+| View | State |
+| --- | --- |
+| Maps | 211 and 393. Maps 120 to 210 of the first game are *Soul of Chaos*; which floors a map serves, what is met and what its chests hold by depth stand in its notes. Rooms are drawn open |
+| Data Browser | 17 and 14 tables. The first game has `dungeons` and `hoards` for *Soul of Chaos*. Things, weapons and armour have one numbering there (`FIRST` in FFSentinel's `ff1_gba`); bytes without a known use are named `open_…` |
+| Script Tools | 1,818 and 1,309 events. The commands from 60 on are new in this version; those that are not read stand as numbers |
+| Gallery | 212 and 109 looks of members and people, 195 and 169 monsters, 84 and 340 sheets of tiles, 39 and 58 grounds, 65 and 67 weapons as they are swung, the bare hand among them. How a spell looks is not read; the rows that tell it are found |
+| Text | 3,186 and 2,240 texts; those of the menus and of *Soul of Rebirth* among them |
+| Music | 634 songs and sounds and 354 waves, the same list in both entries |
+| Compare | `AdvanceSide`, in the numbers of the other edition. For the first game a script is compared by its deeds (`by_deeds`: flags, things, people, battles, ways): beside *Origins* 353 of the 429 scripts that both have do the same. The second game's are compared line by line: 797 of 890 do the same |
 
 ## Final Fantasy II on the Famicom: what is there
 

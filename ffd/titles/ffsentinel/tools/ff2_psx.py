@@ -323,7 +323,7 @@ def main():
     if a.map is not None:
         h = d.header(a.map); print(a.map, d.place(a.map), 'file %d, song %d, chance %d, group %d' % (h['file'], h['song'], *d.chance(a.map)))
         for q in d.people(a.map)[0]: print('person at %d, %d: look %s, flag %s, script %s' % (q[4], q[5], q[0], q[1], q[10]))
-        for k, x, y, s, v, w in d.ways(a.map)[0]: print('at %d, %d: %s' % (x, y, 'to map %d at %d, %d' % (v & 0x3FFF, w & 255, w >> 8) if s == 'to a map' else 'chest %d: %s' % (v, d.chest(v)) if s == 'chest' else '%s %d' % (s, v)), 'kind %d' % k)
+        for k, x, y, s, v, w in d.ways(a.map)[0]: print('at %d, %d: %s' % (x, y, 'to map %d at %d, %d' % (v & 0x3FFF, w >> 8, w & 255) if s == 'to a map' else 'chest %d: %s' % (v, d.chest(v)) if s == 'chest' else '%s %d' % (s, v)), 'kind %d' % k)
     if a.script is not None:
         for q, (op, v, _) in sorted(d.walk(d.scripts()[a.script], [0])[0].items()): print('%04X  %s' % (q, d.told(op, v)))
     if a.against:

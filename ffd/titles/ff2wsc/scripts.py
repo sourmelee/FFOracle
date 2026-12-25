@@ -7,7 +7,7 @@ routine does). Monsters have no scripts.
 from __future__ import annotations
 
 from ...services.scripts import BscLine
-from ..ff2nes.data import SERVICE, SHOPS
+from ..ff2nes.data import SERVICE
 from ..ffsentinel import tool
 from ..wsc_common import WscEventService
 from .data import Ff2WscGame
@@ -79,7 +79,7 @@ class Ff2WscEventService(WscEventService):
         if op in GO:
             return f"{words['name']}: {v[0]} {game.place(v[0])} at {v[1]},{v[2]}", [("map", v[0])]
         if op == BATTLE:
-            return f"a battle: {v[0]} {game.tables.met(v[0])}", [("formations", v[0] & 0x7F)]
+            return f"a battle: {v[0]} {game.tables.met(v[0])}", [("formations", game.tables.formation_of(v[0])[0])]
         if op in (GET, LOSE):
             return f"the party {'gets' if op == GET else 'loses'} {game.item(v[0])}", [("items", v[0])]
         if op == JOINS:
@@ -118,7 +118,7 @@ class Ff2WscEventService(WscEventService):
         out, found = [], self.game.objects(number)
         for p in found["people"]:
             if p["script"] is not None and self.start(p["script"]):
-                out.append((f"person at {p['x']},{p['y']}", p["script"] & 0x7FFF, (self._wares(p["serves"]) if p["serves"] in SHOPS else []) + self.lines(self.start(p["script"]))))
+                out.append((f"person at {p['x']},{p['y']}", p["script"] & 0x7FFF, (self._wares(p["serves"]) if p["serves"] in self.game.SHOPS else []) + self.lines(self.start(p["script"]))))
         for t in found["triggers"]:
             if isinstance(t["script"], int) and self.start(t["script"]):
                 out.append((f"square at {t['x']},{t['y']}", t["script"] & 0x7FFF, self.lines(self.start(t["script"]))))
@@ -126,7 +126,7 @@ class Ff2WscEventService(WscEventService):
 
     def _wares(self, who):
         """What a shop sells: the script only opens it, by the number of the person."""
-        i = who - SHOPS[0]
+        i = self.game.SHOPS[who]
         return [(-1, f"      shop {i}", [("shops", who)])] + [(-1, f"          {gil} gil  {self.game.item(x)}", [("items", x)]) for x, gil in self.game.rom.shop(i)[1]]
 
     def events(self, group, number):
@@ -138,11 +138,13 @@ class Ff2WscEventService(WscEventService):
     def _label(self, kind, n):
         if kind == "event":
             return f"script {n & 0x7FFF} of people" if n & 0x8000 else f"script {n}"
-        return f"shop {n - SHOPS[0]}" if kind == "shops" and n in SHOPS else SERVICE[n] if kind == "shops" else self.game.tables.row("party", n).name if kind == "party" else super()._label(kind, n)
+        return f"shop {self.game.SHOPS[n]}" if kind == "shops" and n in self.game.SHOPS else SERVICE[n] if kind == "shops" else self.game.tables.row("party", n).name if kind == "party" else super()._label(kind, n)
 
 
 class Ff2WscAiService:
     """What a monster does is a rule of the program and a row of eight acts; the listing gives both for each."""
+
+    RULE = "the rule of every monster as the Famicom has it, with the numbers of this version"
 
     def __init__(self, game: Ff2WscGame):
         self.game = game
@@ -156,7 +158,7 @@ class Ff2WscAiService:
         said = ["does nothing while dead, stone, asleep or paralysed",
                 f"runs, unless the formation forbids it, when a number from 1 to 100 is below: (hit points of the party less those of the monsters) / 32 + its fear ({monster['fear']}) - 170",
                 "else draws one of its acts:" if acts is not None else "else it attacks"]
-        lines = [BscLine(0, "", "the rule of every monster as the Famicom has it, with the numbers of this version", "turn")]
+        lines = [BscLine(0, "", self.RULE, "turn")]
         lines += [BscLine(k + 1, "", "  " + text, "") for k, text in enumerate(said)]
         for act, chance in tables.acts(acts) if acts is not None else ():
             lines.append(BscLine(len(lines), f"{act:02x}", f"      {chance} of 100: {tables.act(act)}", ""))

@@ -11,7 +11,7 @@ from typing import Dict
 
 from ...services.tables import Row
 from ..ff2nes import tables as nes
-from ..ff2nes.data import SERVICE, SERVICES, SHOPS
+from ..ff2nes.data import SERVICE, SERVICES
 from ..ff2nes.tables import KINDS, WEAPONS, Ff2Tables
 from ..ffsentinel import tool
 from ..rom_common import Named
@@ -90,7 +90,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
 
     # ---------------------------------------------------------- battles
     def _line_up(self, i, other=False):
-        return ", ".join(f"{self.name('monsters', m)} x{lo}" + (f" to {hi}" if hi != lo else "") for m, lo, hi in self.rom.formation(i, other)) if i < 128 else ""
+        return ", ".join(f"{self.name('monsters', m)} x{lo}" + (f" to {hi}" if hi != lo else "") for m, lo, hi in self.rom.formation(i, other)) if i < self.rom.count("formations") else ""
 
     def _reward(self, v):
         return f"{self.rom.row('gil', v & 15)['gil']} gil" if v >= 0xF0 else self.game.item(v) if v else "nothing"
@@ -141,9 +141,9 @@ class Ff2WscTables(WscTables, Ff2Tables):
             users[self.rom.row("world_zones", i)["group"]].append(f"world {32 * x},{32 * y}" + (" later" if later else ""))
         for i in range(self.rom.count("groups")):
             numbers, where = list(self.rom.row("groups", i).values()), list(dict.fromkeys(users.get(i, ())))
-            fields = {"formations": [Named(f & 0x7F, self.met(f)) for f in numbers], "chances": [f"{n} of 64" for n in CHANCES], "where": where or "nothing names it"}
+            fields = {"formations": [Named(self.formation_of(f, i)[0], self.met(f, i)) for f in numbers], "chances": [f"{n} of 64" for n in CHANCES], "where": where or "nothing names it"}
             rows.append(Row(i, ", ".join(where[:3]) + (f" and {len(where) - 3} more" if len(where) > 3 else ""), body=self._body("encounters", i), fields=fields,
-                            links=[("met", "formations", f) for f in dict.fromkeys(n & 0x7F for n in numbers)] + [("map", "map_headers", n) for n in maps[i]]))
+                            links=[("met", "formations", f) for f in dict.fromkeys(self.formation_of(n, i)[0] for n in numbers)] + [("map", "map_headers", n) for n in maps[i]]))
         return rows
 
     # ------------------------------------------------------------ things
@@ -163,6 +163,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
             for v in dict.fromkeys(rom.row("rewards", row).values()):
                 if v < 0xF0:
                     left[v] += monsters
+        who = {shop: number for number, shop in self.game.SHOPS.items()}
         for i in range(1, 256):
             use = self.use_of(i) if not 0x30 <= i <= 0x6F else rom.row("weapons", i - 0x30)["use"]
             use = None if use == 0xFF else use
@@ -170,7 +171,7 @@ class Ff2WscTables(WscTables, Ff2Tables):
                       "left_by": [Named(m, self.name("monsters", m)) for m in sorted(left[i])], "told": self.game.said("told", i)}
             links = [("does", "uses", use)] * (use is not None)
             links += [("weapon", "weapons", i - 0x30)] if 0x30 <= i <= 0x6F else [("armour", "armour", i - ARMOUR)] if 0x70 <= i <= 0x97 else [("spell", "spells", i - 0xC0)] if 0xC0 <= i <= 0xE7 else []
-            links += [("shop", "shops", SHOPS[0] + s) for s, _price in sold[i]] + [("chest", "chests", c) for c in chests[i]] + [("left by", "monsters", m) for m in sorted(left[i])]
+            links += [("shop", "shops", who[s]) for s, _price in sold[i]] + [("chest", "chests", c) for c in chests[i]] + [("left by", "monsters", m) for m in sorted(left[i])]
             rows.append(self._named("items", i, fields=fields, links=links))
         return rows
 
@@ -203,8 +204,8 @@ class Ff2WscTables(WscTables, Ff2Tables):
             for p in self.game.objects(number)["people"]:
                 if p["serves"] and number not in stands[p["serves"]]:
                     stands[p["serves"]].append(number)
-        for who in (*SHOPS, *SERVICES):
-            i, maps = who - SHOPS[0], stands[who]
+        for who in sorted((*self.game.SHOPS, *SERVICES)):
+            i, maps = self.game.SHOPS.get(who), stands[who]
             places, links = [self.game.map_label(n) for n in maps] or "no map", [("map", "map_headers", n) for n in maps]
             if who in SERVICES:
                 rows.append(Row(who, SERVICE[who], fields={"goods": "", "places": places}, links=links))

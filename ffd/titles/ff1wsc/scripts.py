@@ -55,6 +55,10 @@ class Ff1WscEventService(WscEventService):
     def _does(op, values):
         return tool("ff1_psx").alike(op, values)
 
+    @staticmethod
+    def _deed(op, values):
+        return tool("ff1_gba").deeds_there(op, values)
+
     def told(self, op, v):
         """(a command in words, links)"""
         game = self.game
@@ -69,7 +73,7 @@ class Ff1WscEventService(WscEventService):
             return game.rom.told(op, v), [] if v[1] & PASSING else [("flag", v[0])]
         if op == BATTLE:
             formation = game.rom.b[game.rom.at(game.book["encounters"]["fixed"]) + 2 * v[0]]
-            return f"a battle: {formation} {game.tables.met(formation)}", [("formations", formation & 0x7F)]
+            return f"a battle: {formation} {game.tables.met(formation)}", [("formations", game.tables.formation_of(formation)[0])]
         if op == THING:
             return f"the party {'loses' if v[0] else 'gets'} {game.item(v[1])}", [("items", v[1])]
         return game.rom.told(op, v), []
@@ -106,7 +110,7 @@ class Ff1WscEventService(WscEventService):
         """What the program itself does on a square: a shop or a battle."""
         game = self.game
         if "formation" in t:
-            return [(-1, f"      a battle: {t['formation']} {game.tables.met(t['formation'])}", [("formations", t["formation"] & 0x7F)])]
+            return [(-1, f"      a battle: {t['formation']} {game.tables.met(t['formation'])}", [("formations", game.tables.formation_of(t["formation"])[0])])]
         out = []
         for s in t.get("shops", ()):
             kind, goods = game.rom.shop(s)
@@ -130,6 +134,9 @@ class Ff1WscEventService(WscEventService):
 class Ff1WscAiService:
     """What a monster does is a rule of the program and a row of spells and acts; the listing gives both for each."""
 
+    RULE = "the rule of every monster, with its own numbers (that of the Famicom; the program's own was read, not run)"
+    FIRST_SPELL = 1                        # number of the first row of the spells
+
     def __init__(self, game: Ff1WscGame):
         self.game = game
 
@@ -139,7 +146,7 @@ class Ff1WscAiService:
     def listing(self, _bank, slot):
         rom, whom = self.game.rom, tool("ff1_nes").BOOK["whom"]
         monster = rom.row("monsters", slot)
-        lines = [BscLine(0, "", "the rule of every monster, with its own numbers (that of the Famicom; the program's own was read, not run)", "turn")]
+        lines = [BscLine(0, "", self.RULE, "turn")]
         add = lambda text: lines.append(BscLine(len(lines), "", "  " + text, ""))
         add("asleep: it may wake, with the chance of a member; confused: it throws its fire at one of its own side")
         add(f"runs when {monster['morale']} - 2 x (level of the first member who stands - 1), plus 0 to 50, is below 80")
@@ -149,7 +156,7 @@ class Ff1WscAiService:
                 if chance and listed:
                     add(f"else {what} in {chance} of 129 cases, in this order and from the front again:")
                     for s in listed:
-                        lines.append(BscLine(len(lines), f"{s:02x}", f"      {self.game.act(s)}, on {whom.get(str(rom.row('spells', s - 1)['whom']), 'one')}", ""))
+                        lines.append(BscLine(len(lines), f"{s:02x}", f"      {self.game.act(s)}, on {whom.get(str(rom.row('spells', s - self.FIRST_SPELL)['whom']), 'one')}", ""))
         add("else it strikes a member who stands: the first in 4 of 8 cases, the second in 2, the third and the fourth in 1 each")
         return {"slot": slot}, lines
 

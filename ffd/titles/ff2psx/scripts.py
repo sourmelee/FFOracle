@@ -14,7 +14,7 @@ FIRST = {"field": 0, "people": FIRST_PERSON, "parts": FIRST_PART}
 
 class Ff2PsxEventService(Ff2WscEventService):
     LISTS = {FIELD: ("field", 0, "Scripts of squares, maps and scenes"), PEOPLE: ("people", FIRST_PERSON, "Scripts of people"), PARTS: ("parts", FIRST_PART, "Parts that others call")}
-    FLAGS_AT = 127
+    FIRST, FLAGS_AT = FIRST, 127
 
     def _lists(self):
         found = self.game.rom.scripts()
@@ -28,8 +28,8 @@ class Ff2PsxEventService(Ff2WscEventService):
         return self.game.rom.walk(place, [0])
 
     def start(self, number):
-        name = max((n for n in FIRST if FIRST[n] <= number), key=FIRST.get)
-        n = number - FIRST[name]
+        name = max((n for n in self.FIRST if self.FIRST[n] <= number), key=self.FIRST.get)
+        n = number - self.FIRST[name]
         return (name, self.places[name][n]) if n < len(self.places[name]) else None
 
     def map_label(self, group, _pack, number):

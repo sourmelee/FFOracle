@@ -192,11 +192,11 @@ class Ff1WscGame(WscGame):
             lines.append(f"on the Famicom: map {self.famicom[number]}")
         rate = self.rate(number)
         if rate:
-            lines += ["", f"battles: {rate[0]} of 1024 at the first step,", f"growing to {rate[-1]} at the sixteenth:", *(f"  {n} of 64: {f & 0x7F} {self.tables.met(f)}" for f, n in zip(self.rom.encounters(number), CHANCES))]
+            lines += ["", f"battles: {rate[0]} of 1024 at the first step,", f"growing to {rate[-1]} at the sixteenth:", *(f"  {n} of 64: {self.tables.formation_of(f)[0]} {self.tables.met(f)}" for f, n in zip(self.rom.encounters(number), CHANCES))]
         else:
             lines += ["", "no battles by chance"]
         fixed = sorted({t["formation"] for t in found["triggers"] if "formation" in t})
-        return lines + [""] * bool(fixed) + [f"battle on a square: {f & 0x7F} {self.tables.met(f)}" for f in fixed]
+        return lines + [""] * bool(fixed) + [f"battle on a square: {self.tables.formation_of(f)[0]} {self.tables.met(f)}" for f in fixed]
 
     # ----------------------------------------------------------- people
     @cached_property

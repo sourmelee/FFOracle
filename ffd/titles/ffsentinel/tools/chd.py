@@ -17,7 +17,7 @@ is checked: the CRC covers ECC bytes and subcode that this reader does not rebui
 and a hunk is only checked for its decoded length. Use an official CHD tool to
 verify a whole image.
 """
-import argparse, binascii, lzma, struct, sys, zlib
+import argparse, binascii, lzma, struct, sys, threading, zlib
 
 
 class Bits:
@@ -145,7 +145,7 @@ def flac(src, size):
 
 class Chd:
     def __init__(self, path):
-        self.f = open(path, 'rb')
+        self.f = open(path, 'rb'); self.lock = threading.Lock()              # an application may read from several threads
         try:
             self._open()
         except Exception:
@@ -229,12 +229,13 @@ class Chd:
 
     def hunk_data(self, i):
         """Return frames*2352 bytes of sector data (subcode dropped)."""
-        if i in self.cache:
-            return self.cache[i]
+        kept = self.cache.get(i)
+        if kept is not None:
+            return kept
         t, off, n, _ = self.map[i]
         if t == 5:
             return self.hunk_data(off)
-        self.f.seek(off); src = self.f.read(n)
+        with self.lock: self.f.seek(off); src = self.f.read(n)
         if self.dvd:
             out = self._plain(i, src, t)
             if len(self.cache) > 256:

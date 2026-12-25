@@ -1,13 +1,13 @@
 # FFOracle
 
-[![version](https://img.shields.io/badge/version-0.59.0-blue.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.60.0-blue.svg)](CHANGELOG.md)
 
 **FFOracle** is a research toolkit and documentation archive for **Final Fantasy
 Legends** (DoCoMo FOMA Mobile) and **Final Fantasy Dimensions** (Android). Browse
 and extract assets, compare versions, inspect game data and scripts, convert
 Mobile graphics, and test recovered engine behavior against executable reference
 models. The same parsers support the desktop workbench and Python scripts. It also reads
-**Final Fantasy** (Famicom, NES, WonderSwan Color, PlayStation), **II** (Famicom, WonderSwan Color, PlayStation) and **III** (Famicom), **Final Fantasy IV** (SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP, phones), its sequel **The After Years** (phones, PSP), **Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (Android, SNES, Game Boy Advance,
+**Final Fantasy** (Famicom, NES, WonderSwan Color, PlayStation, Game Boy Advance), **II** (Famicom, WonderSwan Color, PlayStation, Game Boy Advance) and **III** (Famicom), **Final Fantasy IV** (SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP, phones), its sequel **The After Years** (phones, PSP), **Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation) and **Final Fantasy VI** (Android, SNES, Game Boy Advance,
 PlayStation), the first of
 [more games](docs/architecture/other_games.md).
 

@@ -74,10 +74,10 @@ class Media(ff1_psx.Disc):
         p = self.at(name); return Tim(unpack(self.b, p)[0])
 
     # ---- maps
-    def squares(self, m, lit=None):
-        """{number of a square: Picture} of map ``m``; ``lit``: the lit side or the other, by itself the one that shows the rooms."""
-        S = self.block(BOOK['maps']['file'], m); lit = self.header(m)[3] == 1 if lit is None else lit; world = m == 0; found = {v for r in self.layout(m)[2] for v in r}; out = {}
-        T = [Tim(S[1]), None, Tim(S[3]), Tim(S[4])] if world else [Tim(x) for x in S[1:3] if lit] or [Tim(x) for x in S[3:5]]
+    def squares(self, m, closed=False):
+        """{number of a square: Picture} of map ``m``; ``closed``: a map with rooms as one sees it from outside them."""
+        S = self.block(BOOK['maps']['file'], m); world = m == 0; found = {v for r in self.layout(m)[2] for v in r}; out = {}
+        T = [Tim(S[1]), None, Tim(S[3]), Tim(S[4])] if world else [Tim(x) for x in S[1:3] if closed] or [Tim(x) for x in S[3:5]]
         pages = {(0x94, 0): 0, (0x98, 1): 2, (0x9A, 1): 3} if world else {(0x94, 0): 0, (0x96, 1): 1}; P = {k: drawn(T[k], len(T[k].colours) - 1) for k in set(pages.values())}
         for v in sorted(found):
             s = Picture(16, 16)
@@ -86,8 +86,8 @@ class Media(ff1_psx.Disc):
             out[v] = s
         return out
 
-    def map_image(self, m, lit=None):
-        w, h, rows, _ = self.layout(m); S = self.squares(m, lit); return Picture(16 * w, 16 * h, [bytearray(b''.join(bytes(S[v].rows[y]) for v in row)) for row in rows for y in range(16)])
+    def map_image(self, m, closed=False):
+        w, h, rows, _ = self.layout(m); S = self.squares(m, closed); return Picture(16 * w, 16 * h, [bytearray(b''.join(bytes(S[v].rows[y]) for v in row)) for row in rows for y in range(16)])
 
     def moving(self, m):
         """([number of an entry for each square, both layers, None for none], [four times (u, v) or None for the lower, for the upper layer], the picture they lie in)."""

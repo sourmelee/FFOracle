@@ -38,13 +38,15 @@ class Ff2PsxTables(Ff2WscTables):
         return super().meaning(key, name).replace("3D25A0", "START 8602C")
 
     # ---------------------------------------------------------- battles
+    def _ready(self, i):
+        return {"ready_first": self.rom.row("ready_first", i)["chance"]}
+
     def _rows_formations(self):
         rows = []
         for i in range(self.rom.count("formations")):
             raw, first, other = self.rom.row("formations", i), self.rom.formation(i), self.rom.formation(i, True)
             kinds = list(dict.fromkeys(m for m, _lo, _hi in (*first, *other)))
-            fields = {"monsters": [Named(m, self.name("monsters", m)) for m in kinds], "numbers": [f"{lo} to {hi}" if lo != hi else str(lo) for _m, lo, hi in first], "other_numbers": self._line_up(i, True), "no_running": "yes" if raw["no_running"] else "",
-                      "ready_first": self.rom.row("ready_first", i)["chance"]}
+            fields = {"monsters": [Named(m, self.name("monsters", m)) for m in kinds], "numbers": [f"{lo} to {hi}" if lo != hi else str(lo) for _m, lo, hi in first], "other_numbers": self._line_up(i, True), "no_running": "yes" if raw["no_running"] else "", **self._ready(i)}
             rows.append(Row(i, self._line_up(i), body=self._body("formations", i), fields=fields, links=[("monster", "monsters", m) for m in kinds]))
         return rows
 

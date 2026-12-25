@@ -1,0 +1,1236 @@
+{
+ "_": "Final Fantasy of Final Fantasy I & II: Dawn of Souls (Game Boy Advance, USA 2004, BFFE): places of texts, tables, maps and scripts. A place is an offset in the cartridge; pointers there have 8000000 added. For tools/ff1_gba.py",
+ "size": 16777216,
+ "crc32": "1b39cdab",
+ "title": "FF1&2DAWNOFS",
+ "code": "BFFE",
+ "texts": {
+  "lines": {
+   "at": "210370",
+   "count": 2560,
+   "note": "pointers to Shift-JIS with wide letters, ended by 0; what people and scenes say; free ones hold their own number | 80558F0 | HIGH"
+  },
+  "monsters": {
+   "at": "1DDD38",
+   "count": 195,
+   "note": "0 to 127 of the older versions; copies at 215CAC, 2267A4, 22D0D8 | HIGH"
+  },
+  "spells": {
+   "at": "1A1650",
+   "count": 102,
+   "step": 8,
+   "offset": 0,
+   "note": "pairs of name and what it does; 1 to 64 the spells | HIGH"
+  },
+  "keys": {
+   "at": "19E650",
+   "count": 37,
+   "step": 12,
+   "note": "name twice and a line about it, 1 and on: things of the story | HIGH"
+  },
+  "items": {
+   "at": "19E80C",
+   "count": 44,
+   "step": 12,
+   "note": "as keys; the byte before a name is its sign | HIGH"
+  },
+  "weapons": {
+   "at": "19EA1C",
+   "count": 65,
+   "step": 12,
+   "note": "as keys | HIGH"
+  },
+  "armour": {
+   "at": "19ED28",
+   "count": 71,
+   "step": 12,
+   "note": "as keys | HIGH"
+  },
+  "classes": {
+   "at": "1DA938",
+   "count": 12,
+   "note": "the six classes, then what they become; more copies stand elsewhere | HIGH"
+  },
+  "dungeons": {
+   "at": "220D78",
+   "count": 4,
+   "note": "the four dungeons of Soul of Chaos | HIGH"
+  }
+ },
+ "tables": {
+  "monsters": {
+   "at": "1DE044",
+   "size": 32,
+   "count": 195,
+   "from": "monsters",
+   "note": "the fields of the PlayStation, wider, and new ones: agility, intelligence, what it drops; weak_more and resists_more hold bits that the older versions lack (3F for most undead and bosses); three copies (223F4C, 227054, 22A880) | HIGH",
+   "fields": [
+    [
+     "experience",
+     "u16"
+    ],
+    [
+     "gil",
+     "u16"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "morale",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "touch_element",
+     "u8"
+    ],
+    [
+     "open_17",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u16"
+    ],
+    [
+     "weak",
+     "u8"
+    ],
+    [
+     "weak_more",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "resists_more",
+     "u8"
+    ],
+    [
+     "drop_kind",
+     "u8"
+    ],
+    [
+     "drop",
+     "u8"
+    ],
+    [
+     "drop_chance",
+     "u8"
+    ],
+    [
+     "open_29",
+     "u8"
+    ],
+    [
+     "open_30",
+     "u8"
+    ],
+    [
+     "open_31",
+     "u8"
+    ]
+   ]
+  },
+  "weapons": {
+   "at": "19F33C",
+   "size": 28,
+   "count": 65,
+   "from": "weapons",
+   "note": "from 1 on, 1 to 40 are 0 to 39 of the older versions; what it adds to strength and the like is known from what the member shows: hp_percent and mp_percent raise the most of both | 801591C to 8015F08 | HIGH",
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "classes",
+     "u16"
+    ],
+    [
+     "damage",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ],
+    [
+     "elements",
+     "u16"
+    ],
+    [
+     "strong_against",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "critical",
+     "u8"
+    ],
+    [
+     "hp_percent",
+     "u8"
+    ],
+    [
+     "mp_percent",
+     "u8"
+    ],
+    [
+     "open_18",
+     "u8"
+    ],
+    [
+     "open_19",
+     "u8"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ]
+  },
+  "armour": {
+   "at": "19FA58",
+   "size": 28,
+   "count": 71,
+   "from": "armour",
+   "note": "from 1 on: 1 to 27 on the body, 28 to 41 shields and cloaks, 42 to 57 on the head, 58 to 70 on the hands. evades is what it adds to the chance to evade, weight what it takes off | 80159B4, 8015ACC, 8015B90 to 8015F08 | HIGH",
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "classes",
+     "u16"
+    ],
+    [
+     "absorb",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "evades",
+     "u8"
+    ],
+    [
+     "casts",
+     "u8"
+    ],
+    [
+     "resists",
+     "u16"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "hp_percent",
+     "u8"
+    ],
+    [
+     "mp_percent",
+     "u8"
+    ],
+    [
+     "open_16",
+     "u32"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ]
+  },
+  "items": {
+   "at": "19F07C",
+   "size": 16,
+   "count": 44,
+   "from": "items",
+   "note": "from 1 on | HIGH",
+   "fields": [
+    [
+     "order",
+     "u16"
+    ],
+    [
+     "picture",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "where",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "power",
+     "u16"
+    ],
+    [
+     "price",
+     "u32"
+    ],
+    [
+     "sells_for",
+     "u32"
+    ]
+   ]
+  },
+  "spells": {
+   "at": "1A1980",
+   "size": 16,
+   "count": 116,
+   "from": "spells",
+   "note": "1 to 64 the spells; then what monsters do and things | HIGH",
+   "fields": [
+    [
+     "where",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "open_5",
+     "u8"
+    ],
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "cost",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ],
+    [
+     "price",
+     "u32"
+    ]
+   ]
+  },
+  "spells_learnt": {
+   "at": "1A20C2",
+   "size": 2,
+   "count": 64,
+   "note": "who learns spell 1 + n | HIGH",
+   "fields": [
+    [
+     "classes",
+     "u16"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "2288B4",
+   "size": 20,
+   "count": 372,
+   "note": "a second list line-ups at 22D3E4 | HIGH",
+   "fields": [
+    [
+     "open_0",
+     "u8"
+    ],
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "surprise",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "fewest_0",
+     "u8"
+    ],
+    [
+     "most_0",
+     "u8"
+    ],
+    [
+     "open_7",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "fewest_1",
+     "u8"
+    ],
+    [
+     "most_1",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "fewest_2",
+     "u8"
+    ],
+    [
+     "most_2",
+     "u8"
+    ],
+    [
+     "open_15",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "fewest_3",
+     "u8"
+    ],
+    [
+     "most_3",
+     "u8"
+    ],
+    [
+     "open_19",
+     "u8"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "22F17C",
+   "size": 16,
+   "count": 69,
+   "note": "0 to 43 of the older versions | HIGH",
+   "fields": [
+    [
+     "spell_chance",
+     "u8"
+    ],
+    [
+     "act_chance",
+     "u8"
+    ],
+    [
+     "spell_0",
+     "u8"
+    ],
+    [
+     "spell_1",
+     "u8"
+    ],
+    [
+     "spell_2",
+     "u8"
+    ],
+    [
+     "spell_3",
+     "u8"
+    ],
+    [
+     "spell_4",
+     "u8"
+    ],
+    [
+     "spell_5",
+     "u8"
+    ],
+    [
+     "spell_6",
+     "u8"
+    ],
+    [
+     "spell_7",
+     "u8"
+    ],
+    [
+     "end_1",
+     "u8"
+    ],
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "end_2",
+     "u8"
+    ]
+   ]
+  },
+  "encounters": {
+   "at": "2177CC",
+   "size": 8,
+   "count": 135,
+   "note": "eight formations by the number of the map | HIGH",
+   "fields": [
+    [
+     "formation_0",
+     "u8"
+    ],
+    [
+     "formation_1",
+     "u8"
+    ],
+    [
+     "formation_2",
+     "u8"
+    ],
+    [
+     "formation_3",
+     "u8"
+    ],
+    [
+     "formation_4",
+     "u8"
+    ],
+    [
+     "formation_5",
+     "u8"
+    ],
+    [
+     "formation_6",
+     "u8"
+    ],
+    [
+     "formation_7",
+     "u8"
+    ]
+   ]
+  },
+  "chests": {
+   "at": "217FB4",
+   "size": 4,
+   "count": 256,
+   "note": "kind 0 a thing of the story (0: nothing), 1 a thing, 2 a weapon, 3 armour and its number, with 8000 in the second half; without it a sum of gil | HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "mark",
+     "u16"
+    ]
+   ]
+  },
+  "experience": {
+   "at": "1BE3B8",
+   "size": 4,
+   "count": 98,
+   "note": "experience in all for level 2 to 99 | 8072358 | HIGH",
+   "fields": [
+    [
+     "total",
+     "u32"
+    ]
+   ]
+  },
+  "start": {
+   "at": "1E1354",
+   "size": 16,
+   "count": 6,
+   "note": "the six classes at level 1: magic is the highest level of magic; weapon and armour are worn; 500 gil | 8052E00 on | HIGH",
+   "fields": [
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "magic",
+     "u8"
+    ],
+    [
+     "strength",
+     "u8"
+    ],
+    [
+     "agility",
+     "u8"
+    ],
+    [
+     "intelligence",
+     "u8"
+    ],
+    [
+     "stamina",
+     "u8"
+    ],
+    [
+     "luck",
+     "u8"
+    ],
+    [
+     "hit",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "defends_magic",
+     "u8"
+    ],
+    [
+     "weapon",
+     "u8"
+    ],
+    [
+     "armour",
+     "u8"
+    ],
+    [
+     "end",
+     "u8"
+    ]
+   ]
+  },
+  "growth": {
+   "at": "223ADC",
+   "size": 1,
+   "count": 594,
+   "note": "six classes (the higher ones as the class they come from) of 99 rows, level 2 first; a bit: the value surely rises (0 much HP, 1 much MP, 2 strength, 3 agility, 4 intelligence, 5 stamina, 6 luck, 7 magic: +3 fighter and knight, +4 thief and ninja, else 1); without its bit a value rises once in seven. HP + stamina / 4 + 1, with much 20 to 25 more; MP + intelligence / 4 + 1, with much 10 to 12 more, none for fighter, thief, monk and master; at most 999 and 99 | 806A190 | HIGH",
+   "fields": [
+    [
+     "rises",
+     "u8"
+    ]
+   ]
+  },
+  "hit_gain": {
+   "at": "226FD6",
+   "size": 1,
+   "count": 12,
+   "note": "what every level adds to the hit of the twelve classes, at most 255 | 8072358 | HIGH",
+   "fields": [
+    [
+     "value",
+     "u8"
+    ]
+   ]
+  },
+  "defence_gain": {
+   "at": "226FE2",
+   "size": 1,
+   "count": 12,
+   "note": "the same for the defence against magic | HIGH",
+   "fields": [
+    [
+     "value",
+     "u8"
+    ]
+   ]
+  },
+  "ground_of_map": {
+   "at": "2176F8",
+   "size": 1,
+   "count": 211,
+   "note": "the ground of a battle by the map; that of the world comes from the square (world_battles) | 805B278 | HIGH",
+   "fields": [
+    [
+     "ground",
+     "u8"
+    ]
+   ]
+  },
+  "dungeons": {
+   "at": "2187F8",
+   "size": 12,
+   "count": 4,
+   "note": "the four dungeons of Soul of Chaos: how many floors are fixed, the first of them, how many are drawn, the first of those, the places of the fixed ones among all floors (one byte each); numbers of floors are numbers of maps; list: u32 a floor, leading to what its chests hold, u32 as in the chests, 4, 5, 10 and 10 a floor | 8064DD0 | HIGH",
+   "fields": [
+    [
+     "fixed",
+     "u8"
+    ],
+    [
+     "first_fixed",
+     "u8"
+    ],
+    [
+     "drawn",
+     "u8"
+    ],
+    [
+     "first_drawn",
+     "u8"
+    ],
+    [
+     "places",
+     "u32"
+    ],
+    [
+     "list",
+     "u32"
+    ]
+   ]
+  },
+  "floors": {
+   "at": "21845C",
+   "size": 12,
+   "count": 75,
+   "note": "floor of map 135 + n: its kind (which enemies: chaos; which people and places to come in: pointers at 218400), how many places to come in it has (ways: 12 bytes, u32 way he looks, u16 x, u16 y in points, u32 0), how many places for chests (chests: 4 bytes, x, y, 1 inside a room, 0) | 8064DD0, 805B534, 8058c1c | HIGH: every dungeon counts to 5, 10, 20 and 40 floors with it",
+   "fields": [
+    [
+     "line_up",
+     "u8"
+    ],
+    [
+     "ways_in",
+     "u8"
+    ],
+    [
+     "most",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "ways",
+     "u32"
+    ],
+    [
+     "chests",
+     "u32"
+    ]
+   ]
+  }
+ },
+ "maps": {
+  "at": "21F274",
+  "size": 32,
+  "count": 211,
+  "fields": [
+   "layer",
+   "tileset",
+   "kind",
+   "name",
+   "name_2",
+   "name_3",
+   "list",
+   "list_length"
+  ],
+  "note": "0 the world (255 by 255; floors 149, 198 and 210 are of the same kind: their pictures have a byte a point, so a tile is 64 bytes and there is one table of 128 colours), 1 to 123 the maps of the WonderSwan Color, then the floors of Soul of Chaos | 8068FBC, 8067B24 | HIGH",
+  "tilesets": "21DC54",
+  "tileset_size": 36,
+  "tileset_note": "pointers: squares (LZ77, 12 bytes of head, rows of 64 u16: square n stands at row 2 x (n >> 4), column 2 x (n & 15), its upper half 32 columns on, the form with closed rooms 32 rows on), pictures (LZ77, 8 bytes of head, 4 bits a dot), colours, colours while the rooms are closed, what a square does (two bytes each), then what moves | HIGH: 210 maps draw",
+  "elements": "1E4F40",
+  "elements_note": "a list of u16 for each map, ended by FFFF. 0: a rectangle (four values); 1: a way (number, x, y); 2: a person (number, x, y, look, way he looks, how he walks, only in lit rooms); 3, 4, 5: squares (number, x, y) | 805AF34 | HIGH"
+ },
+ "shops": {
+  "at": "1DFB04",
+  "count": 51,
+  "kinds": {
+   "1": "weapons",
+   "2": "armour",
+   "3": "things",
+   "4": "caravan",
+   "5": "white magic",
+   "6": "black magic"
+  },
+  "note": "u8 kind in the upper half, how many in the lower; u32 place of the goods, a byte each; FD, FC and FE between them turn to weapons, armour and things. Shop 38 is the caravan with a thing of the story, 39 the caravan later (flag 2A), 40 to 43 belong to those who sell in Soul of Chaos (value FFFF: the shop is 40 + the number of the floor divided by ten), 44 to 50 stand on no map | 80434E8, 805B278 | HIGH, goods of 38 and 39 by what they are: MEDIUM. An element of kind 5 opens the shop with its number"
+ },
+ "commands": {
+  "09": "wait, so many pictures",
+  "27": "the text is written out",
+  "2B": "battle",
+  "note": "names that differ from those of the WonderSwan Color, whose other names hold up to 53. Those from 60 on are open. The commands that carry the story (deed): text and question u16 line; flag u8 flag, u8 what, u32 place; battle u8 row of fixed_battles; thing u8 what, u8 row of story_things; go to a map u8 kind, u8 map, u16 x, u16 y in squares; elements u16 number | HIGH: 399 of 448 scripts do the same deeds in the same order as on the PlayStation"
+ },
+ "rises": [
+  "much HP",
+  "much MP",
+  "strength",
+  "agility",
+  "intelligence",
+  "stamina",
+  "luck",
+  "magic"
+ ],
+ "inns": {
+  "maps": {
+   "8": [
+    "inn",
+    100
+   ],
+   "18": [
+    "inn",
+    300
+   ],
+   "48": [
+    "inn",
+    200
+   ],
+   "59": [
+    "inn",
+    30
+   ],
+   "72": [
+    "inn",
+    500
+   ],
+   "99": [
+    "inn",
+    50
+   ],
+   "107": [
+    "inn",
+    100
+   ],
+   "125": [
+    "inn",
+    1000
+   ],
+   "134": [
+    "inn",
+    1000
+   ],
+   "16": [
+    "church",
+    200
+   ],
+   "22": [
+    "church",
+    750
+   ],
+   "54": [
+    "church",
+    400
+   ],
+   "65": [
+    "church",
+    40
+   ],
+   "76": [
+    "church",
+    750
+   ],
+   "105": [
+    "church",
+    80
+   ],
+   "126": [
+    "church",
+    1000
+   ]
+  },
+  "note": "what a night or a life costs, written into the program by the number of the map | 805DC44 | HIGH"
+ },
+ "fixed_battles": {
+  "at": "216FB8",
+  "count": 26,
+  "size": 4,
+  "note": "the battles that scripts begin by number (2B): u16 formation, u8 ground, u8 0 | 805DE9C | HIGH"
+ },
+ "rates": {
+  "maps": "216F70",
+  "world": "216F88",
+  "note": "pointers to rows of 16 chances of 1024, one for each step since the last battle, the last for all further ones: by the chance of a map (1 to 6, ways), and by the ground of the world | 806682C, 805B534 | HIGH"
+ },
+ "story_things": {
+  "at": "2183B4",
+  "note": "what the command 37 gives, by its number: u8 kind and u8 number as in the chests | 805E318 | HIGH"
+ },
+ "chaos": {
+  "first": 135,
+  "sets": {
+   "0": "217DF4",
+   "10": "217DF4",
+   "18": "217DF4",
+   "1": "217CF4",
+   "3": "217CF4",
+   "6": "217CF4",
+   "2": "217DB4",
+   "9": "217DB4",
+   "17": "217DB4",
+   "4": "217EB4",
+   "21": "217EB4",
+   "5": "217E34",
+   "12": "217E34",
+   "20": "217E34",
+   "7": "217D34",
+   "8": "217D74",
+   "22": "217D74",
+   "11": "217E74",
+   "14": "217E74",
+   "19": "217E74",
+   "15": "217EF4"
+  },
+  "own": {
+   "144": "217C04",
+   "138": "217C54",
+   "188": "217C54",
+   "139": "217F34",
+   "176": "217F74",
+   "198": "217C94",
+   "149": "217CD4",
+   "210": "217CD4"
+  },
+  "note": "enemies of Soul of Chaos: rows of eight u16 formations, a row for each ten floors; which rows, by the first byte of the row of the floor (floors: line_up), some maps have their own. 55 fills rows that no floor reaches. The two worlds 149 and 210 have one row for the land and the next for rivers | 805B534 | HIGH"
+ },
+ "from_wsc": {
+  "keys": {
+   "1": 1,
+   "2": 2,
+   "3": 3,
+   "4": 4,
+   "5": 5,
+   "6": 6,
+   "7": 7,
+   "8": 8,
+   "9": 9,
+   "10": 10,
+   "11": 11,
+   "12": 12,
+   "13": 13,
+   "14": 14,
+   "15": 15,
+   "16": 16,
+   "17": 17
+  },
+  "items": {
+   "32": 16,
+   "33": 17,
+   "34": 18,
+   "35": 1,
+   "36": 11,
+   "37": 12
+  },
+  "weapons": {
+   "64": 1,
+   "65": 2,
+   "66": 3,
+   "67": 4,
+   "68": 5,
+   "69": 6,
+   "70": 7,
+   "71": 8,
+   "72": 9,
+   "73": 10,
+   "74": 11,
+   "75": 12,
+   "76": 13,
+   "77": 14,
+   "78": 15,
+   "79": 16,
+   "80": 17,
+   "81": 18,
+   "82": 19,
+   "83": 20,
+   "84": 21,
+   "85": 22,
+   "86": 23,
+   "87": 24,
+   "88": 25,
+   "89": 26,
+   "90": 27,
+   "91": 28,
+   "92": 29,
+   "93": 30,
+   "94": 31,
+   "95": 32,
+   "96": 33,
+   "97": 34,
+   "98": 35,
+   "99": 36,
+   "100": 37,
+   "101": 38,
+   "102": 39,
+   "103": 40
+  },
+  "armour": {
+   "112": 1,
+   "113": 2,
+   "114": 3,
+   "115": 4,
+   "116": 5,
+   "117": 6,
+   "118": 7,
+   "119": 8,
+   "120": 9,
+   "121": 10,
+   "122": 11,
+   "123": 12,
+   "124": 13,
+   "125": 14,
+   "126": 15,
+   "127": 16,
+   "128": 28,
+   "129": 29,
+   "130": 30,
+   "131": 31,
+   "132": 32,
+   "133": 33,
+   "134": 34,
+   "135": 35,
+   "136": 36,
+   "137": 42,
+   "138": 43,
+   "139": 44,
+   "140": 45,
+   "141": 46,
+   "142": 47,
+   "143": 48,
+   "144": 58,
+   "145": 59,
+   "146": 60,
+   "147": 61,
+   "148": 62,
+   "149": 63,
+   "150": 64,
+   "151": 65
+  },
+  "note": "number of a thing on the WonderSwan Color and the PlayStation: its number here. Found by the chests and shops that hold the same and by the English names | HIGH"
+ },
+ "ways": {
+  "at": "2160D0",
+  "size": 20,
+  "note": "8 bytes a map: place of its ways, u16 song, u8 chance of battles, u8 0. A way (an element of kind 1 leads to row number - 1): u32 map, u32 how the party looks, u16 x, u16 y in points (16 a square), u32 kind, u32 0 | 805B278, 805B534 | HIGH; kind and the looks: MEDIUM",
+  "songs_note": "numbers of the list of songs (data/ff2_gba.json, sound)"
+ },
+ "world_battles": {
+  "squares": "47E7D8",
+  "kinds": "217020",
+  "zones": "2170E0",
+  "river": "2172E0",
+  "drawn": "2170A0",
+  "note": "what a square of the world does: u16 255, u16 255, a byte a square (0 to 12). kinds: 16 rows of four bytes, for a square 1 or 2 the row 2 x n, else n + 3: ground of the battle, which list (0 the 64 zones at 2170E0, 1 and 2 the lists at 2172E0 and 2172F0, 3 the zones at 2172F8, 4 those at 2174F8), a zone is 32 by 32 squares, eight formations a list, drawn by the 64 bytes at 2170A0 | 805B534 | HIGH"
+ },
+ "scripts": {
+  "enter": "7050",
+  "groups": [
+   [
+    4000,
+    500,
+    "7900",
+    "common"
+   ],
+   [
+    5000,
+    3000,
+    "7788",
+    "people"
+   ],
+   [
+    8000,
+    1000,
+    "73A0",
+    "squares"
+   ],
+   [
+    9000,
+    1000,
+    "6A98",
+    "more"
+   ]
+  ],
+  "counts": {
+   "common": 15,
+   "people": 69,
+   "squares": 240,
+   "more": 366
+  },
+  "note": "pointers to scripts by number, a free one holds the number itself | 805B9E4 | HIGH. A command is its number, its length in bytes, then its values: 00 ends; the numbers are those of the WonderSwan Color, 60 and on are new | HIGH"
+ },
+ "media": {
+  "rows": {
+   "members": {
+    "at": "2227D8",
+    "first": 195,
+    "count": 12
+   },
+   "monsters": {
+    "at": "2227D8",
+    "first": 0,
+    "count": 195
+   },
+   "weapons": {
+    "at": "2227D8",
+    "first": 207,
+    "count": 65
+   },
+   "shields": {
+    "at": "2227D8",
+    "first": 272,
+    "count": 14
+   },
+   "grounds": {
+    "at": "222604",
+    "first": 0,
+    "count": 39
+   }
+  },
+  "rows_note": "286 rows of three pointers: pictures, colours, layout (kinds: tools/dawn_gba_media.py); 0 to 194 monsters by their number, 195 to 206 the classes in battle (99 tiles, eleven poses of nine), 207 + n weapon n (0 the bare hand), then shields and cloaks; the grounds have a list of their own | 8040B60 | HIGH: each draws",
+  "looks": {
+   "at": "21D2F4",
+   "count": 200,
+   "pieces": "21CCE4",
+   "pictures": "21CEC4",
+   "colours": "21D0AC",
+   "note": "three u32: numbers of pieces (120), pictures (122) and colours (146) in the lists here; the look of a person on a map | 8067270, 80675B8 | HIGH: each draws"
+  }
+ }
+}

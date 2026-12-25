@@ -50,6 +50,7 @@ class Ff1WscTables(WscTables):
         "acts": {"spell_chance": [0], "act_chance": [1], "spells": list(range(2, 11)), "acts": list(range(11, 16))}, "encounters": {"formations": list(range(8))}, "chests": {"holds": [0, 1]},
         "weapons": {"worn_by": [8, 9], "price": [10, 11]}, "armour": {"worn_by": [4, 5], "price": [6, 7]}, "spells": {"learnt_by": [7, 8], "price": [9, 10]}, "map_headers": {"layout": [0], "picture_set": [1], "standing": [2], "rooms": [3]}}
     HIDDEN = frozenset(("formations", "acts", "encounters", "chests"))
+    FORMATIONS = range(128)                # those with a row of their own; the second line-ups are told with the first
     NAMED = {"monsters": ("monsters", 0), "items": ("items", 0), "weapons": ("items", WEAPONS), "armour": ("items", ARMOUR)}
     MEANING = {
         ("monsters", "hp"): "hit points; those of the last ten enemies are twice the Famicom's | HIGH", ("monsters", "acts"): "its row of the acts; none: it only strikes | HIGH", ("monsters", "met_in"): "formations with it",
@@ -102,11 +103,16 @@ class Ff1WscTables(WscTables):
         return [kind for kind in self.rom.formation(i) if kind[2]]
 
     def _line_up(self, i, other=False) -> str:
-        return ", ".join(f"{self.name('monsters', m)} x{lo}" + (f" to {hi}" if hi != lo else "") for m, lo, hi in self._of(i | 0x80 * other)) if i < 128 else ""
+        return ", ".join(f"{self.name('monsters', m)} x{lo}" + (f" to {hi}" if hi != lo else "") for m, lo, hi in self._of(i | 0x80 * other)) if i in self.FORMATIONS else ""
+
+    @staticmethod
+    def _line_ups(i) -> tuple:
+        """The rows of the list that formation ``i`` has: its line-up and the second one."""
+        return i, i | 0x80
 
     def _kinds(self, i) -> list:
         """The monsters of formation ``i``, of both line-ups."""
-        return list(dict.fromkeys(m for number in (i, i | 0x80) for m, _lo, _hi in self._of(number)))
+        return list(dict.fromkeys(m for number in self._line_ups(i) for m, _lo, _hi in self._of(number)))
 
     def _having(self) -> Dict[int, list]:
         """Row of the acts -> monsters that have it."""
@@ -117,7 +123,7 @@ class Ff1WscTables(WscTables):
 
     def _rows_monsters(self):
         rows, met = [], defaultdict(list)
-        for f in range(128):
+        for f in self.FORMATIONS:
             for m in self._kinds(f):
                 met[m].append(f)
         for i in range(self.rom.count("monsters")):
@@ -133,15 +139,19 @@ class Ff1WscTables(WscTables):
         """Formation -> [(table, number, words)] of what names it."""
         out = defaultdict(list)
         for i, _where, _rate, numbers in self._encounters:
-            for f in dict.fromkeys(v & 0x7F for v in numbers):
+            for f in dict.fromkeys(self.formation_of(v)[0] for v in numbers):
                 out[f].append(("encounters", i, self._place(i)))
         for number in self.game.every_map:
-            for f in dict.fromkeys(t["formation"] & 0x7F for t in self.game.objects(number)["triggers"] if "formation" in t):
+            for f in dict.fromkeys(self.formation_of(t["formation"])[0] for t in self.game.objects(number)["triggers"] if "formation" in t):
                 out[f].append(("map_headers", number, f"square of map {self.game.map_label(number)}"))
-        at = self.rom.at(self.game.book["encounters"]["fixed"])
-        for n in range(9):
-            out[self.rom.b[at + 2 * n] & 0x7F].append((None, n, f"battle {n} of the scripts"))
+        for n, formation in enumerate(self._fixed()):
+            out[self.formation_of(formation)[0]].append((None, n, f"battle {n} of the scripts"))
         return out
+
+    def _fixed(self) -> list:
+        """The formations of the battles that scripts begin by number."""
+        at = self.rom.at(self.game.book["encounters"]["fixed"])
+        return [self.rom.b[at + 2 * n] for n in range(9)]
 
     def _rows_formations(self):
         rows = []
@@ -187,9 +197,9 @@ class Ff1WscTables(WscTables):
         rows = []
         for i, where, rate, numbers in self._encounters:
             at = self.rom.at(self.game.book["encounters"]["maps"]) + 8 * (i - INSIDE) if i >= INSIDE else None
-            fields = {"formations": [Named(f & 0x7F, self.met(f)) for f in numbers], "chances": [f"{n} of 64" for n in CHANCES], "rate": self._growing(rate) or "by the kind of ground", "where": where}
+            fields = {"formations": [Named(self.formation_of(f)[0], self.met(f)) for f in numbers], "chances": [f"{n} of 64" for n in CHANCES], "rate": self._growing(rate) or "by the kind of ground", "where": where}
             rows.append(Row(i, where, body=bytes(numbers) if at is None else bytes(self.rom.b[at:at + 8]), fields=fields,
-                            links=[("met", "formations", f) for f in dict.fromkeys(n & 0x7F for n in numbers)] + [("map", "map_headers", i - INSIDE)] * (i >= INSIDE)))
+                            links=[("met", "formations", f) for f in dict.fromkeys(self.formation_of(n)[0] for n in numbers)] + [("map", "map_headers", i - INSIDE)] * (i >= INSIDE)))
         return rows
 
     def _rows_grounds(self):

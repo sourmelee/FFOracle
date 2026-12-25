@@ -52,6 +52,7 @@ class Ff2WscGame(WscGame):
     TOOL, LENDER, LENT_BY = "ff2_wsc", "prototype", "the unreleased American version for the Famicom"
     TEXTS = {"lines": "Lines", "states": "Names: states", "places": "Names: places", "names": "Names", "told": "What a thing, word or spell is"}
     SERVE = SERVE
+    SHOPS = {who: i for i, who in enumerate(SHOPS)}        # number of who serves -> shop
     every_map = range(MAPS)
     map_numbers = tuple(range(MAPS))
 
@@ -148,7 +149,7 @@ class Ff2WscGame(WscGame):
         if number not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
             for index, (look, who, row, _stands, x, y, _pose, way, _picture, walks, script) in enumerate(self.rom.people(number)[0]):
-                serves = who if who in SHOPS else self.SERVE.get(script)
+                serves = self.serves(who, script)
                 found["people"].append({"x": x, "y": y, "index": index, "look": look, "who": who, "serves": serves, "row": row, "way": way, "walks": walks, "script": script})
             ways = self.ways(number)
             doors = {(x, y) for _kind, x, y, script, _value, _place in ways if script == DOOR}
@@ -161,6 +162,10 @@ class Ff2WscGame(WscGame):
                     found["triggers"].append({"x": x, "y": y, "script": script, "values": (value, place), "kind": kind})
             self._objects[number] = found
         return self._objects[number]
+
+    def serves(self, who, script):
+        """The number of who sells or serves, the same as on the Famicom; ``None`` for all others."""
+        return who if who in self.SHOPS else self.SERVE.get(script)
 
     def used(self, number):
         """Every layout has 48 by 48 squares; the picture ends with the last column and row in which something lies."""
@@ -196,7 +201,7 @@ class Ff2WscGame(WscGame):
         chance, row, ground = self.fights(number)
         lines.append(f"ground behind a battle: {ground}")
         if chance:
-            return lines + ["", f"a battle at a step in {chance} of 256 cases (row {row}):", *(f"  {n} of 64: {f & 0x7F} {self.tables.met(f)}" for f, n in zip(self.rom.row("groups", row).values(), CHANCES))]
+            return lines + ["", f"a battle at a step in {chance} of 256 cases (row {row}):", *(f"  {n} of 64: {self.tables.formation_of(f, row)[0]} {self.tables.met(f, row)}" for f, n in zip(self.rom.row("groups", row).values(), CHANCES))]
         return lines + ["", "no battles by chance"]
 
     # ----------------------------------------------------------- people
@@ -212,8 +217,9 @@ class Ff2WscGame(WscGame):
 
     def person(self, p: dict) -> str:
         """What a person is, in a few words: a shop, a service, or a line they say. They keep their numbers of the Famicom."""
-        if p["serves"] in SHOPS:
-            return f"shop {p['serves'] - SHOPS[0]}: {self.tables.goods(p['serves'] - SHOPS[0])}"
+        if p["serves"] in self.SHOPS:
+            shop = self.SHOPS[p["serves"]]
+            return f"shop {shop}: {self.tables.goods(shop)}"
         return SERVICE[p["serves"]] if p["serves"] else self.script(p["script"])
 
     def chest(self, number: int) -> str:

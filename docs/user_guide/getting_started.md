@@ -83,12 +83,14 @@ The old command `python ffd_toolkit.py` still works.
 12. For the **PlayStation** versions of **Final Fantasy** and **Final Fantasy II**, add the disc of *Final Fantasy Origins* (`.chd`, USA) once: it fills both entries. With a
     `.wsc` of point 11 loaded too, the disc's English stands beside that version's Japanese, line by line and marked: `ゴブリン [Origins: Goblin]`. It goes before the words of the American
     Famicom versions, which are used when the disc is not there.
-13. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
+13. For the **Game Boy Advance** versions of **Final Fantasy** and **Final Fantasy II**, add *Final Fantasy I & II: Dawn of Souls* (`.gba`, USA) once: it fills both entries, *Soul of Chaos* and
+    *Soul of Rebirth* included.
+14. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables
    may show wrong rows or an error: the readers look where the release they know keeps them. Discs and phone dumps take no patches.
-13. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
-14. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
+15. The **File** menu has **Add Files…**, **Add Folder of Extracted Files…** and **Remove All Files…** too.
+16. Save a `.ffdproj` using the **File** menu to reopen the same sources later.
 
 An `.apk` supplies APK resources, not the complete OBB asset collection. A Mobile
 `.jar` and `.jam` supply application resources and metadata; most chapter data

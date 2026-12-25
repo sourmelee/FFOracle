@@ -317,7 +317,7 @@ def main():
     if a.map is not None:
         h = r.header(a.map); print(r.place(a.map) if a.map else 'the world'); print('song %d, kind %d, ground %d, chance %d, group %d' % (h['song'], h['kind'], h['ground'], *r.chance(a.map)))
         for p in r.people(a.map)[0]: print('person at %d, %d: look %s, flag %s, colours %d, script %s' % (p[4], p[5], p[0], p[1], p[2], None if p[10] is None else '%04X' % p[10]))
-        for k, x, y, s, v, w in r.ways(a.map)[0]: print('at %d, %d: %s' % (x, y, 'to map %d at %d, %d (%X)' % (v & 0x3FFF, w & 255, w >> 8, v >> 14) if s == 0xFF01 else 'door' if s == 0xFF00 else 'chest %d: %s' % (v, r.chest(v)) if s == 0x4B else 'script %04X, %04X %04X' % (s, v, w)), 'kind %d' % k)
+        for k, x, y, s, v, w in r.ways(a.map)[0]: print('at %d, %d: %s' % (x, y, 'to map %d at %d, %d (%X)' % (v & 0x3FFF, w >> 8, w & 255, v >> 14) if s == 0xFF01 else 'door' if s == 0xFF00 else 'chest %d: %s' % (v, r.chest(v)) if s == 0x4B else 'script %04X, %04X %04X' % (s, v, w)), 'kind %d' % k)
     if a.script:
         g = a.script[0]; seen, called, bad = r.walk(at(BOOK['scripts'][g]['at']), [r.scripts(g)[int(a.script[1])]])
         for p, (op, v, q) in sorted(seen.items()): print('%04X  %s' % (p, r.told(op, v)))

@@ -1,0 +1,1205 @@
+{
+ "_": "Final Fantasy II of Final Fantasy I & II: Dawn of Souls (Game Boy Advance, USA 2004, BFFE): places of texts, tables, maps, scripts and pictures. A place is an offset in the cartridge; pointers there have 8000000 added. For tools/ff2_gba.py",
+ "size": 16777216,
+ "crc32": "1b39cdab",
+ "title": "FF1&2DAWNOFS",
+ "code": "BFFE",
+ "texts": {
+  "words": "81DB18",
+  "index": "8299C8",
+  "count": 2240,
+  "rows": "2601C0",
+  "rows_count": 4256,
+  "note": "a message is u16 words from words + 2 x index; FA n takes in row n of the list of pointers rows; 80FF ends both. A second copy stands at 812DE8 with the index 828848 | 8176104 | HIGH",
+  "codes": {
+   "F0": [
+    "a new line",
+    0
+   ],
+   "F1": [
+    "",
+    1
+   ],
+   "F2": [
+    "colour, 0 back to white",
+    1
+   ],
+   "F3": [
+    "name of a member",
+    1
+   ],
+   "F4": [
+    "",
+    1
+   ],
+   "F5": [
+    "stands before each word to learn, always 49: open",
+    1
+   ],
+   "F6": [
+    "",
+    1
+   ],
+   "F7": [
+    "a word to learn: 16 more than its number from 1 (keywords) | HIGH: all fifteen fit their lines",
+    1
+   ],
+   "F8": [
+    "a pause or how fast (MEDIUM)",
+    1
+   ],
+   "F9": [
+    "blank",
+    0
+   ],
+   "FA": [
+    "takes in row n",
+    1
+   ],
+   "FF": [
+    "end",
+    0
+   ]
+  },
+  "codes_note": "a code has 8000 added; each takes the values that 8176104 skips | HIGH",
+  "letters": {
+   "F8": "_",
+   "FB": "-",
+   "FF": "—",
+   "100": "*"
+  },
+  "lists": {
+   "acts": [
+    1967,
+    30,
+    "what monsters do, as on the PlayStation"
+   ],
+   "keywords": [
+    423,
+    15,
+    "words to learn, as on the PlayStation"
+   ],
+   "places": [
+    438,
+    222,
+    "names of places, of each map by map_place"
+   ],
+   "told": [
+    1996,
+    236,
+    "what a thing is, by its number up to 195, then the forty spells"
+   ],
+   "passing": [
+    14,
+    107,
+    "words of a battle, many of them unused"
+   ]
+  },
+  "lists_note": "first message, how many | HIGH: the words agree with the lists of the PlayStation",
+  "letters_note": "the letters of the PlayStation, and these; FA (twice, behind an exclamation mark): open"
+ },
+ "lines_from_psx": [
+  [
+   961,
+   1043,
+   542
+  ],
+  [
+   1044,
+   1119,
+   383
+  ],
+  [
+   1120,
+   1200,
+   226
+  ],
+  [
+   1201,
+   1456,
+   -111
+  ],
+  [
+   1457,
+   1712,
+   -623
+  ],
+  [
+   1716,
+   1886,
+   -1053
+  ]
+ ],
+ "lines_note": "first and last line of the PlayStation and what must be added for the message here | HIGH: all 648 lines of scripts that go alike agree; the ends of the stretches are those of the lists there; lines 1713 to 1715, empty there, are left out",
+ "names": {
+  "things": {
+   "at": "1A3E84",
+   "count": 196,
+   "note": "by the number of the PlayStation | HIGH"
+  },
+  "black": {
+   "at": "1A4344",
+   "count": 20,
+   "note": "spells 1 to 20 | HIGH"
+  },
+  "white": {
+   "at": "1A4470",
+   "count": 20,
+   "note": "spells 21 to 40 | HIGH"
+  },
+  "states": {
+   "at": "1A2E30",
+   "count": 7,
+   "note": "lasting states | HIGH"
+  },
+  "monsters": {
+   "at": "2331A0",
+   "count": 169,
+   "note": "0 to 127 of the older versions, then the new ones | HIGH"
+  },
+  "note": "pointers to Shift-JIS with wide letters, ended by 0"
+ },
+ "tables": {
+  "monsters": {
+   "at": "233444",
+   "size": 28,
+   "count": 169,
+   "from": "monsters",
+   "note": "rows and fields of the PlayStation, 128 and on are new | HIGH: 126 to 128 of 128 rows equal in every field but hp (120)",
+   "fields": [
+    [
+     "size",
+     "u8"
+    ],
+    [
+     "rows_of_colours",
+     "u8"
+    ],
+    [
+     "open_2",
+     "u8"
+    ],
+    [
+     "acts",
+     "u8"
+    ],
+    [
+     "hp",
+     "u16"
+    ],
+    [
+     "mp",
+     "u16"
+    ],
+    [
+     "hits",
+     "u8"
+    ],
+    [
+     "accuracy",
+     "u8"
+    ],
+    [
+     "attack",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "evade_count",
+     "u8"
+    ],
+    [
+     "evade_chance",
+     "u8"
+    ],
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "magic_count",
+     "u8"
+    ],
+    [
+     "magic_chance",
+     "u8"
+    ],
+    [
+     "kinds",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "weak",
+     "u8"
+    ],
+    [
+     "fear",
+     "u8"
+    ],
+    [
+     "absorbs",
+     "u8"
+    ],
+    [
+     "rewards",
+     "u8"
+    ],
+    [
+     "open_23",
+     "u8"
+    ],
+    [
+     "open_24",
+     "u16"
+    ],
+    [
+     "open_26",
+     "u16"
+    ]
+   ]
+  },
+  "armour": {
+   "at": "25D670",
+   "size": 8,
+   "count": 42,
+   "from": [
+    "things",
+    111
+   ],
+   "new": {
+    "0": 0,
+    "41": 195
+   },
+   "note": "HIGH",
+   "fields": [
+    [
+     "defence",
+     "u8"
+    ],
+    [
+     "weight",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "resists",
+     "u8"
+    ],
+    [
+     "raises",
+     "u8"
+    ],
+    [
+     "magic_defence",
+     "u8"
+    ],
+    [
+     "open_6",
+     "u8"
+    ],
+    [
+     "open_7",
+     "u8"
+    ]
+   ]
+  },
+  "weapons": {
+   "at": "25D7C0",
+   "size": 12,
+   "count": 67,
+   "from": [
+    "things",
+    48
+   ],
+   "new": {
+    "64": 192,
+    "65": 193,
+    "66": 194
+   },
+   "note": "HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "evade",
+     "u8"
+    ],
+    [
+     "magic_penalty",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "strong_against",
+     "u8"
+    ],
+    [
+     "touch",
+     "u8"
+    ],
+    [
+     "use",
+     "u8"
+    ],
+    [
+     "open_9",
+     "u8"
+    ],
+    [
+     "open_10",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ]
+   ]
+  },
+  "uses": {
+   "at": "25DAE4",
+   "size": 8,
+   "count": 144,
+   "note": "HIGH",
+   "fields": [
+    [
+     "spell",
+     "u8"
+    ],
+    [
+     "level",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "whom",
+     "u8"
+    ],
+    [
+     "used_up",
+     "u8"
+    ],
+    [
+     "more",
+     "u8"
+    ],
+    [
+     "open_6",
+     "u8"
+    ],
+    [
+     "open_7",
+     "u8"
+    ]
+   ]
+  },
+  "spells": {
+   "at": "25DF6C",
+   "size": 8,
+   "count": 80,
+   "note": "HIGH",
+   "fields": [
+    [
+     "kind",
+     "u8"
+    ],
+    [
+     "chance",
+     "u8"
+    ],
+    [
+     "power",
+     "u8"
+    ],
+    [
+     "elements",
+     "u8"
+    ],
+    [
+     "states",
+     "u8"
+    ],
+    [
+     "colours",
+     "u8"
+    ],
+    [
+     "look",
+     "u8"
+    ],
+    [
+     "picture",
+     "u8"
+    ]
+   ]
+  },
+  "formations": {
+   "at": "2346C0",
+   "size": 20,
+   "count": 188,
+   "note": "sizes: a half byte for each kind, those of the WonderSwan Color in 127 of 128 | HIGH",
+   "fields": [
+    [
+     "no_running",
+     "u8"
+    ],
+    [
+     "sizes_0",
+     "u8"
+    ],
+    [
+     "sizes_1",
+     "u8"
+    ],
+    [
+     "open_3",
+     "u8"
+    ],
+    [
+     "monster_0",
+     "u8"
+    ],
+    [
+     "number_0",
+     "u8"
+    ],
+    [
+     "other_0",
+     "u8"
+    ],
+    [
+     "open_7",
+     "u8"
+    ],
+    [
+     "monster_1",
+     "u8"
+    ],
+    [
+     "number_1",
+     "u8"
+    ],
+    [
+     "other_1",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ],
+    [
+     "monster_2",
+     "u8"
+    ],
+    [
+     "number_2",
+     "u8"
+    ],
+    [
+     "other_2",
+     "u8"
+    ],
+    [
+     "open_15",
+     "u8"
+    ],
+    [
+     "monster_3",
+     "u8"
+    ],
+    [
+     "number_3",
+     "u8"
+    ],
+    [
+     "other_3",
+     "u8"
+    ],
+    [
+     "open_19",
+     "u8"
+    ]
+   ]
+  },
+  "groups": {
+   "at": "239078",
+   "size": 8,
+   "count": 133,
+   "rebirth_from": 116,
+   "note": "rows 0 to 115 as on the PlayStation: bit 7 of a number takes the second line-up of a formation. In Soul of Rebirth (byte 9 of the state from 30 on; rows from 116) the whole byte is the number of a formation, without a second line-up | 80968C4, 80CD874 | HIGH",
+   "fields": [
+    [
+     "formation_0",
+     "u8"
+    ],
+    [
+     "formation_1",
+     "u8"
+    ],
+    [
+     "formation_2",
+     "u8"
+    ],
+    [
+     "formation_3",
+     "u8"
+    ],
+    [
+     "formation_4",
+     "u8"
+    ],
+    [
+     "formation_5",
+     "u8"
+    ],
+    [
+     "formation_6",
+     "u8"
+    ],
+    [
+     "formation_7",
+     "u8"
+    ]
+   ]
+  },
+  "acts": {
+   "at": "2355C0",
+   "size": 8,
+   "count": 61,
+   "note": "what a monster does, by the field acts | HIGH",
+   "fields": [
+    [
+     "act_0",
+     "u8"
+    ],
+    [
+     "act_1",
+     "u8"
+    ],
+    [
+     "act_2",
+     "u8"
+    ],
+    [
+     "act_3",
+     "u8"
+    ],
+    [
+     "act_4",
+     "u8"
+    ],
+    [
+     "act_5",
+     "u8"
+    ],
+    [
+     "act_6",
+     "u8"
+    ],
+    [
+     "act_7",
+     "u8"
+    ]
+   ]
+  },
+  "rewards": {
+   "at": "235DA4",
+   "size": 8,
+   "count": 62,
+   "note": "a copy at 231F34 | HIGH",
+   "fields": [
+    [
+     "reward_0",
+     "u8"
+    ],
+    [
+     "reward_1",
+     "u8"
+    ],
+    [
+     "reward_2",
+     "u8"
+    ],
+    [
+     "reward_3",
+     "u8"
+    ],
+    [
+     "reward_4",
+     "u8"
+    ],
+    [
+     "reward_5",
+     "u8"
+    ],
+    [
+     "reward_6",
+     "u8"
+    ],
+    [
+     "reward_7",
+     "u8"
+    ]
+   ]
+  },
+  "ranks": {
+   "at": "235CF2",
+   "size": 1,
+   "count": 169,
+   "from": "monsters",
+   "note": "a copy at 231E88 | HIGH",
+   "fields": [
+    [
+     "rank",
+     "u8"
+    ]
+   ]
+  },
+  "ready_first": {
+   "at": "2368D2",
+   "size": 1,
+   "count": 169,
+   "note": "by the number of the first monster in the line, where the Famicom takes that of the formation: the monsters are ready first when this less 10 is above a number from 0 to 99 and the agility of the first member is not above another; the other way round the party; else nobody | 809FD54 | HIGH",
+   "fields": [
+    [
+     "chance",
+     "u8"
+    ]
+   ]
+  },
+  "world_zones": {
+   "at": "258D59",
+   "size": 1,
+   "count": 128,
+   "note": "HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "map_chance": {
+   "at": "258A46",
+   "size": 1,
+   "count": 393,
+   "note": "HIGH",
+   "fields": [
+    [
+     "below",
+     "u8"
+    ]
+   ]
+  },
+  "map_group": {
+   "at": "258BCF",
+   "size": 1,
+   "count": 393,
+   "note": "HIGH",
+   "fields": [
+    [
+     "group",
+     "u8"
+    ]
+   ]
+  },
+  "chests": {
+   "at": "25E1EC",
+   "size": 4,
+   "count": 280,
+   "guards": {
+    "275": 182,
+    "276": 177,
+    "277": 180,
+    "278": 179,
+    "279": 181
+   },
+   "note": "kind 4 brings a battle: chests 224 to 255 formation 0 to 31 (script 118, HIGH), 275 to 279 the five that follow there (guards: in this order, MEDIUM). The kinds are those of the PlayStation (HIGH, from 233 equal rows)",
+   "fields": [
+    [
+     "what",
+     "u8"
+    ],
+    [
+     "open_1",
+     "u8"
+    ],
+    [
+     "value",
+     "u16"
+    ]
+   ]
+  },
+  "shops": {
+   "at": "EDF9CC",
+   "size": 12,
+   "count": 42,
+   "note": "keeper: 0 armour, 1 weapons, 2 things, 3 magic; four prices as rows of the table prices, four things | HIGH",
+   "fields": [
+    [
+     "keeper",
+     "u8"
+    ],
+    [
+     "open_1",
+     "u8"
+    ],
+    [
+     "price_0",
+     "u8"
+    ],
+    [
+     "price_1",
+     "u8"
+    ],
+    [
+     "price_2",
+     "u8"
+    ],
+    [
+     "price_3",
+     "u8"
+    ],
+    [
+     "thing_0",
+     "u8"
+    ],
+    [
+     "thing_1",
+     "u8"
+    ],
+    [
+     "thing_2",
+     "u8"
+    ],
+    [
+     "thing_3",
+     "u8"
+    ],
+    [
+     "number",
+     "u8"
+    ],
+    [
+     "open_11",
+     "u8"
+    ]
+   ]
+  },
+  "prices": {
+   "at": "EDFBC4",
+   "size": 2,
+   "count": 29,
+   "note": "what the shops point into | HIGH",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "gil": {
+   "at": "235F94",
+   "size": 2,
+   "count": 16,
+   "note": "sums that monsters leave, F0 + n in their rewards: half as much again as on the PlayStation | HIGH: the list stands behind the rewards, as there",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "sales": {
+   "at": "EDFBFE",
+   "size": 2,
+   "count": 196,
+   "note": "what a thing brings when it is sold, by its number; below 16 the number itself: not for sale | HIGH: 103 of 176 as on the PlayStation, one higher, the others lower",
+   "fields": [
+    [
+     "gil",
+     "u16"
+    ]
+   ]
+  },
+  "map_place": {
+   "at": "1A63E4",
+   "size": 2,
+   "count": 393,
+   "note": "the message that names a map | HIGH: all 332 maps of the PlayStation have its name",
+   "fields": [
+    [
+     "text",
+     "u16"
+    ]
+   ]
+  }
+ },
+ "ways_new": {
+  "17": "to a map (17)",
+  "18": "to a map (18)",
+  "21": "to a map (21)",
+  "24": "to a map (24)",
+  "25": "to a map (25)",
+  "19": "new 19",
+  "20": "new 20",
+  "22": "new 22",
+  "23": "new 23",
+  "note": "kinds of ways that the PlayStation does not have. Five lead onto a map like kind 2: 24 and 25 in Pandaemonium and both new palaces, back the way one came, 17, 18 and 21 between Machanon and its three doors; what else they do is open. 19, 20, 22 and 23 name no map | HIGH: all 25 land inside of a map that has a way there"
+ },
+ "maps": {
+  "at": "24A2A8",
+  "size": 84,
+  "count": 393,
+  "side": 48,
+  "note": "42 u16 a map: 0 to 15 pictures of 64 tiles each in the order of video memory, 16 to 31 rows of colours, 32 squares, 33 lower layer, 34 upper layer, 35 what a square does, 36 moving pictures, 37 song (lower byte: the number of the older versions, sound.older gives the entry of the list; 100 added on 210 maps: open), 38 open, 39 people, 40 ways, 41 open; FFFF none. A layer with 8000 added is that of an older map (most maps of Soul of Rebirth are such, with other pictures and colours) | 80D1050 | HIGH: each draws",
+  "world": {
+   "side": 256,
+   "layer": "8A89F8",
+   "lower": "25239C",
+   "upper": "252468",
+   "squares": "88CC10",
+   "does": "25261C",
+   "pictures": "5BED7C",
+   "colours": "5C1FE4",
+   "note": "map 0: a u16 for each square, its upper byte names a square of the lower layer (list of u16 lower), its lower byte one of the upper (list upper); a square is four tiles of a byte each. pictures: packed (70), 8 bytes of head, then tiles with a byte a point; the upper layer counts from tile 256 on; colours: 8 bytes of head, then 192 u16. does: 256 chunks of 16 by 16 squares, 12 bytes each, the third u32 leads to u8 n, n + 1 u16 and 128 bytes with a half byte a square (the low half first), n = 0: one u16 for all | 80D2458, 80D12B8, 80D1424 | HIGH: it draws, and what each of the 65,536 squares does is that of the WonderSwan Color"
+  },
+  "pictures": "247EB4",
+  "colours": "2484A8",
+  "squares": "247D94",
+  "lower": "2499F4",
+  "upper": "249E4C",
+  "does": "249540",
+  "moving": "23EB1C",
+  "people": "243528",
+  "ways": "25322C",
+  "pack_note": "pictures and layers are packed (70, u24 size: tools/ff4_gba.py, unpack70); squares are four u16 of the video memory, colours 16 u16 | HIGH",
+  "ways_note": "12 bytes as on the PlayStation, what as u16 at 4 | HIGH",
+  "people_note": "the 14 bytes of the PlayStation as ten u16 | HIGH"
+ },
+ "scripts": {
+  "at": "83B80C",
+  "count": 817,
+  "note": "u32 count, u32 places from behind the list, then the scripts with the commands of the PlayStation; script 0 to 158 its own numbers, from 159 on one more (one is new there); new ones behind and between | 8155EC4 | HIGH",
+  "from_psx": [
+   [
+    0,
+    158,
+    0
+   ],
+   [
+    159,
+    434,
+    1
+   ],
+   [
+    435,
+    436,
+    5
+   ],
+   [
+    437,
+    437,
+    8
+   ],
+   [
+    445,
+    768,
+    1
+   ]
+  ]
+ },
+ "sound": {
+  "at": "8D3058",
+  "count": 717,
+  "songs": 61,
+  "waves": [
+   "8D46C0",
+   "E58780"
+  ],
+  "older": {
+   "FF1": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     11,
+     11
+    ],
+    [
+     12,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     14
+    ],
+    [
+     15,
+     15
+    ],
+    [
+     16,
+     16
+    ],
+    [
+     17,
+     17
+    ],
+    [
+     19,
+     19
+    ],
+    [
+     20,
+     20
+    ],
+    [
+     22,
+     22
+    ],
+    [
+     24,
+     9
+    ],
+    [
+     26,
+     23
+    ],
+    [
+     27,
+     24
+    ],
+    [
+     28,
+     26
+    ],
+    [
+     30,
+     25
+    ],
+    [
+     41,
+     30
+    ],
+    [
+     61,
+     33
+    ]
+   ],
+   "FF2": [
+    [
+     1,
+     61
+    ],
+    [
+     2,
+     36
+    ],
+    [
+     3,
+     37
+    ],
+    [
+     4,
+     38
+    ],
+    [
+     5,
+     39
+    ],
+    [
+     6,
+     40
+    ],
+    [
+     7,
+     41
+    ],
+    [
+     8,
+     42
+    ],
+    [
+     9,
+     43
+    ],
+    [
+     10,
+     44
+    ],
+    [
+     11,
+     45
+    ],
+    [
+     12,
+     46
+    ],
+    [
+     13,
+     47
+    ],
+    [
+     14,
+     48
+    ],
+    [
+     15,
+     49
+    ],
+    [
+     16,
+     59
+    ],
+    [
+     17,
+     50
+    ],
+    [
+     19,
+     51
+    ],
+    [
+     20,
+     52
+    ],
+    [
+     21,
+     53
+    ],
+    [
+     22,
+     54
+    ],
+    [
+     23,
+     55
+    ],
+    [
+     24,
+     57
+    ],
+    [
+     25,
+     58
+    ],
+    [
+     26,
+     35
+    ],
+    [
+     27,
+     56
+    ]
+   ]
+  },
+  "older_note": "[song of the WonderSwan Color and the PlayStation, entry here], found by the melodies: rows of seven intervals that both have, at least 12 in 100 and twice the next best | HIGH for most, MEDIUM below 25 in 100",
+  "note": "MP2000, for both games: 0 to 60 songs (0 to 33 of the first game, 34 to 60 of the second), the rest sounds | HIGH"
+ },
+ "party": {
+  "at": "25CD50",
+  "size": 128,
+  "count": 14,
+  "names": "1A2D2C",
+  "rebirth": [
+   3,
+   10,
+   4,
+   7
+  ],
+  "note": "a member as the program keeps it: u8 number, with 80 left handed and 40 in the back row, 2 own name, 0x12 u16 HP and most HP, u16 MP and most MP, 0x1A six values, right and left hand, head, body, arms from 0x23, two things at 0x28, eight pairs at 0x2A (open, 0 but in rows 10 to 13), sixteen spells at 0x3A, then pairs of uses and level: eight kinds of weapon at 0x4A, sixteen spells at 0x5A, evasion and magic defence at 0x7A (less one). Rows 0 to 9 hold what the PlayStation has, level for level, but for Gordon, Leila and Leon, who begin with full points. 0 to 9 the members of the main game; 10 Scott; 11 to 13 not looked at. Soul of Rebirth begins with Minwu, Scott, Josef and Ricard: 0x584 + 128 x n of the state of the game that was finished, but Scott from row 10, with eight bytes of what Gordon (5) wore and four of his levels. Four rows at 25D470: a second beginning | 814CDC4, 814D020, 814DDB4 | HIGH"
+ },
+ "media": {
+  "rows": {
+   "members": {
+    "at": "237780",
+    "first": 0,
+    "count": 33
+   },
+   "monsters": {
+    "at": "237780",
+    "first": 33,
+    "count": 169
+   },
+   "grounds": {
+    "at": "237780",
+    "first": 202,
+    "count": 58
+   },
+   "weapons": {
+    "at": "237780",
+    "first": 260,
+    "count": 68
+   }
+  },
+  "weapon_looks": "235FB4",
+  "rows_note": "328 rows of three pointers: pictures, colours, layout (kinds: tools/dawn_gba_media.py); 0 to 32 the eleven members in battle, as toads (11 on) and small (22 on), 33 + n monster n, 202 + n ground n, from 260 on weapons: the second of four bytes at weapon_looks names the picture of weapon n (80B2420), the third how it is swung | HIGH: each draws",
+  "looks": {
+   "count": 100,
+   "pictures": "243208",
+   "pieces": "243398",
+   "note": "by the look of a person; the colours are the row of the map that the person names (8 to 15) | 80E6148, 80E619C | HIGH"
+  },
+  "party_colours": 987,
+  "party_note": "the first of three rows of colours that the party brings along as rows 8 to 10 (list colours) | 80E0A40 | HIGH"
+ }
+}

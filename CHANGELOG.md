@@ -18,6 +18,23 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-25
+
+### Added
+
+- **Final Fantasy I & II: Dawn of Souls** for **Game Boy Advance** (`.gba`, USA): one cartridge, two entries, **Final Fantasy** and **Final Fantasy II**. Maps: 211 and 393 with people, ways,
+  chests and what is met there, *Soul of Chaos* and *Soul of Rebirth* included. Data Browser: 17 and 14 tables with their links; two of them are the four dungeons of *Soul of Chaos*, floor by
+  floor, and what their chests hold by depth. Script Tools: 1,818 and 1,309 events, and the rule of each monster. Gallery: classes and members, people, 195 and 169 monsters, sheets of
+  tiles, grounds, and the weapons as they are swung (how spells look is not read yet). Text: 3,186 and 2,240 texts. Music: 634 songs and sounds as MIDI and 354 waves as WAV, one list for both games. Export of all of it, and a
+  Patch field. Formats and evidence are in FFSentinel's `ff1-gba.md` and `ff2-gba.md`.
+- **Compare** for these two: beside *Origins*, the WonderSwan Color and the Famicom. Things are put in the numbers of the other edition first, since this version gave weapons, armour and things one numbering.
+  Of the first game's event scripts it counts what they do to the story (flags, things, people, battles, ways), because its scenes were staged anew; those of the second game are matched line by line.
+
+### Fixed
+
+- Final Fantasy, PlayStation: maps were drawn with their rooms closed, so that chests and people stood on a roof. They are drawn open, as on the other systems, and the Gallery shows both states by name.
+- A disc could give an error when several pages read it at the same moment, for example right after starting on Maps. The same holds for the archive of Final Fantasy VI for Android.
+
 ## [0.59.0] - 2026-12-25
 
 ### Added

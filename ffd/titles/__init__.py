@@ -21,6 +21,9 @@ MARKERS = {"ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN")}
 
 
+#: editions whose file is that of another: the disc of Origins and the cartridge Dawn of Souls hold both games
+SAME_FILE = {"ff2-psx": "ff1-psx", "ff2-gba": "ff1-gba"}
+
 #: name inside a cartridge of Final Fantasy IV -> its version
 FF4_VERSIONS = {b"FINAL FANTASY 4": "Japan", b"FINAL FANTASY 4 EASY": "Japan, Easy Type", b"FINAL FANTASY II": "USA 1.0", b"FINAL FANTASY 2": "USA, revision 1"}
 
@@ -178,6 +181,8 @@ def open_image(path) -> Optional[TitleImage]:
             return found
     if head[:4] == b"XBB\x01" or head[:4] == b"\x7fELF" or head[:2] == b"PK":
         return _ff6_android(path, size, head)
+    if head[0xAC:0xB0] == b"BFFE" and size >= 0x1000000:
+        return TitleImage("ff1-gba", path, {path.name: size}, "USA")                             # both games of Dawn of Souls
     if head[0xAC:0xB0] == b"BZ4E" and size >= 0x800000:
         return TitleImage("ff4-gba", path, {path.name: size}, "USA")
     if head[0xAC:0xB0] == b"BZ5E" and size >= 0x800000:
@@ -274,7 +279,7 @@ def patched(title: TitleImage, patch_path) -> TitleImage:
 def noted(data, key: str, game):
     """``game``, which says in its ``version`` when it is read from a patched copy: ``patched`` is what it adds. A game whose
     ``version`` is worked out each time adds it there itself; one that words the patch in its own way has a ``patch_note``."""
-    patch = getattr(data.titles.get(key), "patch", "")
+    patch = getattr(data.titles.get(SAME_FILE.get(key, key)), "patch", "")
     if game is not None and patch and not getattr(game, "patched", ""):
         game.patched = f", patched with {Path(patch).name}"
         if not isinstance(getattr(type(game), "version", None), property) and not getattr(game, "patch_note", ""):

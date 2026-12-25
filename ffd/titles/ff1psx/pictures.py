@@ -46,11 +46,11 @@ def _monsters(game):
 
 
 def _tilesets(game):
-    """Every map brings its own squares: the picture of the lower and of the upper ones, for the lit side of a map with rooms and for the other."""
+    """Every map brings its own squares: the picture of the lower and of the upper ones, both also with the rooms closed."""
     drawn, reader = tool("ff1_psx_media").drawn, tool("tim").Tim
     for number in game.map_numbers:
         pieces = game.media.block(game.book["maps"]["file"], number)
-        for k, what in ((1, "lower"), (2, "upper"), (3, "lower, rooms closed"), (4, "upper, rooms closed")) if number != WORLD else ((1, "lower"), (3, "upper"), (4, "upper, more")):
+        for k, what in ((1, "lower, rooms closed"), (2, "upper, rooms closed"), (3, "lower"), (4, "upper")) if number != WORLD else ((1, "lower"), (3, "upper"), (4, "upper, more")):
             if k < len(pieces) and pieces[k]:
                 yield Picture(f"map{number:03d}_{k}", game.place(number), f"Squares of the maps: {what}", lambda b=pieces[k]: pil(drawn(reader(b))))
     yield Picture("world", "World", "The world at half size", lambda: game.map_image(WORLD)[0])

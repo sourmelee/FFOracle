@@ -44,13 +44,16 @@ class WscGame:
         self.key, self.path, self.names, self.official = key, str(path), names, official
         if official:
             self.LENDER, self.LENT_BY = ORIGINS
-        self.media = tool(self.TOOL + "_media").Media(self.path)
+        self.media = self._reader_with_pictures()
         self.rom = self.media              # the same reader with pictures; Final Fantasy II has another one for its tables
         self.book = tool(self.TOOL).BOOK
         self.lender = self._lender(names) if names is not None else None
         self.version = f"{self.CONSOLE}, " + (version or "Japan") + (f", with English borrowed from {self.LENT_BY}, marked [{self.LENDER}: ...]" if self.lender is not None else "")
         self._objects: Dict[int, dict] = {}
         self._images: Dict[tuple, tuple] = {}
+
+    def _reader_with_pictures(self):
+        return tool(self.TOOL + "_media").Media(self.path)
 
     @cached_property
     def fingerprint(self) -> str:
@@ -186,7 +189,7 @@ def tiles(found, colours, across: int = 16) -> Image.Image:
 
 
 # ------------------------------------------------------------------ tables
-SIZE = {"u8": 1, "u16": 2, "u24": 3}
+SIZE = {"u8": 1, "u16": 2, "u24": 3, "u32": 4}
 
 
 class WscTables(DataContext):
@@ -286,9 +289,14 @@ class WscTables(DataContext):
     def _named(self, key, i, **more) -> Row:
         return Row(i, self.game.marked(*self.pair(key, i)), **more)
 
-    def met(self, number) -> str:
-        """The line-up of a formation as a number with bit 7 names it."""
-        return self._line_up(number & 0x7F, bool(number & 0x80))
+    @staticmethod
+    def formation_of(number: int, _row=None) -> tuple:
+        """(formation, whether its second line-up comes) that a number in a row of the encounters or in a script names."""
+        return number & 0x7F, bool(number & 0x80)
+
+    def met(self, number, row=None) -> str:
+        """The line-up that such a number names."""
+        return self._line_up(*self.formation_of(number, row))
 
     def chest_text(self, item) -> str:
         return self.game.line("chests", item)
@@ -316,6 +324,7 @@ class WscEventService:
     def __init__(self, game):
         self.game, self._index, self._kept = game, None, {}
         self.does = {}                     # line -> what its command does, the same for this version and the PlayStation's
+        self.deeds = {}                    # line -> what it does to the story, the same for every version; "" for one that only shows something
 
     def lines(self, start) -> list:
         """A script with every part it can go on to, in the order of the file. ``start`` tells it apart from all others."""
@@ -327,7 +336,13 @@ class WscEventService:
         text, links = self.told(op, values)
         text = f"{place}  {text}"
         self.does[text] = repr(self._does(op, values))
+        deed = self._deed(op, values)
+        self.deeds[text] = repr(tuple(deed)) if deed else ""
         return op, text, links
+
+    def _deed(self, _op, _values):
+        """What a command does to the story, or ``None``, for editions whose commands have another layout."""
+        return None
 
     @cached_property
     def by_number(self) -> dict:

@@ -9,7 +9,7 @@
   python3 -B tools/ff6_android.py OBB LIB --patches                      what the program changes in its ROM at the start
   python3 -B tools/ff6_android.py OBB LIB --all --out DIR
 """
-import argparse, gzip, itertools, os, re, struct, sys, zipfile, zlib
+import argparse, gzip, itertools, os, re, struct, sys, zipfile, zlib, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ff5_snes_media import png
 from ff6_gba import Advance, AdvanceScript
@@ -38,9 +38,11 @@ def name_hash(name):
 class Obb:
     """The archive: files by name. Names are not stored, only their hashes."""
     def __init__(self, path):
-        self.f = open(path, 'rb'); self.e = index(self.f); self.of = {e[3]: i for i, e in enumerate(self.e)}
+        self.f = open(path, 'rb'); self.lock = threading.Lock(); self.e = index(self.f); self.of = {e[3]: i for i, e in enumerate(self.e)}
 
-    def raw(self, i): self.f.seek(self.e[i][0]); return decode(self.f.read(self.e[i][1]))
+    def raw(self, i):
+        with self.lock: self.f.seek(self.e[i][0]); b = self.f.read(self.e[i][1])
+        return decode(b)
 
     def number(self, name): return self.of.get(name_hash(name))
 

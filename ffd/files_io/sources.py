@@ -62,6 +62,11 @@ def _cartridge(key, extensions, what, *more):
                                                             "Your file is not changed.", optional=True), *more))
 
 
+def _dawn(edition, what):
+    """The cartridge with Final Fantasy I and II, and the patch that may be laid over it: both stand on the cards of both games."""
+    return Card(edition, _cartridge("ff1-gba", (".gba",), what).fields)
+
+
 def _phone(key, chapters, more, fields=()):
     """A phone edition: a field for each chapter, spare ones for other dumps of a chapter that is loaded, then ``fields``."""
     spare = tuple((f"more{i}", f"Another dump{f' {i}' if more > 1 else ''}") for i in range(1, more + 1))
@@ -83,12 +88,14 @@ CARDS = (
                _origins("Its Final Fantasy says the same line by line: that English stands, marked, beside the Japanese.", True),
                Field("title", "ff1-names", "American Famicom version", (".nes",), "Without the disc, its English words stand, marked, beside the Japanese.", optional=True)),
     Card("ff1-psx", (_origins("Final Fantasy Origins, American release. One disc for Final Fantasy and Final Fantasy II."),)),
+    _dawn("ff1-gba", "Final Fantasy I & II: Dawn of Souls, American release. One cartridge for both games."),
     _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff2-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
                _origins("Its Final Fantasy II says the same line by line: that English stands, marked, beside the Japanese.", True),
                Field("title", "ff2-names", "American prototype", (".nes",), "Without the disc, the English words of the unreleased version stand, marked, beside the Japanese.", optional=True)),
     Card("ff2-psx", (_origins("Final Fantasy Origins, American release: the same disc as for Final Fantasy."),)),
+    _dawn("ff2-gba", "Final Fantasy I & II: Dawn of Souls, American release: the same cartridge as for Final Fantasy."),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),
@@ -284,7 +291,7 @@ def _patch_field(data, path, chosen: Optional[Field]) -> Field:
         return BY_KEY["patch", chosen.key]
     if not patches.is_patch(path):
         raise ValueError("This is not an IPS, BPS or UPS patch.")
-    loaded_ones = [f for f in FIELDS if f.kind == "patch" and f.key in data.titles]
+    loaded_ones = [f for f in BY_KEY.values() if f.kind == "patch" and f.key in data.titles]
     if not loaded_ones:
         raise ValueError("This is a patch. Load the cartridge it was made for first, then choose the patch in its Patch field.")
     if patches.kind(patches.read(path)[1]) != "IPS":

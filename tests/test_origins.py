@@ -117,6 +117,12 @@ class FirstTests(Disc, unittest.TestCase):
         self.assertEqual([tables.row("monsters", 0).fields[k] for k in ("hp", "damage", "experience", "gil")], [8, 4, 6, 6])
         self.assertEqual((tables.row("classes", 5).fields["evade"], self.game.place(1)), (53, "Terra Cavern B1"))
 
+    def test_rooms_are_drawn_open(self):
+        chests = self.game.objects(1)["chests"]
+        colours = lambda image: [len(set(image.crop((16 * c["x"], 16 * c["y"], 16 * c["x"] + 16, 16 * c["y"] + 16)).getdata())) for c in chests]
+        self.assertGreater(min(colours(self.game.drawn(1))), 4)
+        self.assertEqual(max(colours(origins.pil(self.game.media.map_image(1, True)))), 1)
+
     @unittest.skipUnless(WSC_1, "set FF1_WSC_ROM to your Final Fantasy .wsc (Japan)")
     def test_beside_the_wonderswan(self):
         _compared, found = self.beside(WSC_1)

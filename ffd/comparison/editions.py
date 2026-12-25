@@ -17,7 +17,8 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
                        by_text, picture_state, plain_name, plain_text, script_state, without)
-from ..titles import noted
+from ..titles import SAME_FILE, noted
+from ..titles.ffsentinel import tool
 from ..titles.schema_tables import Bits, Choice
 
 FFD, FF1, FF2, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy", "Final Fantasy II", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
@@ -364,7 +365,6 @@ class PhoneSide(RomSide):
         japan = self.source.japan
         if japan is None or table not in ("monsters", "items", "spells"):
             return found
-        from ..titles.ffsentinel import tool
         there = tool("ff4_phone_snes").number_there(table, row.id)
         return (*found, japan.names(table, plain=True)[there] if there is not None else "")
 
@@ -379,7 +379,6 @@ class PhoneSide(RomSide):
 
     def counterpart(self, part, key):
         """The same map or monster of the cartridge (FFSentinel's ``ff4_phone_snes.json``)."""
-        from ..titles.ffsentinel import tool
         pairs = tool("ff4_phone_snes")
         if part in ("maps", "scripts"):
             number = key if isinstance(key, int) else key[1]
@@ -806,6 +805,7 @@ class LegendsSide(_Dimensions):
 
 
 # ------------------------------------------------------------------ Final Fantasy I and II
+FIRST_NEW_SCRIPT = 9000                    # scripts of Final Fantasy from here on are new in Dawn of Souls
 FIRST_SUM = 0x6C                           # the first number of the Famicom's names in Final Fantasy that stands for gil
 
 
@@ -929,6 +929,12 @@ class WonderSwanSide(FamicomSide):
         """The versions with scripts keep the commands under the same codes; what one does is told without places and in the same numbers."""
         return [line if line.head else replace(line, raw=self.events.does.get(line.text, "")) for line in super()._lines(key, events, tables)]
 
+    by_deeds = False                       # whether only what a script does to the story can be compared
+
+    def deed_lines(self, key, tables=None):
+        """The lines of a script that do something to the story, known by what they do."""
+        return [line if line.head else replace(line, raw=self.events.deeds[line.text]) for line in self.event_lines(key, tables) if line.head or self.events.deeds.get(line.text)]
+
     def _own(self, key):
         return (self.OWN, key)
 
@@ -1002,6 +1008,67 @@ class PlayStationSide(WonderSwanSide):
         return number if self._back is None else self._back[1].get(number, ("PlayStation", number))
 
 
+class AdvanceSide(PlayStationSide):
+    """Dawn of Souls. The first game counts things anew and has another layout of its script commands, so of its scripts only what they do
+    to the story is compared; the second goes on from the numbers of the PlayStation, with one or more added to most lines and scripts."""
+    APART, NEW = "of_dawn", "Advance"
+    #: numbers of its own and words with places, which this version names in another way
+    HERE_ALONE = {"shops": ("keeper", "number", "open_bytes", "places"), "map_headers": ("colours", "layers", "tiles", "picture_set", "kind", "ways", "song"), "party": ("open_bytes",), "formations": ("open_bytes", "met_in"),
+                  "levels": ("rises",), "weapons": ("critical",), "monsters": ("met_in",), "encounters": ("where",), "chests": ("places",), "spells": ("used_by",)}
+
+    @property
+    def by_deeds(self) -> bool:
+        return self.game == FF1
+
+    @cached_property
+    def _older(self):
+        """(numbers of lines, numbers of scripts) of the second game here -> on the PlayStation."""
+        rom, disc = self.source.rom, tool("ff2_psx").BOOK
+        return tuple({find(i): i for i in range(count) if find(i) is not None} for find, count in ((rom.psx_line, sum(disc["texts"]["lists"]["lines"][:2])), (rom.psx_script, disc["scripts"]["count"])))
+
+    def line_here(self, number):
+        if self.game == FF1:
+            return number if number < tool("ff1_psx").BOOK["texts"]["lines"]["count"] else (self.NEW, number)
+        older = self._older[0].get(number)
+        return (self.NEW, number) if older is None else super().line_here(older)
+
+    def script_here(self, number):
+        if self.game == FF1:
+            return number if number < FIRST_NEW_SCRIPT else (self.NEW, number)
+        older = self._older[1].get(number)
+        return (self.NEW, number) if older is None else super().script_here(older)
+
+    def texts(self):
+        """The things of the first game in the order of the older versions, then what is new."""
+        out, game = super().texts(), self.source
+        if self.game == FF1:
+            older = [game.rom.from_wsc(i) for i in range(152)]
+            order = older + [n for n in game.things if n not in older]
+            for label, name in (("Names: things", "items"), ("What a thing is", "items_told")):
+                out[label] = lambda name=name: [[[game.own(name, n) if n else ""]] for n in order]
+        return out
+
+    def pictures(self, kind):
+        return {(self.NEW, k[1]) if isinstance(k, tuple) else k: shown for k, shown in super().pictures(kind).items()}
+
+    def _named(self, table, numbers) -> list:
+        """Older numbers in order, then the names of what is new."""
+        found = [(self.common(table, n), n) for n in numbers]
+        return sorted(k for k, _n in found if isinstance(k, int)) + sorted(self.name_of(table, n) for k, n in found if not isinstance(k, int))
+
+    def _goods(self, shop):
+        wares = [self.source.ware(x) for x in self.source.rom.shop(shop)[1]]
+        return [0xB0 + n if wares[0][0] == "spells" and isinstance(n, int) else n for n in self._named(wares[0][0], [n for _table, n, _name, _gil in wares])] if wares else []
+
+    def _allowed(self, table, i):
+        rom = self.source.rom
+        return sorted(rom.classes_of(table, i) if table != "spells" else rom.classes_of("spells_learnt", i - 1) if i < 65 else [])
+
+    def _holds(self, chest):
+        words, thing = self.source.holds(self.source.rom.chest(chest))
+        return "an event gives it" if words.startswith("nothing") else words if thing is None else f"thing {self._named('items', [thing])[0]}"
+
+
 # ------------------------------------------------------------------ what is loaded
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
@@ -1028,11 +1095,11 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
-            game = noted(data, key, module.game_of(data, key)) if key in titles or key == "ff2-psx" else None
+            game = noted(data, key, module.game_of(data, key)) if key in titles or SAME_FILE.get(key) in titles else None
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))
@@ -1041,7 +1108,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
 
 # ------------------------------------------------------------------ two sides
 #: labels of the same texts in editions that call them differently
-SAME_TEXTS = ({"Dialogue", "All text", "Story text"},)
+SAME_TEXTS = ({"Dialogue", "All text", "Story text"}, {"Names: things, people, words", "Names: things"})
 
 
 class Comparison:
@@ -1271,10 +1338,10 @@ class Comparison:
 
     def lines(self, pair, bank=None) -> tuple:
         """(lines of A, lines of B, rows of ``align``, or ``None`` when the editions have different script languages)."""
-        shared = set(self.tables())
+        shared, deeds = set(self.tables()), any(getattr(side, "by_deeds", False) for side in (self.a, self.b)) and all(hasattr(side, "deed_lines") for side in (self.a, self.b))
 
         def read(side, key):
-            return [] if key is None else side.event_lines(key, shared) if bank is None else side.battle_lines(bank, key)
+            return [] if key is None else side.battle_lines(bank, key) if bank is not None else (side.deed_lines if deeds else side.event_lines)(key, shared)
         left, right = read(self.a, pair.a), read(self.b, pair.b)
         if bank is None and self.a.event_code != self.b.event_code or bank is not None and not self.same_numbers:
             return left, right, None

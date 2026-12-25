@@ -12,7 +12,7 @@ from typing import Dict, List
 
 from PIL import Image
 
-from ..ff2nes.data import SERVICE, SHOPS
+from ..ff2nes.data import SERVICE
 from ..ff2wsc.data import CHEST, DOOR, MONSTERS, OUT, SERVE, Ff2WscGame, line_lists
 from ..ffsentinel import tool
 from ..origins import OriginsGame, game_of as disc_game, pil, second_area, told, wav_samples
@@ -124,7 +124,7 @@ class Ff2PsxGame(OriginsGame, Ff2WscGame):
         chance, row, ground = self.fights(number)
         lines.append(f"ground behind a battle: {ground}")
         if chance:
-            return lines + ["", f"a battle at a step in {chance} of 256 cases (row {row}):", *(f"  {n} of 64: {f & 0x7F} {self.tables.met(f)}" for f, n in zip(self.rom.row("groups", row).values(), CHANCES))]
+            return lines + ["", f"a battle at a step in {chance} of 256 cases (row {row}):", *(f"  {n} of 64: {self.tables.formation_of(f, row)[0]} {self.tables.met(f, row)}" for f, n in zip(self.rom.row("groups", row).values(), CHANCES))]
         return lines + ["", "no battles by chance"]
 
     @cached_property
@@ -145,7 +145,7 @@ class Ff2PsxGame(OriginsGame, Ff2WscGame):
         return super().script(number)
 
     def person(self, p):
-        return super().person(p) if p["serves"] not in SERVICE or p["serves"] in SHOPS else SERVICE[p["serves"]]
+        return super().person(p) if p["serves"] not in SERVICE or p["serves"] in self.SHOPS else SERVICE[p["serves"]]
 
     # --------------------------------------------------------- pictures
     def pictures(self, kind: str):
