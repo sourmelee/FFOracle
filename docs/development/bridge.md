@@ -105,6 +105,23 @@ review (`local/recreation/remaster`), which are drawn in the phone's size.
   battles) and the Ending run to the chapter's end.** In Dancer (30 maps), Ninja (68), Dusk (16) and both parts of the Finale (37 and 86) nothing stops with an error, but the explorer does
   not find the next step of the story: open whether that is the explorer or the conversion.
 
+## The gallery
+
+`python tools/bridge_gallery.py --sp-dir … --obb … --jar … --accepted … --accepted-pictures … --songs … --rebuilt FOLDER --out FOLDER` writes `index.html` and `data/*.js`. It counts by Android's textures (2,120), because
+Android redrew the phone's pictures one by one. State on 2026-12-25:
+
+| Kind | All | The phone's own | Approved drawing | Draft from phone art | Stand-in | Missing |
+|---|---|---|---|---|---|---|
+| Characters | 641 | 538 | 76 | | 27 | |
+| Monsters | 607 | 292 | | 97 | 217 | 1 |
+| Tile sheets with their colours | 171 | 84 | | | 87 | |
+| Battle backgrounds | 47 | 45 | | | 2 | |
+| Weapons | 193 | 193 | | | | |
+| Battle and effect pictures | 329 | 197 | | 24 | 108 | |
+| Field effects | 11 | | | | 11 | |
+
+Titles are counted apart: Android has 121 pictures in five languages, the dumps hold the phone's own. Judgements come back as `gallery_choices.json`; nothing reads them automatically yet. **Output never goes into Git.**
+
 ## The open world of the Finale
 
 On Android a script that writes another scenario to variable 5:3 and then jumps means a map of that scenario (HIGH: `FieldClass::LoadData`). The Finale reuses the earlier chapters

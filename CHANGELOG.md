@@ -28,6 +28,8 @@ commit as the changelog entry.
 - **Android's effects for the phone** (`ffd/bridge/effects.py`). 256 effects that no dump has (93 of battles, the lights, rain and magic circles of maps, the pictures of the credits) are played with the
   Android model and written as phone records with their pictures and animations: 15 frames a second, half size, few colours, pictures of their own for tints and sizes. They replace the plain hit.
   `--plain-hits` keeps the plain hit for battle effects (about 0.5 MB less a chapter).
+- **A gallery of what is left and what was rebuilt** (`tools/bridge_gallery.py`): every texture, effect, map and song beside Android's, counts by kind, filters, and buttons that note a judgement and save it as
+  `gallery_choices.json`. The page is for the owner's disk; it holds pictures of the game.
 - **Openings as on the phone.** Rebuilt chapters show logo, part and chapter name the way the openings of the dumps do; Android's titles for other languages go.
 
 ### Fixed
