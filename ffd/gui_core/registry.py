@@ -57,6 +57,8 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx"}
 #: those whose menus are pictures of their own
 WITH_INTERFACE = ("ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+#: those whose files may hold saved games
+WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose effects are not read yet
 WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
 #: those whose tables lie in a program that is not read, so they have no Data Browser
@@ -83,6 +85,7 @@ VIEWS = (
           ("Raw files and maps", "files_io.extract_tab:ExtractTab"),
           needs=("export",), ff5=[("Extract", "titles.ff5.views:Ff5ExportTab")],
           **_roms(("Extract", "ExtractTab"))),
+    _view("saved-games", "Saves", "Project", needs=("saved-games",), **{family: [("Saves", ROMS[family] + "SavesTab")] for family in WITH_SAVES}),
     _view("saves", "Save Editor", "Project", ("Save Editor", "saves_view.tab:SaveEditorTab"), needs=("saves",)),
 
     _view("maps", "Maps", "World", ("Maps", "maps.tab:MapTab"), needs=("maps",),

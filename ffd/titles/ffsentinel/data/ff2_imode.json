@@ -1002,6 +1002,12 @@
  "songs_from_wsc": -1,
  "scripts_note": "0: when the map is entered; 1: once it is seen; 2: after a night at the inn; then those of the squares, then one for each kind of person",
  "person_note": "x, y, kind; a kind: flag that lets it be there, where it looks (99: anywhere), picture (lot figures), colours, pace, how it walks",
+ "words": {
+  "first": 691,
+  "count": 15,
+  "told": 706,
+  "note": "words to learn, among the texts: their names, then what they mean; a saved game keeps their numbers from 1, the newest first | HIGH for the first four by real saves, which hold them in the order of the story"
+ },
  "save": {
   "at": [
    1,

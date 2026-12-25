@@ -96,6 +96,12 @@ class Rom(ff1_nes.Rom):
         return [dict(zip(k['fields'], raw[16 * i:16 * i + 16])) for i in range(16) if raw[16 * i]]
 
 
+def user(disk):
+    """Whether this is a user disk: a slot that says NEW or holds four members as the rules allow them."""
+    k = BOOK['save']; r = disk.sector(k['first'], k['sectors'])
+    return r[:3] == b'NEW' or all(r[64 * i] < 12 and r[64 * i + 38] <= 50 and all(0 < v or not n for n, v in enumerate(r[64 * i + 2:64 * i + 6])) and struct.unpack_from('<2H', r, 64 * i + 10)[1] in range(1, 1000) for i in range(4)) and len(set(r)) > 8
+
+
 def saves(disk):
     """What a user disk holds: {slot: {members, spells, things, gil, place, chests}}."""
     k = BOOK['save']; out = {}; kana = {at(a): v for a, v in NES['letters']['kana'].items()}; [kana.__setitem__(0x48 + i, chr(ord(kana[v]) + (1 if i < 40 else 2))) for i, v in enumerate(MARKED)]

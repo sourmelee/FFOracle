@@ -12,7 +12,7 @@ ANDROID, MOBILE = editions.BY_KEY["ffd-android"], editions.BY_KEY["ffl-mobile"]
 class RegistryTests(unittest.TestCase):
     def test_accepted_sidebar(self):
         plain = [v.label for v in registry.VIEWS if not v.advanced]
-        self.assertEqual(plain, ["Sources", "Export", "Save Editor", "Maps", "Script Tools", "Gallery",
+        self.assertEqual(plain, ["Sources", "Export", "Saves", "Save Editor", "Maps", "Script Tools", "Gallery",
                                  "Animation", "Effect Player", "Data Browser", "Compare", "Battle Sandbox",
                                  "Text", "Music", "Ports"])
         self.assertEqual(len(registry.VIEWS) - len(plain), 7)

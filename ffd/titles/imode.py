@@ -12,6 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 from functools import cached_property
+from importlib import import_module
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -94,6 +95,11 @@ class ImodeGame:
     @property
     def view_note(self) -> str:
         return "everything once, from the latest version; the songs and sounds of every phone" if len(self.dumps) > 1 else "this dump alone"
+
+    @cached_property
+    def saves(self):
+        """The saved games of the dumps that are shown."""
+        return import_module(type(self).__module__.rpartition(".")[0] + ".saves").saves(self)
 
     @cached_property
     def fingerprint(self) -> str:

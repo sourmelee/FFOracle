@@ -219,6 +219,11 @@ Compare has `PspLineSide`: numbers by way of *Dawn of Souls*. The errors of 0.60
 Compare (`tests/test_ff1_psp_line.py`). Open: what FFSentinel's page leaves open (fifty commands of the added dungeons, the 3DS's models), shields and spells in battle, songs of the disc (ATRAC3), a page for saves. Next: Final Fantasy II for PSP and Android.
 Validation of 0.61.0 on Linux with Tk 9.0: 2,041 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 36 of 36 pages fine with the three files; the disc and the app alone were opened too. Exports are part of the retail tests (tables, texts, scripts). Not run on Windows.
 
+**After 0.63.0, 2026-12-25** (owner: "Sure thing!"): the **Saves** page (`saved-games`, Project) for *Final Fantasy* and *Final Fantasy II* on i-mode phones and *Final Fantasy* for MSX2. `ffd/titles/saved_games.py` holds the common form
+(`SavedGame`, `Part`), `saves.py` of each game fills it, `SavesTab` in `rom_pages.py` shows it; a game joins by having `saves` in its package, the capability `saved-games` in `editions.py` and its family in `WITH_SAVES` (`registry.py`).
+Accepted decisions: read only, one card a saved game, flags beside the events that use them; players' names stay in the owner's files. The MSX2 keeps saves on a second disk, so Sources has a field "User disk". Tests: `tests/test_saved_games.py`
+(synthetic, and with the owner's files `FF1_IMODE`, `FF2_IMODE`, `FF1_MSX_USER`). Open: the other games, once there are saves of them.
+
 **0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.
 Checked: the whole suite of this commit in a clone of its own, 2,148 tests, 135 skipped (the clone has no game files beside it), 1 failure and 3 errors: `test_event_layouts` needs pytest, which is not installed there, and the other three look for the Android and Mobile files beside the repository; those three pass in the working folder, where the files are. The suite of the commit before it, run with the files, had 49 skips and only the pytest error left.
 

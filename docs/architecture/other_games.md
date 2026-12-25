@@ -41,6 +41,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff1nes/` | The same files for Final Fantasy on the Famicom and the NES: one edition for four cartridges; the American one beside a Japanese one gives English beside the Japanese |
 | `ffd/titles/ff2nes/` | The same files for Final Fantasy II on the Famicom; the unreleased American version beside it gives English beside the Japanese |
 | `ffd/titles/wsc_common.py` | What the WonderSwan Color versions of Final Fantasy I and II share: borrowed English and its marks, maps with their people, tables from the schema, the event service |
+| `ffd/titles/saved_games.py` | Saved games to read: `SavedGame` with its tables. A game that can have some gives `saves`; `saves.py` beside its `data.py` puts names to what FFSentinel's reader finds; `rom_pages.SavesTab` shows them |
 | `ffd/titles/ff1msx/` | Final Fantasy for MSX2, built on `ff1nes/`: the reader puts the disk's bytes back to where the cartridge has them, so that tables, texts and squares are read by the same code; pictures, people's rules and songs are the disk's own |
 | `ffd/titles/ff1wsc/`, `ff2wsc/` | The same files for these two; *Final Fantasy Origins*, or else the Famicom's American versions, lend them English |
 | `ffd/titles/origins.py` | What both games of *Final Fantasy Origins* for PlayStation share: one loaded disc for two editions, names of areas, codes in texts told in words |
@@ -210,7 +211,7 @@ map names, since `rom.chest` has other chests under those.
 
 ## Final Fantasy for MSX2: what is there
 
-Edition `ff1-msx`, one disk image (`.dsk`, 737,280 bytes), known by the files in it: Japanese, or with the English translation of 2023. The user disk holds saves alone and is not taken. The translated disk may stand in a second field
+Edition `ff1-msx`, one disk image (`.dsk`, 737,280 bytes), known by the files in it: Japanese, or with the English translation of 2023. The user disk with the saved game is a title of its own (`ff1-msx-user`). The translated disk may stand in a second field
 (`ff1-msx-english`), where its English is put beside the Japanese; a patch or the American cartridge (`ff1-names`) does the same. `sources.LENDS` moves a file to the field beside when both languages are loaded, whichever comes first.
 Formats and evidence: FFSentinel's `ff1-msx.md`.
 

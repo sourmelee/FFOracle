@@ -41,7 +41,7 @@ class DetectionTests(unittest.TestCase):
 
     def test_the_edition_has_a_card_with_everything_that_lends_english(self):
         fields = [(f.kind, f.key, f.optional) for card in sources.CARDS if card.edition == KEY for f in card.fields]
-        self.assertEqual(fields, [("title", KEY, False), ("patch", KEY, True), ("title", ENGLISH, True), ("title", NAMES, True)])
+        self.assertEqual(fields, [("title", KEY, False), ("title", "ff1-msx-user", True), ("patch", KEY, True), ("title", ENGLISH, True), ("title", NAMES, True)])
 
     def test_which_disks_fit_where(self):
         disk = lambda version: mock.Mock(key=KEY, version=version, also=())

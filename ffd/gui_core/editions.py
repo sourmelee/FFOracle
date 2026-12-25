@@ -33,6 +33,8 @@ FF6 = "Final Fantasy VI"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
+#: those whose files may hold saved games
+_WITH_SAVES = _ROM | {"saved-games"}
 
 EDITIONS = (
     Edition("ffd-android", FFD, "Android (Dimensions)", "Android",
@@ -42,7 +44,7 @@ EDITIONS = (
             lambda data: bool(data.loaded_sp_slots()), "Mobile .sp chapters"),
     Edition("ff1-nes", FF1, "Famicom / NES", "Famicom", _ROM, lambda data: "ff1-nes" in data.titles,
             "a Final Fantasy cartridge file (.nes, Japan or USA)", "ff1nes"),
-    Edition("ff1-msx", FF1, "MSX2", "MSX", _ROM, lambda data: "ff1-msx" in data.titles,
+    Edition("ff1-msx", FF1, "MSX2", "MSX", _WITH_SAVES, lambda data: "ff1-msx" in data.titles,
             "the game disk of Final Fantasy for MSX2 (.dsk)", "ff1msx"),
     Edition("ff1-wsc", FF1, "WonderSwan Color", "WonderSwan Color", _ROM, lambda data: "ff1-wsc" in data.titles,
             "a Final Fantasy cartridge file for the WonderSwan Color (.wsc, Japan)", "ff1wsc"),
@@ -56,7 +58,7 @@ EDITIONS = (
             "a decrypted image of Final Fantasy for Nintendo 3DS (.cci, .cxi or .cia)", "ff13ds"),
     Edition("ff1-android", FF1, "Android (old version)", "Android", _ROM, lambda data: "ff1-android" in data.titles,
             "the app of Final Fantasy for Android from before the Pixel Remaster (.apk)", "ff1android"),
-    Edition("ff1-imode", FF1, "i-mode phones", "Phone", _ROM, lambda data: any(k.startswith("ff1-imode:") for k in data.titles),
+    Edition("ff1-imode", FF1, "i-mode phones", "Phone", _WITH_SAVES, lambda data: any(k.startswith("ff1-imode:") for k in data.titles),
             "i-mode scratchpads (.sp) of Final Fantasy", "ff1imode"),
     Edition("ff2-nes", FF2, "Famicom", "Famicom", _ROM, lambda data: "ff2-nes" in data.titles,
             "a Final Fantasy II cartridge file (.nes, Japan)", "ff2nes"),
@@ -70,7 +72,7 @@ EDITIONS = (
             "the disc of Final Fantasy II, 20th Anniversary Edition, for PSP (.chd)", "ff2psp"),
     Edition("ff2-android", FF2, "Android (old version)", "Android", _ROM, lambda data: "ff2-android" in data.titles,
             "the app of Final Fantasy II for Android from before the Pixel Remaster (.apk)", "ff2android"),
-    Edition("ff2-imode", FF2, "i-mode phones", "Phone", _ROM, lambda data: any(k.startswith("ff2-imode:") for k in data.titles),
+    Edition("ff2-imode", FF2, "i-mode phones", "Phone", _WITH_SAVES, lambda data: any(k.startswith("ff2-imode:") for k in data.titles),
             "i-mode scratchpads (.sp) of Final Fantasy II", "ff2imode"),
     Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,
             "a Final Fantasy III cartridge file (.nes, Japan)", "ff3nes"),

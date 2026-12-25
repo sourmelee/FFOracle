@@ -4,12 +4,13 @@ Tables, scripts, pictures and music reuse the FFD / FFL views. ``make_pages`` gi
 set of page classes (``SnesMapTab``, ``GbaMapTab``, ...) from the shared ones here. What differs between
 games comes from a ``Game`` record and from the loaded game object: ``worlds`` (or
 ``world_numbers``), ``map_numbers``, ``place``, ``objects``, ``map_image``, ``notes``, ``line``, ``starts``, ``texts``, ``pictures``, ``songs``
-and ``samples``.
+and ``samples``; ``saves`` where files with saved games can be loaded.
 """
 from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import ModuleType
 from typing import Callable, Mapping, Optional
 
@@ -17,12 +18,13 @@ from ..browser.tab import MONO, DataBrowserTab
 from ..gui_core.asset_gallery import AssetGalleryTab
 from ..gui_core.base import TabBase
 from ..gui_core.image_panel import ImagePanel
-from ..gui_stub import tk, ttk
+from ..gui_stub import filedialog, tk, ttk
 from ..music.tab import MusicTab
 from ..scripts_view.tab import ScriptToolsTab
 from . import noted
 from .pages import TitleExportTab, TitleTextTab
 from .rom_common import KINDS, RomPictures, draw_objects, is_world, map_title
+from .saved_games import as_json, of_game
 
 
 @dataclass(frozen=True)
@@ -232,6 +234,71 @@ class TextTab(_Rom, TitleTextTab):
         return {label: lambda m=make: [[[text]] for text in m()] for label, make in game.texts().items()}
 
 
+class SavesTab(_Rom, TabBase):
+    """The saved games in the loaded files, to read: one on the left, its tables on the right."""
+    LABEL = "Saves"
+    REFRESH_ON_OPEN = True
+    NONE = "There is no saved game in the loaded files."
+
+    def __init__(self, parent, app):
+        super().__init__(parent, app)
+        self.saves = []
+        bar = ttk.Frame(self)
+        bar.pack(fill="x", padx=8, pady=(6, 2))
+        self.note = ttk.Label(bar, text="")
+        self.note.pack(side="left")
+        self.save_button = ttk.Button(bar, text="Save as JSON...", command=self._save)
+        self.save_button.pack(side="right")
+        body = ttk.Panedwindow(self, orient="horizontal")
+        body.pack(fill="both", expand=True, padx=8, pady=4)
+        self.list = ttk.Treeview(body, columns=("what",), show="tree headings", selectmode="browse")
+        for column, text, width in (("#0", "saved game", 150), ("what", "where, gil, time", 300)):
+            self.list.heading(column, text=text)
+            self.list.column(column, width=width, minwidth=width // 2)
+        self.list.bind("<<TreeviewSelect>>", lambda _e: self._show())
+        body.add(self.list, weight=1)
+        self.book = ttk.Notebook(body)
+        body.add(self.book, weight=3)
+
+    def on_data_change(self):
+        game = self._game()
+        self.saves = of_game(game) if game else []
+        self.list.delete(*self.list.get_children())
+        for i, saved in enumerate(self.saves):
+            self.list.insert("", "end", iid=str(i), text=saved.name, values=(saved.summary,))
+        self.note.configure(text=self.MISSING if game is None else getattr(game, "saves_note", "") or self.NONE if not self.saves else f"{len(self.saves)} saved game{'s' if len(self.saves) > 1 else ''}. They are only read here.")
+        self.save_button.configure(state="normal" if self.saves else "disabled")
+        if self.saves:
+            self.list.selection_set("0")
+        self._show()
+
+    def _show(self):
+        chosen = self.list.selection()
+        label = self.book.tab("current", "text") if self.book.tabs() else ""
+        for page in self.book.tabs():
+            self.nametowidget(page).destroy()
+        for part in self.saves[int(chosen[0])].parts if chosen else ():
+            page = ttk.Frame(self.book)
+            tree = ttk.Treeview(page, columns=tuple(map(str, range(len(part.columns)))), show="headings", selectmode="browse")
+            for i, name in enumerate(part.columns):
+                tree.heading(str(i), text=name)
+                tree.column(str(i), width=max(90, min(420, 8 * max([len(str(row[i])) for row in part.rows] + [len(name)]))), stretch=i == len(part.columns) - 1)
+            for row in part.rows:
+                tree.insert("", "end", values=tuple(map(str, row)))
+            scroll = ttk.Scrollbar(page, orient="vertical", command=tree.yview)
+            tree.configure(yscrollcommand=scroll.set)
+            tree.pack(side="left", fill="both", expand=True)
+            scroll.pack(side="left", fill="y")
+            self.book.add(page, text=f"{part.label} ({len(part.rows)})" if part.label not in ("Members", "The game") else part.label)
+            if label.partition(" (")[0] == part.label:
+                self.book.select(page)
+
+    def _save(self):
+        path = filedialog.asksaveasfilename(defaultextension=".json", initialfile=f"{self.EDITION}_saves.json", filetypes=[("JSON", "*.json")])
+        if path:
+            Path(path).write_text(as_json(self.saves), encoding="utf-8")
+
+
 class ExtractTab(_Rom, TitleExportTab):
     def _module(self):
         return self.GAME.export
@@ -414,7 +481,7 @@ class _Viewed:
             self._show_views()
 
 
-PAGES = (BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, SoundTab, TextTab, ExtractTab,
+PAGES = (SavesTab, BrowserTab, ScriptTab, CharacterTab, MonsterTab, TilesetTab, BackgroundTab, EffectTab, InterfaceTab, SoundTab, TextTab, ExtractTab,
          MapTab)
 
 

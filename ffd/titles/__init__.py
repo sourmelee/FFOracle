@@ -312,12 +312,13 @@ def _nes(path, size) -> Optional[TitleImage]:
 
 
 def _msx(path, size) -> Optional[TitleImage]:
-    """The game disk of Final Fantasy for MSX2, in Japanese or with the English translation. The user disk holds saves alone."""
+    """A disk of Final Fantasy for MSX2: the game, in Japanese or with the English translation, or the user disk with the saved game."""
     from .ffsentinel import tool
+    reader = tool("ff1_msx")
     try:
-        rom = tool("ff1_msx").Rom(str(path))
+        rom = reader.Rom(str(path))
     except (ValueError, KeyError, IndexError):
-        return None
+        return TitleImage("ff1-msx-user", path, {path.name: size}, "user disk") if reader.user(reader.Disk(str(path))) else None
     known = rom.known["name"] if rom.known else "English, unknown version" if rom.latin else "Japan, unknown version"
     return TitleImage("ff1-msx", path, {path.name: size}, known)
 

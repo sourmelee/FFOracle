@@ -17,7 +17,7 @@ from ..ff1nes.data import MAPS, WORLD, Ff1Game
 from ..ff1wsc.data import american
 from ..ffsentinel import tool
 
-KEY, ENGLISH = "ff1-msx", "ff1-msx-english"
+KEY, ENGLISH, USER = "ff1-msx", "ff1-msx-english", "ff1-msx-user"
 LABELS = {KEY: "MSX2"}
 #: file of a song -> what it is for, where neither the list of maps nor the world says it
 SONGS = {"OPENING": "the opening", "PRERO": "the title", "SHOP": "shops", "MENU": "menu", "SENTOH": "battle", "SYO_RI": "a battle is won", "ENDING": "the end", "DIED": "all are dead",
@@ -55,11 +55,12 @@ def grounds(rom, art):
 
 
 class Ff1MsxGame(Ff1Game):
-    """Reads one game disk. ``names``: a disk with the English translation, or an American cartridge."""
+    """Reads one game disk. ``names``: a disk with the English translation, or an American cartridge; ``user``: the disk with the saved game."""
+    saves_note = "Load the user disk (disk 2 of 2) in Project > Sources to read its saved game."
 
-    def __init__(self, key: str, path, names=None, version: str = "", lender: str = ""):
+    def __init__(self, key: str, path, names=None, version: str = "", lender: str = "", user=None):
         reader = tool("ff1_msx")
-        self.key, self.path, self.names, self.lender = key, str(path), names, lender
+        self.key, self.path, self.names, self.lender, self.user = key, str(path), names, lender, user
         self.rom = reader.Rom(self.path)
         if names is not None and not self.rom.latin:
             self.rom.other = (tool("ff1_nes") if Path(str(names)).suffix.lower() == ".nes" else reader).Rom(str(names))
@@ -72,7 +73,7 @@ class Ff1MsxGame(Ff1Game):
         self._images: Dict[int, tuple] = {}
 
     def without_english(self) -> "Ff1MsxGame":
-        return Ff1MsxGame(self.key, self.path, None, self.version.removeprefix("MSX2, ").partition(", with English")[0])
+        return Ff1MsxGame(self.key, self.path, None, self.version.removeprefix("MSX2, ").partition(", with English")[0], user=self.user)
 
     @cached_property
     def tables(self):
@@ -83,6 +84,11 @@ class Ff1MsxGame(Ff1Game):
     def people(self):
         from .scripts import MsxPeople
         return MsxPeople(self)
+
+    @cached_property
+    def saves(self):
+        from .saves import saves
+        return saves(self)
 
     def pictures(self, kind: str):
         from .pictures import pictures
@@ -152,7 +158,8 @@ def game_of(data, key: str) -> Optional[Ff1MsxGame]:
     base = getattr(files, "base", None)
     disk = files if base is not None else data.titles.get(ENGLISH)
     names, lender = (disk.path, "a fan translation") if disk is not None else (american(data), "the American cartridge")
+    user = getattr(data.titles.get(USER), "path", None)
     game = getattr(files, "game", None)
-    if game is None or game.names != names:
-        files.game = Ff1MsxGame(key, (base or files).path, names, (base or files).version, lender)
+    if game is None or (game.names, game.user) != (names, user):
+        files.game = Ff1MsxGame(key, (base or files).path, names, (base or files).version, lender, user)
     return files.game

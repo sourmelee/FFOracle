@@ -17,7 +17,7 @@ def _scripts(game):
     yield from rom_export.monster_scripts(Ff1ImodeAiService(game))
 
 
-PARTS = rom_export.parts(_text, _scripts)
+PARTS = rom_export.parts(_text, _scripts, saved=True)
 
 
 def export(game: Ff1ImodeGame, folder: Path, parts: Iterable[str], log=print, stopped=lambda: False) -> int:

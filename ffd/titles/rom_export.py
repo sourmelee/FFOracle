@@ -6,6 +6,7 @@ import json
 
 from .parts import Part
 from .rom_common import is_world
+from .saved_games import as_json
 
 
 def tables(game):
@@ -66,9 +67,15 @@ def samples(game):
         yield f"samples/{sample['name']}{sample.get('ext', '.wav')}", lambda p, make=sample["make"]: p.write_bytes(make())
 
 
-def parts(text, scripts) -> dict:
-    """The offer of a game; ``text`` and ``scripts`` are its own functions."""
-    return {"tables": Part("Data tables (JSON and CSV)", True, tables),
+def saves(game):
+    if game.saves:
+        yield "saves.json", lambda path: path.write_text(as_json(game.saves), encoding="utf-8")
+
+
+def parts(text, scripts, saved: bool = False) -> dict:
+    """The offer of a game; ``text`` and ``scripts`` are its own functions. ``saved``: its files may hold saved games."""
+    return {**({"saves": Part("Saved games (JSON)", True, saves)} if saved else {}),
+            "tables": Part("Data tables (JSON and CSV)", True, tables),
             "text": Part("Text and names (CSV)", True, text),
             "scripts": Part("Event and monster scripts (text)", True, scripts),
             "pictures": Part("Pictures (PNG)", True, pictures),

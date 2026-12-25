@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Saves** (Project): the saved games in the scratchpads of *Final Fantasy* and *Final Fantasy II* for i-mode phones and on the user disk of *Final Fantasy* for MSX2, which has a field of its own in Sources. Members side by side with
+  everything they wear, magic, things, words learnt, place, gil and time, opened chests with what they held, and the flags of the story with the events that use them. They are only read; *Save as JSON* and the export write them out.
+
 ## [0.63.0] - 2026-12-25
 
 ### Added

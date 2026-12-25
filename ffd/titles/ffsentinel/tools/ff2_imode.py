@@ -174,6 +174,8 @@ class Game:
     def songs(self): return self.lots['songs']
     def sounds(self): return self.lots['sounds']
 
+    def word(self, n): return self.texts[BOOK['words']['first'] + n - 1]                          # a word to learn, 1 to 15
+
     # ---- saves
     def save(self, i):
         """Saved game 0 to 2 as a dictionary (3: the interrupted one)."""
