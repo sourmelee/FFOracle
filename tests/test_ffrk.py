@@ -265,7 +265,7 @@ class WindowTests(Kept):
         self.assertIn("not a number", calculator.small.cget("text"))
         heroes.heroes.selection_set("107001")
         heroes._show()
-        self.assertEqual(heroes.image.size, (2 * 8 * 24, 2 * 2 * 24))
+        self.assertEqual(heroes.image.size, (512, 512) if heroes.targets else (2 * 8 * 24, 2 * 2 * 24))     # with Dimensions' own files at hand: fitted into its sheet
         for view in made.values():
             view.destroy()
 
