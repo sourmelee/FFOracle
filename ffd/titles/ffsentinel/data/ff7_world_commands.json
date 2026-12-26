@@ -1,0 +1,503 @@
+{
+ "note": "Script language of the world map, read in WORLD.BIN: numbers of 16 bits, a stack; 110 to 11F put a value or a place on it, the word behind says which; 200 and 201 have a target behind them; 204 up calls script n - 204 of the figure on the stack. takes: how many values a command takes.",
+ "read_at": {
+  "values": "800ABB24",
+  "reckoning": "800ABFC0",
+  "jumps": "800AC484",
+  "world": "800AC700"
+ },
+ "values": {
+  "0": "square across",
+  "1": "square down",
+  "2": "place across in the square",
+  "3": "place down in the square",
+  "4": "direction",
+  "5": "how the world was entered",
+  "6": "entry number",
+  "7": "view",
+  "8": "the player's figure",
+  "9": "rating of the chocobo",
+  "10": "the battle was won",
+  "11": "meteor",
+  "12": "answer",
+  "13": "script of the ground",
+  "14": "party of three has someone",
+  "15": "number of this figure",
+  "16": "chance 0 to 255",
+  "17": "value 17",
+  "18": "value 18",
+  "19": "value 19",
+  "20": "value 20"
+ },
+ "figures": {
+  "0": "Cloud",
+  "1": "Tifa",
+  "2": "Cid",
+  "3": "Highwind",
+  "4": "chocobo, caught",
+  "5": "Tiny Bronco",
+  "6": "buggy",
+  "7": "cannon of Junon",
+  "8": "cargo ship",
+  "9": "crossed beams, brought by no script",
+  "10": "Diamond Weapon",
+  "11": "Ultimate Weapon",
+  "12": "Fort Condor",
+  "13": "submarine",
+  "14": "Gold Saucer",
+  "15": "rocket",
+  "16": "ramp of the rocket",
+  "17": "sunken Gelnika",
+  "18": "reactor under water",
+  "19": "chocobo of one's own",
+  "20": "cannon in Midgar",
+  "21": "pole",
+  "22": "pole",
+  "23": "pole",
+  "24": "dome over the crater",
+  "25": "cliff at the ancient forest",
+  "26": "key in the sea",
+  "27": "coral",
+  "28": "red submarine",
+  "29": "Ruby Weapon",
+  "30": "Emerald Weapon"
+ },
+ "commands": {
+  "015": {
+   "takes": 1,
+   "words": "-{0}"
+  },
+  "017": {
+   "takes": 1,
+   "words": "not {0}"
+  },
+  "018": {
+   "takes": 1,
+   "words": "distance to point {0} (straight)"
+  },
+  "019": {
+   "takes": 1,
+   "words": "distance to figure {0}"
+  },
+  "01A": {
+   "takes": 1,
+   "words": "distance to kept place {0}"
+  },
+  "01B": {
+   "takes": 1,
+   "words": "direction to point {0}"
+  },
+  "030": {
+   "takes": 2,
+   "words": "({0} * {1})"
+  },
+  "040": {
+   "takes": 2,
+   "words": "({0} + {1})"
+  },
+  "041": {
+   "takes": 2,
+   "words": "({0} - {1})"
+  },
+  "050": {
+   "takes": 2,
+   "words": "({0} << {1})"
+  },
+  "051": {
+   "takes": 2,
+   "words": "({0} >> {1})"
+  },
+  "060": {
+   "takes": 2,
+   "words": "({0} < {1})"
+  },
+  "061": {
+   "takes": 2,
+   "words": "({0} > {1})"
+  },
+  "062": {
+   "takes": 2,
+   "words": "({0} <= {1})"
+  },
+  "063": {
+   "takes": 2,
+   "words": "({0} >= {1})"
+  },
+  "070": {
+   "takes": 2,
+   "words": "({0} == {1})"
+  },
+  "071": {
+   "takes": 2,
+   "words": "({0} != {1})"
+  },
+  "080": {
+   "takes": 2,
+   "words": "({0} & {1})"
+  },
+  "0A0": {
+   "takes": 2,
+   "words": "({0} | {1})"
+  },
+  "0B0": {
+   "takes": 2,
+   "words": "({0} and {1})"
+  },
+  "0C0": {
+   "takes": 2,
+   "words": "({0} or {1})"
+  },
+  "0E0": {
+   "takes": 2,
+   "words": "{0} = {1}"
+  },
+  "100": {
+   "takes": 0,
+   "words": "(clears the stack)"
+  },
+  "200": {
+   "takes": 0,
+   "words": "goes to"
+  },
+  "201": {
+   "takes": 1,
+   "words": "if not {0}: goes to"
+  },
+  "203": {
+   "takes": 0,
+   "words": "end"
+  },
+  "300": {
+   "takes": 1,
+   "words": "brings figure {0}"
+  },
+  "301": {
+   "takes": 0,
+   "words": "(does nothing)"
+  },
+  "302": {
+   "takes": 0,
+   "words": "this figure is the player's"
+  },
+  "303": {
+   "takes": 1,
+   "words": "speed {0}, stays on the ground"
+  },
+  "304": {
+   "takes": 1,
+   "words": "faces {0} of 256 at once"
+  },
+  "305": {
+   "takes": 1,
+   "words": "the wait is {0}"
+  },
+  "306": {
+   "takes": 0,
+   "words": "waits"
+  },
+  "307": {
+   "takes": 1,
+   "words": "the player may move: {0}"
+  },
+  "308": {
+   "takes": 2,
+   "words": "stands in square {0}, {1}"
+  },
+  "309": {
+   "takes": 2,
+   "words": "stands in its square at {0}, {1}"
+  },
+  "30A": {
+   "takes": 1,
+   "words": "speed up and down {0}"
+  },
+  "30B": {
+   "takes": 1,
+   "words": "height above the ground {0}"
+  },
+  "30C": {
+   "takes": 0,
+   "words": "the player gets in when near enough"
+  },
+  "30D": {
+   "takes": 0,
+   "words": "back to where it was one step ago"
+  },
+  "30E": {
+   "takes": 2,
+   "words": "motion {0}, runs on {1}"
+  },
+  "310": {
+   "takes": 2,
+   "words": "point {0}, kind {1}"
+  },
+  "311": {
+   "takes": 2,
+   "words": "the point stands in square {0}, {1}"
+  },
+  "312": {
+   "takes": 2,
+   "words": "the point stands in its square at {0}, {1}"
+  },
+  "313": {
+   "takes": 3,
+   "words": "the point takes the ground {0}, {1}, {2}"
+  },
+  "314": {
+   "takes": 2,
+   "words": "the point reaches from {0} to {1}"
+  },
+  "315": {
+   "takes": 3,
+   "words": "the point's light {0}, {1}, {2}"
+  },
+  "316": {
+   "takes": 3,
+   "words": "the point's fog {0}, {1}, {2}"
+  },
+  "317": {
+   "takes": 1,
+   "words": "goes to a battle {0}"
+  },
+  "318": {
+   "takes": 2,
+   "words": "goes to field entry {0}, way {1}"
+  },
+  "319": {
+   "takes": 1,
+   "words": "view {0}"
+  },
+  "31A": {
+   "takes": 0,
+   "words": "this figure goes away"
+  },
+  "31B": {
+   "takes": 0,
+   "words": "(does nothing)"
+  },
+  "31C": {
+   "takes": 1,
+   "words": "camera follows {0}"
+  },
+  "31D": {
+   "takes": 1,
+   "words": "sound effect {0}"
+  },
+  "31E": {
+   "takes": 1,
+   "words": "the camera turns to {0} of 256"
+  },
+  "31F": {
+   "takes": 1,
+   "words": "the pad works {0}"
+  },
+  "320": {
+   "takes": 0,
+   "words": "the meteor is in the sky"
+  },
+  "321": {
+   "takes": 1,
+   "words": "faces point {0}"
+  },
+  "324": {
+   "takes": 4,
+   "words": "window at {0}, {1}, {2} x {3}"
+  },
+  "325": {
+   "takes": 1,
+   "words": "says text {0}"
+  },
+  "326": {
+   "takes": 3,
+   "words": "asks: text {0}, answers {1} to {2}"
+  },
+  "327": {
+   "takes": 0,
+   "words": "waits for the answer"
+  },
+  "328": {
+   "takes": 1,
+   "words": "turns to {0} of 256"
+  },
+  "329": {
+   "takes": 1,
+   "words": "dims the picture {0}"
+  },
+  "32A": {
+   "takes": 1,
+   "words": "the names may be shown {0}"
+  },
+  "32B": {
+   "takes": 1,
+   "words": "battles on the way {0}"
+  },
+  "32C": {
+   "takes": 2,
+   "words": "window kind {0}, {1}"
+  },
+  "32D": {
+   "takes": 0,
+   "words": "waits until the window is closed"
+  },
+  "32E": {
+   "takes": 0,
+   "words": "waits until the text stands"
+  },
+  "32F": {
+   "takes": 1,
+   "words": "the camera looks to {0} of 256"
+  },
+  "330": {
+   "takes": 1,
+   "words": "now about figure {0}"
+  },
+  "331": {
+   "takes": 0,
+   "words": "the player gets out"
+  },
+  "332": {
+   "takes": 0,
+   "words": "hides and leaves by sinking"
+  },
+  "333": {
+   "takes": 2,
+   "words": "figure {0} turns to it and {1}"
+  },
+  "334": {
+   "takes": 0,
+   "words": "waits for the called script"
+  },
+  "335": {
+   "takes": 0,
+   "words": "leaves the vehicle"
+  },
+  "336": {
+   "takes": 1,
+   "words": "speed {0}, may leave the ground"
+  },
+  "337": {
+   "takes": 1,
+   "words": "the highwind has new wings {0}"
+  },
+  "338": {
+   "takes": 0,
+   "words": "has no shadow"
+  },
+  "339": {
+   "takes": 0,
+   "words": "has a shadow"
+  },
+  "33A": {
+   "takes": 1,
+   "words": "moves up and down {0}"
+  },
+  "33B": {
+   "takes": 2,
+   "words": "picture gets dark: {0} steps, kind {1}"
+  },
+  "33C": {
+   "takes": 0,
+   "words": "to the small game of the submarine"
+  },
+  "33D": {
+   "takes": 1,
+   "words": "goes to field entry {0}, on the sea bed"
+  },
+  "33E": {
+   "takes": 1,
+   "words": "music {0}"
+  },
+  "33F": {
+   "takes": 0,
+   "words": "the snow storm begins"
+  },
+  "340": {
+   "takes": 1,
+   "words": "the ultimate weapon does {0}"
+  },
+  "341": {
+   "takes": 0,
+   "words": "waits for the weapon"
+  },
+  "342": {
+   "takes": 0,
+   "words": "waits until it has gone"
+  },
+  "343": {
+   "takes": 1,
+   "words": "gets into figure {0}"
+  },
+  "344": {
+   "takes": 1,
+   "words": "keeps this place as {0}"
+  },
+  "345": {
+   "takes": 1,
+   "words": "faces kept place {0}"
+  },
+  "346": {
+   "takes": 1,
+   "words": "becomes figure {0}"
+  },
+  "347": {
+   "takes": 1,
+   "words": "stands where figure {0} stands"
+  },
+  "348": {
+   "takes": 2,
+   "words": "picture gets light: {0} steps, kind {1}"
+  },
+  "349": {
+   "takes": 1,
+   "words": "the land is as after change {0} (0 to 4)"
+  },
+  "34A": {
+   "takes": 1,
+   "words": "leaves its trace {0}"
+  },
+  "34B": {
+   "takes": 1,
+   "words": "zoom {0}, shown"
+  },
+  "34C": {
+   "takes": 1,
+   "words": "a sign {0} is shown"
+  },
+  "34D": {
+   "takes": 3,
+   "words": "effect {0} round this figure: {1}, {2}"
+  },
+  "34E": {
+   "takes": 1,
+   "words": "effect {0} ends"
+  },
+  "34F": {
+   "takes": 1,
+   "words": "height {0}"
+  },
+  "350": {
+   "takes": 1,
+   "words": "colour of the points {0}"
+  },
+  "351": {
+   "takes": 1,
+   "words": "music volume {0}"
+  },
+  "352": {
+   "takes": 1,
+   "words": "shaking {0}"
+  },
+  "353": {
+   "takes": 0,
+   "words": "the zone of the snow begins"
+  },
+  "354": {
+   "takes": 1,
+   "words": "may be touched {0}"
+  },
+  "355": {
+   "takes": 1,
+   "words": "the clock begins at {0} seconds"
+  }
+ }
+}

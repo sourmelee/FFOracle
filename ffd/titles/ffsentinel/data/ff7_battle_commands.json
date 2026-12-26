@@ -1,0 +1,686 @@
+{
+ "note": "Three languages of a battle, read in BATTLE.X. operands: b a byte, w two bytes with a sign. What a command does was read in its routine; HIGH for lengths (every script comes out even), MEDIUM for words.",
+ "motion": {
+  "read_at": "800C7C4C",
+  "commands": {
+   "8E": {
+    "operands": "",
+    "words": "lets the 32 pictures behind be shown again (801620A4)"
+   },
+   "8F": {
+    "operands": "",
+    "words": "ends 8E"
+   },
+   "90": {
+    "operands": "bw",
+    "words": "puts colour {1:x} into place {0} of its second row of colours"
+   },
+   "91": {
+    "operands": "b",
+    "words": "after {0} steps the screen flashes white"
+   },
+   "92": {
+    "operands": "",
+    "words": "sets 800FAFDC"
+   },
+   "93": {
+    "operands": "",
+    "words": "the screen fades to white"
+   },
+   "94": {
+    "operands": "wwb",
+    "words": "turns by {0} to {1} in {2} steps"
+   },
+   "95": {
+    "operands": "",
+    "words": "turns round when the battle began with an ambush"
+   },
+   "96": {
+    "operands": "bb",
+    "words": "sparks at the hand by the kind of weapon: picture {0}, size {1}"
+   },
+   "97": {
+    "operands": "bb",
+    "words": "vanishes in way {0}, {1}"
+   },
+   "98": {
+    "operands": "b",
+    "words": "the blow lands after {0} steps"
+   },
+   "99": {
+    "operands": "bwwb",
+    "words": "jumps to the target, {1} before it, {2} high, in {3} steps; way {0}"
+   },
+   "9A": {
+    "operands": "ww",
+    "words": "stands {0} before the target, {1} high"
+   },
+   "FB": {
+    "operands": "ww",
+    "words": "stands {0} before the target, {1} high"
+   },
+   "9B": {
+    "operands": "",
+    "words": "the camera stays where it is"
+   },
+   "9C": {
+    "operands": "",
+    "words": "sound A0"
+   },
+   "9D": {
+    "operands": "b",
+    "words": "starts show {0} of the program that is loaded"
+   },
+   "9E": {
+    "operands": "",
+    "words": "waits until the others are ready"
+   },
+   "9F": {
+    "operands": "",
+    "words": "ends 9B"
+   },
+   "A0": {
+    "operands": "b",
+    "words": "the target hangs at bone {0}"
+   },
+   "A1": {
+    "operands": "bb",
+    "words": "sound or show {0} ({1})"
+   },
+   "A2": {
+    "operands": "b",
+    "words": "takes the figure of the beast, then goes on with script {0}"
+   },
+   "A3": {
+    "operands": "b",
+    "words": "sound order A4 with {0}"
+   },
+   "A4": {
+    "operands": "",
+    "words": "hits the ground: sound 1F0, dust"
+   },
+   "A5": {
+    "operands": "",
+    "words": "hits the ground: sound 1E9, dust"
+   },
+   "A6": {
+    "operands": "",
+    "words": "puts the target back to its place"
+   },
+   "A7": {
+    "operands": "b",
+    "words": "plays motion {0} to the end at once"
+   },
+   "A8": {
+    "operands": "bb",
+    "words": "jumps up to the target in {1} steps, {0}"
+   },
+   "A9": {
+    "operands": "bb",
+    "words": "plays motion {1} from another place each time"
+   },
+   "AA": {
+    "operands": "",
+    "words": "the names may be shown again"
+   },
+   "AB": {
+    "operands": "ww",
+    "words": "stands {0} beside the target"
+   },
+   "AC": {
+    "operands": "b",
+    "words": "the weapon shows light {0} (10: by the kind of weapon)"
+   },
+   "AD": {
+    "operands": "bwbb",
+    "words": "picture at mark {0}, {1} away: {2}, size {3}"
+   },
+   "AE": {
+    "operands": "",
+    "words": "lets the target go"
+   },
+   "AF": {
+    "operands": "b",
+    "words": "the target hangs at bone {0} and turns with it"
+   },
+   "B0": {
+    "operands": "",
+    "words": "steps back by 102"
+   },
+   "B1": {
+    "operands": "",
+    "words": "steps forward by 102"
+   },
+   "B2": {
+    "operands": "",
+    "words": "(label)"
+   },
+   "C9": {
+    "operands": "",
+    "words": "(label)"
+   },
+   "CD": {
+    "operands": "",
+    "words": "(label)"
+   },
+   "B3": {
+    "operands": "",
+    "words": "goes on at label B2 when it is a frog"
+   },
+   "B4": {
+    "operands": "",
+    "words": "looks straight ahead"
+   },
+   "B5": {
+    "operands": "wwwbww",
+    "words": "throws a thing at {0}, {1}, {2}: {3}"
+   },
+   "B6": {
+    "operands": "b",
+    "words": "plays motion {0} and hides the names"
+   },
+   "B7": {
+    "operands": "",
+    "words": "vanishes in its own way"
+   },
+   "B8": {
+    "operands": "",
+    "words": "disappears"
+   },
+   "B9": {
+    "operands": "b",
+    "words": "the camera takes its set {0}"
+   },
+   "BA": {
+    "operands": "w",
+    "words": "turns by {0} from straight ahead"
+   },
+   "BC": {
+    "operands": "b",
+    "words": "camera of the list of the battle: {0}"
+   },
+   "BD": {
+    "operands": "ww",
+    "words": "stands {0} before the target, {1} high; the camera stays"
+   },
+   "BE": {
+    "operands": "b",
+    "words": "the targets are hurt after {0} steps, numbers are shown"
+   },
+   "BF": {
+    "operands": "bb",
+    "words": "value {0} of the sound driver becomes {1}"
+   },
+   "C1": {
+    "operands": "",
+    "words": "goes on at label C9"
+   },
+   "C2": {
+    "operands": "b",
+    "words": "numbers are shown after {0} steps"
+   },
+   "C3": {
+    "operands": "",
+    "words": "dissolves"
+   },
+   "C4": {
+    "operands": "wb",
+    "words": "goes {0} forward in {1} steps"
+   },
+   "C5": {
+    "operands": "",
+    "words": "waits as long as C6 said"
+   },
+   "C6": {
+    "operands": "b",
+    "words": "the length of a wait is {0}"
+   },
+   "C7": {
+    "operands": "wb",
+    "words": "fighter {0} further on runs script {1}"
+   },
+   "C8": {
+    "operands": "wwb",
+    "words": "goes by {0}, {1} in {2} steps"
+   },
+   "CA": {
+    "operands": "",
+    "words": "goes on at label C9 when the show is loading"
+   },
+   "CB": {
+    "operands": "bwbbbbb",
+    "words": "a thread at bone {0}, {1} long, colour {2}, {3}, {4}, width {5}, {6} steps"
+   },
+   "CC": {
+    "operands": "b",
+    "words": "goes to the middle of the targets in {0} steps"
+   },
+   "CE": {
+    "operands": "",
+    "words": "goes on at label CD when it is an enemy"
+   },
+   "CF": {
+    "operands": "wwwbb",
+    "words": "jumps to {0} before the target over {1}, {2}: {3} and {4} steps"
+   },
+   "D0": {
+    "operands": "wb",
+    "words": "jumps to {0} before the target in {1} steps"
+   },
+   "D1": {
+    "operands": "wwb",
+    "words": "goes to {0} before the target, {1} high, in {2} steps"
+   },
+   "D4": {
+    "operands": "wb",
+    "words": "rises to {0} in {1} steps"
+   },
+   "D5": {
+    "operands": "wwwbb",
+    "words": "jumps to {0} before the target, up to {1}, {2}: {3} and {4} steps"
+   },
+   "D6": {
+    "operands": "b",
+    "words": "after {0} steps the show of the magic begins"
+   },
+   "D7": {
+    "operands": "bb",
+    "words": "after {0} steps dust {1}"
+   },
+   "D8": {
+    "operands": "bw",
+    "words": "after {0} steps sound {1:x}"
+   },
+   "DA": {
+    "operands": "b",
+    "words": "what comes is spell {0} (for its show)"
+   },
+   "DB": {
+    "operands": "wbb",
+    "words": "fire at the weapon, {0} away: picture {1}, size {2}"
+   },
+   "DC": {
+    "operands": "bw",
+    "words": "mark {0} is {1} away from its bone"
+   },
+   "DD": {
+    "operands": "bb",
+    "words": "fire at mark 7: picture {0}, size {1}"
+   },
+   "DE": {
+    "operands": "bb",
+    "words": "fire at mark 6: picture {0}, size {1}"
+   },
+   "DF": {
+    "operands": "",
+    "words": "turns to the middle of the targets"
+   },
+   "E0": {
+    "operands": "",
+    "words": "a blow on the ground: sound 24, dust"
+   },
+   "E1": {
+    "operands": "",
+    "words": "keeps its place when the script is over"
+   },
+   "E2": {
+    "operands": "",
+    "words": "the camera goes on by itself"
+   },
+   "E3": {
+    "operands": "",
+    "words": "what stands now is its place"
+   },
+   "E4": {
+    "operands": "",
+    "words": "steps back by 204"
+   },
+   "E5": {
+    "operands": "",
+    "words": "turns to where it belongs"
+   },
+   "E6": {
+    "operands": "",
+    "words": "a step: sound D, dust"
+   },
+   "E7": {
+    "operands": "b",
+    "words": "visible {0}"
+   },
+   "E8": {
+    "operands": "",
+    "words": "loads the show of what it does"
+   },
+   "E9": {
+    "operands": "wb",
+    "words": "jumps to {0} before the target in {1} steps, as high as its own settings say"
+   },
+   "EA": {
+    "operands": "",
+    "words": "the blow lands at once"
+   },
+   "EB": {
+    "operands": "",
+    "words": "waits for the show, then begins it"
+   },
+   "EC": {
+    "operands": "",
+    "words": "begins the show of a magic"
+   },
+   "ED": {
+    "operands": "",
+    "words": "steps forward by 204"
+   },
+   "EE": {
+    "operands": "",
+    "words": "back to the motion of rest"
+   },
+   "FF": {
+    "operands": "",
+    "words": "back to the motion of rest"
+   },
+   "F0": {
+    "operands": "",
+    "words": "a cloud of smoke round it"
+   },
+   "F1": {
+    "operands": "",
+    "words": "done; the last motion stays"
+   },
+   "F2": {
+    "operands": "",
+    "words": "(label)"
+   },
+   "F3": {
+    "operands": "",
+    "words": "waits"
+   },
+   "F4": {
+    "operands": "b",
+    "words": "the wait is {0} steps"
+   },
+   "F5": {
+    "operands": "b",
+    "words": "becomes the figure of enemy {0}"
+   },
+   "F6": {
+    "operands": "",
+    "words": "vanishes if it is beaten"
+   },
+   "F7": {
+    "operands": "b",
+    "words": "the targets are hurt after {0} steps"
+   },
+   "F8": {
+    "operands": "b",
+    "words": "begins script {0} of its pictures"
+   },
+   "F9": {
+    "operands": "",
+    "words": "looks straight ahead"
+   },
+   "FA": {
+    "operands": "",
+    "words": "back to its place"
+   },
+   "FC": {
+    "operands": "",
+    "words": "turns to the target, the target to it"
+   },
+   "FD": {
+    "operands": "www",
+    "words": "stands at {0}, {1}, {2}"
+   },
+   "FE": {
+    "operands": "b",
+    "words": "from the beginning (with C0)"
+   }
+  }
+ },
+ "camera": {
+  "read_at": "800BCB1C",
+  "commands": {
+   "D5": {
+    "operands": "w",
+    "words": "sound {0:x}"
+   },
+   "D6": {
+    "operands": "",
+    "words": "sound 10C and a white flash"
+   },
+   "D7": {
+    "operands": "bb",
+    "words": "value {0} of the sound driver becomes {1}"
+   },
+   "D8": {
+    "operands": "bbwwwb",
+    "words": "moves to mark {1} of fighter {0} (order of the targets) + {2}, {3}, {4} in {5} steps"
+   },
+   "D9": {
+    "operands": "",
+    "words": "takes the place of the last camera"
+   },
+   "DA": {
+    "operands": "",
+    "words": "holds still"
+   },
+   "DB": {
+    "operands": "",
+    "words": "holds still until DA"
+   },
+   "DC": {
+    "operands": "",
+    "words": "the place counts for all"
+   },
+   "DD": {
+    "operands": "b",
+    "words": "camera {0} of the list of the battle"
+   },
+   "DE": {
+    "operands": "b",
+    "words": "the targets are the party when {0}"
+   },
+   "DF": {
+    "operands": "",
+    "words": "the targets are all"
+   },
+   "E0": {
+    "operands": "bb",
+    "words": "moves to mark {0} of the group in {1} steps"
+   },
+   "E1": {
+    "operands": "",
+    "words": "takes the place of the battle's list"
+   },
+   "E2": {
+    "operands": "b",
+    "words": "moves to the place of the battle's list in {0} steps"
+   },
+   "E3": {
+    "operands": "bbwwwb",
+    "words": "moves to mark {1} of fighter {0} + {2}, {3}, {4} in {5} steps"
+   },
+   "E4": {
+    "operands": "bwwwb",
+    "words": "moves to mark {0} of the one who acts + {1}, {2}, {3} in {4} steps"
+   },
+   "E5": {
+    "operands": "bwwwb",
+    "words": "moves to mark {0} of the target + {1}, {2}, {3} in {4} steps"
+   },
+   "E6": {
+    "operands": "wwwb",
+    "words": "moves to {0}, {1}, {2} in {3} steps"
+   },
+   "E7": {
+    "operands": "bwwwb",
+    "words": "goes round mark {0} of the one who acts: {1}, {2}, {3} in {4} steps"
+   },
+   "E9": {
+    "operands": "bwwwb",
+    "words": "goes round mark {0} of the target: {1}, {2}, {3} in {4} steps"
+   },
+   "EB": {
+    "operands": "bbwwwb",
+    "words": "goes round mark {1} of fighter {0}: {2}, {3}, {4} in {5} steps"
+   },
+   "EF": {
+    "operands": "bbwww",
+    "words": "at mark {1} of fighter {0} + {2}, {3}, {4}"
+   },
+   "F0": {
+    "operands": "bwww",
+    "words": "at mark {0} of the one who acts + {1}, {2}, {3}"
+   },
+   "F1": {
+    "operands": "",
+    "words": "F1 ends DC"
+   },
+   "F2": {
+    "operands": "bww",
+    "words": "beside the one who acts: mark {0}, {1}, {2}"
+   },
+   "F3": {
+    "operands": "bww",
+    "words": "beside the target: mark {0}, {1}, {2}"
+   },
+   "F4": {
+    "operands": "",
+    "words": "waits"
+   },
+   "F5": {
+    "operands": "b",
+    "words": "the wait is {0} steps"
+   },
+   "F7": {
+    "operands": "bwww",
+    "words": "at mark {0} of the target + {1}, {2}, {3}"
+   },
+   "F8": {
+    "operands": "wwwwww",
+    "words": "flies on a curve: {0}, {1}, {2}, {3}, {4}, {5}"
+   },
+   "F9": {
+    "operands": "www",
+    "words": "at {0}, {1}, {2}"
+   },
+   "FE": {
+    "operands": "b",
+    "words": "from the beginning (with C0)"
+   },
+   "FF": {
+    "operands": "",
+    "words": "end"
+   }
+  }
+ },
+ "look": {
+  "read_at": "800BEA38",
+  "commands": {
+   "D8": {
+    "operands": "bbwwwb",
+    "words": "turns to mark {1} of fighter {0} (order of the targets) + {2}, {3}, {4} in {5} steps"
+   },
+   "D9": {
+    "operands": "",
+    "words": "looks where the last camera looked"
+   },
+   "DA": {
+    "operands": "",
+    "words": "holds still"
+   },
+   "DB": {
+    "operands": "",
+    "words": "ends DC"
+   },
+   "DC": {
+    "operands": "",
+    "words": "counts for all"
+   },
+   "DD": {
+    "operands": "b",
+    "words": "camera {0} of the list of the battle"
+   },
+   "DE": {
+    "operands": "b",
+    "words": "the targets are the party when {0}"
+   },
+   "DF": {
+    "operands": "",
+    "words": "the targets are all"
+   },
+   "E0": {
+    "operands": "bb",
+    "words": "turns to mark {0} of the group in {1} steps"
+   },
+   "E1": {
+    "operands": "",
+    "words": "looks where the battle's list says"
+   },
+   "E2": {
+    "operands": "b",
+    "words": "turns to where the battle's list says in {0} steps"
+   },
+   "E3": {
+    "operands": "bbwwwb",
+    "words": "turns to mark {1} of fighter {0} + {2}, {3}, {4} in {5} steps"
+   },
+   "E4": {
+    "operands": "bwwwb",
+    "words": "turns to mark {0} of the one who acts + {1}, {2}, {3} in {4} steps"
+   },
+   "E5": {
+    "operands": "bwwwb",
+    "words": "turns to mark {0} of the target + {1}, {2}, {3} in {4} steps"
+   },
+   "E6": {
+    "operands": "wwwb",
+    "words": "turns to {0}, {1}, {2} in {3} steps"
+   },
+   "E8": {
+    "operands": "bwwwb",
+    "words": "follows mark {0} of the one who acts + {1}, {2}, {3} for {4} steps"
+   },
+   "EA": {
+    "operands": "bwwwb",
+    "words": "follows mark {0} of the target + {1}, {2}, {3} for {4} steps"
+   },
+   "EC": {
+    "operands": "bbwwwb",
+    "words": "follows mark {1} of fighter {0} + {2}, {3}, {4} for {5} steps"
+   },
+   "F0": {
+    "operands": "bbwww",
+    "words": "at mark {1} of fighter {0} + {2}, {3}, {4}"
+   },
+   "F4": {
+    "operands": "",
+    "words": "waits"
+   },
+   "F5": {
+    "operands": "b",
+    "words": "the wait is {0} steps"
+   },
+   "F8": {
+    "operands": "bwww",
+    "words": "at mark {0} of the target + {1}, {2}, {3}"
+   },
+   "F9": {
+    "operands": "bwww",
+    "words": "at mark {0} of the one who acts + {1}, {2}, {3}"
+   },
+   "FA": {
+    "operands": "www",
+    "words": "at {0}, {1}, {2}"
+   },
+   "FE": {
+    "operands": "b",
+    "words": "from the beginning (with C0)"
+   },
+   "FF": {
+    "operands": "",
+    "words": "end"
+   }
+  }
+ }
+}

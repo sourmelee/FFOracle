@@ -1,0 +1,354 @@
+{
+ "note": "Song language of Final Fantasy VII for PlayStation (AKAO), read in SCUS_941.63: handlers at 80049AA8 from A0 on, lengths at 800498A8 + number. Below 84h a note: number / 11 the tone, the rest the length; 84h to 8Eh the tone goes on; 8Fh to 99h silence. size: bytes behind the number. E0 to E7, FA to FC and FF end like A0.",
+ "lengths": [
+  192,
+  96,
+  48,
+  24,
+  12,
+  6,
+  3,
+  32,
+  16,
+  8,
+  4
+ ],
+ "commands": {
+  "A0": {
+   "size": 0,
+   "words": "ends"
+  },
+  "A1": {
+   "size": 1,
+   "words": "instrument {0}"
+  },
+  "A2": {
+   "size": 1,
+   "words": "the next note lasts {0}"
+  },
+  "A3": {
+   "size": 1,
+   "words": "loudness of the channel {0}"
+  },
+  "A4": {
+   "size": 2,
+   "words": "slides {1:+} half tones in {0}"
+  },
+  "A5": {
+   "size": 1,
+   "words": "octave {0}"
+  },
+  "A6": {
+   "size": 0,
+   "words": "octave up"
+  },
+  "A7": {
+   "size": 0,
+   "words": "octave down"
+  },
+  "A8": {
+   "size": 1,
+   "words": "expression {0}"
+  },
+  "A9": {
+   "size": 2,
+   "words": "expression to {1} in {0}"
+  },
+  "AA": {
+   "size": 1,
+   "words": "place between left and right {0}"
+  },
+  "AB": {
+   "size": 2,
+   "words": "place to {1} in {0}"
+  },
+  "AC": {
+   "size": 1,
+   "words": "pitch of the noise {0}"
+  },
+  "AD": {
+   "size": 1,
+   "words": "attack {0}"
+  },
+  "AE": {
+   "size": 1,
+   "words": "decay {0}"
+  },
+  "AF": {
+   "size": 1,
+   "words": "sustain level {0}"
+  },
+  "B0": {
+   "size": 2,
+   "words": "decay {0}, sustain level {1}"
+  },
+  "B1": {
+   "size": 1,
+   "words": "sustain rate {0}"
+  },
+  "B2": {
+   "size": 1,
+   "words": "release {0}"
+  },
+  "B3": {
+   "size": 0,
+   "words": "envelope of the instrument again"
+  },
+  "B4": {
+   "size": 3,
+   "words": "vibrato: after {0}, each {1}, form {2}"
+  },
+  "B5": {
+   "size": 1,
+   "words": "depth of the vibrato {0}"
+  },
+  "B6": {
+   "size": 0,
+   "words": "no vibrato"
+  },
+  "B7": {
+   "size": 1,
+   "words": "way of the attack {0}"
+  },
+  "B8": {
+   "size": 3,
+   "words": "tremolo: after {0}, each {1}, form {2}"
+  },
+  "B9": {
+   "size": 1,
+   "words": "depth of the tremolo {0}"
+  },
+  "BA": {
+   "size": 0,
+   "words": "no tremolo"
+  },
+  "BB": {
+   "size": 1,
+   "words": "way of the sustain {0}"
+  },
+  "BC": {
+   "size": 2,
+   "words": "swings left and right: each {0}, form {1}"
+  },
+  "BD": {
+   "size": 1,
+   "words": "depth of the swing {0}"
+  },
+  "BE": {
+   "size": 0,
+   "words": "no swing"
+  },
+  "BF": {
+   "size": 1,
+   "words": "way of the release {0}"
+  },
+  "C0": {
+   "size": 1,
+   "words": "half tones higher {0:+}"
+  },
+  "C1": {
+   "size": 1,
+   "words": "half tones more {0:+}"
+  },
+  "C2": {
+   "size": 0,
+   "words": "reverb on"
+  },
+  "C3": {
+   "size": 0,
+   "words": "reverb off"
+  },
+  "C4": {
+   "size": 0,
+   "words": "noise on"
+  },
+  "C5": {
+   "size": 0,
+   "words": "noise off"
+  },
+  "C6": {
+   "size": 0,
+   "words": "bends the next channel's pitch"
+  },
+  "C7": {
+   "size": 0,
+   "words": "bends no more"
+  },
+  "C8": {
+   "size": 0,
+   "words": "repeat from here"
+  },
+  "C9": {
+   "size": 1,
+   "words": "to the repeat until {0} times"
+  },
+  "CA": {
+   "size": 0,
+   "words": "to the repeat for ever"
+  },
+  "CB": {
+   "size": 0,
+   "words": "no vibrato, tremolo, swing, noise, bend, reverb"
+  },
+  "CC": {
+   "size": 0,
+   "words": "slur on"
+  },
+  "CD": {
+   "size": 0,
+   "words": "slur off"
+  },
+  "CE": {
+   "size": 1,
+   "words": "noise on, changes after {0}"
+  },
+  "CF": {
+   "size": 1,
+   "words": "noise changes after {0}"
+  },
+  "D0": {
+   "size": 0,
+   "words": "notes of full length"
+  },
+  "D1": {
+   "size": 0,
+   "words": "notes of full length no more"
+  },
+  "D2": {
+   "size": 1,
+   "words": "bend on, changes after {0}"
+  },
+  "D3": {
+   "size": 1,
+   "words": "bend changes after {0}"
+  },
+  "D4": {
+   "size": 0,
+   "words": "its voice goes on when a sound takes the channel"
+  },
+  "D5": {
+   "size": 0,
+   "words": "no more"
+  },
+  "D6": {
+   "size": 0,
+   "words": "marks the voice (20)"
+  },
+  "D7": {
+   "size": 0,
+   "words": "no more"
+  },
+  "D8": {
+   "size": 1,
+   "words": "fine pitch {0:+}"
+  },
+  "D9": {
+   "size": 1,
+   "words": "fine pitch more {0:+}"
+  },
+  "DA": {
+   "size": 1,
+   "words": "each note slides from the one before in {0}"
+  },
+  "DB": {
+   "size": 0,
+   "words": "no slides"
+  },
+  "DC": {
+   "size": 1,
+   "words": "all notes {0:+} longer than the last, 0 as written"
+  },
+  "DD": {
+   "size": 2,
+   "words": "depth of the vibrato to {1} in {0}"
+  },
+  "DE": {
+   "size": 2,
+   "words": "depth of the tremolo to {1} in {0}"
+  },
+  "DF": {
+   "size": 2,
+   "words": "depth of the swing to {1} in {0}"
+  },
+  "E8": {
+   "size": 2,
+   "words": "tempo"
+  },
+  "E9": {
+   "size": 3,
+   "words": "tempo to, in {0}"
+  },
+  "EA": {
+   "size": 2,
+   "words": "depth of the reverb"
+  },
+  "EB": {
+   "size": 3,
+   "words": "depth of the reverb to, in {0}"
+  },
+  "EC": {
+   "size": 2,
+   "words": "drums from the table"
+  },
+  "ED": {
+   "size": 0,
+   "words": "no drums"
+  },
+  "EE": {
+   "size": 2,
+   "words": "goes to"
+  },
+  "EF": {
+   "size": 3,
+   "words": "if the song is at mark {0} or more: goes to"
+  },
+  "F0": {
+   "size": 3,
+   "words": "in the last round ({0}): goes to"
+  },
+  "F1": {
+   "size": 3,
+   "words": "in the last round ({0}): leaves the repeat for"
+  },
+  "F2": {
+   "size": 1,
+   "words": "instrument {0}, silent"
+  },
+  "F3": {
+   "size": 0,
+   "words": "wakes the reader of marks"
+  },
+  "F4": {
+   "size": 2,
+   "words": "two instruments at once, {0} and {1}"
+  },
+  "F5": {
+   "size": 0,
+   "words": "one instrument again"
+  },
+  "F6": {
+   "size": 1,
+   "words": "share of the two {0}"
+  },
+  "F7": {
+   "size": 2,
+   "words": "share of the two to {1} in {0}"
+  },
+  "F8": {
+   "size": 1,
+   "words": "two voices in turn, release {0}"
+  },
+  "F9": {
+   "size": 0,
+   "words": "one voice again"
+  },
+  "FD": {
+   "size": 2,
+   "words": "beat {0}, {1} in a bar"
+  },
+  "FE": {
+   "size": 2,
+   "words": "bar"
+  }
+ }
+}

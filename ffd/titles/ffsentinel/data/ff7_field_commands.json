@@ -1,0 +1,3081 @@
+{
+"note": "Commands of the field scripts of Final Fantasy VII (PlayStation), run by the 256 routines at 800E0228 of FIELD/FIELD.BIN. name: as the routine itself prints it for the developers. banks: bytes that say where values come from, two in each; from: which half (1 = high half of the first) belongs to an operand, 0 none, as the routines read them. Types: n byte, w word, s signed word, v1 v2 s2 value of 1 or 2 bytes (plain, or a place in memory), r place in memory, e person of the script, p urgency x 32 + script, m member, t text, c comparison, j J jump ahead by a byte or word, b B back, f field, k buttons.",
+"commands": {
+"00": {
+"name": "ret",
+"length": 1,
+"words": "ends"
+},
+"01": {
+"name": "req",
+"length": 3,
+"words": "asks {0} for {1}",
+"operands": [
+"e",
+"p"
+]
+},
+"02": {
+"name": "reqsw",
+"length": 3,
+"words": "asks {0} for {1} and waits until it begins",
+"operands": [
+"e",
+"p"
+]
+},
+"03": {
+"name": "reqew",
+"length": 3,
+"words": "asks {0} for {1} and waits until it is done",
+"operands": [
+"e",
+"p"
+]
+},
+"04": {
+"name": "preq",
+"length": 3,
+"words": "asks member {0} of the party for {1}",
+"operands": [
+"n:place",
+"p"
+]
+},
+"05": {
+"name": "prqsw",
+"length": 3,
+"words": "asks member {0} of the party for {1} and waits until it begins",
+"operands": [
+"n:place",
+"p"
+]
+},
+"06": {
+"name": "prqew",
+"length": 3,
+"words": "asks member {0} of the party for {1} and waits until it is done",
+"operands": [
+"n:place",
+"p"
+]
+},
+"07": {
+"name": "retto",
+"length": 2,
+"words": "ends every script and goes on with {0}",
+"operands": [
+"p"
+]
+},
+"08": {
+"name": "join",
+"length": 2,
+"words": "the party comes together, speed {0}",
+"operands": [
+"n:speed"
+]
+},
+"09": {
+"name": "split",
+"length": 15,
+"words": "the party parts: second member to {0}, {1}, facing {2}; third to {3}, {4}, facing {5}; speed {6}",
+"banks": 3,
+"operands": [
+"s2",
+"s2",
+"v1",
+"s2",
+"s2",
+"v1",
+"n:speed"
+],
+"from": [
+1,
+2,
+3,
+4,
+5,
+6,
+0
+]
+},
+"0A": {
+"name": "sptye",
+"length": 6,
+"words": "keeps who is in the party in {0}, {1}, {2}",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+3
+]
+},
+"0B": {
+"name": "gptye",
+"length": 6,
+"words": "the party becomes who stands in {0}, {1}, {2}",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+3
+]
+},
+"0E": {
+"name": "dskcg",
+"length": 2,
+"words": "asks for disc {0}",
+"operands": [
+"n:disc"
+]
+},
+"0F": {
+"name": "spcal",
+"length": 0,
+"words": "special"
+},
+"10": {
+"name": "skip",
+"length": 2,
+"words": "goes on at {0}",
+"operands": [
+"j"
+]
+},
+"11": {
+"name": "lskip",
+"length": 3,
+"words": "goes on at {0}",
+"operands": [
+"J"
+]
+},
+"12": {
+"name": "back",
+"length": 2,
+"words": "goes back to {0}",
+"operands": [
+"b"
+]
+},
+"13": {
+"name": "lback",
+"length": 3,
+"words": "goes back to {0}",
+"operands": [
+"B"
+]
+},
+"14": {
+"name": "if",
+"length": 6,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"v1",
+"v1",
+"c",
+"j"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"15": {
+"name": "lif",
+"length": 7,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"v1",
+"v1",
+"c",
+"J"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"16": {
+"name": "if2",
+"length": 8,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"s2",
+"s2",
+"c",
+"j"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"17": {
+"name": "lif2",
+"length": 9,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"s2",
+"s2",
+"c",
+"J"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"18": {
+"name": "if2",
+"length": 8,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"v2",
+"v2",
+"c",
+"j"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"19": {
+"name": "lif2",
+"length": 9,
+"words": "unless {0} {2} {1}: goes on at {3}",
+"banks": 1,
+"operands": [
+"v2",
+"v2",
+"c",
+"J"
+],
+"from": [
+1,
+2,
+0,
+0
+]
+},
+"20": {
+"name": "mgame",
+"length": 11,
+"words": "small game {5}, setting {4}; then to {0} at {1}, {2}, triangle {3}",
+"operands": [
+"f",
+"s:x",
+"s:y",
+"w:triangle",
+"n:setting",
+"n:game"
+]
+},
+"21": {
+"name": "tutor",
+"length": 2,
+"words": "shows lesson {0} of the menu",
+"operands": [
+"n:lesson"
+]
+},
+"22": {
+"name": "btmd2",
+"length": 5,
+"words": "sets how battles are fought: {0:02X} {1:02X} {2:02X} {3:02X}",
+"operands": [
+"n",
+"n",
+"n",
+"n"
+]
+},
+"23": {
+"name": "btrlt",
+"length": 3,
+"words": "keeps how the last battle ended in {0}",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"24": {
+"name": "wait",
+"length": 3,
+"words": "waits {0} frames",
+"operands": [
+"w:frames"
+]
+},
+"25": {
+"name": "nfade",
+"length": 9,
+"words": "fades, kind {0}, colour {1}, {2}, {3} in {4} frames",
+"banks": 2,
+"operands": [
+"n:kind",
+"v1",
+"v1",
+"v1",
+"v2:frames"
+],
+"from": [
+0,
+1,
+2,
+3,
+4
+]
+},
+"26": {
+"name": "blink",
+"length": 2,
+"words": "blinking {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"27": {
+"name": "bgmovie",
+"length": 2,
+"words": "background film {0}",
+"operands": [
+"n:n"
+]
+},
+"28": {
+"name": "kawai",
+"length": 0,
+"words": "graphics of the figure"
+},
+"29": {
+"name": "kawiw",
+"length": 1,
+"words": "waits until the graphics of the figure are done"
+},
+"2A": {
+"name": "pmova",
+"length": 2,
+"words": "turns to member {0}",
+"operands": [
+"m"
+]
+},
+"2B": {
+"name": "slip",
+"length": 2,
+"words": "sliding along walls {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"2C": {
+"name": "bgdph",
+"length": 5,
+"words": "depth of background layer {0} becomes {1}",
+"banks": 1,
+"operands": [
+"n:layer",
+"s2"
+],
+"from": [
+0,
+1
+]
+},
+"2D": {
+"name": "bgscr",
+"length": 7,
+"words": "background layer {0} moves by {1}, {2}",
+"banks": 1,
+"operands": [
+"n:layer",
+"s2",
+"s2"
+],
+"from": [
+0,
+1,
+2
+]
+},
+"2E": {
+"name": "wcls!",
+"length": 2,
+"words": "closes window {0} and forgets its look",
+"operands": [
+"n:window"
+]
+},
+"2F": {
+"name": "wsizw",
+"length": 10,
+"words": "window {0}: at {1}, {2}, {3} x {4}",
+"operands": [
+"n:window",
+"s:x",
+"s:y",
+"w:wide",
+"w:high"
+]
+},
+"30": {
+"name": "key!",
+"length": 4,
+"words": "unless {0} is held: goes on at {1}",
+"operands": [
+"k",
+"j"
+]
+},
+"31": {
+"name": "keyon",
+"length": 4,
+"words": "unless {0} was pressed: goes on at {1}",
+"operands": [
+"k",
+"j"
+]
+},
+"32": {
+"name": "keyof",
+"length": 4,
+"words": "unless {0} was let go: goes on at {1}",
+"operands": [
+"k",
+"j"
+]
+},
+"33": {
+"name": "uc",
+"length": 2,
+"words": "the player's control {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"34": {
+"name": "pdira",
+"length": 2,
+"words": "turns to member {0} at once",
+"operands": [
+"m"
+]
+},
+"35": {
+"name": "ptura",
+"length": 4,
+"words": "turns to member {0}, speed {1}, way {2}",
+"operands": [
+"m",
+"n:speed",
+"n:way"
+]
+},
+"36": {
+"name": "wspcl",
+"length": 5,
+"words": "window {0} shows {1:special} at {2}, {3}",
+"operands": [
+"n:window",
+"n:kind",
+"n:x",
+"n:y"
+]
+},
+"37": {
+"name": "wnumb",
+"length": 8,
+"words": "window {0} shows the number {1} + 65536 x {2}, {3} digits",
+"banks": 1,
+"operands": [
+"n:window",
+"v2",
+"v2",
+"n:digits"
+],
+"from": [
+0,
+1,
+2,
+0
+]
+},
+"38": {
+"name": "sttim",
+"length": 6,
+"words": "sets the clock to {0}:{1}:{2}",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+4
+]
+},
+"39": {
+"name": "gold+",
+"length": 6,
+"words": "gives {0} + 65536 x {1} gil",
+"banks": 1,
+"operands": [
+"v2",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"3A": {
+"name": "gold-",
+"length": 6,
+"words": "takes {0} + 65536 x {1} gil",
+"banks": 1,
+"operands": [
+"v2",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"3B": {
+"name": "chgld",
+"length": 4,
+"words": "copies the gil to {0} and {1}",
+"banks": 1,
+"operands": [
+"r",
+"r"
+],
+"from": [
+1,
+2
+]
+},
+"3C": {
+"name": "hmpmx",
+"length": 1,
+"words": "fills HP and MP of the party"
+},
+"3D": {
+"name": "hmpmx",
+"length": 1,
+"words": "fills HP and MP of everybody"
+},
+"3E": {
+"name": "mhmmx",
+"length": 1,
+"words": "fills MP of everybody"
+},
+"3F": {
+"name": "hmpmx",
+"length": 1,
+"words": "fills HP and MP of everybody and heals them"
+},
+"40": {
+"name": "mes",
+"length": 3,
+"words": "window {0}: {1}",
+"operands": [
+"n:window",
+"t"
+]
+},
+"41": {
+"name": "mpara",
+"length": 5,
+"words": "value {1} of window {0} = {2}",
+"banks": 1,
+"operands": [
+"n:window",
+"v1",
+"v1"
+],
+"from": [
+0,
+1,
+2
+]
+},
+"42": {
+"name": "mpra2",
+"length": 6,
+"words": "value {1} of window {0} = {2}",
+"banks": 1,
+"operands": [
+"n:window",
+"v1",
+"v2"
+],
+"from": [
+0,
+1,
+2
+]
+},
+"43": {
+"name": "mpnam",
+"length": 2,
+"words": "the place is called {0}",
+"operands": [
+"t"
+]
+},
+"45": {
+"name": "mp+",
+"length": 5,
+"words": "member {0} gains {1} MP",
+"banks": 1,
+"operands": [
+"m",
+"v2"
+],
+"from": [
+0,
+2
+]
+},
+"47": {
+"name": "mp-",
+"length": 5,
+"words": "member {0} loses {1} MP",
+"banks": 1,
+"operands": [
+"m",
+"v2"
+],
+"from": [
+0,
+2
+]
+},
+"48": {
+"name": "ask",
+"length": 7,
+"words": "window {0} asks: {1} (answers in lines {2} to {3}, into {4})",
+"banks": 1,
+"operands": [
+"n:window",
+"t",
+"n:first",
+"n:last",
+"r"
+],
+"from": [
+0,
+0,
+0,
+0,
+2
+]
+},
+"49": {
+"name": "menu",
+"length": 4,
+"words": "menu: {0:menu}, {1}",
+"banks": 1,
+"operands": [
+"n:menu",
+"v1"
+],
+"from": [
+0,
+2
+]
+},
+"4A": {
+"name": "menu",
+"length": 2,
+"words": "the main menu {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"4B": {
+"name": "btltb",
+"length": 2,
+"words": "battles by table {0}",
+"operands": [
+"n:table"
+]
+},
+"4D": {
+"name": "hp+",
+"length": 5,
+"words": "member {0} gains {1} HP",
+"banks": 1,
+"operands": [
+"m",
+"v2"
+],
+"from": [
+0,
+2
+]
+},
+"4F": {
+"name": "hp-",
+"length": 5,
+"words": "member {0} loses {1} HP",
+"banks": 1,
+"operands": [
+"m",
+"v2"
+],
+"from": [
+0,
+2
+]
+},
+"50": {
+"name": "wsize",
+"length": 10,
+"words": "window {0} at {1}, {2}, {3} x {4}",
+"operands": [
+"n:window",
+"s:x",
+"s:y",
+"w:wide",
+"w:high"
+]
+},
+"51": {
+"name": "wmove",
+"length": 6,
+"words": "window {0} moves by {1}, {2}",
+"operands": [
+"n:window",
+"s:x",
+"s:y"
+]
+},
+"52": {
+"name": "wmode",
+"length": 4,
+"words": "window {0}: {1:look}{2:lock}",
+"operands": [
+"n:window",
+"n:look",
+"n:lock"
+]
+},
+"53": {
+"name": "wrest",
+"length": 2,
+"words": "window {0} gets its first look back",
+"operands": [
+"n:window"
+]
+},
+"54": {
+"name": "wclse",
+"length": 2,
+"words": "closes window {0}",
+"operands": [
+"n:window"
+]
+},
+"55": {
+"name": "wrow",
+"length": 3,
+"words": "window {0} has {1} rows",
+"operands": [
+"n:window",
+"n:rows"
+]
+},
+"56": {
+"name": "gwcol",
+"length": 7,
+"words": "colour of corner {0} of the windows into {1}, {2}, {3}",
+"banks": 2,
+"operands": [
+"v1",
+"r",
+"r",
+"r"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"57": {
+"name": "swcol",
+"length": 7,
+"words": "colour of corner {0} of the windows = {1}, {2}, {3}",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"58": {
+"name": "stitm",
+"length": 5,
+"words": "gives {1} x {0:thing}",
+"banks": 1,
+"operands": [
+"v2:thing",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"59": {
+"name": "dlitm",
+"length": 5,
+"words": "takes {1} x {0:thing}",
+"banks": 1,
+"operands": [
+"v2:thing",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"5A": {
+"name": "ckitm",
+"length": 5,
+"words": "how many {0:thing} there are into {1}",
+"banks": 1,
+"operands": [
+"v2:thing",
+"r"
+],
+"from": [
+1,
+2
+]
+},
+"5B": {
+"name": "smtra",
+"length": 7,
+"words": "gives the Materia {0:materia}, AP {1} + 256 x {2} + 65536 x {3}",
+"banks": 2,
+"operands": [
+"v1:materia",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"5C": {
+"name": "dmtra",
+"length": 8,
+"words": "takes the Materia {0:materia}, AP {1} + 256 x {2} + 65536 x {3}, {4} times",
+"banks": 2,
+"operands": [
+"v1:materia",
+"v1",
+"v1",
+"v1",
+"n:how_many"
+],
+"from": [
+1,
+2,
+3,
+4,
+0
+]
+},
+"5D": {
+"name": "cmtra",
+"length": 10,
+"words": "counts the Materia {0:materia}, AP {1} + 256 x {2} + 65536 x {3}, kind {4}, into {5}",
+"banks": 3,
+"operands": [
+"v1:materia",
+"v1",
+"v1",
+"v1",
+"n:n",
+"r"
+],
+"from": [
+1,
+2,
+3,
+4,
+0,
+6
+]
+},
+"5E": {
+"name": "shake",
+"length": 8,
+"words": "the picture shakes, kind {0}: across {1} in {2} steps, down {3} in {4} steps",
+"banks": 2,
+"operands": [
+"n:kind",
+"v1",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+0,
+1,
+2,
+3,
+4
+]
+},
+"5F": {
+"name": "NOP",
+"length": 1,
+"words": "does nothing",
+"name_from": "community"
+},
+"60": {
+"name": "mjump",
+"length": 10,
+"words": "goes to {0} at {1}, {2}, triangle {3}, facing {4}",
+"operands": [
+"f",
+"s:x",
+"s:y",
+"w:triangle",
+"n:facing"
+]
+},
+"61": {
+"name": "scrlo",
+"length": 2,
+"words": "the picture follows {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"62": {
+"name": "scrlc",
+"length": 5,
+"words": "the picture goes over to who is played in {0} frames, kind {1}",
+"banks": 1,
+"operands": [
+"v2",
+"n:kind"
+],
+"from": [
+2,
+0
+]
+},
+"63": {
+"name": "scrla",
+"length": 6,
+"words": "the picture goes to {1} in {0} frames, kind {2}",
+"banks": 1,
+"operands": [
+"v2",
+"e",
+"n:kind"
+],
+"from": [
+2,
+0,
+0
+]
+},
+"64": {
+"name": "scr2d",
+"length": 6,
+"words": "the picture stands at {0}, {1}",
+"banks": 1,
+"operands": [
+"s2",
+"s2"
+],
+"from": [
+1,
+2
+]
+},
+"65": {
+"name": "scrcc",
+"length": 1,
+"words": "the picture goes back to who is played"
+},
+"66": {
+"name": "scr2dc",
+"length": 9,
+"words": "the picture goes to {0}, {1} in {2} frames, softly",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"v2"
+],
+"from": [
+1,
+2,
+4
+]
+},
+"67": {
+"name": "scrlw",
+"length": 1,
+"words": "waits until the picture stands"
+},
+"68": {
+"name": "scr2dl",
+"length": 9,
+"words": "the picture goes to {0}, {1} in {2} frames, evenly",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"v2"
+],
+"from": [
+1,
+2,
+4
+]
+},
+"69": {
+"name": "mpdsp",
+"length": 2,
+"words": "69: {0}",
+"operands": [
+"n:n"
+]
+},
+"6A": {
+"name": "vwoft",
+"length": 7,
+"words": "6A: {0}, {1}, {2}",
+"banks": 1,
+"operands": [
+"v2",
+"v2",
+"n:n"
+],
+"from": [
+1,
+2,
+0
+]
+},
+"6B": {
+"name": "fade",
+"length": 9,
+"words": "fades: colour {0}, {1}, {2}, speed {3}, kind {4}, {5}",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1",
+"n:speed",
+"n:kind",
+"n:n"
+],
+"from": [
+1,
+2,
+4,
+0,
+0,
+0
+]
+},
+"6C": {
+"name": "fadew",
+"length": 1,
+"words": "waits until the fade is done"
+},
+"6D": {
+"name": "idlck",
+"length": 4,
+"words": "triangle {0} of the floor {1:closed}",
+"operands": [
+"w:triangle",
+"n:closed"
+]
+},
+"6E": {
+"name": "lstmp",
+"length": 3,
+"words": "the field before into {0}",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"6F": {
+"name": "scrlp",
+"length": 6,
+"words": "the picture goes to member {1} in {0} frames, kind {2}",
+"banks": 1,
+"operands": [
+"v2",
+"m",
+"n:kind"
+],
+"from": [
+2,
+0,
+0
+]
+},
+"70": {
+"name": "batle",
+"length": 4,
+"words": "battle {0:battle}",
+"banks": 1,
+"operands": [
+"v2:battle"
+],
+"from": [
+2
+]
+},
+"71": {
+"name": "btlon",
+"length": 2,
+"words": "battles by chance {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"72": {
+"name": "btlmd",
+"length": 3,
+"words": "sets how the next battle is fought: {0:04X}",
+"operands": [
+"w:bits"
+]
+},
+"73": {
+"name": "pgtdr",
+"length": 4,
+"words": "where member {0} faces into {1}",
+"banks": 1,
+"operands": [
+"m",
+"r"
+],
+"from": [
+0,
+2
+]
+},
+"74": {
+"name": "getpc",
+"length": 4,
+"words": "who is member {0} of the party into {1}",
+"banks": 1,
+"operands": [
+"n:place",
+"r"
+],
+"from": [
+0,
+2
+]
+},
+"75": {
+"name": "pxyzi",
+"length": 8,
+"words": "x, y, height, triangle of member {0} into {1}, {2}, {3}, {4}",
+"banks": 2,
+"operands": [
+"m",
+"r",
+"r",
+"r",
+"r"
+],
+"from": [
+0,
+1,
+2,
+3,
+4
+]
+},
+"76": {
+"name": "plus!",
+"length": 4,
+"words": "{0} += {1}, 255 at most",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"77": {
+"name": "pls2!",
+"length": 5,
+"words": "{0} += {1}, 32767 at most",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"78": {
+"name": "mins!",
+"length": 4,
+"words": "{0} -= {1}, 0 at least",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"79": {
+"name": "mns2!",
+"length": 5,
+"words": "{0} -= {1}, 0 at least",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"7A": {
+"name": "inc!",
+"length": 3,
+"words": "{0} += 1, 255 at most",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"7B": {
+"name": "inc2!",
+"length": 3,
+"words": "{0} += 1, 32767 at most",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"7C": {
+"name": "dec!",
+"length": 3,
+"words": "{0} -= 1, 0 at least",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"7D": {
+"name": "dec2!",
+"length": 3,
+"words": "{0} -= 1, 0 at least",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"7E": {
+"name": "tlkon",
+"length": 2,
+"words": "can be talked to: {0:yes/no}",
+"operands": [
+"n:off"
+]
+},
+"7F": {
+"name": "rdmsd",
+"length": 3,
+"words": "starts the row of random numbers with {0}",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"80": {
+"name": "set",
+"length": 4,
+"words": "{0} = {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"81": {
+"name": "set2",
+"length": 5,
+"words": "{0} = {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"82": {
+"name": "biton",
+"length": 4,
+"words": "bit {1} of {0} = 1",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"83": {
+"name": "bitof",
+"length": 4,
+"words": "bit {1} of {0} = 0",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"84": {
+"name": "bitxr",
+"length": 4,
+"words": "bit {1} of {0} turns over",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"85": {
+"name": "plus",
+"length": 4,
+"words": "{0} += {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"86": {
+"name": "plus2",
+"length": 5,
+"words": "{0} += {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"87": {
+"name": "minus",
+"length": 4,
+"words": "{0} -= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"88": {
+"name": "mins2",
+"length": 5,
+"words": "{0} -= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"89": {
+"name": "mul",
+"length": 4,
+"words": "{0} *= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"8A": {
+"name": "mul2",
+"length": 5,
+"words": "{0} *= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"8B": {
+"name": "div",
+"length": 4,
+"words": "{0} /= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"8C": {
+"name": "div2",
+"length": 5,
+"words": "{0} /= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"8D": {
+"name": "remai",
+"length": 4,
+"words": "{0} %= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"8E": {
+"name": "rema2",
+"length": 5,
+"words": "{0} %= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"8F": {
+"name": "and",
+"length": 4,
+"words": "{0} &= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"90": {
+"name": "and2",
+"length": 5,
+"words": "{0} &= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"91": {
+"name": "or",
+"length": 4,
+"words": "{0} |= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"92": {
+"name": "or2",
+"length": 5,
+"words": "{0} |= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"93": {
+"name": "xor",
+"length": 4,
+"words": "{0} ^= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"94": {
+"name": "xor2",
+"length": 5,
+"words": "{0} ^= {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"95": {
+"name": "inc",
+"length": 3,
+"words": "{0} += 1",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"96": {
+"name": "inc2",
+"length": 3,
+"words": "{0} += 1",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"97": {
+"name": "dec",
+"length": 3,
+"words": "{0} -= 1",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"98": {
+"name": "dec2",
+"length": 3,
+"words": "{0} -= 1",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"99": {
+"name": "randm",
+"length": 3,
+"words": "{0} = random",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"9A": {
+"name": "lbyte",
+"length": 4,
+"words": "low byte: {0} = {1}",
+"banks": 1,
+"operands": [
+"r",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"9B": {
+"name": "hbyte",
+"length": 5,
+"words": "high byte: {0} = {1}",
+"banks": 1,
+"operands": [
+"r",
+"v2"
+],
+"from": [
+1,
+2
+]
+},
+"9C": {
+"name": "2byte",
+"length": 6,
+"words": "{0} = {1} + 256 x {2}",
+"banks": 2,
+"operands": [
+"r",
+"v1",
+"v1"
+],
+"from": [
+1,
+2,
+4
+]
+},
+"9D": {
+"name": "setx",
+"length": 7,
+"words": "row {0}: place = {1}",
+"banks": 2,
+"operands": [
+"v2",
+"v1",
+"n"
+],
+"from": [
+2,
+4,
+0
+]
+},
+"9E": {
+"name": "getx",
+"length": 7,
+"words": "row {0}: place into {1}",
+"banks": 2,
+"operands": [
+"v2",
+"r",
+"n"
+],
+"from": [
+2,
+4,
+0
+]
+},
+"9F": {
+"name": "srchx",
+"length": 11,
+"words": "looks in a row from {1} to {2} for {3}, place into {4}",
+"banks": 3,
+"operands": [
+"n",
+"v2",
+"v2",
+"v1",
+"r"
+],
+"from": [
+0,
+2,
+3,
+4,
+6
+]
+},
+"A0": {
+"name": "pc",
+"length": 2,
+"words": "is the figure of member {0}, whom the player leads",
+"operands": [
+"m"
+]
+},
+"A1": {
+"name": "char",
+"length": 2,
+"words": "gets the figure {0}",
+"operands": [
+"n:n"
+]
+},
+"A2": {
+"name": "dfanm",
+"length": 3,
+"words": "goes on with motion {0}, speed {1}, when nothing else moves it",
+"operands": [
+"n:motion",
+"n:speed"
+]
+},
+"A3": {
+"name": "anime",
+"length": 3,
+"words": "motion {0}, speed {1}, once; waits",
+"operands": [
+"n:motion",
+"n:speed"
+]
+},
+"A4": {
+"name": "visi",
+"length": 2,
+"words": "{0:seen}",
+"operands": [
+"n:seen"
+]
+},
+"A5": {
+"name": "xyzi",
+"length": 11,
+"words": "stands at {0}, {1}, height {2}, triangle {3}",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"s2",
+"v2"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"A6": {
+"name": "xyi",
+"length": 9,
+"words": "stands at {0}, {1}, triangle {2}",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"v2"
+],
+"from": [
+1,
+2,
+3
+]
+},
+"A7": {
+"name": "xyz",
+"length": 9,
+"words": "stands at {0}, {1}, height {2}",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"s2"
+],
+"from": [
+1,
+2,
+3
+]
+},
+"A8": {
+"name": "move",
+"length": 6,
+"words": "walks to {0}, {1}",
+"banks": 1,
+"operands": [
+"s2",
+"s2"
+],
+"from": [
+1,
+2
+]
+},
+"A9": {
+"name": "cmove",
+"length": 6,
+"words": "moves to {0}, {1} without walking",
+"banks": 1,
+"operands": [
+"s2",
+"s2"
+],
+"from": [
+1,
+2
+]
+},
+"AA": {
+"name": "mova",
+"length": 2,
+"words": "walks to {0}",
+"operands": [
+"e"
+]
+},
+"AB": {
+"name": "tura",
+"length": 4,
+"words": "turns to {0}, way {1}, speed {2}",
+"operands": [
+"e",
+"n:way",
+"n:speed"
+]
+},
+"AC": {
+"name": "animw",
+"length": 1,
+"words": "waits until the motion is done"
+},
+"AD": {
+"name": "fmove",
+"length": 6,
+"words": "walks to {0}, {1} and keeps its facing",
+"banks": 1,
+"operands": [
+"s2",
+"s2"
+],
+"from": [
+1,
+2
+]
+},
+"AE": {
+"name": "anime",
+"length": 3,
+"words": "motion {0}, speed {1}, once; goes on at once",
+"operands": [
+"n:motion",
+"n:speed"
+]
+},
+"AF": {
+"name": "anim!",
+"length": 3,
+"words": "motion {0}, speed {1}, stops in its last frame; waits",
+"operands": [
+"n:motion",
+"n:speed"
+]
+},
+"B0": {
+"name": "canim",
+"length": 5,
+"words": "motion {0}, frames {1} to {2}, speed {3}, once; waits",
+"operands": [
+"n:motion",
+"n:first",
+"n:last",
+"n:speed"
+]
+},
+"B1": {
+"name": "canm!",
+"length": 5,
+"words": "motion {0}, frames {1} to {2}, speed {3}, stops at the end; waits",
+"operands": [
+"n:motion",
+"n:first",
+"n:last",
+"n:speed"
+]
+},
+"B2": {
+"name": "msped",
+"length": 4,
+"words": "walks with speed {0}",
+"banks": 1,
+"operands": [
+"v2"
+],
+"from": [
+2
+]
+},
+"B3": {
+"name": "dir",
+"length": 3,
+"words": "faces {0}",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"B4": {
+"name": "TURNGEN",
+"length": 6,
+"words": "turns to {0}, way {1}, in {2} steps, kind {3}",
+"banks": 1,
+"operands": [
+"v1",
+"n:way",
+"n:steps",
+"n:kind"
+],
+"from": [
+2,
+0,
+0,
+0
+],
+"name_from": "community"
+},
+"B5": {
+"name": "TURN",
+"length": 6,
+"words": "turns to {0}, way {1}, in {2} steps, kind {3}",
+"banks": 1,
+"operands": [
+"v1",
+"n:way",
+"n:steps",
+"n:kind"
+],
+"from": [
+2,
+0,
+0,
+0
+],
+"name_from": "community"
+},
+"B6": {
+"name": "dira",
+"length": 2,
+"words": "faces {0}",
+"operands": [
+"e"
+]
+},
+"B7": {
+"name": "gtdir",
+"length": 4,
+"words": "where {0} faces into {1}",
+"banks": 1,
+"operands": [
+"e",
+"r"
+],
+"from": [
+0,
+2
+]
+},
+"B8": {
+"name": "getaxy",
+"length": 5,
+"words": "x and y of {0} into {1}, {2}",
+"banks": 1,
+"operands": [
+"e",
+"r",
+"r"
+],
+"from": [
+0,
+1,
+2
+]
+},
+"B9": {
+"name": "getai",
+"length": 4,
+"words": "triangle of {0} into {1}",
+"banks": 1,
+"operands": [
+"e",
+"r"
+],
+"from": [
+0,
+2
+]
+},
+"BA": {
+"name": "anim!",
+"length": 3,
+"words": "motion {0}, speed {1}, stops in its last frame; goes on at once",
+"operands": [
+"n:motion",
+"n:speed"
+]
+},
+"BB": {
+"name": "canim",
+"length": 5,
+"words": "motion {0}, frames {1} to {2}, speed {3}, once; goes on at once",
+"operands": [
+"n:motion",
+"n:first",
+"n:last",
+"n:speed"
+]
+},
+"BC": {
+"name": "canm!",
+"length": 5,
+"words": "motion {0}, frames {1} to {2}, speed {3}, stops at the end; goes on at once",
+"operands": [
+"n:motion",
+"n:first",
+"n:last",
+"n:speed"
+]
+},
+"BD": {
+"name": "asped",
+"length": 4,
+"words": "its motions have speed {0}",
+"banks": 1,
+"operands": [
+"v2"
+],
+"from": [
+2
+]
+},
+"BF": {
+"name": "cc",
+"length": 2,
+"words": "the player leads {0}",
+"operands": [
+"e"
+]
+},
+"C0": {
+"name": "jump",
+"length": 11,
+"words": "jumps to {0}, {1}, triangle {2}, in {3} steps",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"v2",
+"s2"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"C1": {
+"name": "axyzi",
+"length": 8,
+"words": "x, y, height, triangle of {0} into {1}, {2}, {3}, {4}",
+"banks": 2,
+"operands": [
+"e",
+"r",
+"r",
+"r",
+"r"
+],
+"from": [
+0,
+1,
+2,
+3,
+4
+]
+},
+"C2": {
+"name": "lader",
+"length": 15,
+"words": "climbs to {0}, {1}, height {2}, triangle {3}; way {4}, motion {5}, facing {6}, speed {7}",
+"banks": 2,
+"operands": [
+"s2",
+"s2",
+"s2",
+"v2",
+"n:way",
+"n:motion",
+"n:facing",
+"n:speed"
+],
+"from": [
+1,
+2,
+3,
+4,
+0,
+0,
+0,
+0
+]
+},
+"C3": {
+"name": "OFST",
+"length": 12,
+"words": "shifts by {1}, {2}, {3} in {4} frames, kind {0}",
+"banks": 2,
+"operands": [
+"n:kind",
+"s2",
+"s2",
+"s2",
+"v2"
+],
+"from": [
+0,
+1,
+2,
+3,
+4
+],
+"name_from": "community"
+},
+"C4": {
+"name": "ofstw",
+"length": 1,
+"words": "waits until it has shifted"
+},
+"C5": {
+"name": "talkR",
+"length": 3,
+"words": "can be talked to from {0} away",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"C6": {
+"name": "slidR",
+"length": 3,
+"words": "takes room of {0}",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"C7": {
+"name": "solid",
+"length": 2,
+"words": "is in the way: {0:yes/no}",
+"operands": [
+"n:off"
+]
+},
+"C8": {
+"name": "prtyp",
+"length": 2,
+"words": "member {0} joins the party",
+"operands": [
+"m"
+]
+},
+"C9": {
+"name": "prtym",
+"length": 2,
+"words": "member {0} leaves the party",
+"operands": [
+"m"
+]
+},
+"CA": {
+"name": "prtye",
+"length": 4,
+"words": "the party: {0}, {1}, {2}",
+"operands": [
+"m",
+"m",
+"m"
+]
+},
+"CB": {
+"name": "prtyq",
+"length": 3,
+"words": "unless {0} is in the party: goes on at {1}",
+"operands": [
+"m",
+"j"
+]
+},
+"CC": {
+"name": "membq",
+"length": 3,
+"words": "unless {0} can be chosen: goes on at {1}",
+"operands": [
+"m",
+"j"
+]
+},
+"CD": {
+"name": "mmb+-",
+"length": 3,
+"words": "member {1} {0:there}",
+"operands": [
+"n:there",
+"m"
+]
+},
+"CE": {
+"name": "mmblk",
+"length": 2,
+"words": "member {0} cannot be changed",
+"operands": [
+"m"
+]
+},
+"CF": {
+"name": "mmbuk",
+"length": 2,
+"words": "member {0} can be changed again",
+"operands": [
+"m"
+]
+},
+"D0": {
+"name": "line",
+"length": 13,
+"words": "is a line from {0}, {1}, {2} to {3}, {4}, {5}",
+"operands": [
+"s:x",
+"s:y",
+"s:z",
+"s:x",
+"s:y",
+"s:z"
+]
+},
+"D1": {
+"name": "linon",
+"length": 2,
+"words": "its line {0:off/on}",
+"operands": [
+"n:on"
+]
+},
+"D2": {
+"name": "mpjpo",
+"length": 2,
+"words": "the ways out {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"D3": {
+"name": "sline",
+"length": 16,
+"words": "its line now goes from {0}, {1}, {2} to {3}, {4}, {5}",
+"banks": 3,
+"operands": [
+"s2",
+"s2",
+"s2",
+"s2",
+"s2",
+"s2"
+],
+"from": [
+1,
+2,
+3,
+4,
+5,
+6
+]
+},
+"D4": {
+"name": "sin",
+"length": 10,
+"words": "{3} = sine of {0} x {1} + {2}",
+"banks": 2,
+"operands": [
+"v2",
+"v2",
+"v2",
+"r"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"D5": {
+"name": "cos",
+"length": 10,
+"words": "{3} = cosine of {0} x {1} + {2}",
+"banks": 2,
+"operands": [
+"v2",
+"v2",
+"v2",
+"r"
+],
+"from": [
+1,
+2,
+3,
+4
+]
+},
+"D6": {
+"name": "tlkR2",
+"length": 4,
+"words": "can be talked to from {0} away",
+"banks": 1,
+"operands": [
+"v2"
+],
+"from": [
+2
+]
+},
+"D7": {
+"name": "sldR2",
+"length": 4,
+"words": "takes room of {0}",
+"banks": 1,
+"operands": [
+"v2"
+],
+"from": [
+2
+]
+},
+"D8": {
+"name": "pmjmp",
+"length": 3,
+"words": "loads field {0} ahead",
+"operands": [
+"f"
+]
+},
+"D9": {
+"name": "pmjmp",
+"length": 1,
+"words": "waits for the field that is loaded ahead"
+},
+"DA": {
+"name": "akao2",
+"length": 15,
+"words": "sound program: {0:02X}; {1}, {2}, {3}, {4}, {5}",
+"banks": 3,
+"operands": [
+"n:order",
+"v2",
+"v2",
+"v2",
+"v2",
+"v2"
+],
+"from": [
+0,
+1,
+2,
+3,
+4,
+6
+]
+},
+"DB": {
+"name": "fcfix",
+"length": 2,
+"words": "turning of figures {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"DC": {
+"name": "ccanm",
+"length": 4,
+"words": "motion {0}, speed {1}, for {2:standing}",
+"operands": [
+"n:motion",
+"n:speed",
+"n:standing"
+]
+},
+"DD": {
+"name": "animb",
+"length": 1,
+"words": "stops its motion"
+},
+"DE": {
+"name": "turnw",
+"length": 1,
+"words": "waits until it has turned"
+},
+"DF": {
+"name": "mppal",
+"length": 11,
+"words": "colours: table {0} times {2}, {3}, {4} / 64 into {1}; from {5}, {6} + 1 colours",
+"banks": 3,
+"operands": [
+"n:from",
+"n:to",
+"v1",
+"v1",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+0,
+0,
+1,
+2,
+3,
+4,
+6
+]
+},
+"E0": {
+"name": "bgon",
+"length": 4,
+"words": "background piece {0}, state {1}: seen",
+"banks": 1,
+"operands": [
+"v1",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"E1": {
+"name": "bgoff",
+"length": 4,
+"words": "background piece {0}, state {1}: hidden",
+"banks": 1,
+"operands": [
+"v1",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"E2": {
+"name": "bgrol",
+"length": 3,
+"words": "background piece {0}: next state",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"E3": {
+"name": "bgrol",
+"length": 3,
+"words": "background piece {0}: state before",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"E4": {
+"name": "bgclr",
+"length": 3,
+"words": "background piece {0}: nothing seen",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+2
+]
+},
+"E5": {
+"name": "stpal",
+"length": 5,
+"words": "keeps palette {0} in table {1}, {2} + 1 colours",
+"banks": 1,
+"operands": [
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+0
+]
+},
+"E6": {
+"name": "ldpal",
+"length": 5,
+"words": "sets palette {1} from table {0}, {2} + 1 colours",
+"banks": 1,
+"operands": [
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+0
+]
+},
+"E7": {
+"name": "cppal",
+"length": 5,
+"words": "copies table {0} to {1}, {2} + 1 colours",
+"banks": 1,
+"operands": [
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+0
+]
+},
+"E8": {
+"name": "rtpal",
+"length": 7,
+"words": "copies a part of table {0} to {1} from colour {2}, {3} + 1 colours",
+"banks": 2,
+"operands": [
+"v1",
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+4,
+0
+]
+},
+"E9": {
+"name": "adpal",
+"length": 10,
+"words": "colours: table {0} plus {2}, {3}, {4} into {1}, {5} + 1 colours",
+"banks": 3,
+"operands": [
+"v1",
+"v1",
+"v1",
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+3,
+4,
+5,
+0
+]
+},
+"EA": {
+"name": "mppal",
+"length": 10,
+"words": "colours: table {0} times {2}, {3}, {4} into {1}, {5} + 1 colours",
+"banks": 3,
+"operands": [
+"v1",
+"v1",
+"v1",
+"v1",
+"v1",
+"n:colours"
+],
+"from": [
+1,
+2,
+3,
+4,
+5,
+0
+]
+},
+"EB": {
+"name": "stpls",
+"length": 5,
+"words": "keeps a palette in a table",
+"operands": [
+"n",
+"n",
+"n",
+"n"
+]
+},
+"EC": {
+"name": "ldpls",
+"length": 5,
+"words": "sets a palette from a table",
+"operands": [
+"n",
+"n",
+"n",
+"n"
+]
+},
+"ED": {
+"name": "cppal",
+"length": 8,
+"words": "copies colours of table {0} to {1}: from {2} to {3}, {4} + 1 colours",
+"banks": 2,
+"operands": [
+"n:from",
+"n:to",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+0,
+0,
+1,
+2,
+4
+]
+},
+"EE": {
+"name": "rtpal",
+"length": 8,
+"words": "copies colours of table {0} to {1} and turns them: {2}, {3}, {4} + 1 colours",
+"banks": 2,
+"operands": [
+"n:from",
+"n:to",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+0,
+0,
+1,
+2,
+4
+]
+},
+"EF": {
+"name": "adpal",
+"length": 11,
+"words": "colours: table {0} plus {2}, {3}, {4} into {1}; from {5}, {6} + 1 colours",
+"banks": 3,
+"operands": [
+"n:from",
+"n:to",
+"v1",
+"v1",
+"v1",
+"v1",
+"v1"
+],
+"from": [
+0,
+0,
+1,
+2,
+3,
+4,
+6
+]
+},
+"F0": {
+"name": "music",
+"length": 2,
+"words": "plays song {0} of this field",
+"operands": [
+"n:song"
+]
+},
+"F1": {
+"name": "se",
+"length": 5,
+"words": "sound effect {0}, place {1}",
+"banks": 1,
+"operands": [
+"v2",
+"v1"
+],
+"from": [
+1,
+2
+]
+},
+"F2": {
+"name": "akao",
+"length": 14,
+"words": "sound program: {0:02X}; {1}, {2}, {3}, {4}, {5}",
+"banks": 3,
+"operands": [
+"n:order",
+"v1",
+"v2",
+"v2",
+"v2",
+"v2"
+],
+"from": [
+0,
+1,
+2,
+3,
+4,
+6
+]
+},
+"F3": {
+"name": "musvt",
+"length": 2,
+"words": "song {0} takes over for a while (order 14)",
+"operands": [
+"n:song"
+]
+},
+"F4": {
+"name": "musvm",
+"length": 2,
+"words": "song {0} takes over for a while (order 15)",
+"operands": [
+"n:song"
+]
+},
+"F5": {
+"name": "mulck",
+"length": 2,
+"words": "the music stays: {0:yes/no}",
+"operands": [
+"n:off"
+]
+},
+"F6": {
+"name": "bmusc",
+"length": 2,
+"words": "the battles play song {0} of this field",
+"operands": [
+"n:song"
+]
+},
+"F7": {
+"name": "chmph",
+"length": 4,
+"words": "numbers of the running song into {0} and {1}",
+"banks": 1,
+"operands": [
+"r",
+"r"
+],
+"from": [
+1,
+2
+]
+},
+"F8": {
+"name": "pmvie",
+"length": 2,
+"words": "makes film {0} ready",
+"operands": [
+"n:film"
+]
+},
+"F9": {
+"name": "movie",
+"length": 1,
+"words": "plays the film"
+},
+"FA": {
+"name": "mvief",
+"length": 3,
+"words": "picture of the film into {0}",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"FB": {
+"name": "mvcam",
+"length": 2,
+"words": "the camera of the film {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"FC": {
+"name": "fmusc",
+"length": 2,
+"words": "the next field keeps song {0}",
+"operands": [
+"n:song"
+]
+},
+"FD": {
+"name": "cmusc",
+"length": 6,
+"words": "song {0}, order {1:02X}, {2}",
+"banks": 1,
+"operands": [
+"n:song",
+"n:order",
+"v2"
+],
+"from": [
+0,
+0,
+3
+]
+},
+"FE": {
+"name": "chmst",
+"length": 3,
+"words": "whether music is playing into {0}",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+2
+]
+},
+"FF": {
+"name": "gmovr",
+"length": 1,
+"words": "the game is over"
+}
+},
+"special": {
+"F5": {
+"words": "the hand over the leader {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"F6": {
+"words": "the name of {0}, {2} letters, into a row of values",
+"banks": 1,
+"operands": [
+"v1:member",
+"r",
+"n:length"
+],
+"from": [
+3,
+4,
+0
+]
+},
+"F7": {
+"words": "speed of the texts into {0}",
+"banks": 1,
+"operands": [
+"r"
+],
+"from": [
+4
+]
+},
+"F8": {
+"words": "speed of the texts = {0}",
+"banks": 1,
+"operands": [
+"v1"
+],
+"from": [
+4
+]
+},
+"F9": {
+"words": "gives all Materia, for testing"
+},
+"FA": {
+"words": "gives all things, for testing"
+},
+"FB": {
+"words": "battles {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"FC": {
+"words": "walking {0:on/off}",
+"operands": [
+"n:off"
+]
+},
+"FD": {
+"words": "member {0} is called {1}",
+"operands": [
+"m",
+"t"
+]
+},
+"FE": {
+"words": "puts the story back to its beginning"
+},
+"FF": {
+"words": "takes all things away"
+}
+}
+}

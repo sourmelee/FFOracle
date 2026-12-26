@@ -1,0 +1,1627 @@
+{
+ "edition": "PlayStation, USA 1997 (SCUS-94163 to 94165)",
+ "note": "Places in KERNEL.BIN are counted in the unpacked section; addresses are those of the running program. read_at: a routine that uses the record.",
+ "bitsets": {
+  "targets": [
+   "can choose",
+   "several at first",
+   "several or one",
+   "one row only",
+   "only the near row",
+   "all rows",
+   "at random",
+   ""
+  ],
+  "element": [
+   "fire",
+   "ice",
+   "lightning",
+   "earth",
+   "poison",
+   "gravity",
+   "water",
+   "wind",
+   "holy",
+   "restorative",
+   "cut",
+   "hit",
+   "punch",
+   "shoot",
+   "shout",
+   "hidden"
+  ],
+  "special": [
+   "HP and MP: works on MP",
+   "bit 1",
+   "blow: uses attack and defence",
+   "",
+   "drains part of the damage",
+   "drains part into MP",
+   "",
+   "",
+   "spreads after the first target",
+   "",
+   "",
+   "hits the dead only",
+   "bit 12",
+   "always a critical blow",
+   "bit 14",
+   "bit 15"
+  ],
+  "members": [
+   "Cloud",
+   "Barret",
+   "Tifa",
+   "Aeris",
+   "Red XIII",
+   "Yuffie",
+   "Cait Sith",
+   "Vincent",
+   "Cid",
+   "Young Cloud",
+   "Sephiroth",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "not_allowed": [
+   "sale",
+   "use in battle",
+   "use in the menu",
+   "throwing",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "status": [
+   "dead",
+   "near death",
+   "asleep",
+   "poisoned",
+   "sad",
+   "furious",
+   "confused",
+   "silent",
+   "hasted",
+   "slowed",
+   "stopped",
+   "a frog",
+   "small",
+   "slowly numb",
+   "petrified",
+   "regenerating",
+   "behind Barrier",
+   "behind MBarrier",
+   "behind Reflect",
+   "dual",
+   "behind Shield",
+   "sentenced to death",
+   "manipulated",
+   "berserk",
+   "peerless",
+   "paralysed",
+   "blind",
+   "dually drained",
+   "under Death Force",
+   "under Resist",
+   "a lucky girl",
+   "imprisoned"
+  ]
+ },
+ "tables": {
+  "commands": {
+   "label": "Commands",
+   "where": {
+    "kernel": 0,
+    "at": "0x0"
+   },
+   "record": 8,
+   "count": 32,
+   "fields": [
+    {
+     "at": 0,
+     "name": "opens",
+     "type": "u8",
+     "note": "what the menu opens when it is chosen"
+    },
+    {
+     "at": 1,
+     "name": "targets",
+     "type": "u8",
+     "bits": "targets"
+    },
+    {
+     "at": 2,
+     "name": "unread",
+     "type": "u16",
+     "note": "65535 everywhere"
+    },
+    {
+     "at": 4,
+     "name": "camera_one",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "camera_several",
+     "type": "u16"
+    }
+   ],
+   "read_at": "800A1798, 8001BB30"
+  },
+  "attacks": {
+   "label": "Spells, summons, enemy skills",
+   "where": {
+    "kernel": 1,
+    "at": "0x0"
+   },
+   "record": 28,
+   "count": 128,
+   "fields": [
+    {
+     "at": 0,
+     "name": "hit",
+     "type": "u8",
+     "note": "chance to hit in percent"
+    },
+    {
+     "at": 1,
+     "name": "impact_picture",
+     "type": "u8",
+     "note": "what is seen where it lands; 255 none"
+    },
+    {
+     "at": 2,
+     "name": "hurt_motion",
+     "type": "u8",
+     "note": "motion of the target; 255 none"
+    },
+    {
+     "at": 4,
+     "name": "mp",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "impact_sound",
+     "type": "u16",
+     "note": "65535 none"
+    },
+    {
+     "at": 8,
+     "name": "camera_one",
+     "type": "u16",
+     "note": "camera when it is aimed at one; 65535 none"
+    },
+    {
+     "at": 10,
+     "name": "camera_several",
+     "type": "u16"
+    },
+    {
+     "at": 12,
+     "name": "targets",
+     "type": "u8",
+     "bits": "targets"
+    },
+    {
+     "at": 13,
+     "name": "show",
+     "type": "u8",
+     "note": "number of the show; 255 none"
+    },
+    {
+     "at": 14,
+     "name": "damage_rule",
+     "type": "u8",
+     "note": "high half: how it is found out whether it hits, low half: how the damage is reckoned"
+    },
+    {
+     "at": 15,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 16,
+     "name": "shown_condition",
+     "type": "u8",
+     "note": "what the list of targets tells: 0 HP, 1 MP, 2 status, else nothing"
+    },
+    {
+     "at": 17,
+     "name": "status_change",
+     "type": "u8",
+     "note": "bits 0 to 5: chance in 4 percent; 0 to 63 brings, 64 on heals, 128 on turns over; 192 on nothing"
+    },
+    {
+     "at": 18,
+     "name": "extra",
+     "type": "u8",
+     "ref": "extra",
+     "note": "255 none"
+    },
+    {
+     "at": 19,
+     "name": "extra_value",
+     "type": "u8"
+    },
+    {
+     "at": 20,
+     "name": "statuses",
+     "type": "u32",
+     "bits": "status"
+    },
+    {
+     "at": 24,
+     "name": "elements",
+     "type": "u16",
+     "bits": "element"
+    },
+    {
+     "at": 26,
+     "name": "special",
+     "type": "u16",
+     "bits": "special",
+     "note": "a cleared bit is in force",
+     "zero": true
+    }
+   ],
+   "read_at": "800A79CC"
+  },
+  "growth": {
+   "label": "Growth of the members",
+   "where": {
+    "kernel": 2,
+    "at": "0x0"
+   },
+   "record": 56,
+   "count": 9,
+   "fields": [
+    {
+     "at": 0,
+     "name": "strength_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 1,
+     "name": "vitality_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 2,
+     "name": "magic_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 3,
+     "name": "spirit_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 4,
+     "name": "dexterity_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 5,
+     "name": "luck_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 6,
+     "name": "hp_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 7,
+     "name": "mp_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 8,
+     "name": "exp_curve",
+     "type": "u8",
+     "ref": "curves"
+    },
+    {
+     "at": 9,
+     "name": "unread_9",
+     "type": "u8"
+    },
+    {
+     "at": 10,
+     "name": "level_when_joining",
+     "type": "s8"
+    },
+    {
+     "at": 11,
+     "name": "unread_b",
+     "type": "u8"
+    },
+    {
+     "at": 12,
+     "name": "limits",
+     "type": "u8*12",
+     "note": "attack + 128 of each limit break, three for each level; 255 none"
+    },
+    {
+     "at": 24,
+     "name": "kills",
+     "type": "u16*2",
+     "note": "enemies beaten for level 2 and 3 of the limits"
+    },
+    {
+     "at": 28,
+     "name": "uses",
+     "type": "u16*6",
+     "note": "second and third break of level 1, 2 and 3: how often the first was used"
+    },
+    {
+     "at": 40,
+     "name": "limit_divisor",
+     "type": "u32*4",
+     "note": "for each level of the limits: the larger, the slower the gauge"
+    }
+   ],
+   "read_at": "80015AFC"
+  },
+  "growth_steps": {
+   "label": "Gains by the distance to the curve",
+   "where": {
+    "kernel": 2,
+    "at": "0x1F8"
+   },
+   "record": 12,
+   "count": 3,
+   "fields": [
+    {
+     "at": 0,
+     "name": "gain",
+     "type": "u8*12"
+    }
+   ],
+   "read_at": ""
+  },
+  "curves": {
+   "label": "Curves of growth",
+   "where": {
+    "kernel": 2,
+    "at": "0x21C"
+   },
+   "record": 16,
+   "count": 64,
+   "fields": [
+    {
+     "at": 0,
+     "name": "steps",
+     "type": "u8*16",
+     "note": "for levels 2 to 11, 12 to 21, 22 to 31 ... : gradient, base"
+    }
+   ],
+   "read_at": ""
+  },
+  "member_scripts": {
+   "label": "Battle scripts of the members",
+   "where": {
+    "kernel": 2,
+    "at": "0x61C"
+   },
+   "record": 2048,
+   "count": 1,
+   "fields": [],
+   "read_at": "800A6000"
+  },
+  "random_table": {
+   "label": "Row of random numbers",
+   "where": {
+    "kernel": 2,
+    "at": "0xE1C"
+   },
+   "record": 1,
+   "count": 256,
+   "fields": [
+    {
+     "at": 0,
+     "name": "number",
+     "type": "u8"
+    }
+   ],
+   "read_at": "80014B70"
+  },
+  "scene_blocks": {
+   "label": "First group of each block of battles",
+   "where": {
+    "kernel": 2,
+    "at": "0xF1C"
+   },
+   "record": 1,
+   "count": 64,
+   "fields": [
+    {
+     "at": 0,
+     "name": "group",
+     "type": "u8"
+    }
+   ],
+   "read_at": ""
+  },
+  "magic_order": {
+   "label": "Places in the magic menu",
+   "where": {
+    "kernel": 2,
+    "at": "0xF5C"
+   },
+   "record": 1,
+   "count": 56,
+   "fields": [
+    {
+     "at": 0,
+     "name": "place",
+     "type": "u8"
+    }
+   ],
+   "read_at": "8001C0EC"
+  },
+  "new_game": {
+   "label": "What a new game begins with",
+   "where": {
+    "kernel": 3,
+    "at": "0x0"
+   },
+   "record": 2876,
+   "count": 1,
+   "fields": [],
+   "read_at": "80014804"
+  },
+  "items": {
+   "label": "Items",
+   "where": {
+    "kernel": 4,
+    "at": "0x0"
+   },
+   "record": 28,
+   "count": 128,
+   "fields": [
+    {
+     "at": 0,
+     "name": "unread",
+     "type": "u8*8",
+     "note": "255 everywhere"
+    },
+    {
+     "at": 8,
+     "name": "camera",
+     "type": "u16"
+    },
+    {
+     "at": 10,
+     "name": "not_allowed",
+     "type": "u16",
+     "bits": "not_allowed",
+     "note": "a cleared bit allows it",
+     "zero": true
+    },
+    {
+     "at": 12,
+     "name": "targets",
+     "type": "u8",
+     "bits": "targets"
+    },
+    {
+     "at": 13,
+     "name": "show",
+     "type": "u8",
+     "note": "number of the show; 255 none"
+    },
+    {
+     "at": 14,
+     "name": "damage_rule",
+     "type": "u8"
+    },
+    {
+     "at": 15,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 16,
+     "name": "shown_condition",
+     "type": "u8"
+    },
+    {
+     "at": 17,
+     "name": "status_change",
+     "type": "u8"
+    },
+    {
+     "at": 18,
+     "name": "extra",
+     "type": "u8",
+     "ref": "extra"
+    },
+    {
+     "at": 19,
+     "name": "extra_value",
+     "type": "u8"
+    },
+    {
+     "at": 20,
+     "name": "statuses",
+     "type": "u32",
+     "bits": "status"
+    },
+    {
+     "at": 24,
+     "name": "elements",
+     "type": "u16",
+     "bits": "element"
+    },
+    {
+     "at": 26,
+     "name": "special",
+     "type": "u16",
+     "bits": "special",
+     "zero": true
+    }
+   ],
+   "read_at": "800A80DC"
+  },
+  "weapons": {
+   "label": "Weapons",
+   "where": {
+    "kernel": 5,
+    "at": "0x0"
+   },
+   "record": 44,
+   "count": 128,
+   "fields": [
+    {
+     "at": 0,
+     "name": "targets",
+     "type": "u8",
+     "bits": "targets"
+    },
+    {
+     "at": 1,
+     "name": "unread_1",
+     "type": "u8"
+    },
+    {
+     "at": 2,
+     "name": "damage_rule",
+     "type": "u8"
+    },
+    {
+     "at": 3,
+     "name": "unread_3",
+     "type": "u8"
+    },
+    {
+     "at": 4,
+     "name": "attack",
+     "type": "u8"
+    },
+    {
+     "at": 5,
+     "name": "status",
+     "type": "u8",
+     "ref": "statuses",
+     "note": "255 none"
+    },
+    {
+     "at": 6,
+     "name": "growth",
+     "type": "u8",
+     "ref": "growth_kinds",
+     "note": "how fast its Materia grow"
+    },
+    {
+     "at": 7,
+     "name": "critical",
+     "type": "u8",
+     "note": "percent"
+    },
+    {
+     "at": 8,
+     "name": "hit",
+     "type": "u8",
+     "note": "percent"
+    },
+    {
+     "at": 9,
+     "name": "figure",
+     "type": "u8",
+     "note": "high half: motions, low half: model of the weapon"
+    },
+    {
+     "at": 10,
+     "name": "unread_a",
+     "type": "u8"
+    },
+    {
+     "at": 11,
+     "name": "sound_high",
+     "type": "u8",
+     "note": "bit 8 of its four sounds"
+    },
+    {
+     "at": 12,
+     "name": "camera",
+     "type": "u16",
+     "note": "65535 everywhere"
+    },
+    {
+     "at": 14,
+     "name": "members",
+     "type": "u16",
+     "bits": "members"
+    },
+    {
+     "at": 16,
+     "name": "elements",
+     "type": "u16",
+     "bits": "element"
+    },
+    {
+     "at": 18,
+     "name": "unread_12",
+     "type": "u16"
+    },
+    {
+     "at": 20,
+     "name": "attributes",
+     "type": "u8*4",
+     "words": "attribute",
+     "note": "255 none"
+    },
+    {
+     "at": 24,
+     "name": "gains",
+     "type": "u8*4"
+    },
+    {
+     "at": 28,
+     "name": "slots",
+     "type": "u8*8",
+     "note": "0 none; 1, 2, 3 single, left, right without growth; 5, 6, 7 the same with growth"
+    },
+    {
+     "at": 36,
+     "name": "sound",
+     "type": "u8"
+    },
+    {
+     "at": 37,
+     "name": "sound_critical",
+     "type": "u8"
+    },
+    {
+     "at": 38,
+     "name": "sound_miss",
+     "type": "u8"
+    },
+    {
+     "at": 39,
+     "name": "impact_picture",
+     "type": "u8"
+    },
+    {
+     "at": 40,
+     "name": "special",
+     "type": "u16",
+     "bits": "special",
+     "zero": true
+    },
+    {
+     "at": 42,
+     "name": "not_allowed",
+     "type": "u16",
+     "bits": "not_allowed",
+     "zero": true
+    }
+   ],
+   "read_at": "80020058, 800A7460"
+  },
+  "armour": {
+   "label": "Armour",
+   "where": {
+    "kernel": 6,
+    "at": "0x0"
+   },
+   "record": 36,
+   "count": 32,
+   "fields": [
+    {
+     "at": 0,
+     "name": "unread_0",
+     "type": "u8"
+    },
+    {
+     "at": 1,
+     "name": "element_effect",
+     "type": "u8",
+     "note": "0 takes in, 1 nullifies, 2 halves; 255 none"
+    },
+    {
+     "at": 2,
+     "name": "defence",
+     "type": "u8"
+    },
+    {
+     "at": 3,
+     "name": "magic_defence",
+     "type": "u8"
+    },
+    {
+     "at": 4,
+     "name": "evade",
+     "type": "u8"
+    },
+    {
+     "at": 5,
+     "name": "magic_evade",
+     "type": "u8"
+    },
+    {
+     "at": 6,
+     "name": "status",
+     "type": "u8",
+     "ref": "statuses",
+     "note": "255 none"
+    },
+    {
+     "at": 7,
+     "name": "unread_7",
+     "type": "u16"
+    },
+    {
+     "at": 9,
+     "name": "slots",
+     "type": "u8*8"
+    },
+    {
+     "at": 17,
+     "name": "growth",
+     "type": "u8",
+     "ref": "growth_kinds"
+    },
+    {
+     "at": 18,
+     "name": "members",
+     "type": "u16",
+     "bits": "members"
+    },
+    {
+     "at": 20,
+     "name": "elements",
+     "type": "u16",
+     "bits": "element"
+    },
+    {
+     "at": 22,
+     "name": "unread_16",
+     "type": "u16"
+    },
+    {
+     "at": 24,
+     "name": "attributes",
+     "type": "u8*4",
+     "words": "attribute"
+    },
+    {
+     "at": 28,
+     "name": "gains",
+     "type": "u8*4"
+    },
+    {
+     "at": 32,
+     "name": "not_allowed",
+     "type": "u16",
+     "bits": "not_allowed",
+     "zero": true
+    },
+    {
+     "at": 34,
+     "name": "unread_22",
+     "type": "u16"
+    }
+   ],
+   "read_at": "80020058, 8001FE6C"
+  },
+  "accessories": {
+   "label": "Accessories",
+   "where": {
+    "kernel": 7,
+    "at": "0x0"
+   },
+   "record": 16,
+   "count": 32,
+   "fields": [
+    {
+     "at": 0,
+     "name": "attributes",
+     "type": "u8*2",
+     "words": "attribute"
+    },
+    {
+     "at": 2,
+     "name": "gains",
+     "type": "u8*2"
+    },
+    {
+     "at": 4,
+     "name": "element_effect",
+     "type": "u8",
+     "note": "0 takes in, 1 nullifies, 2 halves; 255 none"
+    },
+    {
+     "at": 5,
+     "name": "special_effect",
+     "type": "u8"
+    },
+    {
+     "at": 6,
+     "name": "elements",
+     "type": "u16",
+     "bits": "element"
+    },
+    {
+     "at": 8,
+     "name": "statuses",
+     "type": "u32",
+     "bits": "status",
+     "note": "it guards against them"
+    },
+    {
+     "at": 12,
+     "name": "members",
+     "type": "u16",
+     "bits": "members"
+    },
+    {
+     "at": 14,
+     "name": "not_allowed",
+     "type": "u16",
+     "bits": "not_allowed",
+     "zero": true
+    }
+   ],
+   "read_at": "80020058"
+  },
+  "materia": {
+   "label": "Materia",
+   "where": {
+    "kernel": 8,
+    "at": "0x0"
+   },
+   "record": 20,
+   "count": 96,
+   "fields": [
+    {
+     "at": 0,
+     "name": "ap",
+     "type": "u16*4",
+     "note": "hundreds of AP for level 2 to 5; 65535 no such level"
+    },
+    {
+     "at": 8,
+     "name": "equip_effect",
+     "type": "u8",
+     "ref": "materia_effects",
+     "note": "255 none"
+    },
+    {
+     "at": 9,
+     "name": "statuses",
+     "type": "u8*3",
+     "bits": "status",
+     "note": "24 bits, for Added Effect"
+    },
+    {
+     "at": 12,
+     "name": "element",
+     "type": "u8"
+    },
+    {
+     "at": 13,
+     "name": "kind",
+     "type": "u8"
+    },
+    {
+     "at": 14,
+     "name": "values",
+     "type": "u8*6",
+     "note": "by kind: the attacks of its levels, a command, percents ..."
+    }
+   ],
+   "read_at": "8001AC9C, 80018028"
+  },
+  "materia_effects": {
+   "label": "What Materia change in who wears them",
+   "where": {
+    "address": "0x80049060"
+   },
+   "record": 16,
+   "count": 24,
+   "fields": [
+    {
+     "at": 0,
+     "name": "gains",
+     "type": "s16*8",
+     "note": "strength, vitality, magic, spirit, dexterity, luck; HP and MP in percent"
+    }
+   ],
+   "read_at": "80019978"
+  }
+ },
+ "scene": {
+  "enemies": {
+   "at": "0x0",
+   "record": 8,
+   "fields": [
+    {
+     "at": 0,
+     "name": "monsters",
+     "type": "u16*4",
+     "note": "65535 none"
+    }
+   ]
+  },
+  "setups": {
+   "at": "0x8",
+   "record": 20,
+   "fields": [
+    {
+     "at": 0,
+     "name": "stage",
+     "type": "u16",
+     "note": "background of the battle"
+    },
+    {
+     "at": 2,
+     "name": "next_battle",
+     "type": "u16",
+     "note": "battle that follows when all are beaten; 65535 none"
+    },
+    {
+     "at": 4,
+     "name": "escape_counter",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "unread_6",
+     "type": "u16"
+    },
+    {
+     "at": 8,
+     "name": "arena_battles",
+     "type": "u16*4",
+     "note": "next battles of the Battle Square"
+    },
+    {
+     "at": 16,
+     "name": "flags",
+     "type": "u16",
+     "bits": "setup",
+     "zero": true
+    },
+    {
+     "at": 18,
+     "name": "kind",
+     "type": "u8",
+     "words": "kinds"
+    },
+    {
+     "at": 19,
+     "name": "first_camera",
+     "type": "u8"
+    }
+   ]
+  },
+  "cameras": {
+   "at": "0x58",
+   "record": 16,
+   "fields": [
+    {
+     "at": 0,
+     "name": "from",
+     "type": "s16*3"
+    },
+    {
+     "at": 6,
+     "name": "to",
+     "type": "s16*3"
+    },
+    {
+     "at": 12,
+     "name": "unread_c",
+     "type": "u32"
+    }
+   ]
+  },
+  "places": {
+   "at": "0x118",
+   "record": 16,
+   "fields": [
+    {
+     "at": 0,
+     "name": "monster",
+     "type": "u16",
+     "ref": "monsters",
+     "note": "65535 none"
+    },
+    {
+     "at": 2,
+     "name": "position",
+     "type": "s16*3"
+    },
+    {
+     "at": 8,
+     "name": "row",
+     "type": "u16"
+    },
+    {
+     "at": 10,
+     "name": "cover",
+     "type": "u16",
+     "note": "bits shared by those who stand before each other"
+    },
+    {
+     "at": 12,
+     "name": "flags",
+     "type": "u32",
+     "bits": "place",
+     "zero": true
+    }
+   ]
+  },
+  "monsters": {
+   "at": "0x298",
+   "record": 184,
+   "fields": [
+    {
+     "at": 32,
+     "name": "level",
+     "type": "u8"
+    },
+    {
+     "at": 33,
+     "name": "dexterity",
+     "type": "u8"
+    },
+    {
+     "at": 34,
+     "name": "luck",
+     "type": "u8"
+    },
+    {
+     "at": 35,
+     "name": "evade",
+     "type": "u8"
+    },
+    {
+     "at": 36,
+     "name": "strength",
+     "type": "u8"
+    },
+    {
+     "at": 37,
+     "name": "defence",
+     "type": "u8"
+    },
+    {
+     "at": 38,
+     "name": "magic",
+     "type": "u8"
+    },
+    {
+     "at": 39,
+     "name": "magic_defence",
+     "type": "u8"
+    },
+    {
+     "at": 40,
+     "name": "elements",
+     "type": "u8*8",
+     "note": "element, or 32 + status; 255 none"
+    },
+    {
+     "at": 48,
+     "name": "answers",
+     "type": "u8*8",
+     "words": "answer"
+    },
+    {
+     "at": 56,
+     "name": "motions",
+     "type": "u8*16",
+     "note": "for each attack"
+    },
+    {
+     "at": 72,
+     "name": "attacks",
+     "type": "u16*16",
+     "note": "65535 none"
+    },
+    {
+     "at": 104,
+     "name": "cameras",
+     "type": "u16*16"
+    },
+    {
+     "at": 136,
+     "name": "chances",
+     "type": "u8*4",
+     "note": "in 63rds; below 128 dropped, from 128 on stolen"
+    },
+    {
+     "at": 140,
+     "name": "things",
+     "type": "u16*4",
+     "ref": "things",
+     "note": "65535 none"
+    },
+    {
+     "at": 148,
+     "name": "manipulated",
+     "type": "u16*3",
+     "note": "attacks when controlled; the first also when berserk"
+    },
+    {
+     "at": 154,
+     "name": "unread_9a",
+     "type": "u16"
+    },
+    {
+     "at": 156,
+     "name": "mp",
+     "type": "u16"
+    },
+    {
+     "at": 158,
+     "name": "ap",
+     "type": "u16"
+    },
+    {
+     "at": 160,
+     "name": "morphs_into",
+     "type": "u16",
+     "ref": "things"
+    },
+    {
+     "at": 162,
+     "name": "back_damage",
+     "type": "u8",
+     "note": "eighths"
+    },
+    {
+     "at": 163,
+     "name": "unread_a3",
+     "type": "u8"
+    },
+    {
+     "at": 164,
+     "name": "hp",
+     "type": "u32"
+    },
+    {
+     "at": 168,
+     "name": "exp",
+     "type": "u32"
+    },
+    {
+     "at": 172,
+     "name": "gil",
+     "type": "u32"
+    },
+    {
+     "at": 176,
+     "name": "statuses_allowed",
+     "type": "u32",
+     "bits": "status",
+     "note": "a cleared bit is a status it cannot get"
+    },
+    {
+     "at": 180,
+     "name": "unread_b4",
+     "type": "u32"
+    }
+   ]
+  }
+ },
+ "save": {
+  "label": "A saved game: 8,192 bytes, picture and title in the first 512",
+  "at": "0x200",
+  "record": 4340,
+  "fields": [
+   {
+    "at": 0,
+    "name": "sum",
+    "type": "u16",
+    "note": "CRC-16 (1021, begins FFFF, turned over) of the 4,336 bytes from 4 on"
+   },
+   {
+    "at": 4,
+    "name": "list_level",
+    "type": "u8"
+   },
+   {
+    "at": 5,
+    "name": "list_party",
+    "type": "u8*3",
+    "note": "pictures in the list of games"
+   },
+   {
+    "at": 8,
+    "name": "list_name",
+    "type": "u8*16"
+   },
+   {
+    "at": 24,
+    "name": "list_hp",
+    "type": "u16"
+   },
+   {
+    "at": 26,
+    "name": "list_hp_max",
+    "type": "u16"
+   },
+   {
+    "at": 28,
+    "name": "list_mp",
+    "type": "u16"
+   },
+   {
+    "at": 30,
+    "name": "list_mp_max",
+    "type": "u16"
+   },
+   {
+    "at": 32,
+    "name": "list_gil",
+    "type": "u32"
+   },
+   {
+    "at": 36,
+    "name": "list_seconds",
+    "type": "u32"
+   },
+   {
+    "at": 40,
+    "name": "list_place",
+    "type": "u8*32"
+   },
+   {
+    "at": 72,
+    "name": "window_colours",
+    "type": "u8*12",
+    "note": "four corners, red, green, blue"
+   },
+   {
+    "at": 1272,
+    "name": "party",
+    "type": "u8*3",
+    "ref": "members",
+    "note": "255 nobody"
+   },
+   {
+    "at": 1276,
+    "name": "items",
+    "type": "u16*320",
+    "note": "9 bits thing, 7 bits how many; FFFF none"
+   },
+   {
+    "at": 1916,
+    "name": "materia",
+    "type": "u32*200"
+   },
+   {
+    "at": 2716,
+    "name": "stolen_materia",
+    "type": "u32*48",
+    "note": "taken by Yuffie"
+   },
+   {
+    "at": 2940,
+    "name": "gil",
+    "type": "u32"
+   },
+   {
+    "at": 2944,
+    "name": "seconds",
+    "type": "u32"
+   },
+   {
+    "at": 2948,
+    "name": "clock",
+    "type": "u32",
+    "note": "counts down, or up when bit 1 of saved 95 is on"
+   },
+   {
+    "at": 2952,
+    "name": "seconds_part",
+    "type": "u32"
+   },
+   {
+    "at": 2956,
+    "name": "clock_part",
+    "type": "u32"
+   },
+   {
+    "at": 2960,
+    "name": "where",
+    "type": "u32",
+    "note": "0 a field, 2 the world map"
+   },
+   {
+    "at": 2964,
+    "name": "mode",
+    "type": "u16",
+    "note": "1 a field, 3 the world map"
+   },
+   {
+    "at": 2966,
+    "name": "field",
+    "type": "u16"
+   },
+   {
+    "at": 2970,
+    "name": "position",
+    "type": "s16*2"
+   },
+   {
+    "at": 2974,
+    "name": "triangle",
+    "type": "u16"
+   },
+   {
+    "at": 2976,
+    "name": "facing",
+    "type": "u8"
+   },
+   {
+    "at": 2980,
+    "name": "memory",
+    "type": "u8*1280",
+    "note": "field memory: the banks 1, 3, B, D, F of 256 bytes"
+   },
+   {
+    "at": 4260,
+    "name": "locked_members",
+    "type": "u16"
+   },
+   {
+    "at": 4262,
+    "name": "known_members",
+    "type": "u16"
+   },
+   {
+    "at": 4312,
+    "name": "battle_speed",
+    "type": "u8"
+   },
+   {
+    "at": 4313,
+    "name": "battle_text_speed",
+    "type": "u8"
+   },
+   {
+    "at": 4314,
+    "name": "settings",
+    "type": "u16",
+    "note": "2 bits each: sound, buttons, cursor, clock of battle (0 runs on, 1 recommended, 2 waits), camera; 3 bits order of the magic menu"
+   },
+   {
+    "at": 4316,
+    "name": "buttons",
+    "type": "u8*16"
+   },
+   {
+    "at": 4332,
+    "name": "field_text_speed",
+    "type": "u8"
+   }
+  ],
+  "members_at": "0x54",
+  "member": {
+   "record": 132,
+   "fields": [
+    {
+     "at": 0,
+     "name": "who",
+     "type": "u8",
+     "ref": "members"
+    },
+    {
+     "at": 1,
+     "name": "level",
+     "type": "u8"
+    },
+    {
+     "at": 2,
+     "name": "strength",
+     "type": "u8"
+    },
+    {
+     "at": 3,
+     "name": "vitality",
+     "type": "u8"
+    },
+    {
+     "at": 4,
+     "name": "magic",
+     "type": "u8"
+    },
+    {
+     "at": 5,
+     "name": "spirit",
+     "type": "u8"
+    },
+    {
+     "at": 6,
+     "name": "dexterity",
+     "type": "u8"
+    },
+    {
+     "at": 7,
+     "name": "luck",
+     "type": "u8"
+    },
+    {
+     "at": 8,
+     "name": "sources",
+     "type": "u8*6",
+     "note": "strength to luck, gained from sources"
+    },
+    {
+     "at": 14,
+     "name": "limit_level",
+     "type": "u8",
+     "note": "1 to 4"
+    },
+    {
+     "at": 15,
+     "name": "limit_gauge",
+     "type": "u8"
+    },
+    {
+     "at": 16,
+     "name": "name",
+     "type": "u8*12"
+    },
+    {
+     "at": 28,
+     "name": "weapon",
+     "type": "u8",
+     "ref": "weapons",
+     "note": "128 is subtracted"
+    },
+    {
+     "at": 29,
+     "name": "armour",
+     "type": "u8",
+     "ref": "armour"
+    },
+    {
+     "at": 30,
+     "name": "accessory",
+     "type": "u8",
+     "ref": "accessories",
+     "note": "255 none"
+    },
+    {
+     "at": 31,
+     "name": "mood",
+     "type": "u8",
+     "note": "16 sadness, 32 fury"
+    },
+    {
+     "at": 32,
+     "name": "row",
+     "type": "u8",
+     "note": "bit 0: in front"
+    },
+    {
+     "at": 33,
+     "name": "level_bar",
+     "type": "u8",
+     "note": "of 61"
+    },
+    {
+     "at": 34,
+     "name": "limits",
+     "type": "u16",
+     "note": "bit 0, 1, 3, 4, 6, 7, 9"
+    },
+    {
+     "at": 36,
+     "name": "kills",
+     "type": "u16"
+    },
+    {
+     "at": 38,
+     "name": "uses",
+     "type": "u16*3",
+     "note": "of the first limit break of level 1, 2, 3"
+    },
+    {
+     "at": 44,
+     "name": "hp",
+     "type": "u16"
+    },
+    {
+     "at": 46,
+     "name": "hp_own",
+     "type": "u16",
+     "note": "without Materia"
+    },
+    {
+     "at": 48,
+     "name": "mp",
+     "type": "u16"
+    },
+    {
+     "at": 50,
+     "name": "mp_own",
+     "type": "u16"
+    },
+    {
+     "at": 52,
+     "name": "unread_34",
+     "type": "u32"
+    },
+    {
+     "at": 56,
+     "name": "hp_max",
+     "type": "u16"
+    },
+    {
+     "at": 58,
+     "name": "mp_max",
+     "type": "u16"
+    },
+    {
+     "at": 60,
+     "name": "experience",
+     "type": "u32"
+    },
+    {
+     "at": 64,
+     "name": "weapon_materia",
+     "type": "u32*8",
+     "note": "number in the low byte, AP above; FFFFFFFF none"
+    },
+    {
+     "at": 96,
+     "name": "armour_materia",
+     "type": "u32*8"
+    },
+    {
+     "at": 128,
+     "name": "to_next",
+     "type": "u32"
+    }
+   ]
+  }
+ }
+}
