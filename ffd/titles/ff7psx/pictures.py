@@ -23,26 +23,104 @@ def rgba(made) -> Image.Image:
 
 
 # ---------------------------------------------------------------- figures
-def fighter(game, name, motion=0, frame=0, angle=TURN, size=SIZE, fit=None, weapon=0) -> Image.Image:
+class Actor:
+    """A body with its motions. Files are read when it is first drawn, and only the last ones stay in memory."""
+    rate = 30                              # frames a second | MEDIUM: from how it looks, not read in the program
+
+    def __init__(self, game):
+        self.game, self.disc = game, game.disc
+
+    def motions(self) -> list:
+        """How many frames each motion has; 0 for an empty one."""
+        raise NotImplementedError
+
+    def _polygons(self, motion, frame, root):
+        raise NotImplementedError
+
+    def _memory(self):
+        raise NotImplementedError
+
+    first = 0                              # the motion of the gallery
+
+    def draw(self, motion=None, frame=0, angle=TURN, size=SIZE, fit=None) -> Image.Image:
+        return psx3d.fitted(self._polygons(self.first if motion is None else motion, frame, turned(angle)), self._memory(), size, size, frame=fit)
+
+    def fit(self, motion, angle=TURN, size=SIZE, most=24):
+        """(scale, x, y) at which every frame of a motion stays on the canvas; long motions are looked at in ``most`` places."""
+        frames = max(1, self.motions()[motion])
+        points = [p for f in range(0, frames, max(1, frames // most)) for q in self._polygons(motion, f, turned(angle)) for p in q.at]
+        return tool("psx_3d").fit(points, size, size, 8) if points else None
+
+
+class Fighter(Actor):
     """A body of a battle: ``CLOUD``, ``ENEMY016``; ``weapon`` is one of the 16 models a member's file brings."""
-    body = game.disc.body(name)
-    return psx3d.fitted(tool("ff7_battle_models").polygons(body, motion, frame, turned(angle), weapon), game.disc.kept("dots " + name, body.memory, last=12), size, size, frame=fit)
+    rate = 15
+
+    def __init__(self, game, name, weapon=0):
+        super().__init__(game)
+        self.name, self.weapon = name, weapon
+
+    def motions(self):
+        body = self.disc.body(self.name)
+        own = body.motions[:body.second] if body.settings["armed"] or body.member else body.motions      # those behind move the weapon
+        return [len(body.frames(i)) for i in range(len(own))]
+
+    def _polygons(self, motion, frame, root):
+        return tool("ff7_battle_models").polygons(self.disc.body(self.name), motion, frame, root, self.weapon)
+
+    def _memory(self):
+        return self.disc.kept("dots " + self.name, self.disc.body(self.name).memory, last=12)
 
 
-def figure(game, number, i, motion=0, frame=0, angle=TURN, size=SIZE, fit=None) -> Image.Image:
+class Figure(Actor):
     """Figure ``i`` of a field."""
-    figures = game.disc.figures(game.fields[number])
-    model = figures.models[i]
-    memory = game.disc.kept(f"dots {number} {i}", lambda: figures.pictures(face=model.face), last=12)
-    return psx3d.fitted(tool("ff7_models").polygons(game.disc, model, motion, frame, turned(angle)), memory, size, size, frame=fit)
+
+    def __init__(self, game, number, i):
+        super().__init__(game)
+        self.number, self.i = number, i
+
+    @property
+    def model(self):
+        return self.disc.figures(self.game.fields[self.number]).models[self.i]
+
+    def motions(self):
+        return [m.frames for m in self.model.motions]
+
+    def _polygons(self, motion, frame, root):
+        return tool("ff7_models").polygons(self.disc, self.model, motion, frame, root)
+
+    def _memory(self):
+        figures = self.disc.figures(self.game.fields[self.number])
+        return self.disc.kept(f"dots {self.number} {self.i}", lambda: figures.pictures(face=self.model.face), last=12)
 
 
-def walker(game, name, i) -> Image.Image:
+class Walker(Actor):
     """A figure of the world: ``name`` a set (0 to C) or a file of members."""
-    models, memory = game.disc.kept("people " + name, lambda: tool("ff7_world").people(game.disc, name), last=3)
-    model = models[i]
-    motion = next((k for k, m in enumerate(model.motions) if m.frames), 0)
-    return psx3d.fitted(tool("ff7_models").polygons(game.disc, model, motion, 0, turned(TURN), light=False), memory, SIZE, SIZE)
+
+    def __init__(self, game, name, i):
+        super().__init__(game)
+        self.name, self.i = name, i
+
+    @property
+    def _people(self):
+        return self.disc.kept("people " + self.name, lambda: tool("ff7_world").people(self.disc, self.name), last=3)
+
+    @property
+    def model(self):
+        return self._people[0][self.i]
+
+    @property
+    def first(self):
+        return next((k for k, n in enumerate(self.motions()) if n), 0)
+
+    def motions(self):
+        return [m.frames for m in self.model.motions]
+
+    def _polygons(self, motion, frame, root):
+        return tool("ff7_models").polygons(self.disc, self.model, motion, frame, root, light=False)
+
+    def _memory(self):
+        return self._people[1]
 
 
 def ground(game, i) -> Image.Image:
@@ -92,38 +170,53 @@ BODIES = {"CLOUD": "Cloud", "BARRETT": "Barret", "TIFA": "Tifa", "EARITH": "Aeri
           "VINSENT2": "Vincent, moves for shotguns", "VINSENT3": "Vincent, moves for rifles", "HICLOUD": "Cloud, HICLOUD", "SEFIROS": "Sephiroth", "GALL": "Galian Beast", "DEATHGIG": "Death Gigas", "HELLMASK": "Hellmasker", "CHAOS": "Chaos"}
 
 
-def _characters(game):
+def _people(game):
+    """(key, name, group, actor) of everybody but the monsters."""
     disc, names = game.disc, tool("ff7_psx").MEMBERS
     there = {name.partition("/")[2].partition(".")[0] for name in disc.body_files()}
     for name in (*(n for n in BODIES if n in there), *sorted(n for n in there if n not in BODIES and not n.startswith("ENEMY"))):
-        yield Picture(f"battle_{name.lower()}", BODIES.get(name, name.capitalize()), "Members in battle", lambda n=name: fighter(game, n))
+        yield (f"battle_{name.lower()}", BODIES.get(name, name.capitalize()), "Members in battle", Fighter(game, name))
     for i, what in enumerate(disc.texts("weapon_names")):
         if what:
             name, model = armed(game, i)
             shown = BODIES[name].partition(",")[0]
-            yield Picture(f"weapon{i:03d}", f"{what}, {shown}", "Weapons in battle", lambda n=name, m=model: fighter(game, n, weapon=m))
+            yield (f"weapon{i:03d}", f"{what}, {shown}", "Weapons in battle", Fighter(game, name, model))
     roles = tool("ff7_world").ROLE_NAMES
     for i, who in enumerate((*names[:9], "chocobo", "chocobo")):
-        yield Picture(f"world_member{i}", who, "On the world map", lambda i=i: walker(game, "WM3.BSZ", i))
+        yield (f"world_member{i}", who, "On the world map", Walker(game, "WM3.BSZ", i))
     seen = set()
     for name in tool("ff7_world").SETS_OF:
         for role, i in enumerate(disc.roles(name)):
             if i is not None and role not in seen:
                 seen.add(role)
-                yield Picture(f"world_role{role:02d}", roles.get(role, f"role {role}"), "On the world map", lambda n=name, i=i: walker(game, n, i))
+                yield (f"world_role{role:02d}", roles.get(role, f"role {role}"), "On the world map", Walker(game, name, i))
     for number, f in game.fields.items():
         whose = {e["figure"]: f.people[who] for who, e in f.standing.items() if "figure" in e}
         whose.update({e["figure"]: names[e["member"]] for e in f.standing.values() if "figure" in e and e.get("member", 99) < len(names)})
         for i in range(len(f.models)):
-            yield Picture(f"field{number:03d}_{i:02d}", f"{whose.get(i, 'nobody')}, {f.name}", "In the fields", lambda n=number, i=i: figure(game, n, i))
+            yield (f"field{number:03d}_{i:02d}", f"{whose.get(i, 'nobody')}, {f.name}", "In the fields", Figure(game, number, i))
 
 
-def _monsters(game):
+def _enemies(game):
     for name in game.disc.body_files():
         name = name.partition("/")[2].partition(".")[0]
         if name.startswith("ENEMY"):
             i = int(name[5:])
-            yield Picture(f"enemy{i:03d}", game.monster(i) or f"enemy {i}, without a name", "Monsters", lambda n=name: fighter(game, n))
+            yield (f"enemy{i:03d}", game.monster(i) or f"enemy {i}, without a name", "Monsters", Fighter(game, name))
+
+
+def actors(game):
+    """(key, name, group, actor) of every figure, for the page that plays their motions."""
+    yield from _people(game)
+    yield from _enemies(game)
+
+
+def _characters(game):
+    return (Picture(key, name, group, actor.draw) for key, name, group, actor in _people(game))
+
+
+def _monsters(game):
+    return (Picture(key, name, group, actor.draw) for key, name, group, actor in _enemies(game))
 
 
 def _backgrounds(game):
