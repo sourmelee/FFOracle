@@ -26,20 +26,20 @@ def rgba(made) -> Image.Image:
 def fighter(game, name, motion=0, frame=0, angle=TURN, size=SIZE, fit=None, weapon=0) -> Image.Image:
     """A body of a battle: ``CLOUD``, ``ENEMY016``; ``weapon`` is one of the 16 models a member's file brings."""
     body = game.disc.body(name)
-    return psx3d.fitted(tool("ff7_battle_models").polygons(body, motion, frame, turned(angle), weapon), game.disc.kept("dots " + name, body.memory), size, size, frame=fit)
+    return psx3d.fitted(tool("ff7_battle_models").polygons(body, motion, frame, turned(angle), weapon), game.disc.kept("dots " + name, body.memory, last=12), size, size, frame=fit)
 
 
 def figure(game, number, i, motion=0, frame=0, angle=TURN, size=SIZE, fit=None) -> Image.Image:
     """Figure ``i`` of a field."""
     figures = game.disc.figures(game.fields[number])
     model = figures.models[i]
-    memory = game.disc.kept(f"dots {number} {i}", lambda: figures.pictures(face=model.face))
+    memory = game.disc.kept(f"dots {number} {i}", lambda: figures.pictures(face=model.face), last=12)
     return psx3d.fitted(tool("ff7_models").polygons(game.disc, model, motion, frame, turned(angle)), memory, size, size, frame=fit)
 
 
 def walker(game, name, i) -> Image.Image:
     """A figure of the world: ``name`` a set (0 to C) or a file of members."""
-    models, memory = game.disc.kept("people " + name, lambda: tool("ff7_world").people(game.disc, name))
+    models, memory = game.disc.kept("people " + name, lambda: tool("ff7_world").people(game.disc, name), last=3)
     model = models[i]
     motion = next((k for k, m in enumerate(model.motions) if m.frames), 0)
     return psx3d.fitted(tool("ff7_models").polygons(game.disc, model, motion, 0, turned(TURN), light=False), memory, SIZE, SIZE)
@@ -127,7 +127,9 @@ def _monsters(game):
 
 
 def _backgrounds(game):
-    for i, name in enumerate(game.disc.stage_files()):
+    for name in game.disc.stage_files():
+        if game.disc.sizes[name] < 1000:       # 0, 60 and 82: four parts without a polygon
+            continue
         n = int(name.rpartition("STAGE")[2].partition(".")[0])
         yield Picture(f"ground{n:02d}", f"ground {n}", "Battle grounds", lambda n=n: ground(game, n))
 
@@ -150,6 +152,8 @@ def _interface(game):
     for part, label in ((0, "window"), (1, "letters")):
         colours, w, h, dots = menus.picture(menus.window[part])
         for k in range(len(colours)):
+            if not rgba((w, h, menus.rgba(colours[k], dots))).getbbox():      # every second list of the letters is clear
+                continue
             yield Picture(f"{label}{k:02d}", f"{label}, colours {k}", "Window and letters", lambda c=colours[k], w=w, h=h, d=dots: rgba((w, h, menus.rgba(c, d))))
     for name in sorted(n[5:] for n in game.disc.sizes if n.startswith("MINI/") and n.endswith((".LZS", ".TIZ", ".BIN"))):
         if name.partition(".")[0] in reader_programs() or name.startswith(("INITDAT", "XBINADR", "TEXADR", "CDREND", "DATA")):

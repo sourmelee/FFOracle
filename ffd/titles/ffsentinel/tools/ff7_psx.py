@@ -126,16 +126,22 @@ class Game:
         if self.boot is None or 'INIT/KERNEL.BIN' not in self.sizes: raise ValueError('not a disc of Final Fantasy VII for PlayStation (USA)')
         self.disc = int(self.boot[-1]) - 2; self.schema = data('schemas/ff7_psx.json'); self._kept = {}
 
-    def kept(self, key, make):
-        if key not in self._kept: self._kept[key] = make()
-        return self._kept[key]
+    def kept(self, key, make, last=0):
+        """What ``make`` returned the first time. ``last``: only so many of this kind (first word of the key) stay, those used last."""
+        store = self._kept.setdefault(('last', key.partition(' ')[0]), {}) if last else self._kept
+        if key in store:
+            if last: store[key] = store.pop(key)
+        else:
+            store[key] = make()
+            while last and len(store) > last: store.pop(next(iter(store)))
+        return store[key]
 
     def read(self, name): return self.files.read(name)
 
     def file(self, name):
         """A file, unpacked if it is an .LZS."""
-        return self.kept(name, lambda: lzs(self.read(name)) if name.endswith(('.LZS', '.DAT', '.MIM', '.BSX', '.BCX', '.TDB', '.TXZ', '.BSZ', '.TIZ')) and name.count('/') and
-                         u32(self.read(name), 0) + 4 == self.sizes[name] else self.read(name))
+        return self.kept('file ' + name, lambda: lzs(self.read(name)) if name.endswith(('.LZS', '.DAT', '.MIM', '.BSX', '.BCX', '.TDB', '.TXZ', '.BSZ', '.TIZ')) and name.count('/') and
+                         u32(self.read(name), 0) + 4 == self.sizes[name] else self.read(name), last=48)
 
     # -- programs ---------------------------------------------------------------------------------
     @property

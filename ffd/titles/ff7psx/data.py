@@ -166,11 +166,14 @@ class Ff7Game:
 
     def _world_objects(self, world, found):
         """Where the scripts of a world stand on the land: a piece is a square of 8,192."""
-        scripts = self.disc.world_scripts(world)
+        scripts, land = self.disc.world_scripts(world), self.disc.world(world)
+        wide, high = land.wide, tool("ff7_world").ROWS[world]
         for key, _at in scripts.keys:
             if key >= 0x8000:
                 piece = key >> 4 & 1023
-                found["triggers"].append({"x": piece % 36 * LAND / SQUARE, "y": piece // 36 * LAND / SQUARE, "wide": LAND // SQUARE, "high": LAND // SQUARE, "script": key})
+                x, y = piece % 36, piece // 36
+                outside = {} if x < wide * 4 and y < high * 4 else {"nowhere": True}       # one under water
+                found["triggers"].append({"x": x * LAND / SQUARE, "y": y * LAND / SQUARE, "wide": LAND // SQUARE, "high": LAND // SQUARE, "script": key, **outside})
 
     def map_image(self, number: int):
         """(image, dots a square)."""

@@ -169,11 +169,11 @@ class Game(F.Game):
 
     def body(self, which):
         """A monster by number, or a file by name (CLOUD, HICLOUD ...)."""
-        name = 'ENEMY%03d' % int(which) if str(which).isdigit() else str(which).upper(); full = next(n for n in self.body_files() if n.endswith('/%s.LZS' % name)); return self.kept('body ' + name, lambda: Body(F.lzs(self.read(full)), name))
+        name = 'ENEMY%03d' % int(which) if str(which).isdigit() else str(which).upper(); full = next(n for n in self.body_files() if n.endswith('/%s.LZS' % name)); return self.kept('body ' + name, lambda: Body(F.lzs(self.read(full)), name), last=12)
 
     def stage_files(self): return [n for n in sorted(self.sizes) if n.startswith('STAGE') and '/STAGE' in n]
 
-    def stage(self, i): return self.kept('stage %d' % i, lambda: Stage(F.lzs(self.read(next(n for n in self.stage_files() if n.endswith('/STAGE%02d.LZS' % i)))), 'STAGE%02d' % i))
+    def stage(self, i): return self.kept('stage %d' % i, lambda: Stage(F.lzs(self.read(next(n for n in self.stage_files() if n.endswith('/STAGE%02d.LZS' % i)))), 'STAGE%02d' % i), last=4)
 
 
 def check(g):

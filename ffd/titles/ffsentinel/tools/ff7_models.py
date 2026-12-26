@@ -151,7 +151,7 @@ class Game(W.Game):
         def make(): t = self.program('FIELD/FIELD.BIN')[1]; return [tuple(x / LIGHT for x in struct.unpack_from('<3h', t, NORMALS + 8 * i)) for i in range(240)]
         return self.kept('directions', make)
 
-    def figures(self, field): return self.kept('figures ' + field.name, lambda: Figures(self, field))
+    def figures(self, field): return self.kept('figures ' + field.name, lambda: Figures(self, field), last=8)
 
 
 def lit(colour, normal, light, turned):
@@ -241,7 +241,7 @@ def check(g):
         if faces: q = t + (b[t + 5] << 16 | u16(b, t + 6)); used += [(q, q + 8 + 20 * len(faces))] + [(a, a + n) for _k, a, n, _x in faces]
         if own and max(e for _a, e in own) != t + u32(b, t): bad.append((name, 'pictures'))
         one(name, b, used)
-        g._kept.pop('figures ' + f.name, None) if hasattr(g, '_kept') else None
+
     print('%d fields, %d figures, %d own parts, %d own motions, %d polygons, %d faces of their own' % tuple(total))
     print('%s counts agree with the lists of the fields%s' % ('ok  ' if not bad else 'BAD ', '' if not bad else ': %d do not: %s' % (len(bad), bad[:6])))
     print('%s bytes no figure asks for: %s' % ('ok  ' if len(gaps) <= 5 else 'BAD ', ', '.join('%s %d to %d' % x[:3] for x in gaps[:12]))); return not bad and len(gaps) <= 5

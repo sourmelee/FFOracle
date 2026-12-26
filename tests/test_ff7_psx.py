@@ -1,0 +1,170 @@
+"""Final Fantasy VII for PlayStation. The synthetic tests need no game file. The retail tests read your own disc: set
+``FF7_PSX_DISC`` to the first disc as a ``.chd`` (USA)."""
+import gc
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from ffd import titles
+from ffd.data.ffdata import FFData
+from ffd.files_io import sources
+from ffd.titles.ff7psx.data import KEY, SQUARE, WORLDS, game_of, name_of
+from ffd.titles.ff7psx.pictures import BODIES, armed
+from ffd.titles.ff7psx.scripts import Ff7AiService, Ff7EventService
+from ffd.titles.ff7psx.tables import TABLES
+from ffd.titles.ffsentinel import load_json, tool
+
+DISC = os.environ.get("FF7_PSX_DISC")
+
+
+class WithoutADiscTests(unittest.TestCase):
+    def test_another_file_is_not_taken(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "game.chd"
+            path.write_bytes(b"MComprHD" + bytes(4096))
+            self.assertIsNone(titles.open_title(path))
+
+    def test_columns_are_named_once(self):
+        for key, (_label, columns) in TABLES.items():
+            self.assertEqual(len(columns), len(set(columns)), key)
+
+    def test_the_schema_names_no_field_twice(self):
+        for key, table in load_json("schemas/ff7_psx.json").items():
+            if isinstance(table, dict) and "fields" in table:
+                names = [f["name"] for f in table["fields"]]
+                self.assertEqual(len(names), len(set(names)), key)
+
+    def test_the_first_bodies_are_the_members_in_order(self):
+        self.assertEqual(list(BODIES)[:9], list(tool("ff7_battle_models").MEMBER_FILES))
+
+    def test_a_weapon_chooses_body_and_model(self):
+        class Disc:
+            rows = {0: {"members": 1 | 1 << 9, "figure": 0x05}, 1: {"members": 1 << 1, "figure": 0x2A}, 2: {"members": 1 << 7, "figure": 0x13}, 3: {"members": 1 << 10, "figure": 0},
+                    4: {"members": 1 << 1, "figure": 0x0B}}
+
+            def fields(self, _table, i):
+                return self.rows[i]
+        game = mock.Mock(disc=Disc())
+        self.assertEqual([armed(game, i) for i in range(5)], [("CLOUD", 5), ("BARRETT3", 10), ("VINSENT2", 3), ("SEFIROS", 0), ("BARRETT", 11)])
+
+    def test_names_of_places(self):
+        self.assertEqual(name_of("{Tifa}'s\n House"), "Tifa's House")
+
+    def test_the_edition_has_a_card(self):
+        kinds = [f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields]
+        self.assertEqual(kinds, ["title"])
+
+    def test_pages_without_files(self):
+        import tkinter as tk
+        from ffd.gui_core import app as module
+        from ffd.gui_core import editions, registry
+        with mock.patch.object(module, "load_config", dict), mock.patch.object(module, "save_config", lambda _c: None), \
+                mock.patch.object(module, "get_last_project", lambda: None):
+            self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
+            try:
+                app = module.FFDApp()
+            except tk.TclError as exc:
+                self.skipTest(str(exc))
+            errors = []
+            app.report_callback_exception = lambda *e: errors.append(e[1])
+            try:
+                app.withdraw()
+                edition = editions.BY_KEY[KEY]
+                app.choose_edition(edition)
+                opened = []
+                for view in registry.VIEWS:
+                    for page in view.other.get(edition.family, ()):
+                        self.assertIsInstance(app.open_view(page.cls), page.cls, page.target)
+                        opened.append(page.label)
+                        app.update()
+                self.assertNotIn("Tilesets", opened)
+                self.assertIn("Interface", opened)
+                self.assertEqual(errors, [])
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+
+@unittest.skipUnless(DISC, "set FF7_PSX_DISC to the first disc of your Final Fantasy VII (.chd, USA)")
+class RetailTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = FFData()
+        sources.add(cls.data, DISC)
+        cls.game = game_of(cls.data, KEY)
+
+    def test_the_disc_is_known(self):
+        title = titles.open_title(DISC)
+        self.assertEqual((title.key, title.version, self.game.version), (KEY, "USA", "PlayStation, USA"))
+
+    def test_tables(self):
+        tables = self.game.tables
+        for key in tables.specs:
+            rows = tables.rows(key)
+            self.assertEqual(len(rows), len({row.id for row in rows}), key)
+            for row in rows:
+                for label, table, number in row.links:
+                    self.assertIsNotNone(tables.row(table, number), (key, row.id, label))
+            self.assertTrue(tables.export(key, "csv"))
+        self.assertEqual({k: len(tables.rows(k)) for k in ("monsters", "battles", "enemy_attacks", "materia", "shops", "found", "levels", "fields", "shows")},
+                         {"monsters": 352, "battles": 996, "enemy_attacks": 696, "materia": 83, "shops": 80, "found": 651, "levels": 882, "fields": 703, "shows": 318})
+        self.assertEqual((tables.row("monsters", 21).name, tables.row("monsters", 21).fields["hp"]), ("Sweeper", 140))
+
+    def test_maps(self):
+        game = self.game
+        self.assertEqual((len(game.map_numbers), len(WORLDS), game.place(332), game.place(1000)), (706, 3, "Inn: 2f (elminn_2)", "The world"))
+        for number in (1002, 1003, 117, 332):
+            image, tile = game.map_image(number)
+            self.assertEqual(tile, SQUARE)
+            for kind, items in game.objects(number).items():
+                for item in items:
+                    # people may wait outside the picture and walk in
+                    self.assertTrue(kind == "people" or item.get("nowhere") or item["x"] * tile < image.width and item["y"] * tile < image.height, (number, kind, item))
+                    self.assertTrue(game.line(kind, item))
+            self.assertTrue(game.notes(number))
+        self.assertEqual([t.get("nowhere") for t in game.objects(1002)["triggers"]], [True])
+
+    def test_memory_stays_small(self):
+        """A console's picture memory is about 5 MB in Python: only the last ones may stay."""
+        for picture in list(self.game.pictures("characters"))[300:360]:
+            picture.make()
+        kept = self.game.disc._kept["last", "dots"]
+        self.assertLessEqual(len(kept), 12)
+
+    def test_scripts(self):
+        events = Ff7EventService(self.game)
+        for group, _pack, number in events.maps():
+            for event in events.events(group, number)["events"]:
+                self.assertTrue(event["summary"], (group, number))
+        first = events.events(0, 117)["events"]
+        self.assertTrue(all(events.packets(event["scripts"]) for event in first))
+        self.assertIn(("map", 116), events.usage_index())
+        ai, tables = Ff7AiService(self.game), self.game.tables
+        for slot, name, _empty in ai.scripts(0):
+            self.assertTrue(ai.listing(0, slot)[1])
+            if slot < ai.MEMBERS_AT:
+                self.assertEqual(name, tables.row("monsters", slot).name)
+
+    def test_pictures_text_and_sound(self):
+        for kind, count in (("characters", 5652), ("monsters", 370), ("tilesets", 0), ("backgrounds", 87), ("effects", 278), ("interface", 133)):
+            found = list(self.game.pictures(kind))
+            self.assertEqual((len(found), len({p.key for p in found})), (count, count), kind)
+            self.assertTrue(all(p.name for p in found), kind)
+            for p in found[::max(1, count // 12)]:
+                self.assertTrue(p.make().getbbox(), p.key)
+        for table in ("weapons", "members", "monsters"):
+            keys = {p.key for p in self.game.pictures("characters")} | {p.key for p in self.game.pictures("monsters")}
+            for row in self.game.tables.rows(table):
+                self.assertIn(self.game.picture_of(table, row)[1], keys)
+        texts = {label: make() for label, make in self.game.texts().items()}
+        self.assertEqual((len(texts["Dialogue of the fields"]), texts["Item names"][0]), (56048, "Potion"))
+        self.assertEqual((len(self.game.songs), len(self.game.samples)), (93, 820))
+        self.assertTrue(self.game.songs[10]["make"]().startswith(b"MThd"))
+        self.assertTrue(self.game.samples[3]["make"]().startswith(b"RIFF"))
+
+
+if __name__ == "__main__":
+    unittest.main()
