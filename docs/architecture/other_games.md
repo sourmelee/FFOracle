@@ -2,8 +2,8 @@
 
 [Documentation home](../README.md) · [Architecture index](README.md)
 
-Snapshot: **2026-12-25**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
-Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
+Snapshot: **2026-12-26**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
+Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy VII on PlayStation; Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
 
 ## Rules
 
@@ -36,6 +36,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
+| `ffd/titles/ff7psx/`, `psx3d.py` | The same files for Final Fantasy VII, the first game of solid bodies: `psx3d.py` paints their polygons as the console does, with numpy; `registry.WITHOUT_TILESETS` leaves the Tilesets page out |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
 | `ffd/titles/ff4wsc/` | The same files for Final Fantasy IV on the WonderSwan Color; maps named by the cartridge's list of places |
@@ -477,6 +478,27 @@ the reader runs those two routines from the owner's library (`thumb.py`) and sho
 | Not there | The 43 building models and the 215 saves of the developers (`ff6_android.py --file`, `ff6_save.py --states` in FFSentinel) |
 
 Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md`, `ff6-psx.md`, `ff6-gba.md` and `ff6-android.md`.
+
+## Final Fantasy VII on PlayStation: what is there
+
+`ffd/titles/ff7psx/`, edition `ff7-psx`, the first of the three discs (`.chd`, USA). The discs hold the same data and differ in their films, so one is enough. Places are painted pictures
+with a floor of triangles under them, figures and worlds are polygons; the shared pages show both, with these differences:
+
+| View | State |
+| --- | --- |
+| Maps | 703 fields and three worlds (land, under water, snow). A field's marks are its doors, people, finds and triggers, put on the picture through the field's own camera; a find whose giver stands nowhere is listed as "no place". The worlds are drawn from above at a quarter of their size; their marks are pieces of land that start a script |
+| Script Tools | All field, world and battle scripts in words. Usage finds every script that gives a thing, begins a battle, opens a shop or leads to a field. Listing only: there is no stepper |
+| Data Browser | 21 tables with links: monsters, battles, attacks, limits, things, Materia, shops and who opens them, finds, levels, fields, what one meets on the world map, shows and who uses them, prizes of the chocobo races. Names of unused test monsters are Japanese bytes in the American letters and look odd |
+| Characters, Monsters | Every figure standing (motion 0, first frame), 256 × 256: 5,465 of the fields, 39 of the world map, 20 of battle, each of the 128 weapons in the hands of its owner, 370 monsters. Other motions, turning and playing are not there yet |
+| Backgrounds | 87 grounds of battle; three more are bare |
+| Battle effects | The picture sheets of 278 shows. **The shows are programs of the console and do not play yet** |
+| Interface | Portraits, letters, window, pictures of the small games |
+| Text | Dialogue of all fields, names and help, battle texts, world, menus |
+| Music | 93 songs and 721 sounds as MIDI, 99 instruments as WAV |
+| Not yet | Compare (one edition only), Saves, films |
+
+`Game.kept(key, make, last=n)` of the reader bounds what stays in memory: a console's picture memory takes about 5 MB in Python, and there is one for each of the 5,900 figures. Exporting all
+pictures takes some minutes and stays under 400 MB. Retail tests: `FF7_PSX_DISC` (`tests/test_ff7_psx.py`). Formats and evidence: FFSentinel's `ff7-psx*.md`.
 
 ## Final Fantasy Record Keeper: what is there
 

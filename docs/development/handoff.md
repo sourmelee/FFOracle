@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-25**. This is the portable continuation entry point for
+Snapshot: **2026-12-26**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -245,6 +245,11 @@ Then **Final Fantasy IV, V and VI on SNES**, with the PlayStation editions and V
 Accepted decision (owner's order, agent's way): run the program instead of copying some 200 routines by hand. `Shows` and `Reel` in `ffd/effects/shows.py`, the picture chip in `snes_screen.py`, the page in `show_tab.py`; a stage for another SNES game
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
+
+**Unreleased, 2026-12-26: Final Fantasy VII for PlayStation.** `ffd/titles/ff7psx/` (edition `ff7-psx`, first disc, USA) and `ffd/titles/psx3d.py`, which paints polygons as the console does. Readers and evidence are FFSentinel's `ff7_*.py`, synced copies in
+`ffd/titles/ffsentinel/`. What each page shows and what is missing: [Other games](../architecture/other_games.md#final-fantasy-vii-on-playstation-what-is-there). Accepted decisions: the owner's order is VII, VIII, IX, then III and IV for the DS; films are skipped; saves wait for real ones.
+Checked: `tests/test_ff7_psx.py`, 14 tests, of which 6 read a disc (`FF7_PSX_DISC`); every page opened with the disc; every part exported. Found on the way: readers kept each figure's picture memory, about 5 MB, for good; `Game.kept(..., last=n)` now bounds it.
+Next: a page that plays the motions of figures and fighters (`pictures.figure` and `pictures.fighter` already take motion, frame and angle), then the shows of spells, which are programs of the console and need a bench for its processor. A new version (0.64.0) needs the owner's yes.
 
 **0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.
 Checked: the whole suite of this commit in a clone of its own, 2,148 tests, 135 skipped (the clone has no game files beside it), 1 failure and 3 errors: `test_event_layouts` needs pytest, which is not installed there, and the other three look for the Android and Mobile files beside the repository; those three pass in the working folder, where the files are. The suite of the commit before it, run with the files, had 49 skips and only the pytest error left.

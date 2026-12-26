@@ -60,6 +60,7 @@ The old command `python ffd_toolkit.py` still works.
 6. For **Final Fantasy VI**, add a SNES `.sfc` or `.smc`: Japan, or USA (sold as Final Fantasy III), one of them at a time;
    the Advance `.gba` (USA); the Final Fantasy VI disc of Anthology as `.chd`; and for Android both the `.obb` and
    `libFF6.so` (or the `.apk`, which holds it): its pages stay empty until both are loaded.
+   For **Final Fantasy VII**, add the first of the three PlayStation discs as `.chd` (USA). The other two hold the same data and are not needed.
 7. For **Final Fantasy IV**, add a SNES `.sfc` or `.smc`: Japan, Easy Type or USA (sold as Final Fantasy II), one of them at a time. The
    Advance version is a `.gba` (USA) and an edition of its own, and so is the PlayStation disc of *Final Fantasy Chronicles* (`.chd`, USA). To see two
    versions side by side, open the second one with **Open another file…** in **Data → Compare**.
