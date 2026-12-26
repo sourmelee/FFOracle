@@ -125,7 +125,12 @@ class GameFile:
         for key, inside, known in KINDS:
             _need((info[key][inside] if inside else info[key]) in known, newer)
         _need(ID.fullmatch(info['id']) and type(info['saves']) is int and 0 < info['saves'] < 10 ** 9)
-        _need(all(isinstance(info[key], str) for key in ('title', 'author', 'version')) and info['title'].strip())
+        # FFSeraph's game card stores these as individual UTF-8 lines.
+        for key in ('title', 'author', 'version'):
+            value = info[key]
+            _need(isinstance(value, str) and value.isprintable() and len(value.encode('utf-8')) <= 200)
+        _need(info['title'].strip())
+        _need(isinstance(info.get('description'), str) and len(info['description']) <= 4000)
         files, pictures = info['base']['files'], info['base'].get('pictures', {})
         for name, facts in (*files.items(), *info['changes'].items(), *info.get('own', {}).items()):
             _need(NAME.fullmatch(name) and type(facts['size']) is int and 0 <= facts['size'] <= FILE_LIMIT and SHA.fullmatch(facts['sha256']))

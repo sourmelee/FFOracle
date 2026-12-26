@@ -115,6 +115,13 @@ def _read_files(path: Path) -> Optional[TitleImage]:
             return title
         if "@replies/names" not in names:
             return None
+        # Cache only the index. Keeping a Dump here pins its ZIP on Windows.
+        index = dict.fromkeys(n for n in names if not n.startswith("@"))
+        if not any(n.endswith("/js/battle.js") or n == "js/battle.js" for n in index):
+            return None
+        title = TitleImage(KEY, path, index, "global version, September 2022")
+        title.dump = None
+        return title
     try:
         dump = tool("ffrk_cache").Dump(str(path))
     except (OSError, FileNotFoundError, zipfile.BadZipFile):
@@ -184,7 +191,7 @@ class FfrkGame:
 
     def __init__(self, title, app=None):
         self.title, self.app = title, app
-        self.dump = title.dump
+        self.dump = title.dump if title.dump is not None else tool("ffrk_cache").Dump(title.path)
         self.store = Store(self.dump)
         self.fingerprint = f"{len(title)}-{Path(title.path).name}"
         self._shows, self._images = {}, OrderedDict()

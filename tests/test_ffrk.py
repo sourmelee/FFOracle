@@ -79,6 +79,25 @@ class Kept(unittest.TestCase):
 
 
 class SourceTests(Kept):
+    def test_recognition_keeps_no_open_archive(self):
+        pack = self.folder / "pack.zip"
+        with zipfile.ZipFile(pack, "w") as archive:
+            archive.writestr("@replies/names", "{}")
+            archive.writestr("js/battle.js", b"script")
+        try:
+            title = data.open_files(pack)
+            self.assertEqual(data.open_files(pack).key, "ffrk-android")
+            self.assertIsNone(title.dump)
+            other = pack.rename(self.folder / "renamed.zip")
+            other.rename(pack)
+            game = data.FfrkGame(title)
+            try:
+                self.assertEqual(game.dump.read("js/battle.js"), b"script")
+            finally:
+                game.dump.zip.close()
+        finally:
+            data._opened.clear()
+
     def test_folder_archive_and_app(self):
         found = lambda path: (lambda f: (f.kind, f.key))(sources.recognise(path))
         self.assertEqual(found(self.write("short", files())), ("title", "ffrk-android"))

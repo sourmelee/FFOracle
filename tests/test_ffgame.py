@@ -107,6 +107,17 @@ class Base(unittest.TestCase):
 
 
 class ReaderTests(Base):
+    def test_game_card_text_matches_the_launcher(self):
+        for field in ('title', 'author', 'version'):
+            for value in ('a' * 201, '前' * 67, 'two\nlines', 'tab\there', '\ud800'):
+                with self.subTest(field=field, value=value), self.assertRaises(G.GameFileError):
+                    G.GameFile(game_file(self.path, **{field: value}))
+            good = '前' * 66 + 'ab'
+            self.assertEqual(getattr(G.GameFile(game_file(self.path, **{field: good})), field), good)
+        with self.assertRaises(G.GameFileError):
+            G.GameFile(game_file(self.path, description='x' * 4001))
+        G.GameFile(game_file(self.path, description='a\nb', author='', version=''))
+
     def test_a_game_is_made_from_the_original_files(self):
         game = G.GameFile(self.path)
         self.assertEqual((game.id, game.saves, str(game), len(game)), ('my-game-0001', 1, 'My Game 1.2 by Me', 6))
