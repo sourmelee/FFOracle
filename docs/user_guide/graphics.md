@@ -77,6 +77,7 @@ frame; a double click goes there. **Save animation...** writes an animated PNG o
 For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Choose a kind at the top left (heroes, bosses, abilities, theatre, maps, menus),
 filter by name or number, and pick a move or part of the scene above the picture. *What happens when* lists sounds, blows and figures by frame; a double click goes there.
 **every 2nd frame** draws half of the pictures and keeps heavy scenes at full speed. **Save animation...** writes the chosen part as an animated PNG at the chosen size, with a clear ground.
+To take all of its characters and monsters along as sheets in the layout of Final Fantasy Dimensions, sorted by game and character, use **Ports → Everything by game**; characters need `main.obb` loaded as well.
 
 ## Palettes, editing and responsiveness
 

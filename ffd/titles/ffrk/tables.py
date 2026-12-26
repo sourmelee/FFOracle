@@ -257,7 +257,7 @@ class FfrkTables(DataContext):
         if len(text) < 9:
             return ""
         digits = text[:len(text) - 4]
-        return self.game.names["bosses"].get(digits) or self.game.series(digits)
+        return self.game.names["bosses"].get(digits) or self.game.series(digits, "Bosses")
 
     # ----------------------------------------------------------- the files
     def _rows_shows(self):
@@ -272,7 +272,7 @@ class FfrkTables(DataContext):
                 if n in used:                              # a hero and an enemy may share a number: the hero keeps it, the other gets a place of its own
                     n += 10_000_000
                 used.add(n)
-                out.append(Row(n, self.game.show_name(kind, files[0].number), "", "", b"", {"kind": ONE[kind], "number": files[0].number, "game": self.game.series(files[0].number), "files": ", ".join(s.part or "figure" for s in files)}, []))
+                out.append(Row(n, self.game.show_name(kind, files[0].number), "", "", b"", {"kind": ONE[kind], "number": files[0].number, "game": self.game.series(files[0].number, kind), "files": ", ".join(s.part or "figure" for s in files)}, []))
         return out
 
     def _rows_songs(self):

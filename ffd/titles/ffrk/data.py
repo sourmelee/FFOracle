@@ -29,7 +29,7 @@ AB = "lang/ab/"
 
 #: the two digits of a number that say which game of the series it belongs to
 SERIES = {f"{i:02d}": f"FF {roman}" for i, roman in enumerate("I II III IV V VI VII VIII IX X XI XII XIII XIV XV".split(), 1)}
-SERIES.update({"00": "Record Keeper", "50": "FF Tactics", "60": "FF Type-0", "70": "Kingdom Hearts", "90": "other series"})
+SERIES.update({"00": "Record Keeper", "27": "FF VII", "51": "FF Tactics", "50": "FF Tactics", "60": "FF Type-0", "70": "Kingdom Hearts", "90": "other series"})
 
 #: what can be shown moving: kind -> (what it is, pattern of its files with the number as the first group)
 KINDS = OrderedDict((
@@ -241,14 +241,18 @@ class FfrkGame:
             out[number] = ", ".join(words[:3]) + (f" and {len(words) - 3} more" if len(words) > 3 else "")
         return out
 
-    @staticmethod
-    def series(number) -> str:
-        """The game of the series, from the digits before the last three."""
-        return SERIES.get(f"{int(number):06d}"[-5:-3], "")
+    def series(self, number, kind="") -> str:
+        """The game of the series, from the digits before the last three. For figures (``kind``) the list of names knows those that the digits leave open."""
+        if kind in ("Heroes", "Theatre figures", "Bosses"):
+            known = self.names["games"].get(str(int(number)))
+            if known:
+                return known
+        digits = f"{int(number):06d}"[-5:-3]
+        return SERIES["00"] if digits == "70" and kind == "Bosses" else SERIES.get(digits, "")
 
     def show_name(self, kind, number) -> str:
         number = int(number)
-        unnamed = f"({self.series(number)})" if self.series(number) else ""
+        unnamed = f"({self.series(number, kind)})" if self.series(number, kind) else ""
         if kind in ("Heroes", "Theatre figures"):
             return self.heroes.get(number) or self.names["others"].get(str(number)) or self.names["bosses"].get(str(number)) or unnamed
         if kind in ("Bosses", "Summons"):

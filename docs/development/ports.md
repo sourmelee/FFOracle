@@ -216,6 +216,20 @@ The character kind writes the companion `fldchr{job}_{p}_1` too when the spec na
 - A pose larger than 24 × 24 dots loses its edge, and the page says how many dots: 20 heroes, 17 of them by one or two (Cait Sith loses 7, Sazh and Red XIII 4).
 - **Ports → Heroes for Dimensions** (shown for the Record Keeper edition) chooses hero and target and shows sheet, menu sheet and all moves beside the original. The targets come from `boot_data.dat` and `chara_set.dat` of the Android game, which has to be loaded too. **Build** is the page of the other ports.
 
+### Everything by game (`ffd/titles/ffrk/sheets.py`)
+
+*Added 2026-12-26.* **Ports → Everything by game**, or `python tools/ffrk_sheets.py DATA --obb main.obb --out FOLDER`, writes all figures in the layout of the Android game into folders of their own. Nothing of that game is replaced and no port set is needed.
+
+- **Folders:** `Characters` and `Monsters`, then the game, then the character. Outfits lie with their person (`Final Fantasy VII/Cloud` holds *Cloud*, *Cloud Cloudy Wolf* and *Cloud Kingdom Hearts*); a figure without a known name is `Unnamed` with its number. `index.csv` lists number, name, sheet, size, colours, source files and notes;
+  writing into the same folder again keeps its other lines.
+- **Game of a figure:** the digits before the last three (HIGH: 554 of 557 agree with a sorted collection of pictures, the other three are guests). For the mixed numbers 90 the folder of that collection counts (MEDIUM, `games` in `ffrk_names.json`). Five bosses stay in `Other`.
+- **Characters:** `battle` (512 × 512) and `battle menu` (256 × 64) as in `fldchr30_0`; `field` (256 × 512) as in `fldchr13_0`, from the figures of the theatre; `mini` and `frog` in the order of a battle sheet. Poses that a figure lacks are filled with the nearest one it has, and the note says so. Eleven riders and dragons do not fit into
+  24 × 24 dots and become still pictures.
+- **Monsters:** one picture as in `mon{model}_{variant}`: twice the size, top left, sides a power of two. A boss is put together from parts, so the calmest frame of its idle move is taken, parts that are turned or stretched by less than 6 % are drawn dot for dot, and an enlargement of the whole boss (1.5 × for the summoned beasts) is taken back.
+  Shadows and particles are left out.
+- **Equal pictures** are written once per character, and once per game where nobody has a name; the list names the first one.
+- A port item can name its files itself: `"files": [figure, ...]` in the source, the first one that has a pose gives it.
+
 ## Options ("how", `ffd/ports/convert.py`)
 
 | Option | Values | Meaning |

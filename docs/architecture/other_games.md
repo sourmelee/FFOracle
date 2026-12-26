@@ -55,7 +55,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
-| `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions |
+| `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions, `sheets.py` and `sheets_tab.py` write all figures by game |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
 
@@ -499,7 +499,7 @@ FFSentinel's `ffrk_cache.py --pack`. The Japanese app (`ffrk-app`, `.apk` 11.9.0
 | Battle Calculator | FFSentinel's `ffrk_rules`, which was checked beside the game's program |
 | Text | 15 tables |
 | Music | 13 songs and 60 sounds of the Japanese app (Ogg Vorbis). The other songs were streamed; *Songs: loops* lists all 537 |
-| Ports | [Heroes for Dimensions](../development/ports.md#heroes-of-record-keeper-ffdtitlesffrkportpy) |
+| Ports | [Heroes for Dimensions](../development/ports.md#heroes-of-record-keeper-ffdtitlesffrkportpy), and [everything by game](../development/ports.md#everything-by-game-ffdtitlesffrksheetspy) |
 | Compare | Not offered: no other edition is read |
 
 `drawing.Canvas` gives the reader's picture (`ffrk_media.Canvas`) 7 to 20 times faster; a test compares them. Tests: `tests/test_ffrk.py`, with your files `FFRK_DATA` and `FFRK_APP`.

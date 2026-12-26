@@ -14,7 +14,7 @@ from PIL import Image
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.sprites.mobile_to_android import convert_mobile_sheet_to_android, load_mapping_spec
-from ffd.titles.ffrk import data, port
+from ffd.titles.ffrk import data, port, sheets
 from ffd.titles.ffrk.battle import Attack, percents, reckon
 from ffd.titles.ffrk.drawing import Canvas, M, Picture
 from ffd.titles.ffrk.playback import Playback
@@ -190,6 +190,57 @@ class PortTests(Kept):
         self.assertEqual((image.size, spec, kind), ((192, 48), "character_battle.json", "battle"))
 
 
+class SheetTests(Kept):
+    ENEMIES = "lang/ab/character/enemy/"
+
+    def with_enemies(self):
+        content = files()
+        for number in (101006, 101008, 105001):
+            pictures, moves = figure(f"{self.ENEMIES}{number}/", {"idle": 1} if number != 105001 else {"walk": 1})
+            content.update(pictures)
+            content[f"{self.ENEMIES}{number}.sajson"] = moves
+        return data.FfrkGame(data.open_files(self.write("enemies", content)))
+
+    def test_people_of_a_game(self):
+        self.assertEqual(sheets.people(["Cloud", "Cloud Cloudy Wolf", "Cid"]), {"Cloud": "Cloud", "Cloud Cloudy Wolf": "Cloud", "Cid": "Cid"})
+        self.assertEqual(sheets.people(["Cecil Dark Knight", "Cecil Paladin", "Cecil Paladin Cosmic"]), dict.fromkeys(["Cecil Dark Knight", "Cecil Paladin", "Cecil Paladin Cosmic"], "Cecil"))
+        self.assertEqual(sheets.people(["Dark Knight", "Dark Mage"]), {"Dark Knight": "Dark Knight", "Dark Mage": "Dark Mage"})
+
+    def test_folder_names(self):
+        self.assertEqual([sheets.game_folder(x) for x in ("FF VII", "World of FF", "Record Keeper", "other series", "")], ["Final Fantasy VII", "World of Final Fantasy", "Record Keeper", "Other", "Other"])
+        self.assertEqual([sheets.beast("Garland I", "FF I"), sheets.beast("Ifrit VI / Shiva VI", "FF VI"), sheets.beast("Red XIII", "FF VII")], ["Garland", "Ifrit / Shiva", "Red XIII"])
+        self.assertEqual(sheets.clean('A / B: "C"?. '), "A, B C")
+
+    def test_what_there_is(self):
+        found = {(s.folder, s.stem) for s in sheets.sheets(self.with_enemies())}
+        self.assertEqual(found, {("Characters/Final Fantasy VII/Cloud", "Cloud 107001 battle"), ("Characters/Final Fantasy VII/Cloud", "Cloud 107001 field"), ("Monsters/Final Fantasy I/Unnamed 101006", "Unnamed 101006"),
+                                 ("Monsters/Final Fantasy I/Unnamed 101008", "Unnamed 101008"), ("Monsters/Final Fantasy V/Unnamed 105001", "Unnamed 105001")})
+
+    def test_monsters_are_written_twice_as_large_and_once(self):
+        game, out = self.with_enemies(), self.folder / "out"
+        beasts = [s for s in sheets.sheets(game) if s.kind == sheets.MONSTERS]
+        self.assertEqual(sheets.write(game, None, out, beasts, True, lambda _line: None), 2)
+        with Image.open(out / "Monsters/Final Fantasy I/Unnamed 101006/Unnamed 101006.png") as image:
+            self.assertEqual((image.size, image.getbbox(), image.convert("RGBA").getpixel((0, 0))), ((32, 64), (0, 0, 32, 48), colour("idle", 0)))
+        self.assertTrue((out / "Monsters/Final Fantasy I/Unnamed 101006/Unnamed 101006.dat").read_bytes().startswith(b"ICP"))
+        self.assertFalse((out / "Monsters/Final Fantasy I/Unnamed 101008").exists())
+        sheets.write(game, None, out, beasts[:1], False, lambda _line: None)                              # the list keeps the others
+        rows = (out / "index.csv").read_text(encoding="utf-8-sig").splitlines()
+        self.assertEqual(len(rows), 4)
+        self.assertIn("the same picture as Unnamed 101006.png", "".join(rows))
+
+    def test_characters_need_the_android_game(self):
+        game = self.game()
+        with self.assertRaises(LookupError):
+            sheets.make(game, sheets.sheets(game)[0])
+
+    def test_parts_of_a_boss_keep_their_dots(self):
+        pixels = bytes(v for i in range(64) for v in (i, 0, 0, 255))
+        canvas = sheets.Straight(20, 20)
+        canvas.draw(Picture(8, 8, pixels), (1.02, .01, -.01, .99, 10.3, 9.8), 8, 8, .5, .5)
+        self.assertEqual(canvas.image().crop((6, 6, 14, 14)).tobytes(), pixels)
+
+
 class DrawingTests(Kept):
     def test_fast_canvas_equals_the_readers(self):
         pixels = bytes(v for i in range(16 * 16) for v in (i, 255 - i, i * 7 % 256, 255 if i % 5 else 90))
@@ -301,6 +352,18 @@ class OwnersFilesTests(unittest.TestCase):
             _sheet, notes = port.sheet(self.game, number, "battle")
             self.assertFalse([n for n in notes if "no pose" in n], number)
         self.assertEqual((len(found), sum(port.turns(self.game, s) for s in found.values())), (311, 143))
+
+    def test_monsters_by_game(self):
+        found = sheets.sheets(self.game)
+        self.assertEqual({s.game for s in found if s.number in (190011, 190012, 190013)}, {"Final Fantasy Dimensions II"})
+        self.assertEqual({s.who for s in found if s.kind == sheets.CHARACTERS and s.number in (107001, 107013, 190021)}, {"Cloud"})
+        beasts = [s for s in found if s.kind == sheets.MONSTERS]
+        self.assertGreater(len(beasts), 900)
+        for sheet in beasts[::60]:
+            made, _notes = sheets.make(self.game, sheet)
+            for one in made:
+                small = one.image.resize((one.image.width // 2, one.image.height // 2), Image.NEAREST)
+                self.assertEqual(small.resize(one.image.size, Image.NEAREST).tobytes(), one.image.tobytes(), sheet.stem)
 
     def test_scripts_and_cues(self):
         from ffd.titles.ffrk.scripts import FfrkAiService, FfrkEventService

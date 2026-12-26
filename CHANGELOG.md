@@ -27,6 +27,9 @@ commit as the changelog entry.
 - **Battle Calculator, Record Keeper** (Battle): damage, critical damage, healing, limits, chains, hit chance, turn times and the Soul Break gauge from the game's own rules, with a curve that shows where more attack stops helping.
 - **Ports, Record Keeper heroes for Final Fantasy Dimensions**: a hero of Record Keeper is as large as a figure of the phone game, so all 311 heroes and outfits can become the battle sheet of any job and member, with the small sheet of the menus, and 143 of them
   a member's own sheet with the walk in four directions. The page shows every move beside the original, and *Build* writes a new `main.obb` or a folder for FFSeraph.
+- **Ports, everything of Record Keeper by game**: all characters and monsters of Record Keeper as sheets in the layout of Final Fantasy Dimensions, without replacing anybody there: `Characters/Final Fantasy VII/Cloud/...`,
+  `Monsters/Final Fantasy V/Iron Claw/...`, with a list `index.csv`. Battle sheets with their menu sheets, sheets that walk in four directions (also for 400 people of the theatre), heroes shrunk and as frogs, and bosses and enemies as still
+  pictures. Write everything or only the games and characters you select, as PNG and, if you like, as files of the Android game. Also `tools/ffrk_sheets.py`.
 - `tools/ffsentinel_sync.py --only TEXT`: copy single readers from FFSentinel while others are still being worked on.
 - **Saves** (Project): the saved games in the scratchpads of *Final Fantasy* and *Final Fantasy II* for i-mode phones and on the user disk of *Final Fantasy* for MSX2, which has a field of its own in Sources. Members side by side with
   everything they wear, magic, things, words learnt, place, gil and time, opened chests with what they held, and the flags of the story with the events that use them. They are only read; *Save as JSON* and the export write them out.

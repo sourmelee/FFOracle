@@ -513,10 +513,20 @@ def names(store, collection, say=lambda *a: None):
     return sorted(out, key=lambda r: (r[1], -r[2]))
 
 
+#: folder of the collection -> game, for figures whose number does not say it
+GAMES = {**{'FF%d' % i: 'FF ' + w for i, w in enumerate('I II III IV V VI VII VIII IX X XI XII XIII XIV XV'.split(), 1)}, 'FFT': 'FF Tactics', 'FFT0': 'FF Type-0', 'Core': 'Record Keeper', 'Classes': 'Record Keeper',
+         'Special Events': 'Record Keeper', 'Mobius': 'Mobius FF', 'Brave Exvius': 'FF Brave Exvius', 'World of Final Fantasy': 'World of FF', 'Dimensions': 'FF Dimensions II', 'Kingdom Hearts': 'Kingdom Hearts', 'Dissidia': 'Dissidia FF'}
+
+
 def name_list(store, rows):
-    """{heroes, bosses, others: {number: name}} from what names() found, for data/ffrk_names.json. The bosses 2xxxxx, 3xxxxx and 4xxxxx with the
-    same last five digits are one boss (seen for every pair that has a name twice, and by eye); 1, 5, 6 and 8 count for themselves."""
-    out = {'heroes': {}, 'bosses': {}, 'others': {}}; found = collections.defaultdict(list)
+    """{heroes, bosses, others: {number: name}, games: {number: game}} from what names() found, for data/ffrk_names.json. The bosses 2xxxxx, 3xxxxx
+    and 4xxxxx with the same last five digits are one boss (seen for every pair that has a name twice, and by eye); 1, 5, 6 and 8 count for
+    themselves. The digits before the last three are the game (554 of 557 matches
+    agree, the other three are guests); 90 is a mixed bag, so there the folder counts."""
+    out = {'heroes': {}, 'bosses': {}, 'others': {}, 'games': {}}; found = collections.defaultdict(list)
+    for n, k, c in sorted(rows, key=lambda r: -float(r[2])):
+        m = re.match(r'lang/ab/character/(?:player/sab|boss|summon)/(\d*90\d{3})\b', k); w = GAMES.get(n.split('/')[-2])
+        if m and w: out['games'].setdefault(m[1], w)
     for n, k, c in rows:
         m = re.match(r'lang/ab/character/(player/sab|boss|dot/boss|summon)/(\d+)', k); w = re.sub(r'^.* - |\.png$', '', n)
         if m and not w.endswith(' Monsters') and w not in found[m[1], m[2]]: found[m[1], m[2]].append(w)
@@ -528,6 +538,9 @@ def name_list(store, rows):
         if m and m[1] + m[2] not in B:
             w = next((B[x + m[2]] for x in '234' if x + m[2] in B), None)
             if w: B[m[1] + m[2]] = w
+        if m and m[1] + m[2] not in out['games']:
+            w = next((out['games'][x + m[2]] for x in '234' if x + m[2] in out['games']), None)
+            if w: out['games'][m[1] + m[2]] = w
     return {k: dict(sorted(v.items(), key=lambda r: int(r[0]))) for k, v in out.items()}
 
 

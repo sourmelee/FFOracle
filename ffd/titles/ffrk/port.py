@@ -89,6 +89,11 @@ def _pose(game, figures, wanted) -> Tuple[Optional[Image.Image], int, str]:
     return None, 0, ""
 
 
+def _any(game, figures) -> tuple:
+    """Whatever pose a figure has, for the few of the theatre that never stand still."""
+    return tuple((name, 0) for file in figures for name, move in M.figure(game.store, file).moves.items() if move["frames"])
+
+
 def sheet(game: FfrkGame, number: int, kind: str) -> Tuple[Image.Image, List[str]]:
     """The poses of a hero laid out like a sheet of the phone, one dot for one, and what there is to say about it."""
     source = sources(game).get(int(number))
@@ -96,11 +101,16 @@ def sheet(game: FfrkGame, number: int, kind: str) -> Tuple[Image.Image, List[str
         raise LookupError(f"Record Keeper has no hero {number}")
     if kind == "field" and not turns(game, source):
         raise LookupError(f"hero {number} has no figure that turns round, so there is no walk in four directions")
+    return layout(game, [f for f in ((source.theatre, source.figure) if kind == "field" else (source.figure,)) if f], kind)
+
+
+def layout(game: FfrkGame, figures: List[str], kind: str) -> Tuple[Image.Image, List[str]]:
+    """The same for files of figures: the first one that has a pose gives it."""
     cells, columns, rows, _spec = SHEETS[kind]
-    figures = [f for f in ((source.theatre, source.figure) if kind == "field" else (source.figure,)) if f]
     out, notes, cut, lost = Image.new("RGBA", (columns * CELL[0], rows * CELL[1])), [], [], 0
+    last = _any(game, figures)
     for (column, row), wanted in cells.items():
-        image, across, used = _pose(game, figures, (*wanted, ("idle", 0)))
+        image, across, used = _pose(game, figures, (*wanted, ("idle", 0), *last))
         if image is None:
             notes.append(f"no pose for cell {column},{row}")
             continue
@@ -165,7 +175,8 @@ def game_for(source: dict) -> FfrkGame:
 def convert(source: dict, options: dict) -> Tuple[Image.Image, str, str, List[str]]:
     """For ``ports.convert``: (sheet, name of its mapping spec, kind, notes)."""
     kind = source.get("sheet", "battle")
-    image, notes = sheet(game_for(source), int(source["entry"]), kind)
+    game = game_for(source)
+    image, notes = layout(game, source["files"], kind) if source.get("files") else sheet(game, int(source["entry"]), kind)
     name = options.get("spec", "auto")
     return image, SHEETS[kind][3] if name in (None, "auto") else name, kind, notes
 
