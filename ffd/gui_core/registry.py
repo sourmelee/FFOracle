@@ -122,7 +122,7 @@ VIEWS = (
           **_roms(("Characters", "CharacterTab"), ("Monsters", "MonsterTab"), ("Tilesets", "TilesetTab"),
                       ("Backgrounds", "BackgroundTab"), ("Battle effects", "EffectTab"))),
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",),
-          ffrk=[("Animation", "titles.ffrk.player:PlayerTab")]),
+          ffrk=[("Animation", "titles.ffrk.player:PlayerTab")], ff7psx=[("Animation", "titles.ff7psx.motion_tab:MotionTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")],
           **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS}),

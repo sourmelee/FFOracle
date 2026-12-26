@@ -114,7 +114,7 @@ EDITIONS = (
             "a Final Fantasy VI Advance file (.gba, USA)", "ff6gba"),
     Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _WITH_SHOWS, lambda data: "ff6-psx" in data.titles,
             "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
-    Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"}, lambda data: "ff7-psx" in data.titles,
+    Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation"}, lambda data: "ff7-psx" in data.titles,
             "the first disc of Final Fantasy VII (.chd, USA)", "ff7psx"),
     Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,
             "the data folder of Final Fantasy Record Keeper for Android", "ffrk"),

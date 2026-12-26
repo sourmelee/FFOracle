@@ -11,7 +11,7 @@ from ffd import titles
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.titles.ff7psx.data import KEY, SQUARE, WORLDS, game_of, name_of
-from ffd.titles.ff7psx.pictures import BODIES, armed
+from ffd.titles.ff7psx.pictures import BODIES, Fighter, Figure, actors, armed
 from ffd.titles.ff7psx.scripts import Ff7AiService, Ff7EventService
 from ffd.titles.ff7psx.tables import TABLES
 from ffd.titles.ffsentinel import load_json, tool
@@ -133,6 +133,47 @@ class RetailTests(unittest.TestCase):
             picture.make()
         kept = self.game.disc._kept["last", "dots"]
         self.assertLessEqual(len(kept), 12)
+
+    def test_motions(self):
+        everybody = {key: actor for key, _name, _group, actor in actors(self.game)}
+        self.assertEqual(len(everybody), 5652 + 370)
+        for key in ("battle_cloud", "weapon038", "enemy022", "field332_03", "world_member0"):
+            actor = everybody[key]
+            frames = actor.motions()
+            number = max(range(len(frames)), key=frames.__getitem__)
+            fit = actor.fit(number, 200, 128)
+            first, later = actor.draw(number, 0, 200, 128, fit), actor.draw(number, frames[number] // 2, 200, 128, fit)
+            self.assertTrue(first.getbbox() and later.getbbox(), key)
+            self.assertNotEqual(first.tobytes(), later.tobytes(), key)
+        self.assertEqual((Fighter(self.game, "CLOUD").motions()[2], Figure(self.game, 332, 3).motions()[10]), (45, 55))
+
+    def test_the_animation_page(self):
+        import tkinter as tk
+        from ffd.titles.ff7psx.motion_tab import MotionTab
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        try:
+            root.withdraw()
+            page = MotionTab(root, self.data)
+            page.on_data_change()
+            page.size.set("256")
+            page.show("enemy022", 4)
+            self.assertEqual(page.count, 2)
+            page.start()
+            root.update()
+            self.assertTrue(page.playing)
+            page.stop()
+            with tempfile.TemporaryDirectory() as folder:
+                page.write(Path(folder) / "a.png")
+                from PIL import Image
+                with Image.open(Path(folder) / "a.png") as image:
+                    self.assertEqual(image.n_frames, 2)
+            page.destroy()
+        finally:
+            root.destroy()
+            gc.collect()
 
     def test_scripts(self):
         events = Ff7EventService(self.game)

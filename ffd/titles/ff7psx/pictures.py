@@ -194,7 +194,7 @@ def _people(game):
         whose = {e["figure"]: f.people[who] for who, e in f.standing.items() if "figure" in e}
         whose.update({e["figure"]: names[e["member"]] for e in f.standing.values() if "figure" in e and e.get("member", 99) < len(names)})
         for i in range(len(f.models)):
-            yield (f"field{number:03d}_{i:02d}", f"{whose.get(i, 'nobody')}, {f.name}", "In the fields", Figure(game, number, i))
+            yield (f"field{number:03d}_{i:02d}", f"{whose.get(i, 'nobody') or 'without a name'}, {game.place(number)}", "In the fields", Figure(game, number, i))
 
 
 def _enemies(game):
