@@ -109,12 +109,14 @@ class Ff7EventService:
 
 
 class Ff7AiService:
-    """Battle scripts of the monsters, then those of the battles and of the members."""
+    """Battle scripts of the monsters, then those of the members."""
+    MEMBERS_AT = 1000
 
     def __init__(self, game: Ff7Game):
         self.game, disc = game, game.disc
-        self.owners = [("monster", r.id, r.name) for r in game.tables.rows("monsters")]
-        self.owners += [("member", i, name) for i, name in enumerate(tool("ff7_psx").MEMBERS[:len(disc.member_scripts())])]
+        #: a monster has its own number, as in the table; the members follow from ``MEMBERS_AT``
+        self.owners = {r.id: ("monster", r.id, r.name) for r in game.tables.rows("monsters")}
+        self.owners.update((self.MEMBERS_AT + i, ("member", i, name)) for i, name in enumerate(tool("ff7_psx").MEMBERS[:len(disc.member_scripts())]))
 
     def _scripts(self, slot):
         kind, i, _name = self.owners[slot]
@@ -125,7 +127,7 @@ class Ff7AiService:
         return disc.monster_scripts(m["scene"])[m["place"]] or {}, m["scene"]
 
     def scripts(self, _bank):
-        return [(slot, f"{name}" + (" (member)" if kind == "member" else ""), not self._scripts(slot)[0]) for slot, (kind, _i, name) in enumerate(self.owners)]
+        return [(slot, f"{name}" + (" (member)" if kind == "member" else ""), not self._scripts(slot)[0]) for slot, (kind, _i, name) in self.owners.items()]
 
     def listing(self, _bank, slot):
         reader, lines = tool("ff7_ai"), []

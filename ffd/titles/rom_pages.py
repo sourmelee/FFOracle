@@ -421,7 +421,7 @@ class MapTab(_Rom, TabBase):
         for kind, tree in self.lists.items():
             tree.delete(*tree.get_children())
             for i, item in enumerate(objects[kind]):
-                tree.insert("", "end", iid=str(i), text=f"{i}  {item['x']},{item['y']}", values=(game.line(kind, item),))
+                tree.insert("", "end", iid=str(i), text=f"{i}  " + ("no place" if item.get("nowhere") else f"{item['x']},{item['y']}"), values=(game.line(kind, item),))
 
     def _draw(self):
         if self.current is None:
@@ -454,7 +454,7 @@ class MapTab(_Rom, TabBase):
     def _open_chest(self, item):
         view = self.app.open_view(self._page("BrowserTab")) if item and self.app is not None else None
         if view is not None:
-            view.goto("chests", item["number"])
+            view.goto(getattr(self.game, "chest_table", "chests"), item["number"])
 
 
 class _Viewed:

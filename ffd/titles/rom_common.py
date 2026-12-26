@@ -33,6 +33,8 @@ def draw_objects(image, objects, tile, kinds):
     for kind in kinds:
         colour = KINDS[kind][1]
         for i, item in enumerate(objects[kind]):
+            if item.get("nowhere"):               # listed, but the game gives it no place
+                continue
             x, y = item["x"] * tile, item["y"] * tile
             right, bottom = x + item.get("wide", 1) * tile - 1, y + item.get("high", 1) * tile - 1
             draw.rectangle((x, y, right, bottom), outline=colour, width=2 if tile >= 16 else 1)

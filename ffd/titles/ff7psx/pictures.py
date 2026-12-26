@@ -23,10 +23,10 @@ def rgba(made) -> Image.Image:
 
 
 # ---------------------------------------------------------------- figures
-def fighter(game, name, motion=0, frame=0, angle=TURN, size=SIZE, fit=None) -> Image.Image:
-    """A body of a battle: ``CLOUD``, ``ENEMY016``."""
+def fighter(game, name, motion=0, frame=0, angle=TURN, size=SIZE, fit=None, weapon=0) -> Image.Image:
+    """A body of a battle: ``CLOUD``, ``ENEMY016``; ``weapon`` is one of the 16 models a member's file brings."""
     body = game.disc.body(name)
-    return psx3d.fitted(tool("ff7_battle_models").polygons(body, motion, frame, turned(angle)), game.disc.kept("dots " + name, body.memory), size, size, frame=fit)
+    return psx3d.fitted(tool("ff7_battle_models").polygons(body, motion, frame, turned(angle), weapon), game.disc.kept("dots " + name, body.memory), size, size, frame=fit)
 
 
 def figure(game, number, i, motion=0, frame=0, angle=TURN, size=SIZE, fit=None) -> Image.Image:
@@ -75,13 +75,33 @@ def sheet(images, wide=1024) -> Image.Image:
     return out
 
 
+def armed(game, weapon: int):
+    """(name of the body, model) for a weapon: the low half of its byte is the model, the high half chooses
+    among the bodies of Barret and Vincent, which differ in their motions | HIGH"""
+    row = game.disc.fields("weapons", weapon)
+    who = next((i for i in range(16) if row["members"] >> i & 1), 0)
+    name = "SEFIROS" if who == 10 else list(BODIES)[who % 9]
+    kind = row["figure"] >> 4
+    return name + (str(kind + 1) if kind and name in ("BARRETT", "VINSENT") else ""), row["figure"] & 15
+
+
 # ------------------------------------------------------------------ lists
+#: files of the bodies in battle, in the order of the members, then who else has one | names of the files HIGH, who it is from the picture
+BODIES = {"CLOUD": "Cloud", "BARRETT": "Barret", "TIFA": "Tifa", "EARITH": "Aeris", "RED13": "Red XIII", "YUFI": "Yuffie", "KETCY": "Cait Sith", "VINSENT": "Vincent", "CID": "Cid",
+          "BARRETT2": "Barret, moves for machine guns", "BARRETT3": "Barret, moves for cannons", "BARRETT4": "Barret, moves for the laser",
+          "VINSENT2": "Vincent, moves for shotguns", "VINSENT3": "Vincent, moves for rifles", "HICLOUD": "Cloud, HICLOUD", "SEFIROS": "Sephiroth", "GALL": "Galian Beast", "DEATHGIG": "Death Gigas", "HELLMASK": "Hellmasker", "CHAOS": "Chaos"}
+
+
 def _characters(game):
     disc, names = game.disc, tool("ff7_psx").MEMBERS
-    for name in disc.body_files():
-        name = name.partition("/")[2].partition(".")[0]
-        if not name.startswith("ENEMY"):
-            yield Picture(f"battle_{name.lower()}", ("Hi-" + name[2:].capitalize()) if name.startswith("HI") else name.capitalize(), "Members in battle", lambda n=name: fighter(game, n))
+    there = {name.partition("/")[2].partition(".")[0] for name in disc.body_files()}
+    for name in (*(n for n in BODIES if n in there), *sorted(n for n in there if n not in BODIES and not n.startswith("ENEMY"))):
+        yield Picture(f"battle_{name.lower()}", BODIES.get(name, name.capitalize()), "Members in battle", lambda n=name: fighter(game, n))
+    for i, what in enumerate(disc.texts("weapon_names")):
+        if what:
+            name, model = armed(game, i)
+            shown = BODIES[name].partition(",")[0]
+            yield Picture(f"weapon{i:03d}", f"{what}, {shown}", "Weapons in battle", lambda n=name, m=model: fighter(game, n, weapon=m))
     roles = tool("ff7_world").ROLE_NAMES
     for i, who in enumerate((*names[:9], "chocobo", "chocobo")):
         yield Picture(f"world_member{i}", who, "On the world map", lambda i=i: walker(game, "WM3.BSZ", i))
@@ -117,9 +137,8 @@ def _effects(game):
     users = shows.users()
 
     def make(name):
-        found = shows.pictures(name)
-        return sheet([rgba((w, h, menus.rgba(c[0], d))) for _p, c, w, h, d in found]) if found else Image.new("RGBA", (16, 16))
-    for name in sorted(set(shows.files)):
+        return sheet([rgba((w, h, menus.rgba(c[0], d))) for _p, c, w, h, d in shows.pictures(name)])
+    for name in game.drawn_shows:
         who = ", ".join(dict.fromkeys(n.strip(' "“”') for _k, _i, n in users.get(name, [])))
         yield Picture(name.partition("/")[2].replace(".", "_").lower(), who[:60] or f"{name.partition('/')[2]}, no known user", "Pictures in the shows", lambda n=name: make(n))
 

@@ -30,6 +30,11 @@ def one_line(text: str) -> str:
     return " ".join(text.replace("\f", " / ").split())
 
 
+def name_of(text: str) -> str:
+    """The name of a place without the marks around a member's name."""
+    return re.sub(r"\{([^}]*)\}", r"\1", one_line(text))
+
+
 def canvas_image(w, h, rgba) -> Image.Image:
     return Image.frombytes("RGBA", (w, h), bytes(rgba))
 
@@ -39,6 +44,7 @@ class Ff7Game:
     worlds = len(WORLDS)
     world_numbers = tuple(WORLDS)
     world_scale = "a quarter of its"
+    chest_table = "found"
     kept = 6                               # map pictures in memory
 
     def __init__(self, path, version: str = "USA"):
@@ -117,7 +123,7 @@ class Ff7Game:
         if number in WORLDS:
             return WORLDS[number][1]
         f = self.fields.get(number)
-        return f"{one_line(f.shown_name)} ({f.name})".strip() if f else (self.disc.fields_list()[number] if 0 <= number < len(self.disc.fields_list()) else "")
+        return f"{name_of(f.shown_name)} ({f.name})".strip() if f else (self.disc.fields_list()[number] if 0 <= number < len(self.disc.fields_list()) else "")
 
     def map_label(self, number: int) -> str:
         return self.place(number) if number in WORLDS else f"{number}  {self.place(number)}"
@@ -155,7 +161,7 @@ class Ff7Game:
                     found["people"].append({**self._on_picture(number, e["at"]), "who": who, "name": f.people[who], "figure": e.get("figure"), "facing": e.get("facing"), "shown": e.get("shown", True)})
             for row in self.tables.found_in(number):
                 at = f.standing.get(row.fields["person_number"], {}).get("at")
-                found["chests"].append({**(self._on_picture(number, at) if at else {"x": 0, "y": 0}), "number": row.id, "what": row.name})
+                found["chests"].append({**(self._on_picture(number, at) if at else {"x": 0, "y": 0, "nowhere": True}), "number": row.id, "what": row.name})
         return self._objects[number]
 
     def _world_objects(self, world, found):
@@ -235,7 +241,7 @@ class Ff7Game:
         """Label -> maker of a list of texts. A line of a field stands behind the field's name and its number there."""
         disc, menus = self.disc, self.menus
         words = {name: name.replace("_", " ").capitalize() for name in tool("ff7_psx").TEXTS}
-        out = {"Dialogue of the fields": lambda: [f"[{f.name} {i}] {t}" for f in self.fields.values() for i, t in enumerate(f.texts)]}
+        out = {"Dialogue of the fields": lambda: [f"[{f.name} {i}] " + t.replace("\f", "\n\n") for f in self.fields.values() for i, t in enumerate(f.texts)]}
         out.update({label: lambda n=name: disc.texts(n) for name, label in words.items()})
         out["World"] = lambda: disc.world_texts
         out["Menus"] = lambda: [f"[{name}] {t}" for name in tool("ff7_menus").TEXTS for _p, t in menus.texts(name)]
@@ -251,9 +257,17 @@ class Ff7Game:
         """(gallery page, key) of the picture of a record, for the Data Browser."""
         if table == "monsters":
             return "monsters", f"enemy{row.id:03d}"
+        if table == "weapons":
+            return "characters", f"weapon{row.id:03d}"
         if table == "members" and row.id < 9:
-            return "characters", f"member{row.id}"
+            from .pictures import BODIES
+            return "characters", f"battle_{list(BODIES)[row.id].lower()}"
         return None
+
+    @cached_property
+    def drawn_shows(self) -> List[str]:
+        """Files of shows that bring pictures; the others work with those already in memory."""
+        return [name for name in sorted(set(self.shows.files)) if self.shows.pictures(name)]
 
     # ------------------------------------------------------------- music
     def _songs_in(self, blob) -> list:
@@ -283,7 +297,7 @@ class Ff7Game:
         for number, f in self.fields.items():
             script = f.part("script")
             if f.song_places:
-                add(script[min(f.song_places):], one_line(f.shown_name) or f.name)
+                add(script[min(f.song_places):], name_of(f.shown_name) or f.name)
         for name in tool("ff7_world").SETS_OF:
             add(self.disc.pictures(name).b, "the world map" if name not in "BC" else "under water" if name == "B" else "the snow field")
         for name in self.disc.sizes:
