@@ -1,6 +1,35 @@
 {
  "edition": "PlayStation, USA 1997 (SCUS-94163 to 94165)",
  "note": "Places in KERNEL.BIN are counted in the unpacked section; addresses are those of the running program. read_at: a routine that uses the record.",
+ "words": {
+  "answer": {
+   "0": "dies of it",
+   "1": "is always hit by it",
+   "2": "takes double",
+   "3": "takes it as usual",
+   "4": "takes half",
+   "5": "takes nothing",
+   "6": "is healed by it",
+   "7": "gets all HP from it"
+  },
+  "attribute": {
+   "0": "strength",
+   "1": "vitality",
+   "2": "magic",
+   "3": "spirit",
+   "4": "dexterity",
+   "5": "luck"
+  },
+  "kinds": {
+   "0": "as usual",
+   "1": "the party begins",
+   "2": "from behind",
+   "3": "from the side",
+   "4": "from both sides",
+   "5": "from the side, turned round",
+   "8": "as usual, places kept"
+  }
+ },
  "bitsets": {
   "targets": [
    "can choose",

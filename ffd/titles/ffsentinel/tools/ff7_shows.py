@@ -47,10 +47,10 @@ class Shows:
                 l = self.list(kind)
                 if show < len(l) and l[show]: out[l[show]].append((what, number, name.strip()))
             for i in range(128):
-                kind = 'magic' if i < 56 else 'summons' if i < 72 else 'enemy skills' if i < 96 else 'limits'; put(kind, F.Game.fields(g, 'attacks', i)['show'], kind, i, g.attack_name(i))
+                kind = 'magic' if i < 56 else 'summons' if i < 72 else 'enemy skills' if i < 96 else 'limits'; put(kind, g.fields('attacks', i)['show'], kind, i, g.attack_name(i))
             for i in range(72): put('limits', g.limit(i)['show'], 'limits', 128 + i, g.attack_name(128 + i))
             for i, n in enumerate(g.names('items')):
-                if n.strip(): put('things', F.Game.fields(g, 'items', i)['show'], 'things', i, n)
+                if n.strip(): put('things', g.fields('items', i)['show'], 'things', i, n)
             for i, n in enumerate(g.names('weapons')): put('weapons', i, 'weapons', i, n)
             seen = set()
             for s in range(256):

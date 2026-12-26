@@ -323,7 +323,7 @@ class Game(F.Game):
         return self.kept('field %d' % i, lambda: Field(self, i, names[i]))
 
     @property
-    def fields(self): return [self.field(i) for i in range(FIELDS)]
+    def every_field(self): return [self.field(i) for i in range(FIELDS)]
 
     def battle_name(self, n):
         b = self.battle(n)['places'] if n < self.BATTLES else []; names = [self.monster(p['monster'])['name'] for p in b if self.monster(p['monster'])]
@@ -332,7 +332,7 @@ class Game(F.Game):
 
 def check(g):
     good = bad = commands = texts = floor = exits = tiles = 0; use = {}; problems = []
-    for f in g.fields:
+    for f in g.every_field:
         if not f.there: continue
         s = f.part('script'); marks = {x for e in (f._get() and f._starts) for x in e}; p = f.code_at; hit = set()
         while p < f.texts_at:
@@ -348,7 +348,7 @@ def check(g):
         texts += len(f.texts); exits += len(f.gates['exits'])
         good += ok; bad += not ok
         if not ok: problems.append(f.name)
-    print('%s %d fields come out to the byte (%d stand-ins are empty): %d commands of %d kinds, %d texts, %d triangles of floor, %d ways out, %d tiles' % ('ok  ' if not bad else 'BAD ', good, sum(not f.there for f in g.fields), commands, len(use), texts, floor, exits, tiles))
+    print('%s %d fields come out to the byte (%d stand-ins are empty): %d commands of %d kinds, %d texts, %d triangles of floor, %d ways out, %d tiles' % ('ok  ' if not bad else 'BAD ', good, sum(not f.there for f in g.every_field), commands, len(use), texts, floor, exits, tiles))
     for x in problems: print('     ' + x)
     return not bad
 
@@ -373,17 +373,17 @@ def main():
     a = A.parse_args(); g = Game(a.disc); only = [int(x) for x in a.only.split(',')] if a.only else None
     if a.check: sys.exit(not check(g))
     if a.list:
-        for f in g.fields: print('%3d %-9s %s' % (f.number, f.name, '%-34s %2d people, %3d texts' % (f.shown_name.replace('\n', ' '), len(f.people), len(f.texts)) if f.there else '-'))
+        for f in g.every_field: print('%3d %-9s %s' % (f.number, f.name, '%-34s %2d people, %3d texts' % (f.shown_name.replace('\n', ' '), len(f.people), len(f.texts)) if f.there else '-'))
     if a.show: show(g, g.field(a.show))
     if a.picture: q = g.field(a.picture[0]).picture(only, a.states); png(a.picture[1], *q[:3]); print('%d x %d' % q[:2])
     if a.pictures:
         os.makedirs(a.pictures, exist_ok=True)
-        for f in g.fields:
+        for f in g.every_field:
             q = f.picture(only, a.states) if f.there else None
             if q: png(os.path.join(a.pictures, '%03d_%s.png' % (f.number, f.name)), *q[:3])
     if a.uses:
         c = int(a.uses, 16)
-        for f in g.fields:
+        for f in g.every_field:
             for i, who in enumerate(f.people if f.there else ()):
                 for k, (s, e) in f.scripts(i).items():
                     for p, op, x in f.steps(s, e):

@@ -55,9 +55,10 @@ def _view(key, label, group, *pages, needs=(), **other):
 ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc", "ff1psx": "titles.ff1psx.views:Psx", "ff1gba": "titles.ff1gba.views:Gba", "ff1psp": "titles.ff1psp.views:Psp", "ff13ds": "titles.ff1psp.views:N3ds", "ff1android": "titles.ff1psp.views:Android", "ff1msx": "titles.ff1msx.views:Msx", "ff1imode": "titles.ff1imode.views:Imode", "ff2imode": "titles.ff2imode.views:Imode", "ff2nes": "titles.ff2nes.views:Nes", "ff2wsc": "titles.ff2wsc.views:Wsc", "ff2psx": "titles.ff2psx.views:Psx", "ff2gba": "titles.ff2gba.views:Gba", "ff2psp": "titles.ff2psp.views:Psp", "ff2android": "titles.ff2psp.views:Android", "ff3nes": "titles.ff3nes.views:Nes", "ff4snes": "titles.ff4rom.views:Snes", "ff4gba": "titles.ff4gba.views:Gba", "ff4wsc": "titles.ff4wsc.views:Wsc", "ff4psx": "titles.ff4rom.views:Psx", "ff4psp": "titles.ff4psp.views:Psp", "ff4phone": "titles.ff4phone.views:Ff4Phone", "ff4ayphone": "titles.ff4phone.views:AfterYears", "ff4aypsp": "titles.ff4phone.views:AfterYearsPsp",
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
+        "ff7psx": "titles.ff7psx.views:Psx",
         "ffrk": "titles.ffrk.views:Rk"}
 #: those whose menus are pictures of their own
-WITH_INTERFACE = ("ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+WITH_INTERFACE = ("ff7psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
 WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
@@ -66,6 +67,10 @@ WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff
 WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
+
+
+#: those whose places are painted whole, not put together from tiles
+WITHOUT_TILESETS = ("ff7psx",)
 
 
 def _roms(*pages):
@@ -79,6 +84,8 @@ def _roms(*pages):
             out[family] = [p for p in out[family] if not p[1].endswith("EffectTab")]
         for family in WITH_INTERFACE:
             out[family].append(("Interface", ROMS[family] + "InterfaceTab"))
+        for family in WITHOUT_TILESETS:
+            out[family] = [p for p in out[family] if not p[1].endswith("TilesetTab")]
     return out
 
 
