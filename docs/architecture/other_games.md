@@ -486,7 +486,7 @@ with a floor of triangles under them, figures and worlds are polygons; the share
 
 | View | State |
 | --- | --- |
-| Maps | 703 fields and three worlds (land, under water, snow). A field's marks are its doors, people, finds and triggers, put on the picture through the field's own camera; a find whose giver stands nowhere is listed as "no place". The picture of field 778 (`tunnel_6`) is damaged on the discs themselves; 736 has the same picture whole. The worlds are drawn from above at a quarter of their size; their marks are pieces of land that start a script |
+| Maps | 703 fields and three worlds (land, under water, snow). A field's marks are its doors, people, finds and triggers, put on the picture through the field's own camera; a find whose giver stands nowhere is listed as "no place". The file of field 778's picture (`tunnel_6`) has a hole on disc 1; it is shown from `tunnel_4`, the same file on discs 2 and 3. The worlds are drawn from above at a quarter of their size; their marks are pieces of land that start a script |
 | Script Tools | All field, world and battle scripts in words. Usage finds every script that gives a thing, begins a battle, opens a shop or leads to a field. Listing only: there is no stepper |
 | Data Browser | 21 tables with links: monsters, battles, attacks, limits, things, Materia, shops and who opens them, finds, levels, fields, what one meets on the world map, shows and who uses them, prizes of the chocobo races. Names of unused test monsters are Japanese bytes in the American letters and look odd |
 | Characters, Monsters | Every figure standing (motion 0, first frame), 256 × 256: 5,465 of the fields, 39 of the world map, 20 of battle, each of the 128 weapons in the hands of its owner, 370 monsters |

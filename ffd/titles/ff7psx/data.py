@@ -212,7 +212,7 @@ class Ff7Game:
         f = self.fields[number]
         out = [f"file {f.name}", f"{len(f.people)} people in the script, {len(f.models)} figures, {len(f.texts)} texts, {len(f.floor)} triangles of floor"]
         if f.name == "tunnel_6":
-            out.append("The picture is damaged on the discs themselves: 12,288 bytes of its file are wiped. tunnel_4 has the same picture whole.")
+            out.append("The file of this picture has a hole of 12,288 bytes on disc 1. Shown is tunnel_4's, which is the same file on discs 2 and 3.")
         songs = self.songs_of(number)
         if songs:
             out.append("songs " + ", ".join(map(str, songs)))

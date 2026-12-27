@@ -240,7 +240,8 @@ class Field:
     # -- what is painted behind -----------------------------------------------------------------------
     def memory(self):
         """Picture memory, 1024 x 512 numbers of 16 bits, with the pictures of the field."""
-        b = F.lzs(self.game.read(self.file + '.MIM')); out = bytearray(1024 * 512 * 2); p = 0
+        name = self.file.replace('TUNNEL_6', 'TUNNEL_4')                       # one file on discs 2 and 3; TUNNEL_6 has a hole on disc 1
+        b = F.lzs(self.game.read(name + '.MIM')); out = bytearray(1024 * 512 * 2); p = 0
         while p + 12 <= len(b):
             n, x, y, w, h = struct.unpack_from('<I4H', b, p)
             if n < 12 or w > 1024 or h > 512 or w * h * 2 > n: break                     # a block cut short (tunnel_6) is taken as far as it goes
