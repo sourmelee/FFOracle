@@ -127,6 +127,13 @@ class RetailTests(unittest.TestCase):
             self.assertTrue(game.notes(number))
         self.assertEqual([t.get("nowhere") for t in game.objects(1002)["triggers"]], [True])
 
+    def test_every_field_has_a_picture(self):
+        for number in self.game.fields:
+            image, _tile = self.game.map_image(number)
+            self.assertGreaterEqual(min(image.size), 64, number)
+        self.assertGreater(len(self.game.map_image(778)[0].getcolors(1 << 20)), 100)       # the one with a hole in its file
+        self.assertIn("damaged", " ".join(self.game.notes(778)))
+
     def test_memory_stays_small(self):
         """A console's picture memory is about 5 MB in Python: only the last ones may stay."""
         for picture in list(self.game.pictures("characters"))[300:360]:

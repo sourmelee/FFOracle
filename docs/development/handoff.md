@@ -248,7 +248,7 @@ games: equal to the last dot. Open: sound effects are listed, not played; damage
 
 **Unreleased, 2026-12-26: Final Fantasy VII for PlayStation.** `ffd/titles/ff7psx/` (edition `ff7-psx`, first disc, USA) and `ffd/titles/psx3d.py`, which paints polygons as the console does. Readers and evidence are FFSentinel's `ff7_*.py`, synced copies in
 `ffd/titles/ffsentinel/`. What each page shows and what is missing: [Other games](../architecture/other_games.md#final-fantasy-vii-on-playstation-what-is-there). Accepted decisions: the owner's order is VII, VIII, IX, then III and IV for the DS; films are skipped; saves wait for real ones.
-Checked: `tests/test_ff7_psx.py`, 16 tests, of which 8 read a disc (`FF7_PSX_DISC`); every page opened with the disc; every part exported. Found on the way: readers kept each figure's picture memory, about 5 MB, for good; `Game.kept(..., last=n)` now bounds it.
+Checked: `tests/test_ff7_psx.py`, 17 tests, of which 9 read a disc (`FF7_PSX_DISC`); every page opened with the disc; every part exported. Found on the way: readers kept each figure's picture memory, about 5 MB, for good; `Game.kept(..., last=n)` now bounds it.
 The Animation page (`motion_tab.py`) plays `pictures.Actor`: a body with motions, drawn at a frame and an angle.
 Next: the shows of spells, which are programs of the console and need a bench for its processor. A new version (0.64.0) needs the owner's yes.
 

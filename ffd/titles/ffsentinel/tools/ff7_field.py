@@ -243,7 +243,7 @@ class Field:
         b = F.lzs(self.game.read(self.file + '.MIM')); out = bytearray(1024 * 512 * 2); p = 0
         while p + 12 <= len(b):
             n, x, y, w, h = struct.unpack_from('<I4H', b, p)
-            if n < 12 or w * h * 2 > len(b) - p - 12 + 2: break
+            if n < 12 or w > 1024 or h > 512 or w * h * 2 > n: break                     # a block cut short (tunnel_6) is taken as far as it goes
             for row in range(h): q = p + 12 + 2 * w * row; out[2 * (1024 * (y + row) + x):2 * (1024 * (y + row) + x + w)] = b[q:q + 2 * w].ljust(2 * w, b'\0')
             p += n
         return bytes(out)

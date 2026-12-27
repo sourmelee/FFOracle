@@ -56,7 +56,7 @@ def lzs(b, p=0, size=None):
                 out.append(b[p]); p += 1; continue
             lo, hi = b[p], b[p + 1]; p += 2
             at, count = lo | (hi & 0xF0) << 4, (hi & 15) + 3
-            at = len(out) - ((len(out) - 18 - at) & 0xFFF)
+            at = len(out) - ((len(out) - 18 - at) & 0xFFF or 4096)      # the place being written still holds the byte of a window ago (met only behind the hole in TUNNEL_6.MIM)
             if at < 0:                                    # before the first byte the window holds zeros
                 take = min(count, -at); out += bytes(take); at += take; count -= take
             if at + count <= len(out): out += out[at:at + count]
