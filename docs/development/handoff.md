@@ -247,7 +247,7 @@ goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory 
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
 **Unreleased, 2026-12-28** (owner: tilesets for Dimensions from Record Keeper's maps): `ffd/titles/ffrk/tiles.py`, page **Ports → Tilesets for Dimensions**, `tools/ffrk_tilesets.py`. Details in [ports.md](ports.md#tilesets-from-record-keepers-maps-ffdtitlesffrktilespy).
-Validation on Linux with the owner's files: 324 of 348 maps, 234 tilesets, 329 sheets; every map put together from its sheets and compared with the original (236 equal, the others at most 16 of 255 in a dot); all sheets are 512 x 512, with a palette, tile 0 empty, every dot 2 x 2.
+Validation on Linux with the owner's files: FFArchitect's own check takes all 329 sheets; 324 of 348 maps, 234 tilesets, 329 sheets; every map put together from its sheets and compared with the original (236 equal, the others at most 16 of 255 in a dot); all sheets are 512 x 512, with a palette, tile 0 empty, every dot 2 x 2.
 Open: what the tiles do is not in Record Keeper's files; FFArchitect cannot read the layouts (`maps/*.json`) yet; not tried in the running game; not run on Windows.
 
 **After 0.64.0, 2026-12-28: the six Pixel Remasters** (owner: add them as the other games were added, each version under its own title). `ffd/titles/pixel/` (editions `ff1-pr` to `ff6-pr`, family `ff1pr` to `ff6pr`, pages `Pr1…` to `Pr6…` of one `views.py`), each under the title of its game. The file is a folder, a new kind for `sources`:
