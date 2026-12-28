@@ -56,7 +56,10 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
         "ff7psx": "titles.ff7psx.views:Psx",
-        "ffrk": "titles.ffrk.views:Rk"}
+        "ffrk": "titles.ffrk.views:Rk",
+        **{f"ff{n}pr": f"titles.pixel.views:Pr{n}" for n in range(1, 7)}}
+#: the six Pixel Remasters, one engine
+REMASTERS = tuple(f"ff{n}pr" for n in range(1, 7))
 #: those whose menus are pictures of their own
 WITH_INTERFACE = ("ff7psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
@@ -64,7 +67,7 @@ WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp")
+WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", *REMASTERS)
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
 

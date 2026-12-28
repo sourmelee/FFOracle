@@ -501,6 +501,32 @@ with a floor of triangles under them, figures and worlds are polygons; the share
 `Game.kept(key, make, last=n)` of the reader bounds what stays in memory: a console's picture memory takes about 5 MB in Python, and there is one for each of the 5,900 figures. Exporting all
 pictures takes some minutes and stays under 400 MB. Retail tests: `FF7_PSX_DISC` (`tests/test_ff7_psx.py`). Formats and evidence: FFSentinel's `ff7-psx*.md`.
 
+## The six Pixel Remasters: what is there
+
+`ffd/titles/pixel/`, editions `ff1-pr` to `ff6-pr`, each under the title of its game beside the older versions. One package serves all six: they share one engine (Unity, IL2CPP), the same 91 tables and one
+script language. The file is a **folder**: the one Steam installed (`FINAL FANTASY IV PR`, known by its `..._Data/StreamingAssets/aa/catalog.json`; the `.exe` in it works too). A second, optional field
+(`ff1-pr-android` to `ff6-pr-android`) takes an unpacked package of the Android version, known by its manifest; it has no pages and is the other side on the Compare page. Accepted decisions (owner, 2026-12-25): one entry per
+game, Steam is the reference, Android the launch version; all six are taken forward together.
+
+The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game` and `pr_media` (standard library), copied by `tools/ffsentinel_sync.py`; the meanings come from its `data/pr_commands.json` (232 script commands) and
+`data/pr_columns.json` (943 columns, 78 functions of battle). FFOracle adds no reading of its own. HIGH unless a row says otherwise; evidence: FFSentinel's `docs/games/pr-engine.md`, `pr-scripts.md`, `pr-tables.md`.
+
+| View | State |
+| --- | --- |
+| Maps | Every floor (128, 347, 354, 358, 641, 634), under its number in the game's table `map`; a floor without a row gets a number behind the last. Drawn dot for dot from its layers of squares; worlds at full size. Marks: ways to other floors, people, chests, and what starts something (events, doors, save points, arrival points). Things that only shape the picture or the way are counted in the notes. **Not drawn:** water that moves, far grounds, and squares that move (their first picture is shown) |
+| Script Tools | Every script in words, a line a command: those of each floor, those of no floor (shared ones, and the few that lie in a map's folder with no floor naming them), the scenes of battles, and what monsters do. Links lead to floors, rows of tables and other scripts; usage finds every script that names a row or a floor. What the command list does not explain stays at the end of the line as it is (`?i4=1`). The 953 routines behind `SysCall` are shown by name only |
+| Data Browser | The game's own tables under the makers' names (91, 92 in V, 96 in VI), a number beside what it leads to: a row, a group, a named value of the program, a text. Each column says what it means and how sure that is: HIGH, known by its name only (LOW), or open. There are no bytes to show: the tables are text |
+| Characters | Figures of maps by the makers' letter (party, people, vehicles; B and E are theirs, not explained), of battle, faces, weapons, shields: a sheet of all poses each, cut as the game cuts them |
+| Monsters | Every picture with the names of the monsters that use it |
+| Tilesets | The sheets of squares that floors name. Other pictures in a map's folder are shown as stored and say so (MEDIUM: which way up they belong is not checked) |
+| Backgrounds | Grounds of battle, and the far and near grounds of maps. 7 of V and 2 of VI are stored packed and left out |
+| Text | Four lists (what is said with who says it, system, other) in twelve languages, each line behind its key |
+| Compare | Steam beside Android: rows by number, texts by key, scripts line by line (a line's place in its script and the places it jumps to do not count), pictures and floors dot by dot. Beside an older version of the same game, records are matched by name, as between any two unlike editions; the tables have other names there, so mostly texts and pictures meet (not tried with real files) |
+| Not yet | Music and sounds (`.mab`, `.sab` with HCA inside), battle effects and large windows (stored as DXT, BC7 or ETC), saves, the rules of battle, a stepper for scripts |
+
+Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
+A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.
+
 ## Final Fantasy Record Keeper: what is there
 
 `ffd/titles/ffrk/`, edition `ffrk-android`: the global version's data as the app had it when its servers closed in September 2022. The folder is `com.dena.west.FFRK` of a phone's `Android/data`, or an archive made from it with

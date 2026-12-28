@@ -18,6 +18,13 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **The six Pixel Remasters (Steam)**: Final Fantasy to Final Fantasy VI each have a new entry, *Pixel Remaster (Steam)*, under their own title beside the older versions. Choose the folder Steam installed (or the `.exe` in it); nothing in it is changed.
+  Every floor drawn dot for dot with its ways, people, chests and events; every script in words, linked to floors, tables and other scripts, with a search for uses; the game's own 91 to 96 tables with each number beside what it leads to
+  and each column's meaning and how sure it is; figures, weapons, monsters, sheets of squares and grounds; all texts in twelve languages behind their keys; everything exports. An unpacked package of the Android version in the second field stands beside
+  the Steam version on **Compare**: rows, texts by key, scripts line by line, pictures and floors. Sound, saves and battle effects are not read yet. Readers and meanings are FFSentinel's (`pr_*.py`, `data/pr_*.json`).
+
 ## [0.64.0] - 2026-12-28
 
 ### Added

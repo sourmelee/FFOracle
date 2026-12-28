@@ -1,0 +1,908 @@
+{
+ "about": "The columns of the tables of the six Pixel Remasters (one list for all six) and the functions of battle. 0 or empty always means: nothing. Each column: kind (see kinds), what it is, sure. No sure: HIGH, the kind holds for the rows of all six games or the name is plain and the values fit; NAME: only its name says so; OPEN: not known, what is said is what was seen. 'kind in': another kind in the game of that number. # in a column stands for a counting number. elements: by game; each counts them in its own way, and Last.Defaine.AttributeType is right for the first three only (FF3 to FF6 HIGH, from the games' own texts of weaknesses; FF1 and FF2 MEDIUM, from what carries them). lists: names that only some of the six programs keep, used for all; the one for ConditionUntilType 2 is ours, no program has it (MEDIUM, from the conditions that use it). functions: the values 1 to 3 of function_group by Last.Defaine.Master.FunctionType.",
+ "elements": {"1": {"1": "fire", "2": "ice", "3": "lightning", "4": "earth", "5": "mind", "6": "poison and stone", "7": "time", "8": "death", "9": "Dia"}, "2": {"1": "fire", "2": "ice", "3": "lightning", "4": "poison", "5": "body", "6": "mind", "7": "death", "8": "time", "9": "the ninth"}, "3": {"1": "fire", "2": "ice", "3": "lightning", "4": "earth", "5": "wind", "6": "holy", "7": "darkness", "8": "water", "9": "the ninth"}, "4": {"1": "fire", "2": "ice", "3": "lightning", "4": "darkness", "5": "holy", "6": "projectiles", "7": "earth"}, "5": {"1": "fire", "2": "ice", "3": "lightning", "4": "earth", "5": "water", "6": "poison", "7": "holy", "8": "wind"}, "6": {"1": "fire", "2": "ice", "3": "lightning", "4": "earth", "5": "water", "6": "poison", "7": "holy", "8": "wind"}},
+ "lists": {"Last.Defaine.Master.ConditionUntilType": {"2": "for the battle"}, "BattleConstants/Gender": {"1": "Male", "2": "Female"}, "Last.Defaine.Master.MonsterDisappearType": {"1": "Default", "2": "BossDefault", "3": "Unique", "4": "SlideToLeft", "5": "BossFlashEffect"}, "Last.Defaine.ConditionTargetType": {"0": "Non", "1": "ExclusionTarget", "2": "ExclusionTargetButSelectable", "3": "TargetableButNotSelection"}, "Serial.FF#.UI.Common.Map.ShopSign/ShopSignType": {"1": "Weapon", "2": "Armor", "3": "Item", "4": "WhiteMagic", "5": "BlackMagic", "6": "Inn", "7": "Accessory", "8": "Bar", "9": "Chocobo", "10": "Magic"}},
+ "kinds": {
+  "row:T": "number of a row of table T",
+  "group:T": "group_id in table T",
+  "type:T.C": "value of column C in table T",
+  "list:N": "value of the enumeration N of the program (# is the number of the game)",
+  "element": "see elements",
+  "flag": "1 is yes",
+  "line": "key of a text",
+  "file": "a file of the game",
+  "script": "name of a script",
+  "text": "a word inside the game",
+  "number": "a number",
+  "percent": "out of 100",
+  "degrees": "degrees",
+  "sflag": "number of a ScenarioFlag",
+  "content": "row of the table that content.type_id names",
+  "function": "see functions",
+  "open": "not known",
+  "choice": "one of the values beside it"
+ },
+ "tables": {
+  "ability": {"is": "everything that is done in battle: spells, acts of commands, attacks of monsters", "columns": {
+    "sort_id": {"kind": "number", "is": "place in the lists of the menus"},
+    "ability_lv": {"kind": "number", "is": "level of the spell"},
+    "ability_group_id": {"kind": "group:ability_group", "is": "list of the menu"},
+    "type_id": {"kind": "list:Last.Defaine.Master.AbilityType", "is": "kind"},
+    "attribute_id": {"kind": "element", "is": "element"},
+    "attribute_group_id": {"kind": "group:attribute_group", "is": "several elements"},
+    "system_id": {"kind": "list:Last.Defaine.Master.AbilitySystemType", "is": "what it is for"},
+    "use_value": {"kind": "number", "is": "cost: MP, or uses of its level"},
+    "standard_value": {"kind": "number", "is": "power"},
+    "adding_hit_rate": {"kind": "percent", "is": "chance of its condition"},
+    "valid_hit_rate": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "weak_hit_rate": {"kind": "percent", "is": "only in one row", "sure": "NAME"},
+    "attack_count": {"kind": "number", "is": "how often it hits"},
+    "accuracy_rate": {"kind": "percent", "is": "chance to hit; 255 always"},
+    "Impact_status": {"kind": "number", "is": "1 or 2", "sure": "OPEN"},
+    "use_job_group_id": {"kind": "row:job_group", "is": "who can use it"},
+    "condition_group_id": {"kind": "group:condition_group", "is": "conditions that keep it from being used"},
+    "renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom it can reach at all"},
+    "menu_renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom from the menu"},
+    "battle_renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom in battle"},
+    "content_flag_group_id": {"kind": "group:content_flag_group", "is": "special properties"},
+    "invalid_reflection": {"kind": "flag", "is": "is not reflected"},
+    "invalid_boss": {"kind": "flag", "is": "does nothing to a boss"},
+    "resistance_attribute": {"kind": "open", "is": "never filled", "sure": "NAME"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show"},
+    "menu_se_asset_id": {"kind": "row:se_asset", "is": "sound in the menu"},
+    "reaction_type": {"kind": "list:Last.Defaine.Master.AbilityRectionType", "is": "movement of the one who acts"},
+    "menu_function_group_id": {"kind": "row:function_group", "is": "what it does from the menu"},
+    "battle_function_group_id": {"kind": "row:function_group", "is": "what it does in battle"},
+    "buy": {"kind": "number", "is": "price"},
+    "sell": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "sales_not_possible": {"kind": "flag", "is": "never filled", "sure": "NAME"},
+    "ability_wait": {"kind": "number", "is": "wait before the act", "sure": "NAME"},
+    "process_prog": {"kind": "text", "is": "name of a routine in the program for what no function does"},
+    "data_a": {"kind": "number", "is": "a number for that routine or kind", "sure": "OPEN"},
+    "data_b": {"kind": "number", "is": "the same", "sure": "OPEN"},
+    "data_c": {"kind": "number", "is": "the same", "sure": "OPEN"},
+    "ability_random_group_id": {"kind": "group:ability_random_group", "is": "never filled", "sure": "NAME"}
+  }},
+  "ability_group": {"is": "which kinds of ability stand in one list of the menu", "columns": {
+    "group_id": {"kind": "number", "is": "the list"},
+    "type_id": {"kind": "list:Last.Defaine.Master.AbilityType", "is": "kind in it"}
+  }},
+  "ability_random_group": {"is": "abilities of which one is drawn", "columns": {
+    "group_id": {"kind": "number", "is": "the draw"},
+    "ability_id": {"kind": "row:ability", "is": "ability"},
+    "invocation_rate": {"kind": "percent", "is": "weight"},
+    "condition_group_id": {"kind": "group:condition_group", "is": "only without these conditions", "sure": "NAME"}
+  }},
+  "achievement": {"is": "trophies", "columns": {
+    "type": {"kind": "list:Last.Management.AchievementManager/Type", "is": "what for"},
+    "value": {"kind": "number", "is": "what must be reached"},
+    "condition_value": {"kind": "number", "is": "which one is meant, by type", "sure": "OPEN"},
+    "achievment_id": {"kind": "text", "is": "name at the shop"},
+    "platform_type": {"kind": "list:Last.Management.AchievementManager/Platform", "is": "shop"}
+  }},
+  "action": {"is": "what a thing on the map can start", "columns": {
+    "action_name": {"kind": "text", "is": "name in the maps"}
+  }},
+  "area": {"is": "places: towns, caves, the world", "columns": {
+    "map_type": {"kind": "list:MapConstants/AreaType", "is": "world or place"},
+    "area_name": {"kind": "line", "is": "name"}
+  }},
+  "armor": {"is": "armour, shields, rings", "columns": {
+    "strength": {"kind": "number", "is": "strength given"},
+    "vitality": {"kind": "number", "is": "vitality given"},
+    "agility": {"kind": "number", "is": "agility given"},
+    "intelligence": {"kind": "number", "is": "intelligence given"},
+    "spirit": {"kind": "number", "is": "spirit given"},
+    "magic": {"kind": "number", "is": "magic given"},
+    "sort_id": {"kind": "number", "is": "place in the lists of the menus"},
+    "type_id": {"kind": "number", "is": "1 or 2", "sure": "OPEN"},
+    "equip_job_group_id": {"kind": "row:job_group", "is": "who can wear it"},
+    "parts_group_id": {"kind": "row:parts_group", "is": "where it is worn"},
+    "defense": {"kind": "number", "is": "defence"},
+    "ability_defense": {"kind": "number", "is": "magic defence"},
+    "weight": {"kind": "number", "is": "weight"},
+    "evasion_rate": {"kind": "percent", "is": "evasion"},
+    "ability_evasion_rate": {"kind": "percent", "is": "magic evasion"},
+    "ability_disturbed_rate": {"kind": "percent", "is": "how far it hinders spells", "sure": "NAME"},
+    "destroy_rate": {"kind": "percent", "is": "chance to break when used", "sure": "NAME"},
+    "magnetic_force": {"kind": "flag", "is": "made of metal, for the magnetic cave"},
+    "invalid_reflection": {"kind": "flag", "is": "its spell is not reflected", "sure": "NAME"},
+    "trigger_ability_id": {"kind": "row:ability", "is": "spell when used as an item"},
+    "wear_function_group_id": {"kind": "row:function_group", "is": "what it does while worn"},
+    "wear_condition_group_id": {"kind": "group:condition_group", "is": "conditions it gives while worn"},
+    "resistance_attribute": {"kind": "group:attribute_group", "is": "protection from elements"},
+    "resistance_condition": {"kind": "group:condition_group", "is": "protection from conditions"},
+    "resistance_species": {"kind": "group:species_group", "is": "protection from kinds of monsters"},
+    "max_hp_up": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "max_mp_up": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "never filled", "sure": "NAME"},
+    "guard_icon": {"kind": "open", "is": "picture when it guards", "sure": "OPEN"},
+    "se_asset_id": {"kind": "row:se_asset", "is": "never filled", "sure": "NAME"},
+    "buy": {"kind": "number", "is": "price"},
+    "sell": {"kind": "number", "is": "what a shop gives"},
+    "sales_not_possible": {"kind": "flag", "is": "never filled", "sure": "NAME"},
+    "process_prog": {"kind": "text", "is": "never filled", "sure": "NAME"}
+  }},
+  "attribute": {"is": "elements of FF6 as mere numbers", "columns": {}},
+  "attribute_group": {"is": "what elements do to someone", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "attribute_id": {"kind": "element", "is": "element"},
+    "type_id": {"kind": "list:Last.Defaine.ResistanceAttributeType", "is": "weak, half, nothing, drained"},
+    "mes_id_name": {"kind": "line", "is": "name in lists"}
+  }},
+  "battle_background_asset": {"is": "grounds of battle", "columns": {
+    "asset_name": {"kind": "file", "is": "picture"},
+    "ability_random_group_id": {"kind": "group:ability_random_group", "is": "what Gaia and the like can do there"}
+  }},
+  "battle_bgm_asset": {"is": "empty", "columns": {
+    "asset_name": {"kind": "file", "is": "never filled", "sure": "NAME"}
+  }},
+  "battle_effect_asset": {"is": "shows of spells and blows", "columns": {
+    "asset_name": {"kind": "file", "is": "show"},
+    "position_type": {"kind": "list:Last.Battle.EffectPositionInfo/PositionType", "is": "where on the target"},
+    "display_type": {"kind": "number", "is": "1 or 2", "sure": "OPEN"},
+    "se_asset_id": {"kind": "row:se_asset", "is": "sound"},
+    "se_asset_id_2": {"kind": "row:se_asset", "is": "second sound"},
+    "critical_se_asset_id": {"kind": "row:se_asset", "is": "sound of a critical hit"},
+    "se_asset_id_1": {"kind": "row:se_asset", "is": "first sound"}
+  }},
+  "battle_equipment_asset": {"is": "weapons as seen in battle", "columns": {
+    "asset_name": {"kind": "file", "is": "picture"},
+    "type_id": {"kind": "number", "is": "form of the weapon", "sure": "OPEN"},
+    "motion_type": {"kind": "number", "is": "how it is swung (FF6: 2 to 9 are named in AnimStateControllerSerial/MotionType)", "sure": "OPEN"},
+    "se_asset_id": {"kind": "row:se_asset", "is": "sound"}
+  }},
+  "battle_flag_group": {"is": "rules of a single battle", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "battle_flag_id": {"kind": "list:Last.Defaine.Master.BattleFlagType", "is": "rule"}
+  }},
+  "battle_weapon_asset": {"is": "left over: two pictures of FF5 in FF6", "columns": {
+    "asset_name": {"kind": "file", "is": "picture"}
+  }},
+  "bgm_asset": {"is": "songs", "columns": {
+    "bgm_name": {"kind": "text", "is": "bundle"},
+    "asset_name": {"kind": "file", "is": "song"}
+  }},
+  "chanting": {"is": "the show while someone prepares an ability", "columns": {
+    "ability_type_id": {"kind": "list:Last.Defaine.Master.AbilityType", "is": "kind of ability"},
+    "for_ai_type_id": {"kind": "number", "is": "1 a blow, 2 magic, 3 a summons (Master/ForAiType); 4 has no name"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show"}
+  }},
+  "character_asset": {"is": "how members look in battle", "columns": {
+    "character_id": {"kind": "row:character_status", "is": "member; other numbers have no member", "sure": "NAME"},
+    "job_id": {"kind": "row:job", "is": "job"},
+    "asset_type": {"kind": "list:Last.Data.CharacterAssetNameProvider/AssetType", "is": "battle or face"},
+    "asset_name": {"kind": "file", "is": "picture"},
+    "size_type": {"kind": "number", "is": "size, character_asset_size_type_id in character_asset_posture"},
+    "field_character_asset_id": {"kind": "row:field_character_asset", "is": "figure on the map"}
+  }},
+  "character_asset_posture": {"is": "where a show sits on a member", "columns": {
+    "character_asset_size_type_id": {"kind": "number", "is": "size_type of character_asset"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show"},
+    "type_id": {"kind": "list:Last.Defaine.Master.CharacterAssetPostureType", "is": "posture"},
+    "position_type": {"kind": "list:Last.Battle.EffectPositionInfo/PositionType", "is": "where on the body"},
+    "x_position": {"kind": "number", "is": "dots across"},
+    "y_position": {"kind": "number", "is": "dots up"},
+    "float_x_position": {"kind": "number", "is": "the same while floating"},
+    "float_y_position": {"kind": "number", "is": "the same while floating"},
+    "menu_x_position": {"kind": "number", "is": "the same in the menu"},
+    "menu_y_position": {"kind": "number", "is": "the same in the menu"},
+    "menu_float_x_position": {"kind": "number", "is": "the same in the menu, floating"},
+    "menu_float_y_position": {"kind": "number", "is": "the same in the menu, floating"}
+  }},
+  "character_default_name": {"is": "names given at the start", "columns": {
+    "character_id": {"kind": "row:character_status", "is": "member"},
+    "tag_name": {"kind": "text", "is": "word that texts use for the name"},
+    "mes_id_name": {"kind": "line", "is": "name"}
+  }},
+  "character_status": {"is": "members as they join", "columns": {
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "intelligence": {"kind": "number", "is": "intelligence"},
+    "spirit": {"kind": "number", "is": "spirit"},
+    "magic": {"kind": "number", "is": "magic"},
+    "luck": {"kind": "number", "is": "luck"},
+    "gender": {"kind": "list:BattleConstants/Gender", "is": "sex"},
+    "dominant_arm": {"kind": "list:Last.Defaine.EquipDominantType", "is": "hand"},
+    "lv": {"kind": "number", "is": "level"},
+    "exp": {"kind": "number", "is": "experience"},
+    "growth_curve_group_id": {"kind": "row:intermediate_growth_curve", "is": "growth; with several jobs the first of their rows"},
+    "job_id": {"kind": "row:job", "is": "job"},
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "in_type_id": {"kind": "number", "is": "always 2", "sure": "NAME"},
+    "hp": {"kind": "number", "is": "HP"},
+    "mp": {"kind": "number", "is": "MP"},
+    "magical_times#": {"kind": "number", "is": "uses of magic of level #"},
+    "attack": {"kind": "number", "is": "attack"},
+    "defense": {"kind": "number", "is": "defence"},
+    "accuracy_rate": {"kind": "percent", "is": "accuracy"},
+    "dodge_times": {"kind": "number", "is": "how often a blow can be dodged"},
+    "evasion_rate": {"kind": "percent", "is": "evasion"},
+    "ability_defense": {"kind": "number", "is": "magic defence"},
+    "magic_evasion_rate": {"kind": "percent", "is": "magic evasion"},
+    "corps": {"kind": "list:Last.Defaine.User.CorpsId", "is": "row"},
+    "command_id#": {"kind": "row:command", "is": "command"},
+    "content_id#": {"kind": "row:content", "is": "what is worn at the start, by slot"},
+    "ability_random_group_id": {"kind": "group:ability_random_group", "is": "only FF6", "sure": "NAME"},
+    "initial_condition_group": {"kind": "group:condition_group", "is": "conditions at the start"},
+    "character_asset_id": {"kind": "number", "is": "character_id of character_asset"}
+  }},
+  "command": {"is": "commands of battle, their upper levels and choices", "columns": {
+    "command_lv": {"kind": "number", "is": "level of the command"},
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "mes_id_name2": {"kind": "line", "is": "name in the menu"},
+    "mes_id_description": {"kind": "line", "is": "description"},
+    "consume_type": {"kind": "list:Last.Defaine.Master.CommandConsumeType", "is": "what it costs"},
+    "command_type": {"kind": "list:Last.Defaine.Master.CommandType", "is": "kind"},
+    "execution_type": {"kind": "list:Last.Defaine.Master.ExecutionType", "is": "acts at once or opens a list"},
+    "list_type": {"kind": "list:Last.Defaine.Master.CommandListType", "is": "which list"},
+    "number_select": {"kind": "number", "is": "how many are chosen from the list"},
+    "ability_group_id": {"kind": "group:ability_group", "is": "what the list holds"},
+    "ability_id": {"kind": "row:ability", "is": "what it does"},
+    "job_group_id": {"kind": "row:job_group", "is": "who has it"},
+    "condition_group_id": {"kind": "group:condition_group", "is": "conditions that forbid it"},
+    "release_type": {"kind": "list:Last.Defaine.Master.CommandReleaseType", "is": "what makes it appear"},
+    "release_value1": {"kind": "number", "is": "for that: thing worn, condition or member"},
+    "release_value2": {"kind": "number", "is": "the same"},
+    "command_wait": {"kind": "number", "is": "wait before it is done"},
+    "adjust_strength": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "adjust_vitality": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "adjust_agility": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "adjust_magic": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "auto_execution_ability_id": {"kind": "number", "is": "1 or 2", "sure": "OPEN"}
+  }},
+  "command_group": {"is": "commands of a captured or raging monster", "columns": {
+    "group_type": {"kind": "number", "is": "command_group_type of monster"},
+    "command_id": {"kind": "row:command", "is": "command"}
+  }},
+  "condition": {"is": "conditions: what they are and how they end", "columns": {
+    "condition_type": {"kind": "list:Last.Defaine.ConditionType", "is": "which"},
+    "system_type": {"kind": "list:Last.Defaine.ConditionSystemType", "is": "good, bad or other"},
+    "resistance_decision": {"kind": "list:Last.Defaine.Master.ConditionResistanceDeisionType", "is": "whether element or condition protection counts"},
+    "overlapped_type": {"kind": "number", "is": "1: laid on again although it is there (by its name)", "sure": "OPEN"},
+    "invalid_type": {"kind": "list:Last.Defaine.InvalidType", "is": "what cannot be done to one who has it"},
+    "target_type": {"kind": "list:Last.Defaine.ConditionTargetType", "is": "whether one can be aimed at"},
+    "until_type": {"kind": "list:Last.Defaine.Master.ConditionUntilType", "is": "how it ends; 2 has no name and lasts for the battle, 3 stays after it"},
+    "until_value": {"kind": "number", "is": "for that: turns, hits, seconds or chance"},
+    "rate_type#": {"kind": "number", "is": "which value a rate changes", "sure": "OPEN"},
+    "rate_value#": {"kind": "percent", "is": "by how much", "sure": "OPEN"},
+    "parameter_group_id": {"kind": "group:parameter_group", "is": "values it changes"},
+    "attribute_group_id": {"kind": "group:attribute_group", "is": "protection from elements it gives"},
+    "condition_group_id": {"kind": "group:condition_group", "is": "conditions that cannot come while it lasts"},
+    "species_group_id": {"kind": "group:species_group", "is": "kind of monster it makes of one"},
+    "recovery_invalid": {"kind": "flag", "is": "cannot be healed"},
+    "attack_target": {"kind": "list:Last.Defaine.AttackTargetType", "is": "how far one can be hit"},
+    "game_over_target": {"kind": "flag", "is": "counts as lost"},
+    "state_cover_unavailable": {"kind": "flag", "is": "nobody steps in front"},
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "mes_id_description": {"kind": "line", "is": "description"},
+    "erase_condition_group_id": {"kind": "group:erase_condition_group", "is": "conditions it takes away"},
+    "icon_id": {"kind": "row:icon", "is": "sign beside the name"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show while it lasts"},
+    "battle_effect_shadow_cloning": {"kind": "flag", "is": "the show has several figures", "sure": "NAME"},
+    "damage_number": {"kind": "number", "is": "1, 2, 32 or 64", "sure": "OPEN"},
+    "field_se_asset_id": {"kind": "row:se_asset", "is": "sound on the map"}
+  }},
+  "condition_group": {"is": "several conditions together", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "condition_id": {"kind": "row:condition", "is": "condition"},
+    "type_id": {"kind": "list:Last.Defaine.ResistanceConditionType", "is": "1: protected"},
+    "invocation_rate": {"kind": "percent", "is": "chance"}
+  }},
+  "content": {"is": "everything one can have, in one count", "columns": {
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "mes_id_battle": {"kind": "line", "is": "name in battle"},
+    "mes_id_description": {"kind": "line", "is": "description"},
+    "icon_id": {"kind": "row:icon", "is": "never filled", "sure": "NAME"},
+    "type_id": {"kind": "list:Last.Defaine.Content.ContentType", "is": "which table"},
+    "type_value": {"kind": "content", "is": "row in that table"}
+  }},
+  "content_flag_group": {"is": "special properties of abilities", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "content_flag_id": {"kind": "list:Last.Defaine.ContentFlagType", "is": "property"}
+  }},
+  "content_type": {"is": "the seven kinds of content as mere numbers", "columns": {}},
+  "encount_area": {"is": "which monsters a field of the world has, by ground", "columns": {
+    "encount_area_grid_number": {"kind": "number", "is": "field: base_number + row * grid_width + column"},
+    "foot#_monster_set": {"kind": "row:monster_set", "is": "on ground #"}
+  }},
+  "encount_area_grid": {"is": "how a world is cut into such fields", "columns": {
+    "grid_width": {"kind": "number", "is": "fields across"},
+    "grid_height": {"kind": "number", "is": "fields down"},
+    "base_number": {"kind": "number", "is": "number of the first field"},
+    "x_start_point": {"kind": "number", "is": "where the first one begins"},
+    "y_start_point": {"kind": "number", "is": "where the first one begins"}
+  }},
+  "encount_effect": {"is": "pictures before a battle", "columns": {
+    "asset_name": {"kind": "file", "is": "show"},
+    "se_asset_id": {"kind": "row:se_asset", "is": "sound"}
+  }},
+  "equipment_asset_posture": {"is": "how a weapon is held", "columns": {
+    "equipment_asset_type_id": {"kind": "number", "is": "type_id of battle_equipment_asset"},
+    "shake_type_id": {"kind": "number", "is": "1 or 2", "sure": "OPEN"},
+    "position_type": {"kind": "number", "is": "place on the body", "sure": "OPEN"},
+    "start_number": {"kind": "number", "is": "from which picture of the swing", "sure": "OPEN"},
+    "x_position": {"kind": "number", "is": "dots across"},
+    "y_position": {"kind": "number", "is": "dots up"},
+    "rotation": {"kind": "degrees", "is": "turned by"}
+  }},
+  "erase_condition_group": {"is": "which conditions drive others away", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "condition_id": {"kind": "row:condition", "is": "condition that comes"},
+    "type_id": {"kind": "number", "is": "1 to 7", "sure": "OPEN"},
+    "erase_condition": {"kind": "row:condition", "is": "condition that goes"}
+  }},
+  "exp_table": {"is": "experience for the next level", "columns": {
+    "type_id": {"kind": "list:Last.Defaine.Master.ExpTableType", "is": "of member, job or skill"},
+    "group_id": {"kind": "number", "is": "the curve"},
+    "lv": {"kind": "number", "is": "level"},
+    "total_exp": {"kind": "number", "is": "needed in all"}
+  }},
+  "field_character_asset": {"is": "members as figures on the map", "columns": {
+    "character_id": {"kind": "number", "is": "character_id of resident_characters"},
+    "asset_name": {"kind": "file", "is": "figure"},
+    "shadow_type": {"kind": "list:Last.Map.FieldShadowEntity/ShadowType", "is": "shadow"},
+    "shadow_name": {"kind": "file", "is": "shadow"}
+  }},
+  "foot_information": {"is": "kinds of ground", "columns": {
+    "type_id": {"kind": "number", "is": "same as the row; its name is not in the program"},
+    "subtract_steps": {"kind": "number", "is": "how much a step here takes from the way to the next battle"},
+    "battle_background_asset_id": {"kind": "row:battle_background_asset", "is": "ground of a battle here"}
+  }},
+  "function": {"is": "what an ability can do: numbers of the program", "columns": {
+    "type_id": {"kind": "list:Last.Defaine.Master.FunctionType", "is": "same as the row"},
+    "series_id": {"kind": "open", "is": "never filled", "sure": "NAME"}
+  }},
+  "function_group": {"is": "up to three functions, each with three values", "columns": {
+    "function#_id": {"kind": "row:function", "is": "function #"},
+    "function#_value1": {"kind": "function", "is": "first value of function #"},
+    "function#_value2": {"kind": "function", "is": "second value of function #"},
+    "function#_value3": {"kind": "function", "is": "third value of function #"}
+  }},
+  "gallery_list": {"is": "drawings of the gallery", "columns": {
+    "asset_group_name": {"kind": "text", "is": "bundle"},
+    "asset_name": {"kind": "file", "is": "picture"},
+    "message_id": {"kind": "line", "is": "title"}
+  }},
+  "game_constant_int": {"is": "numbers of the rules by name", "columns": {
+    "key_name": {"kind": "text", "is": "name"},
+    "value1": {"kind": "number", "is": "number"},
+    "value2": {"kind": "number", "is": "second number"}
+  }},
+  "gps": {"is": "maps of places", "columns": {
+    "map_id": {"kind": "row:map", "is": "world"},
+    "gps_point_group_id": {"kind": "row:gps_point_group", "is": "its points"},
+    "asset_name": {"kind": "text", "is": "bundle"},
+    "gps_overlay": {"kind": "file", "is": "names"},
+    "gps_screen": {"kind": "file", "is": "picture"},
+    "width": {"kind": "number", "is": "squares across"},
+    "height": {"kind": "number", "is": "squares down"}
+  }},
+  "gps_point": {"is": "points on these maps", "columns": {
+    "area_id": {"kind": "row:area", "is": "place"},
+    "parent_area_id": {"kind": "row:area", "is": "place it belongs to"},
+    "pos_x": {"kind": "number", "is": "where"},
+    "pos_y": {"kind": "number", "is": "where"},
+    "icon_type": {"kind": "list:Last.UI.Gps.IconType", "is": "sign"},
+    "map_flag": {"kind": "number", "is": "flag that the place was entered", "sure": "NAME"},
+    "display_flag": {"kind": "flag", "is": "shown"}
+  }},
+  "gps_point_group": {"is": "the points of one map", "columns": {
+    "point_max": {"kind": "number", "is": "how many"},
+    "base_id": {"kind": "row:gps_point", "is": "the first"}
+  }},
+  "growth_curve": {"is": "what a level gives", "columns": {
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "intelligence": {"kind": "number", "is": "intelligence"},
+    "spirit": {"kind": "number", "is": "spirit"},
+    "magic": {"kind": "number", "is": "magic"},
+    "luck": {"kind": "number", "is": "luck"},
+    "group_id": {"kind": "number", "is": "the curve"},
+    "lv": {"kind": "number", "is": "level"},
+    "insert_type_1": {"kind": "list:Last.Defaine.GrowthCurveInsertType1", "is": "how HP and MP are reckoned"},
+    "hp_value1": {"kind": "number", "is": "HP, or from"},
+    "hp_value2": {"kind": "number", "is": "HP, up to"},
+    "mp_value1": {"kind": "number", "is": "MP, or from"},
+    "mp_value2": {"kind": "number", "is": "MP, up to"},
+    "insert_type_2": {"kind": "list:Last.Defaine.GrowthCurveInsertType2", "is": "how the values are reckoned"},
+    "insert_type_3": {"kind": "number", "is": "the same for accuracy and magic", "sure": "NAME"},
+    "accuracy_rate": {"kind": "number", "is": "accuracy"},
+    "magic_evasion_rate": {"kind": "number", "is": "magic evasion"},
+    "magical_times#": {"kind": "number", "is": "uses of magic of level #"}
+  }},
+  "habitat_asset": {"is": "maps of the bestiary", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "scenario_id": {"kind": "number", "is": "from this point of the story", "sure": "NAME"},
+    "map_id": {"kind": "row:map", "is": "world"},
+    "asset_group_name": {"kind": "text", "is": "bundle"},
+    "asset_name": {"kind": "file", "is": "picture"}
+  }},
+  "habitat_point": {"is": "where monsters live, on these maps", "columns": {
+    "area_id": {"kind": "row:area", "is": "place"},
+    "group_id": {"kind": "number", "is": "asset_group_id of habitat_point_group"},
+    "pos_x": {"kind": "number", "is": "where"},
+    "pos_y": {"kind": "number", "is": "where"}
+  }},
+  "habitat_point_group": {"is": "the points of one monster", "columns": {
+    "group_id": {"kind": "number", "is": "the monster group"},
+    "point_max": {"kind": "number", "is": "how many"},
+    "base_id": {"kind": "row:habitat_point", "is": "the first"},
+    "asset_group_id": {"kind": "group:habitat_asset", "is": "map"}
+  }},
+  "icon": {"is": "signs before names", "columns": {
+    "tag_name": {"kind": "text", "is": "tag in the texts"}
+  }},
+  "initialize_data": {"is": "what the party has at the start", "columns": {
+    "key_name": {"kind": "text", "is": "what"},
+    "value1": {"kind": "number", "is": "number of it"},
+    "value2": {"kind": "number", "is": "how many"}
+  }},
+  "initialize_name": {"is": "names offered at the start", "columns": {
+    "job_id": {"kind": "number", "is": "always 1", "sure": "NAME"},
+    "mes_id_name": {"kind": "line", "is": "name"}
+  }},
+  "intermediate_growth_curve": {"is": "which growth a member or job has", "columns": {
+    "character_id": {"kind": "row:character_status", "is": "member", "sure": "NAME"},
+    "job_id": {"kind": "row:job", "is": "job"},
+    "growth_curve_group_id": {"kind": "number", "is": "group of growth_curve or parameter_set"},
+    "exp_table_group_id": {"kind": "group:exp_table", "is": "experience"}
+  }},
+  "item": {"is": "things to use", "columns": {
+    "sort_id": {"kind": "number", "is": "place in the lists of the menus"},
+    "type_id": {"kind": "number", "is": "1 a thing, 2 a precious one (by the rows)", "sure": "OPEN"},
+    "system_id": {"kind": "list:Last.Defaine.Master.AbilitySystemType", "is": "what it is for"},
+    "item_lv": {"kind": "number", "is": "level"},
+    "attribute_id": {"kind": "element", "is": "element"},
+    "accuracy_rate": {"kind": "percent", "is": "chance to hit"},
+    "destroy_rate": {"kind": "percent", "is": "chance that it is used up"},
+    "standard_value": {"kind": "number", "is": "power"},
+    "renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom it can reach at all"},
+    "menu_renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom from the menu"},
+    "battle_renge_id": {"kind": "list:Last.Defaine.Master.AbilityRangeType", "is": "whom in battle"},
+    "invalid_reflection": {"kind": "flag", "is": "is not reflected"},
+    "period_id": {"kind": "number", "is": "only in FF1", "sure": "NAME"},
+    "throw_flag": {"kind": "flag", "is": "can be thrown"},
+    "preparation_flag": {"kind": "flag", "is": "can be mixed"},
+    "drink_flag": {"kind": "flag", "is": "can be drunk (FF5)"},
+    "machine_flag": {"kind": "flag", "is": "is a tool (FF6)"},
+    "condition_group_id": {"kind": "group:condition_group", "is": "conditions that keep it from being used"},
+    "attle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show (a slip of the makers, in one game)"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show"},
+    "menu_se_asset_id": {"kind": "row:se_asset", "is": "sound in the menu"},
+    "menu_function_group_id": {"kind": "row:function_group", "is": "what it does from the menu"},
+    "battle_function_group_id": {"kind": "row:function_group", "is": "what it does in battle"},
+    "buy": {"kind": "number", "is": "price"},
+    "sell": {"kind": "number", "is": "what a shop gives"},
+    "sales_not_possible": {"kind": "flag", "is": "cannot be sold"}
+  }},
+  "job": {"is": "jobs, and the calling of each member", "columns": {
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "magic": {"kind": "number", "is": "magic"},
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "mes_id_description": {"kind": "line", "is": "description"},
+    "change_command_#": {"kind": "number", "is": "commands that the job allows", "sure": "OPEN"},
+    "initial_condition": {"kind": "group:condition_group", "is": "conditions at the start"}
+  }},
+  "job_group": {"is": "sets of jobs", "columns": {
+    "job#_accept": {"kind": "flag", "is": "job # belongs to it"}
+  }},
+  "landing_group": {"is": "where a vehicle can land", "columns": {
+    "type#": {"kind": "flag", "is": "on ground #"},
+    "type_#": {"kind": "flag", "is": "on ground #"}
+  }},
+  "lang": {"is": "languages", "columns": {
+    "lang_id": {"kind": "list:Last.Data.Parameters.Language", "is": "language"}
+  }},
+  "learning": {"is": "who learns what", "columns": {
+    "type_id": {"kind": "list:Last.Systems.LearningType", "is": "how"},
+    "value1": {"kind": "number", "is": "for that: level, magicite or thing worn"},
+    "value2": {"kind": "number", "is": "the same: how fast or how much"},
+    "job_id": {"kind": "row:job", "is": "who; 0 anyone"},
+    "content_id": {"kind": "row:content", "is": "what"}
+  }},
+  "map": {"is": "maps", "columns": {
+    "map_name": {"kind": "text", "is": "name of the makers"},
+    "asset_name": {"kind": "file", "is": "package"},
+    "map_title": {"kind": "line", "is": "title"},
+    "script_id": {"kind": "row:map_script", "is": "script when one comes in"},
+    "bgm_id": {"kind": "row:bgm_asset", "is": "song"},
+    "reverb_flag": {"kind": "list:Last.Management.Audio.ReverbController/PresetID", "is": "echo"},
+    "environmental_se_id": {"kind": "row:se_asset", "is": "sound that goes on"},
+    "required_steps_min": {"kind": "number", "is": "way to a battle, at least"},
+    "required_steps_max": {"kind": "number", "is": "way to a battle, at most"},
+    "subtract_steps": {"kind": "number", "is": "how much a step takes from it"},
+    "monster_set_id": {"kind": "row:monster_set", "is": "monsters"},
+    "encount_area_grid_id": {"kind": "row:encount_area_grid", "is": "the world: fields of monsters"},
+    "encount_effect_id": {"kind": "row:encount_effect", "is": "picture before a battle"},
+    "area_id": {"kind": "row:area", "is": "place"},
+    "loop_type": {"kind": "list:MapConstants/LoopType", "is": "where it runs round"},
+    "moving_availability": {"kind": "list:MapConstants/InvalidContentMovingType", "is": "which magic travel is forbidden"},
+    "sleeping_availability": {"kind": "flag", "is": "one can camp"},
+    "save_availability": {"kind": "flag", "is": "one can save"},
+    "floor": {"kind": "number", "is": "storey"}
+  }},
+  "map_script": {"is": "scripts when one comes to a map", "columns": {
+    "script_name": {"kind": "script", "is": "file"}
+  }},
+  "mapobject": {"is": "figures and things on maps", "columns": {
+    "asset_name": {"kind": "file", "is": "figure"},
+    "shadow_type": {"kind": "list:Last.Map.FieldShadowEntity/ShadowType", "is": "shadow"},
+    "shadow_name": {"kind": "file", "is": "shadow"}
+  }},
+  "message_conclusion": {"is": "which text a menu shows", "columns": {
+    "key_name": {"kind": "text", "is": "name in the program"},
+    "message_id": {"kind": "line", "is": "text"}
+  }},
+  "monster": {"is": "monsters", "columns": {
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "intelligence": {"kind": "number", "is": "intelligence"},
+    "spirit": {"kind": "number", "is": "spirit"},
+    "magic": {"kind": "number", "is": "magic"},
+    "luck": {"kind": "number", "is": "luck"},
+    "mes_id_name": {"kind": "line", "is": "name"},
+    "cursor_x_position": {"kind": "number", "is": "where the pointing hand stands"},
+    "cursor_y_position": {"kind": "number", "is": "where the pointing hand stands"},
+    "in_type_id": {"kind": "list:Last.Defaine.Master.MonsterInType", "is": "how it comes in"},
+    "disappear_type_id": {"kind": "list:Last.Defaine.Master.MonsterDisappearType", "is": "how it goes"},
+    "species": {"kind": "group:species_group", "is": "kinds"},
+    "resistance_attribute": {"kind": "group:attribute_group", "is": "weak and strong against elements"},
+    "resistance_condition": {"kind": "group:condition_group", "is": "safe from conditions"},
+    "initial_condition": {"kind": "group:condition_group", "is": "conditions at the start"},
+    "lv": {"kind": "number", "is": "level"},
+    "hp": {"kind": "number", "is": "HP"},
+    "mp": {"kind": "number", "is": "MP"},
+    "exp": {"kind": "number", "is": "experience it gives"},
+    "gill": {"kind": "number", "is": "gil it gives"},
+    "attack_count": {"kind": "number", "is": "hits"},
+    "attack_plus": {"kind": "percent", "is": "chance of what its blow adds", "sure": "NAME"},
+    "attack_plus_group": {"kind": "group:condition_group", "is": "condition its blow adds"},
+    "attack_attribute": {"kind": "group:attribute_group", "is": "elements of its blow", "sure": "NAME"},
+    "attack": {"kind": "number", "is": "attack"},
+    "ability_attack": {"kind": "number", "is": "magic attack"},
+    "defense": {"kind": "number", "is": "defence"},
+    "ability_defense": {"kind": "number", "is": "magic defence"},
+    "ability_defense_reat": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "ability_defense_rate": {"kind": "percent", "is": "magic defence as a share", "sure": "NAME"},
+    "accuracy_rate": {"kind": "percent", "is": "accuracy"},
+    "dodge_times": {"kind": "number", "is": "how often a blow can be dodged"},
+    "evasion_rate": {"kind": "percent", "is": "evasion"},
+    "magic_evasion_rate": {"kind": "percent", "is": "magic evasion"},
+    "ability_disturbed_rate": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "critical_rate": {"kind": "percent", "is": "critical hits"},
+    "weight": {"kind": "number", "is": "two rows of FF4", "sure": "NAME"},
+    "boss": {"kind": "flag", "is": "boss"},
+    "monster_flag_group_id": {"kind": "group:monster_flag_group", "is": "special properties"},
+    "drop_rate": {"kind": "percent", "is": "chance that it leaves something", "sure": "OPEN"},
+    "drop_content_id#": {"kind": "row:content", "is": "may leave this"},
+    "drop_content_id#_value": {"kind": "number", "is": "how many, or its weight"},
+    "steal_content_id#": {"kind": "row:content", "is": "can be stolen"},
+    "script_id": {"kind": "row:monster_ai_script", "is": "how it thinks"},
+    "monster_asset_id": {"kind": "row:monster_asset", "is": "picture"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show of its blow"},
+    "p_use_ability_random_group_id": {"kind": "group:ability_random_group", "is": "never filled", "sure": "NAME"},
+    "command_group_type": {"kind": "type:command_group.group_type", "is": "commands when captured (FF6: when Gau or a relic lets it act)"},
+    "release_ability_random_group_id": {"kind": "group:ability_random_group", "is": "what it does when set free"},
+    "rage_ability_random_group_id": {"kind": "group:ability_random_group", "is": "what it does in Rage"},
+    "attack_plus_grop": {"kind": "open", "is": "a slip of the makers, never filled", "sure": "NAME"}
+  }},
+  "monster_ai_script": {"is": "scripts of monsters", "columns": {
+    "script_name": {"kind": "script", "is": "file"}
+  }},
+  "monster_asset": {"is": "pictures of monsters", "columns": {
+    "group_name": {"kind": "text", "is": "bundle"},
+    "asset_name": {"kind": "file", "is": "its colours"},
+    "face_x_position": {"kind": "number", "is": "where the face is"},
+    "face_y_position": {"kind": "number", "is": "where the face is"},
+    "mouth_x_position": {"kind": "number", "is": "where the mouth is"},
+    "mouth_y_position": {"kind": "number", "is": "where the mouth is"}
+  }},
+  "monster_flag_group": {"is": "special properties of monsters", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "monster_flag_id": {"kind": "list:Last.Defaine.Master.MonsterFragType", "is": "property"}
+  }},
+  "monster_party": {"is": "formations", "columns": {
+    "battle_background_asset_id": {"kind": "row:battle_background_asset", "is": "ground; 0 as the map has it"},
+    "battle_bgm_asset_id": {"kind": "row:bgm_asset", "is": "song"},
+    "appearance_production": {"kind": "number", "is": "how they appear", "sure": "OPEN"},
+    "script_name": {"kind": "row:script", "is": "script of the battle", "sure": "NAME"},
+    "battle_pattern#": {"kind": "flag", "is": "which line-ups can come: from the front, behind, both sides", "sure": "OPEN"},
+    "not_escape": {"kind": "list:MonsterPartyNotEscapeType", "is": "who cannot run"},
+    "battle_flag_group_id": {"kind": "group:battle_flag_group", "is": "rules of this battle"},
+    "get_value": {"kind": "number", "is": "magic AP it gives (FF6)"},
+    "get_ap": {"kind": "number", "is": "ABP it gives (FF5)"},
+    "monster#": {"kind": "row:monster", "is": "monster at place #"},
+    "monster#_x_position": {"kind": "number", "is": "where"},
+    "monster#_y_position": {"kind": "number", "is": "where"},
+    "monster#_group": {"kind": "number", "is": "1: belongs together", "sure": "OPEN"}
+  }},
+  "monster_set": {"is": "formations of which one is drawn", "columns": {
+    "monster_set#": {"kind": "row:monster_party", "is": "formation"},
+    "monster_set#_rate": {"kind": "percent", "is": "weight"}
+  }},
+  "name": {"is": "left over: words of the makers beside numbers, no table of the game", "columns": {
+    "ja": {"kind": "text", "is": "Japanese"}
+  }},
+  "name_sort": {"is": "order of things by name in Japanese", "columns": {
+    "content_id": {"kind": "row:content", "is": "thing"}
+  }},
+  "npc": {"is": "left over: three people of a first test", "columns": {
+    "npc_name": {"kind": "text", "is": "name"},
+    "asset_name": {"kind": "file", "is": "figure"},
+    "script_id": {"kind": "number", "is": "script", "sure": "NAME"}
+  }},
+  "parameter": {"is": "values as the menus show them", "columns": {
+    "parameter_type_id": {"kind": "list:Last.Defaine.ParameterType", "is": "value"},
+    "description_display": {"kind": "flag", "is": "shown in descriptions"}
+  }},
+  "parameter_correction": {"is": "what a job changes (FF5)", "columns": {
+    "type_id": {"kind": "list:Last.Defaine.ParameterCorrectionType", "is": "by job or thing"},
+    "type_value": {"kind": "number", "is": "row of job or content, by type_id"},
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "magic": {"kind": "number", "is": "magic"}
+  }},
+  "parameter_group": {"is": "changes of values together", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "parameter_id": {"kind": "row:parameter", "is": "value"},
+    "vertical_id": {"kind": "number", "is": "how the change is reckoned", "sure": "OPEN"},
+    "value": {"kind": "number", "is": "by how much"}
+  }},
+  "parameter_set": {"is": "one draw of what a level gives (FF4)", "columns": {
+    "strength": {"kind": "number", "is": "strength"},
+    "vitality": {"kind": "number", "is": "vitality"},
+    "agility": {"kind": "number", "is": "agility"},
+    "intelligence": {"kind": "number", "is": "intelligence"},
+    "spirit": {"kind": "number", "is": "spirit"},
+    "magic": {"kind": "number", "is": "magic"},
+    "luck": {"kind": "number", "is": "luck"},
+    "growth_curve_group_id": {"kind": "group:growth_curve", "is": "curve that uses it"}
+  }},
+  "parts_group": {"is": "where something can be worn", "columns": {
+    "equip#_possible": {"kind": "flag", "is": "in slot #"}
+  }},
+  "picture_book": {"is": "the bestiary", "columns": {
+    "monster_id": {"kind": "row:monster", "is": "monster"},
+    "habitat_point_group_id": {"kind": "row:habitat_point_group", "is": "where it lives"},
+    "scenario_number": {"kind": "number", "is": "never filled", "sure": "NAME"},
+    "overwrite_asset_id": {"kind": "row:monster_asset", "is": "another picture"},
+    "battle_backgroud_id": {"kind": "row:battle_background_asset", "is": "ground"},
+    "status_display": {"kind": "number", "is": "what is told"}
+  }},
+  "picture_book_group": {"is": "monsters counted as one", "columns": {
+    "group": {"kind": "number", "is": "number in the bestiary"},
+    "picture_book_id": {"kind": "row:picture_book", "is": "entry"},
+    "group_type": {"kind": "number", "is": "1 or more", "sure": "OPEN"}
+  }},
+  "player_lines": {"is": "left over: 159 numbers in FF3", "columns": {
+    "type": {"kind": "number", "is": "1 or 2", "sure": "OPEN"}
+  }},
+  "product": {"is": "what shops sell", "columns": {
+    "content_id": {"kind": "row:content", "is": "thing"},
+    "group_id": {"kind": "row:product_group", "is": "shop"},
+    "coefficient": {"kind": "number", "is": "price; 0 the price of the thing"},
+    "purchase_limit": {"kind": "number", "is": "how many at most"}
+  }},
+  "product_group": {"is": "shops", "columns": {
+    "mes_id_name": {"kind": "line", "is": "name"}
+  }},
+  "resident_mapobject": {"is": "things that are always loaded: vehicles, their shadows", "columns": {
+    "mapobject_id": {"kind": "row:mapobject", "is": "figure"},
+    "entity_id": {"kind": "number", "is": "number that scripts use"},
+    "object_type": {"kind": "list:MapConstants/ObjectType", "is": "kind"}
+  }},
+  "script": {"is": "scripts by number", "columns": {
+    "script_name": {"kind": "script", "is": "file"}
+  }},
+  "se_asset": {"is": "sounds", "columns": {
+    "se_name": {"kind": "text", "is": "bundle"},
+    "asset_name": {"kind": "file", "is": "sound"},
+    "resident": {"kind": "flag", "is": "always loaded"}
+  }},
+  "shop_sign": {"is": "signs of shops on the maps", "columns": {
+    "gps_area_id": {"kind": "row:area", "is": "place"},
+    "sign_type": {"kind": "list:Serial.FF#.UI.Common.Map.ShopSign/ShopSignType", "is": "sign"},
+    "display_start": {"kind": "sflag", "is": "from this flag on", "sure": "NAME"},
+    "display_end": {"kind": "sflag", "is": "until this flag", "sure": "NAME"}
+  }},
+  "sound_npc_list": {"is": "who walks across the music player", "columns": {
+    "mapobject_id": {"kind": "row:mapobject", "is": "figure"},
+    "npc_anime_type": {"kind": "number", "is": "movement"},
+    "pc_anime_type": {"kind": "number", "is": "movement of the member beside it"}
+  }},
+  "sound_pc_list": {"is": "figures of the music player", "columns": {
+    "mapobject_id": {"kind": "row:mapobject", "is": "figure"}
+  }},
+  "sound_player_list": {"is": "songs of the music player", "columns": {
+    "bgm_asset_id": {"kind": "row:bgm_asset", "is": "song"},
+    "message_id": {"kind": "line", "is": "title"},
+    "time": {"kind": "number", "is": "seconds"},
+    "fadeout_flag": {"kind": "flag", "is": "fades out"}
+  }},
+  "speaker_asset": {"is": "faces beside texts", "columns": {
+    "message_id": {"kind": "line", "is": "who"},
+    "color_code": {"kind": "text", "is": "colour"},
+    "asset_name": {"kind": "file", "is": "picture"}
+  }},
+  "species_group": {"is": "kinds of monsters together", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "species_id": {"kind": "number", "is": "kind; the program has no names for them", "sure": "OPEN"}
+  }},
+  "sub_command": {"is": "commands beside the list: defend, change row", "columns": {
+    "type_id": {"kind": "number", "is": "how it is reached"},
+    "command_id": {"kind": "row:command", "is": "command"}
+  }},
+  "tile_damage": {"is": "grounds that hurt", "columns": {
+    "damage_value": {"kind": "number", "is": "HP"},
+    "condition_id": {"kind": "row:condition", "is": "condition"},
+    "field_se_asset_id": {"kind": "row:se_asset", "is": "sound"}
+  }},
+  "transportation": {"is": "vehicles", "columns": {
+    "transportation_group_id": {"kind": "row:transportation_group", "is": "where it can go"},
+    "landing_group_id": {"kind": "row:landing_group", "is": "where it can land"},
+    "asset_id": {"kind": "row:mapobject", "is": "figure", "sure": "NAME"},
+    "release_flag": {"kind": "number", "is": "flag that it is there", "sure": "NAME"},
+    "bgm_id": {"kind": "row:bgm_asset", "is": "song"},
+    "se_id": {"kind": "row:se_asset", "is": "sound"},
+    "type_id": {"kind": "list:MapConstants/TransportationType", "is": "kind"},
+    "encounter_flag": {"kind": "flag", "is": "monsters come"},
+    "message_id": {"kind": "line", "is": "name"},
+    "start_takeoff": {"kind": "row:script", "is": "script when it takes off"},
+    "end_landing": {"kind": "row:script", "is": "script when it has landed"},
+    "start_landing": {"kind": "row:script", "is": "script when it begins to land"},
+    "transition_inboard": {"kind": "row:script", "is": "script when one goes inside"},
+    "up_script": {"kind": "row:script", "is": "script upwards"},
+    "down_script": {"kind": "row:script", "is": "script downwards"},
+    "confirm_landing_foot_id": {"kind": "row:foot_information", "is": "ground where the game asks first"}
+  }},
+  "transportation_group": {"is": "where a vehicle can go", "columns": {
+    "type#": {"kind": "flag", "is": "over ground #"},
+    "type_#": {"kind": "flag", "is": "over ground #"}
+  }},
+  "treasure_box": {"is": "chests as the maps of places count them", "columns": {
+    "flag": {"kind": "number", "is": "TreasureFlag", "sure": "NAME"},
+    "gps_area_id": {"kind": "row:area", "is": "place"},
+    "treasure_type": {"kind": "number", "is": "which store of flags"},
+    "count": {"kind": "number", "is": "how many"}
+  }},
+  "weapon": {"is": "weapons", "columns": {
+    "strength": {"kind": "number", "is": "strength given"},
+    "vitality": {"kind": "number", "is": "vitality given"},
+    "agility": {"kind": "number", "is": "agility given"},
+    "intelligence": {"kind": "number", "is": "intelligence given"},
+    "spirit": {"kind": "number", "is": "spirit given"},
+    "magic": {"kind": "number", "is": "magic given"},
+    "sort_id": {"kind": "number", "is": "place in the lists of the menus"},
+    "type_id": {"kind": "number", "is": "1 or 2", "sure": "OPEN"},
+    "category_type": {"kind": "list:Last.Defaine.WeaponCategory", "is": "kind; most numbers have no name", "sure": "NAME"},
+    "attribute_id": {"kind": "element", "is": "element"},
+    "attribute_group_id": {"kind": "group:attribute_group", "is": "several elements"},
+    "equip_job_group_id": {"kind": "row:job_group", "is": "who can hold it"},
+    "parts_group_id": {"kind": "row:parts_group", "is": "where it is held"},
+    "attack": {"kind": "number", "is": "attack"},
+    "weight": {"kind": "number", "is": "weight"},
+    "accuracy_rate": {"kind": "percent", "is": "accuracy"},
+    "evasion_rate": {"kind": "percent", "is": "evasion"},
+    "ability_disturbed_rate": {"kind": "percent", "is": "how far it hinders spells", "sure": "NAME"},
+    "destroy_rate": {"kind": "percent", "is": "chance to break when used", "sure": "NAME"},
+    "magnetic_force": {"kind": "flag", "is": "made of metal"},
+    "throw_flag": {"kind": "flag", "is": "can be thrown"},
+    "back_flag": {"kind": "flag", "is": "hits as hard from the back row"},
+    "two_handed_flag": {"kind": "flag", "is": "takes both hands"},
+    "invalid_reflection": {"kind": "flag", "is": "its spell is not reflected", "sure": "NAME"},
+    "trigger_ability_id": {"kind": "row:ability", "is": "spell when used as an item or when it strikes"},
+    "wear_function_group_id": {"kind": "row:function_group", "is": "what it does while held"},
+    "wear_condition_group_id": {"kind": "group:condition_group", "is": "conditions it gives"},
+    "weak_attribute": {"kind": "group:attribute_group", "is": "elements it changes", "sure": "NAME"},
+    "effective_species": {"kind": "group:species_group", "is": "kinds it hits harder"},
+    "additional_condition_group_id": {"kind": "group:condition_group", "is": "conditions its blow brings"},
+    "critical_rate": {"kind": "percent", "is": "critical hits"},
+    "max_hp_up": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "max_mp_up": {"kind": "percent", "is": "never filled", "sure": "NAME"},
+    "battle_equipment_asset_id": {"kind": "row:battle_equipment_asset", "is": "picture"},
+    "battle_effect_asset_id": {"kind": "row:battle_effect_asset", "is": "show of the blow"},
+    "guard_icon": {"kind": "open", "is": "picture when it guards", "sure": "OPEN"},
+    "buy": {"kind": "number", "is": "price"},
+    "sell": {"kind": "number", "is": "what a shop gives"},
+    "sales_not_possible": {"kind": "flag", "is": "cannot be sold"},
+    "process_prog": {"kind": "text", "is": "name of a routine in the program"}
+  }},
+  "weapon_group": {"is": "weapons together", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "weapon_id": {"kind": "row:weapon", "is": "weapon"}
+  }},
+  "wepon_group": {"is": "left over: the same under a misspelled name", "columns": {
+    "group_id": {"kind": "number", "is": "the group"},
+    "weapon_id": {"kind": "row:weapon", "is": "weapon"}
+  }}
+ },
+ "functions": {
+  "1": {"does": "gives back, by the rule of healing", "value1": {"kind": "choice", "is": "how", "values": {"1": "by the rule", "2": "as much as its power says"}}, "value2": {"kind": "list:Last.Defaine.ParameterType", "is": "HP, MP or uses of magic (20)"}, "value3": {"kind": "number", "is": "1 to 3", "sure": "OPEN"}},
+  "2": {"does": "a blow, by the rule of blows", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "4", "sure": "OPEN"}},
+  "3": {"does": "damage by the rule of magic", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "chance to hit to begin with: 5 or 30", "sure": "OPEN"}},
+  "4": {"does": "raises a value for ever", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "by how much"}},
+  "5": {"does": "raises a value for ever, drawn", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "from"}, "value3": {"kind": "number", "is": "up to"}},
+  "6": {"does": "raises a value for this battle", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "by how much"}},
+  "7": {"does": "raises a value for this battle, drawn", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "from"}, "value3": {"kind": "number", "is": "up to"}},
+  "8": {"does": "travels: warp, teleport and the like"},
+  "9": {"does": "lays a condition on someone", "value1": {"kind": "row:condition", "is": "condition"}, "value2": {"kind": "flag", "is": "also over protection"}},
+  "10": {"does": "lays several conditions", "value1": {"kind": "group:condition_group", "is": "conditions"}, "value2": {"kind": "flag", "is": "also over protection"}},
+  "11": {"does": "takes a condition away", "value1": {"kind": "row:condition", "is": "condition"}},
+  "12": {"does": "takes several conditions away", "value1": {"kind": "group:condition_group", "is": "conditions"}},
+  "13": {"does": "drains", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "hundredths", "sure": "OPEN"}, "value3": {"kind": "number", "is": "1 to 3", "sure": "OPEN"}},
+  "14": {"does": "makes magic of an element stronger", "value1": {"kind": "group:attribute_group", "is": "elements"}, "value2": {"kind": "percent", "is": "by so much"}},
+  "15": {"does": "defends"},
+  "16": {"does": "runs away", "value1": {"kind": "number", "is": "1 or 2", "sure": "OPEN"}},
+  "17": {"does": "changes rows"},
+  "18": {"does": "waits"},
+  "19": {"does": "does nothing"},
+  "20": {"does": "brings a monster", "value1": {"kind": "row:monster", "is": "monster"}, "value2": {"kind": "number", "is": "at place"}, "value3": {"kind": "number", "is": "1", "sure": "OPEN"}},
+  "21": {"does": "changes what one element does", "value1": {"kind": "open", "is": "never used", "sure": "OPEN"}, "value2": {"kind": "open", "is": "never used", "sure": "OPEN"}},
+  "22": {"does": "changes what elements do", "value1": {"kind": "group:attribute_group", "is": "elements"}},
+  "23": {"does": "what only the program knows: process_prog of the ability names it"},
+  "24": {"does": "teaches an ability", "value1": {"kind": "open", "is": "never used", "sure": "OPEN"}},
+  "25": {"does": "protects from a condition", "value1": {"kind": "open", "is": "never used", "sure": "OPEN"}},
+  "26": {"does": "protects from conditions", "value1": {"kind": "group:condition_group", "is": "conditions"}},
+  "27": {"does": "makes monsters afraid", "value1": {"kind": "number", "is": "how much"}},
+  "28": {"does": "starts a script on the map", "value1": {"kind": "row:script", "is": "script"}, "value3": {"kind": "number", "is": "10 in one row", "sure": "OPEN"}},
+  "29": {"does": "takes away what magic has laid", "value1": {"kind": "group:condition_group", "is": "conditions"}},
+  "30": {"does": "raises several values for this battle", "value1": {"kind": "group:parameter_group", "is": "never used", "sure": "NAME"}},
+  "31": {"does": "raises several values for this battle, drawn", "value1": {"kind": "group:parameter_group", "is": "never used", "sure": "NAME"}},
+  "32": {"does": "gives back a fixed amount", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "choice", "is": "how much", "values": {"1": "all it has", "2": "hundredths of what it has", "3": "what it has divided by", "4": "hundredths of the most", "5": "the most divided by", "6": "all that is missing", "7": "at random up to the most divided by", "8": "the most times power divided by 16 (FF6)", "9": "by tens"}}, "value3": {"kind": "number", "is": "for that"}},
+  "33": {"does": "takes a fixed amount by magic; a boss or one safe from death is not touched", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "choice", "is": "how much", "values": {"1": "all it has", "2": "hundredths of what it has", "3": "what it has divided by", "4": "hundredths of the most", "5": "the most divided by", "6": "all that is missing", "7": "at random up to the most divided by", "8": "the most times power divided by 16 (FF6)", "9": "by tens"}}, "value3": {"kind": "number", "is": "for that"}},
+  "34": {"does": "gives back an amount that no rule changes", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "choice", "is": "how much", "values": {"1": "all it has", "2": "hundredths of what it has", "3": "what it has divided by", "4": "hundredths of the most", "5": "the most divided by", "6": "all that is missing", "7": "at random up to the most divided by", "8": "the most times power divided by 16 (FF6)", "9": "by tens"}}, "value3": {"kind": "number", "is": "for that"}},
+  "35": {"does": "lays one of several conditions", "value1": {"kind": "group:condition_group", "is": "drawn from these"}},
+  "36": {"does": "leaves a few HP"},
+  "37": {"does": "puts other monsters in their place", "value1": {"kind": "row:monster_party", "is": "formation"}, "value2": {"kind": "number", "is": "1 or 467", "sure": "OPEN"}},
+  "38": {"does": "lays a condition on the one who acts", "value1": {"kind": "row:condition", "is": "condition"}, "value2": {"kind": "flag", "is": "once", "sure": "OPEN"}, "value3": {"kind": "flag", "is": "once", "sure": "OPEN"}},
+  "39": {"does": "without a name in the program; one row"},
+  "40": {"does": "hatches the egg"},
+  "41": {"does": "aims: the next act goes there", "value1": {"kind": "row:ability", "is": "ability that follows"}},
+  "42": {"does": "a blow with a value multiplied", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "by how much"}},
+  "43": {"does": "takes a condition from the one who acts", "value1": {"kind": "row:condition", "is": "condition"}},
+  "44": {"does": "pays with its own HP for the blow", "value1": {"kind": "number", "is": "2 or 5", "sure": "OPEN"}, "value2": {"kind": "percent", "is": "so much of the HP it has"}},
+  "45": {"does": "changes its picture", "value1": {"kind": "number", "is": "what is changed: place among the monsters ?"}, "value2": {"kind": "row:monster_asset", "is": "picture"}, "value3": {"kind": "row:se_asset", "is": "sound", "sure": "OPEN"}},
+  "46": {"does": "does one act of several", "value1": {"kind": "group:ability_random_group", "is": "drawn from these"}, "value2": {"kind": "number", "is": "in two rows", "sure": "OPEN"}, "value3": {"kind": "number", "is": "1", "sure": "OPEN"}},
+  "47": {"does": "teaches", "value1": {"kind": "list:Last.Defaine.Content.ContentType", "is": "kind, 4 an ability"}, "value2": {"kind": "row:ability", "is": "ability"}, "value3": {"kind": "number", "is": "in FF4 and FF5", "sure": "OPEN"}},
+  "48": {"does": "shares its strength among those it hits", "value1": {"kind": "number", "is": "2", "sure": "OPEN"}, "value2": {"kind": "number", "is": "229", "sure": "OPEN"}},
+  "49": {"does": "does one thing to others and one to itself", "value1": {"kind": "row:function_group", "is": "to those it is aimed at"}, "value2": {"kind": "row:function_group", "is": "to the other side"}},
+  "50": {"does": "tells of a monster", "value1": {"kind": "number", "is": "1", "sure": "OPEN"}, "value2": {"kind": "number", "is": "1 or 3", "sure": "OPEN"}},
+  "51": {"does": "throws a thing"},
+  "52": {"does": "steals"},
+  "53": {"does": "changes the song", "value1": {"kind": "row:bgm_asset", "is": "song"}, "value2": {"kind": "number", "is": "1 or 3", "sure": "OPEN"}},
+  "54": {"does": "does two abilities one after the other", "value1": {"kind": "row:ability", "is": "first"}, "value2": {"kind": "row:ability", "is": "second"}},
+  "55": {"does": "does what the ground gives"},
+  "56": {"does": "sets the HP of another", "value1": {"kind": "choice", "is": "how", "values": {"1": "to so many", "2": "to such a part of what it has", "3": "at random between"}}, "value2": {"kind": "number", "is": "first"}, "value3": {"kind": "number", "is": "second"}},
+  "57": {"does": "sets its own HP", "value1": {"kind": "choice", "is": "how", "values": {"1": "to so many", "2": "to such a part of what it has", "3": "at random between"}}, "value2": {"kind": "number", "is": "first"}, "value3": {"kind": "number", "is": "second"}},
+  "58": {"does": "begins the battle again"},
+  "59": {"does": "does what the one before did"},
+  "60": {"does": "gives more HP, MP or a value while worn", "value1": {"kind": "number", "is": "1 or 2", "sure": "OPEN"}, "value2": {"kind": "number", "is": "1, 2 or 4", "sure": "OPEN"}, "value3": {"kind": "number", "is": "8", "sure": "OPEN"}},
+  "61": {"does": "turns one command into another", "value1": {"kind": "row:command", "is": "from"}, "value2": {"kind": "row:command", "is": "into"}},
+  "62": {"does": "a property of relics that the program knows by number", "value1": {"kind": "number", "is": "PassiveAbility of the program"}},
+  "63": {"does": "lays several conditions unless there is one already", "value1": {"kind": "group:condition_group", "is": "conditions"}, "value3": {"kind": "row:condition", "is": "not when this is there"}},
+  "64": {"does": "hands its conditions over"},
+  "65": {"does": "gives back, by the rule of healing, second form", "value1": {"kind": "number", "is": "never used", "sure": "NAME"}},
+  "66": {"does": "lays a condition by chance", "value1": {"kind": "row:condition", "is": "condition"}, "value2": {"kind": "flag", "is": "also over protection"}},
+  "67": {"does": "raises magic evasion while worn", "value1": {"kind": "percent", "is": "by so much"}},
+  "68": {"does": "without a name in the program; not used"},
+  "69": {"does": "drains by magic", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}},
+  "70": {"does": "brings monsters from a list in the program", "value1": {"kind": "number", "is": "which"}},
+  "71": {"does": "does up to three abilities one after the other", "value1": {"kind": "row:ability", "is": "first"}, "value2": {"kind": "row:ability", "is": "second"}, "value3": {"kind": "row:ability", "is": "third"}},
+  "72": {"does": "becomes another monster", "value1": {"kind": "row:monster", "is": "monster"}},
+  "73": {"does": "becomes another monster and goes on", "value1": {"kind": "row:monster", "is": "monster"}, "value2": {"kind": "number", "is": "101 or 103", "sure": "OPEN"}, "value3": {"kind": "number", "is": "1 to 3", "sure": "OPEN"}},
+  "74": {"does": "lets someone choose"},
+  "75": {"does": "spells cost less while worn", "value1": {"kind": "number", "is": "1 half, 2 one MP ?"}},
+  "76": {"does": "starts a script and acts on its target", "value1": {"kind": "row:script", "is": "script", "sure": "NAME"}},
+  "77": {"does": "drains by a blow", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}},
+  "78": {"does": "magic by the strength of the blow", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}},
+  "201": {"does": "turns HP into MP"},
+  "301": {"does": "kills", "value1": {"kind": "row:condition", "is": "condition"}}
+ }
+}

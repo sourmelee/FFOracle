@@ -35,6 +35,8 @@ RECORD_KEEPER = "Final Fantasy Record Keeper"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
+#: the Pixel Remasters: no sound yet, and no battle effects
+_REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text"})
 #: those whose files may hold saved games
 _WITH_SAVES = _ROM | {"saved-games"}
 #: those whose spells and weapons a cartridge plays by its own program (``effects.shows``)
@@ -64,6 +66,8 @@ EDITIONS = (
             "the app of Final Fantasy for Android from before the Pixel Remaster (.apk)", "ff1android"),
     Edition("ff1-imode", FF1, "i-mode phones", "Phone", _WITH_SAVES, lambda data: any(k.startswith("ff1-imode:") for k in data.titles),
             "i-mode scratchpads (.sp) of Final Fantasy", "ff1imode"),
+    Edition("ff1-pr", FF1, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff1-pr" in data.titles,
+            "the Steam folder of Final Fantasy (Pixel Remaster)", "ff1pr"),
     Edition("ff2-nes", FF2, "Famicom", "Famicom", _ROM, lambda data: "ff2-nes" in data.titles,
             "a Final Fantasy II cartridge file (.nes, Japan)", "ff2nes"),
     Edition("ff2-wsc", FF2, "WonderSwan Color", "WonderSwan Color", _ROM, lambda data: "ff2-wsc" in data.titles,
@@ -78,8 +82,12 @@ EDITIONS = (
             "the app of Final Fantasy II for Android from before the Pixel Remaster (.apk)", "ff2android"),
     Edition("ff2-imode", FF2, "i-mode phones", "Phone", _WITH_SAVES, lambda data: any(k.startswith("ff2-imode:") for k in data.titles),
             "i-mode scratchpads (.sp) of Final Fantasy II", "ff2imode"),
+    Edition("ff2-pr", FF2, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff2-pr" in data.titles,
+            "the Steam folder of Final Fantasy II (Pixel Remaster)", "ff2pr"),
     Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,
             "a Final Fantasy III cartridge file (.nes, Japan)", "ff3nes"),
+    Edition("ff3-pr", FF3, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff3-pr" in data.titles,
+            "the Steam folder of Final Fantasy III (Pixel Remaster)", "ff3pr"),
     Edition("ff4-snes", FF4, "SNES", "SNES", _WITH_SHOWS, lambda data: "ff4-snes" in data.titles,
             "a Final Fantasy IV cartridge file (.sfc), Japanese, Easy Type or USA (Final Fantasy II)", "ff4snes"),
     Edition("ff4-gba", FF4, "Advance", "Game Boy Advance", _ROM, lambda data: "ff4-gba" in data.titles,
@@ -96,6 +104,8 @@ EDITIONS = (
             "i-mode scratchpads (.sp) of The After Years", "ff4ayphone"),
     Edition("ff4ay-psp", FF4, "The After Years, PSP", "PSP", _ROM, lambda data: "ff4-psp" in data.titles,
             "the disc of Final Fantasy IV: The Complete Collection for PSP (.chd, USA)", "ff4aypsp"),
+    Edition("ff4-pr", FF4, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff4-pr" in data.titles,
+            "the Steam folder of Final Fantasy IV (Pixel Remaster)", "ff4pr"),
     Edition("ff5-android", FF5, "Android", "Android",
             frozenset({"export", "maps", "scripts", "effects", "gallery", "tables", "compare", "text", "audio", "boot"}),
             lambda data: "ff5-android" in data.titles, "the Android .obb of Final Fantasy V", "ff5"),
@@ -105,6 +115,8 @@ EDITIONS = (
             "a Final Fantasy V Advance file (.gba, USA)", "ff5gba"),
     Edition("ff5-psx", FF5, "PlayStation (Anthology)", "PlayStation", _WITH_SHOWS, lambda data: "ff5-psx" in data.titles,
             "the Final Fantasy V disc of Anthology (.chd, USA)", "ff5psx"),
+    Edition("ff5-pr", FF5, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff5-pr" in data.titles,
+            "the Steam folder of Final Fantasy V (Pixel Remaster)", "ff5pr"),
     Edition("ff6-android", FF6, "Android", "Android", _ROM,
             lambda data: "ff6-android" in data.titles and "ff6-android-library" in data.titles,
             "the Android .obb of Final Fantasy VI and its libFF6.so (or the app)", "ff6android"),
@@ -114,6 +126,8 @@ EDITIONS = (
             "a Final Fantasy VI Advance file (.gba, USA)", "ff6gba"),
     Edition("ff6-psx", FF6, "PlayStation (Anthology)", "PlayStation", _WITH_SHOWS, lambda data: "ff6-psx" in data.titles,
             "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
+    Edition("ff6-pr", FF6, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff6-pr" in data.titles,
+            "the Steam folder of Final Fantasy VI (Pixel Remaster)", "ff6pr"),
     Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation"}, lambda data: "ff7-psx" in data.titles,
             "the first disc of Final Fantasy VII (.chd, USA)", "ff7psx"),
     Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,

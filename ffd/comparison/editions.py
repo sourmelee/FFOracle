@@ -1269,6 +1269,61 @@ class ImodeSide(WonderSwanSide):
 
 
 # ------------------------------------------------------------------ what is loaded
+class PixelSide(RomSide):
+    """A Pixel Remaster. The Steam and the Android version of a game number their rows, floors and scripts alike and know a text by the same key."""
+    numbers = event_code = event_operands = "pixel"
+    shared_code = False
+    KEY = re.compile(r"^\[([^\]]*)\] ")
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.language = "en"
+        self.text_kinds = {label: f"text:{label}" for label in self.source.texts()}
+
+    def names(self, table, row):
+        return row.name, row.jp
+
+    def readable(self, text):
+        return text.replace("\\n", "\n").replace("\r", "")
+
+    def spoken(self, strings):
+        return " ".join(self.KEY.sub("", self.readable(s)) for s in strings)
+
+    @lru_cache(maxsize=None)
+    def _keys(self, label) -> list:
+        """The key of every record of a list of texts."""
+        found = []
+        for record in self.source.texts()[label]():
+            hit = next((self.KEY.match(t) for t in record if t), None)
+            found.append(hit[1] if hit else len(found))
+        return found
+
+    def common(self, table, number):
+        if isinstance(table, str) and table.startswith("text:"):
+            return self._keys(table[5:])[number]
+        return number
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """Floors by their numbers; the lists of scripts of no floor by their names, which both versions share."""
+        return {n if g == 0 else self.events.map_label(g, p, n): (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+    def unit(self, text):
+        """A line without its place in the script and without the places it jumps to: both move when a command is added."""
+        return re.sub(r"-> \d+", "->", re.sub(r"^\s*\d+  ", "", text))
+
+    @staticmethod
+    def _command(text) -> str:
+        words = text.split()
+        return words[1].rstrip(":") if len(words) > 1 and words[0].isdigit() else "segment"
+
+    def _lines(self, key, events, tables):
+        return [line if line.head else replace(line, op=self._command(line.text)) for line in super()._lines(key, events, tables)]
+
+    def battle_lines(self, bank, slot):
+        return [Line(line.text, self._command(line.text), bare=self.unit(line.text), place=(bank, slot, i)) for i, line in enumerate(self.battle.listing(bank, slot)[1])]
+
+
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
     is, when ``data`` has none."""
@@ -1302,6 +1357,15 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             if game is not None:
                 version = game.version.removeprefix("Game Boy Advance, ").removeprefix(f"{label}, ").partition(", with English borrowed")[0].partition(";")[0]
                 out.append(side(key, f"{label}, {version}", game, name, *services))
+    if any(key.split("-")[-1] in ("pr", "android") and "-pr" in key for key in titles):
+        from ..titles import pixel
+        from ..titles.pixel.data import game_of as remaster_of
+        from ..titles.pixel.scripts import PixelAiService, PixelEventService
+        for keys in (pixel.STEAM, pixel.ANDROID):
+            for n, key in keys.items():
+                game = remaster_of(data, key) if key in titles else None
+                if game is not None:
+                    out.append(PixelSide(key, game.version, game, pixel.TITLES[n], PixelEventService, PixelAiService))
     if titles:
         from ..titles import imode as phones
         for name, key, package in ((FF1, phones.FF1, "ff1imode"), (FF2, phones.FF2, "ff2imode")):

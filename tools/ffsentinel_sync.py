@@ -54,6 +54,7 @@ FILES += ("tools/snes_dis.py", "tools/snes_bench.py", "tools/snes_stage.py", "to
 FILES += ("tools/psx_3d.py", "tools/ff7_psx.py", "tools/ff7_ai.py", "tools/ff7_field.py", "tools/ff7_models.py", "tools/ff7_battle_models.py", "tools/ff7_battle_scripts.py", "tools/ff7_rules.py", "tools/ff7_save.py", "tools/ff7_world.py",
           "tools/ff7_sound.py", "tools/ff7_menus.py", "tools/ff7_shows.py", "tools/ff7_small.py", "schemas/ff7_psx.json", "data/ff7_field_commands.json", "data/ff7_battle_commands.json", "data/ff7_world_commands.json", "data/ff7_song_commands.json")
 FILES += ("tools/js_lite.py", "tools/ffrk_cache.py", "tools/ffrk_program.py", "tools/ffrk_tables.py", "tools/ffrk_db.py", "tools/ffrk_rules.py", "tools/ffrk_media.py", "data/ffrk_names.json")
+FILES += ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json")
 
 
 def content(path: Path) -> bytes:

@@ -365,6 +365,10 @@ def noted(data, key: str, game):
 def open_title(path):
     """The files of a folder or OBB, or a cartridge or disc image, when it is a known title, else ``None``."""
     from .ffrk.data import open_files
+    from .pixel import open_folder
+    remaster = open_folder(path)                            # a Pixel Remaster: its Steam folder, or an unpacked Android package
+    if remaster is not None:
+        return remaster
     kept = open_files(path)                                 # Record Keeper: a folder or archive of 98,580 files, or its app
     if kept is not None:
         return kept

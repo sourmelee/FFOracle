@@ -74,6 +74,15 @@ def _android(note, optional=False):
     return Field("title", "ff1-android", "Old Android app" if optional else "App", (".apk",), note, optional=optional)
 
 
+def _remaster(n):
+    """A Pixel Remaster: the folder Steam installed, and beside it an unpacked package of the Android version to compare with."""
+    return Card(f"ff{n}-pr", (
+        Field("title", f"ff{n}-pr", "Steam folder", (".exe",), "The folder Steam installed the game in (steamapps/common), or the .exe in it: tables, texts in twelve languages, maps, "
+                                                               "scripts and pictures. Nothing in it is changed.", folder=True),
+        Field("title", f"ff{n}-pr-android", "Android package", (".xml",), "An unpacked package of the Android version (the folder with AndroidManifest.xml and assets, or that file): "
+                                                                          "stands beside the Steam version on the Compare page.", folder=True, optional=True)))
+
+
 def _dawn(edition, what):
     """The cartridge with Final Fantasy I and II, and the patch that may be laid over it: both stand on the cards of both games."""
     return Card(edition, _cartridge("ff1-gba", (".gba",), what).fields)
@@ -122,6 +131,7 @@ CARDS = (
                          Field("title", "ff1-psp", "PSP disc", (".chd",), "Lends texts, maps and pictures, marked as borrowed.", optional=True), _n3ds("Lends the same without a PSP disc, and the songs.", True))),
     _imode("ff1-imode", ("P900i", "P900iV", "N900iS", "N905i"), "The scratchpad; keep its .jar in the same folder. One dump shows the whole game, several their songs side by side.",
            _origins("Its Final Fantasy says most lines in the same words: that English stands, marked, beside the Japanese.", True)),
+    _remaster(1),
     _cartridge("ff2-nes", (".nes",), "Japanese (Famicom), or Final Fantasy I, II (Famicom).",
                Field("title", "ff2-names", "American prototype", (".nes",), "The unreleased American version: its English stands beside the Japanese.", optional=True)),
     _cartridge("ff2-wsc", (".wsc",), "Japanese release for the WonderSwan Color.",
@@ -136,7 +146,9 @@ CARDS = (
                          Field("title", "ff2-psp", "PSP disc", (".chd",), "Without the expansion file, lends its texts, scripts, maps and pictures, marked as borrowed.", optional=True))),
     _imode("ff2-imode", ("P900iV", "P901iS"), "The scratchpad; keep its .jar in the same folder. One dump shows the whole game, two their songs side by side.",
            _origins("Its Final Fantasy II has the partners of most lines: that English stands, marked, beside the Japanese.", True)),
+    _remaster(2),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
+    _remaster(3),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),
     _cartridge("ff4-wsc", (".wsc",), "Japanese release for the WonderSwan Color."),
@@ -148,16 +160,19 @@ CARDS = (
     _phone("ff4ay-phone", tuple((str(i), label) for i, label in enumerate(AFTER_YEARS)), 4, (
         Field("title", "ff4-psp", "PSP disc", (".chd",), "Stands in for the chapters nobody dumped: their maps, words and records, marked as borrowed.", True, optional=True),)),
     Card("ff4ay-psp", (Field("title", "ff4-psp", "Disc, the same as for Final Fantasy IV on PSP", (".chd",), "Final Fantasy IV: The Complete Collection, American release: all 13 tales.", True),)),
+    _remaster(4),
     _title("ff5-android", "Game data", (".obb",), "Maps, battles, text, graphics and music.", folder=True),
     _cartridge("ff5-snes", (".sfc", ".smc"), "Japanese, or with the RPGe translation."),
     _cartridge("ff5-gba", (".gba",), "American release."),
     _title("ff5-psx", "Disc", (".chd",), "Final Fantasy V disc of Anthology, American release."),
+    _remaster(5),
     Card("ff6-android", (
         Field("title", "ff6-android", "Game data", (".obb",), "Maps, pictures, music and the data tables."),
         Field("title", "ff6-android-library", "Program", (".so", ".apk"), "libFF6.so, or the app: every text, in 12 languages."))),
     _cartridge("ff6-snes", (".sfc", ".smc"), "Japanese, or American (sold as Final Fantasy III)."),
     _cartridge("ff6-gba", (".gba",), "American release."),
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
+    _remaster(6),
     _title("ff7-psx", "Disc 1", (".chd",), "The first of the three discs, American release. The other two hold the same data, only other films."),
     Card("ffrk-android", (Field("title", "ffrk-android", "App data", (".zip",), "The folder com.dena.west.FFRK from Android/data of a phone, or an archive of it made by ffrk_cache.py. Cookies and sign-in files in it are never opened.", folder=True),
                           Field("title", "ffrk-app", "Japanese app", (".apk",), "Version 11.9.0 holds 13 songs and 60 sounds.", optional=True))),
@@ -242,11 +257,12 @@ def recognise(path) -> Field:
     if not folder and patches.is_patch(path):
         raise ValueError("This is a patch. Choose it in the Patch field of the cartridge it was made for.")
     if extension == ".apk" or folder and (path / "AndroidManifest.xml").is_file():
-        title = None if folder else open_title(path)
+        from ..titles.pixel import open_folder
+        title = open_folder(path) if folder else open_title(path)          # an unpacked package of a Pixel Remaster is known by its folder
         if title is not None:
             return BY_KEY["title", title.key]
         if _app_of_another_game(path):
-            raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI, and the old ones of Final Fantasy and Final Fantasy II.")
+            raise ValueError("This is the app of another game. FFOracle uses the apps of Final Fantasy Dimensions and Final Fantasy VI, the old ones of Final Fantasy and Final Fantasy II, and unpacked packages of the Pixel Remasters.")
         return BY_KEY["archive", "apk"]
     if not folder and extension in (".jar", ".sp"):         # a phone version of Final Fantasy IV; Legends has neither of its marks
         title = open_title(path)
