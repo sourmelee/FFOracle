@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-28
+
 ### Added
 
 - **Final Fantasy VII (PlayStation), Maps**: two boxes beside the marks, *People as figures* and *Floor*. The first draws every person where the script that runs at once

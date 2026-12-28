@@ -246,20 +246,23 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**Unreleased, 2026-12-28: scenes of Final Fantasy VII on the Maps page** (owner: "Yes" to putting FFSentinel's new scene tool into the entry). `ffd/titles/ff7psx/data.py`: `map_layers` and
+**0.65.0, 2026-12-28** (owner: "Yes" to releasing what stood on `main`): the six Pixel Remasters (Steam, with the Android versions on Compare), Script Tools that name the routine behind a
+`SysCall`, Ports → Tilesets for Dimensions from Record Keeper's maps, and the scenes of Final Fantasy VII on the Maps page, each described in its own paragraph below. `ffd/__init__.py`,
+the badge of the README and the changelog carry the number; the workflow tags the commit. Checked before the number was set: the whole suite on Linux (Python 3.12, Tk 8.6 under a virtual screen) at commit 034e310 with the cartridges, discs and phone files at hand: 2,264 tests, 87 skipped, no failure and no error. Not run: Windows, and the window by hand.
+
+**Part of 0.65.0, 2026-12-28: scenes of Final Fantasy VII on the Maps page** (owner: "Yes" to putting FFSentinel's new scene tool into the entry). `ffd/titles/ff7psx/data.py`: `map_layers` and
 `map_image(number, layers)`; `ffd/titles/rom_pages.py`: `MapTab` shows a box for each layer a game offers (no other game offers any yet); the copy of FFSentinel gained `ff7_scene.py`
-(commit 0fba8ff) and the `ff7_field.py` that draws dots of figures among the tiles. Not a release: `main` also holds the Pixel Remasters and the tilesets, which are more than a patch, so the
-version stays 0.64.0 until the owner names the next one. Checked on Linux, Python 3.12, Tk 8.6 under a virtual screen: `tests/test_ff7_psx.py`, 19 tests with the disc (two new: a figure's
-setting into a field, and the two layers on field `jetin1`); the page opened with the disc and drawn with both boxes, no error. Not run: the whole suite, Windows. Limits: only people with
+(commit 0fba8ff) and the `ff7_field.py` that draws dots of figures among the tiles. It went out with the Pixel Remasters and the tilesets as 0.65.0, since together they are more than a patch. Checked on Linux, Python 3.12, Tk 8.6 under a virtual screen: `tests/test_ff7_psx.py`, 19 tests with the disc (two new: a figure's
+setting into a field, and the two layers on field `jetin1`); the page opened with the disc and drawn with both boxes, no error. Not run: Windows. Limits: only people with
 fixed numbers in their first script are drawn; the party and people placed later are not; no light of the field, no shadows. Next: the same for Final Fantasy VIII when it gets its entry
 (FFSentinel has `ff8_scene.py`).
 
-**Unreleased, 2026-12-28** (owner: tilesets for Dimensions from Record Keeper's maps): `ffd/titles/ffrk/tiles.py`, page **Ports → Tilesets for Dimensions**, `tools/ffrk_tilesets.py`. Details in [ports.md](ports.md#tilesets-from-record-keepers-maps-ffdtitlesffrktilespy).
+**Part of 0.65.0, 2026-12-28** (owner: tilesets for Dimensions from Record Keeper's maps): `ffd/titles/ffrk/tiles.py`, page **Ports → Tilesets for Dimensions**, `tools/ffrk_tilesets.py`. Details in [ports.md](ports.md#tilesets-from-record-keepers-maps-ffdtitlesffrktilespy).
 The owner is mostly interested in *VII* and later, which had no 2D tiles of their own: their maps are shaded with patterns of dots, so squares are compared as the eye does, and `arrange.py` keeps whole things together on a sheet.
 Validation on Linux with the owner's files: 344 of 348 maps, 251 tilesets, 376 sheets; every map put together from its sheets and compared with the original (232 equal, the others at most 2.3 of 255 apart on average); sheets of all games from *VII* on looked at.
 Open: what the tiles do is not in Record Keeper's files; FFArchitect cannot read the layouts (`maps/*.json`) yet; not tried in the running game; not run on Windows.
 
-**After 0.64.0, 2026-12-28: the six Pixel Remasters** (owner: add them as the other games were added, each version under its own title). `ffd/titles/pixel/` (editions `ff1-pr` to `ff6-pr`, family `ff1pr` to `ff6pr`, pages `Pr1…` to `Pr6…` of one `views.py`), each under the title of its game. The file is a folder, a new kind for `sources`:
+**Part of 0.65.0, 2026-12-28: the six Pixel Remasters** (owner: add them as the other games were added, each version under its own title). `ffd/titles/pixel/` (editions `ff1-pr` to `ff6-pr`, family `ff1pr` to `ff6pr`, pages `Pr1…` to `Pr6…` of one `views.py`), each under the title of its game. The file is a folder, a new kind for `sources`:
 `pixel.open_folder` knows a Steam folder and an unpacked Android package by names alone and is asked first in `titles.open_title`; `recognise` asks it for a folder with an `AndroidManifest.xml` before it takes that for the app of Dimensions.
 Readers and meanings are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media` and `data/pr_builds.json`, `pr_commands.json`, `pr_columns.json`, synced copies. Accepted decisions: one entry per game with Steam shown and Android as a second,
 optional field for Compare (`PixelSide`: same numbers, texts by key); no capability `audio` and no Battle effects page until sound and packed pictures are read; a floor's number is its row in the table `map`.
