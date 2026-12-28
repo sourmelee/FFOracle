@@ -16,6 +16,8 @@ from ..ffsentinel import tool
 KEY = "ff8-psx"
 LABELS = {KEY: "PlayStation"}
 SQUARE = 16                                # dots a square of the marks on a map
+WORLD = 1000                               # the number this page gives the world map
+LAND = 8                                   # dots for a block of the world (2,048 of its own measure)
 
 
 def one_line(text: str) -> str:
@@ -28,8 +30,9 @@ def canvas_image(w, h, rgba) -> Image.Image:
 
 class Ff8Game:
     key = KEY
-    worlds = 0
-    world_numbers = ()
+    worlds = 1
+    world_numbers = (WORLD,)
+    world_scale = "1/256 of its"
     chest_table = "fields"
     kept = 6                               # map pictures in memory
     #: what the Maps page can draw into a field's picture, beside its marks (``map_image(number, layers)``)
@@ -80,14 +83,16 @@ class Ff8Game:
 
     @cached_property
     def map_numbers(self) -> tuple:
-        return tuple(self.fields)
+        return (WORLD, *self.fields)
 
     def place(self, number: int) -> str:
+        if number == WORLD:
+            return "The world"
         f = self.fields.get(number)
         return f.name if f else ""
 
     def map_label(self, number: int) -> str:
-        return f"{number}  {self.place(number)}"
+        return self.place(number) if number == WORLD else f"{number}  {self.place(number)}"
 
     # -------------------------------------------------------------- maps
     def _background(self, number):
@@ -114,6 +119,8 @@ class Ff8Game:
 
     def map_states(self, number: int) -> list:
         """The points of the story a field can be shown at: (progress, label), the start first, then every number its scripts compare the progress with."""
+        if number == WORLD:
+            return []
         asked, _given = tool("ff8_scene").progress_of(self.fields[number])
         return [(0, "new game (progress 0)")] + [(n, f"progress {n}") for n in asked if n]
 
@@ -135,6 +142,9 @@ class Ff8Game:
         key = (number, state) if state else number
         if key not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
+            if number == WORLD:                    # what stands on the world is not read yet
+                self._objects[key] = found
+                return found
             f = self.fields[number]
             try:
                 figures = tool("ff8_figures").Figures(self.disc, number).entries
@@ -160,12 +170,15 @@ class Ff8Game:
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
         among the tiles by depth, with the first member of the cast at the first way in; and the edges of the walking ground. ``state``: the progress
         of the story (``map_states``); it changes the picture only with the figures drawn."""
-        layers = tuple(sorted(set(layers) & set(self.map_layers)))
+        layers = tuple(sorted(set(layers) & set(self.map_layers))) if number != WORLD else ()
         state = state if state and "figures" in layers else None
         key = (number, layers, state) if state else (number, layers) if layers else number
         if key not in self._images:
             image = Image.new("RGBA", (64, 64))
-            back = self._background(number)
+            back = self._background(number) if number != WORLD else None
+            if number == WORLD:                    # the land from above, every polygon in its own picture
+                world = tool("ff8_world")
+                image = canvas_image(*world.Land(self.disc, 0).above(LAND, world.Pictures(self.disc)))
             if back is not None:
                 if "figures" in layers:
                     scene = tool("ff8_scene")
@@ -197,6 +210,9 @@ class Ff8Game:
         return w, h, bytes(out)
 
     def notes(self, number: int) -> List[str]:
+        if number == WORLD:
+            return ["The land from above: 768 segments, 32 across and 24 down, each of 16 blocks; 517,639 polygons, each painted with its own picture as the world map's program does it.",
+                    "", "An area in the east stays empty: the program lays other pictures there, which are not read yet. What stands on the world, its scripts and what one meets there are not read yet either."]
         f, scene = self.fields[number], tool("ff8_scene")
         kinds = [kind for kind, _first, _count in f.script.entities]
         out = [f"file {f.name}; the scripts call it field {self.numbers_of.get(number, '?')}",

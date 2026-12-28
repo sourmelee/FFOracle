@@ -18,6 +18,11 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VIII (PlayStation), Maps**: the world map, drawn from above with every polygon in its own picture as the game's program paints it (1,024 by 768 dots; water, roads
+  and rails included). Its people, scripts and what one meets there are not read yet. Reader: FFSentinel's `ff8_world.py` (copied).
+
 ## [0.66.0] - 2026-12-28
 
 ### Added

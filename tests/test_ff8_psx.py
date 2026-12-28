@@ -10,7 +10,7 @@ from unittest import mock
 from ffd import titles
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
-from ffd.titles.ff8psx.data import KEY, SQUARE, game_of, one_line
+from ffd.titles.ff8psx.data import KEY, SQUARE, WORLD, game_of, one_line
 from ffd.titles.ff8psx.scripts import GOES, Ff8AiService, Ff8EventService
 from ffd.titles.ff8psx.tables import OWN, Ff8Tables
 from ffd.titles.ffsentinel import load_json, tool
@@ -122,7 +122,7 @@ class RetailTests(unittest.TestCase):
     def test_maps(self):
         game = self.game
         hall = next(n for n, f in game.fields.items() if f.name == "bghall_1")
-        self.assertEqual((len(game.map_numbers), game.place(hall), game.numbers_of[hall]), (303, "bghall_1", 165))
+        self.assertEqual((len(game.map_numbers), game.place(hall), game.numbers_of[hall], game.place(WORLD), game.map_label(WORLD)), (304, "bghall_1", 165, "The world", "The world"))
         plain, tile = game.map_image(hall)
         self.assertEqual((tile, plain.size), (SQUARE, (368, 368)))
         people, _tile = game.map_image(hall, ("figures",))
@@ -152,6 +152,15 @@ class RetailTests(unittest.TestCase):
         notes = " ".join(game.notes(hall))
         self.assertIn("field 165", notes)
         self.assertIn("135", notes)                                       # a number the progress of the story is compared with
+
+    def test_the_world_from_above(self):
+        game = self.game
+        image, tile = game.map_image(WORLD, ("figures",), 135)            # a world takes neither layers nor a point of the story
+        self.assertEqual((image.size, tile), ((1024, 768), SQUARE))
+        self.assertGreater(len(image.getcolors(1 << 20)), 300)            # sixteen colours a picture, many lists of them
+        self.assertEqual(game.map_states(WORLD), [])
+        self.assertEqual({kind: len(items) for kind, items in game.objects(WORLD).items()}, {"exits": 0, "triggers": 0, "people": 0, "chests": 0})
+        self.assertTrue(game.notes(WORLD))
 
     def test_every_tenth_field_has_a_picture_and_its_marks(self):
         for number in (0, 1, 2, 3):                                        # test rooms, some with lists of figures that have no names
