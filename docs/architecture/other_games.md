@@ -542,11 +542,12 @@ by 2026-12-28 (fields, their scripts, pictures and figures; the kernel; monsters
 | Monsters | 143 monsters, painted from their polygons in the first frame of their first motion; the same picture stands beside the record in the Data Browser |
 | Animation | Every motion plays: the party in battle with or without a weapon (15 frames a second, by how it looks), monsters, the world's figures, and each figure of a field with the motions it has there (30 a second, read from the program). Turn and tilt with the mouse; the rest as for Final Fantasy VII, whose page it shares. What scripts do around a motion (steps, pace, parts of a motion) is not played |
 | Text | The menus' texts, Information, the SeeD tests, tutorials and magazines, refining, places; the dialogue of the fields, the world map's 151 texts and the names and help lines of the kernel's tables, monsters' names |
+| Music | 98 songs as MIDI, with where scripts load them by number; 6,044 waves as WAV; the game's 146 sounds as MIDI. The fields' own sounds are read in FFSentinel, not listed here |
 | Extract | Tables, text, scripts, pictures, maps |
 | Backgrounds | The 163 grounds of battle, painted from their polygons with their sky, 480 × 336; the place of the eye is FFSentinel's choice (the ways of the game's camera are not read). A battle's ground stands beside its record in the Data Browser |
 | Interface | Portraits of the members, their companions and the sixteen GFs, the 110 cards and their back, and the 38 pictures of the menus' file |
 
-Not there yet: the windows of the menus as the game draws them, the shows of battle, the card game, sound, saved games, the other three discs; other saved numbers than the progress of the story (single events, who is in the party) are taken as in a new game. Reading a field's picture with figures takes about a second: the painters are plain Python. Retail tests: `FF8_PSX_DISC` (`tests/test_ff8_psx.py`). Formats and evidence:
+Not there yet: the windows of the menus as the game draws them, the shows of battle, the card game, saved games, the other three discs; other saved numbers than the progress of the story (single events, who is in the party) are taken as in a new game. Reading a field's picture with figures takes about a second: the painters are plain Python. Retail tests: `FF8_PSX_DISC` (`tests/test_ff8_psx.py`). Formats and evidence:
 FFSentinel's `docs/games/ff8-psx*.md`.
 
 ## The six Pixel Remasters: what is there

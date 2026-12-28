@@ -45,6 +45,8 @@ commit as the changelog entry.
   Familiar adds, prices with Haggle and Sell-High, what every item does in the menu, what weapons are made of, the 377 rows of refining, 251 places, the 300 questions of the SeeD tests with their
   answers, the 425 pages of Information with their links, Angelo's tricks, and what a new game begins with. New page *Interface*: portraits of members and GFs, the 110 cards, 38 pictures of the
   menus. New texts: menus, Information, tests, tutorials and magazines, refining, places. Reader: FFSentinel's `ff8_menu.py` (copied).
+- **Final Fantasy VIII (PlayStation), Music**: the 98 songs as MIDI with the places whose scripts load them, 6,044 waves as WAV, the game's 146 sounds as MIDI; a map's notes name its songs, and
+  *Export* writes them. Reader: FFSentinel's `ff8_sound.py` (copied).
 - **Animation** (Final Fantasy VII and VIII): dragging up or down looks at a figure from below or above.
 - **Maps, *Story*** (Final Fantasy VII and VIII): a point at which the map looks the same as at the one before it says so.
 

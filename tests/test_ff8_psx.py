@@ -308,6 +308,17 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((pictures["card105"].name, pictures["gf02"].make().size, pictures["card000"].make().size), ("Zell card", (32, 48), (64, 64)))
         self.assertEqual(of_game(self.game, "gfs", tables.row("gfs", 2)).tobytes(), pictures["gf02"].make().tobytes())
 
+    def test_sound(self):
+        songs = {s["number"]: s for s in self.game.songs}
+        self.assertEqual((len(songs), len(self.game.samples)), (98, 6044 + 146))
+        self.assertIn("the world map", songs[41]["where"])
+        self.assertTrue(any("bggate_6" in place for place in songs[15]["where"]))
+        self.assertEqual({songs[n]["make"]()[:4] for n in (0, 43, 45, 48)}, {b"MThd"})          # out of order, silent, and with tracks that follow another
+        samples = {s["name"]: s for s in self.game.samples}
+        self.assertEqual((samples["sample_set800_128"]["make"]()[:4], samples["sound146"]["make"]()[:4]), (b"RIFF", b"MThd"))
+        hall = next(n for n, f in self.game.fields.items() if f.name == "bghall_1")
+        self.assertIn("songs its scripts load: 15, 26, 40", self.game.notes(hall))
+
     def test_motions(self):
         from ffd.titles.ff8psx.pictures import GROUPS, actors
         listed = {group: actors(self.game, group) for group in GROUPS}

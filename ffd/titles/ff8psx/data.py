@@ -318,6 +318,9 @@ class Ff8Game:
         asked, given = scene.progress_of(f)
         if asked or given:
             out.append("progress of the story: " + "; ".join(x for x in (f"compared with {', '.join(map(str, asked))}" if asked else "", f"set to {', '.join(map(str, given))}" if given else "") if x))
+        songs = [n for n, fields in sorted(self.sound.loaded().items()) if number in fields]
+        if songs:
+            out.append("songs its scripts load: " + ", ".join(map(str, songs)))
         try:
             chances = f.chances()
         except Exception:
@@ -423,8 +426,31 @@ class Ff8Game:
             return "interface", f"card{row.fields['card']:03d}"
         return ("monsters", f"monster{row.id:03d}") if table == "monsters" else None
 
-    songs: List[dict] = []
-    samples: List[dict] = []
+    # ------------------------------------------------------------- sound
+    @cached_property
+    def sound(self):
+        return tool("ff8_sound").Sounds(self.disc)
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        """``{number, name, title, where, make}``; ``make()`` returns a MIDI file. Where a song is heard: the fields whose scripts load it by a fixed number, and the world map."""
+        where = {n: [self.place(f) for f in fields if f in self.fields] for n, fields in self.sound.loaded().items()}
+        for _file, n in self.sound.of_the_world():
+            if n is not None and "the world map" not in where.setdefault(n, []):
+                where[n].insert(0, "the world map")
+        return [{"number": n, "name": f"song{n:02d}", "title": "", "where": list(dict.fromkeys(where.get(n, ()))), "make": song.midi} for n, (song, _bank) in self.sound.songs().items()]
+
+    @cached_property
+    def samples(self) -> List[dict]:
+        """The waves every scene has, those of the songs and the sets of the fields' sounds as WAV; the game's sounds, which are short songs, as MIDI."""
+        reader, sets = tool("ff8_sound"), [(f"set{number:03d}", bank) for number, bank in self.sound.banks().items()]
+        sets += [(f"song{n:02d}", bank) for n, (_song, bank) in self.sound.songs().items() if bank]
+
+        def made(wave):
+            samples, loop = reader.wave(wave)
+            return reader.wav(samples, loop=loop)
+        out = [{"name": f"sample_{name}_{i:03d}", "make": lambda w=wave[0]: made(w)} for name, bank in sets for i, wave in bank.waves().items()]
+        return out + [{"name": f"sound{i:03d}", "ext": ".mid", "make": lambda i=i, t=tracks: reader.S.midi(t, f"sound {i}")} for i, (tracks, _needs) in self.sound.sounds().items()]
 
 
 def game_of(data, key: str) -> Optional[Ff8Game]:

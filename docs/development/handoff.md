@@ -258,7 +258,7 @@ and FFSentinel's check lets the cartridge's program write and load such saves); 
 
 **Unreleased, 2026-12-29: the menus of Final Fantasy VIII** (owner's order: after the Animation page). `Ff8Game.menus` is FFSentinel's `ff8_menu.Menus` (copied, page `ff8-psx-menu.md` there); ten tables in
 `ff8psx/tables.py` (`OWN`, `NOTES` for what their columns mean), `place()` with the name command 133h gives, `pictures.py` `_interface` (portraits, cards, pictures of the menus), six lists of texts. `picture_of`
-puts portraits beside members and GFs and a card beside its row of refining. Test: `test_the_menus` (no link of the new tables leads nowhere). Next here: the card game, the sound.
+puts portraits beside members and GFs and a card beside its row of refining. Test: `test_the_menus` (no link of the new tables leads nowhere). The sound followed the same night: `Ff8Game.songs` and `samples` from FFSentinel's `ff8_sound.py`. Next here: the card game, discs 2 to 4.
 
 **Unreleased, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list; the next version number is not agreed yet). `ffd/titles/motion_tab.py` is the
 page, `ffd/titles/actors.py` its bodies; a game joins with a subclass that names its edition and groups and lists `(key, name, actor)` for a group, the capability `animation` in `editions.py` and a line in

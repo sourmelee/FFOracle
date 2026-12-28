@@ -363,8 +363,8 @@
    "stack": -3,
    "evidence": "data and handler",
    "name": "sound of the field",
-   "what": "sound n of the field's own list; values: channel, left-right, volume",
-   "sure": "MEDIUM"
+   "what": "sound n of the field's own list (part 7 of its second file); values: channel, left-right, volume",
+   "sure": "HIGH"
   },
   "022": {
    "routine": "800B2A40",
@@ -1843,8 +1843,8 @@
    "stack": -1,
    "evidence": "data and handler",
    "name": "load song",
-   "what": "value: the song; waits for the disc",
-   "sure": "MEDIUM"
+   "what": "value: the song, the file root/30 + n; waits for the disc",
+   "sure": "HIGH"
   },
   "0B6": {
    "routine": "800BBE50",
@@ -1913,8 +1913,8 @@
    "stack": -4,
    "evidence": "data and handler",
    "name": "sound on a channel",
-   "what": "values: sound, channel, left-right (128 middle), volume",
-   "sure": "MEDIUM"
+   "what": "values: a sound of the game (root/27), channel, left-right (128 middle), volume",
+   "sure": "HIGH"
   },
   "0BD": {
    "routine": "800B2248",
@@ -1923,8 +1923,8 @@
    "stack": -1,
    "evidence": "data and handler",
    "name": "load sounds",
-   "what": "value: a set of sounds; waits",
-   "sure": "LOW"
+   "what": "value: a set of waves, tones/n; waits",
+   "sure": "HIGH"
   },
   "0BE": {
    "routine": "800B17A8",
