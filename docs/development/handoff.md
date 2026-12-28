@@ -256,6 +256,14 @@ Next: the same pages grow as FFSentinel decodes more (world map, menus, sound, m
 
 **After 0.65.0, 2026-12-28: the rules of battle of the Pixel Remasters.** `tools/pixel_rules_oracle.py` runs FFSentinel's rules (`pr_rules.py`, copied with `pr_program.py`, `pr_oracle.py` and `data/pr_rule_vectors.json` by `ffsentinel_sync.py --only pr_`) beside the routines of the Steam programs; guide `docs/development/pixel_rules_oracle.md`. Covered: FINAL FANTASY, all five routines; FINAL FANTASY II, three of about seven. Accepted decisions: game by game; the numbers that go into the rules after the routines of all six; tools, tests and docs here after each game, a page in the window with the second merge. Validation: `tests/test_pixel_rules.py`, 3 tests without a game (every rule against forty kept cases) and 1 with the games (`FFPR_STEAM`, `unicorn`), all pass under Linux. After a sync, nothing else changes here: a new rule arrives with its kept cases. Next: the rest of FINAL FANTASY II, then III to VI.
 
+**After 0.65.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS)** (owner: add it to FFOracle now with Data Browser, Text and a page of battle rules; Maps and Script
+Tools when those are decoded; no version bump). `ffd/titles/ff3nds/`, edition `ff3-nds`, family `ff3nds`, capabilities `tables`, `text`, `battle`. The readers and the rules are
+FFSentinel's (`nds.py`, `ff3_nds.py`, `ff3_nds_rules.py`, `data/ff3_nds.json`, copied with `ffsentinel_sync.py --only tools/nds.py ff3_nds`); the rules there were each run beside
+the cartridge's own routine. Details: `docs/architecture/other_games.md`, "Final Fantasy III on Nintendo DS". Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the
+cartridge: `tests.test_ff3_nds` 12 of 12; `view_check.py --title` opens Data Browser, Battle Calculator and Text filled; the three pages looked at as pictures of the window.
+Not run: Windows, and the window by hand. Next for this entry: a capability and the game's methods for each thing FFSentinel decodes next (event scripts, maps, pictures), and a
+`Side` for Compare when the PSP version is read. Retail test: `FF3_NDS_CARTRIDGE`.
+
 **0.65.0, 2026-12-28** (owner: "Yes" to releasing what stood on `main`): the six Pixel Remasters (Steam, with the Android versions on Compare), Script Tools that name the routine behind a
 `SysCall`, Ports → Tilesets for Dimensions from Record Keeper's maps, and the scenes of Final Fantasy VII on the Maps page, each described in its own paragraph below. `ffd/__init__.py`,
 the badge of the README and the changelog carry the number; the workflow tags the commit. Checked before the number was set: the whole suite on Linux (Python 3.12, Tk 8.6 under a virtual screen) at commit 034e310 with the cartridges, discs and phone files at hand: 2,264 tests, 87 skipped, no failure and no error. Not run: Windows, and the window by hand.

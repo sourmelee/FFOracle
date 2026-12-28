@@ -243,6 +243,8 @@ def open_image(path) -> Optional[TitleImage]:
         return _ff6_android(path, size, head) or (_ff1_program(path, size, head) or _ff2_android(path, size, head) if head[:2] == b"PK" else None)
     if head[0x100:0x104] in (b"NCSD", b"NCCH") or head[:4] == b"\x20\x20\0\0":
         return _ff1_program(path, size, head)
+    if head[0x0C:0x10] == b"AFFE" and head[:4] == b"FF3\0" and size >= 0x4000000:
+        return TitleImage("ff3-nds", path, {path.name: size}, "USA")                             # Final Fantasy III for Nintendo DS
     if head[0xAC:0xB0] == b"BFFE" and size >= 0x1000000:
         return TitleImage("ff1-gba", path, {path.name: size}, "USA")                             # both games of Dawn of Souls
     if head[0xAC:0xB0] == b"BZ4E" and size >= 0x800000:

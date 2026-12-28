@@ -55,6 +55,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff2psp/` | Final Fantasy II for PSP and the old Android version, built on `ff2gba/`; `game_of` joins an archive (disc or expansion file) with the app's program; maps are drawn with numpy |
 | `ffd/titles/imode.py`, `ff1imode/`, `ff2imode/` | Final Fantasy and II for i-mode phones, built on `ff1wsc/` and `ff2wsc/`; `imode.py` has what both share: dumps apart or joined, maps, songs of every dump, scripts of the stack machine |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
+| `ffd/titles/ff3nds/` | Final Fantasy III for Nintendo DS, so far its tables, texts and rules: `data.py` (`Ff3NdsGame`), `tables.py` (tables from FFSentinel's own list of fields), `battle.py` and `calculator.py` (the Battle Calculator) |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
 | `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions, `sheets.py` and `sheets_tab.py` write all figures by game, `tiles.py` and `tiles_tab.py` make tilesets of the maps |
@@ -294,6 +295,23 @@ With a translation in the Patch field that FFSentinel knows (1999, complete; 199
 | Music | 65 songs as MIDI (two passes of the loop), 97 sound effects as WAV, both played as the cartridge's sound routine steps |
 | Export | Tables, text, scripts, pictures, maps, music, sounds |
 | Not yet | What FFSentinel leaves open: how spells look, the moment of each battle pose, a few scene commands, three flags of a map header, saves. No Compare (one edition); the 3D versions are not read |
+
+## Final Fantasy III on Nintendo DS: what is there
+
+`ffd/titles/ff3nds/`, edition `ff3-nds`, the American cartridge, known by the code `AFFE` and the name `FF3` in its header. Formats and evidence: FFSentinel's
+`ff3-nds.md` (files, texts, tables) and `ff3-nds-rules.md` (the rules of battle). The first game here on a DS cartridge and the first whose entry begins before its
+maps are read (owner, 2026-12-28): the edition's capabilities are `tables`, `text` and `battle` alone, so the sidebar shows no other page.
+
+| View | State |
+| --- | --- |
+| Data Browser | The 30 tables of FFSentinel's `data/ff3_nds.json` under the makers' names, the main ones first under plain names, and `shops` from the 20 shop files. `Ff3NdsTables` reads places, names, how sure and why from that file: nothing about a field is written here. Links: a monster's drop table and special attacks, a thing's spell, a harp's song, the things of drops and shops, the monsters of battles, the attacks of a ground. Elements and states are shown by the names of their bits (`BITS`). Bytes without a field, and fields still called unknown, are the marked ones |
+| Text | The seven files that stay loaded first, then *Still in Japanese* (1,197 messages, each with its file), then the 203 files of the maps. A message is a `Line` with the number the game knows it by; `NdsTextTab` shows that number and searches by it |
+| Battle Calculator | `battle.py` (no Tk) asks FFSentinel's `ff3_nds_rules`: `make_member`, `try_blows`, `try_spell`, `chances`, `state_chance`. `Rules.sheet`, `blow`, `spell` and `chances` give the lines of the page; `calculator.py` is the page. Draws come from a fixed seed, so the same choices show the same numbers |
+| Not yet | Maps, event scripts, pictures, sound and saves (not decoded); Export; Compare (it gets a `Side` when the PSP version is read). The page does not ask whether a job may wear a thing: that table is not read. The bench that proved the rules (`arm9.py`) stays in FFSentinel; the rules run without it |
+
+`views.py` makes the page classes with `rom_pages.make_pages` and gives it stand-ins for the script services and the export module, which no page of the edition reaches.
+The pages for maps, scripts and pictures exist as classes from the first day, so adding a capability to the edition is what shows them once `Ff3NdsGame` offers what
+`rom_pages.py` lists.
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

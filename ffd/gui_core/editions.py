@@ -38,6 +38,8 @@ _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "table
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
 #: the Pixel Remasters: no sound yet, and no battle effects
 _REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text"})
+#: Final Fantasy III for Nintendo DS so far: its tables, its texts and the rules of battle
+_NDS = frozenset({"tables", "text", "battle"})
 #: those whose files may hold saved games
 _WITH_SAVES = _ROM | {"saved-games"}
 #: those whose spells and weapons a cartridge plays by its own program (``effects.shows``)
@@ -87,6 +89,8 @@ EDITIONS = (
             "the Steam folder of Final Fantasy II (Pixel Remaster)", "ff2pr"),
     Edition("ff3-nes", FF3, "Famicom", "Famicom", _ROM - {"compare"}, lambda data: "ff3-nes" in data.titles,
             "a Final Fantasy III cartridge file (.nes, Japan)", "ff3nes"),
+    Edition("ff3-nds", FF3, "Nintendo DS", "Nintendo DS", _NDS, lambda data: "ff3-nds" in data.titles,
+            "the cartridge of Final Fantasy III for Nintendo DS (.nds, USA)", "ff3nds"),
     Edition("ff3-pr", FF3, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff3-pr" in data.titles,
             "the Steam folder of Final Fantasy III (Pixel Remaster)", "ff3pr"),
     Edition("ff4-snes", FF4, "SNES", "SNES", _WITH_SHOWS, lambda data: "ff4-snes" in data.titles,

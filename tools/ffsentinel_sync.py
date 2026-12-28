@@ -58,6 +58,7 @@ FILES += ("tools/ff8_psx.py", "tools/ff8_junction.py", "tools/ff8_battle.py", "t
 FILES += ("tools/js_lite.py", "tools/ffrk_cache.py", "tools/ffrk_program.py", "tools/ffrk_tables.py", "tools/ffrk_db.py", "tools/ffrk_rules.py", "tools/ffrk_media.py", "data/ffrk_names.json")
 FILES += ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json")
 FILES += ("tools/pr_program.py", "tools/pr_oracle.py", "tools/pr_rules.py", "data/pr_rule_vectors.json")   # the rules of battle of the Pixel Remasters and their test against the program
+FILES += ("tools/nds.py", "tools/ff3_nds.py", "tools/ff3_nds_rules.py", "data/ff3_nds.json")
 
 
 def content(path: Path) -> bytes:

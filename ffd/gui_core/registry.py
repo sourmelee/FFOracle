@@ -56,6 +56,7 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
         "ff7psx": "titles.ff7psx.views:Psx",
+        "ff3nds": "titles.ff3nds.views:Nds",
         "ff8psx": "titles.ff8psx.views:Psx",
         "ffrk": "titles.ffrk.views:Rk",
         **{f"ff{n}pr": f"titles.pixel.views:Pr{n}" for n in range(1, 7)}}
@@ -68,7 +69,7 @@ WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", *REMASTERS)
+WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff3nds", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", *REMASTERS)
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
 
@@ -138,7 +139,8 @@ VIEWS = (
     _view("compare", "Compare", "Data", ("Compare", "comparison.page:CompareTab"), needs=("compare",)),
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
-          needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")]),
+          needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")],
+          ff3nds=[("Battle Calculator", "titles.ff3nds.calculator:CalculatorTab")]),
 
     _view("text", "Text", "Text & audio", ("Text", "titles.dimensions.views:DimensionsTextTab"), needs=("text",),
           ff5=[("Text", "titles.ff5.views:Ff5TextTab")],

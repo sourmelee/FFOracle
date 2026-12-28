@@ -29,6 +29,18 @@ commit as the changelog entry.
   on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: the attack,
   the conditions a blow adds, the attack a hand brings. `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,
   `pr_rules.py`, `data/pr_rule_vectors.json`); running a routine needs the optional `unicorn`.
+- **Final Fantasy III (Nintendo DS)**, edition `ff3-nds`, read from the American cartridge (`.nds`, code AFFE): Project → Sources has a card for it with a Patch field (the patched copy is then what is read), and the game stands under
+  *Final Fantasy III* beside the Famicom cartridge and the Pixel Remaster. Three pages so far (owner, 2026-12-28: add the game now, maps and scripts when they are decoded):
+  - **Data Browser**: the cartridge's 30 tables and its 20 shop files, a row a record: monsters, things, weapons, armour, magic (with songs, summons, Terrain and the monsters'
+    attacks), key items, jobs, commands, battles, drops, grounds, experience. A number that names another row shows its name and links to it; elements and states show the
+    names of their bits; every field says what it is, how sure that is and where in the program it was read. Bytes that no field names yet are marked.
+  - **Text**: all 6,950 messages of the 210 message files under the numbers the game knows them by, and one list of the 1,197 messages the American cartridge still holds
+    in Japanese. Search takes words or a number.
+  - **Battle Calculator** (under Battle Sandbox): a member of any job and level with what it wears, against any monster: its numbers, a blow (damage, hits that land, misses,
+    critical hits), a spell (damage, mending or the chance of its state) and the chances of Provoke, Throw, Run Away, Flee and Steal. The rules are FFSentinel's, each run beside
+    the cartridge's own routine until both left the same bytes; a rule with chance in it is tried 1,000 times with draws from a fixed seed.
+  Not there yet: maps, event scripts, pictures, sound, saves, Compare and Export. `ffd/titles/ff3nds/`; four FFSentinel files are among the copied ones (`nds.py`, `ff3_nds.py`,
+  `ff3_nds_rules.py`, `data/ff3_nds.json`). Tests: `tests/test_ff3_nds.py` (set `FF3_NDS_CARTRIDGE` for those that read the cartridge).
 
 ## [0.65.0] - 2026-12-28
 
