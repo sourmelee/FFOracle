@@ -246,11 +246,17 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**After 0.66.0, 2026-12-28: the world map and the monsters of Final Fantasy VIII** (owner: "add to FFOracle when possible"). `ffd/titles/ff8psx/data.py`: map 1000 is the world, drawn by
+**0.67.0, 2026-12-28** (owner: "yes"): the world map, monsters, party and grounds of battle of Final Fantasy VIII, with what the other sessions had put on `main` (Final Fantasy III for
+Nintendo DS: battle, sandbox, maps, scripts, export; rules of battle of the Pixel Remasters). The whole suite passed on commit c315235 (2,297 tests, 93 skipped, Linux, Python 3.12, Tk under Xvfb); the grounds and the party of Final Fantasy
+VIII, two commits for Final Fantasy III (DS) and one for the Pixel Remasters came after it and were tested by their own files only (the DS ones without the cartridge, which this
+workspace has not; their own session ran them with it). Nothing was run on Windows.
+
+**Part of 0.67.0, 2026-12-28: the world map and the bodies of battle of Final Fantasy VIII** (owner: "add to FFOracle when possible"). `ffd/titles/ff8psx/data.py`: map 1000 is the world, drawn by
 FFSentinel's `ff8_world.py` (copied). `map_states` gives the five states of the world as words of switches (`WORLD_STATES`); `_on_world` makes the marks: doorways (part 7 of the world's own
 file with the main program's list of ways), draw points by state, and what stands there by progress (part 9; an item's `script` says which script the Maps page opens); `_world_notes` lists what
 one meets; `leads_to` sends a field's number below 72 to the world. `scripts.py`: group 1 of the events is the world's four parts of scripts. `pictures.py`: the figures, vehicles and things
-of the world and the 143 monsters (`ff8_bodies.py`, copied). `rom_pages.py`: a chest without a number opens nothing. Not shown yet: motions, the grounds of battle.
+of the world and the 143 monsters (`ff8_bodies.py`, copied). `rom_pages.py`: a chest without a number opens nothing. The party, its weapons and the 163 grounds of battle come from
+the same reader; the place of the eye in a ground is the reader's choice. Not shown yet: motions, the ways of the camera.
 
 **0.66.0, 2026-12-28** (owner: "Yes"): Final Fantasy VIII for PlayStation in its first version, the list *Story* on the Maps page, and what two other sessions had put on `main`: the rules of battle of the
 Pixel Remasters and Final Fantasy III for Nintendo DS, each in its own paragraph below. Checked before the number was set: the whole suite on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridges, discs and phone files at hand: 2,281 tests, 88 skipped, no failure and no error; the Maps page of Final Fantasy VIII opened with the disc and its list *Story* used. Two commits of the other sessions came in during that run (Final Fantasy III for Nintendo DS in the Data Browser, FINAL FANTASY II's rules); on top of them only their own tests and those of Final Fantasy VIII and of the sources were run again. Not run: Windows.
@@ -268,7 +274,7 @@ Checked on Linux, Python 3.12, Tk 8.6 under a virtual screen: `tests/test_ff8_ps
 6 read the disc (`FF8_PSX_DISC`); every page opened with the disc, and the hall drawn with both boxes and all marks, no error; then the whole suite with the files at hand: 2,277 tests, 87 skipped, no failure and no error. Not run: Windows.
 Next: the same pages grow as FFSentinel decodes more (world map, menus, sound, monsters' bodies); a field at another point of the story; an animation page.
 
-**After 0.66.0, 2026-12-28: the rules of battle of the Pixel Remasters, FINAL FANTASY III** (FFSentinel `f4a3306`): all ten routines, copied with their
+**Part of 0.67.0, 2026-12-28: the rules of battle of the Pixel Remasters, FINAL FANTASY III** (FFSentinel `f4a3306`): all ten routines, copied with their
 kept cases. **0.66.0 carries one wrong point, corrected here:** a monster of FINAL FANTASY tries to lay its condition until one blow succeeds, not with every
 blow that lands (`ff1_attack`); the test bench did not keep a list's count in memory, so rule and bench agreed on the mistake. After a change of the bench
 every game is run again. Validation: `tests/test_pixel_rules.py` with the three games. Next: IV to VI, one game after the other.
@@ -283,13 +289,13 @@ cartridge: `tests.test_ff3_nds` 12 of 12; `view_check.py --title` opens Data Bro
 Not run: Windows, and the window by hand. Next for this entry: a capability and the game's methods for each thing FFSentinel decodes next (event scripts, maps, pictures), and a
 `Side` for Compare when the PSP version is read. Retail test: `FF3_NDS_CARTRIDGE`.
 
-**After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), Battle Sandbox** (the owner left the order to this lane: "the path you deem optimal"). `ffd/titles/ff3nds/sandbox.py` (the battle, no Tk) and
+**Part of 0.67.0, 2026-12-28: Final Fantasy III (Nintendo DS), Battle Sandbox** (the owner left the order to this lane: "the path you deem optimal"). `ffd/titles/ff3nds/sandbox.py` (the battle, no Tk) and
 `sandbox_tab.py` (the page, first under Battle Sandbox, the calculator second). It plays FFSentinel's `Fight.turn`; new there and copied: each job's commands, `may_wear`, `may_cast`, `hands_agree`, `grown_hp`. Checked on Linux
 (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 18 of 18; 250 battles with parties, gear, orders and guests picked by chance played to their end without an error; the page looked at
 as a picture of the window. The whole suite before it (Maps and Script Tools): 2,297 tests; one failure and three errors, all from files this workspace has not (Dimensions' data, `pytest`). Limits: the show's own draws of chance are not in it; no change of
 equipment in battle; a stock of 20 Potions and 10 Hi-Potions. Next: menus, pictures and sound as FFSentinel reads them.
 
-**After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), Maps, Script Tools and Export** (owner: these two pages when they are decoded; no version bump). New in
+**Part of 0.67.0, 2026-12-28: Final Fantasy III (Nintendo DS), Maps, Script Tools and Export** (owner: these two pages when they are decoded; no version bump). New in
 `ffd/titles/ff3nds/`: `maps.py` (`Plans`), `scripts.py`, `export.py`; `data.py` hands the plans on and writes the notes; `views.py` has no stand-ins any more and opens a box's thing in its own
 table. `_NDS` in `editions.py` gained `maps`, `scripts` and `export`. Copied from FFSentinel at de56eaa: `ff3_nds_maps.py`, `data/ff3_nds_script.json`, `ff3_nds_rules.py`. Checked on Linux
 (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 16 of 16 (all 356 maps drawn, every exit leads to a map that is there, every link of every script to a
@@ -297,7 +303,7 @@ row that is there, the jumps from a box to its script and its thing); Maps and S
 Continent, the four quarters of Saronia). Not run: Windows, and the window by hand. Limits: plans, not the game's own pictures (its models come last, by the owner's order); floors above each
 other are drawn into one.
 
-**After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), the rest of battle.** FFSentinel's `ff3_nds_rules.py` (copied, at 96a3547) now holds the battle whole: a whole action from its start, the fallen, the end of a turn, guests, rewards and the points of jobs and hands, each equal to the cartridge's routine on the bench; `Fight.turn` plays a turn in the program's order. The calculator shows *A turn* and *What it leaves* (`Rules.turn`, `Rules.rewards` in `ffd/titles/ff3nds/battle.py`); the Data Browser shows *Guests* (`npc_parameter`, every field named). A sandbox that plays turns is not built. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 12 of 12; the calculator looked at as a picture.
+**Part of 0.67.0, 2026-12-28: Final Fantasy III (Nintendo DS), the rest of battle.** FFSentinel's `ff3_nds_rules.py` (copied, at 96a3547) now holds the battle whole: a whole action from its start, the fallen, the end of a turn, guests, rewards and the points of jobs and hands, each equal to the cartridge's routine on the bench; `Fight.turn` plays a turn in the program's order. The calculator shows *A turn* and *What it leaves* (`Rules.turn`, `Rules.rewards` in `ffd/titles/ff3nds/battle.py`); the Data Browser shows *Guests* (`npc_parameter`, every field named). A sandbox that plays turns is not built. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 12 of 12; the calculator looked at as a picture.
 
 **0.65.0, 2026-12-28** (owner: "Yes" to releasing what stood on `main`): the six Pixel Remasters (Steam, with the Android versions on Compare), Script Tools that name the routine behind a
 `SysCall`, Ports → Tilesets for Dimensions from Record Keeper's maps, and the scenes of Final Fantasy VII on the Maps page, each described in its own paragraph below. `ffd/__init__.py`,

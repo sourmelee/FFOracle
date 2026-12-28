@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-28
+
 ### Added
 
 - **Final Fantasy VIII (PlayStation), Maps**: the world map, drawn from above with every polygon in its own picture as the game's program paints it (1,024 by 768 dots; water, roads
@@ -28,8 +30,10 @@ commit as the changelog entry.
   (*People*), each with its span of progress and a jump to the script that puts it there.
 - **Final Fantasy VIII (PlayStation), Script Tools and Text**: the world map's four parts of scripts (154: ways into fields, things, a number for four doorways, events) in words, line by
   line, in a group of their own, linked to the fields and battles they lead to and found by Usage; the world's 151 texts and the names of 30 ways into fields.
-- **Final Fantasy VIII (PlayStation), Characters and Monsters**: the seven figures that walk the world, its 33 vehicles and things, and the 143 monsters, painted from their polygons and
-  pictures; a monster's picture also stands beside its record in the Data Browser. Reader: FFSentinel's `ff8_bodies.py` (copied).
+- **Final Fantasy VIII (PlayStation), Characters, Monsters and Backgrounds**: the party in battle in its costumes with all 27 weapons that have a body, the seven figures that walk the
+  world, its 33 vehicles and things, the 143 monsters, and the 163 grounds of battle with their sky, painted from their polygons and pictures. The place from which a ground is seen is
+  the reader's choice; the ways of the game's camera are not read yet. A monster's picture and a battle's ground also stand beside their records in the Data Browser. Reader:
+  FFSentinel's `ff8_bodies.py` (copied).
 - **Final Fantasy III (Nintendo DS), Battle Sandbox**: a battle played turn by turn by the game's own rules. A party of up to four (job, level, job level, gear, row; *Dress from shops*
   picks the strongest things shops sell for the level), any battle of the cartridge, the ground, a guest, and the Invincible's guns. Each member gets an order: the commands of his job,
   his spells with the uses left, things, whom to aim at. The page tells what each action did, who fell, and what the battle left: experience, gil, a thing, levels. The same seed and
