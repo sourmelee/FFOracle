@@ -157,7 +157,7 @@ VIEWS = (
           ("PNG batches", "android_export.tab:AndroidExportTab"),
           ("Build", "ports.tab:PortOutputTab"),
           ("Lost chapters", "bridge.window:RebuildTab"), needs=("ports",),
-          ffrk=[("Heroes for Dimensions", "titles.ffrk.port_tab:FigurePortTab"), ("Everything by game", "titles.ffrk.sheets_tab:SheetsTab"),
+          ffrk=[("Heroes for Dimensions", "titles.ffrk.port_tab:FigurePortTab"), ("Everything by game", "titles.ffrk.sheets_tab:SheetsTab"), ("Tilesets for Dimensions", "titles.ffrk.tiles_tab:TilesTab"),
                 ("Build", "titles.ffrk.port_tab:BuildTab")]),
 
     _view("workshop", "Character Workshop", ADVANCED,

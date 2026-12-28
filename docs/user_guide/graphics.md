@@ -78,6 +78,7 @@ For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Cho
 filter by name or number, and pick a move or part of the scene above the picture. *What happens when* lists sounds, blows and figures by frame; a double click goes there.
 **every 2nd frame** draws half of the pictures and keeps heavy scenes at full speed. **Save animation...** writes the chosen part as an animated PNG at the chosen size, with a clear ground.
 To take all of its characters and monsters along as sheets in the layout of Final Fantasy Dimensions, sorted by game and character, use **Ports → Everything by game**; characters need `main.obb` loaded as well.
+Its dungeon maps become tilesets for that game in **Ports → Tilesets for Dimensions**: open a game, look at a sheet or at a map put together from it, and write what you select. In FFArchitect, **Tools → Tilesets... → New tileset...** takes such a sheet.
 
 ## Palettes, editing and responsiveness
 

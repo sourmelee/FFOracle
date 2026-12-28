@@ -2,19 +2,22 @@
 import io
 import json
 import os
+import random
 import tempfile
+import time
 import unittest
 import urllib.parse
 import zipfile
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
 from PIL import Image
 
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.sprites.mobile_to_android import convert_mobile_sheet_to_android, load_mapping_spec
-from ffd.titles.ffrk import data, port, sheets
+from ffd.titles.ffrk import data, port, sheets, tiles
 from ffd.titles.ffrk.battle import Attack, percents, reckon
 from ffd.titles.ffrk.drawing import Canvas, M, Picture
 from ffd.titles.ffrk.playback import Playback
@@ -59,6 +62,30 @@ def files():
     pictures, base = figure(HERO, MOVES)
     more, whole = figure(FIGURE, ALL_ROUND)
     return {"js/battle.js": b"", HERO + "base.sajson": base, FIGURE + "107001.sajson": whole, **pictures, **more}
+
+
+def maps():
+    """files() with two dungeon maps, their 40 squares and which square lies where."""
+    chance = random.Random(4)
+    squares = [np.array([[[chance.randrange(3) * 90, i * 6, chance.randrange(2) * 200, 255] for _x in range(16)] for _y in range(16)], np.uint8) for i in range(40)]
+    drawn = {n: [[chance.randrange(40) for _x in range(12)] for _y in range(9)] for n in (104001, 104002)}
+    content = files()
+    for n, words in drawn.items():
+        folder = f"lang/ab/original_scenario/battle_list/map/{n}/"
+        ground = np.pad(np.concatenate([np.concatenate([squares[w] for w in row], axis=1) for row in words]), ((3, 0), (5, 0), (0, 0)))
+        roof = np.zeros_like(ground)
+        roof[3 + 32:3 + 48, 5 + 16:5 + 32] = squares[7][::-1]
+        for name, pixels in (("ground.png", ground), ("roof.png", roof)):
+            out = io.BytesIO()
+            Image.fromarray(pixels, "RGBA").save(out, "PNG")
+            content[folder + name] = out.getvalue()
+        high, wide = ground.shape[:2]
+        attrs = lambda scale=1, frame=(0, 0, 0, 0): {"alpha": 1, "anchor": [.5, .5], "color": [1, 1, 1], "frame": list(frame), "rotation": [0, 0, 0], "scale": [scale, scale], "visible": True}
+        picture = lambda name: {"name": name, "type": "image", "attrs": {**attrs(frame=(0, 0, wide, high)), "blend": "alpha", "filtering": False, "image": {"url": f"./{folder}{name}.png", "uvs": [0, 0, 1, 1]}}}
+        layer = lambda name, *inside: {"name": name, "type": "null", "attrs": attrs(1.5), "children": list(inside)}
+        content[folder + "map.json"] = json.dumps({"fps": 60, "screenSize": {"w": 320, "h": 480}, "tag": {"idle": [10, 20]}, "action": [], "tree": [{"name": "map_nul", "type": "null", "attrs": attrs(), "children": [
+            layer("map_base_layer_0_nul", picture("ground")), layer("map_char_layer_0_nul"), layer("map_base_layer_1_nul", picture("roof"))]}]}).encode()
+    return content, squares, drawn
 
 
 class Kept(unittest.TestCase):
@@ -241,6 +268,53 @@ class SheetTests(Kept):
         self.assertEqual(canvas.image().crop((6, 6, 14, 14)).tobytes(), pixels)
 
 
+class TileTests(Kept):
+    """Two maps of one game from the same made-up squares, drawn 1.5 times as large by the app, 5 dots off the grid."""
+
+    def setUp(self):
+        super().setUp()
+        content, self.squares, self.words = maps()
+        self.maps = data.FfrkGame(data.open_files(self.write("maps", content)))
+
+    def test_maps_come_apart_and_together_again(self):
+        found, missing = tiles.build(self.maps, "Final Fantasy IV")
+        self.assertEqual((len(found), missing), (1, {}))                                                  # both maps on one sheet
+        self.assertEqual((found[0].used, len(found[0].sheets), [m.number for m in found[0].maps]), ((41,), 1, [104001, 104002]))
+        self.assertFalse(found[0].sheets[0][0].any())                                                     # square 0 is empty
+        for layout in found[0].maps:
+            self.assertEqual((layout.width, layout.height, [over for _w, over in layout.layers]), (12, 9, [False, True]))
+            rebuilt = np.asarray(tiles.map_picture(found[0], layout))
+            wanted = np.concatenate([np.concatenate([self.squares[w] for w in row], axis=1) for row in self.words[layout.number]])
+            wanted[32:48, 16:32] = self.squares[7][::-1]
+            self.assertTrue((rebuilt == wanted).all())
+
+    def test_files(self):
+        found, missing = tiles.build(self.maps, "Final Fantasy IV")
+        out = self.folder / "out"
+        self.assertEqual(tiles.write(found, {"Final Fantasy IV": missing}, out, True, 80, lambda _line: None), 1)
+        place = out / "Final Fantasy IV"
+        with Image.open(place / "mc80_0.png") as image:
+            self.assertEqual((image.mode, image.size), ("P", (512, 512)))
+            dots = np.asarray(image.convert("RGBA"))
+            self.assertTrue((dots[::2, ::2] == dots[1::2, 1::2]).all())                                   # every dot is 2 x 2
+            self.assertFalse(dots[:32, :32, 3].any())
+        self.assertTrue((place / "mc80_0.dat").read_bytes().startswith(b"ICP"))
+        layout = json.loads((place / "maps/104002.json").read_text(encoding="utf-8"))
+        self.assertEqual((layout["sheets"], [layer["overhead"] for layer in layout["layers"]], sum(w > 0 for w in layout["layers"][1]["words"])), (["mc80_0.png"], [False, True], 1))
+        self.assertIn('source="../mc80_0.png"', (place / "maps/104002.tmx").read_text(encoding="utf-8"))
+        with self.assertRaises(ValueError):
+            tiles.write(found, {}, out, first=128)
+
+    def test_colours_are_brought_down(self):
+        sheet = np.zeros((256, 16, 16, 4), np.uint8)
+        sheet[1:9] = np.random.default_rng(1).integers(0, 256, (8, 16, 16, 4))
+        sheet[9] = 200
+        less, before, change = tiles.reduced(sheet)
+        self.assertGreater(before, 256)
+        self.assertLessEqual(len(np.unique(less.reshape(-1, 4), axis=0)), 256)
+        self.assertTrue(0 < change < 20 and not less[0].any() and len(np.unique(less[9].reshape(-1, 4), axis=0)) == 1)
+
+
 class DrawingTests(Kept):
     def test_fast_canvas_equals_the_readers(self):
         pixels = bytes(v for i in range(16 * 16) for v in (i, 255 - i, i * 7 % 256, 255 if i % 5 else 90))
@@ -296,7 +370,7 @@ class WindowTests(Kept):
         self.addCleanup(root.destroy)
         root.withdraw()
         store = FFData()
-        store.set_archive("obb", str(self.write("short", files())))
+        store.set_archive("obb", str(self.write("short", maps()[0])))
         root.data = store
         made = {}
         for key in ("animation", "battle", "ports"):
@@ -317,6 +391,21 @@ class WindowTests(Kept):
         heroes.heroes.selection_set("107001")
         heroes._show()
         self.assertEqual(heroes.image.size, (512, 512) if heroes.targets else (2 * 8 * 24, 2 * 2 * 24))     # with Dimensions' own files at hand: fitted into its sheet
+        page, out = made["TilesTab"], self.folder / "written"
+        page.write()
+        self.assertIn("Choose a folder", page.note.cget("text"))
+        page.folder.set(str(out))
+        page.number.set(True)
+        page.write()
+        until = time.monotonic() + 60
+        while (page._thread is not None or "Finished" not in page.note.cget("text")) and time.monotonic() < until:
+            root.update()
+            time.sleep(.01)
+        self.assertIn("Finished: 1 sheet ", page.note.cget("text"))
+        self.assertTrue((out / "Final Fantasy IV/mc80_0.png").is_file())
+        page.tree.selection_set(next(n for n, (_t, layout) in page._sets.items() if layout is not None))
+        page._show()
+        self.assertEqual([p.width() for p in page._photos], [512, 12 * 16])
         for view in made.values():
             view.destroy()
 
@@ -364,6 +453,21 @@ class OwnersFilesTests(unittest.TestCase):
             for one in made:
                 small = one.image.resize((one.image.width // 2, one.image.height // 2), Image.NEAREST)
                 self.assertEqual(small.resize(one.image.size, Image.NEAREST).tobytes(), one.image.tobytes(), sheet.stem)
+
+    def test_tilesets(self):
+        found, missing = tiles.build(self.game, "Final Fantasy IV")
+        self.assertEqual((len(found), sum(len(t.maps) for t in found), missing), (11, 32, {}))
+        for tileset in found:
+            self.assertTrue(all(n <= 255 for n in tileset.used) and all(not s[0].any() for s in tileset.sheets))
+            for layout in tileset.maps:
+                pictures, _notes = tiles.planes(self.game, layout.number)
+                whole = tiles._flat([tiles._clear(p.pixels) for p in pictures])
+                y, x = (np.flatnonzero(whole[..., 3].any(axis=a))[0] for a in (1, 0))
+                rebuilt = np.asarray(tiles.map_picture(tileset, layout))
+                v, u = (np.flatnonzero(rebuilt[..., 3].any(axis=a))[0] for a in (1, 0))
+                high, wide = min(whole.shape[0] - y, rebuilt.shape[0] - v), min(whole.shape[1] - x, rebuilt.shape[1] - u)
+                far = np.abs(whole[y:y + high, x:x + wide].astype(int) - rebuilt[v:v + high, u:u + wide])[whole[y:y + high, x:x + wide, 3] > 0].max()
+                self.assertLessEqual(far, 1 if max(tileset.colours) <= 256 else 24, layout.number)
 
     def test_scripts_and_cues(self):
         from ffd.titles.ffrk.scripts import FfrkAiService, FfrkEventService

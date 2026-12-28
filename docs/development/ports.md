@@ -230,6 +230,20 @@ The character kind writes the companion `fldchr{job}_{p}_1` too when the spec na
 - **Equal pictures** are written once per character, and once per game where nobody has a name; the list names the first one.
 - A port item can name its files itself: `"files": [figure, ...]` in the source, the first one that has a pose gives it.
 
+### Tilesets from Record Keeper's maps (`ffd/titles/ffrk/tiles.py`)
+
+*Added 2026-12-28.* **Ports → Tilesets for Dimensions**, or `python tools/ffrk_tilesets.py DATA --out FOLDER`, makes tilesets of the 348 dungeon maps. The maps are whole pictures in the files, not tiles.
+
+- **Taking apart:** each layer is drawn in its own dots (the app shows it 1.5 or 2 times as large). The grid is the one of the 256 possible offsets that leaves the fewest different squares of 16 × 16. Layers above the figures become overhead layers.
+  Layers stay apart where that costs fewer squares, otherwise they are laid together. Moving and shining pictures and the frame of the screen are left out.
+- **Sheet:** as `mc{id}_{variant}` (HIGH, 169 retail sheets): 512 × 512, 16 × 16 tiles of 32 × 32, each dot 2 × 2, a palette of at most 256 colours. Tile 0 is empty because word 0 draws nothing. Squares that touch on a map touch on the sheet where possible.
+  More than 255 squares take a second sheet, which is all a map can load; more than 510 are first merged where they differ by at most 6, 12 or 20 of 255.
+- **Shared sheets:** maps of one game share a sheet when at least a quarter of the smaller one's squares are equal and all fit.
+- **Colours:** sheets with more than 256 are brought down without dithering; `index.csv` gives the count before and the mean change of a dot.
+- **Result:** 324 of 348 maps, in 234 tilesets with 329 sheets; put together again, 236 are equal dot for dot and the others differ by at most 16 of 255 in a dot. The other 24 are painted (no square repeats) or have no picture that stands still. 29 of the 324 are paintings too, only small enough to fit: such a sheet rebuilds its map and little else.
+- **Layouts:** `maps/NUMBER.json` holds the tile words (`slot << 8 | tile`) by layer, `.tmx` opens in Tiled, `.png` is the map rebuilt from the sheet.
+- **What is not there:** Record Keeper has no ways, doors or walls in its files, so what a tile does has to be set (FFArchitect, **Tools → Tilesets...**, makes the entry of `capk.dat`). Numbers of new tilesets are 80 to 127. Water stands still. Not tried in the running game.
+
 ## Options ("how", `ffd/ports/convert.py`)
 
 | Option | Values | Meaning |
