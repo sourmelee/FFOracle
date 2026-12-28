@@ -157,7 +157,7 @@ class RetailTests(unittest.TestCase):
     def test_the_world_from_above(self):
         game = self.game
         states = game.map_states(WORLD)
-        self.assertEqual([label[:8] for _word, label in states], ["new game", "state 0:", "state 2:", "state 3:", "state 4:"])
+        self.assertEqual([label.split(":")[0] for _word, label in states], ["new game (state 0 of the world)", "progress 482", "progress 570", "progress 1750", "progress 2562"])
         image, tile = game.map_image(WORLD)                               # a new game: the city in the east is not on the map
         self.assertEqual((image.size, tile), ((1024, 768), SQUARE))
         self.assertGreater(len(image.getcolors(1 << 20)), 300)            # sixteen colours a picture, many lists of them
@@ -173,10 +173,11 @@ class RetailTests(unittest.TestCase):
         found = game.objects(WORLD)
         self.assertEqual({kind: len(items) for kind, items in found.items()}, {"exits": 53, "triggers": 0, "people": 72, "chests": 118})
         gone = {e["way"] for e in found["exits"] if e.get("nowhere")}                 # doorways whose polygons are not on the map as a new game
-        self.assertIn(11, gone)
+        self.assertIn(26, gone)                                           # Esthar comes with progress 1750
         self.assertNotIn(0, gone)
-        other = game.objects(WORLD, game.map_states(WORLD)[1][0])["exits"]         # state 0 has the stand-in segment with that doorway
-        self.assertTrue(any(e["way"] == 11 and not e.get("nowhere") for e in other))
+        self.assertNotIn(11, gone)
+        other = game.objects(WORLD, game.map_states(WORLD)[1][0])["exits"]         # from 482 on the Missile Base has no polygons any more
+        self.assertTrue(all(e.get("nowhere") for e in other if e["way"] == 11))
         self.assertEqual(game.line("exits", next(e for e in found["exits"] if e["way"] == 11))[:7], "way 11 ")
         self.assertFalse([c for c in found["chests"] if c.get("nowhere")])
         squall = next(p for p in found["people"] if p["kind"] == 0)

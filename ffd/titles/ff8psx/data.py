@@ -20,9 +20,9 @@ LABELS = {KEY: "PlayStation"}
 SQUARE = 16                                # dots a square of the marks on a map
 WORLD = 1000                               # the number this page gives the world map
 LAND = 8                                   # dots for a block of the world (2,048 of its own measure)
-# The states of the world, each by the word of switches the game makes of it (FFSentinel's ``ff8_world.STATES``); the first is a new game.
-WORLD_STATES = ((0x10D, "new game (state 1 of the world)"), (0x11D, "state 0: one doorway more in the west"), (0x101, "state 2: three doorways fewer in the west"),
-                (0x100, "state 3: the city in the east on the map"), (0x180, "state 4: as state 3, other battles in the east"))
+# The states of the world, each by the word of switches the game makes of it (FFSentinel's ``ff8_world.STATES``), with the progress of the story at which the scripts set it.
+WORLD_STATES = ((0x11D, "new game (state 0 of the world)"), (0x10D, "progress 482: the Missile Base is gone"), (0x101, "progress 570: Balamb Garden and Galbadia Garden have left"),
+                (0x100, "progress 1750: Esthar is on the map"), (0x180, "progress 2562: other monsters in the east"))
 GOING = {0x80: "on foot", 0x84: "in a vehicle of the second group"}
 
 
@@ -334,8 +334,8 @@ class Ff8Game:
         own = self.world_file
         regions, lists, chances, grounds = own.regions(), own.lists(), own.chances(), tool("ff8_world").GROUNDS
         out = ["The land from above: 768 segments, 32 across and 24 down, each of 16 blocks; every polygon painted with its own picture as the world map's program does it.",
-               "The list Story holds the five states of the world (a number of the saved game): in each, other segments stand in for parts of the map. A new game is state 1; "
-               "in states 0 to 2 the city in the east is not on the map.",
+               "The list Story holds the five states of the world (a number of the saved game), each from the progress at which a script sets it (482, 570 and 1750 are read; 2562 is that of the "
+               "field that sets the last one): in each, other segments stand in for parts of the map.",
                "", "Exits are the doorways into fields, each with the span of the story's progress in which it is open; one whose polygons are not on the map in the chosen state "
                "is listed with no place. Chests are the draw points that count in the chosen state. People are the "
                "figures, vehicles and things the world's part 9 puts there, each with its span of progress (from 11,000 on the numbers are the makers' own tests).",

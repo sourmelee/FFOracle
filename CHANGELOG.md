@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-29
+
 ### Added
 
 - **Pixel Remasters, rules of battle: FINAL FANTASY V** (`tools/pixel_rules_oracle.py`, no window yet): the 50 formulas behind the 112 words of weapons, abilities and things, one action on one target, what
@@ -74,6 +76,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy VIII (PlayStation), the world's list *Story***: a new game begins in state 0 of the world, not in state 1; the Missile Base was missing from its map. Each state now says from
+  which progress it counts and what changes: 482 the Missile Base is gone, 570 the two Gardens have left, 1750 Esthar is on the map, 2562 other monsters in the east.
 - **Final Fantasy III (Famicom), chests**: a spell in a chest was shown as a battle; it is that spell. Sixteen maps hold gil in their chests, which was shown as the item whose price it is; a battle comes from the
   number of the chest, and names its monsters now. Arrows come by twenty. All of it as the cartridge's own routine does.
 - **Final Fantasy III (Famicom), maps that share a layout**: a door, chest or event that belongs to another map of the same layout says so ("in the room of map 144"), and a chest is listed on the map where one can

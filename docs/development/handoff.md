@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-28**. This is the portable continuation entry point for
+Snapshot: **2026-12-29**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -246,36 +246,42 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**Unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), pictures, menus and sound** (owner: go on, add to FFOracle when possible). New: `ffd/titles/ff3nds/pictures.py`; `songs`, `samples`, `menus`, `archive` and
+**0.68.0, 2026-12-29** (owner: "Yes please"): Final Fantasy VII's list *Story*, the Animation page for Final Fantasy VIII, its menus, sound and cards, and what the other sessions had put on
+`main` (Final Fantasy III for Nintendo DS and PSP, its Famicom version beside them, rules of battle of the Pixel Remasters), each in its own paragraph below. Checked on commit 6f6bb65 with every test
+file in a process of its own: 2,316 tests, 102 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). On top of the three commits
+that came after it, the 43 test files that touch titles, sources or Compare ran again. **The whole suite in one process grew to more than 6 GB here and was stopped by the system**: files stay
+loaded between test files (one alone, `test_ff1_msx`, takes 1.6 GB). Until that is found, run file by file: `PYTHONPATH=tests python -m unittest tests.test_x`. Nothing was run on Windows.
+
+**Part of 0.68.0, 2026-12-28: Final Fantasy III (Nintendo DS), pictures, menus and sound** (owner: go on, add to FFOracle when possible). New: `ffd/titles/ff3nds/pictures.py`; `songs`, `samples`, `menus`, `archive` and
 `picture_of` in `data.py`; capabilities `gallery` and `audio`; `WITHOUT_MONSTERS` in `registry.py`. Copied from FFSentinel at 1624d2f: `nds_2d.py` and `nds_sound.py` (they read any cartridge of the console, so Final Fantasy IV for DS can use them)
 and `ff3_nds_menus.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 20 of 20; every one of the 440 pictures drawn; the four pages looked at as pictures of the window.
 Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV).
 
-**Unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), effects, textures, saves and names on the worlds.** New: `ffd/titles/ff3nds/saves.py`, the kinds `effects` and `tilesets` in `pictures.py`, `Plans.spots`, `effect_name` and
+**Part of 0.68.0, 2026-12-28: Final Fantasy III (Nintendo DS), effects, textures, saves and names on the worlds.** New: `ffd/titles/ff3nds/saves.py`, the kinds `effects` and `tilesets` in `pictures.py`, `Plans.spots`, `effect_name` and
 `sound_name` in `data.py`; the title `ff3-nds-save` with an optional field on the card; the capability `saved-games`. Copied from FFSentinel at ee966af: `nds_textures.py` (any cartridge of the console), `ff3_nds_effects.py`,
 `ff3_nds_save.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 22 of 22; the four pages looked at as pictures of the window. Limits: no real save was at hand (the test builds one,
 and FFSentinel's check lets the cartridge's program write and load such saves); effects are shown as films, not as they fly. Not run: Windows. Next for this entry: only the models, which the owner wants last, after the other titles.
 
-**Unreleased, 2026-12-29: Final Fantasy III on the Famicom beside its remake** (owner's order: after the PSP version). New: `Ff3FamicomSide`, `PLACE_TABLES`, `place_rows` and `job_rows` in `ffd/comparison/editions.py`; the capability
+**Part of 0.68.0, 2026-12-29: Final Fantasy III on the Famicom beside its remake** (owner's order: after the PSP version). New: `Ff3FamicomSide`, `PLACE_TABLES`, `place_rows` and `job_rows` in `ffd/comparison/editions.py`; the capability
 `compare` for `ff3-nes`; in `ffd/titles/ff3nes/data.py` `rooms`, `held` and `regions` made anew. Copied from FFSentinel at f64a61e: `ff3_editions.py`, `ff3_editions.json`, `ff3_nes_media.py`. Two faults of the Famicom entry went with it
 (chests; maps that share a layout), see the changelog. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with both cartridges, the disc and the translation: `test_ff3_nes`, `test_ff3_psp`, `test_ff3_nds` and `test_compare_editions` 72 tests, 561 more of the shared pages without their games; the page looked at as a picture of the
 window. Not run: Windows. Next: Final Fantasy IV for Nintendo DS, then the models.
 
-**Unreleased, 2026-12-29: Final Fantasy III (PSP) and its comparison with Nintendo DS** (owner's order of 2026-12-28: the PSP version after the cartridge). New: `ffd/titles/ff3psp/` (`Ff3PspGame` on `Ff3NdsGame`), edition `ff3-psp`,
+**Part of 0.68.0, 2026-12-29: Final Fantasy III (PSP) and its comparison with Nintendo DS** (owner's order of 2026-12-28: the PSP version after the cartridge). New: `ffd/titles/ff3psp/` (`Ff3PspGame` on `Ff3NdsGame`), edition `ff3-psp`,
 `RemakeSide` and `CountedLine` in `ffd/comparison/editions.py`, the capability `compare` for both, `Ff3NdsGame.map_reader` and `beside` (saves, and titles of the songs from the disc). Copied from FFSentinel at ea55d98: `ff3_psp.py`,
 `ff3_psp_media.py`, `ff3_psp.json`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with disc and cartridge: `tests.test_ff3_psp` 12 of 12, `tests.test_ff3_nds` 22 of 22; the pages looked at as pictures of the window.
 Not run: Windows; the `.at3` files in a player on Windows. 
 
-**Unreleased, 2026-12-29: the menus of Final Fantasy VIII** (owner's order: after the Animation page). `Ff8Game.menus` is FFSentinel's `ff8_menu.Menus` (copied, page `ff8-psx-menu.md` there); ten tables in
+**Part of 0.68.0, 2026-12-29: the menus of Final Fantasy VIII** (owner's order: after the Animation page). `Ff8Game.menus` is FFSentinel's `ff8_menu.Menus` (copied, page `ff8-psx-menu.md` there); ten tables in
 `ff8psx/tables.py` (`OWN`, `NOTES` for what their columns mean), `place()` with the name command 133h gives, `pictures.py` `_interface` (portraits, cards, pictures of the menus), six lists of texts. `picture_of`
 puts portraits beside members and GFs and a card beside its row of refining. Test: `test_the_menus` (no link of the new tables leads nowhere). The sound followed the same night: `Ff8Game.songs` and `samples` from FFSentinel's `ff8_sound.py`. So did the cards (`cards`, `card_games`; `ff8_cards.py` has the rules of a turn, no page plays them yet). Next here: discs 2 to 4.
 
-**Unreleased, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list; the next version number is not agreed yet). `ffd/titles/motion_tab.py` is the
+**Part of 0.68.0, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list). `ffd/titles/motion_tab.py` is the
 page, `ffd/titles/actors.py` its bodies; a game joins with a subclass that names its edition and groups and lists `(key, name, actor)` for a group, the capability `animation` in `editions.py` and a line in
 `registry.py`. Final Fantasy VIII's bodies come from FFSentinel's `ff8_actors.py` (copied) through `pictures.Body`, which keeps the last twelve with their picture memory. The gallery uses
 the same bodies. Tests: `tests/test_ff8_psx.py` (`test_motions`, `test_the_animation_page`), `tests/test_ff7_psx.py`; 38 passed with both discs on Linux, nothing was run on Windows.
 
-**Unreleased, 2026-12-28: a field of Final Fantasy VII at any point of the story** (owner: a story list "for every game too"; the next version number is not agreed yet).
+**Part of 0.68.0, 2026-12-28: a field of Final Fantasy VII at any point of the story** (owner: a story list "for every game too").
 `Ff7Game.map_states` lists a new game and every number a field's scripts compare the progress (saved word 0) with; `moment(number, state)` follows the scripts that run at once
 (FFSentinel's `ff7_scene.Moment`, copied); `objects` and `map_image` take the state as Final Fantasy VIII's do. `rom_common.story_points` words the list for both games and marks the points
 that look the same as the one before. Tests: `tests/test_ff7_psx.py`, `tests/test_ff8_psx.py` (36, with both discs). Not followed: what one person's script asks of another's; who else is in the party.
