@@ -36,7 +36,7 @@ class Plans:
     kept = 6
 
     def __init__(self, game):
-        self.reader = tool("ff3_nds_maps").Maps(game.reader)
+        self.reader = game.map_reader
         self._objects, self._images, self._grounds = {}, {}, {}
 
     # ------------------------------------------------------------ numbers

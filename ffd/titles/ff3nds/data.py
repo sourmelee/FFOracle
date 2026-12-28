@@ -39,6 +39,16 @@ class Ff3NdsGame:
     def __init__(self, path, version: str = "USA", saved=None):
         self.path, self.version, self.saved = str(path), f"Nintendo DS, {version}", saved
         self.reader = tool("ff3_nds").Game(self.path)
+        #: the PSP disc beside it, whose gallery has titles for the same songs under the same numbers
+        self.disc: Optional[str] = None
+
+    def beside(self, saved, disc) -> "Ff3NdsGame":
+        """The same game with other files beside it; what was read of the cartridge stays."""
+        for name, value, made in (("saved", saved, "saves"), ("disc", disc, "songs")):
+            if getattr(self, name) != value:
+                setattr(self, name, value)
+                self.__dict__.pop(made, None)
+        return self
 
     @property
     def fingerprint(self) -> str:
@@ -67,6 +77,10 @@ class Ff3NdsGame:
     world_scale = "a third of a map's"
     worlds = 4
     map_layers = Plans.layers
+
+    @cached_property
+    def map_reader(self):
+        return tool("ff3_nds_maps").Maps(self.reader)
 
     @cached_property
     def plans(self) -> Plans:
@@ -241,13 +255,24 @@ class Ff3NdsGame:
     def songs(self) -> List[dict]:
         """``{number, name, title, where, make}``; ``make()`` returns a MIDI file."""
         reader, archive, out = tool("nds_sound"), self.archive, []
+        titles = self._lent_titles()
 
         def make(i):
             sequence, _bank, volume = archive.sequence(i)
             return reader.midi(sequence, volume, archive.name("sequence", i))
         for i in archive.there("sequence"):
-            out.append({"number": i, "name": archive.name("sequence", i), "title": "", "where": self._heard(i), "make": lambda i=i: make(i)})
+            out.append({"number": i, "name": archive.name("sequence", i), "title": titles.get(i, ""), "where": self._heard(i), "make": lambda i=i: make(i)})
         return out
+
+    def _lent_titles(self) -> Dict[int, str]:
+        """The titles of the songs from the PSP disc beside the cartridge, which has none itself."""
+        if not self.disc:
+            return {}
+        media = tool("ff3_psp_media").Media(self.disc)
+        try:
+            return {n: f"{title} (title from the PSP disc)" for n, title, _files in media.songs()}
+        finally:
+            media.rom.chd.close()
 
     @cached_property
     def samples(self) -> List[dict]:
@@ -289,10 +314,7 @@ def game_of(data, key: str) -> Optional[Ff3NdsGame]:
     files = data.titles.get(key)
     if files is None:
         return None
-    saved = getattr(data.titles.get(SAVED), "path", None)
-    if getattr(files, "game", None) is not None and files.game.saved != saved:
-        files.game.saved = saved                            # another save, or none: the rest of the game stays read
-        files.game.__dict__.pop("saves", None)
     if getattr(files, "game", None) is None:
-        files.game = Ff3NdsGame(files.path, files.version or "USA", saved)
-    return files.game
+        files.game = Ff3NdsGame(files.path, files.version or "USA")
+    beside = [getattr(data.titles.get(k), "path", None) for k in (SAVED, "ff3-psp")]
+    return files.game.beside(*(str(p) if p else None for p in beside))

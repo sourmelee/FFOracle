@@ -26,6 +26,13 @@ commit as the changelog entry.
   maps, the drawings, what stands behind scenes, title and notices, the makers' names, and three maps of the Altar Cave that nothing in the game shows; *Interface*, the 81 menus put
   together from the game's own files (pictures, words in its letters, and a dotted line round what the program fills or where the hand goes), signs, numbers and windows.
 - **Final Fantasy III (Nintendo DS), Music**: 59 songs as MIDI with the places and scenes that play them, 1,288 recordings as WAV and 397 sounds as MIDI.
+- **Final Fantasy III (PSP)**, edition `ff3-psp`, read from the American disc (`.chd`): Data Browser, Text in English, French and Spanish, Maps, Script Tools, Gallery (the disc's own gallery with its
+  titles, certificates of the jobs, the panels of the menus put together, effects, textures), Music (59 songs of the 3D game and the same 59 of the Famicom with their titles, as `.at3`; 401 short sounds
+  as WAV) and Export. The disc holds the data of the Nintendo DS game; its program is encrypted, so the pages of battle are with that entry. `ffd/titles/ff3psp/`; three FFSentinel files are copied
+  (`ff3_psp.py`, `ff3_psp_media.py`, `ff3_psp.json`).
+- **Compare: Final Fantasy III on Nintendo DS and PSP.** Every table (28 of 30 are the same byte for byte), texts by their numbers, scripts map by map, pictures and plans. A line whose jump marks or shared
+  routines only moved counts as the same.
+- **Final Fantasy III (Nintendo DS), Music**: with the PSP disc beside the cartridge the songs have titles, marked as borrowed.
 - **Final Fantasy III (Nintendo DS), Gallery, two more pages**: *Battle effects*, the film of each of the 835 parts that throw pictures, cell beside cell, under the spell or thing that starts it and the
   makers' own name for it, also beside the spells in the Data Browser; *Tilesets*, 2,101 textures of the models, flat, with the monsters' skins by the monsters' names.
 - **Final Fantasy III (Nintendo DS), Saves**: load the save of the cartridge or of an emulator (`.sav`, `.dsv`) in Project → Sources to read its three games and the quicksave: members, jobs, things,

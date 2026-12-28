@@ -269,7 +269,7 @@ class Maps:
         for key, v in zip(o['words'], words):
             i = len(out)
             if i in JUMPS.get(op, ()): out.append('%s=%s' % (key, marks.get(v, v)))
-            elif op in CALLS and i == CALLS[op] + 1: out.append(marks.get(self.label(name, words[CALLS[op]], v), 'global_%d' % self.shared(v)) if words[CALLS[op]] == 2 else marks[self.label(name, 0, v)])
+            elif op in CALLS and i == CALLS[op] + 1: out.append('global_%d' % self.shared(v) if words[CALLS[op]] == 2 else marks[self.label(name, 0, v)])
             elif key in ('member', 'fallen') and v in MEMBERS: out.append(MEMBERS[v])
             elif key == 'guest' and v - 16393 in GUESTS: out.append(GUESTS[v - 16393])
             elif key in PLACES and o['reads'][i] == 'i': out.append('%s=%g' % (key, round(v / 4096, 3)))

@@ -10,7 +10,7 @@ import csv
 import re
 from collections import Counter
 from importlib import import_module
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields as dataclass_fields, replace
 from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
@@ -21,7 +21,7 @@ from ..titles import SAME_FILE, noted
 from ..titles.ffsentinel import tool
 from ..titles.schema_tables import Bits, Choice
 
-FFD, FF1, FF2, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy", "Final Fantasy II", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
+FFD, FF1, FF2, FF3, FF4, FF5, FF6 = "Final Fantasy Dimensions / Legends", "Final Fantasy", "Final Fantasy II", "Final Fantasy III", "Final Fantasy IV", "Final Fantasy V", "Final Fantasy VI"
 PARTS = {"tables": "Tables", "texts": "Texts", "scripts": "Events", "battle": "Battle scripts", "pictures": "Pictures", "maps": "Maps"}
 PICTURES = {"characters": "Characters", "monsters": "Monsters", "tilesets": "Tilesets", "backgrounds": "Backgrounds", "effects": "Battle effects"}
 OF_TILES = ("maps", "tilesets", "backgrounds")                  # pictures with several palettes, one for each tile
@@ -1324,6 +1324,95 @@ class PixelSide(RomSide):
         return [Line(line.text, self._command(line.text), bare=self.unit(line.text), place=(bank, slot, i)) for i, line in enumerate(self.battle.listing(bank, slot)[1])]
 
 
+COUNTED = re.compile(r"\b(L|part_|global_)\d+\b")
+
+
+@dataclass(frozen=True)
+class CountedLine(Line):
+    """A line of a script whose places are counted: one more jump or routine before them moves them all."""
+    @cached_property
+    def said(self):
+        return COUNTED.sub(r"\1", self._clean(self.text)).strip()
+
+
+class RemakeSide(RomSide):
+    """Final Fantasy III in 3D, on Nintendo DS and PSP: one game under one set of numbers. Maps go by the names of their files; a text by its number, in lists
+    that both editions can have (the cartridge keeps a file of texts for every map, the disc one list for all)."""
+    numbers = event_code = event_operands = "remake"
+    shared_code = False
+    LISTS = {"battle": "Battle", "item": "Things and magic", "menu": "Menus", "permanent": "Names and words used everywhere", "prologue": "The prologue", "special": "Special", "mognet": "Mognet"}
+    WORDS = "What people say on the maps"
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.names_of_maps = self.source.plans.names
+        self.text_kinds = {label: f"text:{label}" for label in (*self.LISTS.values(), self.WORDS)}
+
+    @cached_property
+    def _texts(self) -> Dict[str, Dict[int, str]]:
+        """List -> number -> text. A number that a list names twice has its first text; the cartridge's Japanese leftovers, which nobody sees, are left out."""
+        out, reader, japanese = {label: {} for label in self.text_kinds}, self.source.reader, tool("ff3_nds").japanese
+        if hasattr(reader, "lists"):
+            for name, rows in reader.lists().items():
+                label = self.LISTS.get(name, self.WORDS if name == "maps" else None)
+                for number, _a, _b, text in rows if label else ():
+                    if number is not None:
+                        out[label].setdefault(number, text)
+            return out
+        for file in reader.message_files():
+            label = self.LISTS.get(file.removeprefix("eureka_").removesuffix(".msd")) if file.startswith("eureka_") else self.WORDS
+            for number, _a, _b, text in tool("ff3_nds").messages(reader.rom.file(file)):
+                if number is not None and label and not japanese(text):
+                    out[label].setdefault(number, text)
+        return out
+
+    def texts(self):
+        return {label: lambda t=texts: [[[text]] for text in t.values()] for label, texts in self._texts.items()}
+
+    def common(self, table, number):
+        if isinstance(table, str) and table.startswith("text:"):
+            return self._numbers(table[5:])[number]
+        return self._routines[number] if table == "event" else number
+
+    @lru_cache(maxsize=None)
+    def _numbers(self, label) -> list:
+        return list(self._texts[label])
+
+    @cached_property
+    def _routines(self) -> dict:
+        """Number of a routine that all maps share -> the word by which scripts call it; the disc has two more, so the numbers move."""
+        labels = self.source.plans.reader.script("global").labels
+        places = sorted(labels.values())
+        return {places.index(place) + 1: word for word, place in labels.items()}
+
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        return {self.names_of_maps[n] if g == 0 else "global": (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps()}
+
+    def maps(self):
+        return {self.names_of_maps[n]: shown for n, shown in super().maps().items()}
+
+    def pictures(self, kind):
+        """Without the textures: the models of the two editions carry other ones."""
+        return {} if kind == "tilesets" else super().pictures(kind)
+
+    def unit(self, text):
+        """A line without the names of places in the script: they are counted, so one more jump moves them all."""
+        return COUNTED.sub(r"\1", text).strip()
+
+    def _lines(self, key, events, tables):
+        return [CountedLine(**{f.name: getattr(line, f.name) for f in dataclass_fields(line)}) for line in super()._lines(key, events, tables)]
+
+    def fields(self, table, row):
+        """With the bytes that no field names, so that nothing of a record goes uncompared."""
+        fields, links = super().fields(table, row)
+        rest = bytes(row.body[o] for o in self.tables.unread_bytes(table) if o < len(row.body))
+        return {**fields, **({"bytes without a name": rest.hex(" ")} if rest else {})}, links
+
+    def title(self, text):
+        return self.unit(re.sub(r"^event \d+: ", "", text))
+
+
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
     """A side for every loaded edition. ``android``: the archive that tells which scenario an i-mode chapter of ``data``
     is, when ``data`` has none."""
@@ -1349,7 +1438,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF3, "ff3nds", RemakeSide), (FF3, "ff3psp", RemakeSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():

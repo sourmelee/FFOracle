@@ -103,16 +103,20 @@ def _title(names, number) -> str:
     return f"{number}: {', '.join(who[:3])}{f' and {len(who) - 3} more' if len(who) > 3 else ''}" if who else f"{number}"
 
 
-def _effects(game):
+def effect_pictures(game, reader, image):
     """The film of every part that throws pictures, cell beside cell, under the spell that starts it and the makers' name."""
-    reader, effects, names, first = tool("ff3_nds_effects"), game.effects, defaultdict(list), {}
+    effects, names, first = game.effects, defaultdict(list), {}
     for thing, (number, _part) in game.effect_of.items():
         names[number].append(game.thing_name(thing))
         first[number] = min(thing, first.get(number, thing))
     for number in sorted(effects.by_number, key=lambda n: (first.get(n, 9999), n)):          # those of spells and things first, by their numbers
         for i, p in effects.members(number).items():
             if p.looks:
-                yield Picture(f"effect{number:03d}_{i:02d}", ", ".join(filter(None, (_title(names, number).partition(": ")[2], effects.name(number, i)))), f"Effect {_title(names, number)}", lambda p=p: _image(reader.cells(p)))
+                yield Picture(f"effect{number:03d}_{i:02d}", ", ".join(filter(None, (_title(names, number).partition(": ")[2], effects.name(number, i)))), f"Effect {_title(names, number)}", lambda p=p: image(reader.cells(p)))
+
+
+def _effects(game):
+    return effect_pictures(game, tool("ff3_nds_effects"), _image)
 
 
 def largest_film(game, number):

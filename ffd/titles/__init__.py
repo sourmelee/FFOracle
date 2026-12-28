@@ -15,6 +15,7 @@ from typing import Dict, Iterable, Optional
 #: edition key -> file names that together identify it, in an archive, folder or disc
 MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",), "ff2-psp": ("PSP_GAME/USRDIR/data/ff2_data.bin",),
            "ff1-psx": ("SLUS_015.41", "FF1/START.UP", "FF2/START.UP", "FF2/DATA.BIN"),       # both games of Origins
+           "ff3-psp": ("PSP_GAME/USRDIR/FILES/BBD/monster_parameter.bbd", "PSP_GAME/USRDIR/FILES_E/RESOUCE/msd_resource.chain.mgz"),
            "ff4-psp": ("PSP_GAME/USRDIR/PAC0.BIN", "PSP_GAME/USRDIR/PAC1.BIN", "PSP_GAME/SYSDIR/EBOOT.BIN"),
            "ff4-psx": ("ENGBIN/FF4.BIN", "BATTLE.BIN", "SOUND/SPUBGM0.STM"),
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),

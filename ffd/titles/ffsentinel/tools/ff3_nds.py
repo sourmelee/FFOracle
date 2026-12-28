@@ -71,7 +71,7 @@ def japanese(text):
 
 class Game:
     def __init__(self, path):
-        self.rom = path if isinstance(path, N.Rom) else N.Rom(path)
+        self.rom = path if hasattr(path, 'ids') else N.Rom(path)                   # a cartridge, or another edition's files under the same names
         with open(SCHEMA, encoding='utf-8') as f: self.schema = json.load(f)
         self._parts, self._texts = {}, None
         for name, parts in self.schema['archives'].items():

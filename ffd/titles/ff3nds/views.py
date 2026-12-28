@@ -16,8 +16,8 @@ GAME = Game("Final Fantasy III", LABELS, {KEY: "the cartridge of Final Fantasy I
 make_pages(globals(), GAME, {"Nds": KEY})
 
 
-class NdsMapTab(NdsMapTab):                                # noqa: F821 (made by make_pages)
-    __doc__ = NdsMapTab.__doc__                            # noqa: F821
+class OpensThings:
+    """The Maps page: a chest leads to its thing."""
 
     def _open_chest(self, item):
         """A thing is in one of five tables; gil in none."""
@@ -27,13 +27,8 @@ class NdsMapTab(NdsMapTab):                                # noqa: F821 (made by
             view.goto(found[0], item["number"])
 
 
-class NdsBrowserTab(NdsBrowserTab):                        # noqa: F821
-    __doc__ = NdsBrowserTab.__doc__                        # noqa: F821
-    UNREAD_NOTE = "red = bytes that no field names yet, or a field still called unknown"
-
-
-class NdsTextTab(NdsTextTab):                              # noqa: F821
-    """Text of Final Fantasy III, Nintendo DS: every message under the number the game knows it by."""
+class Numbered:
+    """The Text page: every message under the number the game knows it by."""
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
@@ -65,3 +60,19 @@ class NdsTextTab(NdsTextTab):                              # noqa: F821
             self.tree.insert("", "end", iid=str(i), text=str(record.number), values=(self._line(record[0]),))
             shown += 1
         self.note.config(text=f"{shown} of {len(self._rows)} messages. The number is the one the game's scripts and tables name; search takes a number too.")
+
+
+UNREAD = "red = bytes that no field names yet, or a field still called unknown"
+
+
+class NdsMapTab(OpensThings, NdsMapTab):                   # noqa: F821 (made by make_pages)
+    __doc__ = NdsMapTab.__doc__                            # noqa: F821
+
+
+class NdsBrowserTab(NdsBrowserTab):                        # noqa: F821
+    __doc__ = NdsBrowserTab.__doc__                        # noqa: F821
+    UNREAD_NOTE = UNREAD
+
+
+class NdsTextTab(Numbered, NdsTextTab):                    # noqa: F821
+    __doc__ = NdsTextTab.__doc__                           # noqa: F821

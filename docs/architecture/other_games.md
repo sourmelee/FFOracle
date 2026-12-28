@@ -56,6 +56,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/imode.py`, `ff1imode/`, `ff2imode/` | Final Fantasy and II for i-mode phones, built on `ff1wsc/` and `ff2wsc/`; `imode.py` has what both share: dumps apart or joined, maps, songs of every dump, scripts of the stack machine |
 | `ffd/titles/ff3nes/` | The same files for Final Fantasy III on the Famicom; a translation laid over it gives English beside the Japanese |
 | `ffd/titles/ff3nds/` | Final Fantasy III for Nintendo DS, so far without its models: `data.py` (`Ff3NdsGame`), `maps.py` (`Plans`: plans of the walking ground), `scripts.py`, `export.py`, `pictures.py` (2D files and menus), `tables.py` (tables from FFSentinel's own list of fields), `battle.py` and `calculator.py` (the Battle Calculator), `sandbox.py` and `sandbox_tab.py` (the Battle Sandbox) |
+| `ffd/titles/ff3psp/` | Final Fantasy III for PSP: the data of the Nintendo DS game on a disc, so it builds on `ff3nds/`; its own are texts in three languages, pictures, songs, effects |
 | `ffd/titles/patches.py` | IPS, BPS and UPS patches, applied to a copy in memory (`apply`); `titles.patched` gives the image of the patched copy |
 | `ffd/titles/ff4phone/` | Final Fantasy IV and The After Years for phones: `PhoneGame` reads one dump or joins several; the cartridges beside it lend names and lines |
 | `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions, `sheets.py` and `sheets_tab.py` write all figures by game, `tiles.py` and `tiles_tab.py` make tilesets of the maps |
@@ -315,10 +316,26 @@ DS cartridge and the first whose entry began before its maps were read (owner, 2
 | Export | Tables, texts, scripts, plans, pictures, music, recordings (`export.py`) |
 | Battle Sandbox | `sandbox.py` (no Tk) and `sandbox_tab.py`. `Battle` lays out the battlers (`make_member`, HP from `grown_hp`, monsters from `formation`), takes an `Order` for each member and calls `Fight.turn`; `_fight` makes a `Fight` that tells after each action what changed. Commands come from the job's row (`Tables.commands`), spells from `may_cast`, gear from `may_wear` and `hands_agree`; `outfit` dresses a job from shops (ours, no rule of the game). Draws come from a seed; the game's own pictures draw from the same chance, so no battle here can repeat one at the console |
 | The rest of battle | FFSentinel's rules now hold battle whole (a whole action, the fallen, the end of a turn, guests, rewards; `Fight.turn` plays a turn). The pages use: in the Data Browser a monster's two special attacks, *Monsters' special attacks* with the spells of a list, and *Guests* (`npc_parameter`, every field named; `_read` names a row by what the guest does); in the calculator `Rules.turn` (`order_number`, the monster's actions, poison, the guns) and `Rules.rewards` (`drop_chances`, `points_per_action`). |
-| Not yet | Models (not decoded), effects as they play; Compare (it gets a `Side` when the PSP version is read). The bench that proved the rules (`arm9.py`) stays in FFSentinel; the rules run without it |
+| Compare | With the PSP version (`RemakeSide` in `ffd/comparison/editions.py`): records and texts by number, maps by the names of their files. With that disc on the card the songs borrow its titles (`Ff3NdsGame.beside`) |
+| Not yet | Models (not decoded), effects as they play. The bench that proved the rules (`arm9.py`) stays in FFSentinel; the rules run without it |
 
 `views.py` makes the page classes with `rom_pages.make_pages`. Its page for monsters exists as a class, so taking the family out of `WITHOUT_MONSTERS` in
 `registry.py` is what shows it once `pictures.py` fills that kind.
+
+## Final Fantasy III on PSP: what is there
+
+`ffd/titles/ff3psp/`, edition `ff3-psp`, the American disc, known by two of its files. Formats and evidence: FFSentinel's `ff3-psp.md`. The disc holds the data of the Nintendo DS game under the makers'
+names, so `Ff3PspGame` is an `Ff3NdsGame` with another reader (`ff3_psp.Game`, whose `Disc` hands the files out under the cartridge's names) and the pages, tables, scripts and plans are that entry's.
+
+| View | State |
+| --- | --- |
+| Data Browser, Maps, Script Tools | As on Nintendo DS. Six instructions are the disc's own (298 to 303, most of them without a name); the shared scripts have 20 routines, not 18 |
+| Text | The disc's nine lists in English, French and Spanish. The texts of all maps are one list. A number that stands twice in the English menus is shown twice: which one the game takes is not known |
+| Gallery | `pictures.py`. *Characters*: the 92 heads and one of nobody. *Backgrounds*: the disc's gallery (100 drawings with titles, two more that it does not name), parchment maps, the certificates with their words laid on, names of the makers. *Interface*: signs and windows, and the pieces of the menus put together (`Rssa.compose`). *Battle effects* and *Tilesets*: as on Nintendo DS, the pictures are the disc's own |
+| Music | `def`, the songs of the 3D game, and `bit`, those of the Famicom, with titles; ATRAC3plus as it stands, not decoded. 401 short sounds as WAV |
+| Compare | With the Nintendo DS version, see there |
+| Export | Tables, texts by language, scripts, plans, pictures, songs, sounds |
+| Not there | The Battle Sandbox and the Battle Calculator: the program is encrypted, and the rules are proved for the cartridge only. Its numbers are the same, so that entry's pages answer for it (MEDIUM). Saves: none was at hand. Models, the opening film: not decoded |
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

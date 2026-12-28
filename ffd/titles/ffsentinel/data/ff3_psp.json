@@ -1,0 +1,14 @@
+{
+ "_about": "Final Fantasy III for PSP (ULUS10566 on the PSN disc image): what differs from data/ff3_nds.json and data/ff3_nds_script.json, which hold for the rest. Evidence: docs/games/ff3-psp.md. Read by tools/ff3_psp.py.",
+ "messages": ["battle", "item", "menu", "permanent", "prologue", "special", "maps", "gallery", "mognet"],
+ "battle_resource": ["", "monster_party_table.bbd", "event_monster_party_table.bbd", "npc_parameter.bbd", "geography.bbd", ""],
+ "common_resource": {"17": "global.script", "18": "player_world_move_parameter.pak", "19": "npc_world_move_parameter.pak", "20": "locate_of_smith.dat"},
+ "instructions": {
+  "298": ["op_298", "i", "a", "LOW", "", "0, 1 and 2 as the ending goes on (t03_12); 0 and 1 stand beside screens 0 and screens 1"],
+  "299": ["op_299", "i", "on", "LOW", "", "1 before the way into the ending (t01_01)"],
+  "300": ["op_300", "i", "on", "LOW", "", "1 before the members are shown one by one in the ending, 0 when it is over (t03_12, d22_08)"],
+  "301": ["picture_load", "si", "name layer", "MEDIUM", "", "ope_00 to ope_12 for layers 5 and 4 before the pictures of the prologue are shown (d01_03)"],
+  "302": ["picture_load_2", "si", "name layer", "LOW", "", "end_00 for layers 4 and 5 in the ending (t03_12)"],
+  "303": ["op_303", "", "", "LOW", "", "once, when the last picture of the prologue is gone (d01_03)"]
+ }
+}

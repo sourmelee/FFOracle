@@ -87,9 +87,9 @@ class WithoutACartridgeTests(unittest.TestCase):
     def test_the_edition_and_its_card(self):
         edition = editions.BY_KEY[KEY]
         self.assertEqual((edition.game, edition.family), ("Final Fantasy III", "ff3nds"))
-        self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch", "title"])
+        self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch", "title", "title"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "saved-games": ["Saves"],
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "saved-games": ["Saves"], "compare": ["Compare"],
                                  "gallery": ["Characters", "Tilesets", "Backgrounds", "Battle effects", "Interface"],
                                  "data": ["Browser"], "battle": ["Battle Sandbox", "Battle Calculator"], "text": ["Text"], "music": ["Music"]})
 
