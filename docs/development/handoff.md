@@ -256,10 +256,15 @@ Not run: Windows, the window by hand, and the MIDI files beside the console's so
 `ff3_nds_save.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 22 of 22; the four pages looked at as pictures of the window. Limits: no real save was at hand (the test builds one,
 and FFSentinel's check lets the cartridge's program write and load such saves); effects are shown as films, not as they fly. Not run: Windows. Next for this entry: only the models, which the owner wants last, after the other titles.
 
+**Unreleased, 2026-12-29: Final Fantasy III on the Famicom beside its remake** (owner's order: after the PSP version). New: `Ff3FamicomSide`, `PLACE_TABLES`, `place_rows` and `job_rows` in `ffd/comparison/editions.py`; the capability
+`compare` for `ff3-nes`; in `ffd/titles/ff3nes/data.py` `rooms`, `held` and `regions` made anew. Copied from FFSentinel at f64a61e: `ff3_editions.py`, `ff3_editions.json`, `ff3_nes_media.py`. Two faults of the Famicom entry went with it
+(chests; maps that share a layout), see the changelog. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with both cartridges, the disc and the translation: `test_ff3_nes`, `test_ff3_psp`, `test_ff3_nds` and `test_compare_editions` 72 tests, 561 more of the shared pages without their games; the page looked at as a picture of the
+window. Not run: Windows. Next: Final Fantasy IV for Nintendo DS, then the models.
+
 **Unreleased, 2026-12-29: Final Fantasy III (PSP) and its comparison with Nintendo DS** (owner's order of 2026-12-28: the PSP version after the cartridge). New: `ffd/titles/ff3psp/` (`Ff3PspGame` on `Ff3NdsGame`), edition `ff3-psp`,
 `RemakeSide` and `CountedLine` in `ffd/comparison/editions.py`, the capability `compare` for both, `Ff3NdsGame.map_reader` and `beside` (saves, and titles of the songs from the disc). Copied from FFSentinel at ea55d98: `ff3_psp.py`,
 `ff3_psp_media.py`, `ff3_psp.json`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with disc and cartridge: `tests.test_ff3_psp` 12 of 12, `tests.test_ff3_nds` 22 of 22; the pages looked at as pictures of the window.
-Not run: Windows; the `.at3` files in a player on Windows. Next: the comparison with the Famicom game (research in FFSentinel first), Final Fantasy IV for Nintendo DS, then the models of both.
+Not run: Windows; the `.at3` files in a player on Windows. 
 
 **Unreleased, 2026-12-29: the menus of Final Fantasy VIII** (owner's order: after the Animation page). `Ff8Game.menus` is FFSentinel's `ff8_menu.Menus` (copied, page `ff8-psx-menu.md` there); ten tables in
 `ff8psx/tables.py` (`OWN`, `NOTES` for what their columns mean), `place()` with the name command 133h gives, `pictures.py` `_interface` (portraits, cards, pictures of the menus), six lists of texts. `picture_of`

@@ -288,14 +288,15 @@ With a translation in the Patch field that FFSentinel knows (1999, complete; 199
 
 | View | State |
 | --- | --- |
-| Maps | Four worlds (512 to 515 here) and 452 of the 512 map numbers (60 hold the same empty map). Doors, locked doors, ways on, chests, hidden things and event squares are numbered as the program does on loading a map; a world's squares lead into a map or start an event. A map without a name of its own is named by the place one reaches it from |
+| Maps | Four worlds (512 to 515 here) and 452 of the 512 map numbers (60 hold the same empty map). Doors, locked doors, ways on, chests, hidden things and event squares are numbered as the program does on loading a map; a world's squares lead into a map or start an event. A map without a name of its own, or with that of a floor, is named by the place one reaches it from (`regions`: FFSentinel's `Maps.found`, then its lists of maps by place). Many maps share a layout and are its rooms: `rooms` tells on which map one gets to a square on foot, and what belongs to another says so. Chests hold gil on maps with a flag, and start a battle by their number |
 | Data Browser | 14 tables joined from the 36 of the schema: monsters (with experience, gil, points, specials, what they leave), formations, encounters (with the maps and parts of the worlds that use each row), items and spells by name, what spells, monsters and things do, jobs (numbers, battle numbers, four commands), levels, what a level adds, shops and inns, chests, map headers, sets, lists of specials, what monsters leave |
 | Script Tools | People and squares by map with their choices by flags and the scenes in words; every scene and event by number; Find usage for things, flags, texts, scenes and commands. Monsters have no scripts: their page gives the program's rule (31:A732) with the numbers of the monster |
 | Gallery | 24 figures of the party on the maps, 22 jobs in battle with nine poses, 88 weapons, 96 figures of people and things, 231 monsters, 24 grounds, 42 sets of squares, four worlds |
 | Text | All 1,712 texts and the lists of names |
 | Music | 65 songs as MIDI (two passes of the loop), 97 sound effects as WAV, both played as the cartridge's sound routine steps |
 | Export | Tables, text, scripts, pictures, maps, music, sounds |
-| Not yet | What FFSentinel leaves open: how spells look, the moment of each battle pose, a few scene commands, three flags of a map header, saves. No Compare (one edition); the 3D versions are not read |
+| Not yet | What FFSentinel leaves open: how spells look, the moment of each battle pose, a few scene commands, two flags of a map header, saves |
+| Compare | With Nintendo DS and PSP: tables only (`Ff3FamicomSide`), under the numbers of the remake. The pairs are FFSentinel's `data/ff3_editions.json`; its page `ff3-editions.md` says how sure they are and what was found |
 
 ## Final Fantasy III on Nintendo DS: what is there
 

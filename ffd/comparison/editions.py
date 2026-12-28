@@ -17,6 +17,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from .matching import (DIFFERENT, ONLY_A, ONLY_B, RENAMED, SAME, STATES, WORDING, FieldDiff, Line, Pair, RowCompare, align, by_name, by_number,
                        by_text, picture_state, plain_name, plain_text, script_state, without)
+from ..services.tables import Row
 from ..titles import SAME_FILE, noted
 from ..titles.ffsentinel import tool
 from ..titles.schema_tables import Bits, Choice
@@ -1335,6 +1336,9 @@ class CountedLine(Line):
         return COUNTED.sub(r"\1", self._clean(self.text)).strip()
 
 
+WORLDS_OF_THE_REMAKE = {"f01": "Floating Continent", "f02": "The flooded world", "f03": "Surface World", "f04": "Under the sea", "d27": "Falgabard's cave"}
+
+
 class RemakeSide(RomSide):
     """Final Fantasy III in 3D, on Nintendo DS and PSP: one game under one set of numbers. Maps go by the names of their files; a text by its number, in lists
     that both editions can have (the cartridge keeps a file of texts for every map, the disc one list for all)."""
@@ -1347,6 +1351,26 @@ class RemakeSide(RomSide):
         super().__init__(*args)
         self.names_of_maps = self.source.plans.names
         self.text_kinds = {label: f"text:{label}" for label in (*self.LISTS.values(), self.WORDS)}
+
+    def table_list(self):
+        return {**super().table_list(), "jobs_by_level": JOBS_BY_LEVEL, **PLACE_TABLES}
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        if table in PLACE_TABLES:
+            new = tool("ff3_editions").New(self.source.plans.reader)
+            things, monsters = self.source.reader.names(), self.source.reader.monster_names()
+            return place_rows(table, getattr(new, table.partition("_")[0])(), lambda code: new.place(code) or WORLDS_OF_THE_REMAKE.get(code, code), (monsters if table == "battles_by_place" else things).get)
+        if table == "jobs_by_level":
+            return {row.id: row for row in job_rows(self._jobs())}
+        return super().rows(table)
+
+    def _jobs(self):
+        reader, pairs = self.source.reader, tool("ff3_editions")
+        curves, growth = reader.rows("player_statusup_table"), reader.table("player_job_status_table")
+        for number, job in enumerate(pairs.JOBS):
+            magic = reader.rows("mp%02d" % growth[number]["magic_uses"]) if growth[number]["magic_uses"] else None
+            yield number, job, [([curves[growth[number][f"{stat}_curve"]][level - 1] for stat in pairs.STATS], magic[level - 1] if magic else bytes(8)) for level in pairs.LEVELS]
 
     @cached_property
     def _texts(self) -> Dict[str, Dict[int, str]]:
@@ -1406,11 +1430,112 @@ class RemakeSide(RomSide):
     def fields(self, table, row):
         """With the bytes that no field names, so that nothing of a record goes uncompared."""
         fields, links = super().fields(table, row)
-        rest = bytes(row.body[o] for o in self.tables.unread_bytes(table) if o < len(row.body))
+        rest = bytes(row.body[o] for o in self.tables.unread_bytes(table) if o < len(row.body)) if row.body else b""
         return {**fields, **({"bytes without a name": rest.hex(" ")} if rest else {})}, links
 
     def title(self, text):
         return self.unit(re.sub(r"^event \d+: ", "", text))
+
+
+class Ff3FamicomSide(RomSide):
+    """Final Fantasy III for the Famicom beside its 3D remake: only tables, under the keys, numbers and field names of the remake. Which number is which is
+    FFSentinel's ``data/ff3_editions.json``; what has no partner keeps its own number, negative. What the two games store in unlike forms is not laid
+    side by side: how hard a monster hits, the magic defence, the lists of what monsters leave."""
+    numbers = "remake"
+    has = ("tables",)
+    LABELS = {"monster_parameter": "Monsters", "weapons": "Weapons", "armour": "Armour", "items": "Things", "key_items": "Key items", "magic": "Magic", "exp": "Experience by level"}
+    MEANINGS = {"level": "of a spell: 0 to 7", "exp": "for the whole party, before it is divided", "weak_elements": "the seven elements that both games have; the remake adds a bit for the undead",
+                "jobs": "who may use it or cast it; the Famicom's first job is laid beside the Onion Knight", "attack": "the Famicom's one byte of strength beside the remake's attack",
+                "defense": "the Famicom's one byte of defence beside the remake's defence"}
+
+    @cached_property
+    def pairs(self):
+        return tool("ff3_editions")
+
+    def table_list(self):
+        return {**self.LABELS, "jobs_by_level": JOBS_BY_LEVEL, **PLACE_TABLES}
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        if table in PLACE_TABLES:
+            return place_rows(table, getattr(self.pairs.Old(self.source.rom), table.partition("_")[0])(), self._place, self._thing if table != "battles_by_place" else self._monster)
+        return {row.id: row for row in getattr(self, f"_{table}" if table in ("monster_parameter", "exp", "jobs_by_level") else "_things")(table)}
+
+    def _place(self, code):
+        maps = self.pairs.PLACES.get(code)
+        return {"f01": "Floating continent", "f02": "World below, flooded", "f03": "World below", "f04": "Bottom of the sea"}[code] if maps is None else next(filter(None, map(self.source.area, maps)), code)
+
+    def _thing(self, number):
+        old = -number if number < 0 else self.pairs.THING.index(number)
+        return self.source.item(old)
+
+    def _monster(self, number):
+        return self.source.tables.name("monsters", -number if number < 0 else self.pairs.MONSTER.index(number))
+
+    def _monster_parameter(self, _table):
+        for row in self.source.tables.rows("monsters"):
+            fields = {k: row.fields[k] for k in ("level", "hp", "gil", "exp")}
+            yield Row(self.pairs.partner(self.pairs.MONSTER, row.id), row.name, row.jp, fields={**fields, "weak_elements": Bits(self.pairs.carried(row.fields["weak"]), self._elements)})
+
+    @cached_property
+    def _elements(self):
+        return [self.pairs.ELEMENTS.get(i, f"bit {i}") for i in range(11)]
+
+    def _things(self, table):
+        """The 256 items of the Famicom, each in the table where the remake keeps its partner; one without is a weapon or a thing by its number."""
+        old, rom = self.pairs.Old(self.source.rom), self.source.rom
+        for i, number in enumerate(self.pairs.THING):
+            where = ("weapons" if i < 88 else "armour" if i < 152 else "key_items" if number and 5200 <= number < 5300 else "items" if i < 200 else "magic")
+            if where != table or i in (0, 87, 165):                                   # three rows that are no things
+                continue
+            fields = {} if where == "key_items" else {"price": rom.row("prices", i)["gil"]}
+            if where in ("weapons", "armour"):
+                own = rom.row("equipment", i)
+                fields.update({"attack": own["power"], "hit": own["chance"]} if where == "weapons" else {"defense": own["power"]})
+            elif where == "magic":
+                fields.update(level=7 - (i - 200) // 7, power=rom.row("spells", i - 200)["power"])
+            if where in ("weapons", "armour", "magic"):
+                fields["jobs"] = Bits(sum(1 << j for j in old.users(i)), self.pairs.JOBS)
+            yield Row(self.pairs.partner(self.pairs.THING, i), self.source.item(i), fields=fields)
+
+    def _exp(self, _table):
+        return [Row(row.id + 1, row.name.removeprefix("to "), fields={"total_for_level": row.fields["exp"]}) for row in self.source.tables.rows("levels")]
+
+    def _jobs_by_level(self, _table):
+        rules, rom = tool("ff3_nes_rules"), self.source.rom
+        return job_rows([(self.pairs.JOB[i], self.source.tables.name("jobs", i), [rules.job_stats(rom, i, level - 1) for level in self.pairs.LEVELS]) for i in range(22)])
+
+    def names(self, table, row):
+        return (row.name,)
+
+    def meaning(self, table, name):
+        return self.MEANINGS.get(name, "")
+
+
+#: tables that both forms of Final Fantasy III have by place: a row a kind of thing or monster in a place
+PLACE_TABLES = {"boxes_by_place": "Chests and hidden things, by place", "shops_by_place": "What shops sell, by place", "battles_by_place": "Monsters met by chance, by place"}
+JOBS_BY_LEVEL = "Jobs at levels 1, 20, 50 and 99"
+
+
+def place_rows(table, found, place, name) -> dict:
+    """{"t03 1103": row}: what lies, is sold or is met in the places of ``found``, {place: numbers, or numbers and gil with how often}."""
+    out = {}
+    for code in sorted(found):
+        for what in sorted(found[code], key=lambda k: (isinstance(k, str), k)):
+            key = f"{code} {what}"
+            out[key] = Row(key, f"{place(code)}: {what if isinstance(what, str) else name(what)}", fields={"how many": found[code][what]} if isinstance(found[code], dict) else {table.partition("_")[0]: "yes"})
+    return out
+
+
+def job_rows(jobs) -> List[Row]:
+    """``jobs``: [(number, name, [(five stats, eight uses of magic) for each of the levels])]"""
+    out, pairs = [], tool("ff3_editions")
+    for number, name, rows in jobs:
+        fields = {}
+        for level, (stats, uses) in zip(pairs.LEVELS, rows):
+            fields.update({f"{stat} at level {level}": n for stat, n in zip(pairs.STATS, stats)}, **{f"uses of magic at level {level}": " ".join(map(str, uses))})
+        out.append(Row(number, name, fields=fields))
+    return out
 
 
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
@@ -1438,7 +1563,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF3, "ff3nds", RemakeSide), (FF3, "ff3psp", RemakeSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF3, "ff3nes", Ff3FamicomSide), (FF3, "ff3nds", RemakeSide), (FF3, "ff3psp", RemakeSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():

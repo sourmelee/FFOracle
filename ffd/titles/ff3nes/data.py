@@ -12,7 +12,7 @@ import hashlib
 import io
 import re
 import wave
-from collections import Counter, defaultdict, deque
+from collections import Counter, defaultdict
 from functools import cached_property
 from typing import Dict, List, Optional
 
@@ -29,6 +29,7 @@ DOORS = ("door", "locked door", "way")
 BATTLE_SONGS = {32: "battles", 42: "battles with a boss", 40: "battles whose first monster has picture 8", 7: "after a battle won", 19: "when the party has fallen"}
 INNS, SHOPS, CHOCOBO = range(0xE0, 0xE3), range(0xE3, 0xFC), range(0xFC, 0x100)
 SIGNS = {7: "weapons", 8: "armour", 9: "things", 10: "magic"}
+FLOOR = re.compile(r"(?:ちか)?\d+かい\b|B?\d+F\b")       # names of maps that tell only the floor
 CODE = re.compile(r"<[0-9A-F ]+>")        # how the reader writes a byte that is not a letter: a small picture, a place on the screen
 
 
@@ -137,35 +138,42 @@ class Ff3Game:
 
     @cached_property
     def regions(self) -> Dict[int, int]:
-        """Map without a name -> the nearest named map on the way in from a world, through doors and stairs."""
-        found, waiting, seen = {}, deque(), set()
-        for world in WORLDS:
-            waiting += [(e["map"], e["map"]) for e in self.objects(world)["exits"]]
-        while waiting:
-            number, region = waiting.popleft()
-            if number in seen or number not in self.headers:
-                continue
-            seen.add(number)
-            region = number if self.own_name(number) else region
-            found[number] = region
-            waiting += [(e["map"], region) for e in self.objects(number)["exits"] if "map" in e]
+        """Map without a name of a place -> a map that has one: the nearest on the way in from a world, by ways one can reach on foot and by scenes; for a
+        map behind something a scene opens, the first of the maps that make up the same place."""
+        found, come = {}, self.media.found()
+        for number in self.headers:
+            at, seen = number, set()
+            while at in come and at not in seen and not self.is_place(at):
+                seen.add(at)
+                at = come[at]
+            if at in self.headers and self.is_place(at):
+                found[number] = at
+        for maps in tool("ff3_editions").PLACES.values():
+            named = next((n for n in maps if self.is_place(n)), None)
+            if named is not None:
+                found.update({n: named for n in maps if n not in found and n in self.headers})
         return found
+
+    def is_place(self, number) -> bool:
+        """Whether the game shows a name on entering that is more than a floor."""
+        name = self.own_name(number)
+        return bool(name) and not FLOOR.match(name)
 
     def place(self, number: int) -> str:
         """The name the game shows on entering; for a map without one, the named place it lies in."""
         if number in WORLDS:
             return WORLDS[number][2]
         own = self.own_name(number)
-        if own or number not in self.regions:
+        if number not in self.regions or self.regions[number] == number:
             return own
         around = self.own_name(self.regions[number])
-        return f"in {around}" if around else ""
+        return f"{own}, {around}" if own else f"in {around}"
 
     def area(self, number: int) -> str:
         """The named place that a map is or lies in, or "" when none is known."""
         if number in WORLDS:
             return WORLDS[number][2]
-        return self.own_name(number) or (self.own_name(self.regions[number]) if number in self.regions else "")
+        return self.own_name(self.regions[number]) if number in self.regions else self.own_name(number)
 
     def map_label(self, number: int) -> str:
         return self.place(number) if number in WORLDS else f"{number}  {self.place(number)}".rstrip()
@@ -174,10 +182,25 @@ class Ff3Game:
         group, n = self.split(number)
         return f"{n} of the {GROUPS[group]} ({number} here)"
 
-    def chest(self, number: int) -> str:
-        """What chest ``number`` (0 to 511) holds."""
-        what = self.media.chest(*self.split(number))
-        return f"a battle ({what:02X})" if what >= 0xE0 else self.item(what)
+    @cached_property
+    def rooms(self) -> Dict[tuple, List[int]]:
+        """(layout, x, y) of a square that does something -> the maps on which one gets there on foot. Maps that share a layout are its rooms."""
+        out: Dict[tuple, List[int]] = {}
+        for number in self.headers:
+            group, own = self.split(number)
+            for x, y, *_ in self.media.reached(group, own)[1]:
+                out.setdefault((self.media.layout_number(group, own), x, y), []).append(number)
+        return out
+
+    def _inside(self, number: int, x: int, y: int) -> dict:
+        """What the chest on a square holds; ``number`` is the map in whose room it stands, for its flags tell gil from items."""
+        return next(dict(zip(("kind", "value", "battle"), held)) for at_x, at_y, _what, _n, *held in self.media.holds(*self.split(number)) if (at_x, at_y) == (x, y))
+
+    def held(self, chest: dict) -> str:
+        """What a chest or hidden thing of a map holds."""
+        kind, value = chest["kind"], chest["value"]
+        text = f"{value:,} gil" if kind == "gil" else ("20 of " if value in tool("ff3_editions").ARROWS else "") + self.item(value)
+        return text + (f", then battle {chest['battle']}: {self.tables.name('formations', chest['battle'])}" if chest["battle"] is not None else "")
 
     def objects(self, number: int) -> dict:
         """Exits, triggers, people and chests of a map or world."""
@@ -192,8 +215,10 @@ class Ff3Game:
                         found["triggers"].append({"x": x, "y": y, "event": n})
             else:
                 group, own = self.split(number)
+                layout = self.media.layout_number(group, own)
                 for x, y, _square, what, n in self.media.marks(group, own):
-                    at = {"x": x, "y": y, "what": what}
+                    rooms = self.rooms.get((layout, x, y), ())
+                    at = {"x": x, "y": y, "what": what, **({"room": rooms[0]} if rooms and number not in rooms else {})}
                     if what in DOORS:
                         found["exits"].append({**at, "map": 256 * group + n})
                     elif what in ("back", "world"):
@@ -201,7 +226,7 @@ class Ff3Game:
                     elif what == "event":
                         found["triggers"].append({**at, "event": n})
                     else:
-                        found["chests"].append({**at, "chest": n, "number": 256 * group + n})
+                        found["chests"].append({**at, "chest": n, "number": 256 * group + n, **self._inside(rooms[0] if rooms and number not in rooms else number, x, y)})
                 for index, (who, x, y, flags) in enumerate(self.media.people(group, own)):
                     found["people"].append({"x": x, "y": y, "who": who, "flags": flags, "index": index, "group": group, "figure": self.media.figure_of(group, who)})
             self._objects[number] = found
@@ -278,13 +303,16 @@ class Ff3Game:
         return self.short((768 if group else 512) + first) if first is not None else f"scene {choices[-1][2]}" if choices else "says nothing"
 
     def line(self, kind: str, item: dict) -> str:
-        """One line about a person, trigger, exit or chest."""
+        """One line about a person, trigger, exit or chest; for one in another room of the layout, whose room that is."""
+        return self._line(kind, item) + (f" (in the room of map {item['room']})" if "room" in item else "")
+
+    def _line(self, kind: str, item: dict) -> str:
         if kind == "exits":
             if "map" not in item:
                 return "back to where one came from" if item["what"] == "back" else "out to the world, at the place of the map"
             return f"{item['what']} to {item['map']} {self.place(item['map'])}".rstrip()
         if kind == "chests":
-            return ("hidden: " if item["what"] == "hidden" else "") + f"chest {item['chest']}: {self.chest(item['number'])}"
+            return ("hidden: " if item["what"] == "hidden" else "") + f"chest {item['chest']}: {self.held(item)}"
         if kind == "triggers":
             return f"event {item['event']}"
         return f"person {item['who']:02X}, figure {item['figure']}: {self.person(item['group'], item['who'])}"

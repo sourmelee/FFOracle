@@ -26,7 +26,7 @@ TABLES = {
     "levels": ("Levels", ["exp"]),
     "growth": ("What a level adds", ["job", "level", "stats", "mp"]),
     "shops": ("Shops and inns", ["kind", "goods", "price", "places"]),
-    "chests": ("Chests", ["holds", "places"]),
+    "chests": ("Chests", ["holds", "gil", "battle", "places"]),
     "map_headers": ("Map headers", ["tiles", "x", "y", "song", "rate", "encounters", "ground"]),
     "sets": ("Sets of blows and defence", ["times", "chance", "power"]),
     "special_lists": ("Lists of specials", ["spells"]),
@@ -53,12 +53,15 @@ MEANING = {("monsters", "exp"): "experience, from its row of exp_rows | HIGH | 2
            ("formations", "no_running"): "bit 7 of the second byte: the party cannot run | HIGH",
            ("encounters", "formations"): "drawn with 12, 12, 12, 12, 6, 6, 3 and 1 chances of 64; below the floating continent 256 is added | HIGH | 3D:BD78",
            ("encounters", "where"): "the maps and parts of the worlds that name this row",
-           ("items", "price"): "gil in a shop; one sells for half | MEDIUM | 21E00", ("items", "in_battle"): "what using it in battle does: a row of the spells table, and how many hits | HIGH | 31:A65E",
+           ("items", "price"): "gil in a shop, and in a chest of gil; one sells for half | HIGH | 21E00, 3F:F5D4", ("items", "in_battle"): "what using it in battle does: a row of the spells table, and how many hits | HIGH | 31:A65E",
            ("items", "kind"): "by its number: 00 to 45 weapons, 46 to 49 harps, 4A to 4E bows, 4F to 56 arrows, 58 to 97 armour, 98 to C7 things, C8 to FF spells | HIGH | 31:AA16",
            ("jobs", "commands"): "the four commands of its battle menu | HIGH | 69B21", ("growth", "stats"): "a bit for each number that the level raises | HIGH",
            ("shops", "price"): "an inn: a night costs this times 5 times the members who are neither dead nor stone | HIGH | 3C:8E27",
-           ("shops", "places"): "maps where this person stands", ("chests", "places"): "maps where a square holds it",
-           ("chests", "holds"): "an item, or from E0 on a battle | HIGH | 3F:F5C4, 3F:F598",
+           ("shops", "places"): "maps where this person stands", ("chests", "places"): "maps where one can stand beside it",
+           ("chests", "holds"): "an item, 20 at once of arrows | HIGH | 3F:F5C4, 3F:F565",
+           ("chests", "gil"): "on a map whose flags have bit 20 a chest that is seen holds gil in place of the item: its price | HIGH | 3A:930B, 3F:F5D4",
+           ("chests", "battle"): "a chest that is seen and numbered E0 or higher in its group starts this formation once it is emptied | HIGH | 3F:F598",
+           ("map_headers", "flags"): "bit 5: chests hold gil; bits 6 and 7: tiles that move | HIGH for bit 5 | 3A:930B",
            ("map_headers", "rate"): "a battle at a step in so many of 256 cases | HIGH | 73E00", ("map_headers", "encounters"): "its row of the encounters | HIGH | 5D2F0",
            ("map_headers", "ground"): "the ground behind a battle; with bit 5 the party must stay tiny | HIGH | 73C00"}
 
@@ -333,19 +336,27 @@ class Ff3Tables(DataContext):
         return self.game.line("chests", item)
 
     def _rows_chests(self):
-        places = defaultdict(list)
+        """One row a number; its places are the maps on which one can stand beside it, or all that name it when a scene must open the way."""
+        near, named = defaultdict(list), defaultdict(list)
         for number in self.game.headers:
             for c in self.game.objects(number)["chests"]:
-                places[c["number"]].append((number, c["x"], c["y"], c["what"]))
+                named[c["number"]].append((number, c))
+                if number in self.game.rooms.get((self.game.media.layout_number(number >> 8, number & 0xFF), c["x"], c["y"]), ()):
+                    near[c["number"]].append((number, c))
         rows = []
         for i in range(512):
-            what = self.game.media.chest(i >> 8, i & 0xFF)
-            where = [f"{n} {self.game.place(n)} at {x},{y}".replace("  ", " ") + (", hidden" if kind == "hidden" else "") for n, x, y, kind in places.get(i, ())]
-            if not where and not what:
+            what, stands = self.game.media.chest(i >> 8, i & 0xFF), near.get(i) or named.get(i) or []
+            if not stands and not what:
                 continue
-            fields = {"holds": Named(what, self.game.chest(i)), "places": where or "no square holds it"}
-            rows.append(Row(i, self.game.chest(i), body=bytes([what]), fields=fields,
-                            links=[("item", "items", what)] * (what < 0xE0) + [("map", "map_headers", n) for n in dict.fromkeys(n for n, *_rest in places.get(i, ()))]))
+            where = [f"{n} {self.game.place(n)} at {c['x']},{c['y']}".replace("  ", " ") + (", hidden" if c["what"] == "hidden" else "") for n, c in stands]
+            held = self.game.held(stands[0][1]) if stands else self.game.item(what)
+            fields = {"holds": Named(what, self.game.item(what)), "places": where or "no square holds it"}
+            if stands and stands[0][1]["kind"] == "gil":
+                fields["gil"] = stands[0][1]["value"]
+            if stands and stands[0][1]["battle"] is not None:
+                fields["battle"] = Named(stands[0][1]["battle"], held.partition(", then battle ")[2])
+            rows.append(Row(i, held, body=bytes([what]), fields=fields,
+                            links=[("item", "items", what)] + ([("battle", "formations", int(fields["battle"]))] if "battle" in fields else []) + [("map", "map_headers", n) for n in dict.fromkeys(n for n, _c in stands)]))
         return rows
 
     def _rows_map_headers(self):

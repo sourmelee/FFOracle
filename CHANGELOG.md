@@ -34,6 +34,9 @@ commit as the changelog entry.
   (`ff3_psp.py`, `ff3_psp_media.py`, `ff3_psp.json`).
 - **Compare: Final Fantasy III on Nintendo DS and PSP.** Every table (28 of 30 are the same byte for byte), texts by their numbers, scripts map by map, pictures and plans. A line whose jump marks or shared
   routines only moved counts as the same.
+- **Compare: Final Fantasy III on the Famicom beside its 3D remake** (Nintendo DS or PSP). Monsters, weapons, armour, things, key items, magic, experience and the jobs at four levels under the numbers of the
+  remake, and three lists by place: what lies in chests, pots and walls, what shops sell, which monsters one meets by chance. The three lists also stand between Nintendo DS and PSP. What is which number is
+  FFSentinel's `ff3_editions.json` (copied, with `ff3_editions.py`).
 - **Final Fantasy III (Nintendo DS), Music**: with the PSP disc beside the cartridge the songs have titles, marked as borrowed.
 - **Final Fantasy III (Nintendo DS), Gallery, two more pages**: *Battle effects*, the film of each of the 835 parts that throw pictures, cell beside cell, under the spell or thing that starts it and the
   makers' own name for it, also beside the spells in the Data Browser; *Tilesets*, 2,101 textures of the models, flat, with the monsters' skins by the monsters' names.
@@ -71,6 +74,10 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy III (Famicom), chests**: a spell in a chest was shown as a battle; it is that spell. Sixteen maps hold gil in their chests, which was shown as the item whose price it is; a battle comes from the
+  number of the chest, and names its monsters now. Arrows come by twenty. All of it as the cartridge's own routine does.
+- **Final Fantasy III (Famicom), maps that share a layout**: a door, chest or event that belongs to another map of the same layout says so ("in the room of map 144"), and a chest is listed on the map where one can
+  stand beside it. 410 maps instead of 285 tell which place they lie in, a floor too ("B2F, Nepto Shrine").
 - **Final Fantasy VII (PlayStation), Maps**: a field's picture had the first state of every movable piece painted over it, whether its scripts show it or not (a temple in mid-collapse, one
   field all black). Only the pieces switched on are drawn now.
 

@@ -4,10 +4,12 @@ import gc
 import os
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
 from ffd import titles
+from ffd.comparison.editions import FF3, PLACE_TABLES, Comparison, job_rows, place_rows, sides
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.titles.ff3nes.data import KEY, WORLDS, clean, game_of
@@ -15,7 +17,7 @@ from ffd.titles.ff3nes.scripts import BY_MAP, BY_NUMBER, Ff3AiService, Ff3EventS
 from ffd.titles.ff3nes.tables import MEANING, OWN_BYTES, SOURCE, TABLES, Ff3Tables
 from ffd.titles.ffsentinel import load_json
 
-ROM, PATCH = os.environ.get("FF3_NES_ROM"), os.environ.get("FF3_NES_PATCH")
+ROM, PATCH, CARTRIDGE = os.environ.get("FF3_NES_ROM"), os.environ.get("FF3_NES_PATCH"), os.environ.get("FF3_NDS_CARTRIDGE")
 
 
 class DetectionTests(unittest.TestCase):
@@ -57,6 +59,26 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(kinds, ["title", "patch"])
 
 
+class CompareTests(unittest.TestCase):
+    def test_rows_by_place(self):
+        """A row for a kind of thing in a place; gil stands behind the things; what is only there or not has no number."""
+        rows = place_rows("boxes_by_place", {"t02": Counter({5001: 2, "500 gil": 1, 1005: 1})}, {"t02": "Kazus"}.get, {5001: "Potion", 1005: "Dagger"}.get)
+        self.assertEqual([(k, r.name, r.fields) for k, r in rows.items()],
+                         [("t02 1005", "Kazus: Dagger", {"how many": 1}), ("t02 5001", "Kazus: Potion", {"how many": 2}), ("t02 500 gil", "Kazus: 500 gil", {"how many": 1})])
+        self.assertEqual(place_rows("shops_by_place", {"t02": {5001}}, str, str)["t02 5001"].fields, {"shops": "yes"})
+        self.assertEqual({key.partition("_")[0] for key in PLACE_TABLES}, {"boxes", "shops", "battles"})
+
+    def test_jobs_at_four_levels(self):
+        (row,) = job_rows([(4, "White Mage", [([5, 6, 4, 5, 10], [8] + [0] * 7)] * 4)])
+        self.assertEqual((len(row.fields), row.fields["mind at level 99"], row.fields["uses of magic at level 1"]), (24, 10, "8 0 0 0 0 0 0 0"))
+
+    def test_the_pairs_name_no_number_twice(self):
+        pairs = load_json("data/ff3_editions.json")
+        for kind, count in (("monsters", 231), ("things", 256), ("jobs", 22)):
+            known = [n for n in pairs[kind]["to"] if n is not None]
+            self.assertEqual((len(pairs[kind]["to"]), len(known)), (count, len(set(known))), kind)
+
+
 class PageTests(unittest.TestCase):
     def test_pages_without_files(self):
         import tkinter as tk
@@ -80,7 +102,7 @@ class PageTests(unittest.TestCase):
                         self.assertIsInstance(app.open_view(page.cls), page.cls, page.target)
                         app.update()
                 self.assertIn("Load a Final Fantasy III cartridge", app.open_view(registry.BY_KEY["data"].other[edition.family][0].cls).note.cget("text"))
-                self.assertNotIn(edition.family, registry.BY_KEY["compare"].other)
+                self.assertIn("compare", [v.key for v in registry.visible(edition, False)])
                 self.assertEqual(errors, [])
             finally:
                 app.destroy()
@@ -124,8 +146,9 @@ class RetailTests(unittest.TestCase):
 
     def test_maps(self):
         game = self.game
-        self.assertEqual((len(game.map_numbers), len(WORLDS), len(game.regions)), (456, 4, 285))
+        self.assertEqual((len(game.map_numbers), len(WORLDS), len(game.regions)), (456, 4, 410))
         self.assertEqual((game.place(10), game.place(11), game.place(512)), ("カズス", "in カズス", "Floating continent"))
+        self.assertEqual((game.place(98), game.area(98), game.area(12)), ("ちか2かい, ネプトのしんでん", "ネプトのしんでん", "カズス"))      # a floor says whose it is
         for number in (512, 514, 10, 111, 300):
             image, tile = game.map_image(number)
             for kind, items in game.objects(number).items():
@@ -137,6 +160,29 @@ class RetailTests(unittest.TestCase):
         self.assertEqual([d["map"] for d in game.objects(10)["exits"] if d["what"] == "door"], [14, 12, 11, 15, 16, 17])
         self.assertTrue(all(0 <= m < 512 for m in doors))
         self.assertEqual(game.notes(10)[2:4], ["music: song 12 while flag 18 clear", "  else song 5"])
+
+    def test_chests(self):
+        """Gil where the map says so, 20 arrows at once, a battle by the number of the chest; and which of the maps that share a layout has it."""
+        game, rows = self.game, {row.id: row for row in self.game.tables.rows("chests")}
+        self.assertEqual((rows[27].name, rows[27].fields["gil"], int(rows[27].fields["holds"]), len(rows[27].fields["places"])), ("1,000 gil", 1000, 178, 1))
+        self.assertEqual((rows[15].name[:6], int(rows[254].fields["battle"]), int(rows[494].fields["battle"])), ("20 of ", 254, 494))
+        self.assertEqual((rows[2].name, "battle" in rows[2].fields), (game.item(252), False))            # a spell in a chest is that spell
+        self.assertEqual([(c["chest"], c["kind"], c.get("room")) for c in game.objects(145)["chests"]],
+                         [(138, "gil", None), (139, "gil", None), (140, "gil", 144), (141, "gil", 144), (142, "item", 146), (143, "item", 146)])
+        self.assertIn("(in the room of map 144)", game.line("chests", game.objects(145)["chests"][2]))
+
+    @unittest.skipUnless(CARTRIDGE, "set FF3_NDS_CARTRIDGE to your Final Fantasy III for Nintendo DS (USA) to compare the two")
+    def test_beside_the_remake(self):
+        data = load(ROM)
+        sources.add(data, CARTRIDGE)
+        a, b = (side for side in sides(data) if side.game == FF3)
+        found = Comparison(a, b)
+        self.assertEqual((a.key, b.key, found.parts()), (KEY, "ff3-nds", ["tables"]))
+        states = lambda table: Counter(found.check_row(table, p).state for p in found.table(table))
+        self.assertEqual((states("boxes_by_place")["same"], states("shops_by_place")["same"], states("battles_by_place")["same"]), (207, 313, 205))
+        self.assertEqual((states("monster_parameter")["only A"], states("weapons")["only A"], states("exp")["same"]), (5, 3, 15))
+        level = lambda table, number: next(f for p in found.table(table) if p.a == number for f in found.fields(table, p) if f.name == "level")
+        self.assertEqual([(level("magic", n).a, level("magic", n).state) for n in (4001, 4124)], [(0, "same"), (7, "same")])
 
     def test_scripts(self):
         events = Ff3EventService(self.game)

@@ -2,7 +2,7 @@
 
 [User guides](README.md) · [Toolkit README](../../README.md)
 
-Snapshot: **2026-12-25**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
+Snapshot: **2026-12-29**. **Data → Compare** puts two editions of a game next to each other: every table, text, event script,
 battle script, picture and map, from an overview down to one field, one line or one pixel. It works for every game with
 more than one edition here: Final Fantasy Dimensions / Legends (the archive and each i-mode chapter), Final Fantasy I and II (Famicom,
 WonderSwan Color, PlayStation, Advance, PSP, Android, i-mode phones; I on MSX2 and 3DS too), IV (SNES, Advance, PlayStation, phones), V and VI.
@@ -50,6 +50,8 @@ WonderSwan Color, PlayStation, Advance, PSP, Android, i-mode phones; I on MSX2 a
 - **By a table of counterparts** for Final Fantasy IV on phones and on the cartridge: maps, monsters, their scripts and pictures. The rest of these two is matched by name.
 - **By number** where the editions number their records alike. Two editions of Final Fantasy V need a translation for this: the
   Advance moved the bosses, the two last jobs, the dialogue and all event scripts. The page knows it, and shows both numbers.
+- **By what both know** for Final Fantasy III on the Famicom against its 3D remake (Nintendo DS, PSP): tables only. Monsters, things, spells and jobs stand under the numbers of the remake; what the remake does not have
+  keeps its own number with a minus. Three lists go by place: chests and hidden things, what shops sell, monsters met by chance. A row there is a kind of thing in a place, so *only in A* means that the other game has none of it there.
 - **By name** where the numbers have nothing in common (Final Fantasy V for Android against the cartridges). Names are compared in
   every language that both have. Formations, encounter groups and shops have no names and are matched by what they hold.
 - **By content** for dialogue without common numbers and for the scripts of Final Fantasy VI, which are numbered by address: equal ones are found

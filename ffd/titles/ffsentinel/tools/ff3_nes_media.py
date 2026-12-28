@@ -78,8 +78,84 @@ class Maps:
         n = self.header(group, number)['list_1']; return self._sixteen(struct.unpack_from('<H', self.b, 0x10 * BANK + 2 * n)[0])
 
     def chest(self, group, n):
-        """The item in chest ``n`` (3F:F5C4); from E0 on the game starts a battle with it (3F:F598)."""
+        """The item written for chest ``n`` (3F:F5C4); ``holds`` says what a map makes of it."""
         return self.b[BANK + 0x1C00 + (0x100 if group else 0) + n]
+
+    def reached(self, group, number):
+        """What one can get to on foot after entering a map: ({(x, y)} walked, [(x, y, square, what, number)] of ``marks`` stepped onto, or for chests
+        and hidden things stood beside). From the place its header names, by the rules of a step (3F:E396 to 3F:E3E4, and 3F:E689 to 3F:E6BE for
+        squares that act): height 3 is a wall, 1 and 2 cannot step onto each other, 0 forgets the height, 4 and more keep it; ways, doors, chests and
+        squares 12 to 14 are not walked over; beyond the 32 by 32 lies the square of byte 3. Locked doors count as open. What a scene opens or a
+        person blocks is not known here. Many maps share one layout and differ in the place where one enters: this tells their rooms apart."""
+        h = self.header(group, number); squares, _end = self.layout(self.layout_number(group, number)); does = self.tiles(h['tiles'])[2]
+        marks = {(m[0], m[1]): m for m in self.marks(group, number)}; seen, met, todo = set(), {}, [(h['x'], h['y'], 0)]
+        while todo:
+            at = todo.pop()
+            if at in seen: continue
+            seen.add(at)
+            for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                x, y, level = at[0] + dx, at[1] + dy, at[2]
+                if (x, y) in marks: met[x, y] = marks[x, y]
+                if not (0 <= x < 32 and 0 <= y < 32): continue
+                a, b = does[squares[32 * y + x]]; acts = b >> 4 if a & 0x80 else None; height = a & 7
+                if acts in (0, 1, 4, 5, 6, 12, 13, 14) or acts != 15 and height == 3: continue
+                if acts != 15 and height in (0, 1, 2): level = level | height if height else 0
+                if level != 3: todo.append((x, y, level))
+        return {(x, y) for x, y, _level in seen}, [met[k] for k in sorted(met, key=lambda k: (k[1], k[0]))]
+
+    def found(self):
+        """{map (256 higher in the second group): where one comes from} for every map one gets into from a world: by ways reached on foot, else by the
+        scenes of squares and people there (commands FA and, on a world, FB). A map that is missing lies behind something a scene opens, or is not used."""
+        scripts = ff3_nes.Scripts(self.r); out = {}
+
+        def leads(record, group, world=None):
+            for scene in [c[2] for c in (record[0] if isinstance(record, tuple) else record) or []]:
+                for command, n in scripts.scene(scene)[0] or []:
+                    if command == 0xFA: yield 256 * group + n
+                    elif command == 0xFB and world is not None: yield 256 * group + self.entrance(world, n)
+
+        def follow(todo):
+            todo = list(todo)
+            while todo:
+                n, come = todo.pop(0)
+                if n in out: continue
+                out[n] = come; group, number = n >> 8, n & 255; met = self.reached(group, number)[1]
+                todo += [(256 * group + m[4], n) for m in met if m[3] in ('door', 'locked door', 'way')]
+        worlds = [(w, int(w > 0), m) for w in (0, 2, 3, 4) for m in self.world_marks(w)]
+        follow((256 * g + m[4], 'world %d' % w) for w, g, m in worlds if m[3] == 'map')
+        more = True
+        while more:                                                 # scenes after doors: a map that has a door is told by its door
+            before = len(out)
+            follow([(t, 'world %d' % w) for w, g, m in worlds if m[3] == 'event' for t in leads(scripts.event(m[4]), g, w)])
+            for n in list(out):
+                group, number = n >> 8, n & 255
+                follow([(t, n) for m in self.reached(group, number)[1] if m[3] == 'event' for t in leads(scripts.event(m[4]), group)]
+                       + [(t, n) for who, *_ in self.people(group, number) if not (0xE3 <= who < 0xFC and scripts.shop(group, who)) for t in leads(scripts.person(group, who), group)])
+            more = len(out) > before
+        return out
+
+    def holds(self, group, number):
+        """[(x, y, what, chest, kind, value, battle)] of the chests and hidden things of a map (3F:E92F, 3F:F549). A thing found in a wall or a pot
+        ('hidden') is the item of its number: kind 'item'. So is a chest that is seen, but where the map's flags (byte 1 of its header) have bit 20
+        it holds gil: the price of that item (3A:930B, 3F:F5D4), kind 'gil'. Of arrows (79 to 86) there are 20 at once (3F:F565), of all else one.
+        A chest that is seen, holds an item and has a number from E0 on starts a battle once it is emptied: the formation of its number, 256
+        higher in the second group; else ``battle`` is None. When the item finds no room nothing happens (3F:F57B)."""
+        gold = self.header(group, number)['flags'] & 0x20; out = []
+        for x, y, _s, what, n in self.marks(group, number):
+            if what not in ('chest', 'hidden'): continue
+            item = self.chest(group, n)
+            if what == 'chest' and gold: out.append((x, y, what, n, 'gil', struct.unpack_from('<H', self.b, 0x21E00 + 2 * item)[0], None))
+            else: out.append((x, y, what, n, 'item', item, 256 * bool(group) + n if what == 'chest' and n >= 0xE0 else None))
+        return out
+
+    def opened(self, group, chest, hidden, gold):
+        """The owner's program itself opening a chest (3F:F549 on the bench of tools/mos6502.py): (kind, value, how many, battle or None)."""
+        import mos6502
+        b = mos6502.Bench(); write = b.mmc3(self.b); m = b.mem
+        for register, bank in ((6, 0x3A), (7, 0x3B)): write(0x8000, register); write(0x8001, bank)
+        m[0x45], m[0x710], m[0xBA], m[0x49], m[0x78] = 0, chest, 0xFF if hidden else 0, 0x20 if gold else 0, 1 if group else 0
+        c = b.call(0xF549); gil = int.from_bytes(m[0x601C:0x601F], 'little'); battle = 256 * bool(group) + m[0x6A] if c.a == 2 else None
+        return ('gil', gil, 1, battle) if gil else ('item', m[0x60C0], m[0x60E0], battle)
 
     def events(self, group, number):
         """16 numbers of events that squares of this map start (3F:E6BE)."""
@@ -363,6 +439,12 @@ def png(path, w, h, rgb):
 
 
 def checks(m):
+    beside = {}
+    for g, n in ((g, n) for g in (0, 1) for n in range(256) if m.header(g, n)['list_1']):
+        for x, y, _s, what, c in m.reached(g, n)[1]:
+            if what in ('chest', 'hidden') and m.chest(g, c) != 0xA5: beside.setdefault((g, c), set()).add((m.layout_number(g, n), x, y))   # A5: the thing without a name
+    cases = {(g, c, w, bool(m.header(g, n)['flags'] & 0x20), (kind, value, 20 if kind == 'item' and 0x4F <= value < 0x57 else 1, battle))
+             for g in (0, 1) for n in range(256) for _x, _y, w, c, kind, value, battle in m.holds(g, n)}
     starts = {m.layout_place(i) for i in range(256)}; ends = {m.layout(i)[1] for i in range(256)}
     rows = [(w, y) for w in (0, 2, 3, 4) for y in range(256)]; row_ends = sorted(m.world_row(w, y)[1] for w, y in rows)
     used = {m.layout_number(g, n) for g in (0, 1) for n in range(256)}
@@ -384,6 +466,11 @@ def checks(m):
              sum(max([sum(w in kind for _x, _y, _s, w, _n in m.marks(g, n)) for kind in (('event',), ('door', 'locked door', 'way'), ('chest', 'hidden'))]) <= 16 for g in (0, 1) for n in range(256)), 512),
             ('squares of the four worlds that lead into a map, whose place in the list of maps is filled (not 0 behind the last entry)',
              *2 * (sum(1 for w in (0, 2, 3, 4) for _x, _y, _s, what, _n in m.world_marks(w) if what == 'map'),)),
+            ('chests and hidden things of all maps, each kind once, in which the program itself, run on the bench, finds what is read here: an item, 20 of arrows, or gil, and a battle or none',
+             sum(m.opened(g, c, w == 'hidden', gold) == held for g, c, w, gold, held in cases), len(cases)),
+            ('chests of maps that chose a list of their own (not the first of the group) which one can stand beside on foot, each in one place only; 19 more lie behind something else',
+             sum(len(v) == 1 for v in beside.values()), len(beside)),
+            ('maps one gets into from a world by ways and scenes; the others lie behind something a scene opens, or are not used', *[len(m.found())] * 2),
             ('maps whose list of people ends within 48 entries', sum(len(m.people(g, n)) <= 48 for g in (0, 1) for n in range(256)), 512)]
 
 

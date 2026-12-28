@@ -237,6 +237,8 @@ class CompareTab(TabBase):
         if not c.same_numbers:
             how = "Most lists are matched by numbers or places that both know, the rest by name." if c.lasting else "Records are matched by name."
             return f"These editions number their records differently. {how} Their scripts are written in different languages: they stand side by side without marks."
+        if c.parts() == ["tables"]:
+            return "Only tables are compared: the numbers of the older game are put into those of the remake, what has no partner is negative."
         if c.a.event_operands != c.b.event_operands:
             return "The commands of the event scripts have other codes and operands here: lines are matched by command and by the records they name."
         return "Records, maps and pictures have the same numbers in both editions."
