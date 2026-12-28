@@ -25,7 +25,8 @@ that holds the Steam folders).
 |---|---|---|
 | FINAL FANTASY | an attack with a weapon (with the condition a monster's blow adds), the damage of a spell, healing, a condition laid by a spell, the spells told by a word: all five routines of its class | the numbers that go in |
 | FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings, the damage of a spell (with Earthquake, Cyclone and Tsunami against the flags of a monster), healing, a spell that lays a condition, the spells and weapons told by a word (Esuna 16, Dispel, Swap, Ultima, the ripper knife, the healing staff): all seven | the numbers that go in |
-| III to VI | none yet | all |
+| FINAL FANTASY III | an attack with weapons (weapons, bow and arrow, harp, fists, a monster; elements, rows, Barrage, Jump, Bladeblitz, Guard), the conditions that weapons add, a number as conditions leave it, healing, the damage of a spell, whether a spell lays its condition, Steal, Throw, whether a monster's blow lays its condition, the abilities told by a word: all ten | the numbers that go in |
+| IV to VI | none yet | all |
 
 "The numbers that go in" (attack from level, job and equipment; the count of blows; who acts when) are read after the routines of all six
 games (accepted decision, 2026-12-28). The Android programs are ARM and are not run; that their rules are the same is not tested.

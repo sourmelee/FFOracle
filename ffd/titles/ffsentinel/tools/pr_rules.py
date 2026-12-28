@@ -12,7 +12,7 @@ same chance in the same order. Page: docs/games/pr-rules.md.
 
 A rule is a plain function of numbers and lists; nothing of the game is kept here. The numbers that a game sets for itself (the highest
 attack, the highest chance to hit) are read from its own table ``game_constant_int``. Needs Unicorn for the test, nothing for the rules."""
-import argparse, os, random, re, sys
+import argparse, os, random, re, struct, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +62,7 @@ def ff1_attack(K, user, target, weapon, draw):
             damage = max(1, blow - target['defense']); landed += 1
             if chance >= a: damage += blow; critical = True
             total = within(total + damage, top_damage)
-            if user.get('adds'):                                      # a monster whose blow carries a condition
+            if user.get('adds') and not added:                        # a monster whose blow carries a condition: each blow that lands tries, until one succeeds
                 rate = (0 if target['withstands'].get(user['adds']) in RESISTS else 100) - target['magic evasion']
                 if max(rate, 1) >= draw(0, 201): added.append(user['adds'])
     if DEFEND in target['conditions']: total = max(1, total // 2)
@@ -298,12 +298,268 @@ def ff2_word(K, user, target, spell, draw):
     return 0, MISS, 0
 
 
+POWER, VITALITY, DEFENSE, MAGIC_EVASION, ACCURACY, CRITICAL_RATE = 4, 5, 11, 13, 16, 19   # Last.Defaine.ParameterType
+WARRIOR = 304                                                                # Last.Defaine.ConditionType, as the makers name it
+KNIGHT_DEFENDS = 307
+ACCUMULATE = 421
+JUMPS, KICKS, SWEEPS, BARRAGE = 16, 28, 302, 303                                # type_id of the abilities that FF3's attack tells apart
+ATTRACTS = 304                                                               # the abilityType that FF3's routine takes for the command
+BARRIER_CHANGE = {310, 311, 312}                                             # the three conditions of the Barrier Shift (BarrierChangeWeak...)
+
+
+def ff3_corrected(conditions, kind, value, defends=False):
+    """FINAL FANTASY III: a number of a fighter as its conditions leave it (Last.Battle.CalcExecuteFF3::GetParameterCorrectionValue).
+
+    conditions: the kinds of condition it bears. kind: which number (Last.Defaine.ParameterType). defends: the routine's isDefanse."""
+    if SMALL & set(conditions) and kind in (POWER, VITALITY, DEFENSE): return 1         # small or a toad: strength, vitality and defense are 1
+    if BLIND in conditions:
+        if kind in (0, MAGIC_EVASION): value //= 2                     # 0 is how the routines ask for the chance of a spell
+        if kind == ACCURACY: value = value * 2 if defends else value // 2   # the chance to hit: half for the one who strikes, double against the one struck
+    if WARRIOR in conditions and kind == CRITICAL_RATE: return 0
+    return value
+
+
+def ff3_knowledge(base, level, on):
+    """FINAL FANTASY III: what a thing is worth in learned hands (GetItemsKnowledge): twice, and more from job level 21 and from 51."""
+    return int(single(base * (2.0 if level < 21 else 2.5 if level < 51 else 3.0))) if on else base
+
+
+def ff3_recovery(K, user, target, spell, draw):
+    """FINAL FANTASY III: how much healing gives back (Last.Battle.CalcExecuteFF3::RecoveryExection).
+
+    user: spirit. target: vitality, conditions, undead (a monster that is). spell: base, level (the caster's job level), targets, knowledge,
+    battle (False: cast from the menu). Returns the amount."""
+    base = ff3_knowledge(spell['base'], spell['level'], spell['knowledge'])
+    amount = (user['spirit'] // 2 + spell['level'] // 4 + ff3_corrected(target.get('conditions', []), VITALITY, target['vitality']) // 8) * base
+    if not spell['battle']: return amount // spell['targets']
+    luck = draw.real(single(.9), 1.0)
+    return int(single(single(single(amount * luck) * (2.0 if target.get('undead') else 1.0)) / spell['targets']))
+
+
+def ff3_share(targets, reach, one=1.0, two=.6, three=.5, more=.4):
+    """FINAL FANTASY III: what is left of a spell for each of several targets (GetTargetSum). reach is the spell's renge_id."""
+    return single(one if reach in (2, 4) or targets == 1 else two if targets == 2 else three if targets == 3 else more)
+
+
+def ff3_magic(K, user, target, spell, draw):
+    """FINAL FANTASY III: the damage of a spell (Last.Battle.CalcExecuteFF3::MagicExecution).
+
+    user: spirit, intelligence, level, conditions. target: intelligence, spirit, agility, magic defense, magic evasion (in a hundred), job level,
+    party, conditions, elements {element: how}. spell: base, element, level (the caster's job level), kind, targets, knowledge, accuracy, reach, item, summon.
+    Returns (damage, kind of hit, whether the target absorbs it: the routine's isAbsorption)."""
+    base = ff3_knowledge(spell['base'], spell['level'], spell['knowledge']); mine, theirs = user.get('conditions', []), target.get('conditions', [])
+    evasions = int(single((target['intelligence'] + target['spirit']) * .03125 + target['agility'] * .03125))   # in reals: the two parts are added before the fraction is dropped
+    mind = user['spirit'] if spell['kind'] == WHITE else user['intelligence']
+    chance = ff3_corrected(mine, 0, spell['accuracy']) + mind // 2      # blindness halves the spell's own chance, not what the mind adds
+    count = 1 + mind // 16 + (user['level'] - 1) // 16 + (spell['level'] - 1) // 32
+    hits = sum(chance > draw(0, 100) for _ in range(count))
+    evasion = ff3_corrected(theirs, MAGIC_EVASION, target['magic evasion'])
+    dodged = sum(evasion > draw(0, 100) for _ in range(evasions))
+    landed = max(1, hits - dodged) if spell['item'] else hits - dodged   # a thing that casts a spell never misses
+    if landed <= 0: return 0, MISS, False
+    basic = (base + mind // 2 - target['magic defense']) * landed
+    how = target['elements'].get(spell['element'], 0)
+    weight = single(.5 if how == HALF else 2.0 if how == WEAK else 1.0)
+    share = ff3_share(spell['targets'], spell['reach'])
+    luck = single(draw(10, 13) * single(.1))
+    damage = int(single(single(single(basic * luck) * weight) * share))
+    if KNIGHT_DEFENDS in theirs: damage -= damage * (40 + (target['job level'] if target['party'] else 0) // 5) // 100   # a knight's Defend, not the plain one
+    if damage <= 0: damage = 1
+    return damage, HIT, how == ABSORBS and not (spell['summon'] and BARRIER_CHANGE & set(theirs))   # what Barrier Shift made the target absorb, a summoned spell still harms
+
+
+def ff3_condition(K, user, target, spell, draw):
+    """FINAL FANTASY III: whether a spell lays its condition on the target (Last.Battle.CalcExecuteFF3::AddConditionExection).
+
+    user: intelligence, level, monster, conditions. target: spirit, party, conditions, withstands (the conditions it resists).
+    spell: kind (abilityType), base, level (the caster's job level), condition, knowledge, id (of the table ability). Returns the kind of hit."""
+    if spell['condition'] in target.get('withstands', ()): return MISS
+    level = user['level'] if user.get('monster') else spell['level']       # a monster's own level stands for the job level it does not have
+    if spell['kind'] == ATTRACTS:                                      # the command that draws the enemy's blows: by job level alone
+        job = spell['level']; return HIT if (60 if job <= 20 else 70 if job <= 40 else 80 if job <= 80 else 90 if job <= 98 else 100) >= draw(0, 100) else MISS   # the makers' note says below, the code takes equal too
+    if spell['id'] in (10, 11) and target['party'] and not user.get('monster'): return HIT        # two spells that the party casts on its own never fail
+    base = ff3_knowledge(spell['base'], spell['level'], spell['knowledge'])
+    base = ff3_corrected(target.get('conditions', []), ACCURACY, ff3_corrected(user.get('conditions', []), ACCURACY, base), True)   # a blind caster: half; a blind target: double
+    chance = base + level // 7 + user['intelligence'] - target['spirit']
+    if spell['id'] in (17, 27): chance = int(single(chance * .5))
+    return HIT if chance > draw(0, 101) else MISS
+
+
+def ff3_steal(K, level, draw):
+    """FINAL FANTASY III: which of a monster's four things a thief takes (Last.Battle.CalcExecuteFF3::StealExecution, IsSteal).
+
+    level: the thief's job level. Returns (the place of the thing, 4 to 1, or 0; kind of hit)."""
+    for place, least in ((4, 99), (3, 71), (2, 31), (1, 0)):           # the better places open with the job level, and the best is tried first
+        if level >= least and 30 + K['MONSTER_STEAL_RATE_%d' % place] + level // 5 > draw(0, 101): return place, HIT
+    return 0, MISS
+
+
+def ff3_throw(K, level, attack, draw):
+    """FINAL FANTASY III: the damage of a thrown weapon (Last.Battle.CalcExecuteFF3::ThrowExecution).
+
+    level: the thrower's job level. attack: the weapon's attack. Returns (damage, kind of hit)."""
+    # the routine sets its chance (95 + level / 22) against 0, not against a number drawn: a throw does not miss
+    return int((attack * 2.5 + 100.0) * (100 + level) * 10.0 / 99.0 * draw.real(1.0, single(1.8))), HIT   # in reals of eight bytes
+
+
+def ff3_adds(K, user, target, damage, draw):
+    """FINAL FANTASY III: whether a monster's blow lays its condition as well (Last.Battle.CalcExecuteFF3::AdditionalAttack).
+
+    user: adds (the monster's base_additional_attack, a condition). target: magic evasion, withstands {condition: how}. damage: what the blow took."""
+    chance = max(0, (0 if target['withstands'].get(user['adds']) == 1 else 100) - target['magic evasion'])
+    if damage == 0: chance += 1
+    return chance >= draw(0, 201)
+
+
+def ff3_built_up(conditions):
+    """FINAL FANTASY III: what building up is worth (GetAccumulateCorrectionValue): twice after one turn, three times after more."""
+    n = list(conditions).count(ACCUMULATE); return 1 if n <= 0 else 2 if n == 1 else 3
+
+
+def ff3_word(K, user, target, spell, draw):
+    """FINAL FANTASY III: the abilities told by a word (Last.Battle.CalcExecuteFF3::UniqueExection).
+
+    user: hp, intelligence, spirit, attack, weapon attack, conditions, row (its corps: 2 is the rear). target: max hp, magic defense.
+    spell: word (process_prog), base (baseValue), level (the user's job level), value (standard_value), over and under (data_a, data_b),
+    divisor (the routine's dataA), accuracy, group [(condition, weight)] (the rows of condition_group that dataA names).
+    Returns (amount, the second and third number of the routine's answer, the conditions it lays)."""
+    word = spell['word']; level = spell['level']
+    if word == 'SELF_DESTRUCT': return user['hp'] * 2, 0, 0, []
+    if word == 'ESCAPEC': return (spell['base'] + user['intelligence'] + user['spirit']) * ((50 + level) // 30), 0, 0, []
+    if word == 'INVINCIBLE': return target['max hp'] * spell['over'] // spell['under'], 0, 0, []
+    if word == 'SG_HEAL': return target['max hp'] * (10 + level // 11) // 100, HEALS, 0, []
+    if word == 'TERRIAN':
+        whole = (spell['value'] + level // 2) * (user['intelligence'] + user['spirit'] - target['magic defense']); whole = abs(whole) // spell['divisor'] * (1 if whole >= 0 else -1)
+        amount = int(single(whole * draw.real(single(.8), 1.0)))
+        return (1 if amount < 0 else amount), 0, 0, []                  # below 0 becomes 1; 0 stays
+    if word == 'RAND_CONDITION':                                       # one condition of a group, by the weights of its rows
+        if not spell['accuracy'] > draw(0, 100): return 0, MISS, 0, []
+        rows = spell['group']; number = draw(0, sum(rate for _c, rate in rows)); reached = 0; picked = rows[0][0]
+        for condition, rate in rows:
+            reached += rate
+            if number < reached: picked = condition; break
+        return (0, MISS, 0, []) if target.get('withstands', {}).get(picked) == 1 else (0, 0, 0, [picked])
+    if word == 'KICK':
+        # the makers' note says (attack + level x 10) x the number; the code multiplies the level's part alone
+        amount = int(single(single(level * 10 * draw.real(single(.7), 1.0)) + (user['attack'] - user['weapon attack']))) * ff3_built_up(user.get('conditions', []))
+        if user.get('row') == REAR: amount //= 2                         # from the rear row: half
+        return amount, 0, 0, []
+    return 0, 0, 0, []
+
+
+def ff3_hand(weapon):
+    """FINAL FANTASY III: what a hand holds, as the routine sorts it (GetPhysicalWeaponType): 2 nothing, 1 the row that stands for bare hands,
+    3 a bow or an arrow, 4 a harp, 5 any other weapon. weapon: None or {kind (type_id), category (category_type), ...}."""
+    if weapon is None: return 2
+    if weapon['kind'] == 2: return 1
+    return 3 if weapon['category'] in (12, 13) else 4 if weapon['category'] == 16 else 5
+
+
+def ff3_attack(K, user, target, blow, draw):
+    """FINAL FANTASY III: one attack with weapons (Last.Battle.CalcExecuteFF3::PhysicalExecution).
+
+    user: monster, agility, level, attack, power, critical, intelligence, spirit, weight, accuracy (of what it wears: EquipAccuracyRate), conditions,
+    job, row (2 is the rear), brings (the elements it adds of its own). target: agility, evasion, vitality, defense, spirit, magic defense, conditions,
+    party, job level, row, elements {element: how}, immune.
+    blow: kind (type_id of the ability), element, level (the user's job level), skills (right, left), right, left (None or a weapon).
+    A weapon: kind, category, back (it reaches), suits and adds (elements: those of its weak_attribute and of its attribute_group_id).
+    Returns (damage, kind of hit, blows landed, whether the right hand landed, whether the left hand did)."""
+    if target.get('immune'): return 0, MISS, 0, False, False
+    level = blow['level']; right, left = blow['right'], blow['left']; kinds = ff3_hand(right), ff3_hand(left); skills = blow['skills']; hands = right, left
+    mine, theirs = user.get('conditions', []), target.get('conditions', []); act = blow['kind']; how = target['elements']
+    swift = user['agility'] // 10 - target['agility'] // 20 + level // 10; top = K['MAX_ATTACK_SPEED']
+    if user.get('monster'):
+        mode = 0; chance = (165 + swift) // 2; tries = [1 + user['agility'] // 7 + (user['level'] - 1) // 10] * 2   # drawn for two hands, though only the first counts
+    elif 4 in kinds:                                                   # a harp in either hand
+        mode = 4; chance = user['intelligence'] - target['spirit'] + 40
+        tries = [1 + user['agility'] // 6 + (skills[0] + skills[1] - 2) // 14 + level // 22] * 2
+    elif kinds == (3, 3):                                              # bow and arrow
+        mode = 3; chance = (80 + swift + user['accuracy'] // 2) // 2
+        tries = [1 + user['agility'] // 9 + (skills[0] + skills[1] - 2) // 49 + level // 14] * 2
+    else:
+        mode = 5 if 5 in kinds or 3 in kinds else 1
+        chance = (165 + swift) // 2 if mode == 1 else (80 + swift - user['weight'] // 6 + user['accuracy'] // max(1, sum(k in (3, 5) for k in kinds))) // 2
+        tries = [1 + user['agility'] // 7 + level // 14 + skill // 33 - user['weight'] // 6 for skill in skills]
+    tries = [max(0, min(top, n)) for n in tries]; speeds = tries
+    if mode == 1 and kinds != (1, 1) and kinds != (2, 2): tries = [n if kinds[k] == 1 else 0 for k, n in enumerate(tries)]   # one fist and an empty hand: the fist alone tries
+    chance = min(chance, K['MAX_ACCURACY_RATE'])
+    if BLIND in mine: chance //= 2
+    evasion = target['evasion'] // 2 if BLIND in theirs else target['evasion']
+    hits = [sum(chance > draw(0, 100) for _ in range(n)) for n in tries]
+    dodged = [sum(evasion > draw(0, 100) for _ in range(n)) for n in tries]
+    landed = [max(0, h - d) for h, d in zip(hits, dodged)] + [0]
+    used = [0] if mode == 0 else [0, 1] if mode in (3, 4) else [k for k in (0, 1) if kinds[k] in (3, 5)] if mode == 5 else ([k for k in (0, 1) if kinds[k] == 1] or [0, 1])   # the hands that strike
+    landed = [landed[k] if k in used else 0 for k in (0, 1)]; count = sum(landed); struck = landed[0] > 0, landed[1] > 0
+    if not count: return 0, MISS, 0, False, False
+    critical = min(10, user['agility'] - target['agility'] + 5) + ff3_corrected(mine, CRITICAL_RATE, user['critical']) >= draw(0, 101)
+    attack = user['attack']; power = ff3_corrected(mine, POWER, user['power'])
+    if SMALL & set(mine): attack = 1; critical = False                 # small or a toad
+    if act == SWEEPS: attack = int(single(attack * single(.4 if level < 21 else .6 if level < 51 else .8)))   # the command that strikes all
+    if act == KICKS: attack = int(single(attack * single(.2)))
+    guard = (ff3_corrected(theirs, VITALITY, target['vitality']) + ff3_corrected(theirs, DEFENSE, target['defense'])) // 2
+    worth = lambda h: single({WEAK: 2.0, HALF: .5, ABSORBS: .5}.get(h, 1.0))   # an element that the target absorbs counts as halved here
+    first = lambda kinds_: worth(next((h for e, h in how.items() if e in kinds_), 0))   # the first of the target's own list that is among them
+
+    def added(weapon):                                                 # all elements that the weapon adds: two that pull apart cancel out, else the first counts
+        got = [how[e] for e in (weapon or {}).get('adds', ()) if how.get(e)]
+        return 1.0 if not got or len({WEAK, HALF, ABSORBS} & set(got)) > 1 else worth(got[0])
+
+    def from_behind(amount, weapon): return amount // 2 if user.get('row') == REAR and act != KICKS and not (weapon or {}).get('back') else amount   # the rear row, without a weapon that reaches
+    if mode == 0:
+        base = max(0, int(single((user['level'] // 9 - guard + attack // 2 + power) * worth(how.get(blow['element'], 0)))))
+        damage = int(single(single(base * 2 * single(draw(8, 11) * single(.1))) * count))
+        if user.get('two heads'): damage *= 2
+    else:
+        both = len(used) == 2 and mode != 4
+        if mode == 4:
+            weapon = left if kinds[1] == 4 else right
+            base = from_behind(max(0, int(single((attack + user['spirit'] - target['spirit'] - target['magic defense']) * first(user.get('brings', ()))))), weapon)
+        elif mode == 3: base = sum(max(0, int((attack * .7 + power + sum(skills) // 33 - guard) * first(x.get('suits', ())) * added(x))) for x in hands)
+        elif mode == 1:                                                # fists: the monk and the black belt alone put their attack in
+            fist = lambda k: int(single(single(single(power + single(attack * single(.7))) + skills[k] // 33) - guard)) if user['job'] in (4, 10) else power // 4 + skills[k] // 33 - guard
+            base = sum(from_behind(max(0, fist(k)), hands[k]) for k in used)
+        else: base = sum(from_behind(max(0, int(single(single((attack + power + skills[k] // 11 - guard) * first(hands[k].get('suits', ()))) * added(hands[k])))), hands[k]) // len(used) for k in used)   # two weapons: half of each hand's
+        if act == BARRAGE: count = min(count, 16)
+        if sum(speeds) == 32: count += user['level'] // 9 if user['job'] == 9 else user['level'] // 3 if user['job'] == 1 else 0   # both hands as fast as can be: the ninja and the onion knight strike more often still
+        damage = int(single(single(base * single(draw(7, 10) * single(.1))) * count))
+        if both: damage = int(single(damage * single(.6)))
+    if critical: damage = int(single(damage * single(1.6)))
+    if count == 1: damage = int(single(damage + single(damage * single(.3))))   # a single blow that lands is worth three tenths more
+    if KNIGHT_DEFENDS in theirs: damage -= damage * (40 + (target['job level'] if target['party'] else 0) // 5) // 100
+    if act == BARRAGE: damage = int(single(damage * single(.4 if level < 21 else .5 if level < 71 else .6)))
+    damage *= ff3_built_up(mine)
+    if act == JUMPS: damage = int((single(level / 200) + 1.8) * damage * (2 if how.get(5) == WEAK else 1))   # what is weak to element 5 (wind) takes a jump twice as hard
+    if DEFEND in theirs: damage //= 2
+    if target.get('row') == REAR and act != KICKS: damage //= 2
+    return max(1, damage), (CRITICAL if critical else HIT), count, *struck
+
+
+def ff3_weapons_add(K, target, weapons, draw):
+    """FINAL FANTASY III: the conditions that the weapons of a blow add (Last.Battle.CalcExecuteFF3::AdditionalCondition).
+
+    target: conditions, withstands {condition: how}. weapons: right and left, each None or its group [(condition, chance in a hundred)].
+    Returns (the conditions laid, whether one of them is new to the target)."""
+    laid = []; new = False
+    for group in weapons:
+        if not group: continue
+        condition, chance = group[0]                                   # only the first row of a group counts
+        if condition in target['withstands']: break                    # to be in the list is enough, whatever the value; and the routine ends here, so that the left weapon adds nothing either
+        if draw(0, 100) < chance: laid.append(condition); new = new or condition not in target['conditions']
+    return laid, new
+
+
 # -- the test against the program
+
+def single(x):
+    """A real as the programs keep it: four bytes. Each step of a sum in reals is rounded so, or the last digit differs from the program's."""
+    return struct.unpack('<f', struct.pack('<f', x))[0]
+
 
 class Chance:
     """Chance for both sides: the same numbers in the same order, and a note of what was asked and given."""
     def __init__(self, seed): self.r = random.Random(seed); self.asked = []; self.given = []
     def __call__(self, a, b): v = a + self.r.randrange(b - a) if b > a else a; self.asked.append((a, b)); self.given.append(v); return v
+    def real(self, a, b): v = single(a + (b - a) * self.r.random()); self.asked.append((a, b)); self.given.append(v); return v   # a real from a to b
 
 
 class Again:
@@ -312,6 +568,7 @@ class Again:
     def __call__(self, a, b):
         if not self.left: raise ValueError('the rule asks for more chance than the program did')
         return self.left.pop(0)
+    real = __call__
 
 
 class Read(dict):
@@ -335,7 +592,7 @@ def world(folder, own):
         if re.search(r'::(Log|PrintBattleLog)$', n): w.rule(n, note)
     w.rule('Last.Systems.GameConstantIntUtility::GetValue1ByKey', lambda w, n: w.K[w.said(w.arg(0))])
     w.rule('Last.Battle.BattlePlugManager::Instance', lambda w, n: w.plug)
-    w.rule('UnityEngine.Random::Range', lambda w, n: w.chance(w.arg(0) & 0xFFFFFFFF, w.arg(1) & 0xFFFFFFFF))
+    w.rule('UnityEngine.Random::Range', lambda w, n: w.chance.real(w.real(0), w.real(1)) if w.P.parameters(w.target[0])[0][1] == 'float' else w.chance(w.arg(0) & 0xFFFFFFFF, w.arg(1) & 0xFFFFFFFF))
     return w
 
 
@@ -597,7 +854,237 @@ def ff2_word_run(w, case, chance):
     return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
 
 
-RULES = {2: [('the spells and weapons told by a word', FF2 + '::UniqueExection', (FF2 + '::*', 'Last.Battle.BattleUtility::IsUnitHaveRecoveryCondition', 'Last.Battle.BattleUtility/<>c__DisplayClass89_0::*'), ff2_word, ff2_word_case, ff2_word_run, lambda K, c, d: ff2_word(limits(K, c[3]), *c[:3], d)),
+FF3 = 'Last.Battle.CalcExecuteFF3'
+
+
+def ff3_start(w, case, chance, battle=True):
+    """A fresh world for FF3's class: its constructor runs first (lists of spells and jobs, a table of reals)."""
+    P = w.P; w.reset(); w.log = []; w.chance = chance; w.K = dict(w.own, **case[-1]); w.plug = w.new('Last.Battle.BattlePlugManager', isBattle=battle)
+    w.rule('System.SingletonMonoBehaviour`1::get_Instance', lambda w, n: w.new('Last.Data.Master.MasterManager'))
+    w.disown(FF3 + '::GetJobLevel'); w.rule(FF3 + '::GetJobLevel', lambda w, n: w.things[w.arg(1)].facts.get('job level', 0))   # looked up among those in the battle: a monster has none
+    start = P.address(P.find(FF3 + '::.ctor')[0]); w.let(start); me = w.new(FF3); w.call(start, me, 0); return me
+
+
+def ff3_conditions(w, kinds): return [w.new('Last.Data.Master.Condition', 0x40, ConditionType=k, Id=k) for k in kinds]
+
+
+def ff3_corrected_case(seed):
+    r = random.Random(seed)
+    return r.sample([1, 5, 7, 8, 9, 12, 304, 401, 402, 406], r.randint(0, 3)), r.choice(list(range(25)) + [202, 203, 204, -1, 4, 5, 11, 13, 16, 19]), r.choice((0, 1, 7, r.randint(0, 999))), r.random() < .5, {}
+
+
+def ff3_corrected_run(w, case, chance):
+    conditions, kind, value, defends, tops = case; me = ff3_start(w, case, chance); P = w.P
+    who = w.new('Last.Data.PlayerCharacterParameter', ConfirmedConditionList=ff3_conditions(w, conditions))
+    return signed(w.call(P.address(P.find(FF3 + '::GetParameterCorrectionValue')[0]), me, who, kind & 0xFFFFFFFF, value, defends, 0))
+
+
+def ff3_recovery_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    user = {'spirit': pick(0, 1, r.randint(0, 99)), 'conditions': r.sample([9, 401, 402, 406, 7], r.randint(0, 2))}
+    target = {'vitality': pick(0, 8, r.randint(0, 99)), 'conditions': r.sample([9, 401, 402, 406, 7], pick(0, 0, 1, 2)), 'party': r.random() < .6}
+    if not target['party'] and r.random() < .5: target['undead'] = True
+    return user, target, {'base': pick(0, 1, r.randint(0, 200)), 'level': pick(1, 20, 21, 50, 51, r.randint(1, 99)), 'targets': pick(1, 1, 2, 3, 4, r.randint(1, 9)), 'knowledge': r.random() < .3, 'battle': r.random() < .8, 'range': pick(0, 1, 2, 3)}, {}
+
+
+def ff3_pair(w, user, target):
+    D = 'Last.Data.'
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedConditionList=ff3_conditions(w, user.get('conditions', [])),
+              **{'Confirmed' + k.capitalize(): v for k, v in user.items() if k in ('spirit', 'intelligence', 'vitality', 'power', 'agility', 'level', 'luck')})
+    bears = ff3_conditions(w, target.get('conditions', []))
+    t = w.new(D + ('PlayerCharacterParameter' if target.get('party') else 'EnemyCharacterParameter'), ConfirmedConditionList=bears, CurrentConditionList=bears, IsUndead=bool(target.get('undead')),
+              **({'job level': target.get('job level', 0)} if target.get('party') else {}),
+              **{'Confirmed' + k.capitalize(): v for k, v in target.items() if k in ('spirit', 'intelligence', 'vitality', 'power', 'agility', 'level', 'luck')})
+    return u, t
+
+
+def ff3_recovery_run(w, case, chance):
+    user, target, spell, tops = case; me = ff3_start(w, case, chance, spell['battle']); P = w.P; u, t = ff3_pair(w, user, target)
+    return signed(w.call(P.address(P.find(FF3 + '::RecoveryExection')[0]), me, u, t, spell['base'], spell['level'], spell['targets'], spell['knowledge'], spell['range'], 0))
+
+
+def ff3_magic_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    user = {'spirit': pick(0, 1, r.randint(0, 99)), 'intelligence': pick(0, 1, r.randint(0, 99)), 'level': pick(1, r.randint(1, 99))}
+    target = {'intelligence': r.randint(0, 99), 'spirit': r.randint(0, 99), 'agility': r.randint(0, 99), 'magic defense': pick(0, r.randint(0, 60)), 'magic evasion': pick(0, 50, r.randint(0, 99)),
+              'level': r.randint(1, 99), 'job level': r.randint(1, 99), 'party': r.random() < .5, 'elements': {e: r.randint(0, 5) for e in r.sample(range(1, 9), r.randint(0, 6))}}
+    if r.random() < .5: user['conditions'] = r.sample([9, 401, 402, 406, 6, 12], r.randint(0, 2)); target['conditions'] = r.sample([1, 9, 401, 402, 406, 7, 307, 310, 311, 312], r.randint(0, 2))
+    if r.random() < .25: user['monster'] = True
+    return user, target, {'base': pick(0, 1, 10, r.randint(0, 200)), 'element': pick(0, 0, r.randint(1, 8)), 'level': pick(1, r.randint(1, 99)), 'kind': pick(1, 2, 2, 3), 'targets': pick(1, 1, 2, 3, r.randint(1, 9)),
+                          'knowledge': r.random() < .2, 'accuracy': pick(0, 50, 100, r.randint(0, 120)), 'reach': pick(0, 1, 2, 3, 4, 5), 'item': r.random() < .2, 'summon': r.random() < .2, 'battle': r.random() < .85}, {}
+
+
+def ff3_magic_run(w, case, chance):
+    user, target, spell, tops = case; me = ff3_start(w, case, chance, spell['battle']); P = w.P; u, t = ff3_pair(w, user, target)
+    w.set(t, 'ConfirmedAbilityDefense', target['magic defense']); w.set(t, 'ConfirmedAbilityEvasionRate', target['magic evasion']); w.set(t, 'ConfirmedResistanceAttributeList', dict(target['elements']))
+    out = w.call(P.address(P.find(FF3 + '::MagicExecution')[0]), me, u, t, spell['base'], spell['element'], spell['level'], spell['kind'], target['level'], spell['targets'], spell['knowledge'], spell['accuracy'], spell['reach'], spell['item'], spell['summon'], 0)
+    return signed(out), signed(out >> 32), bool(w.read(me.at + 0x48, 1)[0])
+
+
+def ff3_condition_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    user = {'intelligence': pick(0, 1, r.randint(0, 99)), 'level': r.randint(1, 99), 'conditions': r.sample([9, 401, 402, 406, 6], pick(0, 0, 1, 2))}
+    target = {'spirit': pick(0, r.randint(0, 99)), 'party': r.random() < .5, 'conditions': r.sample([1, 9, 401, 402, 7], pick(0, 0, 1, 2)), 'withstands': r.sample([7, 8, 9, 12, 304, 401, 402], pick(0, 0, 1, 3))}
+    if r.random() < .4: user['monster'] = True
+    return user, target, {'kind': pick(304, r.randint(0, 13), r.randint(0, 13)), 'base': pick(0, 50, r.randint(0, 120)), 'level': pick(1, 20, 21, 40, 41, 80, 81, 98, 99, r.randint(1, 99)), 'condition': pick(7, 8, 9, 12, 304, 401, 402),
+                          'knowledge': r.random() < .2, 'id': pick(10, 11, 17, 27, 55, 55), 'battle': True}, {}
+
+
+def ff3_condition_run(w, case, chance):
+    user, target, spell, tops = case; me = ff3_start(w, case, chance, spell['battle']); P = w.P; u, t = ff3_pair(w, user, target)
+    w.set(t, 'ConfirmedResistanceCondtionList', {k: 1 for k in target['withstands']})
+    return signed(w.call(P.address(P.find(FF3 + '::AddConditionExection')[0]), me, u, t, spell['kind'], spell['base'], spell['level'], spell['condition'], spell['knowledge'], spell['id'], 0))
+
+
+def ff3_steal_case(seed):
+    r = random.Random(seed); return r.choice((1, 30, 31, 70, 71, 98, 99, r.randint(1, 99))), {'MONSTER_STEAL_RATE_%d' % k: r.choice((0, 12, r.randint(0, 60))) for k in (1, 2, 3, 4)}
+
+
+def ff3_steal_run(w, case, chance):
+    level, tops = case; me = ff3_start(w, case, chance); P = w.P
+    out = w.call(P.address(P.find(FF3 + '::StealExecution')[0]), me, w.new('Last.Data.PlayerCharacterParameter', ConfirmedConditionList=[]), level, 0)
+    return signed(out), signed(out >> 32)
+
+
+def ff3_throw_case(seed):
+    r = random.Random(seed); return r.choice((1, 21, 22, 99, r.randint(1, 99))), r.choice((0, 1, r.randint(0, 255))), {}
+
+
+def ff3_throw_run(w, case, chance):
+    level, attack, tops = case; me = ff3_start(w, case, chance); P = w.P; u, t = ff3_pair(w, {}, {})
+    out = w.call(P.address(P.find(FF3 + '::ThrowExecution')[0]), me, u, t, level, attack, 0)
+    return signed(out), signed(out >> 32)
+
+
+def ff3_adds_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    return {'adds': pick(0, 7, 8, 9, 10), 'monster': r.random() < .8}, {'magic evasion': pick(0, 50, 100, r.randint(0, 130)), 'party': r.random() < .7, 'withstands': {k: r.randint(0, 2) for k in r.sample([0, 7, 8, 9, 10], r.randint(0, 4))}}, pick(0, 0, 1, r.randint(0, 999)), {}
+
+
+def ff3_adds_run(w, case, chance):
+    user, target, damage, tops = case; me = ff3_start(w, case, chance); P = w.P; u, t = ff3_pair(w, user, target)
+    w.set(u, 'BaseAdditionalAttack', user['adds']); w.set(t, 'ConfirmedAbilityEvasionRate', target['magic evasion']); w.set(t, 'ConfirmedResistanceCondtionList', dict(target['withstands']))
+    return bool(w.call(P.address(P.find(FF3 + '::AdditionalAttack')[0]), me, u, t, damage, 0) & 0xFF)
+
+
+def ff3_word_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    attack = r.randint(0, 255)
+    user = {'hp': r.randint(0, 9999), 'intelligence': r.randint(0, 99), 'spirit': r.randint(0, 99), 'attack': attack, 'weapon attack': pick(0, r.randint(0, attack)), 'row': pick(1, 2),
+            'conditions': r.choices([ACCUMULATE, 9, 401, 406], k=pick(0, 0, 1, 2, 3))}
+    target = {'max hp': r.randint(1, 9999), 'magic defense': pick(0, r.randint(0, 250)), 'defense': pick(0, r.randint(0, 250)), 'party': r.random() < .3, 'conditions': r.sample([1, 9, 401], pick(0, 0, 1))}
+    target['withstands'] = {k: r.randint(0, 2) for k in r.sample([6, 7, 8, 9, 12], r.randint(0, 3))}
+    return user, target, {'word': pick('SELF_DESTRUCT', 'ESCAPEC', 'INVINCIBLE', 'SG_HEAL', 'TERRIAN', 'TERRIAN', 'KICK', 'KICK', 'None', 'NOTHING', 'RAND_CONDITION', 'RAND_CONDITION', 'RAND_CONDITION'),
+                          'accuracy': pick(0, 50, 100, r.randint(0, 100)), 'group': [(c, pick(1, 10, r.randint(1, 60))) for c in r.sample([6, 7, 8, 9, 12], r.randint(1, 5))], 'base': r.randint(0, 200), 'level': pick(1, 10, 11, 99, r.randint(1, 99)),
+                          'value': r.randint(0, 120), 'over': r.randint(0, 9), 'under': r.randint(1, 9), 'divisor': r.randint(1, 9)}, {}
+
+
+def ff3_word_run(w, case, chance):
+    user, target, spell, tops = case; me = ff3_start(w, case, chance); P = w.P; u, t = ff3_pair(w, user, target); M = 'Last.Data.Master.'
+    w.set(u, 'currentHP', user['hp']); w.set(u, 'ConfirmedAttack', user['attack']); w.set(u, 'EquipAttack', user['weapon attack']); w.set(t, 'ConfirmedMaxHp', target['max hp']); w.set(t, 'ConfirmedAbilityDefense', target['magic defense']); w.set(t, 'ConfirmedDefense', target['defense'])
+    type(w).own(w, '<PrivateImplementationDetails>::ComputeStringHash'); w.rule('UnityEngine.Debug::LogError', 0)
+    ability = w.new(M + 'Ability', Id=77, ProcessProg=spell['word'], StandardValue=spell['value'], DataA=spell['over'], DataB=spell['under'], AccuracyRate=spell['accuracy'], TypeId=3, AbilityLv=1)
+    w.set(t, 'ConfirmedResistanceCondtionList', dict(target['withstands']))
+    w.rule('Last.Systems.GroupMasterUtility::GetRecords', lambda w, n: w.list([w.new(M + 'ConditionGroup', 0x40, GroupId=spell['divisor'], ConditionId=c, InvocationRate=rate, TypeId=1) for c, rate in spell['group']]))
+    w.rule(M + 'MasterManager::GetData', lambda w, n: w.new(M + 'Condition', 0x40, Id=signed(w.arg(1)), ConditionType=signed(w.arg(1))))
+    out = w.room(0x40)
+    w.call(P.address(P.find(FF3 + '::UniqueExection')[0]), out, me, u, t, ability, spell['level'], spell['divisor'], user['row'], spell['base'], 0)
+    laid = w.things.get(w.u64(out + 0x10)); return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8)), [x.facts['Id'] for x in (laid.facts['items'] if laid else [])]
+
+
+def ff3_weapon(r, kind='plain'):
+    out = {'kind': 2 if kind == 'bare' else 1, 'category': {'bare': 43, 'bow': 12, 'arrow': 13, 'harp': 16}.get(kind, r.choice((1, 2, 5, 10))), 'attack': r.randint(0, 150), 'back': r.random() < .2}
+    if r.random() < .4: out['suits'] = r.sample(range(1, 9), r.randint(1, 3))
+    if r.random() < .4: out['adds'] = r.sample(range(1, 9), r.randint(1, 3))
+    return out
+
+
+def ff3_attack_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v); plain = r.random() < .3      # three cases in ten without the finer points
+    user = {'agility': pick(r.randint(0, 99), r.randint(70, 99)), 'level': r.randint(1, 99), 'attack': r.randint(0, 255), 'critical': pick(0, r.randint(0, 30)), 'intelligence': r.randint(0, 99), 'spirit': r.randint(0, 99),
+            'weight': pick(0, 0, r.randint(0, 40)), 'accuracy': pick(0, r.randint(0, 100)), 'power': r.randint(0, 99), 'job': pick(5, 5, 1, 4, 9, 10), 'row': 1}
+    target = {'agility': r.randint(0, 99), 'evasion': pick(0, 0, r.randint(0, 60)), 'vitality': r.randint(0, 60), 'defense': r.randint(0, 60), 'spirit': r.randint(0, 99), 'magic defense': r.randint(0, 60),
+              'party': r.random() < .4, 'job level': r.randint(1, 99), 'elements': {}, 'row': 1}
+    hands = pick(('plain', None), (None, 'plain'), ('plain', 'plain'), ('plain', 'plain'), ('plain', 'bare'), ('bare', 'plain'), (None, None), ('bare', 'bare'), (None, 'bare'), ('bare', None),
+                 ('harp', None), (None, 'harp'), ('harp', 'bare'), ('bow', 'arrow'), ('arrow', 'bow'), ('bow', None), ('bow', 'bare'), ('plain', 'arrow'), ('harp', 'plain'))
+    if r.random() < .15: user['monster'] = True; user['two heads'] = r.random() < .3; hands = pick((None, None), ('plain', None))
+    blow = {'kind': 3, 'element': 0, 'level': r.randint(1, 99), 'skills': (r.randint(1, 99), r.randint(1, 99)), 'right': hands[0] and ff3_weapon(r, hands[0]), 'left': hands[1] and ff3_weapon(r, hands[1])}
+    if not plain:
+        blow['kind'] = pick(3, 3, 3, JUMPS, KICKS, SWEEPS, BARRAGE); blow['element'] = pick(0, r.randint(1, 8)); user['row'] = pick(1, 1, 2); target['row'] = pick(1, 1, 2)
+        target['elements'] = {e: r.randint(0, 5) for e in r.sample(range(1, 9), r.randint(0, 8))}; user['brings'] = r.sample(range(1, 9), pick(0, 0, 1, 2))
+        user['conditions'] = r.choices([BLIND, 401, WARRIOR, ACCUMULATE, ACCUMULATE, 406], k=pick(0, 0, 1, 2)); target['conditions'] = r.sample([DEFEND, BLIND, 402, KNIGHT_DEFENDS, 406], pick(0, 0, 1, 2))
+        if r.random() < .03: target['immune'] = True
+    return user, target, blow, {}
+
+
+def ff3_attack_run(w, case, chance):
+    user, target, blow, tops = case; me = ff3_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'; B = 'Last.Battle.'; u, t = ff3_pair(w, user, target)
+    for k, v in (('ConfirmedAttack', user['attack']), ('ConfirmedCriticalRate', user['critical']), ('ConfirmedWeight', user['weight']), ('EquipAccuracyRate', user['accuracy']), ('ConfirmedActiveAttributeList', list(user.get('brings', ()))), ('BaseAdditionalAttack', 0)): w.set(u, k, v)
+    for k, v in (('ConfirmedEvasionRate', target['evasion']), ('ConfirmedDefense', target['defense']), ('ConfirmedAbilityDefense', target['magic defense']), ('ConfirmedResistanceAttributeList', dict(target['elements'])), ('ConfirmedResistanceCondtionList', {}), ('ConfirmedRaceList', [])): w.set(t, k, v)
+    for who in (u, t):                                                 # what the routine reads and the rule does not need
+        for k in ('AccuracyRate', 'Power', 'Vitality', 'Agility', 'Level', 'Spirit', 'Intelligence', 'MaxHp', 'Luck', 'AccuracyCount', 'EvasionCount', 'AttackSpeed', 'DefenseCount', 'Magic', 'Attack', 'Defense', 'Weight', 'CriticalRate', 'EvasionRate', 'DamageDiemeter'):
+            if 'Confirmed' + k not in who.facts: w.set(who, 'Confirmed' + k, 0)
+    for name in ('AdditionalAttack', 'AdditionalCondition'): w.disown(FF3 + '::' + name)
+    w.rule(FF3 + '::AdditionalAttack', False); w.rule(FF3 + '::AdditionalCondition', 0)
+
+    def six(w, n):                                                     # the answer of six parts is written where the first argument points; three parts arrive on the stack
+        at, sp = w.arg(0), w.reg('rsp'); w.write(at, struct.pack('<iii', signed(w.arg(1)), signed(w.arg(2)), signed(w.arg(3))))
+        w.write(at + 0x10, struct.pack('<Q', w.u64(sp + 0x28))); w.write(at + 0x18, bytes([w.u64(sp + 0x30) & 1, w.u64(sp + 0x38) & 1])); return 0
+    w.rule('System.ValueTuple`6::.ctor', six)
+    w.rule(B + 'BattleUtility::HavePhysicalInvalidationCondition', bool(target.get('immune')))
+    enemy = w.new(B + 'BattleEnemyData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', Parameter=u), GetMonster=w.new(M + 'Monster', Id=222 if user.get('two heads') else 5))
+    w.rule(B + 'BattlePlugManager::GetEnemyUnits', lambda w, n: w.list([enemy]))
+    rows = {}
+
+    def group(kinds):                                                  # elements of a weapon as rows of attribute_group
+        if not kinds: return 0
+        g = 100 + len(rows)
+        for e in kinds: k = len(rows) + 1; rows[k] = w.new(M + 'AttributeGroup', 0x40, Id=k, GroupId=g, AttributeId=e, TypeId=0)
+        return g
+
+    def hand(x):
+        if x is None: return 0
+        return w.new(M + 'Weapon', 0x40, Id=5, TypeId=x['kind'], CategoryType=x['category'], Attack=x['attack'], BackFlag=int(x['back']), WeakAttribute=group(x.get('suits')), AttributeGroupId=group(x.get('adds')), AttributeId=0, EffectiveSpecies=0, AdditionalConditionGroupId=0)
+    right, left = hand(blow['right']), hand(blow['left'])
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.pointer(dict(rows)) if P.instance(w.tags[w.arg(1)][1])[2][-1] == M + 'AttributeGroup' else w.wide([]))
+    w.rule(M + 'MasterManager::GetData', lambda w, n: next(iter(rows.values()), 0))
+    ability = w.new(M + 'Ability', Id=77, TypeId=blow['kind'], AttributeId=blow['element'], SystemId=1)
+    out = w.room(0x40)
+    w.call(P.address(P.find(FF3 + '::PhysicalExecution')[0]), out, me, u, t, ability, blow['level'], target['job level'], blow['skills'][0], blow['skills'][1], 1, right, left, user['row'], target['row'], user['job'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8)), bool(w.read(out + 0x18, 1)[0]), bool(w.read(out + 0x19, 1)[0])
+
+
+def ff3_weapons_add_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v); all_ = [7, 8, 9, 10, 12, 14, 15]
+    group = lambda: pick(None, [], [(c, pick(0, 30, 50, 99, 100, r.randint(0, 100))) for c in r.sample(all_, r.randint(1, 3))], [(pick(*all_), pick(50, 60, 100))])
+    return {'conditions': r.sample(all_, pick(0, 0, 1, 3)), 'withstands': {c: r.randint(0, 2) for c in r.sample(all_, pick(0, 0, 1, 3))}, 'party': r.random() < .5}, (group(), group()), {}
+
+
+def ff3_weapons_add_run(w, case, chance):
+    target, weapons, tops = case; me = ff3_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'
+    table = {c: w.new(M + 'Condition', 0x40, Id=c, ConditionType=c) for c in (7, 8, 9, 10, 12, 14, 15)}; rows = {}; hands = []; laid = []; flags = []
+    for g, group in enumerate(weapons, 5):
+        for c, rate in group or (): rows[len(rows) + 1] = w.new(M + 'ConditionGroup', 0x40, Id=len(rows) + 1, GroupId=g, ConditionId=c, InvocationRate=rate, TypeId=1)
+        hands.append(0 if group is None else w.new(M + 'Weapon', 0x40, Id=g, AdditionalConditionGroupId=g if group else 0))
+    t = w.new(D + ('PlayerCharacterParameter' if target['party'] else 'EnemyCharacterParameter'), ConfirmedConditionList=[table[c] for c in target['conditions']], ConfirmedResistanceCondtionList=dict(target['withstands']))
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.pointer(dict(rows))); w.rule(M + 'MasterManager::GetData', lambda w, n: (rows if P.instance(w.tags[w.arg(2)][1])[2][-1] == M + 'ConditionGroup' else table)[signed(w.arg(1))])
+    w.disown(FF3 + '::SetTargetAdditionalConditionFlag'); w.rule(FF3 + '::SetTargetAdditionalConditionFlag', lambda w, n: flags.append(bool(w.arg(2) & 0xFF)) or 0)
+    w.rule('Last.Battle.BattleUtility::AddCondition', lambda w, n: laid.append(signed(w.arg(1))) or 0)
+    w.call(P.address(P.find(FF3 + '::AdditionalCondition')[0]), me, *hands, t, 0)
+    return laid, flags[-1]
+
+
+RULES = {3: [('the conditions that weapons add', FF3 + '::AdditionalCondition', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass40_0::*'), ff3_weapons_add, ff3_weapons_add_case, ff3_weapons_add_run, lambda K, c, d: ff3_weapons_add(limits(K, c[2]), *c[:2], d)),
+             ('one attack with weapons', FF3 + '::PhysicalExecution', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass30_0::*', FF3 + '/<>c__DisplayClass46_0::*', FF3 + '/<>c__DisplayClass56_0::*', FF3 + '/<>c__DisplayClass59_0::*'), ff3_attack, ff3_attack_case, ff3_attack_run, lambda K, c, d: ff3_attack(limits(K, c[3]), *c[:3], d)),
+             ('the abilities told by a word', FF3 + '::UniqueExection', (FF3 + '::*', FF3 + '/<>c::*'), ff3_word, ff3_word_case, ff3_word_run, lambda K, c, d: ff3_word(limits(K, c[3]), *c[:3], d)),
+             ('whether a monster\'s blow lays its condition', FF3 + '::AdditionalAttack', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass39_0::*'), ff3_adds, ff3_adds_case, ff3_adds_run, lambda K, c, d: ff3_adds(limits(K, c[3]), *c[:3], d)),
+             ('the damage of a thrown weapon', FF3 + '::ThrowExecution', (FF3 + '::*', FF3 + '/<>c::*'), ff3_throw, ff3_throw_case, ff3_throw_run, lambda K, c, d: ff3_throw(limits(K, c[2]), *c[:2], d)),
+             ('which thing a thief takes', FF3 + '::StealExecution', (FF3 + '::*', FF3 + '/<>c::*'), ff3_steal, ff3_steal_case, ff3_steal_run, lambda K, c, d: ff3_steal(limits(K, c[1]), c[0], d)),
+             ('whether a spell lays its condition', FF3 + '::AddConditionExection', (FF3 + '::*', FF3 + '/<>c::*'), ff3_condition, ff3_condition_case, ff3_condition_run, lambda K, c, d: ff3_condition(limits(K, c[3]), *c[:3], d)),
+             ('the damage of a spell', FF3 + '::MagicExecution', (FF3 + '::*', FF3 + '/<>c::*'), ff3_magic, ff3_magic_case, ff3_magic_run, lambda K, c, d: ff3_magic(limits(K, c[3]), *c[:3], d)),
+             ('how much healing gives back', FF3 + '::RecoveryExection', (FF3 + '::*', FF3 + '/<>c::*'), ff3_recovery, ff3_recovery_case, ff3_recovery_run, lambda K, c, d: ff3_recovery(limits(K, c[3]), *c[:3], d)),
+             ('a number as conditions leave it', FF3 + '::GetParameterCorrectionValue', (FF3 + '::*', FF3 + '/<>c::*'), ff3_corrected, ff3_corrected_case, ff3_corrected_run, lambda K, c, d: ff3_corrected(*c[:4]))],
+         2: [('the spells and weapons told by a word', FF2 + '::UniqueExection', (FF2 + '::*', 'Last.Battle.BattleUtility::IsUnitHaveRecoveryCondition', 'Last.Battle.BattleUtility/<>c__DisplayClass89_0::*'), ff2_word, ff2_word_case, ff2_word_run, lambda K, c, d: ff2_word(limits(K, c[3]), *c[:3], d)),
              ('by how much a spell that lays a condition gets through', FF2 + '::AddConditionExection', (FF2 + '::*',), ff2_condition, ff2_condition_case, ff2_condition_run, lambda K, c, d: ff2_condition(limits(K, c[3]), *c[:3], d)),
              ('how much healing gives back', FF2 + '::RecoveryExection', (FF2 + '::*',), ff2_recovery, ff2_recovery_case, ff2_recovery_run, lambda K, c, d: ff2_recovery(limits(K, c[3]), *c[:3], d)),
              ('the damage of a spell', FF2 + '::MagicExecution', (FF2 + '::*',), ff2_magic, ff2_magic_case, ff2_magic_run, lambda K, c, d: ff2_magic(limits(K, c[3]), *c[:3], d)),

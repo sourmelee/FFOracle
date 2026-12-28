@@ -53,6 +53,23 @@ class KeptCases(unittest.TestCase):
         given = iter([0, 99])
         self.assertEqual(self.rules.ff2_word({}, user, {}, dict(spell, minwu=True), lambda a, b: next(given))[0], (100 + 30) * 3 * 11)
 
+    def test_one_blow_of_final_fantasy_iii(self):
+        """Attack 50 + strength 20 - guard 10, twice for a weak element, 0.8 by chance = 96; a single blow that lands is worth three tenths more: 124."""
+        limits = dict(MAX_ATTACK_SPEED=16, MAX_ACCURACY_RATE=255)
+        user = dict(agility=0, level=1, attack=50, power=20, critical=0, intelligence=0, spirit=0, weight=0, accuracy=100, job=5)
+        target = dict(agility=40, evasion=0, vitality=10, defense=10, spirit=0, elements={3: self.rules.WEAK, 5: 0}, party=False)
+        sword = dict(kind=1, category=1, back=False, adds=[3])
+        blow = dict(kind=3, element=0, level=1, skills=(1, 1), right=sword, left=None)
+        for given, wanted in (([0, 0, 99, 99, 50, 8], (124, self.rules.HIT, 1, True, False)), ([89, 0, 99, 99], (0, self.rules.MISS, 0, False, False))):
+            draws = iter(given)
+            self.assertEqual(self.rules.ff3_attack(limits, user, target, blow, lambda a, b: next(draws)), wanted)
+            self.assertEqual(list(draws), [])
+
+    def test_a_resisted_condition_of_the_right_weapon_guards_against_the_left_one(self):
+        rule = self.rules.ff3_weapons_add
+        self.assertEqual(rule({}, dict(conditions=[], withstands={14: 1}), ([(14, 100)], [(15, 100)]), lambda a, b: 0), ([], False))
+        self.assertEqual(rule({}, dict(conditions=[], withstands={14: 1}), ([(15, 100)], [(14, 100)]), lambda a, b: 0), ([15], True))
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)
@@ -66,7 +83,7 @@ class RetailTests(unittest.TestCase):
             folder = Path(STEAM) / ("FINAL FANTASY%s PR" % ROMAN[number - 1])
             if not folder.is_dir():
                 continue
-            for title, routine, cases, differ, first, share in rules.test(str(folder), 60):
+            for title, routine, cases, differ, first, share in rules.test(str(folder), 200):
                 with self.subTest(game=number, rule=title):
                     self.assertEqual(differ, 0, first)
                     self.assertGreater(share, 0.5)                                    # most of the routine ran; the rest is its error handling

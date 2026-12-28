@@ -53,8 +53,15 @@ commit as the changelog entry.
   rewards); the pages show what of it is a number to look up. In *Battles* the second number of each kind is now `count_below`: the count of a kind is the larger of its
   least and a draw below that number, which is how the game makes up a battle (FFSentinel's `formation`).
 
+- **Rules of battle of the Pixel Remasters (oracle, tests, guide)**: FINAL FANTASY III is complete with ten rules: an attack with weapons (weapons, bow and arrow, harp, fists, a monster;
+  elements, rows, Barrage, Jump, Bladeblitz, Guard), the conditions that weapons add, a number as conditions leave it, healing, the damage of a spell, whether a spell lays its condition,
+  Steal, Throw, a monster's added condition, the abilities told by a word. Each agrees with the routine of the Steam program on 600 to 6,000 cases drawn by chance (FFSentinel `f4a3306`);
+  forty kept cases of each are checked without a game. Guide: `docs/development/pixel_rules_oracle.md`.
+
 ### Fixed
 
+- **Rules of battle of the Pixel Remasters**: a monster of FINAL FANTASY tries to lay its condition until one blow succeeds, not with every blow that lands. The test bench did not keep
+  the count of a list in memory, so rule and bench agreed on the mistake; both are repaired and all rules were run again.
 - **Final Fantasy VIII (PlayStation), Maps**: a way out of a field to a number below 72 leads to the world map; it was shown as a field that is not on the disc. It opens the world now.
 
 ## [0.66.0] - 2026-12-28
