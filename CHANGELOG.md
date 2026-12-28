@@ -29,7 +29,8 @@ commit as the changelog entry.
   poison and the airship's guns take from it. *What it leaves*: experience, gil, how often it leaves a thing and which, and what an action is worth to the job and to a hand
   (points, and the actions that make a job level). The Data Browser has *Guests who fight beside the party* (`npc_parameter`) with every field named: level, the five values,
   weapons, what each guest does and how often, and the lines it says. FFSentinel's rules now hold the battle whole (a whole action, the fallen, the end of a turn, guests,
-  rewards); the pages show what of it is a number to look up.
+  rewards); the pages show what of it is a number to look up. In *Battles* the second number of each kind is now `count_below`: the count of a kind is the larger of its
+  least and a draw below that number, which is how the game makes up a battle (FFSentinel's `formation`).
 
 ## [0.66.0] - 2026-12-28
 

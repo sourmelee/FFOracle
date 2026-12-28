@@ -208,8 +208,8 @@ class Game:
         mons = {r['number'] for r in mon}
         for name in ('monster_party_table', 'event_monster_party_table'):
             rows = self.table(name)
-            ok('%s: every monster exists, least is never above most' % name,
-               all((r['monster_%d' % k] < 0 or r['monster_%d' % k] in mons) and r['least_%d' % k] <= r['most_%d' % k] for r in rows for k in (1, 2, 3, 4)))
+            ok('%s: every monster exists, the least count is never above the number drawn below' % name,
+               all((r['monster_%d' % k] < 0 or r['monster_%d' % k] in mons) and r['least_%d' % k] <= r['count_below_%d' % k] for r in rows for k in (1, 2, 3, 4)))
         ok('geography: every attack named is a row of the magic part', all(r['attack_%d' % k] in things or r['attack_%d' % k] == -1 for r in self.table('geography') for k in range(1, 11)))
         ok('geography: the weights of every row sum to 100', all(sum(r['weight_%d' % k] for k in range(1, 11) if r['attack_%d' % k] > 0) == 100 for r in self.table('geography')))
         ok('abilities: every command message is a message', all(r['command_message'] in tx or r['command_message'] == 0 for r in self.table('player_ability_paramter')))

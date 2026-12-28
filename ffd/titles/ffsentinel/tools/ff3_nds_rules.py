@@ -22,6 +22,7 @@ Rules so far (each is one routine of the program; places in docs/games/ff3-nds-r
   level_points     020197F0 and job_points 02019714: the points of a job and of a hand, and when they make a level
   victory          overlay 0, the steps of 020F04C8: gil, experience, levels, the thing left
   Fight.guest_act  overlay 0, 020EEC00: a guest's action (npc_parameter.bbd)
+  formation        overlay 0, 020D0C50: the monsters of a battle; Fight.arrives 020E4024: the monster that joins a battle
   Fight.turn       the turn whole, in the order of 020D386C and 020D3054 (the order is read, the steps are equal)
   monster_choice   overlay 0, 020D3A70: what a monster does with an action; Fight.monster_act 020E5774: its blow (with Cover and
                    Retaliate), its special attack, its spell
@@ -89,6 +90,7 @@ class Tables:
         self.specials = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_special_attack')}   # number, kind, six numbers
         self.effects = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_effects_info')}
         self.guests = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('npc_parameter')}
+        self.battles = [g.rows('monster_party_table'), g.rows('event_monster_party_table')]   # those met by chance, those of events
         main = next(d for at, d in g.rom.program9()[0] if at == 0x02000000)
         self.job_points = main[0x8D838:0x8D838 + 23]            # 0208D838: what an action adds to the job's count, by job
         o = g.rom.overlays[0]
@@ -202,6 +204,7 @@ class Battler:
         self.actions = 1                                       # word 10h: actions in a turn
         self.old_target = 0                                    # word 34h: whom a monster aimed at before a member stepped in
         self.last = 0                                          # word 0Ch: the kind of the action before this one
+        self.gone = False                                      # a monster whose place was given up after its fall (byte 4 is 0; 020D1FC0)
         if kind == 0:
             self.m = bytearray(data)
             self.level = self.m[0xF]
@@ -1059,6 +1062,37 @@ def turn_order(battlers, draw):
     return [i for _, i in order]
 
 
+def formation(T, number, draw, event=False, first=4):
+    """Overlay 0, 020D0C50: the monsters of a battle, from its row of monster_party_table (of event_monster_party_table
+    when the settings say it is a battle of an event, which is also what forbids running; 0201BA00). HIGH: equal on the
+    bench for every row of both tables. A row has up to four kinds, each with a least count and a number to draw below:
+    *the count is the larger of the least and a draw of 0 to that number less 1*, so the number itself is never reached
+    and the least is the likeliest. Six monsters at most; a monster of size 1 or 2 (0Bh of its row) is not added once
+    three stand, and that ends the whole battle's list, not only its kind.
+    *Found:* a monster's number as a battler is not its place: the first kind takes the numbers from `first` (4), then
+    every place still free is numbered (020D08FC), and every later kind takes new numbers above those: 10 and up. The
+    lists by number hold twelve, and the tables stay within them, but for row 0 of the events' table (four kinds).
+    Returns ([(monster, its number as a battler) by place], the numbers of the six places, the next number)."""
+    rows = T.battles[1 if event else 0]
+    row = next((r for r in rows if struct.unpack_from('<h', r, 0)[0] == number), rows[1])   # 0201B98C: not found, the second row
+    out, numbers, counter = [], [-1] * 6, first
+    for k in range(4):
+        monster, least, below = struct.unpack_from('<hBB', row, 2 + 4 * k)
+        if monster < 0 or len(out) == 6: continue
+        n = min(max(draw(below), least), 6 - len(out))
+        for _ in range(n):
+            r = T.monsters.get(monster)
+            if r is not None and len(out) == (6 if r[0xB] == 0 else 3 if r[0xB] in (1, 2) else -1): return out, numbers, counter
+            numbers[len(out)] = counter
+            out.append((monster, counter))
+            counter += 1
+        for place in range(6):
+            if numbers[place] == -1 and all(x == -1 for x in numbers[place:]):
+                for later in range(place, 6): numbers[later], counter = counter, counter + 1
+                break
+    return out, numbers, counter
+
+
 def clear_states(b):
     """02018A70: silence, blindness, poison, near death, paralysis, sleep, confusion and the steps towards stone are gone."""
     b.set_st(0, b.st(0) & ~0xE8); b.set_st(1, b.st(1) & ~0xF)
@@ -1701,6 +1735,26 @@ class Fight:
         self.divider = a.index
         return True
 
+    def arrives(self):
+        """020E4024, the battle's step 6: the monster that Multiply, Summon or a dividing blow adds. HIGH: equal on the bench.
+        It takes the first place that is free. It is of the kind of the one it comes from, but Summon names a kind (4 of its
+        special attack's row). It is new in everything but its HP: after a dividing blow it has half the HP the divided one
+        has left (at least 1), after Multiply as many as the one that multiplied; a summoned one has all of its own. The
+        divided one keeps its HP; its attack word becomes 6611, the attack that shows the dividing. Returns the place."""
+        parent = self.battlers[self.divider]
+        slot = next(i for i in range(4, 10) if i not in self.battlers or self.battlers[i].gone)
+        special = self.T.specials.get(parent.attack)
+        kind = struct.unpack_from('<h', special, 2)[0] if special is not None else None
+        if parent.split & 4: parent.attack = 6611
+        parent.split &= ~4
+        number = struct.unpack_from('<h', special, 4)[0] if kind == 5 else struct.unpack_from('<h', parent.row0, 8)[0]
+        new = Battler(self.T, 1, self.T.monsters[number])
+        new.index, new.actions = slot, struct.unpack_from('<h', new.row, 0x18)[0]
+        if parent.attack == 6611: new.set_hp(clamp(max(tdiv(parent.get_hp()[0], 2), 1), 0, new.get_hp()[1]))
+        elif kind == 4: new.set_hp(clamp(parent.get_hp()[0], 0, new.get_hp()[1]))
+        self.battlers[slot] = new
+        return slot
+
     def cover(self, t, draw):
         """020CCDEC: a member near death is covered by another member whose job has Cover (ability 10) and who is free to act;
         of several, one at random."""
@@ -2010,6 +2064,7 @@ class Fight:
                 if b.st(0) & 3:
                     spoils(self.T, b, self.sums, draw)
                     clear_states(b)
+                    b.gone = True                              # once its fall is shown the place is free (020D1FC0); read, not run
             elif b.st(0) & 1:
                 b.marks2 = 0; b.anew(); clear_states(b)
                 b.set_st(0, b.st(0) & ~2)
@@ -2051,6 +2106,7 @@ class Fight:
             a = self.battlers[self.counters if back else order[k]]
             self.act(a, draw)
             self.after(a)
+            if self.divider is not None and not self.skipped: self.arrives()   # the battle's step 6, within the action's show
             self.fallen(a.targets, draw); self.end()
             if back:
                 if a.changed: self.counters = None
@@ -2818,6 +2874,44 @@ class Bench:
             v = self.seen(p, b)
             out[slot] = (v[1], v[4], self.numbers(p), c.read(p + 8), c.read(p + 0x36, 2))
         return out, self.sums()
+
+    def formation(self, number, draws, event=False):
+        """Run 020D0C50 for a row of the battles' table, after the program's own clearing of the places (020D24F0, 020D12A0)
+        and its loading of the table (0201BA00)."""
+        c = self.c
+        self.block({})
+        group = self.BLOCK + 0xFBC
+        for slot in range(6): c.call(0x020D24F0, group + slot * 0x1A0)
+        c.call(0x020D12A0, group)
+        c.put(self.BATTLE, bytes(0x30))
+        c.write(self.BATTLE + 8, int(event)); c.write(self.BATTLE + 0x10, 0xFFFF, 2); c.write(self.BATTLE + 0x12, number & 0xFFFF, 2)
+        heap = self.heap
+        c.call(0x0201BA00, 0x0209AD8C)
+        self.heap = heap                                       # the table is read anew each time; do not keep the copies
+        c.write(self.BLOCK + 0x1990, 4, 2)
+        self.draws = draws
+        c.call(0x020D0C50, group, self.BLOCK + 0x1990)
+        s16 = lambda v: v - 0x10000 if v & 0x8000 else v
+        places = [(c.read(group + i * 0x1A0 + 4, 1), s16(c.read(group + i * 0x1A0 + 6, 2)), c.read(group + i * 0x1A0 + 0x136, 2)) for i in range(6)]
+        c.put(self.BATTLE, bytes(0x30))
+        return ([(m, n) for present, n, m in places if present], [n for present, n, m in places], c.read(self.BLOCK + 0x1990, 2))
+
+    def arrives(self, f):
+        """Run 020E4024 for the Fight f, whose divider is the monster another comes from; returns what Fight.arrives leaves."""
+        c = self.c
+        self.lay(f)
+        for slot in range(4, 10):
+            if slot not in f.battlers or f.battlers[slot].gone:
+                c.write(self.place(None, slot) + 4, 0, 1); c.write(self.place(None, slot) + 6, slot, 2)   # every place has its number from the start (020D08FC)
+        parent = self.place(None, f.divider)
+        c.write(self.FIGHT + 0x38, parent)
+        c.put(0x02302000, bytes(0x20)); c.write(0x02302000, parent)
+        c.call(0x020E4024, 0x02302000, self.FIGHT)
+        new = c.read(self.FIGHT + 0x3C)
+        slot = next(i for i in range(4, 10) if self.place(None, i) == new)
+        s16 = lambda v: v - 0x10000 if v & 0x8000 else v
+        return (slot, s16(c.read(new + 0x136, 2)), c.read(new + 6, 2), c.read(new + 4, 1), c.read(new + 0x14C), c.read(new + 0x150), c.read(new + 0x10),
+                c.read(new + 0x38), c.read(new + 0x148), self.numbers(new), s16(c.read(parent + 0x7C, 2)), c.read(parent + 0x148), c.read(c.read(parent + 0xEC)))
 
     def magic(self, routine, a, t, number, draws, sure=False, res=0):
         """Run 020E373C (damage) or 020E35B0 (mending) for caster and target in places 0 and 1 of two blocks of their own."""
@@ -3673,6 +3767,54 @@ def check_acts(bench, T, cases, seed=61, show=0):
     return bad, seen
 
 
+def check_formations(bench, T, cases, seed=79, show=0):
+    """The monsters of a battle (020D0C50): every row of both tables, each with some seeds."""
+    rnd, bad, seen, most = random.Random(seed), 0, 0, 0
+    draw = lambda r: (lambda k: r.randrange(k) if k else 0)
+    for event in (False, True):
+        for row in T.battles[event]:
+            number = struct.unpack_from('<h', row, 0)[0]
+            for _ in range(max(1, cases // 100)):
+                seed2 = rnd.getrandbits(32)
+                got = bench.formation(number, draw(random.Random(seed2)), event)
+                want = formation(T, number, draw(random.Random(seed2)), event)
+                seen += 1
+                most = max([most] + [n for _, n in want[0]])
+                if got != (want[0], want[1], want[2]):
+                    bad += 1
+                    if bad <= show: print('formation', number, 'of events' if event else '', '\n   program', got, '\n   rule   ', want)
+    return bad, seen, most
+
+
+def check_arrivals(bench, T, cases, seed=73, show=0):
+    """The monster that Multiply, Summon or a dividing blow adds (020E4024)."""
+    rnd, P, bad, seen = random.Random(seed), Pools(T), 0, {}
+    by_kind = {k: [n for n, r in T.specials.items() if struct.unpack_from('<h', r, 2)[0] == k] for k in (4, 5)}
+    for n in range(cases):
+        f, _ = some_battle(T, rnd, 'Guard', P)
+        foes = [i for i in f.battlers if i >= 4]
+        for i in foes:
+            if rnd.random() < 0.2: f.battlers[i].gone = True; f.battlers[i].set_st(0, 1); f.battlers[i].set_hp(0)
+        living = [i for i in foes if not f.battlers[i].gone]
+        if not living: continue
+        parent = f.battlers[rnd.choice(living)]
+        how = rnd.choice(['divides', 'Multiply', 'Summon', 'neither'])
+        parent.attack = {'divides': rnd.choice([0, 4101, 6611]), 'Multiply': rnd.choice(by_kind[4]), 'Summon': rnd.choice(by_kind[5]), 'neither': rnd.choice([0, 4101])}[how]
+        parent.split = (4 if how == 'divides' else 0) | rnd.choice([0, 0, 1])
+        if rnd.random() < 0.5: parent.set_hp(rnd.randrange(1, parent.get_hp()[1] + 1))
+        f.divider = parent.index
+        got = bench.arrives(f)
+        slot = f.arrives()
+        new = f.battlers[slot]
+        want = (slot, struct.unpack_from('<h', new.row0, 8)[0], slot, 1, new.get_hp()[0], new.get_hp()[1], new.actions, new.marks, new.split, new.numbers(),
+                parent.attack, parent.split, parent.get_hp()[0])
+        seen[how] = seen.get(how, 0) + 1
+        if got != want:
+            bad += 1
+            if bad <= show: print('arrival, case', n, how, '\n   program', got, '\n   rule   ', want)
+    return bad, seen
+
+
 def check_guests(bench, T, cases, seed=67, show=0):
     """A guest's action: the program's (laid by its own 020EF4C0) against Fight.guest_act."""
     rnd, P, bad, seen = random.Random(seed), Pools(T), 0, {}
@@ -3864,6 +4006,10 @@ def main():
               % (bad, a.cases, dropped)); fails += any(bad)
         bad, seen = check_guests(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'a guest\'s action: %d of %d cases differ (%d blows)' % (bad, a.cases, seen.get('a blow', 0))); fails += bool(bad)
+        bad, seen, most = check_formations(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'the monsters of a battle, every row of both tables: %d of %d cases differ (the highest number a monster gets: %d)' % (bad, seen, most)); fails += bool(bad)
+        bad, seen = check_arrivals(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'the monster that dividing, Multiply or Summon adds: %d of %d cases differ' % (bad, sum(seen.values()))); fails += bool(bad)
         ends, turns = check_battles(T, max(a.cases // 10, 20))
         print('ok  ', 'whole battles by the rules alone: %d played over %d turns (%d won, %d lost); this proves no number, only that the parts hold together'
               % (sum(ends.values()), turns, ends.get('won', 0), ends.get('lost', 0)))

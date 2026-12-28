@@ -204,9 +204,9 @@
   "schemas/ff8_psx.json": "c984dce3f14e8d26e383b52b9e8c6f0cbb64f08cfe6a2455c6ea1e4c548aea2b",
   "schemas/ff8_field_script.json": "e5c114339721e3d5249523d1ac83a7570582a0c93ad7bcafcbda75a0fe66dfb2",
   "tools/nds.py": "f4d05c41a3e86bc39aa6b1ef7a26ae819ed4d930152826578b7539a537a9fe1f",
-  "tools/ff3_nds.py": "b7945f78df85db9ed1d281cdf7adc4debf33793b735c0074ad9c03143690480c",
-  "tools/ff3_nds_rules.py": "c975aa95ef38165a69af008e0e4a6dccc07d2d191562bf48c2db15d617d83603",
-  "data/ff3_nds.json": "81155997a219778276c26db7950ff3e13e65f47fe640e97a8b9fe53d4289f356",
+  "tools/ff3_nds.py": "fe261c8f0bda8441f1260084af9b4aeb49a04721ef947af32b66dad47c5620a7",
+  "tools/ff3_nds_rules.py": "463553f766d0dc0395b39818b9926ee5de5e9df60068923cb35a299c69083a63",
+  "data/ff3_nds.json": "a6818b7b3685696879d4b92a206c48f28fe164f1a13c5756c9fca481e71b8dfe",
   "tools/ff8_world.py": "98f63b69b83daad26b6e3787d8664589136c49753866cda6783bda5d5e16bfdc"
  },
  "later": {
@@ -263,10 +263,10 @@
   "tools/ff8_scene.py": "57ebd2ff2e80cdc5f787cabceaf5b7615572f41e",
   "schemas/ff8_psx.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
   "schemas/ff8_field_script.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
-  "tools/nds.py": "71743e403a0199380f0a3e812a01cace697ddbff",
-  "tools/ff3_nds.py": "71743e403a0199380f0a3e812a01cace697ddbff",
-  "tools/ff3_nds_rules.py": "71743e403a0199380f0a3e812a01cace697ddbff",
-  "data/ff3_nds.json": "71743e403a0199380f0a3e812a01cace697ddbff",
+  "tools/nds.py": "96a3547d77a24a1efd561c67b4767f16a0478a98",
+  "tools/ff3_nds.py": "96a3547d77a24a1efd561c67b4767f16a0478a98",
+  "tools/ff3_nds_rules.py": "96a3547d77a24a1efd561c67b4767f16a0478a98",
+  "data/ff3_nds.json": "96a3547d77a24a1efd561c67b4767f16a0478a98",
   "tools/ff8_world.py": "556ae0866fca06558062393561616318d20a18b6"
  }
 }
