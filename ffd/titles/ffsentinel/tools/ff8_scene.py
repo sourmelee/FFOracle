@@ -16,6 +16,7 @@ import argparse
 import collections
 import math
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -198,11 +199,15 @@ def scene(disc, number, hidden=False, ground=False, kept=None, way=0, member=0, 
     ins = ways_in(disc, number) if way is not None else []
     for e in placed(f, kept, ins[way] if way is not None and 0 <= way < len(ins) else None, member, anywhere):
         if not (hidden or e.get('shown', True)) or not 0 <= e['model'] < len(g.entries): continue
-        entry = g.entries[e['model']]; u = g.unpacked(e['model'])
-        if entry['shared'] is None:
-            if any(mark & 0x80 for _, mark in entry['pictures']): continue          # its pictures are kept elsewhere
-            body = G.Body(u, entry['body']); ms, _ = G.motions(u, body.motions_at); pics = G.pictures_of(u, entry['pictures'])
-        else: m = G.Shared(disc, entry['shared']); body = m.body; ms, _ = G.motions(u, 0); pics = G.pictures_of(m.b, m.pictures)
+        if not g.named: continue                                                      # four test rooms have lists without names; their blocks are not read
+        entry = g.entries[e['model']]
+        try:
+            u = g.unpacked(e['model'])
+            if entry['shared'] is None:
+                if any(mark & 0x80 for _, mark in entry['pictures']): continue      # its pictures are kept elsewhere
+                body = G.Body(u, entry['body']); ms, _ = G.motions(u, body.motions_at); pics = G.pictures_of(u, entry['pictures'])
+            else: m = G.Shared(disc, entry['shared']); body = m.body; ms, _ = G.motions(u, 0); pics = G.pictures_of(m.b, m.pictures)
+        except (ValueError, struct.error, IndexError, KeyError): continue             # a figure this reader cannot read is left out of the picture
         if not ms or body.problems: continue
         frames, bones, first = ms[e.get('motion', 0) if e.get('motion', 0) < len(ms) else 0]
         if not frames: continue

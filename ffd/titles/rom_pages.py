@@ -334,6 +334,14 @@ class MapTab(_Rom, TabBase):
         self.layer_bar = ttk.Frame(bar)                      # what a game can draw into the picture itself (its ``map_layers``)
         self.layer_bar.pack(side="left", padx=(12, 0))
         self.layers = {}
+        self.state_bar = ttk.Frame(bar)                      # the point of the story a map is shown at, for a game with ``map_states``
+        self.state_bar.pack(side="left", padx=(12, 0))
+        self.state_var, self.states = tk.StringVar(), {}
+        ttk.Label(self.state_bar, text="Story").pack(side="left")
+        self.state_box = ttk.Combobox(self.state_bar, textvariable=self.state_var, state="readonly", width=22)
+        self.state_box.pack(side="left", padx=(6, 0))
+        self.state_box.bind("<<ComboboxSelected>>", lambda _e: self._restate())
+        self.state_bar.pack_forget()
         self.note = ttk.Label(bar, text="")
         self.note.pack(side="left", padx=12)
 
@@ -420,16 +428,43 @@ class MapTab(_Rom, TabBase):
         if not selected or not selected[0].isdigit() or self.game is None or int(selected[0]) == self.current:
             return
         self.current = int(selected[0])
+        self._offer_states()
         self._describe()
         self._draw()
         self.panel.fit()
+
+    # ------------------------------------------------------------- story
+    def _offer_states(self):
+        """The points of the story this map can be shown at: a game with ``map_states(number)`` gives (value, label) pairs, the first being the start."""
+        offered = list(self.game.map_states(self.current)) if hasattr(self.game, "map_states") and self.current is not None else []
+        self.states = {label: value for value, label in offered}
+        if len(offered) > 1:
+            self.state_box.config(values=list(self.states))
+            self.state_var.set(offered[0][1])
+            if not self.state_bar.winfo_manager():
+                self.state_bar.pack(side="left", padx=(12, 0), before=self.note)
+        elif self.state_bar.winfo_manager():
+            self.state_bar.pack_forget()
+
+    def _state(self):
+        """The chosen point of the story, or ``None`` for the start (and for games without such a choice)."""
+        value = self.states.get(self.state_var.get()) if len(self.states) > 1 else None
+        return None if not self.states or value == next(iter(self.states.values())) else value
+
+    def _objects(self):
+        state = self._state()
+        return self.game.objects(self.current) if state is None else self.game.objects(self.current, state)
+
+    def _restate(self):
+        self._describe()
+        self._draw()
 
     def _describe(self):
         game, number = self.game, self.current
         lines = [game.place(number) or "(the game shows no name)", "", *(() if hasattr(game, "world_numbers") and is_world(game, number) else (f"map {game.own_number(number) if hasattr(game, 'own_number') else number}",)), *game.notes(number)]
         self.info.delete("1.0", "end")
         self.info.insert("1.0", "\n".join(lines))
-        objects = game.objects(number)
+        objects = self._objects()
         for kind, tree in self.lists.items():
             tree.delete(*tree.get_children())
             for i, item in enumerate(objects[kind]):
@@ -438,18 +473,18 @@ class MapTab(_Rom, TabBase):
     def _draw(self):
         if self.current is None:
             return
-        drawn = tuple(name for name, var in self.layers.items() if var.get())
-        image, tile = self.game.map_image(self.current, drawn) if drawn else self.game.map_image(self.current)
+        drawn, state = tuple(name for name, var in self.layers.items() if var.get()), self._state()
+        image, tile = self.game.map_image(self.current, drawn, state) if state is not None else self.game.map_image(self.current, drawn) if drawn else self.game.map_image(self.current)
         kinds = [kind for kind, var in self.marks.items() if var.get()]
         if kinds:
-            image = draw_objects(image, self.game.objects(self.current), tile, kinds)
+            image = draw_objects(image, self._objects(), tile, kinds)
         half = f", drawn at {getattr(self.game, 'world_scale', 'half')} size" if is_world(self.game, self.current) else ""
         self.panel.show(image, f"{map_title(self.game, self.current)}{half}")
 
     # ------------------------------------------------------------- jumps
     def _chosen(self, kind):
         selected = self.lists[kind].selection()
-        return self.game.objects(self.current)[kind][int(selected[0])] if selected and self.game else None
+        return self._objects()[kind][int(selected[0])] if selected and self.game else None
 
     def _open_exit(self, item):
         if item and "map" in item:

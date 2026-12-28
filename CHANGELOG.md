@@ -18,13 +18,18 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-28
+
 ### Added
 
 - **Final Fantasy VIII (PlayStation, first disc)**: a new entry, read from your own disc (`.chd`, USA). Maps: the 303 fields with their painted pictures, the ways out, and two boxes
   that draw the figures where their scripts put them in a new game and the edges of the walking ground. Script Tools: every script of every entity in words, linked to the fields
   they lead to, and what each monster does in battle. Data Browser: the 26 tables of the kernel, 143 monsters, the battles, and the fields with the numbers of the story's progress
-  they ask about. Characters: the shared bodies of the cast and the figures of the fields, painted. Text and Extract. A first version: the world map, menus, sound, saved games,
+  they ask about. Characters: the shared bodies of the cast and the figures of the fields, painted. Text and Extract. A list *Story* above a map chooses the point of the
+  story it is shown at: a new game, or any number the field's scripts compare the progress of the story with; the people and the marks follow. A first version: the world map, menus, sound, saved games,
   monsters' bodies and the other discs are not decoded yet. Readers: FFSentinel's `ff8_*.py` (copied; `ffsentinel_sync.py` lists them).
+- **Maps of any game**: a page shows the list *Story* for a game whose reader offers `map_states(number)`; `objects(number, state)` and `map_image(number, layers, state)` take the
+  choice. Final Fantasy VIII is the first; the other games still show a new game.
 - **Pixel Remasters, rules of battle** (`tools/pixel_rules_oracle.py`, [guide](docs/development/pixel_rules_oracle.md)): the rules are written out as plain functions and each is run beside the routine of the user's own Steam program
   on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: all seven (attack,
   the conditions a blow adds, the attack a hand brings, spell damage, healing, a spell that lays a condition, the spells and weapons told by a word). `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,

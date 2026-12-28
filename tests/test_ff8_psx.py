@@ -141,11 +141,21 @@ class RetailTests(unittest.TestCase):
         for item in found["exits"]:
             self.assertTrue(game.line("exits", item))
             self.assertIn(item.get("map", hall), game.fields)
+        states = game.map_states(hall)
+        self.assertEqual((states[0], [value for value, _label in states][1:]), ((0, "new game (progress 0)"), [30, 33, 135, 140, 142, 155, 195, 395, 570]))
+        later = game.objects(hall, 135)
+        self.assertGreater(len(later["people"]), len(found["people"]))    # more people stand in the hall at that point of the story
+        self.assertIs(game.objects(hall, 0), found)
+        at_135, _tile = game.map_image(hall, ("figures",), 135)
+        self.assertGreater(differing(people, at_135), 100)
+        self.assertIs(game.map_image(hall, (), 135)[0], plain)            # without figures the story changes nothing in the picture
         notes = " ".join(game.notes(hall))
         self.assertIn("field 165", notes)
         self.assertIn("135", notes)                                       # a number the progress of the story is compared with
 
     def test_every_tenth_field_has_a_picture_and_its_marks(self):
+        for number in (0, 1, 2, 3):                                        # test rooms, some with lists of figures that have no names
+            self.assertGreaterEqual(min(self.game.map_image(number, ("figures", "floor"))[0].size), 64, number)
         for number in list(self.game.fields)[::10]:
             image, _tile = self.game.map_image(number)
             self.assertGreaterEqual(min(image.size), 64, number)

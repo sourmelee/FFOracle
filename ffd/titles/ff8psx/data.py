@@ -112,12 +112,17 @@ class Ff8Game:
         (x, y), (x0, y0) = (seen[:2] if seen else (0, 0)), self.corner(number)
         return {"x": round((x - x0) / SQUARE - .5, 1), "y": round((y - y0) / SQUARE - .5, 1), **({} if seen else {"nowhere": True})}
 
-    def people(self, number: int) -> list:
-        """The figures of a field as its scripts place them in a new game (FFSentinel's ``ff8_scene.entering``)."""
+    def map_states(self, number: int) -> list:
+        """The points of the story a field can be shown at: (progress, label), the start first, then every number its scripts compare the progress with."""
+        asked, _given = tool("ff8_scene").progress_of(self.fields[number])
+        return [(0, "new game (progress 0)")] + [(n, f"progress {n}") for n in asked if n]
+
+    def people(self, number: int, state=None) -> list:
+        """The figures of a field as its scripts place them on entering, in a new game or with the progress of the story at ``state`` (FFSentinel's ``ff8_scene.entering``)."""
         scene, f = tool("ff8_scene"), self.fields[number]
         ground = f.ground()[0]
         out = []
-        for e in scene.entering(f):
+        for e in scene.entering(f, scene.at_progress(state) if state else None):
             if "at" in e:
                 x, y, z = e["at"]
                 if z is None:
@@ -126,8 +131,9 @@ class Ff8Game:
             out.append(e)
         return out
 
-    def objects(self, number: int) -> dict:
-        if number not in self._objects:
+    def objects(self, number: int, state=None) -> dict:
+        key = (number, state) if state else number
+        if key not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
             f = self.fields[number]
             try:
@@ -143,24 +149,27 @@ class Ff8Game:
             for i, d in enumerate(f.doors()):
                 if isinstance(d, dict) and d.get("door", 255) != 255:
                     found["triggers"].append({**self._on_picture(number, [(p + q) / 2 for p, q in zip(*d["line"])]), "door": d["door"]})
-            for e in self.people(number):
+            for e in self.people(number, state):
                 if "at" in e and "model" in e:
                     name = figures[e["model"]]["name"] if 0 <= e["model"] < len(figures) else ""
                     found["people"].append({**self._on_picture(number, e["at"]), "who": e["entity"], "name": name, "figure": e["model"], "facing": e.get("facing"), "shown": e.get("shown", True)})
-            self._objects[number] = found
-        return self._objects[number]
+            self._objects[key] = found
+        return self._objects[key]
 
-    def map_image(self, number: int, layers=()):
-        """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them in a new game,
-        among the tiles by depth, with the first member of the cast at the first way in; and the edges of the walking ground."""
+    def map_image(self, number: int, layers=(), state=None):
+        """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
+        among the tiles by depth, with the first member of the cast at the first way in; and the edges of the walking ground. ``state``: the progress
+        of the story (``map_states``); it changes the picture only with the figures drawn."""
         layers = tuple(sorted(set(layers) & set(self.map_layers)))
-        key = (number, layers) if layers else number
+        state = state if state and "figures" in layers else None
+        key = (number, layers, state) if state else (number, layers) if layers else number
         if key not in self._images:
             image = Image.new("RGBA", (64, 64))
             back = self._background(number)
             if back is not None:
                 if "figures" in layers:
-                    made = tool("ff8_scene").scene(self.disc, number, ground="floor" in layers)[:3]
+                    scene = tool("ff8_scene")
+                    made = scene.scene(self.disc, number, ground="floor" in layers, kept=scene.at_progress(state) if state else None)[:3]
                 else:
                     made = back.image()[:3]
                     if "floor" in layers and made[0]:
@@ -202,7 +211,7 @@ class Ff8Game:
             chances = None
         if chances:
             out += ["", f"Battles met by chance (rate {chances[0]}): " + ", ".join(str(b) for b in chances[1])]
-        out += ["", "People are placed as in a new game (progress 0); later scripts and other points of the story place more."]
+        out += ["", "People are placed as their first two scripts place them on entering, at the point of the story chosen above the map (a new game at first); later scripts place more."]
         return out
 
     def line(self, kind: str, item: dict) -> str:
