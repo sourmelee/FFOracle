@@ -24,7 +24,7 @@ that holds the Steam folders).
 | Game | Rules | Left |
 |---|---|---|
 | FINAL FANTASY | an attack with a weapon (with the condition a monster's blow adds), the damage of a spell, healing, a condition laid by a spell, the spells told by a word: all five routines of its class | the numbers that go in |
-| FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings | spells, healing, conditions, the spells told by a word; the numbers that go in |
+| FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings, the damage of a spell (with Earthquake, Cyclone and Tsunami against the flags of a monster), healing, a spell that lays a condition, the spells and weapons told by a word (Esuna 16, Dispel, Swap, Ultima, the ripper knife, the healing staff): all seven | the numbers that go in |
 | III to VI | none yet | all |
 
 "The numbers that go in" (attack from level, job and equipment; the count of blows; who acts when) are read after the routines of all six

@@ -42,6 +42,17 @@ class KeptCases(unittest.TestCase):
         given = iter([201, 7])
         self.assertEqual(self.rules.ff1_attack(K, dict(user, accuracy=0), dict(target, evasion=255), {"elements": []}, lambda a, b: next(given))[1], self.rules.MISS)
 
+    def test_ultima_of_final_fantasy_ii(self):
+        """Mean level 4 of five skills and spells: 100 + (4 x 1.5) squared x 11 = 496; one blow of 496 + a number, no second helping above 4 in 100."""
+        user = dict(spirit=30, intelligence=44, hindered=12, skills={0: 3, 1: 5, 3: 2, 8: 16, 9: 16}, spells=[(2, 4), (2, 6), (3, 16)])
+        spell = dict(word="WM_ULTIMA", value=11, minwu=False, all=False)
+        given = iter([10, 20])
+        self.assertEqual(self.rules.ff2_word({}, user, {}, spell, lambda a, b: next(given)), (506, self.rules.HIT, 0))
+        given = iter([10, 4])                                                                 # below 5: the base once more
+        self.assertEqual(self.rules.ff2_word({}, user, {}, dict(spell, all=True), lambda a, b: next(given)), (124 + 10 + 124, self.rules.HIT, 0))
+        given = iter([0, 99])
+        self.assertEqual(self.rules.ff2_word({}, user, {}, dict(spell, minwu=True), lambda a, b: next(given))[0], (100 + 30) * 3 * 11)
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)

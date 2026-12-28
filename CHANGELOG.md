@@ -26,8 +26,8 @@ commit as the changelog entry.
   they ask about. Characters: the shared bodies of the cast and the figures of the fields, painted. Text and Extract. A first version: the world map, menus, sound, saved games,
   monsters' bodies and the other discs are not decoded yet. Readers: FFSentinel's `ff8_*.py` (copied; `ffsentinel_sync.py` lists them).
 - **Pixel Remasters, rules of battle** (`tools/pixel_rules_oracle.py`, [guide](docs/development/pixel_rules_oracle.md)): the rules are written out as plain functions and each is run beside the routine of the user's own Steam program
-  on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: the attack,
-  the conditions a blow adds, the attack a hand brings. `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,
+  on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: all seven (attack,
+  the conditions a blow adds, the attack a hand brings, spell damage, healing, a spell that lays a condition, the spells and weapons told by a word). `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,
   `pr_rules.py`, `data/pr_rule_vectors.json`); running a routine needs the optional `unicorn`.
 - **Final Fantasy III (Nintendo DS)**, edition `ff3-nds`, read from the American cartridge (`.nds`, code AFFE): Project → Sources has a card for it with a Patch field (the patched copy is then what is read), and the game stands under
   *Final Fantasy III* beside the Famicom cartridge and the Pixel Remaster. Three pages so far (owner, 2026-12-28: add the game now, maps and scripts when they are decoded):

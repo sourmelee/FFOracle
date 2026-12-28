@@ -18,9 +18,14 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DEFEND, DOWN, SLEEP, PARALYSIS, BLIND = 1, 5, 7, 8, 9                        # Last.Defaine.ConditionType
-HIT, CRITICAL, MISS, ZERO = 0, 1, 2, 3                                       # Last.Systems.HitType
+HIT, CRITICAL, MISS, ZERO = 0, 1, 2, 3
+HEALS, MP_HIT = 4, 5                             # Last.Systems.HitType
 RESISTS = (1,)
 HALF = 2
+ABSORBS = 4
+WHITE, BLACK = 1, 2                                                        # Last.Defaine.Master.AbilityType
+OF_THE_GROUND, FLIES, OF_THE_WATER = 6, 7, 8                                 # flags of a monster (monster_flag_group.monster_flag_id), as FF2's routine reads them
+QUAKE, CYCLONE, TSUNAMI = (721, 782), (722, 781), (703,)                     # rows of FF2's table ability that its routine names by number
 CURSE = 406
 SMALL = {401, 402}                                                    # made small, made a toad
 REAR = 2                                                              # Last.Defaine.CorpsId
@@ -185,6 +190,112 @@ def ff2_hand(K, hands, lead, strength, fist, leading):
         return strength // 2 if hands[lead] == 'weapon' else strength // 4                          # one weapon: is it in the leading hand?
     if 'shield' in kinds or kinds == {'none'}: return bare // 2
     return bare
+
+
+def ff2_magic(K, user, target, spell, draw):
+    """FINAL FANTASY II: the damage of a spell (Serial.FF2.Calc.CalcExecuteFF2::MagicExecution).
+
+    user: spirit, intelligence, hindered (ConfirmedAbilityDisturbedRate), conditions. target: magic evasions (tries), magic evasion (in a hundred),
+    elements {element: how}, conditions, party, flags (the flags of a monster, table monster_flag_group).
+    spell: id (of the table ability), base, accuracy, count, kind (the routine's typeId), element, all (it is cast on all), fix, mp.
+    Returns (damage, kind of hit, the third number of the routine's answer)."""
+    flags = target.get('flags', ()); told = spell.get('id')
+    if FLIES in flags and told in QUAKE: return 0, MISS, 0             # an earthquake does not reach what flies
+    if target.get('immune'): return 0, MISS, 0
+    mind = user['spirit'] if spell['kind'] == WHITE else user['intelligence'] if spell['kind'] == BLACK else 0
+    chance = spell['accuracy'] + max(0, mind - user['hindered']); base = spell['base'] + mind // 2
+    if user.get('monster'): chance, base = min(spell['accuracy'], 255), spell['base']      # a monster casts with the spell's own numbers
+    if spell['all']: chance //= 2; base //= 4                          # cast on all: half as sure, a quarter as strong
+    mine, theirs = user.get('conditions', []), target.get('conditions', [])
+    if BLIND in mine: chance //= 2
+    if CURSE in mine: base //= 2
+    how = target['elements'].get(spell['element'], 0); small = bool(SMALL & set(mine))
+    hits = 0 if small else sum(chance > draw(0, 101) for _ in range(spell['count']))          # one made small or a toad has no tries, and nothing is dodged
+    evasion = target['magic evasion'] // 2 if BLIND in theirs else target['magic evasion']
+    dodged = 0 if how == ABSORBS or small else sum(evasion > draw(0, 101) for _ in range(target['magic evasions'] // 2 if CURSE in theirs and not target['party'] else target['magic evasions']))   # what it absorbs it does not try to dodge
+    if how == WEAK: hits, dodged = spell['count'], 0                   # against a weak point every try counts and no dodge does, though all are drawn
+    total = 0
+    for _ in range((0 if how == HALF else max(0, hits - dodged)) + spell['count']):   # against an element that is halved no try counts
+        damage = base + draw(0, base + 1)
+        if 5 > draw(0, 101): damage += base                          # the base once more; the answer does not call it critical
+        total += damage
+    for flag, spells in ((OF_THE_GROUND, QUAKE), (FLIES, CYCLONE), (OF_THE_WATER, TSUNAMI)):
+        if flag in flags and told in spells and how != ABSORBS: total *= 2   # three spells of things strike one kind of monster twice as hard, unless it absorbs their element
+    if how == WEAK: total *= 2
+    elif how == HALF: total //= 2
+    elif how == ABSORBS: total = -total
+    return total, (ZERO if not total else MP_HIT if spell['mp'] else HIT), 0
+
+
+def ff2_recovery(K, user, target, spell, draw):
+    """FINAL FANTASY II: how much healing gives back (Serial.FF2.Calc.CalcExecuteFF2::RecoveryExection).
+
+    user: spirit, intelligence, hindered, conditions. target: conditions, party. spell: base, rank, accuracy, count, kind, element, all, fix.
+    Returns (amount, kind of hit, the third number of the routine's answer)."""
+    if target.get('immune'): return 0, MISS, 0
+    mind = user['spirit'] if spell['kind'] == WHITE else user['intelligence']                     # unlike the damage of a spell: any other kind takes intelligence
+    chance = spell['accuracy'] + max(0, mind - user['hindered']); base = spell['base'] + mind // 2
+    if user.get('monster'): chance, base = min(spell['accuracy'], 255), spell['base']      # a monster casts with the spell's own numbers
+    if spell['all']: chance //= 2; base //= 4
+    mine = user.get('conditions', [])
+    if BLIND in mine: chance //= 2
+    if CURSE in mine: base //= 2
+    hits = 0 if SMALL & set(mine) else sum(chance > draw(0, 101) for _ in range(spell['count']))
+    total = 0
+    for _ in range(hits + spell['count']):
+        amount = base + draw(0, base + 1)
+        if 5 > draw(0, 101): amount += base
+        total += amount
+    return total, HIT, 1
+
+
+def ff2_condition(K, user, target, spell, draw):
+    """FINAL FANTASY II: by how much a spell that lays a condition gets through (Serial.FF2.Calc.CalcExecuteFF2::AddConditionExection).
+
+    user, target as for the damage of a spell. spell: accuracy, count, kind, element, all.
+    Returns the tries that counted less the dodges that counted."""
+    mind = user['spirit'] if spell['kind'] == WHITE else user['intelligence']
+    chance = spell['accuracy'] + max(0, mind - user['hindered'])
+    if user.get('monster'): chance = min(spell['accuracy'], 255)
+    if spell['all']: chance //= 2
+    mine, theirs = user.get('conditions', []), target.get('conditions', [])
+    if BLIND in mine: chance //= 2
+    how = target['elements'].get(spell['element'], 0); small = bool(SMALL & set(mine))
+    hits = 0 if small else sum(chance > draw(0, 101) for _ in range(spell['count']))
+    evasion = target['magic evasion'] // 2 if BLIND in theirs else target['magic evasion']
+    dodged = 0 if small else sum(evasion > draw(0, 101) for _ in range(target['magic evasions']))
+    if how in (HALF, ABSORBS): hits = 0                                # an element that the target halves or absorbs: never
+    if how == WEAK: hits, dodged = spell['count'], 0                   # a weak point: every try counts, no dodge does
+    return HIT if hits > dodged else MISS
+
+
+def ff2_word(K, user, target, spell, draw):
+    """FINAL FANTASY II: the spells and weapons told by a word (Serial.FF2.Calc.CalcExecuteFF2::UniqueExection).
+
+    user, target as for the damage of a spell; user also: skills {kind: level} (Last.Defaine.SkillLevelTarget), spells [(kind, level)], monster.
+    spell: word (process_prog) and, by the word: accuracy, count, kind, element, all; value (value1); minwu; cures (the conditions of the
+    game's group 28) and down (the condition of the kind "down"); landed and dealt (the blows that the attack before it landed, and what they took).
+    Returns (amount, kind of hit, the third number of the routine's answer)."""
+    word = spell['word']
+    if word == 'WM_ESUNA16':                                           # hits if the target bears anything that it could take away
+        return 0, (HIT if set(target.get('conditions', [])) & (set(spell['cures']) | {spell['down']}) else MISS), 0
+    if word in ('WM_DISPEL', 'WM_CHANGE'): return 0, ff2_condition(K, user, target, spell, draw), 0
+    if word == 'WM_ULTIMA':
+        if spell['minwu']: base = (100 + user['spirit']) * 3 * spell['value']
+        else:
+            levels = [] if user.get('monster') else [v for k, v in sorted(user['skills'].items()) if k not in (8, 9)] + [v for k, v in user['spells'] if k in (WHITE, BLACK)]
+            mean = sum(levels) // len(levels) if levels else 0          # weapons, shield, bare hands and both arms, and every white and black spell: the mean level
+            base = 100 + int(max((mean * 1.5) ** 2, 1.0)) * spell['value']
+        if spell['all']: base //= 4
+        if CURSE in user.get('conditions', []): base //= 2
+        amount = max(0, base + draw(0, base + 1))
+        if 5 > draw(0, 101): amount += base
+        return max(0, amount), HIT, 0
+    if word == 'RIPPER_KNIFE': amount = spell['value'] * spell['landed']; return amount, (HIT if amount > 0 else MISS), 0
+    if word == 'HEALING_STAFF':
+        if not spell['landed']: return 0, MISS, 0
+        return spell['dealt'] + sum(draw(30, 61) for _ in range(spell['landed'])), HEALS, 0
+    return 0, MISS, 0
 
 
 # -- the test against the program
@@ -390,7 +501,107 @@ def ff2_hand_run(w, case, chance):
     return signed(w.call(P.address(P.find(FF2 + '::GetAttackPoint')[0]), me, owned, leading, 0))
 
 
-RULES = {2: [('the attack that a hand brings', FF2 + '::GetAttackPoint', (FF2 + '::*',), ff2_hand, ff2_hand_case, ff2_hand_run, lambda K, c, d: ff2_hand(limits(K, c[-1]), *c[:5])),
+def ff2_magic_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    user = {'spirit': pick(0, 1, r.randint(0, 99)), 'intelligence': pick(0, 1, r.randint(0, 99)), 'hindered': pick(0, 0, r.randint(0, 60))}
+    target = {'magic evasions': pick(0, 1, 2, r.randint(0, 8)), 'magic evasion': pick(0, 50, r.randint(0, 110)), 'party': r.random() < .5, 'elements': {e: r.randint(0, 5) for e in r.sample(range(1, 9), r.randint(0, 6))}}
+    if r.random() < .06: target['immune'] = True
+    if r.random() < .3: user['monster'] = True
+    if not target['party'] and r.random() < .5: target['flags'] = sorted(r.sample([2, 6, 7, 8, 9], r.randint(0, 3)))
+    if r.random() < .4: user['conditions'] = r.sample([BLIND, CURSE, 401, 402, 6, 12], r.randint(0, 2)); target['conditions'] = r.sample([BLIND, CURSE, 401, 402, DEFEND, SLEEP], r.randint(0, 2))
+    return user, target, {'base': pick(0, 1, 10, r.randint(0, 200)), 'accuracy': pick(0, 50, 100, r.randint(0, 120)), 'count': pick(0, 1, 2, r.randint(0, 16)), 'kind': pick(0, 1, 2, 3), 'element': pick(0, 0, r.randint(1, 8)), 'all': r.random() < .3, 'fix': pick(0, 0, 1, 2), 'mp': r.random() < .2, 'id': pick(55, 55, 703, 721, 722, 781, 782)}, {}
+
+
+def ff2_magic_run(w, case, chance):
+    user, target, spell, tops = case; me = ff2_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'; B = 'Last.Battle.'; w.let(P.address(P.find(FF2 + '::MagicExecution')[0]))
+    sprite = w.new(B + 'BattleSpriteEntity'); w.rule(B + 'BattleUtility::GetUnitData', lambda w, n: w.new(B + 'BattleUnitData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', BattleSpriteEntity=sprite)))
+    def lists(w, n):                                                   # the flags of all monsters: this one's group and another's
+        if P.instance(w.tags[w.arg(1)][1])[2][-1] != M + 'MonsterFlagGroup' or 'flags' not in target: return w.wide([])
+        return w.pointer({k + 1: w.new(M + 'MonsterFlagGroup', GroupId=g, MonsterFlagId=f) for k, (g, f) in enumerate([(3, f) for f in target['flags']] + [(4, 6), (4, 7), (4, 8)])})
+    w.rule(M + 'MasterManager::GetList', lists); w.rule(B + 'BattleUtility::HaveMagicalInvalidationCondition', bool(target.get('immune')))
+    cond = lambda who: [w.new(M + 'Condition', 0x40, ConditionType=k, Id=k) for k in who.get('conditions', [])]
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedSpirit=user['spirit'], ConfirmedIntelligence=user['intelligence'], ConfirmedAbilityDisturbedRate=user['hindered'], ConfirmedConditionList=cond(user))
+    t = w.new(D + ('PlayerCharacterParameter' if target['party'] else 'EnemyCharacterParameter'), ConfirmedMagicDefenseCount=target['magic evasions'], ConfirmedResistanceAttributeList=dict(target['elements']), ConfirmedConditionList=cond(target), **{'ConfirmedAbilityDefense' if target['party'] else 'ConfirmedAbilityDefenseRate': target['magic evasion']})
+    out = w.room(0x40)
+    w.call(P.address(P.find(FF2 + '::MagicExecution')[0]), out, me, w.new(M + 'Ability', Id=spell['id']), u, t, (w.new(M + 'Monster', MonsterFlagGroupId=3) if 'flags' in target else 0), spell['base'], spell['accuracy'], spell['element'], spell['kind'], spell['count'], spell['all'], spell['fix'], spell['mp'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
+
+
+def ff2_recovery_case(seed):
+    user, target, spell, tops = ff2_magic_case(seed); r = random.Random(seed + 7)
+    spell['rank'] = r.choice((0, 1, 2, r.randint(0, 16))); del spell['mp'], spell['id']; target.pop('flags', None)
+    return user, target, spell, tops
+
+
+def ff2_recovery_run(w, case, chance):
+    user, target, spell, tops = case; me = ff2_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'; B = 'Last.Battle.'; w.let(P.address(P.find(FF2 + '::RecoveryExection')[0]))
+    sprite = w.new(B + 'BattleSpriteEntity'); w.rule(B + 'BattleUtility::GetUnitData', lambda w, n: w.new(B + 'BattleUnitData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', BattleSpriteEntity=sprite)))
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.wide([])); w.rule(B + 'BattleUtility::HaveMagicalInvalidationCondition', bool(target.get('immune')))
+    cond = lambda who: [w.new(M + 'Condition', 0x40, ConditionType=k, Id=k) for k in who.get('conditions', [])]
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedSpirit=user['spirit'], ConfirmedIntelligence=user['intelligence'], ConfirmedAbilityDisturbedRate=user['hindered'], ConfirmedConditionList=cond(user))
+    t = w.new(D + ('PlayerCharacterParameter' if target['party'] else 'EnemyCharacterParameter'), ConfirmedMagicDefenseCount=target['magic evasions'], ConfirmedResistanceAttributeList=dict(target['elements']), ConfirmedConditionList=cond(target), **{'ConfirmedAbilityDefense' if target['party'] else 'ConfirmedAbilityDefenseRate': target['magic evasion']})
+    out = w.room(0x40)
+    w.call(P.address(P.find(FF2 + '::RecoveryExection')[0]), out, me, u, t, spell['base'], spell['rank'], spell['accuracy'], spell['element'], spell['kind'], spell['count'], spell['all'], spell['fix'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
+
+
+def ff2_condition_case(seed):
+    user, target, spell, tops = ff2_magic_case(seed); target.pop('flags', None)
+    for k in ('mp', 'fix', 'base', 'id'): del spell[k]
+    return user, target, spell, tops
+
+
+def ff2_condition_run(w, case, chance):
+    user, target, spell, tops = case; me = ff2_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'; B = 'Last.Battle.'; w.let(P.address(P.find(FF2 + '::AddConditionExection')[0]))
+    sprite = w.new(B + 'BattleSpriteEntity'); w.rule(B + 'BattleUtility::GetUnitData', lambda w, n: w.new(B + 'BattleUnitData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', BattleSpriteEntity=sprite)))
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.wide([])); w.rule(B + 'BattleUtility::HaveMagicalInvalidationCondition', bool(target.get('immune')))
+    cond = lambda who: [w.new(M + 'Condition', 0x40, ConditionType=k, Id=k) for k in who.get('conditions', [])]
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedSpirit=user['spirit'], ConfirmedIntelligence=user['intelligence'], ConfirmedAbilityDisturbedRate=user['hindered'], ConfirmedConditionList=cond(user))
+    t = w.new(D + ('PlayerCharacterParameter' if target['party'] else 'EnemyCharacterParameter'), ConfirmedMagicDefenseCount=target['magic evasions'], ConfirmedResistanceAttributeList=dict(target['elements']), ConfirmedConditionList=cond(target), **{'ConfirmedAbilityDefense' if target['party'] else 'ConfirmedAbilityDefenseRate': target['magic evasion']})
+    return signed(w.call(P.address(P.find(FF2 + '::AddConditionExection')[0]), me, u, t, spell['accuracy'], spell['element'], spell['kind'], spell['count'], spell['all'], 0) & 0xFFFFFFFF)
+
+
+def ff2_word_case(seed):
+    user, target, spell, tops = ff2_magic_case(seed); r = random.Random(seed + 11); pick = lambda *v: r.choice(v)
+    for k in ('mp', 'fix', 'base', 'id'): del spell[k]
+    target.pop('flags', None)
+    spell.update(word=pick('WM_ESUNA16', 'WM_DISPEL', 'WM_ULTIMA', 'WM_ULTIMA', 'WM_CHANGE', 'RIPPER_KNIFE', 'HEALING_STAFF', 'WM_NOTHING'), value=pick(0, 1, r.randint(0, 40)), minwu=r.random() < .2,
+                 cures=r.sample([6, 7, 8, 9, 12, 401, 402, 406], r.randint(0, 3)), down=DOWN, landed=pick(0, 1, 2, r.randint(0, 16)), dealt=pick(0, r.randint(0, 900)))
+    user['skills'] = {k: r.randint(1, 16) for k in r.sample(range(12), r.randint(1, 12))}; user['skills'].setdefault(r.randint(0, 7), 1)
+    user['spells'] = [(r.randint(1, 4), r.randint(1, 16)) for _ in range(r.randint(0, 6))]
+    if r.random() < .5: target['conditions'] = r.sample([DOWN, 6, 7, 8, 9, 12, 401, 402, 406], r.randint(0, 3))
+    return user, target, spell, tops
+
+
+def ff2_word_run(w, case, chance):
+    user, target, spell, tops = case; me = ff2_start(w, case, chance); P = w.P; D = 'Last.Data.'; M = D + 'Master.'; B = 'Last.Battle.'; U = D + 'User.'; w.let(P.address(P.find(FF2 + '::UniqueExection')[0]))
+    sprite = w.new(B + 'BattleSpriteEntity'); w.rule(B + 'BattleUtility::GetUnitData', lambda w, n: w.new(B + 'BattleUnitData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', BattleSpriteEntity=sprite)))
+    table = {k: w.new(M + 'Condition', 0x40, ConditionType=k, Id=k) for k in (1, DOWN, 6, 7, 8, 9, 12, 401, 402, 406)}
+
+    def lists(w, n):
+        tag = w.tags.get(w.arg(1)); return w.pointer(dict(table)) if tag and P.instance(tag[1])[2][-1] == M + 'Condition' else w.wide([])
+    w.rule(M + 'MasterManager::GetList', lists); w.rule(B + 'BattleUtility::HaveMagicalInvalidationCondition', bool(target.get('immune')))
+    w.rule('Last.Systems.GroupMasterUtility::GetConditions', lambda w, n: w.list(list(spell['cures']), 4))
+    w.rule('Last.Systems.ExpUtility::GetExpLevel', lambda w, n: w.arg(1) & 0xFFFFFFFF)                 # the test hands levels over as they are
+    w.rule('Last.Systems.AbilityUtility::GetForAiType', lambda w, n: 2 if w.things[w.arg(0)].facts['TypeId'] in (WHITE, BLACK) else 1)   # the game's table chanting: white and black magic are 2
+    cond = lambda who: [table[k] for k in who.get('conditions', [])]
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedSpirit=user['spirit'], ConfirmedIntelligence=user['intelligence'], ConfirmedAbilityDisturbedRate=user['hindered'], ConfirmedConditionList=cond(user))
+    if not user.get('monster'):
+        w.set(u, 'parent', w.new(U + 'OwnedCharacterData', SkillLevelTargets=dict(user['skills']),
+                                 OwnedAbilityList=[w.new(U + 'OwnedAbility', ability=w.new(M + 'Ability', TypeId=k), saveData=w.new(U + 'OwnedAbilitySaveData', skillLevel=v)) for k, v in user['spells']]))
+    bears = cond(target)
+    t = w.new(D + ('PlayerCharacterParameter' if target['party'] else 'EnemyCharacterParameter'), ConfirmedMagicDefenseCount=target['magic evasions'], ConfirmedResistanceAttributeList=dict(target['elements']), ConfirmedConditionList=bears, CurrentConditionList=bears, **{'ConfirmedAbilityDefense' if target['party'] else 'ConfirmedAbilityDefenseRate': target['magic evasion']})
+    w.set(me, 'prevHitCount', spell['landed']); w.set(me, 'prevTotalDamage', spell['dealt'])
+    out = w.room(0x40)
+    w.call(P.address(P.find(FF2 + '::UniqueExection')[0]), out, me, u, t, w.text(spell['word']), spell['accuracy'], spell['element'], spell['value'], 0, 0, spell['all'], spell['minwu'], spell['kind'], spell['count'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
+
+
+RULES = {2: [('the spells and weapons told by a word', FF2 + '::UniqueExection', (FF2 + '::*', 'Last.Battle.BattleUtility::IsUnitHaveRecoveryCondition', 'Last.Battle.BattleUtility/<>c__DisplayClass89_0::*'), ff2_word, ff2_word_case, ff2_word_run, lambda K, c, d: ff2_word(limits(K, c[3]), *c[:3], d)),
+             ('by how much a spell that lays a condition gets through', FF2 + '::AddConditionExection', (FF2 + '::*',), ff2_condition, ff2_condition_case, ff2_condition_run, lambda K, c, d: ff2_condition(limits(K, c[3]), *c[:3], d)),
+             ('how much healing gives back', FF2 + '::RecoveryExection', (FF2 + '::*',), ff2_recovery, ff2_recovery_case, ff2_recovery_run, lambda K, c, d: ff2_recovery(limits(K, c[3]), *c[:3], d)),
+             ('the damage of a spell', FF2 + '::MagicExecution', (FF2 + '::*',), ff2_magic, ff2_magic_case, ff2_magic_run, lambda K, c, d: ff2_magic(limits(K, c[3]), *c[:3], d)),
+             ('the attack that a hand brings', FF2 + '::GetAttackPoint', (FF2 + '::*',), ff2_hand, ff2_hand_case, ff2_hand_run, lambda K, c, d: ff2_hand(limits(K, c[-1]), *c[:5])),
              ('the conditions that a blow adds', FF2 + '::AdditionalAttack', (FF2 + '::*',), ff2_adds, ff2_adds_case, ff2_adds_run, lambda K, c, d: ff2_adds(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', FF2 + '::PhysicalExecution', (FF2 + '::*',), ff2_attack, ff2_attack_case, ff2_attack_run, lambda K, c, d: ff2_attack(limits(K, c[3]), *c[:3], d))],
          1: [('the spells told by a word', 'Last.Battle.CalcExecuteFF1::UniqueExection', ('Last.Battle.CalcExecuteFF1::*',), ff1_word, ff1_word_case, ff1_word_run, lambda K, c, d: ff1_word(limits(K, c[3]), *c[:3], d)),

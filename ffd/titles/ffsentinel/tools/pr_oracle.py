@@ -11,7 +11,7 @@ call out of the routine, answered by name. A call that nobody answers stops the 
 
 Needs the Unicorn processor emulator (``pip install unicorn``), the one thing here beyond the standard library (owner's decision,
 2026-12-25). Read-only; the program is never started, changed or copied."""
-import argparse, bisect, os, re, struct, sys
+import argparse, bisect, os, re, struct, sys, zlib
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,6 +22,7 @@ CLASSES, STATICS, SLOTS, HEAP, STACK, STUBS = 0x100000000000, 0x200000000000, 0x
 HEAP_SIZE, STACK_SIZE = 0x2000000, 0x100000
 TABLE = 0x130                                                         # where a class keeps its replaceable methods: 16 bytes each, address then record
 NATIVE = object()                                                     # a handler's answer: run the real code after all
+RUNTIME = {0x869285AA: 'power of two reals'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. They run as they are
 
 
 class Stop(Exception):
@@ -148,6 +149,7 @@ class World:
 
     def items(self, at):
         th = self.things.get(at)
+        if th is not None and th.facts.get('live'): return [signed(v) for v in struct.unpack('<%di' % th.facts['live'], self.read(at + 0x20, 4 * th.facts['live']))]   # an array of numbers that the program made: it writes into it without a call
         if th is not None and 'items' in th.facts: return th.facts['items']
         raise Stop('%x is no list of ours' % at)
 
@@ -357,6 +359,7 @@ class World:
     def helper(self, at):
         """A routine of the runtime, which has no name: told by what it is handed. A class makes an object, a box or an array; an object with a class is a cast."""
         if at in self.init: return 0
+        if zlib.crc32(self.read(at, 18)) in RUNTIME and self.P.extent(at): return self.let(at)
         if self.read(self.u64(self.reg('rsp')), 1)[0] == 0xCC:          # nothing follows the call: the routine gives up here, by an error of its own
             raise Stop('the routine raised an error at %s: mostly it met nothing where it needed an object' % self.where(self.u64(self.reg('rsp')) - 5))
         end = at
@@ -369,7 +372,7 @@ class World:
         a, b = self.arg(0), self.arg(1); kind = self.kind_of(a)
         if kind is not None:
             code, name, size = kind
-            if code == 'array': n = b & 0xFFFFFFFF; arr = self.room(0x20 + 8 * max(n, 1)); self.write(arr, struct.pack('<QQQQ', a, 0, 0, n)); self.things[arr] = Thing(self, arr, 'array', {'items': [0] * n, 'width': 8}); return arr
+            if code == 'array': n = b & 0xFFFFFFFF; arr = self.room(0x20 + 8 * max(n, 1)); self.write(arr, struct.pack('<QQQQ', a, 0, 0, n)); self.things[arr] = Thing(self, arr, 'array', {'items': [0] * n, 'width': 4, 'live': n} if name == 'int[]' else {'items': [0] * n, 'width': 8}); return arr
             if code == 'value': box = self.room(0x30); self.write(box, struct.pack('<QQ', a, 0) + self.read(b, 0x18)); return box
             obj = self.room(size); self.write(obj, struct.pack('<Q', a)); self.things[obj] = Thing(self, obj, name, {}); return obj
         kind = self.kind_of(b)
