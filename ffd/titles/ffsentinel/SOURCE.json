@@ -179,11 +179,12 @@
   "data/ff7_song_commands.json": "2e4e42e7acf4e0b884994968b9911636d003493e30dbb4790fadab78f3c47893",
   "tools/pr_bundle.py": "c108981973de5242a7cc35d9de7b7cec1106f52d038313bf2fd5cca8422c992c",
   "tools/pr_meta.py": "2e3e5f91c635dc47dd83b7f56febddbed8dcf081ca8b146f23eb18b160bc577d",
-  "tools/pr_game.py": "88e788ebbe84ffc39f5ea4edf915ea3698b9b780a52a3dde1039fa96ac80ba75",
+  "tools/pr_game.py": "e4e7aeec76e2291b926a4617042c679671b2fc9cd10f23840768d0e64c757c48",
   "tools/pr_media.py": "e4dda19ead32fb7e7c6067a51f916a68b15b96dd09b4604ea2a8a61d645b7e57",
   "data/pr_builds.json": "101902e7688be62b3a9a1c541e83826c19e3059444de20369876d698a4dee80c",
   "data/pr_commands.json": "6ac28db275fbc7eb7fbedf2272a8afec3cc2d11ef582d6bf8eb633b659962f5b",
-  "data/pr_columns.json": "af790f3cae79dcb30f55e9cdb6c3c2be03533498ca33d44f94afb1fad748ca58"
+  "data/pr_columns.json": "af790f3cae79dcb30f55e9cdb6c3c2be03533498ca33d44f94afb1fad748ca58",
+  "data/pr_syscalls.json": "9f3cde9788b94658bd44cd6230d2724ecd240b8521ecfb7819eff4be020c7a24"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -213,12 +214,13 @@
   "data/ff7_battle_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
   "data/ff7_world_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
   "data/ff7_song_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "tools/pr_bundle.py": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "tools/pr_meta.py": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "tools/pr_game.py": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "tools/pr_media.py": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "data/pr_builds.json": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "data/pr_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "data/pr_columns.json": "ee9617da2e45160aa6545e741918a31f475ef945"
+  "tools/pr_bundle.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "tools/pr_meta.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "tools/pr_game.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "tools/pr_media.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "data/pr_builds.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "data/pr_commands.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "data/pr_columns.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
+  "data/pr_syscalls.json": "998e9b3bc7bbc6798285d79015e8013817afbd54"
  }
 }

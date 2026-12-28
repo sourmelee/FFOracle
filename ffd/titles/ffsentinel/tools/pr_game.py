@@ -13,7 +13,7 @@
 
 GAME_FOLDER is a Steam folder (the one with GameAssembly.dll) or an unpacked Android package (the one with assets/aa). Standard library only, read-only; keep the output local.
 Tables, commands, map objects and values carry the maker's own names; the names of values come from the game's own metadata (pr_meta.py)."""
-import argparse, base64, collections, csv, functools, glob, hashlib, io, json, os, posixpath, re, struct, sys
+import argparse, base64, collections, csv, functools, glob, hashlib, io, json, os, posixpath, re, struct, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import pr_bundle, pr_meta  # noqa: E402
@@ -21,6 +21,7 @@ import pr_bundle, pr_meta  # noqa: E402
 with open(os.path.join(HERE, '..', 'data', 'pr_builds.json'), encoding='utf8') as f: BOOK = json.load(f)
 with open(os.path.join(HERE, '..', 'data', 'pr_commands.json'), encoding='utf8') as f: COMMANDS = json.load(f)['commands']
 with open(os.path.join(HERE, '..', 'data', 'pr_columns.json'), encoding='utf8') as f: COLUMNS = json.load(f)
+with open(os.path.join(HERE, '..', 'data', 'pr_syscalls.json'), encoding='utf8') as f: SYSCALLS = json.load(f)
 SERIAL = 'Assets/GameAssets/Serial/'; TABLES = SERIAL + 'Data/Master/'; TEXTS = SERIAL + 'Data/Message/'; MAPS = SERIAL + 'Res/Map/'
 LANGS = ('ja', 'en', 'fr', 'de', 'it', 'es', 'pt', 'ru', 'ko', 'zhc', 'zht', 'th'); ROMAN = ('', 'I', 'II', 'III', 'IV', 'V', 'VI')
 def plain(name): return re.sub('<IC_[A-Z]+>', '', name)                # a name without the sign before it
@@ -333,9 +334,24 @@ class Game:
         if key not in L: return repr(key)
         who = L.speaker(key); return '"%s%s"' % (who + ': ' if who else '', L[key].replace('\\n', ' / '))
 
-    def worded(self, c, start=(), lang='en'):
+    def routine(self, c):
+        """(method, entry) of the routine that a SysCall or SysCallBattleAI names, by the table of this game's program (data/pr_syscalls.json); (None, None) when the program has no routine of that name."""
+        name = c.words[0] if c.words else ''
+        if c.name == 'SysCallBattleAI': return (name, SYSCALLS['ai'][name]) if name in SYSCALLS['ai'] and self.runs('Last.Interpreter.Instructions.BattleAI::' + name) else (None, None)
+        m = SYSCALLS['names'][str(self.number)].get('%08x' % zlib.crc32(name.encode('utf8'))); return (m, SYSCALLS['routines'][m]) if m else (None, None)
+
+    def called(self, c, start=(), lang='en'):
+        """A SysCall in words: the routine by the makers' name for its method, what it does, the numbers it is given, and the variable that scripts test after it."""
+        m, e = self.routine(c); given = ['%s%d=%s' % (k, i, '%g' % v if isinstance(v, float) else v) for k, vs in (('i', c.whole), ('r', c.real), ('s', c.words)) for i, v in enumerate(vs) if v not in (0, '') and (k, i) != ('s', 0)]
+        if not e: return '%s: no routine of this name in the program of this game | %s' % (c.name, ', '.join([repr(c.words[0] if c.words else '')] + given))
+        if e.get('operands'): return self.worded(c, start, lang, e).replace(c.name + ':', '%s %s:' % (c.name, m), 1)
+        read = set(e.get('reads', ())); told = [g if g.split('=')[0] in read or g[0] in e.get('counted', '') or c.name == 'SysCallBattleAI' else g + ' (no read of it found)' for g in given]
+        return '%s %s: %s%s%s%s' % (c.name, m, e['does'], {'NAME': ' (by its name)', 'OPEN': ' (open)'}.get(e['sure'], ''), ' | ' + ', '.join(told) if told else '', ' | then ' + e['then'] if e.get('then') else '')
+
+    def worded(self, c, start=(), lang='en', e=None):
         """One command in words. What its entry does not explain stands at the end as ?i4=1, so nothing is lost."""
-        e = COMMANDS[c.name]; out = []; sign = False; left = {(k, i): v for k, vs in (('i', c.whole), ('r', c.real), ('s', c.words)) for i, v in enumerate(vs) if v not in (0, '')}
+        if e is None and c.name in ('SysCall', 'SysCallBattleAI'): return self.called(c, start, lang)
+        e = e or COMMANDS[c.name]; out = []; sign = False; left = {(k, i): v for k, vs in (('i', c.whole), ('r', c.real), ('s', c.words)) for i, v in enumerate(vs) if v not in (0, '')}
         for o in e.get('operands', ()):
             at = o['at'][0], int(o['at'][1:]); v = left.pop(at, None); kind = self.kind(o)
             if v is None:
@@ -417,8 +433,9 @@ def loose(G):
 
 
 def gaps(G):
-    """What the words of data/pr_commands.json leave out in the scripts of a build: commands and operands without an entry, commands whose method the program does not have, operands still open, and numbers that lead nowhere (no such row, line, script or step)."""
-    out = {k: collections.Counter() for k in ('commands', 'methods', 'operands', 'open', 'nowhere')}; has = {}; names = {os.path.basename(p)[:-5].lower() for p in G.scripts()}; lines = G.lines('ja'); kinds = {'conditionrow': 'condition', 'character': 'character_status', 'party': 'monster_party', 'song': 'bgm_asset', 'sound': 'se_asset', 'vehicle': 'transportation'}; n = 0
+    """What the words of data/pr_commands.json leave out in the scripts of a build: commands and operands without an entry, commands whose method the program does not have, operands still open, and numbers that lead nowhere (no such row, line, script or step).
+    Of SysCall: ``routines`` are names for which the program has no routine, ``idle`` numbers that a routine is given and does not read, ``told`` those that are explained."""
+    out = {k: collections.Counter() for k in ('commands', 'methods', 'operands', 'open', 'nowhere', 'routines', 'idle', 'told')}; has = {}; names = {os.path.basename(p)[:-5].lower() for p in G.scripts()}; lines = G.lines('ja'); kinds = {'conditionrow': 'condition', 'character': 'character_status', 'party': 'monster_party', 'song': 'bgm_asset', 'sound': 'se_asset', 'vehicle': 'transportation'}; n = 0
     for p in G.scripts():
         try: s = G.script(p)
         except NoScript: continue
@@ -428,6 +445,15 @@ def gaps(G):
             if c.name not in has: has[c.name] = G.runs('Last.Interpreter.Instructions.' + e['method'])
             if not has[c.name]: out['methods'][c.name] += 1
             told = {o['at']: o for o in e.get('operands', ())}
+            if c.name in ('SysCall', 'SysCallBattleAI'):                # the routine decides what the numbers are
+                m, r = G.routine(c)
+                if not r: out['routines'][c.name, c.words[0] if c.words else ''] += 1; continue
+                if c.name == 'SysCall' and m not in has: has[m] = G.runs('Last.Interpreter.Instructions.SystemCall.Current::' + m)
+                if c.name == 'SysCall' and not has[m]: out['methods'][m] += 1
+                for k, vs in (('i', c.whole), ('r', c.real), ('s', c.words[1:])):
+                    for i, v in enumerate(vs, k == 's'):
+                        if v not in (0, ''): out['open' if '%s%d' % (k, i) in r.get('reads', ()) and not r.get('numbers') or k in r.get('counted', '') and not r.get('numbers') or c.name == 'SysCallBattleAI' and not r.get('operands') else 'told' if r.get('numbers') or r.get('operands') else 'idle'][m, k + str(i)] += 1
+                continue
             for k, vs in (('i', c.whole), ('r', c.real), ('s', c.words)):
                 for i, v in enumerate(vs):
                     o = told.get('%s%d' % (k, i)); kind = G.kind(o) if o else 'line' if k == 's' and e.get('lines') else 'ability' if k == 'i' and any(x in e and i >= e[x] for x in ('acts', 'times')) else 'weight' if k == 'r' and any(x in e and i >= e[x] for x in ('acts', 'times')) else None

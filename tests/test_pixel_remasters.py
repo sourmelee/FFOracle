@@ -68,7 +68,7 @@ def made_files() -> dict:
             thing("GotoMap", 16, 0, object_type=3, map_id=1, point_id=2), thing("Guard", 0, 16, object_type=6, script_id=5),
             thing("Chest", 16, 16, object_type=7, content_id=3, content_num=2), thing("Area", 0, 0, object_type=13)]}]}),
         castle + "Map_20011_1/sc_e_0001.json": script(("Nop", (), ()), ("Msg", (), ("MSG_S_1",)), ("GetItem", (3, 1), ()), ("ChangeMap", (1, 2), ("sc_free",)), ("Exit", (), ())),
-        castle + "Map_20011_1/sc_free.json": script(("Unheard", (4,), ("x",)), ("Exit", (), ())),
+        castle + "Map_20011_1/sc_free.json": script(("Unheard", (4,), ("x",)), ("SysCall", (2,), ("no such routine",)), ("Exit", (), ())),
         RES + "Map/Map_Script/Resident/sc_dummy.json": script(("Exit", (), ())),
         RES + "Battle/BattleScript/sc_b_0001.json": script(("Exit", (), ())),
         RES + "Battle/MonsterAI/sc_ai_001_Imp.json": script(("Nop", (), ()), ("Exit", (), ()), label="Turn"),
@@ -193,7 +193,7 @@ class EntryTests(unittest.TestCase):
 
     def test_the_readers_are_copied_whole(self):
         recorded = load_json("SOURCE.json")["files"]
-        for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json"):
+        for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json"):
             self.assertIn(name, recorded)
 
     def test_tables_without_a_game(self):
@@ -275,6 +275,19 @@ class MadeGameTests(unittest.TestCase):
         self.assertEqual(events.usage_index(), {("content", 3): [(MAPS, 7, 0, 3)], ("map", 1): [(MAPS, 7, 0, 4)]})
         unknown = events.events(LOOSE, 1)["events"][0]["scripts"][1][2]
         self.assertEqual(unknown, "0000  Unheard 4 'x'")                          # a command without an entry stays as it is
+        self.assertEqual(events.events(LOOSE, 1)["events"][0]["scripts"][2][2], "0001  SysCall: no routine of this name in the program of this game | 'no such routine', i0=2")
+
+    def test_a_routine_is_found_by_the_sum_of_its_name(self):
+        import zlib
+        reader, files = self.game.reader, self.game.files
+        self.assertEqual(sorted(reader.SYSCALLS["names"]), ["1", "2", "3", "4", "5", "6"])
+        sum_of_a_name, method = next(iter(reader.SYSCALLS["names"]["4"].items()))
+        self.assertIn(method, reader.SYSCALLS["routines"])
+        call = reader.Command(0, "SysCall", [], [], ["no such routine"], "", "")
+        self.assertEqual(files.routine(call), (None, None))
+        self.assertEqual(len(sum_of_a_name), 8)
+        self.assertEqual("%08x" % zlib.crc32("no such routine".encode()) in reader.SYSCALLS["names"]["4"], False)
+        self.assertTrue(all(entry["sure"] in ("HIGH", "MEDIUM", "NAME", "OPEN") and entry["does"] for entry in reader.SYSCALLS["routines"].values()))
 
     def test_what_monsters_do(self):
         ai = PixelAiService(self.game)

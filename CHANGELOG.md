@@ -24,6 +24,8 @@ commit as the changelog entry.
   Every floor drawn dot for dot with its ways, people, chests and events; every script in words, linked to floors, tables and other scripts, with a search for uses; the game's own 91 to 96 tables with each number beside what it leads to
   and each column's meaning and how sure it is; figures, weapons, monsters, sheets of squares and grounds; all texts in twelve languages behind their keys; everything exports. An unpacked package of the Android version in the second field stands beside
   the Steam version on **Compare**: rows, texts by key, scripts line by line, pictures and floors. Sound, saves and battle effects are not read yet. Readers and meanings are FFSentinel's (`pr_*.py`, `data/pr_*.json`).
+- **Pixel Remasters, Script Tools**: a `SysCall` names its routine and says what it does (`SysCall PayMoney: takes the gil of register i7 ...`), for all 1,020 routines of the six games, with the variable that scripts test after it. A name for which the
+  program has no routine says so.
 - **Ports → Tilesets for Dimensions** (Record Keeper edition): takes the dungeon maps of *Final Fantasy Record Keeper* apart into their 16 × 16 squares and lays these out as tilesets of *Final Fantasy Dimensions*: 512 × 512, every dot doubled,
   tile 0 empty, at most 256 colours. Maps that share squares share a sheet. Every map comes along as a picture, for the editor Tiled and as tile words. As PNG and, if you like, as files of the Android game, named by map or `mc80_0` onwards. Also `tools/ffrk_tilesets.py`.
 
