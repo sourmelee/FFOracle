@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-26**. This is the portable continuation entry point for
+Snapshot: **2026-12-28**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -219,12 +219,12 @@ Compare has `PspLineSide`: numbers by way of *Dawn of Souls*. The errors of 0.60
 Compare (`tests/test_ff1_psp_line.py`). Open: what FFSentinel's page leaves open (fifty commands of the added dungeons, the 3DS's models), shields and spells in battle, songs of the disc (ATRAC3), a page for saves. Next: Final Fantasy II for PSP and Android.
 Validation of 0.61.0 on Linux with Tk 9.0: 2,041 tests, 49 skipped, one module not run (`pytest` missing); `view_check.py --title` finds 36 of 36 pages fine with the three files; the disc and the app alone were opened too. Exports are part of the retail tests (tables, texts, scripts). Not run on Windows.
 
-**After 0.63.0, 2026-12-26** (owner: every character and monster of Record Keeper in the style and layout of Dimensions, without replacing anybody, in folders by game and then by character): `ffd/titles/ffrk/sheets.py`, page **Ports → Everything by game**, `tools/ffrk_sheets.py`.
+**Part of 0.64.0, 2026-12-26** (owner: every character and monster of Record Keeper in the style and layout of Dimensions, without replacing anybody, in folders by game and then by character): `ffd/titles/ffrk/sheets.py`, page **Ports → Everything by game**, `tools/ffrk_sheets.py`.
 Details in [ports.md](ports.md#everything-by-game-ffdtitlesffrksheetspy). FFSentinel's name list got a part `games`. Corrected on the way: bosses 70xxx are Record Keeper's own (they were labelled *Kingdom Hearts*), 27xxx is *VII*, 51xxx *Tactics*.
 Validation on Linux with the owner's files: 2,498 pictures in 3 to 5 minutes, 1,674 of 655 characters (311 heroes and outfits, 397 people of the theatre) and 824 of 668 monsters; all monsters looked at on contact sheets; every dot is 2 x 2; `tests/test_ffrk.py` and the tests of window, sources, titles and ports pass.
 Open: 219 ordinary enemies and about 220 bosses have no names; the pictures of the user's cartridges could name those of the 2D games. Not run on Windows.
 
-**After 0.63.0, 2026-12-25** (owner: "Yes, of course"): **Final Fantasy Record Keeper (Android)**, `ffd/titles/ffrk/`. Accepted decisions: an edition of its own; the names of figures may lie in the repository, nothing else of the game; a player for everything that moves,
+**Part of 0.64.0, 2026-12-25** (owner: "Yes, of course"): **Final Fantasy Record Keeper (Android)**, `ffd/titles/ffrk/`. Accepted decisions: an edition of its own; the names of figures may lie in the repository, nothing else of the game; a player for everything that moves,
 a battle calculator, and heroes converted for Final Fantasy Dimensions; no release for it alone, the next one takes it along. FFSentinel's readers came along: `js_lite`, `ffrk_cache`, `ffrk_program`, `ffrk_tables`, `ffrk_db`, `ffrk_rules`, `ffrk_media`, copied with
 `ffsentinel_sync.py --only ffrk js_lite` because another session had readers of its own half done (`later` in `SOURCE.json`; the next full copy clears it). Shared files were changed by a few lines only: `sources.py`, `editions.py`, `registry.py`, `titles/__init__.py`,
 `ports/convert.py`. Tests: `tests/test_ffrk.py`, with the owner's files `FFRK_DATA` and `FFRK_APP`.
@@ -232,7 +232,7 @@ Validation on Linux: 2,176 tests, 419 skipped, 1 failure and 2 errors that the c
 the unpacked folder of 197,000 files opens as well (Python 3.10, without windows).
 Open: Compare has nothing to put beside it; sounds of a show are named, not played; poses for a port are chosen by a fixed list (`port.BATTLE`, `port.FIELD`), not by hand; not run on Windows.
 
-**After 0.63.0, 2026-12-25** (owner: "Sure thing!"): the **Saves** page (`saved-games`, Project) for *Final Fantasy* and *Final Fantasy II* on i-mode phones and *Final Fantasy* for MSX2. `ffd/titles/saved_games.py` holds the common form
+**Part of 0.64.0, 2026-12-25** (owner: "Sure thing!"): the **Saves** page (`saved-games`, Project) for *Final Fantasy* and *Final Fantasy II* on i-mode phones and *Final Fantasy* for MSX2. `ffd/titles/saved_games.py` holds the common form
 (`SavedGame`, `Part`), `saves.py` of each game fills it, `SavesTab` in `rom_pages.py` shows it; a game joins by having `saves` in its package, the capability `saved-games` in `editions.py` and its family in `WITH_SAVES` (`registry.py`).
 Accepted decisions: read only, one card a saved game, flags beside the events that use them; players' names stay in the owner's files. The MSX2 keeps saves on a second disk, so Sources has a field "User disk". Tests: `tests/test_saved_games.py`
 (synthetic, and with the owner's files `FF1_IMODE`, `FF2_IMODE`, `FF1_MSX_USER`). Open: the other games, once there are saves of them.
@@ -246,11 +246,16 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**Unreleased, 2026-12-26: Final Fantasy VII for PlayStation.** `ffd/titles/ff7psx/` (edition `ff7-psx`, first disc, USA) and `ffd/titles/psx3d.py`, which paints polygons as the console does. Readers and evidence are FFSentinel's `ff7_*.py`, synced copies in
+**0.64.0, 2026-12-28** (owner: "Yes, please"): Final Fantasy VII for PlayStation below, with everything that stood on `main` after 0.63.0: Record Keeper with its player, calculator and sheets for Dimensions, the Saves page, and the Effect Player for
+Final Fantasy V (Android) and for IV, V and VI on SNES.
+Checked: the whole suite of this commit in a clone of its own on Linux with Tk 9.0, with the Final Fantasy VI cartridges and the Final Fantasy VII disc: 2,231 tests, 141 skipped, 1 failure and 3 errors, the same four as at 0.63.0: `test_event_layouts` needs pytest, which is not
+installed there, and the other three look for the Android and Mobile files of Dimensions beside the repository. Not run on Windows.
+
+**Part of 0.64.0, 2026-12-26: Final Fantasy VII for PlayStation.** `ffd/titles/ff7psx/` (edition `ff7-psx`, first disc, USA) and `ffd/titles/psx3d.py`, which paints polygons as the console does. Readers and evidence are FFSentinel's `ff7_*.py`, synced copies in
 `ffd/titles/ffsentinel/`. What each page shows and what is missing: [Other games](../architecture/other_games.md#final-fantasy-vii-on-playstation-what-is-there). Accepted decisions: the owner's order is VII, VIII, IX, then III and IV for the DS; films are skipped; saves wait for real ones.
 Checked: `tests/test_ff7_psx.py`, 17 tests, of which 9 read a disc (`FF7_PSX_DISC`); every page opened with the disc; every part exported. Found on the way: readers kept each figure's picture memory, about 5 MB, for good; `Game.kept(..., last=n)` now bounds it.
 The Animation page (`motion_tab.py`) plays `pictures.Actor`: a body with motions, drawn at a frame and an angle.
-Next: the shows of spells, which are programs of the console and need a bench for its processor. A new version (0.64.0) needs the owner's yes.
+Next: the shows of spells, which are programs of the console and need a bench for its processor; they wait until VIII and IX are in (owner, 2026-12-27). FFSentinel has such a bench since 2026-12-27 (`r3000.py`, not copied here yet) and the rules of Materia checked on it.
 
 **0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.
 Checked: the whole suite of this commit in a clone of its own, 2,148 tests, 135 skipped (the clone has no game files beside it), 1 failure and 3 errors: `test_event_layouts` needs pytest, which is not installed there, and the other three look for the Android and Mobile files beside the repository; those three pass in the working folder, where the files are. The suite of the commit before it, run with the files, had 49 skips and only the pytest error left.

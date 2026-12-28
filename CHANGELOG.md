@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-28
+
 ### Added
 
 - **Final Fantasy VII (PlayStation)**: a new entry, read from the first of the three discs (`.chd`, USA). 703 fields with their doors, people and finds, and the three world maps; all 703 field scripts, 207 world scripts and 363 battle scripts in readable form; 21 linked tables
