@@ -3,8 +3,8 @@
 The app keeps a dungeon map as whole pictures, but most of them were built from squares of 16 x 16 dots. This takes them apart again:
 
 1. ``planes``: the pictures of a map dot for dot, ground and overhead apart (the game draws them 1.5 or 2 times as large, that is taken back).
-2. ``cut``: the grid is where the fewest different squares are; every square is kept once.
-3. ``build``: maps of a game that share squares share a sheet of 255 squares; a map with more gets two, as many as a map of Dimensions can load.
+2. ``cut``: the grid is where the fewest different squares are; every square is kept once, and squares that only differ in the pattern of their shading are one.
+3. ``build``: maps of a game that share squares share a sheet of 255 squares; a map with more gets several (a map of Dimensions can load two). ``arrange`` lays the squares down so that whole things stay whole.
 
 A sheet is 512 x 512 like ``mc{number}_{look}``: 16 x 16 squares of 32 dots, every dot of Record Keeper 2 x 2. Square 0 stays empty, because tile word 0 draws nothing. The layout of every map is kept as
 tile words (sheet << 8 | square), the form of Dimensions' maps. What a square does (walking, water) is not in the app's files; it was the server's or nobody's.
@@ -13,22 +13,31 @@ from __future__ import annotations
 
 import csv
 import json
-from collections import Counter, OrderedDict, defaultdict
+from collections import OrderedDict, defaultdict
 from pathlib import Path
 from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 from PIL import Image
 
+from .arrange import arrange
 from .data import FfrkGame
 from .drawing import M
 from .sheets import clean, game_folder
 
 DOTS, ACROSS, ROOM = 16, 16, 255                             # dots of a square, squares in a row, squares of a sheet beside the empty one
-#: a map whose squares do not fit into two sheets may take squares for equal that differ by no more than this in any channel
-TOLERANCE = (6, 12, 20)
+#: squares that differ by so little, of 255, that nobody sees it: taken for one where that saves a sheet
+UNSEEN = 3
+#: a map whose squares do not fit into two sheets may take squares for equal that differ by up to this (see ``_unlike``)
+ALIKE = (3, 5, 7, 10)
+#: a map of Dimensions loads two sheets at a time; one with more squares than that still gives sheets to draw with, up to this many
+SHEETS = 8
 #: two maps share a sheet when at least this part of the smaller one's squares is the same
 SHARED = .25
+
+
+#: a layer that covers nowhere more than this, of 255, is light or mist: it would fill a sheet with squares that nobody can use
+LIGHT = 200
 
 
 class Plane(NamedTuple):
@@ -198,38 +207,68 @@ def _grid(pictures) -> Tuple[int, int]:
     return best[3], best[2]
 
 
-def _split(pictures, x, y, tolerance=0) -> Tuple[np.ndarray, List[np.ndarray]]:
+def _split(pictures, x, y) -> Tuple[np.ndarray, List[np.ndarray]]:
     """(different squares, for every picture their numbers by place)."""
     kept, known, numbers = [], {}, []
     for p in pictures:
         rows, columns = (p.shape[0] - y) // DOTS, (p.shape[1] - x) // DOTS
         cells = p[y:y + rows * DOTS, x:x + columns * DOTS].reshape(rows, DOTS, columns, DOTS, 4).swapaxes(1, 2)
         out = np.full((rows, columns), -1, np.int32)
-        for r in range(rows):
-            for c in range(columns):
-                cell = cells[r, c]
-                if not cell[..., 3].any():
-                    continue
-                key = cell.tobytes()
-                at = known.get(key)
-                if at is None and tolerance and kept:
-                    far = np.abs(np.stack(kept).astype(np.int16) - cell).reshape(len(kept), -1).max(axis=1)
-                    near = int(far.argmin())
-                    at = near if far[near] <= tolerance else None
-                if at is None:
-                    at = len(kept)
-                    kept.append(cell.copy())
-                known[key] = at
-                out[r, c] = at
+        for r, c in zip(*np.nonzero(cells[..., 3].any(axis=(2, 3)))):
+            cell = cells[r, c]
+            at = known.setdefault(cell.tobytes(), len(kept))
+            if at == len(kept):
+                kept.append(cell.copy())
+            out[r, c] = at
         numbers.append(out)
     return np.stack(kept) if kept else np.zeros((0, DOTS, DOTS, 4), np.uint8), numbers
+
+
+def _looks(squares) -> Tuple[np.ndarray, np.ndarray]:
+    """What the eye sees of squares: (mean colour of every 4 x 4 dots, the dots at half size), both with colours as strong as they are drawn."""
+    seen = squares.astype(np.float32)
+    seen[..., :3] *= seen[..., 3:] / 255
+    halves = seen.reshape(-1, 8, 2, 8, 2, 4).mean(axis=(2, 4))
+    return halves.reshape(-1, 4, 2, 4, 2, 4).mean(axis=(2, 4)).reshape(len(squares), -1), halves.reshape(len(squares), -1)
+
+
+def _unlike(one, many) -> np.ndarray:
+    """How far squares look apart, of 255. Shading in many maps is a pattern of single dots, which makes two equal floors differ in nearly every dot; in the mean of a few dots that is gone, while a small stone is not."""
+    return np.maximum(np.abs(many[0] - one[0]).max(axis=1), 1.5 * np.abs(many[1] - one[1]).mean(axis=1))
+
+
+def _merged(squares, often, limit, most=1 << 30) -> np.ndarray:
+    """For every square the one that stands for it: the commonest first, each takes all that look like it. Ends early with more than ``most``."""
+    blocks, halves = _looks(squares)
+    stands, left, kept = np.full(len(squares), -1, np.int32), np.argsort(-often, kind="stable"), 0
+    while len(left) and kept <= most:
+        one = left[0]
+        far = _unlike((blocks[one], halves[one]), (blocks[left], halves[left]))
+        far[0] = 0
+        stands[left[far <= limit]] = one
+        left, kept = left[far > limit], kept + 1
+    stands[left] = left
+    return stands
+
+
+def _less(squares, numbers, limit) -> Tuple[np.ndarray, List[np.ndarray]]:
+    """Squares and numbers after squares that look alike were taken for one."""
+    often = sum(np.bincount(n[n >= 0], minlength=len(squares)) for n in numbers)
+    stands = _merged(squares, often, limit)
+    kept, to = np.unique(stands, return_inverse=True)
+    to = np.append(to, -1)
+    return squares[kept], [to[n].astype(np.int32) for n in numbers]
 
 
 def cut(game: FfrkGame, number: int) -> Tuple[Optional[Cut], List[str]]:
     """A map in squares, or nothing and the reason."""
     found, notes = planes(game, number)
+    solid = [p for p in found if p.pixels[..., 3].max() > LIGHT]
     if not found:
         return None, notes
+    if solid and len(solid) < len(found):
+        notes.append("light and mist over the map are not in it")
+        found = solid
     ground, over = [p.pixels for p in found if not p.over], [p.pixels for p in found if p.over]
     if not ground:
         ground, over = over[:1], over[1:]
@@ -246,20 +285,28 @@ def cut(game: FfrkGame, number: int) -> Tuple[Optional[Cut], List[str]]:
             best = squares, numbers, pictures, x, y, len(a)
     squares, numbers, pictures, x, y, below = best
     different, tolerance = len(squares), 0
-    for step in TOLERANCE:
-        if len(squares) <= 2 * ROOM or different > 1600:
-            break
-        squares, numbers = _split(pictures, x, y, step)
-        tolerance = step
-    if len(squares) > 2 * ROOM:
-        return None, [f"{different} different squares: painted, not built from tiles"]
+    if different > 2 * ROOM:                                # shaded with a pattern of dots: look for equal squares as the eye does
+        ways = []
+        for tolerance in ALIKE:
+            ways.append((-(-len((less := _less(squares, numbers, tolerance))[0]) // ROOM), tolerance, less))
+            if ways[-1][0] <= 2:
+                break
+        _sheets, tolerance, (squares, numbers) = min(ways, key=lambda way: way[:2])      # the fewest sheets, and for that the least difference
+        if len(squares) > SHEETS * ROOM:
+            return None, [f"{different} different squares, {len(squares)} that look different: painted, not built from tiles"]
+        if len(squares) > 2 * ROOM:
+            notes.append(f"{-(-len(squares) // ROOM)} sheets, but a map of Dimensions loads two at a time: for drawing, not for this map as a whole")
+    elif different > ROOM:
+        less = _less(squares, numbers, UNSEEN)
+        if len(less[0]) <= ROOM:
+            (squares, numbers), tolerance = less, UNSEEN
     if tolerance:
-        notes.append(f"{different} different squares, {len(squares)} after squares that differ by up to {tolerance} of 255 were taken for one")
+        notes.append(f"{different} different squares, {len(squares)} after squares that look alike (up to {tolerance} of 255 apart) were taken for one")
     used = np.any([n >= 0 for n in numbers], axis=0)
     rows, columns = np.flatnonzero(used.any(axis=1)), np.flatnonzero(used.any(axis=0))
     area = np.s_[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1]
     layers = tuple((n[area], i >= below) for i, n in enumerate(numbers) if (n[area] >= 0).any())
-    if different > .8 * sum(int((n >= 0).sum()) for n in numbers):
+    if len(squares) > .8 * sum(int((n >= 0).sum()) for n in numbers):
         notes.append("nearly every square is there once: a painting, of little use for other maps")
     return Cut(number, layers[0][0].shape[1], layers[0][0].shape[0], squares, layers, tolerance, tuple(notes)), notes
 
@@ -278,33 +325,6 @@ def _flat(many) -> np.ndarray:
 
 
 # ------------------------------------------------------------- 3. sheets
-def _order(count, layers, first=()) -> List[int]:
-    """Numbers of squares in a good order for a sheet: what stands side by side on the maps stands side by side here, too. Overhead comes last."""
-    right, down, seen = defaultdict(Counter), defaultdict(Counter), OrderedDict()
-    for numbers, _over in sorted(layers, key=lambda layer: layer[1]):
-        for a, b in zip(numbers[:, :-1].ravel().tolist(), numbers[:, 1:].ravel().tolist()):
-            if a != b and a >= 0 and b >= 0:
-                right[a][b] += 1
-        for a, b in zip(numbers[:-1].ravel().tolist(), numbers[1:].ravel().tolist()):
-            if a != b and a >= 0 and b >= 0:
-                down[a][b] += 1
-        for n in numbers.ravel().tolist():
-            if n >= 0:
-                seen.setdefault(n)
-    out, waiting = [], seen
-    while waiting:
-        at = len(out) + 1                                   # square 0 is the empty one
-        score = Counter()
-        if at % ACROSS and out:
-            score.update({n: 2 * k for n, k in right[out[-1]].items() if n in waiting})
-        if at > ACROSS:
-            score.update({n: k for n, k in down[out[at - ACROSS - 1]].items() if n in waiting})
-        best = score.most_common(1)[0][0] if score else next(iter(waiting))
-        out.append(best)
-        del waiting[best]
-    return out
-
-
 def reduced(sheet: np.ndarray) -> Tuple[np.ndarray, int, float]:
     """(sheet with up to 256 colours, as every sheet of the Android game has; colours before; average change of a drawn dot). Nothing is dithered: equal squares and even floors stay even."""
     dots = _clear(sheet).reshape(-1, 4)
@@ -351,11 +371,10 @@ def build(game: FfrkGame, series: str, log: Callable = lambda _line: None, stopp
             continue
         keys = [s.tobytes() for s in found.squares]
         mine, best = set(keys), None
-        if len(mine) <= ROOM:
-            for group in groups:
-                same = len(mine & group[0].keys())
-                if len(group[0]) <= ROOM and len(mine | group[0].keys()) <= ROOM and same >= SHARED * min(len(mine), len(group[0])) and (best is None or same > best[0]):
-                    best = same, group
+        for group in groups:                                # larger ones share only when they are nearly the same map
+            same, whole = len(mine & group[0].keys()), len(mine | group[0].keys())
+            if whole <= ROOM * -(-max(len(mine), len(group[0])) // ROOM) and same >= (SHARED if whole <= ROOM else .9) * min(len(mine), len(group[0])) and (best is None or same > best[0]):
+                best = same, group
         if best is None:
             best = 0, ({}, [])
             groups.append(best[1])
@@ -366,19 +385,16 @@ def build(game: FfrkGame, series: str, log: Callable = lambda _line: None, stopp
     out = []
     for squares, maps in groups:
         layers = [(np.where(n >= 0, np.array(to + [-1])[n], -1), over) for found, to in maps for n, over in found.layers]
-        order, pictures = _order(len(squares), layers), list(squares)
-        words = np.zeros(len(squares) + 1, np.int32)        # the last one is "nothing"
+        pictures = np.stack([np.frombuffer(key, np.uint8).reshape(DOTS, DOTS, 4) for key in squares])
+        lies, words = arrange(len(squares), layers, pictures, -(-len(squares) // ROOM))
+        pictures, words = np.concatenate((pictures, np.zeros_like(pictures[:1]))), np.append(words, 0)     # the last one is "nothing"
         sheets, used, colours, change = [], [], [], []
-        for s in range(0, len(order), ROOM):
-            sheet = np.zeros((256, DOTS, DOTS, 4), np.uint8)
-            for i, n in enumerate(order[s:s + ROOM], 1):
-                sheet[i] = np.frombuffer(pictures[n], np.uint8).reshape(DOTS, DOTS, 4)
-                words[n] = len(sheets) << 8 | i
-            sheet, before, by = reduced(sheet)
+        for s, place in enumerate(lies):
+            sheet, before, by = reduced(pictures[place.ravel()])
             sheets.append(sheet)
             colours.append(before)
             change.append(by)
-            used.append(len(order[s:s + ROOM]))
+            used.append(int((words[:-1] >> 8 == s).sum()))
         layouts, at = [], 0
         for found, _to in maps:
             layouts.append(Layout(found.number, found.width, found.height, tuple((words[n], over) for n, over in layers[at:at + len(found.layers)]), found.tolerance, found.notes))
@@ -434,7 +450,13 @@ def _tiled(names, layout: Layout) -> str:
     return "\n".join([*out, "</map>", ""])
 
 
+BACKDROPS = "Battle backdrops"
 INDEX = ("game", "map", "sheets", "squares", "shared with", "width", "height", "layers", "colours", "notes")
+
+
+def backdrop(tileset: Tileset) -> bool:
+    """The ground of a battle, painted as one picture of a screen's size: a map to look at, not one to take tiles from."""
+    return all(m.width <= 16 and m.height == 27 and any("a painting" in n for n in m.notes) for m in tileset.maps)
 
 
 def names(tileset: Tileset, first: Optional[int] = None) -> List[str]:
@@ -455,7 +477,7 @@ def write(tilesets: List[Tileset], missing: Dict[str, Dict[int, str]], folder: P
         if stopped():
             break
         progress(done, len(tilesets))
-        place, stems = folder / clean(tileset.game), names(tileset, first)
+        place, stems = folder / clean(tileset.game) / (BACKDROPS if backdrop(tileset) else ""), names(tileset, first)
         first = None if first is None else first + len(stems)
         (place / "maps").mkdir(parents=True, exist_ok=True)
         for stem, sheet in zip(stems, tileset.sheets):

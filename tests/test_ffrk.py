@@ -17,7 +17,7 @@ from PIL import Image
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.sprites.mobile_to_android import convert_mobile_sheet_to_android, load_mapping_spec
-from ffd.titles.ffrk import data, port, sheets, tiles
+from ffd.titles.ffrk import arrange, data, port, sheets, tiles
 from ffd.titles.ffrk.battle import Attack, percents, reckon
 from ffd.titles.ffrk.drawing import Canvas, M, Picture
 from ffd.titles.ffrk.playback import Playback
@@ -304,6 +304,35 @@ class TileTests(Kept):
         self.assertIn('source="../mc80_0.png"', (place / "maps/104002.tmx").read_text(encoding="utf-8"))
         with self.assertRaises(ValueError):
             tiles.write(found, {}, out, first=128)
+
+    def test_things_stay_whole_on_the_sheet(self):
+        ground = np.zeros((20, 30), np.int32)                                                             # a floor of square 0 ...
+        ground[5:8, 9:13] = [[1, 2, 3, 4], [5, 0, 6, 7], [8, 9, 10, 11]]                                  # ... with a house, and the floor seen through a gap in it
+        ground[14, 3] = 12
+        (sheet,), words = arrange.arrange(13, [(ground, False)], np.zeros((13, 16, 16, 4), np.uint8), 1)
+        self.assertEqual((int(sheet[0, 0]), len(set(words.tolist()))), (-1, 13))
+        y, x = divmod(int(words[1]), 16)
+        self.assertTrue((sheet[y:y + 3, x:x + 4] == ground[5:8, 9:13]).all())                             # the gap is filled with the floor once more
+        self.assertEqual([int(sheet[divmod(int(w), 16)]) for w in words], list(range(13)))
+
+    def test_a_full_sheet_still_holds_everything(self):
+        chance = np.random.default_rng(3)
+        for count, sheets_ in ((255, 1), (510, 2), (700, 3)):
+            ground = chance.permutation(np.resize(np.arange(count), 1200)).reshape(30, 40)
+            lies, words = arrange.arrange(count, [(ground, False)], np.zeros((count, 16, 16, 4), np.uint8), sheets_)
+            self.assertEqual(len(set(words.tolist())), count)
+            self.assertTrue(all(lies[w >> 8][divmod(w & 255, 16)] == n and w & 255 for n, w in enumerate(words.tolist())))
+
+    def test_shaded_squares_count_as_equal(self):
+        chance = np.random.default_rng(5)
+        floor = np.full((16, 16, 4), (90, 80, 70, 255), np.uint8)
+        noise = [floor.copy() for _ in range(20)]
+        for square in noise:
+            square[..., :3] += (np.indices((16, 16)).sum(axis=0) % 2 * 6 + chance.integers(0, 2, (16, 16)))[..., None].astype(np.uint8)
+        stone = floor.copy()
+        stone[4:9, 4:9, :3] = 160
+        stands = tiles._merged(np.stack([*noise, stone]), np.ones(21), tiles.UNSEEN)
+        self.assertEqual((len(set(stands[:20].tolist())), len(set(stands.tolist()))), (1, 2))
 
     def test_colours_are_brought_down(self):
         sheet = np.zeros((256, 16, 16, 4), np.uint8)

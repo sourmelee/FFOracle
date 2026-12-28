@@ -92,7 +92,7 @@ class TilesTab(TabBase):
         self.tree.delete(*self.tree.get_children(node))
         found, missing = done
         for tileset in found:
-            top = self.tree.insert(node, "end", text=f"{tileset.number}  {' + '.join(map(str, tileset.used))} tiles, {_many(len(tileset.maps), 'map')}")
+            top = self.tree.insert(node, "end", text=f"{tileset.number}  {' + '.join(map(str, tileset.used))} tiles, {_many(len(tileset.maps), 'map')}" + (", a battle backdrop" if tiles.backdrop(tileset) else ""))
             self._sets[top] = tileset, None
             for layout in tileset.maps:
                 self._sets[self.tree.insert(top, "end", text=f"Map {layout.number}  {layout.width} x {layout.height}")] = tileset, layout
@@ -132,7 +132,7 @@ class TilesTab(TabBase):
         picked = self.tree.selection()
         if self._thread is None:
             self.start.configure(text="Write the selection" if picked else "Write everything", state="normal" if self.game else "disabled")
-        found = [self._sets[n] for n in picked if n in self._sets][:4]
+        found = [self._sets[n] for n in picked if n in self._sets][:3]
         y, seen = 4, set()
         for tileset, layout in found:
             stems, x, high = tiles.names(tileset), 4, 0

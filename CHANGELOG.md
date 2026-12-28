@@ -27,7 +27,7 @@ commit as the changelog entry.
 - **Pixel Remasters, Script Tools**: a `SysCall` names its routine and says what it does (`SysCall PayMoney: takes the gil of register i7 ...`), for all 1,020 routines of the six games, with the variable that scripts test after it. A name for which the
   program has no routine says so.
 - **Ports → Tilesets for Dimensions** (Record Keeper edition): takes the dungeon maps of *Final Fantasy Record Keeper* apart into their 16 × 16 squares and lays these out as tilesets of *Final Fantasy Dimensions*: 512 × 512, every dot doubled,
-  tile 0 empty, at most 256 colours. Maps that share squares share a sheet. Every map comes along as a picture, for the editor Tiled and as tile words. As PNG and, if you like, as files of the Android game, named by map or `mc80_0` onwards. Also `tools/ffrk_tilesets.py`.
+  tile 0 empty, at most 256 colours. Whole things, such as a house or a tree, stay together on the sheet as on sheets made by hand. Squares that differ only in a pattern of shading count as equal. Maps that share squares share a sheet. Every map comes along as a picture, for the editor Tiled and as tile words. As PNG and, if you like, as files of the Android game, named by map or `mc80_0` onwards. Also `tools/ffrk_tilesets.py`.
 
 ## [0.64.0] - 2026-12-28
 
