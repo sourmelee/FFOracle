@@ -7,6 +7,7 @@
 
 Rules so far (each is one routine of the program; places in docs/games/ff3-nds-rules.md):
   member_numbers   02016BA0             what job, level and equipment make of a member: five values, magic uses, both hands, defence
+  may_wear         02016488, 020163D0; may_cast 02015EF4: what a job may hold, wear and cast; hands_agree: both hands together
   gain_experience  0201763C             experience, the levels it brings, and what a level adds to the HP
   lay_state        overlay 0, 020FA4B8  the eleven states and how long three of them last
   Strike           overlay 0, 020DD510  an attack on every target of the list: what the marks of both sides make of the damage, draining weapons
@@ -82,6 +83,7 @@ class Tables:
         self.things = [rows(n) for n in ('items', 'weapons', 'armour', 'magic', 'key_items')]
         self.weapons, self.armour = self.things[1], self.things[2]
         self.job = g.rows('player_job_status_table')
+        self.commands = [struct.unpack('<6h', r) for r in g.rows('player_initialize_paramter')]   # a job's four commands, two passives (02016810)
         self.growth = g.raw('player_statusup_table')
         self.mp = [g.raw('mp%02d' % i) for i in range(1, 8)]
         self.exp = [x[0] for x in struct.iter_unpack('<I', g.raw('exp'))]
@@ -850,6 +852,37 @@ def give(t, v):
     hp, most = t.get_hp()
     n = clamp(v, 0, most)
     t.set_hp(most if most - n < hp else hp + n)
+
+
+def may_wear(T, job, place, number):
+    """02016488 (weapons), 020163D0 (armour): whether a job may have a thing at a place: 0 and 1 the hands, 2 head, 3 body, 4 arms.
+    HIGH: equal on the bench for every job, thing and place. The word at 24h of the row has a bit a job (02015FC0)."""
+    k = T.kind(number)
+    if k not in (1, 2) or not struct.unpack_from('<I', T.things[k][number], 0x24)[0] >> job & 1: return False
+    if k == 1: return place in (0, 1)
+    return place in {0: (0, 1), 1: (2,), 2: (3,), 3: (4,)}.get(T.armour[number][0], range(5))
+
+
+def hands_agree(T, right, left):
+    """020164CC with 02016034, 0201635C, 020162E8 and 02016274 (MEDIUM-HIGH: read): whether two things can be in the hands together.
+    A harp wants both hands, a bow only arrows beside it, arrows only a bow. (Putting on a bow or a harp empties the other hand;
+    beside a bow or a harp nothing else can be put on; whatever is put beside arrows sends them back.)"""
+    kinds = [None if n <= 0 else T.weapons[n][0] if n in T.weapons else 'shield' for n in (right, left)]
+    for a, b in (kinds, kinds[::-1]):
+        if a == 16 and b is not None: return False
+        if a == 7 and b not in (None, 8): return False
+        if a == 8 and b != 7: return False
+    return True
+
+
+def may_cast(b, number, battle=True):
+    """02015EF4: whether a member can cast white, black or summoning magic now: the row says it works in battle (10h) or on the
+    map (11h), a use of its level is left, the job's bit is set, and the member is not silenced. HIGH: equal on the bench."""
+    row = b.T.things[3].get(number)
+    if row is None or not row[0x10 if battle else 0x11]: return False
+    if row[0] == 3: return True
+    if not b.m[0x20 + 2 * row[0x28]] or not struct.unpack_from('<I', row, 0x24)[0] >> b.job & 1: return False
+    return not b.st(0) & 8
 
 
 def passive(a, ability):
@@ -2369,6 +2402,18 @@ def make_member(T, job, level, right=0, left=0, head=0, body=0, arms=0, job_leve
     return b
 
 
+def grown_hp(T, job, level, draw):
+    """The most HP of a member who has had one job from level 1 on: 32 at the start (02017784; read), then what each level adds
+    (gain_experience, equal on the bench). A level given by a script (0201731C, the instruction `level`) adds one HP more each,
+    because it counts the new level where experience counts the one left behind (read)."""
+    m = bytearray(MEMBER)
+    m[0] = m[0xF] = 1
+    struct.pack_into('<i', m, 0xFC, job); struct.pack_into('<ii', m, 0x18, 32, 32)
+    for k in range(5): m[0x38 + k] = T.growth[T.job[job][k] * 99]
+    if level > 1: m = gain_experience(T, m, T.exp[clamp(level, 1, 99) - 1], draw)[0]
+    return struct.unpack_from('<i', m, 0x1C)[0]
+
+
 def clone(b):
     """A battler of its own, to try a rule on without changing the first."""
     import copy
@@ -2518,6 +2563,18 @@ class Bench:
         self.c.put(at, bytes(m))
         self.c.call(0x02016BA0, at)
         return self.c.bytes(at, MEMBER)
+
+    def wears(self, job, place, number):
+        """02016488 or 020163D0 for a job, a place and a weapon or a piece of armour."""
+        c, at = self.c, 0x02300000
+        c.put(at, bytes(MEMBER)); c.write(at + 0xFC, job)
+        weapon = c.call(0x02017AF8, self.ITEMS, number)
+        return bool(c.call(0x02016488, at, place, weapon) if weapon else c.call(0x020163D0, at, place, c.call(0x02017A88, self.ITEMS, number)))
+
+    def casts(self, b, number, battle=True):
+        """02015EF4 for a member."""
+        self.c.put(0x02300000, bytes(b.m))
+        return bool(self.c.call(0x02015EF4, 0x02300000, number, int(battle)))
 
     TABLES = {0: 0x020FF4E8, 1: 0x020FF71C}                    # a battler's own table of routines: members, monsters (overlay 0)
 
@@ -3788,6 +3845,24 @@ def check_acts(bench, T, cases, seed=61, show=0):
     return bad, seen
 
 
+def check_jobs(bench, T, seed=89):
+    """What each job may hold, wear and cast: (cases that differ, cases, how many are allowed)."""
+    rnd, bad, seen, yes = random.Random(seed), 0, 0, [0, 0]
+    for job in range(23):
+        for number in (*T.weapons, *T.armour):
+            for place in range(5):
+                mine = may_wear(T, job, place, number)
+                bad += mine != bench.wears(job, place, number); seen += 1; yes[0] += mine
+        m = make_member(T, job, rnd.randrange(1, 100))
+        for number in T.things[3]:
+            for battle in (True, False):
+                for k in range(8): m.m[0x20 + 2 * k] = rnd.choice([0, 1, 5, 5])
+                m.set_st(0, rnd.choice([0, 0, 0, 8]))
+                mine = may_cast(m, number, battle)
+                bad += mine != bench.casts(m, number, battle); seen += 1; yes[1] += mine
+    return bad, seen, yes
+
+
 def check_who_first(bench, T, cases, seed=83, show=0):
     """Who strikes first (020F1E20): every value of the one draw, in a plain battle and in one of an event."""
     bad = 0
@@ -4040,6 +4115,8 @@ def main():
               % (bad, a.cases, dropped)); fails += any(bad)
         bad, seen = check_guests(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'a guest\'s action: %d of %d cases differ (%d blows)' % (bad, a.cases, seen.get('a blow', 0))); fails += bool(bad)
+        bad, seen, yes = check_jobs(bench, T)
+        print('ok  ' if not bad else 'FAIL', 'what each job may hold, wear and cast: %d of %d cases differ (%d and %d allowed)' % (bad, seen, *yes)); fails += bool(bad)
         bad, seen = check_who_first(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'who strikes first: %d of %d cases differ' % (bad, seen)); fails += bool(bad)
         bad, seen, most = check_formations(bench, T, a.cases, show=a.show)

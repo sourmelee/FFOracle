@@ -30,6 +30,12 @@ commit as the changelog entry.
   line, in a group of their own, linked to the fields and battles they lead to and found by Usage; the world's 151 texts and the names of 30 ways into fields.
 - **Final Fantasy VIII (PlayStation), Characters and Monsters**: the seven figures that walk the world, its 33 vehicles and things, and the 143 monsters, painted from their polygons and
   pictures; a monster's picture also stands beside its record in the Data Browser. Reader: FFSentinel's `ff8_bodies.py` (copied).
+- **Final Fantasy III (Nintendo DS), Battle Sandbox**: a battle played turn by turn by the game's own rules. A party of up to four (job, level, job level, gear, row; *Dress from shops*
+  picks the strongest things shops sell for the level), any battle of the cartridge, the ground, a guest, and the Invincible's guns. Each member gets an order: the commands of his job,
+  his spells with the uses left, things, whom to aim at. The page tells what each action did, who fell, and what the battle left: experience, gil, a thing, levels. The same seed and
+  the same orders give the same battle. Every step is one of FFSentinel's rules that left the same bytes as the cartridge's own routine; the order of the steps is read from the program.
+- **Final Fantasy III (Nintendo DS)**: who may hold, wear and cast what is read. The Data Browser names the jobs of every weapon, piece of armour and spell, and shows each job's four
+  commands and its passive (*Jobs: commands*); the Battle Calculator offers only what the chosen job may wear.
 - **Final Fantasy III (Nintendo DS), Maps, Script Tools and Export.**
   - **Maps**: all 352 maps and the four worlds as plans from above, painted from the ground the game walks on (its 3D models are not read yet). The higher a floor, the lighter;
     what cannot be reached from the exits is dark; the colour of an edge says whom it stops: people, the canoe, ships, airships or the camera. The worlds are put together from

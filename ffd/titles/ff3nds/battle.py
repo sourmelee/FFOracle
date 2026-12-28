@@ -89,6 +89,11 @@ class Rules:
         head = str(text).split(" ")[0]
         return int(head) if head.lstrip("-").isdigit() else 0
 
+    def special_name(self, number) -> str:
+        """The name of an attack that only monsters have."""
+        row = self.game.tables.row("monster_special_attack", number)
+        return (row.name if row else "") or f"attack {number}"
+
     # ----------------------------------------------------------- reckoning
     def member(self, s: Setup):
         return self.R.make_member(self.T, s.job, s.level, s.right, s.left, s.head, s.body, s.arms, job_level=s.job_level, back=s.back,

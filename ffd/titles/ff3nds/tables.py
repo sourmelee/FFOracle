@@ -17,14 +17,14 @@ SCHEMA = "data/ff3_nds.json"
 SIZES = {"u8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4}
 #: tables shown first, under plain names; the others follow by the makers' names
 FIRST = {"monster_parameter": "Monsters", "monster_special_attack": "Monsters' special attacks", "items": "Things", "weapons": "Weapons", "armour": "Armour", "magic": "Magic, songs, summons and attacks",
-         "key_items": "Key items", "player_job_status_table": "Jobs: growth", "player_ability_paramter": "Commands and abilities",
+         "key_items": "Key items", "player_job_status_table": "Jobs: growth", "player_initialize_paramter": "Jobs: commands", "player_ability_paramter": "Commands and abilities",
          "monster_party_table": "Battles", "event_monster_party_table": "Battles of the story", "drop_item_table": "Drops, and what can be stolen",
          "geography": "Grounds: what Terrain does", "shops": "Shops", "npc_parameter": "Guests who fight beside the party", "exp": "Experience by level"}
 #: columns shown at first
 SHOWN = {"monster_parameter": ["level", "hp", "attack", "defense", "magic_defense", "actions", "weak_elements", "special_attack_1", "special_attack_2", "exp", "gil", "drop_table"],
-         "weapons": ["attack", "hit", "attack_elements", "state", "state_percent", "strong_against", "price"],
-         "armour": ["defense", "magic_defense", "elements_withstood", "states_withstood", "price"],
-         "magic": ["level", "class", "power", "elements", "states", "targets", "reflected"],
+         "weapons": ["attack", "hit", "attack_elements", "state", "state_percent", "strong_against", "price", "jobs"],
+         "armour": ["defense", "magic_defense", "elements_withstood", "states_withstood", "price", "jobs"],
+         "magic": ["level", "class", "power", "elements", "states", "targets", "reflected", "jobs"],
          "items": ["hp", "states", "spell", "price"], "shops": ["kind", "thing_1", "thing_2", "thing_3", "thing_4", "thing_5", "thing_6"],
          "npc_parameter": ["level", "strength", "vitality", "agility", "intellect", "mind", "weapon_1", "action_1", "action_1_percent", "action_2", "action_2_percent"]}
 JOBS = ("Freelancer", "Onion Knight", "Warrior", "Monk", "White Mage", "Black Mage", "Red Mage", "Ranger", "Knight", "Thief", "Scholar", "Geomancer",
@@ -33,7 +33,7 @@ JOBS = ("Freelancer", "Onion Knight", "Warrior", "Monk", "White Mage", "Black Ma
 ELEMENTS = ["undead, or mending", "bit 1", "drain", "lightning", "ice", "fire", "water", "earth", "light", "wind", "dark blade"]
 STATES = ["paralysis", "sleep", "confusion", "petrification", "toad", "silence", "mini", "blind", "poison", "KO", "near death"]
 BITS = {"attack_elements": ELEMENTS, "elements_withstood": ELEMENTS, "weak_elements": ELEMENTS, "elements": ELEMENTS,
-        "state": STATES, "states": STATES, "states_withstood": STATES}
+        "state": STATES, "states": STATES, "states_withstood": STATES, "jobs": list(JOBS)}
 VALUES = {("magic", "class"): {"0": "damage", "1": "mending", "2": "states", "3": "neither"},
           ("magic", "kind"): {"0": "white", "1": "black", "2": "summon", "3": "song", "4": "Terrain", "5": "a monster's"},
           ("armour", "kind"): {"0": "shield", "1": "head", "2": "body", "3": "arms"},
@@ -45,7 +45,8 @@ VALUES = {("magic", "class"): {"0": "damage", "1": "mending", "2": "states", "3"
 THINGS = ("items", "weapons", "armour", "magic", "key_items")
 #: a field whose number is a row of the table named (``None``: one of the things)
 LINKS = {"drop_table": "drop_item_table", "spell": "magic", "song": "magic", "special_attack_1": None, "special_attack_2": None,
-         "weapon_1": None, "weapon_2": None, "action_1": None, "action_2": None, "action_3": None}
+         "weapon_1": None, "weapon_2": None, "action_1": None, "action_2": None, "action_3": None,
+         **{f"command_{k}": "player_ability_paramter" for k in (1, 2, 3, 4)}, "passive_1": "player_ability_paramter", "passive_2": "player_ability_paramter"}
 SOURCE = "FFSentinel, data/ff3_nds.json"
 
 

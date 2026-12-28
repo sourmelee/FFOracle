@@ -68,7 +68,7 @@ class WithoutACartridgeTests(unittest.TestCase):
         self.assertEqual((edition.game, edition.family), ("Final Fantasy III", "ff3nds"))
         self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "data": ["Browser"], "battle": ["Battle Calculator"],
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "data": ["Browser"], "battle": ["Battle Sandbox", "Battle Calculator"],
                                  "text": ["Text"]})
 
     def test_what_the_ground_says(self):
@@ -206,6 +206,51 @@ class RetailTests(unittest.TestCase):
             self.assertEqual(count, len([p for p in Path(folder).rglob("*") if p.is_file()]))
             self.assertIn("place_name message=1000501   ; Ur", (Path(folder) / "events" / "t01_01.txt").read_text(encoding="utf-8"))
 
+    def test_what_a_job_may_do(self):
+        tables, rules = self.game.tables, self.game.rules
+        knight = tables.row("player_initialize_paramter", 8)
+        self.assertEqual([str(v) for v in knight.fields.values()], ["1 (Attack)", "6 (Magic)", "21 (Defend)", "4 (Item)", "10 (Cover)", "0"])
+        self.assertEqual(str(tables.row("weapons", 1127).fields["jobs"]), "323 (Freelancer, Onion Knight, Red Mage, Knight)")
+        may = lambda job, place, number: rules.R.may_wear(rules.T, job, place, number)
+        self.assertEqual((may(8, 0, 1127), may(8, 2, 1127), may(3, 0, 1127)), (True, False, False))
+        harp, bow, arrow, sword = (next(n for n, row in rules.T.weapons.items() if row[0] == kind) for kind in (16, 7, 8, 2))
+        agree = lambda right, left: rules.R.hands_agree(rules.T, right, left)
+        self.assertEqual((agree(harp, 0), agree(harp, sword), agree(bow, arrow), agree(bow, sword), agree(arrow, 0), agree(sword, sword)), (True, False, True, False, False, True))
+
+    def test_the_sandbox(self):
+        from ffd.titles.ff3nds.sandbox import HEROES, Battle, Fighter, Order, Plan, encounter, outfit
+        rules = self.game.rules
+        gear = [outfit(rules, job, 20) for job in range(23)]
+        for job, things in enumerate(gear):
+            self.assertTrue(rules.R.hands_agree(rules.T, things["right"], things["left"]), job)
+            for place, slot in enumerate(("right", "left", "head", "body", "arms")):
+                self.assertTrue(not things[slot] or rules.R.may_wear(rules.T, job, place, things[slot]), (job, slot))
+        party = [Fighter(HEROES[i], job, 20, 20, **gear[job]) for i, job in enumerate((2, 5, 4, 9))]
+        foes = encounter(rules, 40, False)
+        self.assertEqual({rules.monsters[n] for n in foes}, {"Pugman"})
+
+        def played(seed):
+            battle = Battle(rules, Plan(party, foes, 2, 2, seed=seed, stock={5001: 3}))
+            self.assertEqual([name for _k, name in battle.commands(3)], ["Attack", "Steal", "Flee", "Item", "Front / Rear", "Run Away"])
+            self.assertIn("Fire (level 1", battle.choices(1, 5)[0][1])
+            while not battle.result:
+                orders = {i: battle.suggested(i) for i in range(4) if battle.can_be_told(i)}
+                if battle.turns == 0 and 3 in orders:
+                    orders[1], orders[2], orders[3] = Order(5, 4101, battle.names[4]), Order(7, 5001, "Luneth"), Order(8, 0, battle.names[5])
+                battle.play(orders)
+            return battle
+        first, again, other = played(3), played(3), played(4)
+        self.assertEqual(first.lines, again.lines)                                     # the same seed and orders: the same battle
+        self.assertNotEqual(first.lines, other.lines)
+        self.assertEqual((first.result, first.fight.stock[5001] <= 3), ("won", True))
+        told = "\n".join(text for _kind, text in first.lines)
+        for words in ("Arc casts Fire: Pugman A", "Refia uses Potion: Luneth 50 HP back", "Ingus tries to steal", "Pugman A falls", "experience"):
+            self.assertIn(words, told)
+        for i, b in first.fight.battlers.items():
+            self.assertGreaterEqual(b.get_hp()[0], 0)
+        with self.assertRaises(ValueError):
+            Battle(rules, Plan([None] * 4, foes))
+
     def test_rules(self):
         rules = self.game.rules
         setup = Setup(job=2, level=30, job_level=30, right=1111, left=3001, monster=30)
@@ -276,6 +321,19 @@ class RetailTests(unittest.TestCase):
             calculator.vars["level"].set("abc")
             app.update()
             self.assertEqual(calculator.big.cget("text"), "-")
+            sandbox = pages["Battle Sandbox"]
+            app.open_view(type(sandbox))
+            sandbox.start()
+            app.update()
+            self.assertGreaterEqual(len(sandbox.state.get_children()), 5)
+            sandbox.orders[1]["kind"].set("Magic")
+            sandbox._ordered(1)
+            self.assertTrue(sandbox.orders[1]["what"].get())
+            sandbox.play()
+            sandbox.play_out()
+            app.update()
+            self.assertIn(sandbox.battle.result, ("won", "lost", "away"))
+            self.assertIn("Turn 1", sandbox.story.get("1.0", "end"))
             maps, scripts = pages["Maps"], pages["Scripts"]
             app.open_view(type(maps))
             maps.goto(1)

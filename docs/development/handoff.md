@@ -278,13 +278,19 @@ cartridge: `tests.test_ff3_nds` 12 of 12; `view_check.py --title` opens Data Bro
 Not run: Windows, and the window by hand. Next for this entry: a capability and the game's methods for each thing FFSentinel decodes next (event scripts, maps, pictures), and a
 `Side` for Compare when the PSP version is read. Retail test: `FF3_NDS_CARTRIDGE`.
 
+**After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), Battle Sandbox** (the owner left the order to this lane: "the path you deem optimal"). `ffd/titles/ff3nds/sandbox.py` (the battle, no Tk) and
+`sandbox_tab.py` (the page, first under Battle Sandbox, the calculator second). It plays FFSentinel's `Fight.turn`; new there and copied: each job's commands, `may_wear`, `may_cast`, `hands_agree`, `grown_hp`. Checked on Linux
+(Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 18 of 18; 250 battles with parties, gear, orders and guests picked by chance played to their end without an error; the page looked at
+as a picture of the window. The whole suite before it (Maps and Script Tools): 2,297 tests; one failure and three errors, all from files this workspace has not (Dimensions' data, `pytest`). Limits: the show's own draws of chance are not in it; no change of
+equipment in battle; a stock of 20 Potions and 10 Hi-Potions. Next: menus, pictures and sound as FFSentinel reads them.
+
 **After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), Maps, Script Tools and Export** (owner: these two pages when they are decoded; no version bump). New in
 `ffd/titles/ff3nds/`: `maps.py` (`Plans`), `scripts.py`, `export.py`; `data.py` hands the plans on and writes the notes; `views.py` has no stand-ins any more and opens a box's thing in its own
 table. `_NDS` in `editions.py` gained `maps`, `scripts` and `export`. Copied from FFSentinel at de56eaa: `ff3_nds_maps.py`, `data/ff3_nds_script.json`, `ff3_nds_rules.py`. Checked on Linux
 (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 16 of 16 (all 356 maps drawn, every exit leads to a map that is there, every link of every script to a
 row that is there, the jumps from a box to its script and its thing); Maps and Script Tools looked at as pictures of the window. The plans agree with the game's known geography (coast of the Floating
 Continent, the four quarters of Saronia). Not run: Windows, and the window by hand. Limits: plans, not the game's own pictures (its models come last, by the owner's order); floors above each
-other are drawn into one. Next: a sandbox that plays a turn (`Fight.turn`), then menus, pictures and sound as FFSentinel reads them.
+other are drawn into one.
 
 **After 0.66.0, unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), the rest of battle.** FFSentinel's `ff3_nds_rules.py` (copied, at 96a3547) now holds the battle whole: a whole action from its start, the fallen, the end of a turn, guests, rewards and the points of jobs and hands, each equal to the cartridge's routine on the bench; `Fight.turn` plays a turn in the program's order. The calculator shows *A turn* and *What it leaves* (`Rules.turn`, `Rules.rewards` in `ffd/titles/ff3nds/battle.py`); the Data Browser shows *Guests* (`npc_parameter`, every field named). A sandbox that plays turns is not built. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 12 of 12; the calculator looked at as a picture.
 

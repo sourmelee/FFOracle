@@ -10,8 +10,8 @@ from .tables import JOBS
 
 MISSING = "Load the cartridge of Final Fantasy III for Nintendo DS (.nds, USA) in Project > Sources."
 HINT = ("Every rule here gave the same bytes as the cartridge's own routine on a bench (FFSentinel, docs/games/ff3-nds-rules.md). A rule with chance in it is "
-        f"tried {TRIES:,} times with draws from a fixed seed, so the same choices always show the same numbers. Not asked: whether the job may wear a thing "
-        "(that table is not read yet), the skill of a hand beyond the job level given, and what magic or states added before the blow. "
+        f"tried {TRIES:,} times with draws from a fixed seed, so the same choices always show the same numbers. The lists of gear offer what the "
+        "job may wear; any spell can be tried. Not asked: the skill of a hand beyond the job level given, and what magic or states added before the blow. "
         "The most HP of a member come from the levels it gained one by one and are not shown.")
 #: (key, label, what the box offers or None for a number, start)
 MEMBER = (("job", "Job", "job", "2 Warrior"), ("level", "Level", None, "20"), ("job_level", "Job level", None, "20"), ("right", "Right hand", "right", NONE),
@@ -51,6 +51,7 @@ class CalculatorTab(TabBase):
         self.table.pack(side="left", fill="both", expand=True)
         ttk.Label(right, text=HINT, wraplength=680, justify="left", style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
         body.add(right, weight=2)
+        self.vars["job"].trace_add("write", lambda *_a: self._gear())
 
     def _group(self, parent, title, rows):
         frame = ttk.LabelFrame(parent, text=title)
@@ -76,7 +77,19 @@ class CalculatorTab(TabBase):
         if self.rules is not None:
             for what, box in self.boxes.items():
                 box.configure(values=self.rules.choices(what))
+            self._gear()
         self._reckon()
+
+    def _gear(self):
+        """Offer what the chosen job may hold and wear, and put away what it may not."""
+        if self.rules is None:
+            return
+        job = self.rules.number(self.vars["job"].get())
+        for place, slot in enumerate(("right", "left", "head", "body", "arms")):
+            values = [c for c in self.rules.choices(slot) if c == NONE or self.rules.R.may_wear(self.rules.T, job, place, self.rules.number(c))]
+            self.boxes[slot].configure(values=values)
+            if self.vars[slot].get() not in values:
+                self.vars[slot].set(NONE)
 
     def setup(self) -> Setup:
         """What the fields say; ``ValueError`` names the field that is no number."""

@@ -127,10 +127,11 @@
   "player_ability_paramter": {"size": 8, "count": 50, "evidence": "MEDIUM: 50 rows that count from 0",
    "fields": [
     [0, "u16", "number", "MEDIUM", ""],
-    [2, "u16", "command_message", "MEDIUM", "a message of eureka_battle.msd (11 to 64, the names of commands)"]
+    [2, "u16", "command_message", "MEDIUM", "a message of eureka_battle.msd (11 to 64, the names of commands)"], [4, "u8", "passive", "HIGH", "1 for the five that work without being chosen: Cover, Counterattack, Air Support, Alchemy, Dual Wield; only Cover and Alchemy belong to a job"]
    ]},
-  "player_initialize_paramter": {"size": 12, "count": 23, "evidence": "MEDIUM: 23 jobs",
-   "fields": []},
+  "player_initialize_paramter": {"size": 12, "count": 23, "evidence": "HIGH: a row a job (02016810)",
+   "fields": [[0, "u16", "command_1", "HIGH", "a row of player_ability_paramter. 02016810 copies the row into the member when it takes the job: the four commands of its menu"], [2, "u16", "command_2", "HIGH", ""], [4, "u16", "command_3", "HIGH", ""], [6, "u16", "command_4", "HIGH", ""],
+    [8, "u16", "passive_1", "HIGH", "a row of player_ability_paramter that works without being chosen (020196A4): Cover (Knight) and Alchemy (Scholar) are the only two a job has; 0 for none"], [10, "u16", "passive_2", "HIGH", ""]]},
   "items": {"size": 44, "count": 36, "evidence": "HIGH: ARM9 02017D30 counts the part in steps of 44",
    "fields": [
     [0, "u16", "kind", "", ""],
@@ -160,6 +161,7 @@
     [15, "u8", "weight", "HIGH", "02018E20, 020F9AAC"],
     [28, "u32", "price", "MEDIUM", ""],
     [32, "u32", "sale", "MEDIUM", ""],
+    [36, "u32", "jobs", "HIGH", "a bit a job (0 Freelancer to 22 Ninja): who may hold it. 02015FC0, asked by 02016488; equal on the bench (may_wear, may_cast)"],
     [40, "s16", "attack", "HIGH", "0201715C copies 28h to 35h into the hand; equal to the number in the description of every weapon that has one"],
     [42, "u8", "hit", "HIGH", "half of it is added to the chance to hit"],
     [43, "u8", "state_percent", "HIGH", "020FB884"],
@@ -183,6 +185,7 @@
     [15, "u8", "weight", "HIGH", "02018E20, 020F9AAC"],
     [28, "u32", "price", "MEDIUM", ""],
     [32, "u32", "sale", "MEDIUM", ""],
+    [36, "u32", "jobs", "HIGH", "a bit a job (0 Freelancer to 22 Ninja): who may wear it. 02015FC0, asked by 020163D0; equal on the bench (may_wear, may_cast)"],
     [40, "s16", "defense", "HIGH", "020170C4 sums it over what is worn, at most 9,999; equal to the number in the description of every piece"],
     [42, "s16", "magic_defense", "HIGH", "02017098 sums it"],
     [46, "u8", "unknown_2E", "", "020170C4 sums it into the second word of the defence values"],
@@ -199,8 +202,10 @@
     [4, "u16", "name_message", "HIGH", ""],
     [6, "u16", "description_message", "HIGH", ""],
     [15, "u8", "slowness", "HIGH", "overlay 0 020FD734: taken from the number a battler's place in the turn is drawn around (020FD7B0, 020FD760), so a strong spell acts later; 1 to 12; equal on the bench (turn_order)"],
+    [16, "u8", "in_battle", "HIGH", "02015EF4: not 0 for what may be cast in battle"], [17, "u8", "outside", "HIGH", "02015EF4: not 0 for what may be cast on the map"],
     [22, "u16", "targets", "MEDIUM", "bits; overlay 0 020E5E48 (Terrain) and 020E5A40 (Sing) read 2 as one monster at random (020DF3EC), 80h as one member at random (020DF344), 200h as every member who stands (020D277C), 8 or anything else as every monster who stands (020D27F8); HIGH for these, equal on the bench; the other bits are not read yet"],
     [24, "s16", "side", "HIGH", "overlay 0 020E43BC: whom a monster casts it at: 0 the party, 2 to 4 its own side (2 what helps one, 3 what helps all, 4 what takes states away)"],
+    [36, "u32", "jobs", "HIGH", "a bit a job (0 Freelancer to 22 Ninja): who may cast it. 02015FC0, asked by 02015EF4 (not for kind 3, the songs); equal on the bench (may_wear, may_cast)"],
     [40, "u8", "level", "HIGH", "overlay 0 020CE814: casting spends one use of this level of magic (0 to 7); three white, three black and three summons' rows for each"],
     [42, "s16", "power", "HIGH", "overlay 0 020FB320 (damage: with the job level, less the target's magic defence and mind, times intellect / 3), 020FB1DC (mending), 020F9C24 (Terrain); equal on the bench (magic_damage, magic_mending, terrain)"],
     [45, "u8", "class", "HIGH", "overlay 0 020E3A54: 0 damage (020E373C), 1 mending and taking states away (020E35B0), 2 states (020E34D8), 3 neither (020E34B8)"],

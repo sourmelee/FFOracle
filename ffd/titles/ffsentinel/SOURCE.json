@@ -205,8 +205,8 @@
   "schemas/ff8_field_script.json": "e5c114339721e3d5249523d1ac83a7570582a0c93ad7bcafcbda75a0fe66dfb2",
   "tools/nds.py": "f4d05c41a3e86bc39aa6b1ef7a26ae819ed4d930152826578b7539a537a9fe1f",
   "tools/ff3_nds.py": "fe261c8f0bda8441f1260084af9b4aeb49a04721ef947af32b66dad47c5620a7",
-  "tools/ff3_nds_rules.py": "a3882bd4e6f7a67e245f9fac2cf359c174fe7ae700bfed3edee3cf91d39e1463",
-  "data/ff3_nds.json": "a6818b7b3685696879d4b92a206c48f28fe164f1a13c5756c9fca481e71b8dfe",
+  "tools/ff3_nds_rules.py": "803eebbf26136c2d3f52a44e193b5d186ab7656656d1f3941e512013beb06d5a",
+  "data/ff3_nds.json": "958d18096ac23470cba935d72e3cd299ca17b2bfe2d414620b39cd7d3d69741c",
   "tools/ff8_world.py": "fc5c7743ad8d194b85ba524aa6b242a07835cdb3dd7e5b3f5d43318a249aaa0e",
   "tools/ff8_bodies.py": "21dbbe862bc258322da540e8e116886ea50ffbe78fe21ba7ec3f30a77dda6740",
   "tools/ff3_nds_maps.py": "375a935dab9802a0aea591a37ceabd73ce516df2c0ec8034f6fa2b1fdf3e7655",
@@ -266,13 +266,13 @@
   "tools/ff8_scene.py": "57ebd2ff2e80cdc5f787cabceaf5b7615572f41e",
   "schemas/ff8_psx.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
   "schemas/ff8_field_script.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
-  "tools/nds.py": "de56eaa84c5c63e4a7251d2ab160d7b918192a07",
-  "tools/ff3_nds.py": "de56eaa84c5c63e4a7251d2ab160d7b918192a07",
-  "tools/ff3_nds_rules.py": "de56eaa84c5c63e4a7251d2ab160d7b918192a07",
-  "data/ff3_nds.json": "de56eaa84c5c63e4a7251d2ab160d7b918192a07",
+  "tools/nds.py": "44a6df99d03af69d944c4b29690f30c17e712e8d",
+  "tools/ff3_nds.py": "44a6df99d03af69d944c4b29690f30c17e712e8d",
+  "tools/ff3_nds_rules.py": "44a6df99d03af69d944c4b29690f30c17e712e8d",
+  "data/ff3_nds.json": "44a6df99d03af69d944c4b29690f30c17e712e8d",
   "tools/ff8_world.py": "c4ce63af4fedd159b3d27ce89f05b03b961cacf9",
   "tools/ff8_bodies.py": "eb80362e17857509a40f9a377bfb656ac1b83421",
-  "tools/ff3_nds_maps.py": "de56eaa84c5c63e4a7251d2ab160d7b918192a07",
-  "data/ff3_nds_script.json": "de56eaa84c5c63e4a7251d2ab160d7b918192a07"
+  "tools/ff3_nds_maps.py": "44a6df99d03af69d944c4b29690f30c17e712e8d",
+  "data/ff3_nds_script.json": "44a6df99d03af69d944c4b29690f30c17e712e8d"
  }
 }
