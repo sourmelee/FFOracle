@@ -20,6 +20,12 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy VII (PlayStation), Maps**: two boxes beside the marks, *People as figures* and *Floor*. The first draws every person where the script that runs at once
+  puts them, standing as a figure in its first frame, turned to its facing and hidden behind the parts of the picture that lie nearer; people the script hides at first
+  are left out. The second draws the edges of the floor's triangles as the field's camera sees them. A page shows such boxes for any game whose reader offers
+  `map_layers`; `map_image(number, layers)` takes them. The reader is FFSentinel's new `ff7_scene.py` (copied; `ffsentinel_sync.py` lists it). How sure: the facing from
+  804 ways between fields (mean cosine 0.89 against 0.15 for the next reading), size, stance and depth by eye on four fields.
+
 - **The six Pixel Remasters (Steam)**: Final Fantasy to Final Fantasy VI each have a new entry, *Pixel Remaster (Steam)*, under their own title beside the older versions. Choose the folder Steam installed (or the `.exe` in it); nothing in it is changed.
   Every floor drawn dot for dot with its ways, people, chests and events; every script in words, linked to floors, tables and other scripts, with a search for uses; the game's own 91 to 96 tables with each number beside what it leads to
   and each column's meaning and how sure it is; figures, weapons, monsters, sheets of squares and grounds; all texts in twelve languages behind their keys; everything exports. An unpacked package of the Android version in the second field stands beside

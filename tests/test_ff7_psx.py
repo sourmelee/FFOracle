@@ -36,6 +36,15 @@ class WithoutADiscTests(unittest.TestCase):
                 names = [f["name"] for f in table["fields"]]
                 self.assertEqual(len(names), len(set(names)), key)
 
+    def test_a_figure_is_set_into_a_field_upright_and_by_its_facing(self):
+        scene = tool("ff7_scene")
+        matrix, place = scene.root((10, 20, 30), 0, 512)                  # facing 0: the front (less z) along less y, an eighth of its size
+        moved = lambda p: tuple(round(sum(matrix[3 * i + j] * p[j] for j in range(3)) + place[i], 6) for i in range(3))
+        self.assertEqual(moved((0, 0, -8)), (10, 19, 30))
+        self.assertEqual(moved((0, -8, 0)), (10, 20, 31))                 # its up (less y) is the field's z
+        matrix, place = scene.root((0, 0, 0), 64, 4096)                   # facing 64: along more x
+        self.assertEqual(tuple(round(matrix[3 * i + 2] * -1, 6) for i in range(3)), (1, 0, 0))
+
     def test_the_first_bodies_are_the_members_in_order(self):
         self.assertEqual(list(BODIES)[:9], list(tool("ff7_battle_models").MEMBER_FILES))
 
@@ -126,6 +135,29 @@ class RetailTests(unittest.TestCase):
                     self.assertTrue(game.line(kind, item))
             self.assertTrue(game.notes(number))
         self.assertEqual([t.get("nowhere") for t in game.objects(1002)["triggers"]], [True])
+
+    def test_people_and_floor_are_drawn_into_a_field(self):
+        game = self.game
+        self.assertEqual(set(game.map_layers), {"figures", "floor"})
+        number = next(n for n, f in game.fields.items() if f.name == "jetin1")
+        plain, _tile = game.map_image(number)
+        people, _tile = game.map_image(number, ("figures",))
+        floor, _tile = game.map_image(number, ("floor",))
+        both, _tile = game.map_image(number, ("floor", "figures", "no such layer"))
+        self.assertEqual({image.size for image in (people, floor, both)}, {plain.size})
+        dots = lambda image: [image.tobytes()[i:i + 4] for i in range(0, 4 * image.width * image.height, 4)]
+        differing = lambda a, b: sum(1 for x, y in zip(dots(a), dots(b)) if x != y)
+        self.assertGreater(differing(plain, people), 300)                # thirteen people stand in it
+        self.assertGreater(differing(plain, floor), 300)
+        self.assertGreater(differing(people, both), 300)
+        self.assertEqual(sum(1 for dot in dots(floor) if dot == bytes((0, 255, 0, 255))), differing(plain, floor))
+        self.assertIs(game.map_image(number)[0], plain)                    # the plain picture is still the kept one
+        world, _tile = game.map_image(1000, ("figures",))
+        self.assertIs(world, game.map_image(1000)[0])                      # a world has no such layers
+        scene = tool("ff7_scene")
+        ways, means = scene.facing_check(game.disc)
+        self.assertEqual(max(means, key=means.get), (1, 3))                # facing 0 looks along less y
+        self.assertGreater(means[(1, 3)], 0.85)
 
     def test_every_field_has_a_picture(self):
         for number in self.game.fields:

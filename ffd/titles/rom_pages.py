@@ -331,6 +331,9 @@ class MapTab(_Rom, TabBase):
         for kind, (label, _colour) in KINDS.items():
             self.marks[kind] = tk.BooleanVar()
             ttk.Checkbutton(bar, text=label, variable=self.marks[kind], command=self._draw).pack(side="left", padx=(8, 0))
+        self.layer_bar = ttk.Frame(bar)                      # what a game can draw into the picture itself (its ``map_layers``)
+        self.layer_bar.pack(side="left", padx=(12, 0))
+        self.layers = {}
         self.note = ttk.Label(bar, text="")
         self.note.pack(side="left", padx=12)
 
@@ -377,6 +380,15 @@ class MapTab(_Rom, TabBase):
 
     def on_data_change(self):
         self.game, self.current = self._game(), None
+        for child in self.layer_bar.winfo_children():
+            child.destroy()
+        self.layers = {}
+        offered = getattr(self.game, "map_layers", {}) if self.game else {}
+        if offered:
+            ttk.Label(self.layer_bar, text="Draw").pack(side="left")
+        for name, label in offered.items():
+            self.layers[name] = tk.BooleanVar()
+            ttk.Checkbutton(self.layer_bar, text=label, variable=self.layers[name], command=self._draw).pack(side="left", padx=(8, 0))
         self.panel.show(None)
         for tree in self.lists.values():
             tree.delete(*tree.get_children())
@@ -426,7 +438,8 @@ class MapTab(_Rom, TabBase):
     def _draw(self):
         if self.current is None:
             return
-        image, tile = self.game.map_image(self.current)
+        drawn = tuple(name for name, var in self.layers.items() if var.get())
+        image, tile = self.game.map_image(self.current, drawn) if drawn else self.game.map_image(self.current)
         kinds = [kind for kind, var in self.marks.items() if var.get()]
         if kinds:
             image = draw_objects(image, self.game.objects(self.current), tile, kinds)

@@ -175,18 +175,24 @@ class Ff7Game:
                 outside = {} if x < wide * 4 and y < high * 4 else {"nowhere": True}       # one under water
                 found["triggers"].append({"x": x * LAND / SQUARE, "y": y * LAND / SQUARE, "wide": LAND // SQUARE, "high": LAND // SQUARE, "script": key, **outside})
 
-    def map_image(self, number: int):
-        """(image, dots a square)."""
-        if number not in self._images:
+    #: what the Maps page can draw into a field's picture, beside its marks (``map_image(number, layers)``)
+    map_layers = {"figures": "People as figures", "floor": "Floor"}
+
+    def map_image(self, number: int, layers=()):
+        """(image, dots a square). ``layers``: names of ``map_layers`` to draw into a field's picture: the people where the script that runs at
+        once puts them, standing as figures among the tiles (those it hides are left out), and the edges of the floor. A world has none."""
+        layers = tuple(sorted(set(layers) & set(self.map_layers))) if number not in WORLDS else ()
+        key = (number, layers) if layers else number
+        if key not in self._images:
             if number in WORLDS:
                 image = self._land(WORLDS[number][0])
             else:
-                made = self.fields[number].picture()
+                made = tool("ff7_scene").scene(self.disc, self.fields[number], floor="floor" in layers, with_people="figures" in layers) if layers else self.fields[number].picture()
                 image = canvas_image(*made[:3]) if made else Image.new("RGBA", (64, 64))
             if len(self._images) >= self.kept:
                 self._images.pop(next(iter(self._images)))
-            self._images[number] = image
-        return self._images[number], SQUARE
+            self._images[key] = image
+        return self._images[key], SQUARE
 
     def _land(self, world, change: int = 0) -> Image.Image:
         """A world from above, by the pictures of its triangles."""

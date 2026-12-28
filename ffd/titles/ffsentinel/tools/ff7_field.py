@@ -266,8 +266,9 @@ class Field:
         self.rows_left = rows[at:]
         return out
 
-    def picture(self, only=None, states=False, edge=0):
-        """The picture behind, layers 1 and 2 (and 3, 4 if asked): pieces that a script shows appear in their first state."""
+    def picture(self, only=None, states=False, edge=0, layer=None):
+        """The picture behind, layers 1 and 2 (and 3, 4 if asked): pieces that a script shows appear in their first state.
+        ``layer``: dots of figures as (depth, x, y, red, green, blue), x and y from the middle of the screen like the tiles; each is drawn among the tiles of layer 2 when its turn comes."""
         mem = self.memory(); word = memoryview(mem).cast('H'); layers = self.layers(); use = only or (1, 2)
         every = [(n, t) for n, l in enumerate(layers, 1) for t in l if n in use]
         if not every: return None
@@ -294,11 +295,20 @@ class Field:
                             old = rgb[k:k + 3]
                             r = [min(255, max(0, ((m + e) >> 1, m + e, m - e, m + e // 4)[mix])) for m, e in zip(old, r)]
                         rgb[k:k + 4] = bytes((*r, 255))
+        dots = sorted(layer or (), reverse=True); done = [0]
+        def figures(nearer_than):
+            while done[0] < len(dots) and dots[done[0]][0] >= nearer_than:
+                _d, x, y, r, g_, bl = dots[done[0]]; done[0] += 1
+                if x0 <= x < x0 + w and y0 <= y < y0 + h: k = 4 * ((y - y0) * w + x - x0); rgb[k:k + 4] = bytes((r, g_, bl, 255))
         for n in (3, 1, 2, 4):
             if n not in use: continue
             l = layers[n - 1]
             if n == 2: l = [t for t in l if not t[7] & 0x7F] + [t for t in l if t[7] & 0x7F and (states or t[8] == 1)] ; l = sorted(l, key=lambda t: -t[6])
-            for t in l: paint(n, t)
+            if n == 4: figures(-1 << 30)
+            for t in l:
+                if n == 2: figures(t[6])
+                paint(n, t)
+        figures(-1 << 30)
         return w, h, bytes(rgb), x0, y0
 
 
