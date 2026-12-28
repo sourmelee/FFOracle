@@ -548,6 +548,214 @@ def ff3_weapons_add(K, target, weapons, draw):
     return laid, new
 
 
+SUMMON, TWIN = 9, 22                                                      # type_id of FF4's summons and of its spells for two
+STRUCK_ALWAYS, NEVER_DODGED, PAIRED = 443, 444, 430                       # Last.Defaine.ConditionType: on the caster, on the target, on both who cast together
+FROG = 402                                                                # Last.Defaine.ConditionType: a frog does not dodge a spell
+
+
+def ff4_chances(user, target, spell):
+    """FINAL FANTASY IV: the chance of a spell, its tries, and the chance and the tries of the target's dodge (shared by MagicExecution and AddConditionExection)."""
+    mine, theirs = user.get('conditions', []), target.get('conditions', [])
+    mind = user['magic'] if user.get('monster') else user['spirit'] if spell['kind'] == WHITE else user['intelligence']
+    chance = min(255, spell['accuracy'] + mind // 2)
+    if BLIND in mine: chance = chance // 2 if chance >= 0 else -(-chance // 2)
+    if spell.get('user leads'): chance = min(255, int(chance * 1.25))
+    evasion = target['magic evasion'] // 2 if BLIND in theirs else target['magic evasion']
+    if spell.get('target leads'): evasion = int(evasion * 1.25)
+    return mind, chance, evasion
+
+
+def ff4_condition(K, user, target, spell, draw):
+    """FINAL FANTASY IV: whether a spell lays its condition (Last.Battle.ClacExecuteFF4::AddConditionExection).
+
+    user: monster, magic, spirit, intelligence, conditions. target: party, magic evasion, conditions.
+    spell: accuracy, kind (typeId), user leads, target leads, item, worn (isEquipAbility). Returns the kind of hit."""
+    _mind, chance, evasion = ff4_chances(user, target, spell)
+    hits = sum(chance > draw(0, 99) for _ in range(8 if spell.get('item') and not spell.get('worn') else 1))
+    dodged = evasion > draw(0, 99) if target['party'] else 0                               # a monster does not dodge. A frog should not either: its tries are set to 0, but the loop looks at them after the first
+    if bool(user.get('monster')) == (not target['party']): dodged = 0                              # one's own side: the dodge is drawn and does not count
+    return HIT if hits > dodged else MISS
+
+
+def ff4_adds(K, user, target, damage, draw):
+    """FINAL FANTASY IV: whether a monster's blow lays its condition (Last.Battle.ClacExecuteFF4::AdditionalAttack)."""
+    chance = max(0, (0 if target['withstands'].get(user['adds']) == 1 else 100) - target['magic defense'])
+    if damage == 0: chance += 1
+    return chance >= draw(0, 201)
+
+
+def ff4_throw(K, level, attack, draw):
+    """FINAL FANTASY IV: the damage of a thrown thing (Last.Battle.ClacExecuteFF4::ThrowExecution). level: the thrower's. attack: the thing's."""
+    return min(9999, level * attack + draw(0, 99))
+
+
+def ff4_steal(K, level, their_level, highest, draw):
+    """FINAL FANTASY IV: Steal (Last.Battle.ClacExecuteFF4::StealExecution).
+
+    level: the thief's. their_level: the monster's. highest: the highest HP that the counter-blow is worked out from.
+    Returns (damage to the thief, the place of the thing taken or 0, kind of hit)."""
+    chance = (level - their_level) * 4; chance = min(95, chance if chance >= 0 else 5)
+    if chance >= draw(0, 101):
+        rates = [K['MONSTER_STEAL_RATE_%d' % k] for k in (1, 2, 3)]; number = draw(0, sum(rates)); reached = 0
+        for place, rate in enumerate(rates, 1):
+            reached += rate
+            if number < reached: return 0, place, HIT
+        return 0, 1, HIT
+    if draw(0, 101) < 10: return 0, 0, MISS                             # nothing taken, and nobody noticed
+    part = highest // 256
+    return next(d for least, d in ((32, 514), (16, 258), (2, 2), (0, 4)) if part >= least), 0, MISS
+
+
+def ff4_magic(K, user, target, spell, draw):
+    """FINAL FANTASY IV: the damage of a spell, and healing (Last.Battle.ClacExecuteFF4::MagicExecution; RecoveryExection only calls it).
+
+    user: monster, magic, spirit, intelligence, conditions, partners [intelligence of those who cast with it]. target: party, magic evasion,
+    magic defense, dodges (ConfirmedMagicDefenseCount), conditions, elements {element: how}, immune.
+    spell: base, accuracy, element, kind (typeId), user leads, target leads, item, worn (isEquipAbility), targets (numCount), reach (rangeId),
+    fix (0 none, 1 the base stands, 2 the result stands), mind (baseHitRate). Returns (damage, kind of hit, blows that landed)."""
+    if target.get('immune'): return 0, MISS, 0
+    mine, theirs = user.get('conditions', []), target.get('conditions', []); kind = spell['kind']
+    own = user['intelligence'] + (sum(user.get('partners', ())) if kind == TWIN else 0)
+    _m, chance, evasion = ff4_chances(dict(user, intelligence=own), target, spell)
+    source = user['magic'] if user.get('monster') else user['spirit'] if kind == WHITE else own
+    tries = 1 if spell.get('worn') else 8 if spell.get('item') else source // 4 + 1
+    if STRUCK_ALWAYS in mine or NEVER_DODGED in theirs: chance = 100
+    hits = sum(chance > draw(0, 99) for _ in range(tries))
+    dodges = target['dodges'] if target['party'] and FROG not in theirs else 0
+    if STRUCK_ALWAYS in mine or NEVER_DODGED in theirs: evasion = 0
+    dodged = sum(evasion > draw(0, 99) for _ in range(max(1, dodges)))                            # the loop looks at its tries after the first: 0 of them are 1
+    same = bool(user.get('monster')) == (not target['party'])
+    landed = hits if same else hits - dodged
+    if landed <= 0: return 0, MISS, 0
+    fix = spell['fix']
+    if fix == 2: return min(9999, spell['base']), HIT, landed
+    damage = spell['base']
+    if fix != 1: damage *= 8 if kind == SUMMON else 4; damage += draw(0, damage // 2 + 1)
+    how = target['elements'].get(spell['element'], 0); absorbed = how in (4, 403)
+    if how == 402: damage = 0
+    elif how == HALF: damage //= 2
+    elif absorbed: pass
+    elif how == 401: damage *= 4
+    elif how == WEAK: damage *= 2
+    elif how == 3: return 0, MISS, 0
+    if not same and fix != 1: damage -= target['magic defense']
+    if fix == 1: landed = min(landed, 1)
+    total = min(0xFFFF, min(0xFFFF, damage) * landed)
+    if spell['reach'] not in (2, 4): total = int(total / spell['targets'])
+    total = min(9999, max(1, total))
+    return (-total if absorbed else total), HIT, landed
+
+
+def ff4_word(K, user, target, move, draw):
+    """FINAL FANTASY IV: the moves with a rule of their own (Last.Battle.ClacExecuteFF4::UniqueExection), by the word that the ability names.
+
+    user: attack, meter (ConfirmedDamageDiemeter: how many blows the attacker strikes). target: defense, conditions, withstands.
+    move: word, group [(condition, weight)], laid (the condition that the move names). Returns (damage, kind of hit, 0, conditions laid)."""
+    word = move['word']
+    if word == 'KICK':
+        attack, defense = user['attack'], target['defense']
+        blow = int(single(single(attack * single(user['meter'] * .5)) * .5)); blow += draw(0, attack + 1)
+        return max(1, int(single(blow - single(single(user['meter'] * .5) * defense)))), HIT, 0, []         # the kicker's own number of blows, for the defense as well
+    if word == 'RAND_CONDITION':
+        if not move['group']: return 0, MISS, 0, []
+        number = draw(0, sum(weight for _, weight in move['group'])); reached = 0
+        for condition, weight in move['group']:
+            reached += weight
+            if number < reached: return (0, MISS, 0, []) if target['withstands'].get(condition) == 1 else (0, HIT, 0, [condition])
+        return 0, MISS, 0, []
+    if word == 'COVER': return (0, MISS, 0, []) if DOWN in target['conditions'] else (0, HIT, 0, [move['laid']])
+    return 0, HIT if word in ('BLACK_HOLE', 'ENEMY_ARISE') else MISS, 0, []
+
+
+def ff4_together(K, user, party, move, draw):
+    """FINAL FANTASY IV: which spell two casters bring about together (Last.Battle.ClacExecuteFF4::UniqueExection, PAIR_SKILL_RAND).
+
+    user: conditions. party: [{'paired' (condition 430), 'mp'}], the user first. move: busy (another move of theirs is waiting), group [(ability, the group of conditions that it is for, weight)],
+    needs {group of conditions: [condition]}, costs {ability: MP}, else (the ability when it comes to nothing). Returns the ability, or 0 when nothing is started."""
+    if not move['free'] or not move['group']: return 0
+    two = [p for p in party if p['paired']]
+    if len(two) < 2: return move['else'] if two else 0
+    kinds = []
+    for _, kind, _w in move['group']: kinds += [kind] if kind not in kinds else []
+    mine = next((k for k in kinds if set(move['needs'].get(k, ())) & set(user['conditions'])), 0)
+    rows = [row for row in move['group'] if row[1] == mine]; number = draw(0, sum(w for *_x, w in rows)); reached = found = 0
+    for ability, _k, weight in rows:
+        reached += weight
+        if number < reached: found = ability; break
+    if any(p['mp'] < move['costs'].get(found, 0) for p in two): return move['else']
+    return found or move['else']
+
+
+AIMED, DARKNESS = 18, 14                                                  # type_id of FF4's abilities whose blow does not miss, and that strike all with darkness
+UNDEAD, SLIME = 4, 7                                                      # species_id of FF4
+CHILD, BERSERK = 401, 410                                                 # Last.Defaine.ConditionType
+
+
+def ff4_attack(K, user, target, blow, draw):
+    """FINAL FANTASY IV: one attack with weapons (Last.Battle.ClacExecuteFF4::PhysicalExecution).
+
+    user: monster, attack, accuracy, critical, tries (ConfirmedDamageDiemeter), luck, conditions, elements and races (a monster's own), weapons [None or
+    {attack, elements, races, adds [(condition, weight)]}], armors [None or {defense}], hold ('two', 'bow' or '').
+    target: party, hp, defense, dodges (ConfirmedDefenseCount), evasion, conditions, elements {element: how}, races, withstands, immune.
+    blow: rear, their rear, leads, their lead, jumps, bangles, their bangles, kind (abilityTypeId), reaches (isIgnoreCorps), chance (baseHitRate).
+    Returns (damage, kind of hit, blows that landed, conditions laid)."""
+    mine, theirs = user['conditions'], target['conditions']; monster = bool(user.get('monster')); half = lambda v: 255 if v >= 0x200 else v // 2
+    if target.get('immune'): return 0, MISS, 0, []
+    chance = min(255, blow['chance'] or user['accuracy'])
+    if BLIND in mine: chance = half(chance)
+    near = not blow['reaches'] and not blow['jumps']
+    if near and blow['rear']: chance = half(chance)
+    if blow['leads']: chance = min(255, int(chance * 1.25))
+    if near and blow['their rear']: chance = half(chance)
+    sure = STRUCK_ALWAYS in mine or NEVER_DODGED in theirs
+    if blow['kind'] == AIMED or sure: chance = 100
+    hits = sum(chance > draw(0, 99) for _ in range(max(1, user['tries'])))
+    evasion = 0 if blow['kind'] == AIMED or sure else target['evasion']
+    if BLIND in theirs: evasion //= 2
+    if blow['their lead']: evasion = int(evasion * 1.25)
+    small = {CHILD, FROG} & set(theirs); defense = 0 if small else target['defense']
+    dodged = sum(evasion > draw(0, 99) for _ in range(max(1, 0 if small else target['dodges'])))
+    landed = hits - dodged
+    if landed < 1: return 0, MISS, 0, []
+    attack = user['attack']
+    if blow['kind'] == DARKNESS:
+        if SLIME in target['races']: return 0, MISS, 0, []
+        damage = attack * user['tries'] // 2 + draw(0, attack + 1)
+        if UNDEAD in target['races']: damage //= 4
+        return (damage, HIT, 1, []) if damage > 0 else (0, MISS, 1, [])
+    if BERSERK in mine: attack = int(attack * 1.5)
+    if blow['jumps']: attack *= 2
+    if ACCUMULATE in mine: attack *= 3 if blow['bangles'] else 2
+    if CURSE in mine: attack //= 2
+    if not blow['reaches'] and blow['their rear']: defense *= 2
+    if CURSE in theirs: defense //= 2
+    critical = False
+    if {CHILD, FROG} & set(mine): attack = 1
+    else: critical = user['critical'] * (1 if monster else 2 if user['hold'] else 3) > draw(0, 99)
+    if DEFEND in theirs: defense *= 2
+    if ACCUMULATE in theirs: defense = int(defense / (3 if blow['their bangles'] else 2))
+    if small: attack *= 2
+    damage = attack + draw(0, min(255, attack // 2) + 1)
+    weapons = [w for w in user['weapons'] if w]
+    elements = user['elements'] if monster else [e for w in weapons for e in w['elements']]; how = [v for e, v in target['elements'].items() if e in elements]
+    if 1 in how: damage *= 2
+    elif 401 in how or 403 in how: damage *= 4
+    elif 402 in how: damage = 0
+    elif 2 in how or 4 in how: damage //= 2
+    if not monster and any(r in target['races'] for w in weapons for r in w['races']): damage *= 4
+    elif monster and any(r in target['races'] for r in user['races']): damage //= 2
+    if critical:
+        if monster: damage *= 2
+        elif user['hold']: damage += user['luck'] + sum(w['attack'] for w in user['weapons'][:2] if w) // 2
+        else: damage += user['luck'] + (user['weapons'][1]['attack'] if user['weapons'][1] else user['armors'][1]['defense'] if user['armors'][1] else 0)
+    damage = min(9999, max(1, (damage - defense) * landed)); laid = []
+    if not monster:
+        for w in weapons:
+            for condition, weight in w['adds']:
+                if condition not in target['withstands'] and weight > draw(0, 101): laid.append(condition)
+    return damage, CRITICAL if critical else HIT, landed, laid
+
+
 # -- the test against the program
 
 def single(x):
@@ -1074,7 +1282,190 @@ def ff3_weapons_add_run(w, case, chance):
     return laid, flags[-1]
 
 
-RULES = {3: [('the conditions that weapons add', FF3 + '::AdditionalCondition', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass40_0::*'), ff3_weapons_add, ff3_weapons_add_case, ff3_weapons_add_run, lambda K, c, d: ff3_weapons_add(limits(K, c[2]), *c[:2], d)),
+FF4 = 'Last.Battle.ClacExecuteFF4'                                        # as the makers write it
+
+
+def ff4_start(w, case, chance):
+    P = w.P; w.reset(); w.log = []; w.chance = chance; w.K = dict(w.own, **case[-1]); D = 'Last.Data.'
+    w.plug = w.new('Last.Battle.BattlePlugManager')
+    w.rule('System.SingletonMonoBehaviour`1::get_Instance', lambda w, n: w.new(D + 'Master.MasterManager'))
+    w.rule('System.Object::GetType', lambda w, n: w.new('System.RuntimeType', of=w.things[w.arg(0)].kind)); w.rule('System.Type::Equals', lambda w, n: w.things[w.arg(0)].facts['of'] == w.things[w.arg(1)].facts['of'])
+    w.four = w.room(0x40)
+
+    def four(w, n):                                                    # the answer of four parts is written where the first argument points; the fourth arrives on the stack
+        at, sp = w.arg(0), w.reg('rsp'); w.write(at, struct.pack('<iii', signed(w.arg(1)), signed(w.arg(2)), signed(w.arg(3)))); w.write(at + 0x10, struct.pack('<Q', w.u64(sp + 0x28))); return 0
+    w.rule('System.ValueTuple`4::.ctor', four)
+    return w.new(FF4)
+
+
+def ff4_pair(w, user, target):
+    """Caster and target as the program keeps them, with every number that the case names."""
+    D = 'Last.Data.'; names = {'magic': 'Magic', 'spirit': 'Spirit', 'intelligence': 'Intelligence', 'level': 'Level', 'attack': 'Attack', 'defense': 'Defense', 'agility': 'Agility', 'weight': 'Weight', 'meter': 'DamageDiemeter',
+                               'magic evasion': 'AbilityEvasionRate', 'magic defense': 'AbilityDefense', 'dodges': 'MagicDefenseCount', 'max hp': 'MaxHp', 'power': 'Power', 'evasion': 'EvasionRate', 'evasions': 'DefenseCount', 'accuracy': 'AccuracyRate', 'swings': 'AttackSpeed'}
+    facts = lambda who: {'Confirmed' + names[k]: v for k, v in who.items() if k in names}
+    u = w.new(D + ('EnemyCharacterParameter' if user.get('monster') else 'PlayerCharacterParameter'), ConfirmedConditionList=ff3_conditions(w, user.get('conditions', [])), **facts(user))
+    bears = ff3_conditions(w, target.get('conditions', []))
+    t = w.new(D + ('PlayerCharacterParameter' if target.get('party') else 'EnemyCharacterParameter'), ConfirmedConditionList=bears, CurrentConditionList=bears, ConfirmedResistanceAttributeList=dict(target.get('elements', {})), ConfirmedResistanceCondtionList=dict(target.get('withstands', {})), **facts(target))
+    return u, t
+
+
+def ff4_magic_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    user = {'magic': r.randint(0, 99), 'spirit': r.randint(0, 99), 'intelligence': r.randint(0, 99), 'conditions': r.sample([BLIND, 401, 402, STRUCK_ALWAYS, PAIRED, 12], pick(0, 0, 0, 1, 2)), 'partners': [r.randint(0, 99) for _ in range(pick(0, 1, 1, 2))]}
+    if r.random() < .4: user['monster'] = True
+    target = {'party': r.random() < .5, 'magic evasion': pick(0, 20, 60, r.randint(0, 99)), 'magic defense': pick(0, r.randint(0, 60), r.randint(0, 250)), 'dodges': r.randint(0, 9), 'conditions': r.sample([BLIND, 401, 402, 403, NEVER_DODGED, 12], pick(0, 0, 0, 1, 2)),
+              'elements': {e: pick(0, 1, 2, 3, 4, 5, 401, 402, 403) for e in r.sample(range(1, 9), r.randint(0, 6))}}
+    if r.random() < .03: target['immune'] = True
+    spell = {'base': pick(0, 1, 10, r.randint(0, 200), r.randint(0, 2000)), 'accuracy': pick(0, 50, 100, r.randint(0, 255)), 'element': pick(0, 0, r.randint(1, 8), r.randint(1, 8)), 'kind': pick(1, 2, 2, 3, SUMMON, TWIN), 'targets': pick(1, 1, 2, 3, r.randint(1, 8)), 'reach': pick(0, 1, 2, 3, 4, 5), 'fix': pick(0, 0, 0, 0, 1, 2)}
+    for k, p in (('user leads', .15), ('target leads', .15), ('item', .15), ('worn', .1)):
+        if r.random() < p: spell[k] = True
+    return user, target, spell, {}
+
+
+def ff4_magic_run(w, case, chance, name='MagicExecution'):
+    user, target, spell, tops = case; me = ff4_start(w, case, chance); P = w.P; B = 'Last.Battle.'; u, t = ff4_pair(w, user, target); flag = lambda k: bool(spell.get(k))
+    w.rule(B + 'BattleUtility::HaveMagicalInvalidationCondition', bool(target.get('immune')))
+    unit = lambda who: w.new('BattlePlayerData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', Parameter=who))
+    others = [w.new('Last.Data.PlayerCharacterParameter', ConfirmedConditionList=ff3_conditions(w, [PAIRED]), ConfirmedIntelligence=v) for v in user['partners']] + [w.new('Last.Data.PlayerCharacterParameter', ConfirmedConditionList=[], ConfirmedIntelligence=77)]
+    w.rule(B + 'BattlePlugManager::GetPlayerUnits', lambda w, n: w.list([unit(x) for x in ([] if user.get('monster') else [u]) + others]))
+    values = [spell['base'], *([0] if name[0] == 'R' else []), spell['accuracy'], spell['element'], spell['kind'], 1, flag('user leads'), flag('target leads'), flag('item'), flag('worn'), spell['targets'], spell['reach'], spell['fix'], *([] if name[0] == 'R' else [0]), 0]
+    out = w.room(0x40); w.call(P.address(P.find(FF4 + '::' + name)[0]), out, me, u, t, *values)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
+
+
+def ff4_condition_case(seed):
+    user, target, spell, tops = ff4_magic_case(seed); target.pop('immune', None); del target['magic defense'], target['dodges'], target['elements'], user['partners']
+    return user, target, {k: v for k, v in spell.items() if k in ('accuracy', 'kind', 'user leads', 'target leads', 'item', 'worn')}, tops
+
+
+def ff4_condition_run(w, case, chance):
+    user, target, spell, tops = case; me = ff4_start(w, case, chance); P = w.P; u, t = ff4_pair(w, user, target); flag = lambda k: bool(spell.get(k))
+    return signed(w.call(P.address(P.find(FF4 + '::AddConditionExection')[0]), me, u, t, spell['accuracy'], 0, spell['kind'], 1, flag('user leads'), flag('target leads'), flag('item'), flag('worn'), 0))
+
+
+def ff4_adds_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    return {'adds': pick(0, 7, 8, 9, 10)}, {'magic defense': pick(0, 50, 100, r.randint(0, 130)), 'party': r.random() < .7, 'withstands': {k: r.randint(0, 2) for k in r.sample([0, 7, 8, 9, 10], r.randint(0, 4))}}, pick(0, 0, 1, r.randint(0, 999)), {}
+
+
+def ff4_adds_run(w, case, chance):
+    user, target, damage, tops = case; me = ff4_start(w, case, chance); P = w.P; u, t = ff4_pair(w, dict(user, monster=True), target); w.set(u, 'BaseAdditionalAttack', user['adds'])
+    return bool(w.call(P.address(P.find(FF4 + '::AdditionalAttack')[0]), me, u, t, damage, 0) & 0xFF)
+
+
+def ff4_throw_case(seed): r = random.Random(seed); return r.choice((1, 99, r.randint(1, 99))), r.choice((0, 1, r.randint(0, 255))), {}
+
+
+def ff4_throw_run(w, case, chance):
+    level, attack, tops = case; me = ff4_start(w, case, chance); P = w.P; u, t = ff4_pair(w, {'level': level}, {})
+    return signed(w.call(P.address(P.find(FF4 + '::ThrowExecution')[0]), me, u, t, attack, 0))
+
+
+def ff4_steal_case(seed):
+    r = random.Random(seed); level = r.randint(1, 99); near = level + r.randint(-20, 20)
+    return level, r.choice((max(1, near), max(1, near), r.randint(1, 99))), r.choice((1, 511, 512, 4096, 8192, r.randint(1, 9999))), {'MONSTER_STEAL_RATE_%d' % k: r.randint(1, 80) for k in (1, 2, 3)}
+
+
+def ff4_steal_run(w, case, chance):
+    level, theirs, highest, tops = case; me = ff4_start(w, case, chance); P = w.P; u, t = ff4_pair(w, {'level': level, 'max hp': highest}, {'level': theirs, 'max hp': 9999})
+    type(w).own(w, 'CommonUtility::GetRandWeight')
+    w.rule('System.ValueTuple`3::.ctor', lambda w, n: w.write(w.arg(0), struct.pack('<iii', signed(w.arg(1)), signed(w.arg(2)), signed(w.arg(3)))) or 0)
+    out = w.room(0x40); w.call(P.address(P.find(FF4 + '::StealExecution')[0]), out, me, u, t, 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8))
+
+
+def ff4_word_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v)
+    ids = r.sample([5, 6, 7, 8, 9, 10, 11, 12], r.randint(0, 5))
+    return ({'attack': pick(0, 1, r.randint(0, 255)), 'meter': pick(0, 1, 2, 2, r.randint(0, 9))}, {'defense': pick(0, r.randint(0, 100)), 'party': r.random() < .4, 'conditions': r.sample([DOWN, 7, 9], pick(0, 0, 1, 2)), 'withstands': {k: r.randint(0, 2) for k in r.sample([5, 6, 7, 8, 9, 10, 11, 12], r.randint(0, 6))}},
+            {'word': pick('KICK', 'KICK', 'KICK', 'RAND_CONDITION', 'RAND_CONDITION', 'RAND_CONDITION', 'COVER', 'COVER', 'BLACK_HOLE', 'ENEMY_ARISE', 'NOTHING_OF_THE_KIND'), 'group': [(k, r.randint(1, 60)) for k in ids], 'laid': r.randint(20, 30)}, {})
+
+
+def ff4_unique(w, me, u, t, word, *values):
+    type(w).own(w, '<PrivateImplementationDetails>::ComputeStringHash'); w.rule('UnityEngine.Debug::LogError', 0)
+    out = w.room(0x40); w.call(w.P.address(w.P.find(FF4 + '::UniqueExection')[0]), out, me, u, t, w.text(word), *values, 0); return out
+
+
+def ff4_word_run(w, case, chance):
+    user, target, move, tops = case; me = ff4_start(w, case, chance); M = 'Last.Data.Master.'; B = 'Last.Battle.'; u, t = ff4_pair(w, user, target)
+    w.rule(M + 'MasterManager::GetData', lambda w, n: w.new(M + 'Condition', 0x40, Id=signed(w.arg(1))))
+    w.rule('Last.Systems.GroupMasterUtility::GetRecords', lambda w, n: w.list([w.new(M + 'ConditionGroup', ConditionId=k, InvocationRate=v) for k, v in move['group']]))
+    w.rule(B + 'BattlePlugManager::GetPlayerUnits', lambda w, n: w.list([w.new('BattlePlayerData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', Parameter=t))]))
+    w.rule(B + 'BattleUtility::CheckHaveCondition', lambda w, n: w.arg(1) in target['conditions']); w.rule(B + 'BattleConditionController::InterruptAddCondition', 0); w.set(w.plug, 'BattleConditionController', w.new(B + 'BattleConditionController'))
+    out = ff4_unique(w, me, u, t, move['word'], 40, move['laid'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8)), [w.things[int(c)].facts['Id'] for c in w.items(w.u64(out + 0x10))]
+
+
+def ff4_together_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v); kinds = r.sample([1, 2, 3, 4], r.randint(1, 3))
+    group = [(100 + k, r.choice(kinds), r.randint(1, 60)) for k in range(pick(0, 1, 2, 3, 6))]
+    mine = r.sample([PAIRED, 7, 9, 21, 22], r.randint(0, 4))
+    return {'conditions': mine}, [{'paired': PAIRED in mine if k == 0 else r.random() < .7, 'mp': r.randint(0, 99)} for k in range(r.randint(1, 5))], {'free': r.random() < .9, 'group': group, 'needs': {k: r.sample([PAIRED, 7, 9, 21, 22], r.randint(1, 2)) for k in kinds}, 'costs': {100 + k: pick(0, 5, r.randint(0, 60)) for k in range(6)}, 'else': 221}, {}
+
+
+def ff4_together_run(w, case, chance):
+    user, party, move, tops = case; me = ff4_start(w, case, chance); M = 'Last.Data.Master.'; B = 'Last.Battle.'; u, t = ff4_pair(w, user, {}); w.begun = 0
+    unit = lambda who: w.new('BattlePlayerData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', Parameter=who))
+    w.set(u, 'currentMP', party[0]['mp']); others = [u] + [w.new('Last.Data.PlayerCharacterParameter', ConfirmedConditionList=ff3_conditions(w, [PAIRED] if p['paired'] else [9]), currentMP=p['mp']) for p in party[1:]]
+    foe = w.list([w.new(B + 'BattleEnemyData', BattleUnitDataInfo=w.new(B + 'BattleUnitDataInfo', Parameter=t))]); w.rule('Last.Systems.ConditionUtility::IsAttackTargetByUnit', True)
+    w.set(w.plug, 'BattleStatusControl', w.new(B + 'BattleStatusControl', BattleStatusControlInfo=w.new(B + 'BattleStatusControlInfo', battleEnemyDatas=foe))); w.set(w.plug, 'BattleActExection', w.new(B + 'BattleActExection'))
+    w.rule(B + 'BattlePlugManager::GetPlayerUnits', lambda w, n: w.list([unit(x) for x in others]))
+    w.rule(B + 'BattleActExection::IsStackActInterruptByUnit', not move['free'])
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.pointer({k + 1: w.new(M + 'AbilityRandomGroup', GroupId=g, AbilityId=a, InvocationRate=v, ConditionGroupId=c) for k, (g, a, c, v) in enumerate([(40, *row) for row in [(a, c, v) for a, c, v in move['group']]] + [(41, 150, 1, 50)])}))
+    w.rule('Last.Systems.GroupMasterUtility::GetConditions', lambda w, n: w.list(move['needs'].get(signed(w.arg(0)), [])))
+    w.rule(M + 'MasterManager::GetData', lambda w, n: w.new(M + 'Ability', Id=signed(w.arg(1)), AbilityLv=0, UseValue=move['costs'].get(signed(w.arg(1)), 0)) if signed(w.arg(1)) else 0)
+    def begins(w, n): w.begun = w.things[int(w.items(w.u64(w.reg('rsp') + 0x28))[0])].facts['Id']; return 0
+    w.rule(B + 'BattleActData::.ctor', begins); w.rule(B + 'BattleActExection::SetBattleActData', 0)
+    ff4_unique(w, me, u, t, 'PAIR_SKILL_RAND', 40, move['else'], 0)
+    return w.begun
+
+
+def ff4_attack_case(seed):
+    r = random.Random(seed); pick = lambda *v: r.choice(v); some = lambda pool, p: r.sample(pool, pick(*p))
+    monster = r.random() < .4
+    weapon = lambda: None if r.random() < .35 else {'attack': pick(0, r.randint(0, 120)), 'elements': some(list(range(1, 9)), (0, 0, 1, 2)), 'races': some(list(range(1, 9)), (0, 0, 1, 2)), 'adds': [(k, r.randint(0, 100)) for k in some([5, 6, 7, 8, 9, 10, 11, 12], (0, 0, 1, 2, 3))]}
+    user = {'attack': pick(0, 1, r.randint(0, 120), r.randint(0, 255), r.randint(0, 700)), 'accuracy': pick(99, 60, r.randint(0, 120), r.randint(0, 900)), 'critical': pick(0, 5, 20, 50, r.randint(0, 99)), 'tries': pick(0, 1, 2, 5, r.randint(0, 16)), 'luck': r.randint(0, 99),
+            'conditions': some([BLIND, CHILD, FROG, CURSE, BERSERK, ACCUMULATE, STRUCK_ALWAYS, 12], (0, 0, 0, 1, 1, 2)), 'elements': some(list(range(1, 9)), (0, 1, 2)), 'races': some(list(range(1, 9)), (0, 0, 1, 2)), 'weapons': [None, None] if monster else [weapon(), weapon()], 'armors': [None if r.random() < .5 else {'defense': r.randint(0, 40)} for _ in range(5)], 'hold': '' if monster else pick('', '', 'two', 'bow')}
+    if monster: user['monster'] = True
+    target = {'party': r.random() < .5, 'hp': r.randint(1, 9999), 'defense': pick(0, r.randint(0, 80), r.randint(0, 255)), 'dodges': pick(0, 1, r.randint(0, 9)), 'evasion': pick(0, 20, r.randint(0, 99)), 'conditions': some([DEFEND, BLIND, CHILD, FROG, CURSE, ACCUMULATE, NEVER_DODGED, 12], (0, 0, 0, 1, 1, 2)),
+              'elements': {e: pick(0, 1, 2, 3, 4, 401, 402, 403) for e in some(list(range(1, 9)), (0, 2, 4))}, 'races': some(list(range(1, 9)), (0, 0, 1, 2)), 'withstands': {k: r.randint(0, 2) for k in some([5, 6, 7, 8, 9, 10, 11, 12], (0, 0, 2, 4))}}
+    if r.random() < .03: target['immune'] = True
+    blow = {k: r.random() < p for k, p in (('rear', .3), ('their rear', .3), ('leads', .2), ('their lead', .2), ('jumps', .15), ('bangles', .4), ('their bangles', .4), ('reaches', .2))}; blow.update(kind=pick(0, 0, 0, 0, 3, AIMED, DARKNESS), chance=pick(0, 0, 0, r.randint(1, 400)))
+    return user, target, blow, {}
+
+
+def ff4_attack_run(w, case, chance):
+    user, target, blow, tops = case; me = ff4_start(w, case, chance); P = w.P; M = 'Last.Data.Master.'; B = 'Last.Battle.'; S = 'Last.Systems.GroupMasterUtility::'
+    names = {'critical': 'CriticalRate', 'luck': 'Luck', 'accuracy': 'AccuracyRate', 'tries': 'DamageDiemeter', 'evasion': 'EvasionRate', 'dodges': 'DefenseCount'}; extra = lambda who: {'Confirmed' + names[k]: v for k, v in who.items() if k in names}
+    u, t = ff4_pair(w, dict(monster=user.get('monster'), attack=user['attack'], conditions=user['conditions']), {k: v for k, v in target.items() if k in ('party', 'defense', 'conditions', 'elements', 'withstands')})
+    for th, who in ((u, user), (t, target)):
+        for k, v in extra(who).items(): w.set(th, k, v)
+    w.set(u, 'ConfirmedActiveAttributeList', w.list(user['elements'], 4)); w.set(u, 'ConfirmedRaceList', w.list(user['races'], 4)); w.set(t, 'ConfirmedRaceList', w.list(target['races'], 4)); w.set(t, 'BaseRaceList', w.list(target['races'][:1], 4)); w.set(t, 'TemporaryRaceList', w.list(target['races'][1:], 4)); w.set(t, 'currentHP', target['hp'])
+    w.rule(B + 'BattleUtility::HavePhysicalInvalidationCondition', bool(target.get('immune')))
+    groups = {}
+    def group(kind, v): groups[len(groups) + 1] = v; return len(groups) if v else 0
+    arms = [w.new(M + 'Weapon', Attack=x['attack'], WeakAttribute=group('e', x['elements']), EffectiveSpecies=group('r', x['races']), AdditionalConditionGroupId=group('c', x['adds'])) if x else 0 for x in user['weapons']]
+    worn = [w.new(M + 'Armor', Defense=x['defense']) if x else 0 for x in user['armors']]
+    of = lambda w, n: w.list(groups.get(signed(w.arg(0)), []), 4)
+    w.rule(S + 'GetActiveAttributeList', of); w.rule(S + 'GetRaceList', of); w.rule(S + 'GetRecords', lambda w, n: w.list([w.new(M + 'ConditionGroup', ConditionId=k, InvocationRate=v) for k, v in groups[signed(w.arg(0))]]))
+    w.rule(M + 'MasterManager::GetList', lambda w, n: w.pointer({k: w.new(M + 'Condition', 0x40, Id=k, ConditionType=k) for k in range(1, 13)}))
+    U = 'Last.Data.User.OwnedCharacterData'; data = 0 if user.get('monster') else w.new(U); w.rule(U + '::get_HasTwoSwordStyle', user['hold'] == 'two'); w.rule(B + 'BattleProvider::IsBowAndArrow', user['hold'] == 'bow'); w.rule(U + '::GetDominantArm', 1)
+    array = lambda items: w.u64(w.list(items, 8).at + 0x10); out = w.room(0x40)
+    w.rule('System.Nullable`1::.ctor', lambda w, n: w.write(w.arg(0), struct.pack('<ii', signed(w.arg(1)), 1)) or 0)
+    w.call(P.address(P.find(FF4 + '::PhysicalExecution')[0]), out, me, u, t, data, array(arms), array(worn), 1 + blow['rear'], 1 + blow['their rear'], blow['leads'], blow['their lead'], blow['jumps'], blow['bangles'], blow['their bangles'], blow['kind'], blow['reaches'], blow['chance'], 0)
+    return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8)), [w.things[int(c)].facts['Id'] for c in w.items(w.u64(out + 0x10))]
+
+
+RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<>c__DisplayClass*'), rule, case, run, model) for title, name, rule, case, run, model in (
+             ('one attack with weapons', 'PhysicalExecution', ff4_attack, ff4_attack_case, ff4_attack_run, lambda K, c, d: ff4_attack(limits(K, c[3]), *c[:3], d)),
+             ('the damage of a spell', 'MagicExecution', ff4_magic, ff4_magic_case, ff4_magic_run, lambda K, c, d: ff4_magic(limits(K, c[3]), *c[:3], d)),
+             ('whether a spell lays its condition', 'AddConditionExection', ff4_condition, ff4_condition_case, ff4_condition_run, lambda K, c, d: ff4_condition(limits(K, c[3]), *c[:3], d)),
+             ('whether a monster\'s blow lays its condition', 'AdditionalAttack', ff4_adds, ff4_adds_case, ff4_adds_run, lambda K, c, d: ff4_adds(limits(K, c[3]), *c[:3], d)),
+             ('Steal', 'StealExecution', ff4_steal, ff4_steal_case, ff4_steal_run, lambda K, c, d: ff4_steal(limits(K, c[3]), *c[:3], d)),
+             ('the moves with a rule of their own', 'UniqueExection', ff4_word, ff4_word_case, ff4_word_run, lambda K, c, d: ff4_word(limits(K, c[3]), *c[:3], d)),
+             ('which spell two cast together', 'UniqueExection', ff4_together, ff4_together_case, ff4_together_run, lambda K, c, d: ff4_together(limits(K, c[3]), *c[:3], d)),
+             ('the damage of a thrown thing', 'ThrowExecution', ff4_throw, ff4_throw_case, ff4_throw_run, lambda K, c, d: ff4_throw(limits(K, c[2]), *c[:2], d)))],
+         3: [('the conditions that weapons add', FF3 + '::AdditionalCondition', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass40_0::*'), ff3_weapons_add, ff3_weapons_add_case, ff3_weapons_add_run, lambda K, c, d: ff3_weapons_add(limits(K, c[2]), *c[:2], d)),
              ('one attack with weapons', FF3 + '::PhysicalExecution', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass30_0::*', FF3 + '/<>c__DisplayClass46_0::*', FF3 + '/<>c__DisplayClass56_0::*', FF3 + '/<>c__DisplayClass59_0::*'), ff3_attack, ff3_attack_case, ff3_attack_run, lambda K, c, d: ff3_attack(limits(K, c[3]), *c[:3], d)),
              ('the abilities told by a word', FF3 + '::UniqueExection', (FF3 + '::*', FF3 + '/<>c::*'), ff3_word, ff3_word_case, ff3_word_run, lambda K, c, d: ff3_word(limits(K, c[3]), *c[:3], d)),
              ('whether a monster\'s blow lays its condition', FF3 + '::AdditionalAttack', (FF3 + '::*', FF3 + '/<>c::*', FF3 + '/<>c__DisplayClass39_0::*'), ff3_adds, ff3_adds_case, ff3_adds_run, lambda K, c, d: ff3_adds(limits(K, c[3]), *c[:3], d)),

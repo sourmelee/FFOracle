@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Pixel Remasters, rules of battle: FINAL FANTASY IV** (`tools/pixel_rules_oracle.py`, no window yet): eight rules that agree with the user's own Steam program on every case, up to 5,000 for one:
+  an attack with weapons, the damage of a spell and healing, whether a spell lays its condition, whether a monster's blow does, Steal, Throw, the moves told by a word and which spell two cast together.
 - **Final Fantasy III (Nintendo DS), Gallery**: *Characters*, the heads of the four heroes in all 23 jobs, also beside the jobs in the Data Browser; *Backgrounds*, the ten parchment
   maps, the drawings, what stands behind scenes, title and notices, the makers' names, and three maps of the Altar Cave that nothing in the game shows; *Interface*, the 81 menus put
   together from the game's own files (pictures, words in its letters, and a dotted line round what the program fills or where the hand goes), signs, numbers and windows.

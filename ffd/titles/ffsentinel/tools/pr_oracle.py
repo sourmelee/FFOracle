@@ -22,7 +22,7 @@ CLASSES, STATICS, SLOTS, HEAP, STACK, STUBS = 0x100000000000, 0x200000000000, 0x
 HEAP_SIZE, STACK_SIZE = 0x2000000, 0x100000
 TABLE = 0x130                                                         # where a class keeps its replaceable methods: 16 bytes each, address then record
 NATIVE = object()                                                     # a handler's answer: run the real code after all
-RUNTIME = {0x869285AA: 'power of two reals', 0x3CDB6FF6: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. They run as they are
+RUNTIME = {0x869285AA: 'power of two reals', 0x3CDB6FF6: 'the check of what goes into an array', 0xCCC6530B: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. The reals run as they are
 
 
 class Stop(Exception):
@@ -166,7 +166,7 @@ class World:
     # -- running
     def own(self, name):
         """Let the real code of 'Class::Method' (or of every method of 'Class::*') run."""
-        P = self.P; names = [n for n in P.where if n.startswith(name[:-1])] if name.endswith('::*') else [name]
+        P = self.P; names = [n for n in P.where if n.startswith(name[:-1])] if name.endswith('*') else [name]
         for n in names:
             for i in P.find(n):
                 e = P.extent(P.address(i))
@@ -260,6 +260,7 @@ class World:
         else: self.patterns.append((name, answer))
 
     def answer(self, at):
+        if STUBS + 0xF000 <= at < STUBS + 0xF030: return self._walked((at - STUBS - 0xF000) // 16)
         P = self.P; names = P.who(at); self.target = P.numbers(at)
         if STUBS <= at < STUBS + 0x8000: raise Stop('a replaceable method without code was called (slot %d) from %s' % ((at - STUBS) // 16, self.where(self.u64(self.reg('rsp')))))
         if not names: return self.helper(at)
@@ -342,8 +343,10 @@ class World:
             src, f = w.arg(0), w.arg(1); tag = w.tags.get(w.arg(2)); kind = w.P.instance(tag[1])[2][-1] if tag and tag[0] == 'instance' else 'int'; out = [w.invoke(f, p) for _x, p in each(w, src)]
             if kind in ('int', 'bool', 'byte', 'short', 'uint') or w.P.names.index.get(kind) is not None and w.P.names.types[w.P.names.index[kind]][25] & 1: return w.list([signed(v) for v in out], 4)   # numbers, or a kind that is counted in numbers
             return w.list([w.things.get(v, v) for v in out], 8)
+        def groups(w, name): return w.list(list(dict.fromkeys(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))), 4)   # the groups in the order in which they first come: here each is no more than its key (a number)
         def total(w, name): return sum(int(x) for x in w.items(w.arg(0))) if count(w) == 1 else sum(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))
         def item(w, name): return w.items(w.arg(0))[w.arg(1) & 0xFFFFFFFF]
+        def place(w, name): k = w.arg(1) & 0xFFFFFFFF; return w.items(w.arg(0))[k] if k < len(w.items(w.arg(0))) else 0
         def add(w, name): th = w.things[w.arg(0)]; th.facts['items'].append(w.real(1) if th.facts.get('real') else w.things.get(w.arg(1), signed(w.arg(1)) if th.facts.get('width') == 4 else w.arg(1))); return w.laid(th)
         def fresh(w, name): th = w.things[w.arg(0)]; th.facts.update(items=[], width=4 if th.kind.endswith(('List<int>', 'List<float>')) else 8, real=th.kind.endswith('List<float>')); th.kind = 'list'; return w.laid(th)
         def pairs(w): return w.things[w.arg(0)].facts['pairs']
@@ -366,7 +369,7 @@ class World:
             if place >= len(items): return 0
             w.write(at + 8, struct.pack('<iiQ', place + 1, 0, w.pointer(items[place]) if not isinstance(items[place], int) else items[place] & 0xFFFFFFFFFFFFFFFF)); return 1
         self.rule(L + 'GetEnumerator', walk); self.rule('System.Collections.Generic.List`1/Enumerator::MoveNext', step); self.rule('System.Collections.Generic.List`1/Enumerator::Dispose', 0)
-        for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total)): self.rule(E + k, v)
+        for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total), ('GroupBy', groups), ('ElementAtOrDefault', place)): self.rule(E + k, v)
         for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or w.laid(w.things[w.arg(0)]))): self.rule(L + k, v)
 
     def notes(self):
@@ -380,12 +383,18 @@ class World:
     def helper(self, at):
         """A routine of the runtime, which has no name: told by what it is handed. A class makes an object, a box or an array; an object with a class is a cast."""
         if at in self.init: return 0
-        if zlib.crc32(self.read(at, 18)) in RUNTIME and self.P.extent(at): return self.let(at)
+        walk = self._walk(at)
+        if walk is not None: return walk
+        known = RUNTIME.get(zlib.crc32(self.read(at, 18)))
+        if not known and self._hops(at): last = self._hops(at)[-1]; known = RUNTIME.get(zlib.crc32(self.read(last + 5 + struct.unpack('<i', self.read(last + 1, 4))[0], 18)))
+        if known == 'the check of what goes into an array': return self.arg(0)          # the program's own code puts only what fits
+        if known and self.P.extent(at): return self.let(at)                             # reals
         for k in (1, 2, 3):                                           # code shared by several lists has no name of its own, but the caller hands over which method it means
             tag = self.tags.get(self.arg(k))
             if not tag or tag[0] != 'instance' or self.arg(0) not in self.things: continue
             number = self.P.instance(tag[1])[0]; name = self.P.method_name(number)
             if len(self.P.parameters(number)) + (not self.P.is_static(number)) != k or ('Dictionary`2::' in name and 'pairs' not in self.things[self.arg(0)].facts): break   # left over in its register from an earlier call
+            if not name.endswith('::.ctor') and not {'items', 'pairs', 'step'} & self.things[self.arg(0)].facts.keys(): break     # ... and here too: what is handed over is no list
             if name in self.rules: self.target = [number]; return self.give(self.rules[name], name)
             break
         if self.read(self.u64(self.reg('rsp')), 1)[0] == 0xCC:          # nothing follows the call: the routine gives up here, by an error of its own
@@ -404,13 +413,37 @@ class World:
             if code == 'value': box = self.room(0x30); self.write(box, struct.pack('<QQ', a, 0) + self.read(b, 0x18)); return box
             obj = self.room(size); self.write(obj, struct.pack('<Q', a)); self.things[obj] = Thing(self, obj, name, {}); return obj
         kind = self.kind_of(b)
-        if kind is not None: return a + 0x10 if kind[0] == 'value' and a else a
+        if kind is not None: return a + 0x10 if kind[0] == 'value' and a else a if self._is(a, kind[1]) else 0
         th = self.things.get(a)
         if th is not None and th.kind == 'array' and b < self.u64(a + 0x18): self.write(a + 0x20 + 8 * b, struct.pack('<Q', self.arg(2))); return 0   # a store into an array of ours, done by a routine: array, place, item
         if b == 0 and (HEAP <= a < self.top or a in self.tags): return a                    # the test before a store into an array of ours, whose class does not name its items
         back = self.u64(self.reg('rsp')); prior = self.read(back - 11, 11)
         if prior[:2] == b'\x8b\x0d' and prior[6] == 0xE8: self.init.add(at); return 0   # mov ecx, [number of the method]; call: the routine that fills the slots, which are filled
         raise Stop('a routine of the runtime at %x was called from %s with %x, %x: not one that is known' % (at - self.P.base, self.where(back), a, b))
+
+    def _walk(self, at):
+        """A walk through a list of ours behind the runtime's interfaces: the object that walks, then the routine behind each question (None: this is about something else)."""
+        kind = (self.kind_of(self.arg(1)) or ('', '', 0))[1]
+        if kind.startswith('System.Collections.Generic.IEnumerable<') and self.arg(0) == 0 and 'items' in getattr(self.things.get(self.arg(2)), 'facts', ()):
+            return self.new('System.Object', items=self.items(self.arg(2)), step=-1)
+        if kind.startswith('System.Linq.IGrouping<') and self.arg(0) == 0: return self.arg(2)                      # the key of a group, which here is the group
+        th = self.things.get(self.arg(0))
+        if th is None or 'step' not in th.facts or self.arg(2) != 0: return None
+        for k, name in enumerate(('System.Collections.IEnumerator', 'System.Collections.Generic.IEnumerator<', 'System.IDisposable')):
+            if kind == name or name[-1] == '<' and kind.startswith(name): spot = self.room(16); self.write(spot, struct.pack('<QQ', STUBS + 0xF000 + 16 * k, 0)); return spot
+        return None
+
+    def _walked(self, k):
+        f = self.things[self.arg(0)].facts
+        if k == 0: f['step'] += 1; return f['step'] < len(f['items'])
+        return int(f['items'][f['step']]) if k == 1 else 0
+
+    def _is(self, a, name):
+        """Whether an object of ours is of a class, by its line of parents. Lists, interfaces and whatever has no plain class pass: about them we know nothing."""
+        index = self.P.names.index; th = self.things.get(a); k = index.get(th.kind) if th is not None else None; want = index.get(name)
+        if k is None or want is None or self.P.names.types[want][8] & 0x20: return True              # 0x20: an interface
+        while k is not None and k != want: k = self.P.parent(k)
+        return k == want
 
     def kind_of(self, at):
         """('array' | 'value' | 'object', name, size) when an address is a class of ours."""
