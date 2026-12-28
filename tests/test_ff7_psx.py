@@ -159,6 +159,27 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(max(means, key=means.get), (1, 3))                # facing 0 looks along less y
         self.assertGreater(means[(1, 3)], 0.85)
 
+    def test_a_field_at_any_point_of_the_story(self):
+        game = self.game
+        house = next(n for n, f in game.fields.items() if f.name == "ealin_1")          # its people come and go with the story
+        states = game.map_states(house)
+        self.assertEqual([s for s, _label in states], [0, 158, 164, 170, 203, 248, 253, 255, 257, 260, 1008])
+        self.assertEqual(states[-1][1], "progress 1008, looks as before")
+        who = lambda state: {p["name"] for p in game.objects(house, state)["people"] if p["shown"]}
+        self.assertEqual(who(None), set())
+        self.assertEqual(who(248), {"cloud", "ballet", "tifa", "haha"})
+        self.assertEqual(who(203), {"haha"})
+        start, _tile = game.map_image(house, ("figures",))
+        later, _tile = game.map_image(house, ("figures",), 248)
+        self.assertEqual(start.size, later.size)
+        self.assertNotEqual(start.tobytes(), later.tobytes())
+        temple = next(n for n, f in game.fields.items() if f.name == "jtempl")           # only the pieces its scripts switch on: the temple stands, its fall is not painted over it
+        whole = game.map_image(temple)[0]
+        every = game.fields[temple].picture()
+        self.assertNotEqual(whole.tobytes(), bytes(every[2]))
+        self.assertEqual(game.map_states(1000), [])                                      # a world has no such list
+        self.assertGreater(sum(len(game.map_states(n)) > 1 for n in game.fields), 380)
+
     def test_every_field_has_a_picture(self):
         for number in self.game.fields:
             image, _tile = self.game.map_image(number)

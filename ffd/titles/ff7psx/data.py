@@ -15,6 +15,7 @@ from PIL import Image
 
 from .. import psx3d
 from ..ffsentinel import tool
+from ..rom_common import story_points
 
 KEY = "ff7-psx"
 LABELS = {KEY: "PlayStation"}
@@ -141,10 +142,29 @@ class Ff7Game:
         x, y = seen if seen else (0, 0)
         return {"x": round((x - x0) / SQUARE - .5, 1), "y": round((y - y0) / SQUARE - .5, 1)}
 
-    def objects(self, number: int) -> dict:
-        if number not in self._objects:
+    def map_states(self, number: int) -> list:
+        """The points of the story a field can be shown at: (progress, label), the start first, then every number its scripts compare the progress with."""
+        if number in WORLDS:
+            return []
+        scene = tool("ff7_scene")
+
+        def look(progress):
+            m = self.moment(number, progress)
+            return [(who, e["figure"], e["at"], e.get("facing"), e.get("shown")) for who, e in scene.people(m)], {p: v for p, v in m.pieces.items() if v}
+        return story_points(scene.progress_of(self.fields[number])[0], look)
+
+    def moment(self, number: int, state=None):
+        """What the scripts of a field that run at once do on entering, as a new game or with the story's progress at ``state``: people and the pieces of the picture that are seen."""
+        scene = tool("ff7_scene")
+        return self.disc.kept(f"moment {number} {state or 0}", lambda: scene.Moment(self.fields[number], scene.at_progress(state or 0)), last=24)
+
+    def objects(self, number: int, state=None) -> dict:
+        key = (number, state) if state and number not in WORLDS else number
+        if key not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
-            self._objects[number] = found
+            if len(self._objects) > 400:
+                self._objects.clear()
+            self._objects[key] = found
             if number in WORLDS:
                 self._world_objects(WORLDS[number][0], found)
                 return found
@@ -156,13 +176,15 @@ class Ff7Game:
                 found["exits"].append(exit_)
             for t in f.gates["triggers"]:
                 found["triggers"].append({**self._on_picture(number, middle(t)), **{k: t[k] for k in ("piece", "state", "kind", "sound")}})
-            for who, e in f.standing.items():
+            people = self.moment(number, state).people
+            for who, e in sorted(people.items()):
                 if "at" in e and ("figure" in e or "member" in e):
                     found["people"].append({**self._on_picture(number, e["at"]), "who": who, "name": f.people[who], "figure": e.get("figure"), "facing": e.get("facing"), "shown": e.get("shown", True)})
             for row in self.tables.found_in(number):
-                at = f.standing.get(row.fields["person_number"], {}).get("at")
+                who = row.fields["person_number"]
+                at = people.get(who, {}).get("at") or f.standing.get(who, {}).get("at")          # else where its script sets it later
                 found["chests"].append({**(self._on_picture(number, at) if at else {"x": 0, "y": 0, "nowhere": True}), "number": row.id, "what": row.name})
-        return self._objects[number]
+        return self._objects[key]
 
     def _world_objects(self, world, found):
         """Where the scripts of a world stand on the land: a piece is a square of 8,192."""
@@ -178,16 +200,19 @@ class Ff7Game:
     #: what the Maps page can draw into a field's picture, beside its marks (``map_image(number, layers)``)
     map_layers = {"figures": "People as figures", "floor": "Floor"}
 
-    def map_image(self, number: int, layers=()):
-        """(image, dots a square). ``layers``: names of ``map_layers`` to draw into a field's picture: the people where the script that runs at
-        once puts them, standing as figures among the tiles (those it hides are left out), and the edges of the floor. A world has none."""
+    def map_image(self, number: int, layers=(), state=None):
+        """(image, dots a square). ``layers``: names of ``map_layers`` to draw into a field's picture: the people where the scripts that run at
+        once put them, standing as figures among the tiles (those they hide are left out), and the edges of the floor. A world has none.
+        ``state``: the progress of the story, for the people and for the pieces of the picture the scripts show then."""
         layers = tuple(sorted(set(layers) & set(self.map_layers))) if number not in WORLDS else ()
-        key = (number, layers) if layers else number
+        state = state if state and number not in WORLDS else None
+        key = (number, layers, state) if layers or state else number
         if key not in self._images:
             if number in WORLDS:
                 image = self._land(WORLDS[number][0])
             else:
-                made = tool("ff7_scene").scene(self.disc, self.fields[number], floor="floor" in layers, with_people="figures" in layers) if layers else self.fields[number].picture()
+                moment, field = self.moment(number, state), self.fields[number]
+                made = tool("ff7_scene").scene(self.disc, field, floor="floor" in layers, with_people="figures" in layers, moment=moment) if layers else field.picture(pieces=moment.pieces)
                 image = canvas_image(*made[:3]) if made else Image.new("RGBA", (64, 64))
             if len(self._images) >= self.kept:
                 self._images.pop(next(iter(self._images)))

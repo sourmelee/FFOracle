@@ -26,6 +26,15 @@ commit as the changelog entry.
 - **Final Fantasy III (Nintendo DS), Music**: 59 songs as MIDI with the places and scenes that play them, 1,288 recordings as WAV and 397 sounds as MIDI.
 - **Final Fantasy III (Nintendo DS), Export**: pictures, music and sounds are parts of their own.
   Three more FFSentinel files are copied (`nds_2d.py`, `nds_sound.py`, `ff3_nds_menus.py`). Models (figures, monsters, maps), effects and saves are still to come.
+- **Final Fantasy VII (PlayStation), Maps**: the list *Story* shows a field at any point of the story: a new game, and every number the field's scripts compare the story's progress with
+  (391 of 703 fields, 281 numbers). The scripts that run at once are followed with their conditions, so people come, go and move, and the picture shows the pieces they switch on then.
+  Taken as in a new game: Cloud alone in the party, every other saved number zero. Reader: FFSentinel's `ff7_scene.py` (copied).
+- **Maps, *Story*** (Final Fantasy VII and VIII): a point at which the map looks the same as at the one before it says so.
+
+### Fixed
+
+- **Final Fantasy VII (PlayStation), Maps**: a field's picture had the first state of every movable piece painted over it, whether its scripts show it or not (a temple in mid-collapse, one
+  field all black). Only the pieces switched on are drawn now.
 
 ## [0.67.0] - 2026-12-28
 

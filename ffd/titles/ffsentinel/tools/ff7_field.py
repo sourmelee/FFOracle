@@ -266,8 +266,9 @@ class Field:
         self.rows_left = rows[at:]
         return out
 
-    def picture(self, only=None, states=False, edge=0, layer=None):
-        """The picture behind, layers 1 and 2 (and 3, 4 if asked): pieces that a script shows appear in their first state.
+    def picture(self, only=None, states=False, edge=0, layer=None, pieces=None):
+        """The picture behind, layers 1 and 2 (and 3, 4 if asked): pieces that a script shows appear in their first state,
+        or with ``pieces`` {piece: bits of the states that are seen} just as that says.
         ``layer``: dots of figures as (depth, x, y, red, green, blue), x and y from the middle of the screen like the tiles; each is drawn among the tiles of layer 2 when its turn comes."""
         mem = self.memory(); word = memoryview(mem).cast('H'); layers = self.layers(); use = only or (1, 2)
         every = [(n, t) for n, l in enumerate(layers, 1) for t in l if n in use]
@@ -303,7 +304,7 @@ class Field:
         for n in (3, 1, 2, 4):
             if n not in use: continue
             l = layers[n - 1]
-            if n == 2: l = [t for t in l if not t[7] & 0x7F] + [t for t in l if t[7] & 0x7F and (states or t[8] == 1)] ; l = sorted(l, key=lambda t: -t[6])
+            if n == 2: l = [t for t in l if not t[7] & 0x7F] + [t for t in l if t[7] & 0x7F and (states or (t[8] == 1 if pieces is None else pieces.get(t[7] & 0x7F, 0) & t[8]))] ; l = sorted(l, key=lambda t: -t[6])
             if n == 4: figures(-1 << 30)
             for t in l:
                 if n == 2: figures(t[6])

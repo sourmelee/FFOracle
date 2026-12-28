@@ -12,6 +12,7 @@ from typing import Dict, List, Optional
 from PIL import Image
 
 from ..ffsentinel import tool
+from ..rom_common import story_points
 
 KEY = "ff8-psx"
 LABELS = {KEY: "PlayStation"}
@@ -130,7 +131,8 @@ class Ff8Game:
         if number == WORLD:
             return list(WORLD_STATES)
         asked, _given = tool("ff8_scene").progress_of(self.fields[number])
-        return [(0, "new game (progress 0)")] + [(n, f"progress {n}") for n in asked if n]
+        shown = ("entity", "model", "at", "facing", "shown", "motion")
+        return story_points(asked, lambda n: [tuple(e.get(k) for k in shown) for e in self.people(number, n) if "at" in e])
 
     def people(self, number: int, state=None) -> list:
         """The figures of a field as its scripts place them on entering, in a new game or with the progress of the story at ``state`` (FFSentinel's ``ff8_scene.entering``)."""

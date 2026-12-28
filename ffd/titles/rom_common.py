@@ -61,6 +61,18 @@ class Picture:
     cell: Optional[tuple] = None           # size of a pose on a sheet, for the thumbnail
 
 
+def story_points(asked, look) -> list:
+    """The list *Story* of a map: (progress, label) for a new game and every number in ``asked``. ``look(progress)`` is what the map shows then; a point that shows
+    the same as the one before it says so (what people say may still differ)."""
+    points, before = [(0, "new game (progress 0)")], look(0)
+    for n in asked:
+        if n:
+            now = look(n)
+            points.append((n, f"progress {n}" + (", looks as before" if now == before else "")))
+            before = now
+    return points
+
+
 class RomPictures(GraphicsCatalog):
     """Gallery catalogue of a loaded cartridge or disc; ``game.pictures(kind)`` yields ``Picture``."""
     NOTE = "names come from the game's own tables."

@@ -251,6 +251,11 @@ games: equal to the last dot. Open: sound effects are listed, not played; damage
 and `ff3_nds_menus.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 20 of 20; every one of the 440 pictures drawn; the four pages looked at as pictures of the window.
 Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV). Next for this entry: the save, effects, then the models.
 
+**Unreleased, 2026-12-28: a field of Final Fantasy VII at any point of the story** (owner: a story list "for every game too"; the next version number is not agreed yet).
+`Ff7Game.map_states` lists a new game and every number a field's scripts compare the progress (saved word 0) with; `moment(number, state)` follows the scripts that run at once
+(FFSentinel's `ff7_scene.Moment`, copied); `objects` and `map_image` take the state as Final Fantasy VIII's do. `rom_common.story_points` words the list for both games and marks the points
+that look the same as the one before. Tests: `tests/test_ff7_psx.py`, `tests/test_ff8_psx.py` (36, with both discs). Not followed: what one person's script asks of another's; who else is in the party.
+
 **0.67.0, 2026-12-28** (owner: "yes"): the world map, monsters, party and grounds of battle of Final Fantasy VIII, with what the other sessions had put on `main` (Final Fantasy III for
 Nintendo DS: battle, sandbox, maps, scripts, export; rules of battle of the Pixel Remasters). The whole suite passed on commit c315235 (2,297 tests, 93 skipped, Linux, Python 3.12, Tk under Xvfb); the grounds and the party of Final Fantasy
 VIII, two commits for Final Fantasy III (DS) and one for the Pixel Remasters came after it and were tested by their own files only (the DS ones without the cartridge, which this
