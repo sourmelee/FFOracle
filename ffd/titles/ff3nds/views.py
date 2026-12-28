@@ -1,28 +1,32 @@
-"""The pages of Final Fantasy III for Nintendo DS. Data Browser and Text are the shared ones of ``titles.rom_pages``; the Battle
-Calculator is in ``calculator.py``. Maps, scripts, pictures and sound are not read yet, and the edition offers no pages for them."""
+"""The pages of Final Fantasy III for Nintendo DS: the shared ones of ``titles.rom_pages``; the Battle Calculator is in ``calculator.py``.
+Models, pictures and sound are not read yet, and the edition offers no pages for them."""
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from ..rom_pages import Game, make_pages
+from . import export
 from .data import KEY, LABELS, game_of
+from .scripts import Ff3NdsAiService, Ff3NdsEventService
 from .tables import Ff3NdsTables
 
-
-class _NoScripts:
-    """Stands where the event and battle scripts will be read from."""
-    USAGE = ("item",)
-
-    def __init__(self, *_args, **_kwargs):
-        pass
-
-
 GAME = Game("Final Fantasy III", LABELS, {KEY: "the cartridge of Final Fantasy III for Nintendo DS (.nds, USA)"}, game_of, Ff3NdsTables,
-            _NoScripts, _NoScripts, SimpleNamespace(PARTS={}, export=lambda *_a, **_k: []))
+            Ff3NdsEventService, Ff3NdsAiService, export,
+            usage_hint="(a number or a name; a flag of bank b: b x 10000 + its number, boxes are bank 1; op: hexadecimal)",
+            ai_note=Ff3NdsAiService.note)
 make_pages(globals(), GAME, {"Nds": KEY})
 
 
-class NdsBrowserTab(NdsBrowserTab):                        # noqa: F821 (made by make_pages)
+class NdsMapTab(NdsMapTab):                                # noqa: F821 (made by make_pages)
+    __doc__ = NdsMapTab.__doc__                            # noqa: F821
+
+    def _open_chest(self, item):
+        """A thing is in one of five tables; gil in none."""
+        found = self.game.tables.thing(item["number"]) if item and "number" in item else None
+        view = self.app.open_view(self._page("BrowserTab")) if found and self.app is not None else None
+        if view is not None:
+            view.goto(found[0], item["number"])
+
+
+class NdsBrowserTab(NdsBrowserTab):                        # noqa: F821
     __doc__ = NdsBrowserTab.__doc__                        # noqa: F821
     UNREAD_NOTE = "red = bytes that no field names yet, or a field still called unknown"
 

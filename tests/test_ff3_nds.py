@@ -3,6 +3,7 @@
 import gc
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -67,7 +68,16 @@ class WithoutACartridgeTests(unittest.TestCase):
         self.assertEqual((edition.game, edition.family), ("Final Fantasy III", "ff3nds"))
         self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "data": ["Browser"], "battle": ["Battle Calculator"], "text": ["Text"]})
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "data": ["Browser"], "battle": ["Battle Calculator"],
+                                 "text": ["Text"]})
+
+    def test_what_the_ground_says(self):
+        says = tool("ff3_nds_maps").Ground.says
+        floor, wall, hop, sea = says(0x100102), says(0x4), says(1 << 36 | 0x40), says(1 << 42 | 0x100102)
+        self.assertEqual((floor["floor"], floor["zone"], floor["battles"], floor["exit"], floor["stops"]), (True, 1, 1, None, []))
+        self.assertEqual((wall["floor"], wall["stops"]), (False, ["people in maps, the Enterprise at sea"]))
+        self.assertEqual((hop["hop"], hop["stops"], sea["sea battles"], says(1 << 27)["exit"]), (True, ["everything, airships too"], True, 3))
+        self.assertEqual(says(1)["other"], 1)                                          # a bit nobody has explained is not passed over
 
     def test_the_rules_run_without_the_bench(self):
         rules = tool("ff3_nds_rules")
@@ -141,6 +151,61 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(len(texts[JAPANESE]()), 1197)
         self.assertEqual(sum(len(make()) for label, make in texts.items() if label != JAPANESE), 6950)
 
+    def test_maps(self):
+        game = self.game
+        plans, number = game.plans, {name: n for n, name in game.plans.names.items()}
+        self.assertEqual((len(game.map_numbers), len(set(game.map_numbers)), game.world_numbers), (356, 356, (1, 2, 3, 4)))
+        self.assertEqual((game.place(number["t01_01"]), game.place(number["t01_02"]), game.place(1)), ("t01_01  Ur", "t01_02  (Ur)", "Floating Continent"))
+        self.assertEqual((plans.number_of("f01_63"), plans.number_of("t01_04#03"), plans.number_of("back_field_map")), (1, number["t01_04"], None))
+        ur = game.objects(number["t01_01"])
+        self.assertEqual({k: len(v) for k, v in ur.items()}, {"exits": 9, "triggers": 2, "people": 33, "chests": 2})
+        self.assertEqual(game.line("exits", ur["exits"][0]), "exit 1 to Floating Continent (f01_63), at its exit 2")
+        self.assertEqual(game.line("chests", ur["chests"][0]), "Potion (script 15, box 22)")
+        self.assertIn("locked, flag 806", game.line("exits", game.objects(number["d17_01"])["exits"][1]))
+        self.assertIn("The floor hurts in zone 3.", game.notes(number["d09_02"]))
+        self.assertEqual([e for n in game.map_numbers for e in game.objects(n)["exits"] if "map" not in e and e["to"] and not e["to"].startswith("back_")], [])
+        for name in ("t01_01", "d09_02", "f01_01", "f04_01", "s01_01", "world_talk_01"):
+            image, tile = game.map_image(number[name], ("zones",))
+            left, upper, right, lower = plans._box(number[name])
+            units, scale = plans.unit(number[name])
+            self.assertEqual((image.width, tile), (int((right - left) * scale), units * scale), name)
+            for kind, found in game.objects(number[name]).items():
+                for item in found:
+                    self.assertTrue(game.line(kind, item))
+                    if kind == "exits":
+                        self.assertTrue(-2 <= item["x"] * tile <= image.width and -2 <= item["y"] * tile <= image.height, (name, item))
+            self.assertTrue(game.notes(number[name]))
+
+    def test_scripts(self):
+        from ffd.titles.ff3nds.scripts import SHARED, Ff3NdsAiService, Ff3NdsEventService
+        game, events = self.game, Ff3NdsEventService(self.game)
+        number = {name: n for n, name in game.plans.names.items()}
+        self.assertEqual((len(events.maps()), len(events.events(SHARED, 0)["events"])), (357, 18))
+        found = events.events(0, number["d01_01"])["events"]
+        self.assertTrue(found[0]["summary"].startswith("script 1 (nobody's, runs from the start): "))
+        self.assertTrue(any("Leather Cap" in text and ("armour", 3101) in links for _op, text, links in found[0]["scripts"]))
+        self.assertTrue(game.starts(game.objects(number["t01_01"])["chests"][0], next(e["summary"] for e in events.events(0, number["t01_01"])["events"] if e["event_id"] == 15)))
+        usage = events.usage_index()
+        for (kind, n), places in usage.items():
+            if kind in game.tables.specs:
+                self.assertIsNotNone(game.tables.row(kind, n), (kind, n))
+        self.assertIn(("armour", 3101), usage)
+        group, where, index, line = usage["flag", 10008][0]
+        self.assertIn("flag=8", events.events(group, where)["events"][index]["scripts"][line][1])
+        ai = Ff3NdsAiService(game)
+        self.assertEqual(len(ai.scripts(0)), 255)
+        bomb = next(slot for slot, name, _empty in ai.scripts(0) if name == "Bomb")
+        lines = [line.text for line in ai.listing(0, bomb)[1]]
+        self.assertEqual(lines[:2], ["1 action in a turn; for each of them:", "a number from 0 to 100 not above 50, and its HP not above 60 % of the most:"])
+        self.assertIn("Self-Destruct", lines[2])
+
+    def test_export(self):
+        from ffd.titles.ff3nds import export
+        with tempfile.TemporaryDirectory() as folder:
+            count = export.export(self.game, Path(folder), ["tables", "text", "scripts"], lambda _line: None)
+            self.assertEqual(count, len([p for p in Path(folder).rglob("*") if p.is_file()]))
+            self.assertIn("place_name message=1000501   ; Ur", (Path(folder) / "events" / "t01_01.txt").read_text(encoding="utf-8"))
+
     def test_rules(self):
         rules = self.game.rules
         setup = Setup(job=2, level=30, job_level=30, right=1111, left=3001, monster=30)
@@ -194,7 +259,6 @@ class RetailTests(unittest.TestCase):
                 app.update()
                 if browser.tree.get_children():
                     break
-                import time
                 time.sleep(0.05)
             self.assertTrue(browser.tree.get_children())
             self.assertEqual(len(text.tree.get_children()), 403)
@@ -212,6 +276,23 @@ class RetailTests(unittest.TestCase):
             calculator.vars["level"].set("abc")
             app.update()
             self.assertEqual(calculator.big.cget("text"), "-")
+            maps, scripts = pages["Maps"], pages["Scripts"]
+            app.open_view(type(maps))
+            maps.goto(1)
+            app.update()
+            self.assertEqual((maps.current, len(maps.lists["exits"].get_children())), (1, 88))
+            maps.goto(11)
+            app.update()
+            box = maps._objects()["chests"][0]
+            maps._open_scripts(box)
+            for _ in range(100):
+                app.update()
+                if scripts.e_pk.get_children():
+                    break
+                time.sleep(0.05)
+            self.assertIn("script 15 (a box", scripts.e_pk.item(next(i for i in scripts.e_pk.get_children() if scripts.e_pk.item(i, "open")), "values")[1])
+            maps._open_chest(box)
+            app.update()
             self.assertEqual(errors, [])
         finally:
             app.destroy()

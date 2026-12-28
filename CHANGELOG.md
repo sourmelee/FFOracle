@@ -30,6 +30,16 @@ commit as the changelog entry.
   line, in a group of their own, linked to the fields and battles they lead to and found by Usage; the world's 151 texts and the names of 30 ways into fields.
 - **Final Fantasy VIII (PlayStation), Characters and Monsters**: the seven figures that walk the world, its 33 vehicles and things, and the 143 monsters, painted from their polygons and
   pictures; a monster's picture also stands beside its record in the Data Browser. Reader: FFSentinel's `ff8_bodies.py` (copied).
+- **Final Fantasy III (Nintendo DS), Maps, Script Tools and Export.**
+  - **Maps**: all 352 maps and the four worlds as plans from above, painted from the ground the game walks on (its 3D models are not read yet). The higher a floor, the lighter;
+    what cannot be reached from the exits is dark; the colour of an edge says whom it stops: people, the canoe, ships, airships or the camera. The worlds are put together from
+    their squares, with the mountains the Invincible can hop over marked in green. Marks: exits with where they lead, the lock and who may pass (some doors open only for a party
+    that is small, or for toads), the places scripts ask about, figures, and boxes with what is in them and the battle that guards them. *Draw* colours the zones of battles or the
+    kinds of floor. The notes list the songs, the battles of each zone and how often they come, rare battles and floors that hurt. A double-click goes on to the map, the script or the thing.
+  - **Script Tools**: all 357 script files in words, map by map: every script of a figure with all it can reach, messages, things and battles by name, places in units and angles in
+    degrees. Find usage takes things, battles, maps, flags, messages and instructions. *Monster scripts* shows the rule every monster acts by with its own numbers.
+  - **Export**: tables, texts, scripts and plans.
+  Two more FFSentinel files are copied (`ff3_nds_maps.py`, `data/ff3_nds_script.json`). Pictures, sound, saves and the 3D models are still to come.
 - **Final Fantasy III (Nintendo DS)**: the Battle Calculator has two more parts. *A turn*: who acts first (also with the chosen spell), the monster's actions in a turn, what
   poison and the airship's guns take from it. *What it leaves*: experience, gil, how often it leaves a thing and which, and what an action is worth to the job and to a hand
   (points, and the actions that make a job level). The Data Browser has *Guests who fight beside the party* (`npc_parameter`) with every field named: level, the five values,

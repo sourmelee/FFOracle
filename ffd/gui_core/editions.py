@@ -38,8 +38,8 @@ _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "table
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
 #: the Pixel Remasters: no sound yet, and no battle effects
 _REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text"})
-#: Final Fantasy III for Nintendo DS so far: its tables, its texts and the rules of battle
-_NDS = frozenset({"tables", "text", "battle"})
+#: Final Fantasy III for Nintendo DS so far: no pictures and no sound
+_NDS = frozenset({"export", "maps", "scripts", "tables", "text", "battle"})
 #: those whose files may hold saved games
 _WITH_SAVES = _ROM | {"saved-games"}
 #: those whose spells and weapons a cartridge plays by its own program (``effects.shows``)

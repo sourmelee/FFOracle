@@ -1162,6 +1162,16 @@ def member_turn_start(b):
         b.attack = b.thing = 0
 
 
+def who_first(draw, event=False, given=4):
+    """Overlay 0, 020F1E20, once as a battle begins: 0 nobody strikes first, 1 the party, 2 the monsters. HIGH: equal on the
+    bench. Nobody in a battle of an event; as `given` when the settings already say it (4: not yet decided). Else one
+    draw of 0 to 100: below 5 the monsters, 5 to 9 the party; 5 in 101 each, whatever levels and agility are."""
+    if event: return 0
+    if given != 4: return given
+    n = draw(101)
+    return 2 if n < 5 else 1 if n < 10 else 0
+
+
 def monsters_choose(battlers, draw, first=0):
     """020D3C84, the monsters' first choice of a turn (MEDIUM-HIGH: read; monster_choice is equal on the bench): in a battle
     the party strikes first (1 at the start of the settings) a monster takes no action; one who is confused strikes; one
@@ -2875,6 +2885,17 @@ class Bench:
             out[slot] = (v[1], v[4], self.numbers(p), c.read(p + 8), c.read(p + 0x36, 2))
         return out, self.sums()
 
+    def who_first(self, draws, event=False, given=4):
+        """Run 020F1E20."""
+        c = self.c
+        c.put(self.BATTLE, bytes(0x30)); c.write(self.BATTLE, given); c.write(self.BATTLE + 8, int(event))
+        c.put(0x02302000, bytes(0x20))
+        self.draws = draws
+        c.call(0x020F1E20, 0x02302000)
+        got = c.read(self.BATTLE)
+        c.put(self.BATTLE, bytes(0x30))
+        return got
+
     def formation(self, number, draws, event=False):
         """Run 020D0C50 for a row of the battles' table, after the program's own clearing of the places (020D24F0, 020D12A0)
         and its loading of the table (0201BA00)."""
@@ -3767,6 +3788,19 @@ def check_acts(bench, T, cases, seed=61, show=0):
     return bad, seen
 
 
+def check_who_first(bench, T, cases, seed=83, show=0):
+    """Who strikes first (020F1E20): every value of the one draw, in a plain battle and in one of an event."""
+    bad = 0
+    for event in (False, True):
+        for given in (4, 0, 1, 2):
+            for n in range(101):
+                got, want = bench.who_first(lambda k: n, event, given), who_first(lambda k: n, event, given)
+                if got != want:
+                    bad += 1
+                    if bad <= show: print('who first', event, given, n, 'program', got, 'rule', want)
+    return bad, 808
+
+
 def check_formations(bench, T, cases, seed=79, show=0):
     """The monsters of a battle (020D0C50): every row of both tables, each with some seeds."""
     rnd, bad, seen, most = random.Random(seed), 0, 0, 0
@@ -4006,6 +4040,8 @@ def main():
               % (bad, a.cases, dropped)); fails += any(bad)
         bad, seen = check_guests(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'a guest\'s action: %d of %d cases differ (%d blows)' % (bad, a.cases, seen.get('a blow', 0))); fails += bool(bad)
+        bad, seen = check_who_first(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'who strikes first: %d of %d cases differ' % (bad, seen)); fails += bool(bad)
         bad, seen, most = check_formations(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'the monsters of a battle, every row of both tables: %d of %d cases differ (the highest number a monster gets: %d)' % (bad, seen, most)); fails += bool(bad)
         bad, seen = check_arrivals(bench, T, a.cases, show=a.show)
