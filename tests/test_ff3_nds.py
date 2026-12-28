@@ -125,6 +125,10 @@ class RetailTests(unittest.TestCase):
         self.assertEqual([r.name for r in tables.rows("monster_parameter") if r.fields["actions"] == 4], ["Iron Giant"])
         self.assertEqual(sorted(r.id for r in tables.rows("monster_parameter") if r.fields["divides"]), [135, 136, 137, 138, 151, 152, 153, 154])
         self.assertTrue(all(row.desc for row in tables.rows("shops")))
+        bomb = next(r for r in tables.rows("monster_parameter") if r.name == "Bomb")
+        self.assertEqual((str(bomb.fields["special_attack_1"]), bomb.fields["special_attack_1_percent"], bomb.fields["special_attack_1_hp_percent"]), ("6606 (Self-Destruct)", 50, 60))
+        self.assertEqual(tables.row("monster_special_attack", 6619).name, "Fire, Blizzard, Thunder")
+        self.assertEqual(str(tables.row("monster_special_attack", 6602).fields["value_1"]), "8 (lightning)")
 
     def test_texts(self):
         texts = self.game.texts()

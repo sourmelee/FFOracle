@@ -16,6 +16,8 @@ Rules so far (each is one routine of the program; places in docs/games/ff3-nds-r
                    dividing monsters (020DDD10)
   magic_damage     overlay 0, 020FB4DC; magic_mending 020FB3AC; Magic: every class of spell on one target (020E3A54), a spell on all
                    its targets with what lasts and what Reflect sends back (020E3AF0), a thing used (020E2F24); lasting 020F0C34
+  monster_choice   overlay 0, 020D3A70: what a monster does with an action; Fight.monster_act 020E5774: its blow (with Cover and
+                   Retaliate), its special attack, its spell
   turn_order       overlay 0, 020D3268: who acts when in a turn
   turn_start       overlay 0, 020D3D54 with 020F184C, 020F1AA4, 020F09B4: what a turn's start does to each battler
   souleater_cost   overlay 0, 020E25AC  what Souleater takes from its user
@@ -77,6 +79,8 @@ class Tables:
         self.exp = [x[0] for x in struct.iter_unpack('<I', g.raw('exp'))]
         self.monsters = {struct.unpack_from('<h', r, 8)[0]: r for r in g.rows('monster_parameter')}
         self.drops = {x[0]: list(x[1:]) for x in (struct.unpack('<9h', r) for r in g.rows('drop_item_table'))}
+        self.specials = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_special_attack')}   # number, kind, six numbers
+        self.effects = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_effects_info')}
 
     def kind(self, number):
         """0 thing, 1 weapon, 2 armour, 3 magic, 4 key item, -1 nothing (02017BD8)."""
@@ -182,6 +186,7 @@ class Battler:
         self.took, self.stolen, self.split = 0, -1, 0             # a member's word 164h; a monster's words 138h and 148h
         self.lasts, self.order, self.sent_to = [0] * 6, [0] * 7, 0   # words 9Ch (turns left of each mark at 3Ch), C4h (marks in the order laid), BCh
         self.actions = 1                                       # word 10h: actions in a turn
+        self.old_target = 0                                    # word 34h: whom a monster aimed at before a member stepped in
         if kind == 0:
             self.m = bytearray(data)
             self.level = self.m[0xF]
@@ -928,6 +933,66 @@ def turn_start(b):
             b.targets = [-1] * 12
 
 
+def free(b):
+    """02018B64, 02018C3C: neither fallen nor stone nor toad, nor paralysed, asleep or confused."""
+    return not b.st(0) & 7 and not b.st(1) & 7
+
+
+def able(b):
+    """02018C00: can take its turn: neither fallen nor stone, nor paralysed or asleep."""
+    return not b.st(0) & 3 and not b.st(1) & 3
+
+
+def usable(m, number):
+    """020D12F0: a monster does not cast Protect, Haste or Reflect on itself a second time."""
+    return not m.marks2 & {4015: 1, 4018: 2, 4021: 0x40}.get(number, 0)
+
+
+def spell_of_list(special, draw):
+    """020D39E8: one of the up to six spells of a special attack of kind 1, each as likely as the others (a draw of 0 to 100
+    against steps of 100 / count + 1)."""
+    spells = []
+    for x in struct.unpack_from('<6h', special, 4):
+        if x < 0: break
+        spells.append(x)
+    step, r = div0(100, len(spells)), draw(101)
+    for k, x in enumerate(spells):
+        if r < (k + 1) * (step + 1): return x
+    return struct.unpack_from('<h', special, 4)[0]
+
+
+def monster_choice(m, draw):
+    """Overlay 0, 020D3A70: what a monster does with one action: sets its kind of action (1 a blow, 2 a special attack,
+    3 a spell) and the attack. HIGH: equal on the bench. A monster has two special attacks (44h and 4Ch of its row: number,
+    percent, share of HP). Each in turn: a draw of 0 to 100 not above the percent, and HP not above that share of the most
+    HP, and it is taken. A number of white or black magic is cast as a spell (not while silenced); a row of
+    monster_special_attack of kind 1 is a list of spells of which one is cast; any other is the monster's own attack.
+    Only one special attack or spell in a turn (bit 2 of word 148h); a toad only strikes."""
+    T = m.T
+    m.marks &= ~0x800
+    slots = [struct.unpack_from('<hhi', m.row0, 0x44 + 8 * k) for k in (0, 1)]
+    m.action = 1
+    if not any(s[0] for s in slots) or m.split & 2 or m.st(0) & 4: return
+    hp, most = m.get_hp()
+    for number, percent, share in slots:
+        r = draw(101)
+        if r > percent or hp > tdiv(s32(most * share), 100): continue
+        row, special = T.things[3].get(number), T.specials.get(number)
+        if row is not None and not m.st(0) & 8 and row[0] < 2 and usable(m, number):
+            m.attack, m.action, m.split = number, 3, m.split | 2
+            return
+        if special is None: continue
+        if struct.unpack_from('<h', special, 2)[0] == 1:
+            spell = spell_of_list(special, draw)
+            if usable(m, spell):
+                m.attack, m.action, m.split = spell, 3, m.split | 2
+                return
+        elif row is not None and row[0] > 1 and usable(m, number):
+            m.attack, m.action, m.split = number, 2, m.split | 2
+            return
+    m.attack = 0
+
+
 #: kinds of action that are carried out before all others (020D3268): Guard, Retaliate, Defend, Sing, Provoke
 FIRST = (3, 12, 13, 20, 23)
 
@@ -1203,6 +1268,7 @@ class Fight:
         self.res, self.record, self.skipped, self.divider, self.flags = {}, 0, False, None, 0
         self.forbidden, self.sure, self.tries, self.away, self.certain = forbidden, sure, tries, None, False
         self.total, self.laid, self.told, self.shown = {}, [], [], 0
+        self.counters, self.covers = None, None                 # who strikes back next (word 30h), who covers (word 34h)
         for i, b in battlers.items(): b.index = i
 
     def toad(self, a):
@@ -1290,14 +1356,16 @@ class Fight:
             a.set_hp(0 if hp < n else hp - n)
 
     def one_of(self, a, lo, hi, draw, row):
-        """020DF3EC and 020DF344: one of the other side at random; one who provoked the actor (mark 2000000h, the number at B4h)
-        is taken instead while he stands, unless byte 2Dh of the row is 1 or 2. Members in the air (mark 40000h) are passed over."""
+        """020DF3EC and 020DF344: one of a side at random; one who provoked the actor (mark 2000000h, the number at B4h)
+        is taken instead while he stands, unless byte 2Dh of the row is 1 or 2. Members in the air (mark 40000h) are passed
+        over. *Found:* who may be picked is asked of the spell the actor chose last (the word at 7Ch), also when it now only
+        strikes: after a spell that may be aimed at the fallen, a blow can be aimed at one who has fallen."""
         if a.marks & 0x2000000 and not (row is not None and 1 <= row[0x2D] <= 2):
             p = self.battlers.get(a.provoker)
             if p is not None and p.standing():
                 a.targets = [a.provoker] + [-1] * 11
                 return
-        ok = [i for i in self.standing(lo, hi) if not (self.battlers[i].kind == 0 and self.battlers[i].marks & 0x40000)]
+        ok = [i for i in range(lo, hi) if self.valid(a, self.battlers.get(i))]   # also the fallen, for what may be aimed at them
         a.targets = [ok[draw(len(ok))] if ok else -1] + [-1] * 11
 
     def reach(self, a, draw):
@@ -1403,6 +1471,171 @@ class Fight:
             for i, v in res.items(): self.total[i] = self.total.get(i, 0) + v   # 020DD324: the sums of the turn, word 88h and on
             if a.targets[0] == -1: self.total[11] = -1           # it also notes the first target, and with none writes over the last sum
         self.settle(a)
+
+    # ------------------------------------------------------------ the monsters' side
+    def valid(self, a, t):
+        """020DE0D0: whether t may still be aimed at: one who stands (or is merely present, for what may be aimed at the
+        fallen), and no member in the air."""
+        if t is None: return False
+        if not (reaches_fallen(a.T, a.attack, a.thing, t, False) or t.standing()): return False
+        return not (t.kind == 0 and t.marks & 0x40000)
+
+    def has_target(self, a, draw):
+        """020DDFDC: whether the actor's list holds anyone valid; if not, a monster is picked at random and asked again."""
+        ok = lambda: any(x >= 0 and self.valid(a, self.battlers.get(x)) for x in a.targets)
+        if ok(): return True
+        self.one_of(a, 4, 10, draw, a.T.things[3].get(a.attack))
+        return ok()
+
+    def new_monster(self, a, own_kind=False):
+        """020DDBE4 (Multiply) and 020DDC70 (Summon): a monster may add another while fewer than three stand and it is free to
+        act (no paralysis, sleep, confusion, toad or mini); the battle's next step is then 6, with this monster."""
+        self.divider = None
+        if len(self.standing(4, 10)) >= 3 or not a.standing() or a.st(1) & 7 or a.st(0) & 0x14: return False
+        if own_kind and a.kind != 1: return False
+        self.divider = a.index
+        return True
+
+    def cover(self, t, draw):
+        """020CCDEC: a member near death is covered by another member whose job has Cover (ability 10) and who is free to act;
+        of several, one at random."""
+        if t.kind != 0 or not t.standing() or not t.st(0) & 0x80: return None
+        ok = [i for i in range(4) if i != t.index and i in self.battlers and passive(self.battlers[i], 10) and self.battlers[i].standing() and free(self.battlers[i])]
+        return self.battlers[ok[draw(len(ok))]] if ok else None
+
+    def counter(self, a, t):
+        """020DFBD4: one who Retaliates (mark 8000h), stands and is free to act strikes back next: one action of kind 25 on the attacker."""
+        if t is None or not t.standing() or not free(t) or not t.marks & 0x8000: return
+        self.counters = t.index
+        t.actions, t.changed, t.targets = 1, 0, [a.index] + [-1] * 11
+        if t.kind == 0: t.action = 25
+
+    def monster_targets(self, a, draw):
+        """020E43BC: whom a monster's spell or special attack reaches, from the row of magic: 40h at 16h itself; the side at
+        18h (0 the party; 2 to 4 the monsters; Toad and Mini always the party); and one or all by what 16h allows
+        (Erase always all): a spell that allows both goes to all or to one as a draw of two decides."""
+        row = a.T.things[3][a.attack]
+        number, reach, side = struct.unpack_from('<h', row, 2)[0], *struct.unpack_from('<Hh', row, 0x16)
+        a.targets = [-1] * 12
+        if reach & 0x40:
+            a.targets[0] = a.index
+            return
+        if side == 0 or number in (4005, 4006): lo, hi = 0, 4
+        elif 2 <= side <= 4: lo, hi = 4, 10
+        else: return
+        whole = number != 4008 and reach & 0x208 and not reach & 0x186
+        single = number != 4008 and reach & 0x82 and not reach & 0x30C
+        if not (whole or (lo == 0 and number == 4115)) and (single or not draw(2)):
+            self.one_of(a, lo, hi, draw, row)
+            return
+        for i in self.standing(lo, hi):
+            if not (lo == 0 and self.battlers[i].marks & 0x40000): a.targets[i - lo] = i
+
+    def monster_act(self, a, draw):
+        """020E5774: one action of a monster, after its choice (monster_choice). Nothing when it cannot take its turn, has
+        nobody to aim at, or no member stands. Erase becomes a blow when no member has anything to erase; one who is
+        silenced or confused only strikes, the confused at a monster; Multiply and Summon become a blow while three monsters stand."""
+        if not able(a) or not self.has_target(a, draw) or not self.standing(0, 4):
+            a.action = 0
+            return
+        row = a.T.things[3].get(a.attack)
+        if a.action == 3 and a.attack == 4115 and not any(self.battlers[i].marks2 and not self.battlers[i].marks & 0x40000 for i in self.standing(0, 4)):
+            a.action = 1
+            self.one_of(a, 0, 4, draw, row)
+        if a.st(1) & 4:
+            a.action = 1
+            self.one_of(a, 4, 10, draw, row)
+        else:
+            if a.st(0) & 8: a.action = 1
+            self.one_of(a, 0, 4, draw, row)
+        special = a.T.specials.get(a.attack) if a.action == 2 else None
+        if special is not None:
+            kind = struct.unpack_from('<h', special, 2)[0]
+            if kind == 4 and not self.new_monster(a):
+                a.action = 1
+                self.one_of(a, 0, 4, draw, row)
+            if kind == 5 and not self.new_monster(a, True):
+                a.action = 1
+                self.one_of(a, 0, 4, draw, row)
+        if a.action == 1: self.monster_attack(a, draw)
+        elif a.action == 2: self.monster_special(a, draw)
+        elif a.action == 3: self.monster_spell(a, draw)
+        else: self.skipped = True
+
+    def monster_attack(self, a, draw):
+        """020E5368: a monster's blow at one member picked at random (a confused monster: at a monster). A member near death
+        may be covered: the blow then falls on the one who covers, marked 400000h. One who Retaliates is set to strike back."""
+        row = a.T.things[3].get(a.attack)
+        if a.st(1) & 4: self.one_of(a, 4, 10, draw, row)
+        else: self.one_of(a, 0, 4, draw, row)
+        t = self.battlers.get(a.targets[0]) if a.targets[0] >= 0 else None
+        if t is None or t.marks & 0x40000:
+            self.skipped = True
+            return
+        a.marks &= ~0x800
+        self.shown &= ~0x400
+        rule = Strike(draw)
+        rule.apply = True
+        coverer = self.cover(t, draw)
+        self.covers = coverer.index if coverer is not None else None
+        if coverer is None:
+            self.res.update(rule.strike(a, self.battlers)); self.laid = rule.laid
+            self.counter(a, t)
+            self.settle(a)
+        else:
+            coverer.marks |= 0x400000
+            a.old_target, a.targets[0] = a.targets[0], coverer.index
+            self.res.update(rule.strike(a, self.battlers)); self.laid = rule.laid
+            self.shown |= 0x400
+            self.settle(a)
+        self.shown &= ~0x10
+
+    def monster_special(self, a, draw):
+        """020E483C: a monster's own attack (a row of the magic part of kind 5, cast as magic on the targets it finds).
+        Barrier Shift (6602) instead makes one of its listed elements the monster's only weakness and every other element
+        withstood. Self-Destruct (6606) also fells the monster. Multiply and Summon ask for a new monster (new_monster)."""
+        if a.st(0) & 4:
+            self.skipped = True
+            return
+        number = a.attack
+        self.monster_targets(a, draw)
+        if not any(x >= 0 for x in a.targets):
+            self.skipped = True
+            return
+        special = a.T.specials[number]
+        kind = struct.unpack_from('<h', special, 2)[0]
+        if kind == 0 and number == 6602:
+            self.shown |= 4
+            elements = []
+            for x in struct.unpack_from('<6h', special, 4):
+                if x < 0: break
+                elements.append(x)
+            e = elements[draw(len(elements))]
+            struct.pack_into('<h', a.row, 0x40, e)
+            if not a.small(): struct.pack_into('<h', a.row, 0x38, s16(0x7FF - e))
+            a.split |= 1
+        else:
+            self.spell(a, draw, number)
+        if number == 6606:
+            if a.index not in a.targets: a.targets[a.targets.index(next(x for x in a.targets if x < 0))] = a.index
+            a.set_st(0, a.st(0) | 1); a.set_hp(0)
+            a.marks |= 0x200
+        effects = a.T.effects.get(number)
+        if effects is not None:
+            if struct.unpack_from('<h', effects, 8)[0] < 1 and kind != 2: self.shown |= 0x28
+            if kind == 5: self.new_monster(a, True)
+            elif kind == 4: self.new_monster(a)
+
+    def monster_spell(self, a, draw):
+        """020E4B0C: a monster's spell: not while silenced, and a toad only Toad; the targets as monster_targets finds them."""
+        if a.st(0) & 8 or (a.st(0) & 4 and a.attack != 4005):
+            self.skipped = True
+            return
+        self.monster_targets(a, draw)
+        if not any(x >= 0 for x in a.targets):
+            self.skipped = True
+            return
+        self.spell(a, draw, a.attack)
 
     def guard(self, a):
         """020EAB84 (Guard): mark 2h, blows taken are halved. Nothing stops it."""
@@ -1528,10 +1761,10 @@ class Fight:
         for i, b in self.battlers.items():
             out[i] = [b.marks, b.marks2, b.times, list(b.targets), bytes(b.st(k) for k in range(6)), b.get_hp()[0], b.changed, b.attack,
                       b.took if b.kind == 0 else (b.stolen, b.split), b.numbers(), list(b.lasts), bytes(b.m[0x20:0x38]) if b.kind == 0 else b'',
-                      b.provoker, b.guard is not None, b.m[0x42] if b.kind == 0 else 0]
+                      b.provoker, b.guard is not None, b.m[0x42] if b.kind == 0 else 0, b.action, b.actions, b.old_target]
         return ({i: self.res.get(i, 0) for i in range(12)}, self.skipped, self.divider, self.flags, self.record,
                 {k: v for k, v in self.stock.items() if v}, bool(self.away), self.tries, out,
-                {i: self.total.get(i, 0) for i in range(12)}, self.told, self.shown)
+                {i: self.total.get(i, 0) for i in range(12)}, self.told, self.shown, self.counters, self.covers)
 
 
 def souleater_cost(a):
@@ -1803,6 +2036,17 @@ class Bench:
         c = self.c
         return [c.bytes(c.read(at + o), n) for o, n in ((0xF8, 5), (0xFC, 16), (0x100, 16), (0x104, 18), (0x108, 4))]
 
+    def choice(self, m, draws):
+        """Run 020D3A70 for a monster; returns (kind of action, attack, marks, word 148h)."""
+        c = self.c
+        self.block({4: m})
+        at = self.place(m, 4)
+        c.write(at + 0x148, m.split); c.write(at + 8, m.action); c.write(at + 0x7C, m.attack & 0xFFFF, 2)
+        self.draws = draws
+        c.call(0x020D3A70, 0x02302000, at)
+        v = c.read(at + 0x7C, 2)
+        return c.read(at + 8), v - 0x10000 if v & 0x8000 else v, c.read(at + 0x38), c.read(at + 0x148)
+
     def turn_order(self, battlers, draws):
         """Run 020D3268 for the battlers {place: Battler}; returns the places in the order of acting."""
         c = self.c
@@ -1902,7 +2146,7 @@ class Bench:
         return bool(ok & 0xFF), c.read(self.BLOCK + 0xFB2, 1)
 
     QUIET = (0x020CFC00, 0x020CEE5C, 0x020CEEB8, 0x020DBB44, 0x020DB75C, 0x020E04AC, 0x020E5E08, 0x020D9C74,
-             0x020CF01C, 0x020EB490, 0x0201DE78, 0x0201DF1C, 0x020CFDB8, 0x0203BB88, 0x0203C260, 0x020CEF28, 0x020DFCD4, 0x020DE090, 0x0201DA94)   # what only shows
+             0x020CF01C, 0x020EB490, 0x0201DE78, 0x0201DF1C, 0x020CFDB8, 0x0203BB88, 0x0203C260, 0x020CEF28, 0x020DFCD4, 0x020DE090, 0x0201DA94, 0x020E0384)   # what only shows
     ACTION = 0x02320400
 
     def command(self, routine, f, a, draws):
@@ -1915,6 +2159,8 @@ class Bench:
             at = self.place(b, slot)
             c.write(at + 8, b.action); c.write(at + 0x7C, b.attack & 0xFFFF, 2); c.write(at + 0x84, b.thing); c.write(at + 0xB4, b.provoker & 0xFFFFFFFF)
             c.write(at + 5, b.changed, 1); c.write(at + 0xB8, 0 if b.guard is None else self.place(b.guard, b.guard.index))
+            c.write(at + 0x10, b.actions); c.write(at + 0x34, b.old_target & 0xFFFF, 2)
+            if b.kind == 1: c.write(at + 0x148, b.split)
             for h in (0, 1): c.write(at + 0x9A + h, b.struck[h], 1)
             if b.kind == 1: c.write(at + 0x138, b.stolen & 0xFFFF, 2)
         stock = self.PARTY + 0xBB8
@@ -1944,9 +2190,10 @@ class Bench:
             out[slot] = [v[0], v[1], s16(c.read(at + 0x36, 2)), v[3], v[4], v[6], c.read(at + 5, 1), s16(c.read(at + 0x7C, 2)),
                          s16(c.read(at + 0x164, 2)) if b.kind == 0 else (s16(c.read(at + 0x138, 2)), c.read(at + 0x148)),
                          self.numbers(at), [c.read(at + 0x9C + 4 * i) for i in range(6)], c.bytes(self.MEMBERS + slot * 0x300 + 0x20, 0x18) if slot < 4 else b'',
-                         arm9.s32(c.read(at + 0xB4)), c.read(at + 0xB8) != 0, c.read(self.MEMBERS + slot * 0x300 + 0x42, 1) if slot < 4 else 0]
-        divider = c.read(self.FIGHT + 0x38)
-        divider = next((slot for slot, b in f.battlers.items() if self.place(b, slot) == divider), None)
+                         arm9.s32(c.read(at + 0xB4)), c.read(at + 0xB8) != 0, c.read(self.MEMBERS + slot * 0x300 + 0x42, 1) if slot < 4 else 0,
+                         c.read(at + 8), arm9.s32(c.read(at + 0x10)), s16(c.read(at + 0x34, 2))]
+        who = lambda at: next((slot for slot, b in f.battlers.items() if self.place(b, slot) == at), None)
+        divider = who(c.read(self.FIGHT + 0x38))
         left = {}
         for i in range(0x180):
             thing, count, _ = struct.unpack('<hBB', c.bytes(stock + 4 * i, 4))
@@ -1955,7 +2202,8 @@ class Bench:
         told = [c.read(self.FIGHT + 0x290 + 4 * i) for i in range(c.read(self.FIGHT + 0x2B8))]
         return ({slot: arm9.s32(c.read(self.FIGHT + 0x58 + 4 * slot)) for slot in range(12)}, c.read(self.FIGHT + 4) == 4, divider,
                 c.read(self.ACTION + 4), c.read(self.RECORD + 0x14), left, away, c.read(self.BLOCK + 0xFB2, 1), out,
-                {slot: arm9.s32(c.read(self.FIGHT + 0x88 + 4 * slot)) for slot in range(12)}, told, c.read(self.FIGHT + 0x1C))
+                {slot: arm9.s32(c.read(self.FIGHT + 0x88 + 4 * slot)) for slot in range(12)}, told, c.read(self.FIGHT + 0x1C),
+                who(c.read(self.FIGHT + 0x30)), who(c.read(self.FIGHT + 0x34)))
 
     def magic(self, routine, a, t, number, draws, sure=False, res=0):
         """Run 020E373C (damage) or 020E35B0 (mending) for caster and target in places 0 and 1 of two blocks of their own."""
@@ -2410,6 +2658,72 @@ def check_casts(bench, T, cases, seed=37, show=0, things=False):
     return bad, sent, by_class
 
 
+def check_monsters(bench, T, cases, seed=47, show=0):
+    """How a monster chooses (020D3A70) and what it then does (020E5774), on battles made at random."""
+    rnd, bad, kinds = random.Random(seed), [0, 0], {}
+    monsters = sorted(T.monsters)
+    special = [i for i, r in T.monsters.items() if struct.unpack_from('<h', r, 0x44)[0] or struct.unpack_from('<h', r, 0x4C)[0]]
+    knights = lambda m: struct.pack_into('<h', m.m, 0x114 + m.job * 0x14, 10)
+    draw = lambda r: (lambda k: r.randrange(k) if k else 0)
+    for n in range(cases):
+        m = Battler(T, 1, T.monsters[rnd.choice(special if rnd.random() < 0.8 else monsters)], states=rnd.choice([0, 0, 0, 0, 4, 8, 0x10]))
+        m.split, m.marks, m.marks2 = rnd.choice([0, 0, 0, 2, 1]), rnd.choice([0, 0x800, 0x808]), rnd.choice([0, 0, 1, 2, 0x40, 0x43])
+        m.action, m.attack = rnd.choice([0, 1, 2, 3]), rnd.choice([0, 4101, 6601])
+        if rnd.random() < 0.6: m.set_hp(rnd.randrange(1, m.get_hp()[1] + 1))
+        seed2 = rnd.getrandbits(32)
+        r1, r2 = random.Random(seed2), random.Random(seed2)
+        got = bench.choice(m, draw(r1))
+        monster_choice(m, draw(r2))
+        want = (m.action, m.attack, m.marks, m.split)
+        if got != want:
+            bad[0] += 1
+            if sum(bad) <= show: print('choice, case', n, struct.unpack_from('<h', m.row, 8)[0], 'program', got, 'rule', want)
+        # the action itself, in a battle
+        battlers = {}
+        slots = rnd.sample(range(4), rnd.randrange(1, 5)) + rnd.sample(range(4, 10), rnd.randrange(1, 5))
+        for slot in slots:
+            b = some_fighter(T, rnd, special if rnd.random() < 0.5 else monsters, member=slot < 4)
+            b.set_st(1, rnd.choice([0, 0, 0, 0, 1, 2, 4])); b.set_st(3, rnd.randrange(4)); b.set_st(5, rnd.randrange(4))
+            if rnd.random() < 0.3: b.set_hp(rnd.randrange(1, 60))
+            if rnd.random() < 0.3: b.set_st(0, b.st(0) | 0x80)
+            if rnd.random() < 0.1: b.set_st(0, b.st(0) | 1); b.set_hp(0)
+            b.marks = rnd.choice([0, 0, 0, 0x8000, 0x8000, 0x40000, 0x2000000, 2, 0x20000] if slot < 4 else [0, 0, 0, 0x800, 0x2000000, 0x208])   # a monster never has a member's marks
+            b.marks2 = rnd.choice([0, 0, 0, 0x40, 3, 0x20])
+            b.provoker = rnd.choice(slots)
+            b.struck = [0, 0]
+            if slot < 4 and rnd.random() < 0.5: knights(b)
+            if slot >= 4: b.split = rnd.choice([0, 0, 1, 2])
+            battlers[slot] = b
+        a = battlers[rnd.choice([x for x in slots if x >= 4])]
+        if rnd.random() < 0.8: a.set_st(0, a.st(0) & ~3); a.set_st(1, a.st(1) & ~3)
+        seed2 = rnd.getrandbits(32)
+        r0 = random.Random(seed2)
+        monster_choice(a, draw(r0))                        # what it would choose; or something set by hand
+        if rnd.random() < 0.3:
+            a.action = rnd.choice([1, 2, 3])
+            a.attack = rnd.choice([x for x in T.specials if x in T.things[3]]) if a.action == 2 else rnd.choice([4101, 4115, 4015, 4005, 4008, 4020, 4001, 4123, 4107]) if a.action == 3 else 0
+        a.targets = [rnd.choice(slots + [-1])] + [-1] * 11
+        f = Fight(T, battlers)
+        f.shown = 0
+        seed2 = rnd.getrandbits(32)
+        r1, r2 = random.Random(seed2), random.Random(seed2)
+        kind = a.action
+        got = bench.command(0x020E5774, f, a, draw(r1))
+        f.monster_act(a, draw(r2))
+        want = f.snapshot()
+        kinds[kind, a.action] = kinds.get((kind, a.action), 0) + 1
+        if got != want:
+            bad[1] += 1
+            if sum(bad) <= show:
+                print('action, case', n, 'monster at', a.index, 'kind', kind, 'attack', a.attack)
+                for x, y in zip(got[:8] + got[9:], want[:8] + want[9:]):
+                    if x != y: print('   program', x, '\n   rule   ', y)
+                for slot in got[8]:
+                    for k, (x, y) in enumerate(zip(got[8][slot], want[8][slot])):
+                        if x != y: print('  ', slot, k, 'program', x, '\n        rule   ', y)
+    return bad, kinds
+
+
 def check_turn_order(bench, T, cases, seed=43, show=0):
     rnd, bad, first = random.Random(seed), 0, 0
     monsters, spells, things = sorted(T.monsters), sorted(T.things[3]), sorted(T.things[0])
@@ -2647,6 +2961,9 @@ def main():
         for things in (False, True):
             bad, sent, classes = check_casts(bench, T, a.cases, show=a.show, things=things)
             print('ok  ' if not bad else 'FAIL', '%s on all its targets: %d of %d cases equal (%d sent back by Reflect)' % ('a thing' if things else 'a spell', a.cases - bad, a.cases, sent)); fails += bool(bad)
+        bad, kinds = check_monsters(bench, T, a.cases, show=a.show)
+        print('ok  ' if not any(bad) else 'FAIL', "a monster's choice and its action: %s of %d cases differ (%d blows, %d special attacks, %d spells)"
+              % (bad, a.cases, sum(v for k, v in kinds.items() if k[1] == 1), sum(v for k, v in kinds.items() if k[1] == 2), sum(v for k, v in kinds.items() if k[1] == 3))); fails += any(bad)
         bad, first = check_turn_order(bench, T, a.cases, show=a.show)
         print('ok  ' if not bad else 'FAIL', 'the order of a turn: %d of %d cases equal (%d led by Guard, Retaliate, Defend, Sing or Provoke)' % (a.cases - bad, a.cases, first)); fails += bool(bad)
         bad = check_turn_start(bench, T, a.cases, show=a.show)

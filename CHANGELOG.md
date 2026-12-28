@@ -34,6 +34,7 @@ commit as the changelog entry.
   - **Data Browser**: the cartridge's 30 tables and its 20 shop files, a row a record: monsters, things, weapons, armour, magic (with songs, summons, Terrain and the monsters'
     attacks), key items, jobs, commands, battles, drops, grounds, experience. A number that names another row shows its name and links to it; elements and states show the
     names of their bits; every field says what it is, how sure that is and where in the program it was read. Bytes that no field names yet are marked.
+    A monster's two special attacks show their percent and the share of HP below which they are used; a special attack that is a list of spells shows the spells.
   - **Text**: all 6,950 messages of the 210 message files under the numbers the game knows them by, and one list of the 1,197 messages the American cartridge still holds
     in Japanese. Search takes words or a number.
   - **Battle Calculator** (under Battle Sandbox): a member of any job and level with what it wears, against any monster: its numbers, a blow (damage, hits that land, misses,

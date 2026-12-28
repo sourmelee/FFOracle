@@ -16,12 +16,12 @@ from ..schema_tables import Bits, Choice
 SCHEMA = "data/ff3_nds.json"
 SIZES = {"u8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4}
 #: tables shown first, under plain names; the others follow by the makers' names
-FIRST = {"monster_parameter": "Monsters", "items": "Things", "weapons": "Weapons", "armour": "Armour", "magic": "Magic, songs, summons and attacks",
+FIRST = {"monster_parameter": "Monsters", "monster_special_attack": "Monsters' special attacks", "items": "Things", "weapons": "Weapons", "armour": "Armour", "magic": "Magic, songs, summons and attacks",
          "key_items": "Key items", "player_job_status_table": "Jobs: growth", "player_ability_paramter": "Commands and abilities",
          "monster_party_table": "Battles", "event_monster_party_table": "Battles of the story", "drop_item_table": "Drops, and what can be stolen",
          "geography": "Grounds: what Terrain does", "shops": "Shops", "exp": "Experience by level"}
 #: columns shown at first
-SHOWN = {"monster_parameter": ["level", "hp", "attack", "defense", "magic_defense", "actions", "weak_elements", "exp", "gil", "drop_table"],
+SHOWN = {"monster_parameter": ["level", "hp", "attack", "defense", "magic_defense", "actions", "weak_elements", "special_attack_1", "special_attack_2", "exp", "gil", "drop_table"],
          "weapons": ["attack", "hit", "attack_elements", "state", "state_percent", "strong_against", "price"],
          "armour": ["defense", "magic_defense", "elements_withstood", "states_withstood", "price"],
          "magic": ["level", "class", "power", "elements", "states", "targets", "reflected"],
@@ -36,6 +36,8 @@ BITS = {"attack_elements": ELEMENTS, "elements_withstood": ELEMENTS, "weak_eleme
 VALUES = {("magic", "class"): {"0": "damage", "1": "mending", "2": "states", "3": "neither"},
           ("magic", "kind"): {"0": "white", "1": "black", "2": "summon", "3": "song", "4": "Terrain", "5": "a monster's"},
           ("armour", "kind"): {"0": "shield", "1": "head", "2": "body", "3": "arms"},
+          ("magic", "side"): {"0": "the other side", "2": "one's own side: helps", "3": "one's own side: helps all", "4": "one's own side: takes states away"},
+          ("monster_special_attack", "kind"): {"0": "its own attack", "1": "one of a list of spells", "2": "Stare", "3": "its own attack", "4": "Multiply", "5": "Summon"},
           ("shops", "kind"): {"0": "weapons", "1": "armour", "2": "magic", "3": "things"},
           ("weapons", "kind"): {"7": "bow", "8": "arrow", "14": "thrown", "16": "harp"}}
 #: the five tables of things, which share one run of numbers
@@ -149,6 +151,8 @@ class Ff3NdsTables(DataContext):
                     links.append((label, found[0], value))
                 return Named(value, found[1])
             return value
+        if key == "monster_special_attack" and name.startswith("value_"):
+            return value                                    # what it is depends on the kind of the row: see _read
         if name.startswith("monster_") and key.endswith("party_table"):
             names = self.reader.monster_names()
             if value in names:
@@ -178,6 +182,19 @@ class Ff3NdsTables(DataContext):
                 if field == "number" and by_number:
                     continue
                 fields[field] = self._decorate(key, field, r[field], links)
+            if key == "monster_special_attack":
+                name = (self.thing(rid) or ("", ""))[1] if self.thing(rid) and self.thing(rid)[0] == "magic" else ""
+                for field in [f for f in fields if f.startswith("value_")]:
+                    value, found = fields[field], self.thing(fields[field])
+                    if r["kind"] == 1 and found is not None:
+                        fields[field] = Named(value, found[1])
+                        links.append((field.replace("_", " "), found[0], value))
+                    elif r["kind"] == 5 and value in self.reader.monster_names():
+                        fields[field] = Named(value, self.reader.monster_names()[value])
+                        links.append((field.replace("_", " "), "monster_parameter", value))
+                    elif rid == 6602 and value > 0:
+                        fields[field] = Bits(value, ELEMENTS)
+                name = name or ", ".join(str(v).partition("(")[2].rstrip(")") for v in fields.values() if isinstance(v, Named) and v.text)
             out.append(Row(rid, name, "", desc, bytes(raw), fields, links))
         if key in ("drop_item_table", "geography", "monster_party_table", "event_monster_party_table"):
             for row in out:                                 # a row without a name is called by what it holds first
