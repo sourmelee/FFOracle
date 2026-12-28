@@ -255,6 +255,10 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(len({p.key for p in characters}), len(characters))
         world = [p for p in characters if p.key.startswith("world")]
         self.assertEqual(len(world), 7 + 33)
+        party = [p for p in characters if p.key.startswith("battle")]
+        self.assertEqual(len(party), 17 + 27)
+        self.assertEqual([p.name for p in party[:3]], ["Squall", "Squall in uniform", "Squall, weapon 1"])
+        self.assertGreater(len(party[0].make().getcolors(1 << 20)), 100)
         for picture in (world[1], world[7], world[-1]):                  # the airship, the blue Garden, a ring of flames: sixteen colours a picture or a few lists of them
             self.assertGreater(len(picture.make().getcolors(1 << 20)), 12)
         for picture in (characters[0], characters[80]):
@@ -265,6 +269,13 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(len(monsters), 143)
         image = next(p for p in monsters if p.name.endswith("Bite Bug")).make()
         self.assertEqual(max(image.size), 280)
+        grounds = list(self.game.pictures("backgrounds"))
+        self.assertEqual(len(grounds), 163)
+        ground = grounds[1].make()
+        self.assertEqual(ground.size, (480, 336))
+        self.assertGreater(len(ground.getcolors(1 << 20)), 1000)
+        battle = next(r for r in self.game.tables.rows("battles") if r.fields["scene"] == 1)
+        self.assertEqual(of_game(self.game, "battles", battle).tobytes(), ground.tobytes())
         row = next(r for r in self.game.tables.rows("monsters") if r.name == "Bite Bug")
         self.assertEqual(of_game(self.game, "monsters", row).tobytes(), image.tobytes())
         self.assertGreater(len(image.getcolors(1 << 20)), 100)

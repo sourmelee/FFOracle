@@ -391,6 +391,8 @@ class Ff8Game:
     @staticmethod
     def picture_of(table: str, row) -> Optional[tuple]:
         """(gallery page, key) of the picture that belongs to a row of the Data Browser."""
+        if table == "battles":
+            return "backgrounds", f"ground{row.fields['scene']:03d}"
         return ("monsters", f"monster{row.id:03d}") if table == "monsters" else None
 
     songs: List[dict] = []
