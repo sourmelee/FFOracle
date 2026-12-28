@@ -1451,7 +1451,6 @@ def ff4_attack_run(w, case, chance):
     w.rule(M + 'MasterManager::GetList', lambda w, n: w.pointer({k: w.new(M + 'Condition', 0x40, Id=k, ConditionType=k) for k in range(1, 13)}))
     U = 'Last.Data.User.OwnedCharacterData'; data = 0 if user.get('monster') else w.new(U); w.rule(U + '::get_HasTwoSwordStyle', user['hold'] == 'two'); w.rule(B + 'BattleProvider::IsBowAndArrow', user['hold'] == 'bow'); w.rule(U + '::GetDominantArm', 1)
     array = lambda items: w.u64(w.list(items, 8).at + 0x10); out = w.room(0x40)
-    w.rule('System.Nullable`1::.ctor', lambda w, n: w.write(w.arg(0), struct.pack('<ii', signed(w.arg(1)), 1)) or 0)
     w.call(P.address(P.find(FF4 + '::PhysicalExecution')[0]), out, me, u, t, data, array(arms), array(worn), 1 + blow['rear'], 1 + blow['their rear'], blow['leads'], blow['their lead'], blow['jumps'], blow['bangles'], blow['their bangles'], blow['kind'], blow['reaches'], blow['chance'], 0)
     return signed(w.i32(out)), signed(w.i32(out + 4)), signed(w.i32(out + 8)), [w.things[int(c)].facts['Id'] for c in w.items(w.u64(out + 0x10))]
 
@@ -1488,6 +1487,9 @@ RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<
              ('the damage of a spell', 'Last.Battle.CalcExecuteFF1::MagicExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_magic, ff1_magic_case, ff1_magic_run, lambda K, c, d: ff1_magic(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', 'Last.Battle.CalcExecuteFF1::PhysicalExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_attack, ff1_attack_case, ff1_attack_run, lambda K, c, d: ff1_attack(limits(K, c[3]), *c[:3], d))]}
 
+import pr_rules_ff5                                                       # the fifth game's rules have a file of their own
+RULES[5] = pr_rules_ff5.RULES
+
 
 def number(folder):
     """Which of the six games a folder holds."""
@@ -1502,14 +1504,15 @@ def test(folder, cases=300, tell=None, only=''):
     out = []
     for title, routine, own, _rule, case, run, model in RULES.get(number(folder), []):
         if only not in title: continue
-        w = world(folder, own); differ = 0; first = None; e = w.P.extent(w.P.address(w.P.find(routine)[0])); ran = set()
-        w.uc.hook_add(__import__('unicorn').UC_HOOK_BLOCK, lambda uc, at, size, data: ran.update(range(at, at + size)), begin=e[0], end=e[1] - 1)
+        w = world(folder, own); differ = 0; first = None; ran = set(); size = 0
+        for e in {w.P.extent(at) or (at, at) for n in ([routine] if isinstance(routine, str) else routine) for k in ([n] if '*' not in n else [x for x in w.P.where if x.startswith(n.split('*')[0]) and x.endswith(n.split('*')[1])]) for at in [w.P.address(w.P.find(k)[0])] if at}:
+            size += e[1] - e[0]; w.uc.hook_add(__import__('unicorn').UC_HOOK_BLOCK, lambda uc, at, size, data: ran.update(range(at, at + size)), begin=e[0], end=max(e[0], e[1] - 1))
         for seed in range(cases) if tell is None else [tell]:
             c = case(seed); a, b = Chance(seed), Chance(seed); theirs = run(w, c, a); ours = model(w.own, c, b)
             if tell is not None: print(title, '\n  case', c, '\n  program', theirs, a.asked, '\n  rule   ', ours, b.asked); print('\n'.join('  | ' + l for l in w.notes()))
             if (theirs, a.asked) != (ours, b.asked):
                 differ += 1; first = first or (seed, c, theirs, ours, a.asked[:6], b.asked[:6])
-        out.append((title, routine, cases, differ, first, len(ran) / (e[1] - e[0])))
+        out.append((title, routine, cases, differ, first, len(ran) / size))
     return out
 
 

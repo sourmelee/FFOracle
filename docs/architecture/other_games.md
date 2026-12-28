@@ -593,7 +593,7 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game` and `pr_media` (s
 Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
 A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.
 
-**Rules of battle (after 0.65.0, 2026-12-28):** the rules are written out and tested against the Steam programs, game by game; FINAL FANTASY to FINAL FANTASY IV are done (five, seven, ten and eight rules). They are not in the window yet: see [the rules oracle](../development/pixel_rules_oracle.md).
+**Rules of battle (after 0.65.0, 2026-12-29):** the rules are written out and tested against the Steam programs, game by game; FINAL FANTASY to FINAL FANTASY V are done (five, seven, ten and eight rules; the fifth has 50 formulas, 38 effects and three routines around them). They are not in the window yet: see [the rules oracle](../development/pixel_rules_oracle.md).
 
 ## Final Fantasy Record Keeper: what is there
 

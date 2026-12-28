@@ -218,6 +218,11 @@ class Program:
             a = self.u64(self.record['genericInsts'][1] + 8 * k); n, v = struct.unpack_from('<QQ', self.b, self.off(a)); return [self.type_name(self.tindex.get(p, -1)) for p in struct.unpack_from('<%dQ' % n, self.b, self.off(v))]
         return d, args(c), args(m)
 
+    def block(self, i, size):
+        """The bytes that field reference number i holds from the start: the content of an array that is written out in the source."""
+        t, k = struct.unpack_from('<ii', self.names.b, self.frefs[0] + 8 * i); n = self.names; d = n.defaults.get(n.types[self.class_of(t)][9] + k)
+        return None if d is None else n.b[n.at['defdata'][0] + d:n.at['defdata'][0] + d + size]
+
     def slot(self, va):
         """What a slot stands for, in words: ('method', 'Class::Method'), ('text', '...'), ('class', name) ..."""
         kind, i = self.slots[va]

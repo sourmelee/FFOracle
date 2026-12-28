@@ -89,6 +89,37 @@ class KeptCases(unittest.TestCase):
             party = [{"paired": True, "mp": 99}, {"paired": True, "mp": mp}, {"paired": False, "mp": 0}]
             self.assertEqual(rule({}, {"conditions": [430]}, party, move, lambda a, b: number), wanted)
 
+    def test_knives_and_bows_of_final_fantasy_v_lose_their_agility(self):
+        """Level 99 x agility 50 = 4,950 is cut to one byte (86) before it is divided by 128: 99 x 40 / 128 + 0 + 2 = 32 blows instead of 70."""
+        rule = tool("pr_rules_ff5").formula
+        case = {"user": dict(level=99, power=40, agility=50, mp=0), "target": {}, "word": "DAGGER", "critical": False}
+        self.assertEqual(rule({}, "Multiply16", case, lambda a, b: 0)[0], 32)
+        case["user"]["agility"] = 53                                                          # 5,247 -> 127: still nothing
+        self.assertEqual(rule({}, "Multiply16", case, lambda a, b: 0)[0], 32)
+
+    def test_goblin_punch_of_final_fantasy_v_at_the_same_level(self):
+        rule = tool("pr_rules_ff5").beside
+        ability = dict(id=400, word="GOBLIN_PUNCH", system=3, ai=1, accuracy=128, type=504, element=0, elements=[], range=1, flags=[])
+        weapon = dict(word="SWORD", flags=0, attack=50, category=1, elements=[], species=[], back=False)
+        user = dict(party=True, level=30, power=30, agility=30, conditions=[], wears=[], ids=[], abilities=[], pieces=[], corps=1, races=[])
+        user["worn races"] = []
+        target = dict(party=False, level=30, conditions=[], wears=[], abilities=[], defense=20, races=[], elements={}, safe=False, corps=1, stopped=False, shell=False, withstands=[])
+        case = {"ability": ability, "word": "GOBLIN_PUNCH", "A": 0, "critical": 0, "weapon": weapon, "item": None, "user": user, "target": target, "chance": 100, "dodge": 0, "attack": 50, "defense": 20,
+                "count": 9, "shield": 0, "leans": True, "magic weapon": False, "own side": False, "all": False, "in battle": True, "weak": 0, "weak to": [], "by weapon": False, "sure": True, "times": 1.0,
+                "gil": 0, "kept": 0, "actor": dict(ids=[], abilities=[]), "enhances": {}, "field": [], "whole": [], "sword": None, "takes": False, "lays": 0, "hands": (0, 0), "arms": []}
+        self.assertEqual(rule({}, case, lambda a, b: 50)[0][:3], (0, 400, 0))                 # attack x 8, no defense
+        self.assertEqual(rule({}, dict(case, target=dict(target, level=31)), lambda a, b: 50)[0][:3], (0, 50, 20))
+
+    def test_what_a_word_of_final_fantasy_v_does_besides(self):
+        rule = tool("pr_rules_ff5").effect
+        target = {"party": True, "level": 9, "hp": 500, "max hp": 800, "plain max hp": 800, "max mp": 90, "undead": True, "safe": False, "bears": [], "elements": {}, "withstands": {5: 1}, "wears": []}
+        case = {"A": 90, "B": 20, "C": 4, "value": 0, "own": 0, "ability": 1, "word": "", "elements": [], "user": dict(level=30, hp=1, elements=[]), "target": target, "bearer": dict(hp=1), "all": False,
+                "in battle": True, "field": [1], "conditions": {5: 5, 34: 34}, "group": [], "turned": []}
+        self.assertEqual(rule({}, "Golem", case, None), ((2, 0, None, 0, 0), {"field": [("remove", 1), ("add", 1, 1600)]}))       # level x B + 1,000; the old one goes
+        self.assertEqual(rule({}, "CureDead", case, lambda a, b: 10)[0][0], 3)                # an undead that resists being raised is not killed by it ...
+        self.assertEqual(rule({}, "CureDead", dict(case, target=dict(target, wears=[225])), lambda a, b: 10)[0][0], 10)            # ... unless it wears the Bone Mail
+        self.assertEqual(rule({}, "HealAll", case, lambda a, b: 4)[0][:2], (1, 495))
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)

@@ -303,6 +303,10 @@ Checked on Linux, Python 3.12, Tk 8.6 under a virtual screen: `tests/test_ff8_ps
 6 read the disc (`FF8_PSX_DISC`); every page opened with the disc, and the hall drawn with both boxes and all marks, no error; then the whole suite with the files at hand: 2,277 tests, 87 skipped, no failure and no error. Not run: Windows.
 Next: the same pages grow as FFSentinel decodes more (world map, menus, sound, monsters' bodies); a field at another point of the story; an animation page.
 
+**After 0.67.0, 2026-12-29: the rules of battle of the Pixel Remasters, FINAL FANTASY V** (FFSentinel `07ab472`): all its routines, in a file of their own (`pr_rules_ff5.py`, now in the list of
+`tools/ffsentinel_sync.py`), with their kept cases. The bench answers questions put to interfaces, reads arrays written out in the source, and writes a yes or no that may be missing in two bytes; all rules
+of the first four games were run again and hold. Validation: `tests/test_pixel_rules.py` with the five games. Next: VI, then the numbers that go into a rule.
+
 **After 0.67.0, 2026-12-28: the rules of battle of the Pixel Remasters, FINAL FANTASY IV** (FFSentinel `55e7f89`): all its routines as eight rules, copied with their
 kept cases by `ffsentinel_sync.py --only pr_`; no code of FFOracle changed but the test. The bench looks at the line of parents now when a routine asks "is it one of these?",
 and all rules of the first three games were run again and hold. Validation: `tests/test_pixel_rules.py` with the four games. Next: V, then VI.

@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Pixel Remasters, rules of battle: FINAL FANTASY V** (`tools/pixel_rules_oracle.py`, no window yet): the 50 formulas behind the 112 words of weapons, abilities and things, one action on one target, what
+  weapons, conditions, equipment and abilities make of the numbers, the 38 effects of a word and four small questions agree with the user's own Steam program on every case, up to 12,000 for one.
 - **Pixel Remasters, rules of battle: FINAL FANTASY IV** (`tools/pixel_rules_oracle.py`, no window yet): eight rules that agree with the user's own Steam program on every case, up to 5,000 for one:
   an attack with weapons, the damage of a spell and healing, whether a spell lays its condition, whether a monster's blow does, Steal, Throw, the moves told by a word and which spell two cast together.
 - **Final Fantasy III (Nintendo DS), Gallery**: *Characters*, the heads of the four heroes in all 23 jobs, also beside the jobs in the Data Browser; *Backgrounds*, the ten parchment

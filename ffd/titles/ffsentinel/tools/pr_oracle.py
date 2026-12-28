@@ -22,7 +22,7 @@ CLASSES, STATICS, SLOTS, HEAP, STACK, STUBS = 0x100000000000, 0x200000000000, 0x
 HEAP_SIZE, STACK_SIZE = 0x2000000, 0x100000
 TABLE = 0x130                                                         # where a class keeps its replaceable methods: 16 bytes each, address then record
 NATIVE = object()                                                     # a handler's answer: run the real code after all
-RUNTIME = {0x869285AA: 'power of two reals', 0x3CDB6FF6: 'the check of what goes into an array', 0xCCC6530B: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. The reals run as they are
+RUNTIME = {0x869285AA: 'power of two reals', 0x080B88B7: 'a look into an array', 0x3CDB6FF6: 'the check of what goes into an array', 0xCCC6530B: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. The reals run as they are
 
 
 class Stop(Exception):
@@ -52,7 +52,7 @@ class World:
             if kind == 'class' and P.kind(i)[0] in (0x11, 0x12): at = CLASSES + P.kind(i)[1] * PAGE
             else: self.tags[at] = (kind, i)
             uc.mem_write(va, struct.pack('<Q', at))
-        self.top = HEAP; self.things = {}; self.touched = set(); self.rules = {}; self.patterns = []; self.native = []; self.depth = 0; self.asked = []; self.chance = None
+        self.top = HEAP; self.things = {}; self.touched = set(); self.rules = {}; self.asks = []; self.patterns = []; self.native = []; self.depth = 0; self.asked = []; self.chance = None
         self.allowed = []; self._starts = None; self.debug = False; self.trap = None; self.now = (0, 0); self.init = set(); self.steps = 0
         for name in own: self.own(name)
         uc.hook_add(UC_HOOK_BLOCK, self._block); uc.hook_add(UC_HOOK_MEM_UNMAPPED, self._missing)
@@ -75,7 +75,7 @@ class World:
 
     def reset(self):
         """Forget every object and every static field that a run wrote."""
-        self.write(HEAP, bytes(self.top - HEAP)); self.top = HEAP; self.things.clear(); self.asked.clear(); self.built = []
+        self.write(HEAP, bytes(self.top - HEAP)); self.top = HEAP; self.boxes = set(); self.things.clear(); self.asked.clear(); self.built = []
         for at in self.touched: self.write(at, bytes(PAGE))
 
     def _missing(self, uc, access, at, size, value, data):
@@ -122,8 +122,14 @@ class World:
         elif isinstance(v, bool) or ty == 'bool': self.write(th.at + at, bytes([bool(v)]))
         elif isinstance(v, (Thing, list, dict)) or v is None: self.write(th.at + at, struct.pack('<Q', self.pointer(v)))
         elif isinstance(v, str): self.write(th.at + at, struct.pack('<Q', self.text(v)))
-        elif ty in ('long', 'ulong'): self.write(th.at + at, struct.pack('<q', v))
+        elif ty in ('long', 'ulong') or v >> 32 >= 0x1000: self.write(th.at + at, struct.pack('<q', v))      # a long number, or the address of a thing
         else: self.write(th.at + at, struct.pack('<i', v))
+
+    def static(self, kind, place, v):
+        """Write a static field of a class, by its place in the block of static fields."""
+        page = STATICS + self.P.names.index[kind] * PAGE
+        if page not in self.touched: self.uc.mem_map(page, PAGE); self.touched.add(page)
+        self.write(page + place, struct.pack('<Q', self.pointer(v) if not isinstance(v, (int, bool)) else int(v)))
 
     def text(self, s): at = self.room(0x18 + 2 * len(s)); self.write(at, self._text(s)); self.things[at] = Thing(self, at, 'System.String', {'text': s}); return at
 
@@ -159,7 +165,9 @@ class World:
 
     def items(self, at):
         th = self.things.get(at)
-        if th is not None and th.facts.get('live'): return [signed(v) for v in struct.unpack('<%di' % th.facts['live'], self.read(at + 0x20, 4 * th.facts['live']))]   # an array of numbers that the program made: it writes into it without a call
+        if th is not None and th.facts.get('live'):                      # an array that the program made and fills without a call: it is read from memory
+            n = th.facts['live']; raw = self.read(at + 0x20, n * th.facts['width'])
+            return [signed(v) for v in struct.unpack('<%di' % n, raw)] if th.facts['width'] == 4 else [self.things.get(v, v) for v in struct.unpack('<%dQ' % n, raw)]
         if th is not None and 'items' in th.facts: return th.facts['items']
         raise Stop('%x is no list of ours' % at)
 
@@ -261,6 +269,7 @@ class World:
 
     def answer(self, at):
         if STUBS + 0xF000 <= at < STUBS + 0xF030: return self._walked((at - STUBS - 0xF000) // 16)
+        if STUBS + 0xE000 <= at < STUBS + 0xF000: name = self.asks[(at - STUBS - 0xE000) // 16]; self.target = []; return self.give(self.rules[name], name)
         P = self.P; names = P.who(at); self.target = P.numbers(at)
         if STUBS <= at < STUBS + 0x8000: raise Stop('a replaceable method without code was called (slot %d) from %s' % ((at - STUBS) // 16, self.where(self.u64(self.reg('rsp')))))
         if not names: return self.helper(at)
@@ -329,7 +338,10 @@ class World:
         def all_(w, name): return all(truth(w, w.arg(1), p) for _x, p in each(w, w.arg(0)))
         def where(w, name): src, f = w.arg(0), w.arg(1); return like(w, src, [x for x, p in each(w, src) if truth(w, f, p)])
         def number(w, name): return len(w.items(w.arg(0))) if count(w) == 1 else sum(truth(w, w.arg(1), p) for _x, p in each(w, w.arg(0)))
-        def contains(w, name): return w.arg(1) in [int(x) & 0xFFFFFFFFFFFFFFFF for x in w.items(w.arg(0))]
+        def contains(w, name):
+            tag = w.tags.get(w.arg(2)); words = bool(tag) and tag[0] == 'instance' and 'string' in [k for part in w.P.instance(tag[1])[1:] for k in part or ()]
+            if words: return w.said(w.arg(1)) in [w.said(int(x)) for x in w.items(w.arg(0))]                      # words are compared letter by letter
+            return w.arg(1) in [int(x) & 0xFFFFFFFFFFFFFFFF for x in w.items(w.arg(0))]
         def first(w, name):
             k = 0 if 'items' in getattr(w.things.get(w.arg(0)), 'facts', {}) else 1; src = w.arg(k); wide = w.things[src].facts['width'] == 16 if src in w.things else False   # ... and when one is the answer, it is written where the first argument points
             got = [x for x, p in each(w, src) if count(w) == 1 or truth(w, w.arg(k + 1), p)]
@@ -338,17 +350,26 @@ class World:
             return got[0] if got else 0
         def same(w, name):
             src = w.arg(0); out = like(w, src, list(w.items(src)))
+            if 'ToArray' in name and w.things[int(out)].facts.get('width') == 16:         # pairs side by side, as the program lays them out
+                facts = w.things[int(out)].facts; its = facts['items']; arr = w.room(0x20 + 16 * max(len(its), 1)); w.write(arr + 0x18, struct.pack('<Q', len(its)) + b''.join(struct.pack('<qQ', k, int(v)) for k, v in its)); w.things[arr] = Thing(w, arr, 'array', dict(facts)); return arr
             return w.u64(int(out) + 0x10) if 'ToArray' in name else out   # an array is the block of items itself; code then reads it without asking
         def select(w, name):
             src, f = w.arg(0), w.arg(1); tag = w.tags.get(w.arg(2)); kind = w.P.instance(tag[1])[2][-1] if tag and tag[0] == 'instance' else 'int'; out = [w.invoke(f, p) for _x, p in each(w, src)]
             if kind in ('int', 'bool', 'byte', 'short', 'uint') or w.P.names.index.get(kind) is not None and w.P.names.types[w.P.names.index[kind]][25] & 1: return w.list([signed(v) for v in out], 4)   # numbers, or a kind that is counted in numbers
             return w.list([w.things.get(v, v) for v in out], 8)
         def groups(w, name): return w.list(list(dict.fromkeys(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))), 4)   # the groups in the order in which they first come: here each is no more than its key (a number)
+        def append(w, name): width = w.things[w.arg(0)].facts.get('width', 8); return w.list([*w.items(w.arg(0)), signed(w.arg(1)) if width == 4 else w.things.get(w.arg(1), w.arg(1))], width)
         def total(w, name): return sum(int(x) for x in w.items(w.arg(0))) if count(w) == 1 else sum(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))
         def item(w, name): return w.items(w.arg(0))[w.arg(1) & 0xFFFFFFFF]
         def place(w, name): k = w.arg(1) & 0xFFFFFFFF; return w.items(w.arg(0))[k] if k < len(w.items(w.arg(0))) else 0
         def add(w, name): th = w.things[w.arg(0)]; th.facts['items'].append(w.real(1) if th.facts.get('real') else w.things.get(w.arg(1), signed(w.arg(1)) if th.facts.get('width') == 4 else w.arg(1))); return w.laid(th)
-        def fresh(w, name): th = w.things[w.arg(0)]; th.facts.update(items=[], width=4 if th.kind.endswith(('List<int>', 'List<float>')) else 8, real=th.kind.endswith('List<float>')); th.kind = 'list'; return w.laid(th)
+        def remove(w, name):
+            th = w.things[w.arg(0)]; at = next((k for k, x in enumerate(th.facts['items']) if int(x) & 0xFFFFFFFFFFFFFFFF == w.arg(1)), None)
+            if at is not None: del th.facts['items'][at]; w.laid(th)
+            return at is not None
+        def fresh(w, name):
+            th = w.things[w.arg(0)]; given = [n for n, _t in w.P.parameters(w.target[0])] if w.target else []
+            th.facts.update(items=list(w.items(w.arg(1))) if given == ['collection'] else [], width=4 if th.kind.endswith(('List<int>', 'List<float>')) else 8, real=th.kind.endswith('List<float>')); th.kind = 'list'; return w.laid(th)
         def pairs(w): return w.things[w.arg(0)].facts['pairs']
         def key(w): return signed(w.arg(1))
         def look(w, name):
@@ -369,8 +390,15 @@ class World:
             if place >= len(items): return 0
             w.write(at + 8, struct.pack('<iiQ', place + 1, 0, w.pointer(items[place]) if not isinstance(items[place], int) else items[place] & 0xFFFFFFFFFFFFFFFF)); return 1
         self.rule(L + 'GetEnumerator', walk); self.rule('System.Collections.Generic.List`1/Enumerator::MoveNext', step); self.rule('System.Collections.Generic.List`1/Enumerator::Dispose', 0)
-        for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total), ('GroupBy', groups), ('ElementAtOrDefault', place)): self.rule(E + k, v)
-        for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or w.laid(w.things[w.arg(0)]))): self.rule(L + k, v)
+        def maybe(w, name):                                             # a value that may be missing: the value, then whether there is one; a yes or no is one byte, not four
+            tag = w.tags.get(w.arg(2)); of = [str(x) for part in w.P.instance(tag[1])[1:] if isinstance(part, (list, tuple)) for x in part] if tag else []
+            w.write(w.arg(0), bytes((w.arg(1) & 1, 1)) if 'bool' in of or 'System.Boolean' in of else struct.pack('<ii', signed(w.arg(1)), 1)); return 0
+        self.rules['System.Nullable`1::.ctor'] = maybe
+        def filled(w, name):                                            # an array whose content stands in the source: from the block that the makers' tool put aside
+            th = w.things[w.arg(0)]; w.write(w.arg(0) + 0x20, w.P.block(w.tags[w.arg(1)][1], th.facts['live'] * th.facts['width'])); return 0
+        self.rules['System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray'] = filled
+        for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total), ('GroupBy', groups), ('ElementAtOrDefault', place), ('Append', append)): self.rule(E + k, v)
+        for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('Remove', remove), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or w.laid(w.things[w.arg(0)]))): self.rule(L + k, v)
 
     def notes(self):
         """The makers' notes of a run: the lines handed to a log, or, where the log was compiled away with its call, the texts that were built for it
@@ -388,7 +416,7 @@ class World:
         known = RUNTIME.get(zlib.crc32(self.read(at, 18)))
         if not known and self._hops(at): last = self._hops(at)[-1]; known = RUNTIME.get(zlib.crc32(self.read(last + 5 + struct.unpack('<i', self.read(last + 1, 4))[0], 18)))
         if known == 'the check of what goes into an array': return self.arg(0)          # the program's own code puts only what fits
-        if known and self.P.extent(at): return self.let(at)                             # reals
+        if known and self.P.extent(at): return self.let(at)                             # these run as they are
         for k in (1, 2, 3):                                           # code shared by several lists has no name of its own, but the caller hands over which method it means
             tag = self.tags.get(self.arg(k))
             if not tag or tag[0] != 'instance' or self.arg(0) not in self.things: continue
@@ -409,13 +437,14 @@ class World:
         a, b = self.arg(0), self.arg(1); kind = self.kind_of(a)
         if kind is not None:
             code, name, size = kind
-            if code == 'array': n = b & 0xFFFFFFFF; arr = self.room(0x20 + 8 * max(n, 1)); self.write(arr, struct.pack('<QQQQ', a, 0, 0, n)); self.things[arr] = Thing(self, arr, 'array', {'items': [0] * n, 'width': 4, 'live': n} if name == 'int[]' else {'items': [0] * n, 'width': 8}); return arr
-            if code == 'value': box = self.room(0x30); self.write(box, struct.pack('<QQ', a, 0) + self.read(b, 0x18)); return box
+            if code == 'array': n = b & 0xFFFFFFFF; arr = self.room(0x20 + 8 * max(n, 1)); self.write(arr, struct.pack('<QQQQ', a, 0, 0, n)); self.things[arr] = Thing(self, arr, 'array', {'items': [0] * n, 'width': 4, 'live': n} if name == 'int[]' or self.P.names.index.get(name[:-2]) is not None and self.P.names.is_enum(self.P.names.index[name[:-2]]) else {'items': [0] * n, 'width': 8, 'live': n}); return arr
+            if code == 'value': box = self.room(0x30); self.write(box, struct.pack('<QQ', a, 0) + self.read(b, 0x18)); self.boxes.add(box); return box
             obj = self.room(size); self.write(obj, struct.pack('<Q', a)); self.things[obj] = Thing(self, obj, name, {}); return obj
         kind = self.kind_of(b)
         if kind is not None: return a + 0x10 if kind[0] == 'value' and a else a if self._is(a, kind[1]) else 0
         th = self.things.get(a)
         if th is not None and th.kind == 'array' and b < self.u64(a + 0x18): self.write(a + 0x20 + 8 * b, struct.pack('<Q', self.arg(2))); return 0   # a store into an array of ours, done by a routine: array, place, item
+        if a in self.boxes: return a + 0x10                             # out of its box again
         if b == 0 and (HEAP <= a < self.top or a in self.tags): return a                    # the test before a store into an array of ours, whose class does not name its items
         back = self.u64(self.reg('rsp')); prior = self.read(back - 11, 11)
         if prior[:2] == b'\x8b\x0d' and prior[6] == 0xE8: self.init.add(at); return 0   # mov ecx, [number of the method]; call: the routine that fills the slots, which are filled
@@ -427,7 +456,12 @@ class World:
         if kind.startswith('System.Collections.Generic.IEnumerable<') and self.arg(0) == 0 and 'items' in getattr(self.things.get(self.arg(2)), 'facts', ()):
             return self.new('System.Object', items=self.items(self.arg(2)), step=-1)
         if kind.startswith('System.Linq.IGrouping<') and self.arg(0) == 0: return self.arg(2)                      # the key of a group, which here is the group
-        th = self.things.get(self.arg(0))
+        th = self.things.get(self.arg(0)); known = self.P.names.index.get(kind)
+        if th is not None and known is not None and self.P.names.types[known][8] & 0x20:              # a question of an interface of the game: by its name, which a rule has to answer
+            line = [n for n in self.P.where if n.startswith(kind + '::')]; name = line[self.arg(2)] if self.arg(2) < len(line) else None
+            if name in self.rules:
+                if name not in self.asks: self.asks.append(name)
+                spot = self.room(16); self.write(spot, struct.pack('<QQ', STUBS + 0xE000 + 16 * self.asks.index(name), 0)); return spot
         if th is None or 'step' not in th.facts or self.arg(2) != 0: return None
         for k, name in enumerate(('System.Collections.IEnumerator', 'System.Collections.Generic.IEnumerator<', 'System.IDisposable')):
             if kind == name or name[-1] == '<' and kind.startswith(name): spot = self.room(16); self.write(spot, struct.pack('<QQ', STUBS + 0xF000 + 16 * k, 0)); return spot
