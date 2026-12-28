@@ -129,6 +129,9 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((str(bomb.fields["special_attack_1"]), bomb.fields["special_attack_1_percent"], bomb.fields["special_attack_1_hp_percent"]), ("6606 (Self-Destruct)", 50, 60))
         self.assertEqual(tables.row("monster_special_attack", 6619).name, "Fire, Blizzard, Thunder")
         self.assertEqual(str(tables.row("monster_special_attack", 6602).fields["value_1"]), "8 (lightning)")
+        guest = tables.row("npc_parameter", 2)
+        self.assertEqual((guest.name, guest.fields["level"], str(guest.fields["weapon_1"])), ("a blow, Thundara", 10, "1139 (Desch's Sword)"))
+        self.assertEqual(tables.unread_bytes("npc_parameter"), [])
 
     def test_texts(self):
         texts = self.game.texts()
@@ -160,6 +163,16 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((chances["Provoke takes"], chances["Steal"]), ("71 in 101 (70 %)", "Potion: draw of 0 to 100 below 56"))
         for what in ("job", "right", "left", "head", "body", "arms", "monster", "spell"):
             self.assertGreater(len(rules.choices(what)), 10, what)
+        goblin = Setup(job=2, level=30, job_level=30, monster=1)
+        rewards = rules.rewards(goblin)
+        self.assertEqual(rewards[1], ("Leaves a thing", "4 in 101 (4 %)"))
+        self.assertEqual(rewards[2], ("  and then", "Potion: 77 in 101 (76 %)"))
+        self.assertIn("14 points; 8 actions", dict(rewards)["One action adds to the job"])
+        goblin.job_level = 5
+        self.assertIn("20 points; 5 actions", dict(rules.rewards(goblin))["One action adds to the job"])
+        turn = dict(rules.turn(goblin))
+        self.assertIn("the member is first in", turn["Order of acting"])
+        self.assertEqual(turn["Actions of the monster in a turn"], "1")
 
     def test_the_pages(self):
         app = _app()
@@ -195,7 +208,7 @@ class RetailTests(unittest.TestCase):
             app.update()
             self.assertIn("damage", calculator.big.cget("text"))
             groups = [calculator.table.item(i, "text") for i in calculator.table.get_children()]
-            self.assertEqual(groups, ["A blow", "The spell", "The member", "Chances"])
+            self.assertEqual(groups, ["A blow", "The spell", "The member", "Chances", "A turn", "What it leaves"])
             calculator.vars["level"].set("abc")
             app.update()
             self.assertEqual(calculator.big.cget("text"), "-")

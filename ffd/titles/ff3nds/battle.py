@@ -157,6 +157,42 @@ class Rules:
             lines.append(("On this monster", "it is undead: what mends hurts it"))
         return head, lines
 
+    def turn(self, s: Setup) -> List[Tuple[str, str]]:
+        """Who acts first, and what a turn takes from the monster whatever anybody does."""
+        a, t = self.member(s), self.monster(s.monster)
+        hp = t.get_hp()[1]
+        theirs = self.R.order_number(t)
+
+        def first(mine) -> str:
+            ahead = sum(1 for x in range(mine, 2 * mine + 1) for y in range(theirs, 2 * theirs + 1) if x >= y)
+            return f"member {mine} to {2 * mine}, monster {theirs} to {2 * theirs}: the member is first in {_percent(ahead / ((mine + 1) * (theirs + 1)))}"
+        lines = [("Order of acting", first(self.R.order_number(a)))]
+        if s.spell:
+            a.attack = s.spell
+            lines.append(("  with the spell", first(self.R.order_number(a))))
+        lines += [("  with a stance or a song", "Guard, Defend, Retaliate, Sing and Provoke always come first"),
+                  ("Actions of the monster in a turn", str(struct.unpack_from("<h", t.row, 0x18)[0])),
+                  ("Poison takes from the monster", f"{max(hp // 30, 1):,} at each turn's end (a thirtieth of its most HP)"),
+                  ("The airship's guns take from it", f"{max(hp * 2 // 3, 1):,} at each turn's start (two thirds of its most HP; while aboard vehicle 7)")]
+        return lines
+
+    def rewards(self, s: Setup) -> List[Tuple[str, str]]:
+        """What the monster leaves when it falls, and what an action is worth to the job and to a hand."""
+        exp, gil, any_thing, things = self.R.drop_chances(self.T, s.monster)
+        names = self.reader.names()
+        lines = [("Experience, gil", f"{exp:,} and {gil:,}; the experience is shared by the members who stand ({max(exp // 4, 1):,} each of four)"),
+                 ("Leaves a thing", _of_101(any_thing) if things else "never")]
+        for thing, n in sorted(things.items(), key=lambda kv: -kv[1]):
+            lines.append(("  and then", f"{names.get(thing, thing)}: {_of_101(n)}"))
+        if things:
+            lines.append(("  in one battle", "one kind of thing only: the first that falls decides, others are lost"))
+        points, actions = self.R.points_per_action(self.T, s.job, s.job_level)
+        as_freelancer = s.job not in (0, 10) and s.job_level < 14
+        lines += [("One action adds to the job", f"{points} points; {actions} actions make a job level (99 points, one level a battle at most)"
+                   + ("; below job level 14 every job but the Scholar counts as the Freelancer" if as_freelancer else "")),
+                  ("One attack adds to a hand", "3 points for each hand that strikes; 33 make a level of its skill")]
+        return lines
+
     def chances(self, s: Setup) -> List[Tuple[str, str]]:
         """The rules that are one draw against a number."""
         a, t = self.member(s), self.monster(s.monster)

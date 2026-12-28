@@ -1,5 +1,5 @@
-"""Battle Calculator of Final Fantasy III for Nintendo DS: a member's numbers, a blow, a spell and the chances of the commands,
-from the rules that were run beside the cartridge's own routines (``battle.py``)."""
+"""Battle Calculator of Final Fantasy III for Nintendo DS: a member's numbers, a blow, a spell, the chances of the commands, who acts
+first in a turn, and what a monster leaves, from the rules that were run beside the cartridge's own routines (``battle.py``)."""
 from __future__ import annotations
 
 from ...gui_core.base import TabBase
@@ -38,12 +38,17 @@ class CalculatorTab(TabBase):
         self.big.pack(anchor="w")
         self.small = ttk.Label(right, text="")
         self.small.pack(anchor="w", pady=(0, 8))
-        self.table = ttk.Treeview(right, columns=("value",), show="tree headings", height=24, selectmode="none")
+        holder = ttk.Frame(right)
+        holder.pack(fill="both", expand=True)
+        self.table = ttk.Treeview(holder, columns=("value",), show="tree headings", height=24, selectmode="none")
+        scroll = ttk.Scrollbar(holder, orient="vertical", command=self.table.yview)
+        self.table.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
         self.table.heading("#0", text="What")
         self.table.heading("value", text="Value")
         self.table.column("#0", width=230, stretch=False)
         self.table.column("value", width=460)
-        self.table.pack(fill="both", expand=True)
+        self.table.pack(side="left", fill="both", expand=True)
         ttk.Label(right, text=HINT, wraplength=680, justify="left", style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
         body.add(right, weight=2)
 
@@ -105,7 +110,8 @@ class CalculatorTab(TabBase):
             s = self.setup()
             head, below, lines = self.rules.blow(s)
             spell = self.rules.spell(s)
-            groups = [("A blow", lines), ("The member", self.rules.sheet(s)), ("Chances", self.rules.chances(s))]
+            groups = [("A blow", lines), ("The member", self.rules.sheet(s)), ("Chances", self.rules.chances(s)), ("A turn", self.rules.turn(s)),
+                      ("What it leaves", self.rules.rewards(s))]
             if spell is not None:
                 groups.insert(1, ("The spell", [("What it shows", spell[0]), *spell[1]]))
         except (ValueError, KeyError, OverflowError, ZeroDivisionError) as exc:

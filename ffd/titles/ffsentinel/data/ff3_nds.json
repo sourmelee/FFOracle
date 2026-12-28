@@ -273,7 +273,35 @@
     [40, "s16", "attack_10", "HIGH", ""],
     [42, "s16", "weight_10", "HIGH", ""]
    ]},
-  "npc_parameter": {"file": "npc_parameter.bbd", "size": 40, "count": 7, "evidence": "LOW: a pattern that repeats every 40 bytes; seven guests fight beside the party; named by overlay 0",
-   "fields": []}
+  "npc_parameter": {"file": "npc_parameter.bbd", "size": 40, "count": 7, "key": 0, "evidence": "HIGH: overlay 0 020EF7A4 divides the file by 40, 020EF71C finds a row by the s16 at 0; the guests who fight beside the party (battler kind 2); equal on the bench (Fight.guest_act)",
+   "fields": [
+    [0, "s16", "number", "HIGH", "0 to 7 without 3; the guest who travels with the party is named by this number (02099F88), and an event can call one (18h of the battle's settings)"],
+    [2, "s16", "model", "MEDIUM", "overlay 0 020EEC00 makes the name of the guest's picture from it"],
+    [4, "u8", "kind", "HIGH", "020EF4C0: goes to 14h of the battler; 2 in every row"],
+    [5, "u8", "level", "HIGH", "020EF4C0: E4h of the battler; also its job level and the skill of its hands (020F9B10, 020F9B7C)"],
+    [6, "u8", "weight", "HIGH", "E5h of the battler; 020F9AAC: taken from tries and from the chance to hit; 0 in every row"],
+    [7, "u8", "strength", "HIGH", "the five values of a battler (F8h points here; 020F1794)"],
+    [8, "u8", "vitality", "HIGH", ""],
+    [9, "u8", "agility", "HIGH", ""],
+    [10, "u8", "intellect", "HIGH", ""],
+    [11, "u8", "mind", "HIGH", ""],
+    [12, "s16", "weapon_1", "HIGH", "020EF418: its row of weapons gives the hand's attack, hit and the rest; -99 for none (the hand then does not strike, 020FCC14)"],
+    [14, "s16", "weapon_2", "HIGH", ""],
+    [16, "s16", "line_1", "HIGH", "020EEB3C: a message the guest says as it acts, one of those above 0 picked at random"],
+    [18, "s16", "line_2", "HIGH", ""],
+    [20, "s16", "line_3", "HIGH", ""],
+    [22, "s16", "action_1", "HIGH", "020EF364: 1 a blow, else a spell; -1 for none"],
+    [24, "s16", "action_1_all", "HIGH", "020EF280: with the next byte set, 1 all monsters, 0 one picked at random"],
+    [26, "u8", "action_1_at_monsters", "HIGH", "020EF280: 0 the whole party that stands, 1 the monsters"],
+    [27, "u8", "action_1_percent", "HIGH", "020EF364: one draw of 0 to 100 against the percents in their order"],
+    [28, "s16", "action_2", "HIGH", "always this one while the whole party is small (0201A2F0)"],
+    [30, "s16", "action_2_all", "HIGH", ""],
+    [32, "u8", "action_2_at_monsters", "HIGH", ""],
+    [33, "u8", "action_2_percent", "HIGH", ""],
+    [34, "s16", "action_3", "HIGH", "-1 in every row"],
+    [36, "s16", "action_3_all", "HIGH", ""],
+    [38, "u8", "action_3_at_monsters", "HIGH", ""],
+    [39, "u8", "action_3_percent", "HIGH", ""]
+   ]}
  }
 }

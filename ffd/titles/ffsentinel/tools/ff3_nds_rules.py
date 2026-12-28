@@ -16,6 +16,13 @@ Rules so far (each is one routine of the program; places in docs/games/ff3-nds-r
                    dividing monsters (020DDD10)
   magic_damage     overlay 0, 020FB4DC; magic_mending 020FB3AC; Magic: every class of spell on one target (020E3A54), a spell on all
                    its targets with what lasts and what Reflect sends back (020E3AF0), a thing used (020E2F24); lasting 020F0C34
+  Fight.act        overlay 0, 020E0B00 with 020EC6B8: a whole action from its start (who may act, the job's points, confusion)
+  Fight.fallen     overlay 0, 020DF62C: what becomes of those who fell; spoils 020DCD44: what a monster leaves
+  turn_end         overlay 0, 020E0784: the counts of states and poison; cannon 020E21EC: the guns of the airship
+  level_points     020197F0 and job_points 02019714: the points of a job and of a hand, and when they make a level
+  victory          overlay 0, the steps of 020F04C8: gil, experience, levels, the thing left
+  Fight.guest_act  overlay 0, 020EEC00: a guest's action (npc_parameter.bbd)
+  Fight.turn       the turn whole, in the order of 020D386C and 020D3054 (the order is read, the steps are equal)
   monster_choice   overlay 0, 020D3A70: what a monster does with an action; Fight.monster_act 020E5774: its blow (with Cover and
                    Retaliate), its special attack, its spell
   turn_order       overlay 0, 020D3268: who acts when in a turn
@@ -81,6 +88,11 @@ class Tables:
         self.drops = {x[0]: list(x[1:]) for x in (struct.unpack('<9h', r) for r in g.rows('drop_item_table'))}
         self.specials = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_special_attack')}   # number, kind, six numbers
         self.effects = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('monster_effects_info')}
+        self.guests = {struct.unpack_from('<h', r, 0)[0]: r for r in g.rows('npc_parameter')}
+        main = next(d for at, d in g.rom.program9()[0] if at == 0x02000000)
+        self.job_points = main[0x8D838:0x8D838 + 23]            # 0208D838: what an action adds to the job's count, by job
+        o = g.rom.overlays[0]
+        self.drop_weights = struct.unpack_from('<8i', g.rom.file(o[6]), 0x020FDAAC - o[1])   # hundredths of a percent, by place of the drop table
 
     def kind(self, number):
         """0 thing, 1 weapon, 2 armour, 3 magic, 4 key item, -1 nothing (02017BD8)."""
@@ -176,7 +188,9 @@ def gain_experience(T, m, amount, draw):
 
 
 class Battler:
-    """One who fights, as the rules see it. kind 0 a member (bytes of the member), 1 a monster (its row)."""
+    """One who fights, as the rules see it. kind 0 a member (bytes of the member), 1 a monster (its row), 2 a guest (its row
+    of npc_parameter): a guest has a level (5), a weight (6), five values (7 to 0Bh) and up to two weapons (0Ch, 0Eh); its
+    job level and the skill of its hands are its level (020F9B10, 020F9B7C). Nobody can aim at a guest (020D28F8 does not find it)."""
 
     def __init__(self, T, kind, data, marks=0, marks2=0, states=None, guard=None):
         self.T, self.kind, self.marks, self.marks2, self.guard = T, kind, marks, marks2, guard
@@ -187,10 +201,19 @@ class Battler:
         self.lasts, self.order, self.sent_to = [0] * 6, [0] * 7, 0   # words 9Ch (turns left of each mark at 3Ch), C4h (marks in the order laid), BCh
         self.actions = 1                                       # word 10h: actions in a turn
         self.old_target = 0                                    # word 34h: whom a monster aimed at before a member stepped in
+        self.last = 0                                          # word 0Ch: the kind of the action before this one
         if kind == 0:
             self.m = bytearray(data)
             self.level = self.m[0xF]
             self.job = struct.unpack_from('<i', self.m, 0xFC)[0]
+        elif kind == 2:
+            self.row = self.row0 = bytes(data)
+            self.level, self.st6, self.hp, self.job = self.row[5], bytearray(6), [0, 0], -1
+            self.held, self.hands = struct.unpack_from('<2h', self.row, 0xC), []
+            for number in self.held:                           # 020EF418: the weapon's row gives the hand; no weapon, an empty hand
+                w = T.weapons.get(number) if number >= 0 else None
+                self.hands.append(bytes(16) if w is None else struct.pack('<I', clamp(struct.unpack_from('<h', w, 0x28)[0], 0, 9999)) + bytes(w[0x2A:0x36]))
+            self.choice = None                                 # (what it does, whether to all, whether to the monsters)
         else:
             self.row, self.row0 = bytearray(data), bytes(data)
             self.level = self.row[10]
@@ -223,17 +246,20 @@ class Battler:
         return self.states() & 0x14
 
     def values(self):                                          # 020F1794
+        if self.kind == 2: return list(self.row[7:12])
         v = list(self.m[0x3D:0x42]) if self.kind == 0 else list(self.row[0x10:0x15])
         if self.small(): v = [1, 1] + [clamp(x, 0, 99) for x in v[2:]]
         return v
 
     def hand(self, i):                                         # 020F16CC: (attack, hit, chance of the state, ?, strong against, elements, state, ?)
+        if self.kind == 2: return struct.unpack('<IBBHHHhH', self.hands[i])
         b = self.m[0x4C + 16 * i:0x5C + 16 * i] if self.kind == 0 else self.row[0x1C:0x2C]
         a, hit, chance, u6, strong, element, state, u14 = struct.unpack('<IBBHHHhH', b)
         if self.small(): a = 1
         return a, hit, chance, u6, strong, element, state, u14
 
     def hand_raw(self, i):
+        if self.kind == 2: return struct.unpack('<IBBHHHhH', self.hands[i])
         b = self.m[0x4C + 16 * i:0x5C + 16 * i] if self.kind == 0 else self.row[0x1C:0x2C]
         return struct.unpack('<IBBHHHhH', b)
 
@@ -247,7 +273,7 @@ class Battler:
         """The first routine of a battler's own table (020CE30C, 020D1360): the numbers worked out anew, from level and
         equipment (a member, 02016BA0) or from the row (a monster). What magic added is gone."""
         if self.kind == 0: self.m = bytearray(member_numbers(self.T, self.m))
-        else:
+        elif self.kind == 1:
             keep = bytes(self.row)
             self.row = bytearray(self.row0)
             if self.split & 1: self.row[0x40:0x42] = keep[0x40:0x42]   # bit 1 of word 148h: its weak elements were changed and stay so
@@ -255,6 +281,7 @@ class Battler:
     def numbers(self):
         """The five values, both hands, the defence values, weak elements and magic defence, as the program holds them."""
         if self.kind == 0: return [bytes(self.m[a:b]) for a, b in ((0x3D, 0x42), (0x4C, 0x5C), (0x5C, 0x6C), (0x6C, 0x7E), (0x80, 0x84))]
+        if self.kind == 2: return [bytes(self.row[7:12])] + list(self.hands)
         return [bytes(self.row[a:b]) for a, b in ((0x10, 0x15), (0x1C, 0x2C), (0x1C, 0x2C), (0x2C, 0x3E), (0x40, 0x44))]
 
     def add(self, what, percent):
@@ -279,14 +306,17 @@ class Battler:
 
     def job_level(self):                                       # 020F9B10
         if self.kind == 0: return self.m[0x104 + self.job * 0x14]
+        if self.kind == 2: return self.row[5]
         return max(self.row[10] >> 1, 1)
 
     def skill(self, hand):                                     # 020F9B7C
         if self.kind == 0: return self.m[0x2DC + 3 * hand]
+        if self.kind == 2: return self.row[5]
         return max(self.row[10] >> 1, 1)
 
     def weight(self):                                          # 020F9AAC
         if self.kind == 1: return self.row[0x17]
+        if self.kind == 2: return self.row[6]
         w = 0
         for o in (0x8E, 0x92, 0x96, 0x86, 0x8A):
             if self.m[o + 2]:
@@ -311,6 +341,7 @@ class Battler:
         return -1
 
     def thrown(self, hand):                                    # 020193DC: a weapon of kind 14 in this hand
+        if self.kind != 0: return False
         o = 0x86 + 4 * hand
         if not self.m[o + 2]: return False
         w = self.T.weapons.get(struct.unpack_from('<h', self.m, o)[0])
@@ -319,6 +350,7 @@ class Battler:
     def way(self):
         """Which of the four routines a blow takes: 'bow', 'harp', 'bare', 'weapon' (020FD608)."""
         if self.kind == 1: return 'bare'
+        if self.kind == 2: return 'weapon'
         kinds = [self._weapon(0x86), self._weapon(0x8A)]
         if 7 in kinds and 8 in kinds: return 'bow'
         if 16 in kinds: return 'harp'
@@ -375,13 +407,14 @@ class Blow:
         return clamp(q, 0, 0x2800)
 
     def tries(self, a, hand):                                  # 020FCC14
-        if a.kind == 0 and a.armed_hands() == 1 and a.armed_hand() != hand:
+        if (a.kind == 0 and a.armed_hands() == 1 and a.armed_hand() != hand) or (a.kind == 2 and a.held[hand] < 0):
             a.tries_shown(-1, hand)
             return 0
         n = clamp(tdiv(a.job_level(), 14) + tdiv(a.skill(hand) - 1, 7) + 1 + a.values()[2] // 7 - tdiv(a.weight(), 6), 0, 99)
         if a.kind == 0:
             a.tries_shown(1 if a.thrown(hand) else clamp(n, 0, 16), hand)
             if n > 0: a.m[0x2DE + 3 * hand] = min(99, a.m[0x2DE + 3 * hand] + 3)
+        elif a.kind == 2: a.tries_shown(clamp(n, 0, 16), hand)
         return n
 
     def chance(self, a, t, hand):                              # 020FCB24
@@ -424,7 +457,7 @@ class Blow:
         return max(v, 0)
 
     def weapon_base(self, a, t, hand):                         # 020FCE14
-        if a.kind == 0 and a.armed_hands() == 1 and a.armed_hand() != hand:
+        if (a.kind == 0 and a.armed_hands() == 1 and a.armed_hand() != hand) or (a.kind == 2 and a.held[hand] < 0):
             a.tries_shown(-1, hand)
             return 0
         h = a.hand(hand)
@@ -602,7 +635,8 @@ ACTIONS = {1: ('Attack', 0x020EBDE0), 2: ('Run Away', 0x020EABF8), 3: ('Guard', 
            23: ('Provoke', 0x020E7210), 24: ('Barrage', 0x020E6B88), 25: (None, 0x020EBDE0), 26: ('Line', 0x020E5A0C)}
 #: marks at 38h of a battler -> who sets them
 MARKS = {0x1: 'running away (Run Away, Flee)', 0x2: 'Guard', 0x8: 'missed', 0x80: 'the number is mending', 0x800: 'critical hit', 0x8000: 'Retaliate',
-         0x20000: 'Defend', 0x40000: 'Jump, coming down (kind 17)', 0x80000: 'Souleater', 0x400000: 'set by 020E5368 before a second attack (open)',
+         0x100: 'the blow that ends the battle', 0x2000: 'aimed at the party (the menu, 020D6F14)', 0x4000: 'aimed at the monsters',
+         0x20000: 'Defend', 0x40000: 'in the air (Jump)', 0x80000: 'Souleater', 0x400000: 'stepped in for another (Cover)',
          0x800000: 'Barrage', 0x2000000: 'provoked; B8h names the one who did it', 0x8000000: 'not struck again in this action',
          0x10000000: 'Advance', 0x20000000: 'Flee'}
 
@@ -1025,6 +1059,176 @@ def turn_order(battlers, draw):
     return [i for _, i in order]
 
 
+def clear_states(b):
+    """02018A70: silence, blindness, poison, near death, paralysis, sleep, confusion and the steps towards stone are gone."""
+    b.set_st(0, b.st(0) & ~0xE8); b.set_st(1, b.st(1) & ~0xF)
+    for k in (2, 3, 4, 5): b.set_st(k, 0)
+
+
+def turn_end(battlers):
+    """The end of a turn (overlay 0, 020E0784; nothing of it happens once no monster stands). HIGH: equal on the bench.
+    First the counts of sleep, paralysis and confusion go down by one for everybody, and a count that ends takes its state
+    (020DBE28, 02018958). Then poison (020E2B84): whoever is poisoned, not stone and not in the air loses a thirtieth of the
+    most HP, at least 1; at 0 HP he falls and takes no more action, at a quarter of the most HP or less he is near death
+    (020E2174). Returns ({place: number}, the places in order) for 'the fallen' (Fight.fallen)."""
+    for b in battlers.values():
+        for where, mark in ((3, 2), (4, 1), (5, 4)):
+            n = b.st(where)
+            if n:
+                b.set_st(where, n - 1)
+                if n == 1: b.set_st(1, b.st(1) & ~mark)
+    res, who = {}, []
+    for i in sorted(battlers):
+        b = battlers[i]
+        if not b.st(0) & 0x40 or b.st(0) & 2 or b.marks & 0x40000: continue
+        hp, most = b.get_hp()
+        v = clamp(max(tdiv(most, 30), 1), 0, most)
+        b.set_hp(0 if hp < v else hp - v)
+        res[i] = v
+        wounded(b)
+        who.append(i)
+    return res, who
+
+
+def wounded(b):
+    """020E2174: at 0 HP he falls and takes no more action; at a quarter of the most HP or less he is near death."""
+    hp, most = b.get_hp()
+    if hp == 0:
+        b.set_st(0, b.st(0) | 1); b.changed = 1
+        for k in (3, 4, 5): b.set_st(k, 0)
+    elif hp <= tdiv(most * 25, 100): b.set_st(0, b.st(0) | 0x80)
+
+
+def cannon(battlers):
+    """020E21EC, through 020E04B8: while the party travels in what the program knows as vehicle 7 (the word at E0h of
+    020B97F0; MEDIUM: the Invincible, whose guns fire in battle), every turn, after its order is drawn and unless the
+    monsters struck first, every monster that stands loses two thirds of its most HP, at least 1. HIGH for the numbers:
+    equal on the bench. Returns ({place: number}, the places) for 'the fallen'."""
+    res, who = {}, []
+    for i in range(4, 10):
+        b = battlers.get(i)
+        if b is None or not b.standing(): continue
+        hp, most = b.get_hp()
+        v = clamp(max(tdiv(most * 2, 3), 1), 0, most)
+        b.set_hp(0 if hp < v else hp - v)
+        res[i] = v
+        wounded(b)
+        who.append(i)
+    return res, who
+
+
+def member_turn_start(b):
+    """A member's start of a turn (020D90EC, when the menu opens; MEDIUM-HIGH: read; the four routines in turn_start are
+    equal on the bench). One who stands has one action; unless he is in the air his list, his action, and the words of
+    the spell (7Ch) and of the thing (84h) are cleared."""
+    turn_start(b)
+    if b.standing():
+        b.actions = 1
+        if not b.marks & 0x40000: b.targets, b.action = [-1] * 12, 0
+        b.attack = b.thing = 0
+
+
+def monsters_choose(battlers, draw, first=0):
+    """020D3C84, the monsters' first choice of a turn (MEDIUM-HIGH: read; monster_choice is equal on the bench): in a battle
+    the party strikes first (1 at the start of the settings) a monster takes no action; one who is confused strikes; one
+    who is fallen, stone, paralysed or asleep does nothing; any other chooses (monster_choice)."""
+    for i in range(4, 10):
+        m = battlers.get(i)
+        if m is None or not m.standing(): continue
+        if first == 1: m.action, m.changed = 0, 1
+        elif m.st(1) & 4: m.action = 1
+        elif not able(m): m.action = 0
+        else: monster_choice(m, draw)
+
+
+def level_points(rec):
+    """020197F0, at a won battle's end, for the record of a job or of a hand: (level, points kept, points of this battle).
+    HIGH: equal on the bench. Kept and new points together below 99 are kept; at 99 or more the level rises by one (not
+    past 99) and what lies above 99 is kept. A battle gives at most 99 points (020198B0), so one level at most.
+    Returns (the record, whether the level rose)."""
+    level, kept, new = rec
+    total, up = (kept + new) & 0xFF, 0
+    if total < 99: kept = min(kept + clamp(new, 0, 99), 99)
+    else:
+        kept = clamp((total - 99) & 0xFF, 0, 99)
+        if level < 99: level, up = level + 1, 1
+    return (level, kept, 0), up
+
+
+def job_points(T, m):
+    """02019714: what one action adds to the count of the member's job (byte 2 of its record, at most 99 in a battle): the
+    job's own number from the table at 0208D838, but the Freelancer's number while the job level is below 14 (the
+    Freelancer and job 10 always take their own). HIGH: equal on the bench."""
+    job = struct.unpack_from('<i', m, 0xFC)[0]
+    n = T.job_points[job]
+    if job not in (0, 10) and m[0x104 + job * 0x14] < 14: n = T.job_points[0]
+    o = 0x106 + job * 0x14
+    m[o] = min(m[o] + clamp(n, 0, 99), 99)
+
+
+def spoils(T, m, sums, draw):
+    """020DCD44: what a fallen (or petrified) monster leaves, added to the battle's sums {'exp', 'gil', 'drop', 'count'}.
+    HIGH: equal on the bench. Experience (020DDF78) and gil (020DDF14) from its row, each sum at most 9,999,999. A thing
+    (020DDE2C): nothing when a draw of 0 to 100 is above the percent at 54h; else a second draw picks one of the eight places
+    of its drop table by the weights at 020FDAAC (19, 19, 19, 19, 9, 9, 4.5 and 1.5 in a hundred); an empty place hands
+    its turn to the next that holds a thing. *Found:* a battle leaves one kind of thing only (020D1174): the first that
+    falls decides, the same thing again adds to its count, any other is lost."""
+    for key, o in (('exp', 0x5C), ('gil', 0x58)):
+        v = clamp(struct.unpack_from('<i', m.row0, o)[0], 0, 9999999)
+        sums[key] = 9999999 if 9999999 - v < sums[key] else sums[key] + v
+    if draw(101) > struct.unpack_from('<h', m.row, 0x54)[0]: return
+    r, total, table = draw(101), 0, struct.unpack_from('<h', m.row, 0x56)[0]
+    for place, weight in enumerate(T.drop_weights):
+        if r * 100 <= total + weight:
+            if table < 0: return
+            thing = T.drops[table][place]
+            if T.kind(thing) >= 0:
+                if sums['drop'] < 0: sums['drop'] = thing
+                elif sums['drop'] != thing: return
+                sums['count'] = min(sums['count'] + 1, 99)
+                return
+        total += weight
+
+
+def victory(T, party, sums, purse, stock, draw):
+    """A won battle's end (overlay 0, the steps of 020F04C8). MEDIUM-HIGH: the order is read; the routines it calls are
+    equal on the bench (level_points, gain_experience, 020D270C for the share). In this order: every member who stands
+    has the points of both hands turned into skill (020F0240); the gil goes to the purse, at most 9,999,999 (020F0118);
+    the experience is divided by the count of members who stand, at least 1 each (020D270C); every member who is neither
+    fallen nor stone gets that share and then the points of the job (020EFEA4, 020EFDB4); the thing goes to the stock.
+    Returns (purse, share, {place: (level gained, job level gained)})."""
+    standing = [b for b in party if b.standing()]
+    for b in standing:
+        for o in (0x2DC, 0x2DF): b.m[o:o + 3] = bytes(level_points(b.m[o:o + 3])[0])
+    gil = clamp(sums['gil'], 0, 9999999)
+    purse = 9999999 if 9999999 - gil < purse else purse + gil
+    share, ups = tdiv(sums['exp'], len(standing)) or 1, {}
+    for b in party:
+        if not b.m[0] or b.st(0) & 3: continue
+        m, up = gain_experience(T, b.m, share, draw)
+        b.m = bytearray(m)
+        o = 0x104 + b.job * 0x14
+        rec, job_up = level_points(b.m[o:o + 3])
+        b.m[o:o + 3] = bytes(rec)
+        ups[b.index] = (up, job_up)
+    if T.kind(sums['drop']) >= 0: stock[sums['drop']] = min(stock.get(sums['drop'], 0) + sums['count'], 99)
+    return purse, share, ups
+
+
+def guest_comes(T, travelling, called, party, kind=0, flags=0, draw=None):
+    """020EEF38, once in every turn, after its order is drawn and before anybody acts: which guest acts, or None.
+    MEDIUM-HIGH: read, not run. Never while every member is a toad (0201A334), never in a battle of kind 2 (the word at
+    the start of the settings). The guest who travels with the party (02099F88) acts when a draw of 0 to 100 is below 31,
+    unless bit 1 of the battle's flags forbids it; failing that, a guest the event called for this battle (18h of the
+    settings; taken back after its action, 020EE2EC)."""
+    members = [b for b in party if b is not None]
+    if members and all(b.st(0) & 4 for b in members): return None
+    if kind == 2: return None
+    if not flags & 1 and travelling is not None and travelling in T.guests and draw(101) < 31: return travelling
+    if called is not None and called >= 0 and called in T.guests: return called
+    return None
+
+
 def s16(v):
     v &= 0xFFFF
     return v - 0x10000 if v & 0x8000 else v
@@ -1269,6 +1473,7 @@ class Fight:
         self.forbidden, self.sure, self.tries, self.away, self.certain = forbidden, sure, tries, None, False
         self.total, self.laid, self.told, self.shown = {}, [], [], 0
         self.counters, self.covers = None, None                 # who strikes back next (word 30h), who covers (word 34h)
+        self.sums = {'exp': 0, 'gil': 0, 'drop': -1, 'count': 0}   # what the fallen monsters leave (block 1988h, 1984h, 197Eh, 1980h)
         for i, b in battlers.items(): b.index = i
 
     def toad(self, a):
@@ -1296,8 +1501,8 @@ class Fight:
             after_damage(t)
             self.divides(a, t)
             if not t.marks & 0x80:
-                if t.marks2 & 0x200: t.set_st(1, t.st(1) & ~2); t.set_st(3, 0)      # a blow wakes
-                if t.marks2 & 0x800: t.set_st(1, t.st(1) & ~4); t.set_st(5, 0)      # and ends confusion
+                if t.marks2 & 0x200: t.set_st(1, t.st(1) & ~2); t.set_st(3, 0); t.fresh[1] &= ~2      # a blow wakes
+                if t.marks2 & 0x800: t.set_st(1, t.st(1) & ~4); t.set_st(5, 0); t.fresh[1] &= ~4      # and ends confusion
 
     def divides(self, a, t):
         """020DDD10: a monster with 1 at 1Ah of its row divides when a number above 0 is shown for it, it still stands and is
@@ -1637,12 +1842,235 @@ class Fight:
             return
         self.spell(a, draw, a.attack)
 
+    #: marks at 38h and at 3Ch that the start of every action takes from everybody (020E0A08)
+    ACT_CLEARS, ACT_CLEARS2 = 0x09E012A8, 0xF00
+    #: kind of action -> (routine of Fight, whether it draws)
+    COMMANDS = {1: ('attack', 1), 2: ('run', 1), 3: ('guard', 0), 5: ('magic', 1), 6: ('magic', 1), 7: ('item', 1), 8: ('steal', 1), 9: ('flee', 1),
+                10: ('attack', 1), 11: ('attack', 1), 12: ('retaliate', 0), 13: ('defend', 0), 14: ('study', 0), 15: ('gauge', 0), 16: ('jump', 0),
+                17: ('land', 1), 18: ('souleater', 1), 19: ('terrain', 1), 20: ('sing', 1), 21: ('boost', 0), 22: ('throw', 1), 23: ('provoke', 1),
+                24: ('barrage', 1), 25: ('attack', 1), 26: ('line', 0)}
+
+    def begin(self, a):
+        """020E0B00, the start of every action: the numbers and sums of the action before are gone; everybody loses the count
+        of hits, the fresh states and the marks of one action (ACT_CLEARS: missed, mending, covered, Barrage and others).
+        One who takes no more action this turn (byte 5: fallen, woken by a blow, or out of actions) is skipped. Else one of
+        his actions is used up (the last one sets byte 5), and whoever on his list may no longer be aimed at leaves it."""
+        self.res, self.total, self.skipped, self.divider, self.away, self.shown, self.flags = {}, {}, False, None, False, 0, 0
+        a.struck = [0, 0]
+        for b in self.battlers.values():
+            b.hits, b.fresh = 0, [0, 0]
+            b.marks &= ~self.ACT_CLEARS; b.marks2 &= ~self.ACT_CLEARS2
+        if a.changed:
+            self.skipped = True
+            return False
+        a.actions -= 1
+        if a.actions < 1: a.changed = 1
+        for b in self.battlers.values(): b.sent_to = -1
+        a.targets = [-1 if x in self.battlers and not self.valid(a, self.battlers[x]) else x for x in a.targets]
+        return True
+
+    def provoked(self, a):
+        """020DF29C: one who is provoked (mark 2000000h) aims at the one who did it, if that one stands; not with white or
+        black magic (the spell word at 7Ch is asked, also when the action is no spell)."""
+        if not a.marks & 0x2000000: return False
+        row = a.T.things[3].get(a.attack)
+        if row is not None and row[0x2D] in (1, 2): return False
+        t = self.battlers.get(a.provoker)
+        if t is None or not t.standing(): return False
+        a.targets = [a.provoker] + [-1] * 11
+        return True
+
+    def aim(self, a):
+        """020DF494: whether a member still has somebody to aim at. The menu marks whether he aimed at monsters (4000h) or at
+        the party (2000h; 020D6F14). When nobody on the list is left, the first monster, or the first member, that may be
+        aimed at takes the first place of the list: by order, not by chance."""
+        if not a.marks & 0x6000 or self.provoked(a): return True
+        if any(x >= 0 and self.valid(a, self.battlers.get(x)) for x in a.targets): return True
+        side = range(4, 10) if a.marks & 0x4000 else range(0, 4)
+        for i in side:
+            if self.valid(a, self.battlers.get(i)):
+                a.targets[0] = i
+                return True
+        return False
+
+    def member_act(self, a, draw):
+        """020EC6B8, a member's action. Nothing happens (and the action is forgotten) when no monster stands, when he cannot
+        take his turn (fallen, stone, paralysed, asleep) or has nobody to aim at. Else the job gets its points (job_points;
+        not for Run Away, Flee and Line), a Boost that was not followed by another Boost is lost, and one who is confused
+        attacks a member picked at random instead (the one who provoked him, if any). Then the routine of the command."""
+        if not self.standing(4, 10) or not able(a) or not self.aim(a):
+            a.action = 0
+            return
+        self.flags = 0
+        if a.action not in (2, 9, 26): job_points(self.T, a.m)
+        if a.last != 21: a.times = 0
+        if a.st(1) & 4:
+            if not self.provoked(a):
+                ok = [i for i in range(4) if self.valid(a, self.battlers.get(i))]
+                a.targets = [ok[draw(len(ok))] if ok else -1] + [-1] * 11
+            a.action = 1
+        name, draws = self.COMMANDS.get(a.action, (None, 0))
+        if name is None: self.skipped = True
+        elif draws: getattr(self, name)(a, draw)
+        else: getattr(self, name)(a)
+        a.last = a.action
+
+    def act(self, a, draw):
+        """One action of the battler whose turn it is (020E0B00 and, through it, 020EC6B8 or 020E5774). HIGH: equal on the bench."""
+        if not self.begin(a): return
+        if a.kind == 0: self.member_act(a, draw)
+        elif a.kind == 1: self.monster_act(a, draw)
+
+    def guest_choice(self, g, draw):
+        """020EF364: what a guest does: one draw of 0 to 100 against the percents of its up to three actions (16h of its row,
+        six bytes each: what, whether to all, whether to the monsters, percent), in their order. *Found:* while every member
+        of the party is small, it is always the second (0201A2F0): the blow of a guest's weapon would do nothing then."""
+        r, total, picked = draw(101), 0, None
+        for k in range(3):
+            what, wide, foes, percent = struct.unpack_from('<hhBB', g.row, 0x16 + 6 * k)
+            if what > 0:
+                total += percent
+                if r <= total:
+                    picked = k
+                    break
+        members = [b for i, b in self.battlers.items() if i < 4]
+        if members and all(b.st(0) & 0x10 for b in members): picked = 1
+        what, wide, foes, percent = struct.unpack_from('<hhBB', g.row, 0x16 + 6 * picked)
+        g.choice = (what, wide, foes)
+
+    def guest_targets(self, g, draw):
+        """020EF338: a blow, and a spell for one monster, find a monster at random; a spell for the party reaches every member
+        who stands and is not in the air (020D277C), a spell for all monsters every monster that stands (020D27F8)."""
+        what, wide, foes = g.choice
+        g.targets = [-1] * 12
+        if what == 1 or (foes and not wide):
+            ok = [i for i in range(4, 10) if self.valid(g, self.battlers.get(i))]
+            if ok: g.targets[0] = ok[draw(len(ok))]
+        elif not foes:
+            for i in range(4):
+                b = self.battlers.get(i)
+                if b is not None and b.standing() and not b.marks & 0x40000: g.targets[i] = i
+        else:
+            for i in range(4, 10):
+                if i in self.battlers and self.battlers[i].standing(): g.targets[i - 4] = i
+
+    def guest_act(self, g, draw):
+        """A guest's action (overlay 0, 020EEC00 and the steps after it): what it does and to whom, the start of an action
+        (begin), then the blow with the attack on all targets and its numbers (020EF19C), or the spell (020EF06C, 020EE590).
+        HIGH: equal on the bench. A guest's spell is never sent back (byte 23h of the settings is set while it acts)."""
+        self.guest_choice(g, draw)
+        self.guest_targets(g, draw)
+        self.begin(g)
+        what = g.choice[0]
+        if what == 1:
+            rule = Strike(draw)
+            rule.apply = True
+            self.res.update(rule.strike(g, self.battlers)); self.laid = rule.laid
+            self.settle(g)
+            if self.standing(4, 10): g.marks &= ~0x100
+            else: g.marks |= 0x100
+        else:
+            g.attack = what
+            m = Magic(draw, self.certain, self.forbidden, back=False)
+            m.cast(g, self.battlers, what)
+            self.res.update(m.res)
+
+    def jump(self, a):
+        """020E8798 (Jump): the routine only refuses a toad. See after()."""
+        self.toad(a)
+
+    def after(self, a):
+        """What the show of a command lays once it has played (read, not run on the bench; MEDIUM-HIGH): Defend's mark 20000h
+        (020E8D78); Jump makes the action kind 17 and lays mark 40000h, in the air until the member's next turn (020E8628)."""
+        if self.skipped or a.kind != 0: return
+        if a.action == 13: a.marks |= 0x20000
+        if a.action == 16: a.action, a.marks = 17, a.marks | 0x40000
+
+    def end(self):
+        """020E0988, the end of every action: the counts of hits, the fresh states and marks 8h, 20h and 80h are gone."""
+        for b in self.battlers.values():
+            b.hits, b.fresh = 0, [0, 0]
+            b.marks &= ~0xA8
+
+    def fallen(self, who, draw):
+        """020DF62C, after an action (who: the actor's list) and after the poison of a turn's end: what becomes of those who
+        fell or turned to stone. HIGH: equal on the bench. A monster leaves its spoils and loses its other states. A member
+        who fell loses what magic had added (the marks at 3Ch and their numbers), his other states (also stone), his Boost
+        and his action (but Attack, Advance and the coming down of a Jump stay); one turned to stone loses the same but
+        keeps his action. One whom another stepped in for (BCh) is asked in that one's place, once."""
+        done = set()
+        for idx in who:
+            b = self.battlers.get(idx) if idx >= 0 else None
+            if b is None: continue
+            if b.sent_to >= 0 and b.sent_to in self.battlers:
+                b = self.battlers[b.sent_to]
+                if b.index in done: continue
+                done.add(b.index)
+            if b.kind == 1:
+                if b.st(0) & 3:
+                    spoils(self.T, b, self.sums, draw)
+                    clear_states(b)
+            elif b.st(0) & 1:
+                b.marks2 = 0; b.anew(); clear_states(b)
+                b.set_st(0, b.st(0) & ~2)
+                if b.action not in (1, 17, 11): b.action = 0
+                b.times = 0
+            elif b.st(0) & 2:
+                b.marks2 = 0; b.anew(); clear_states(b)
+
+    def over(self):
+        """020D2F5C and 020D2F28, asked after every turn: 'away' when the party ran, 'won' when no monster stands, 'lost' when
+        no member stands (the word at 0209AD58: 2, 0, 1); None while both sides stand."""
+        members, monsters = self.standing(0, 4), self.standing(4, 10)
+        if self.away and any(self.battlers[i].marks & 1 for i in members): return 'away'
+        if members and monsters: return None
+        return 'won' if members else 'lost'
+
+    def turn(self, draw, guest=None, guns=False, first=0):
+        """One turn after the commands are chosen, in the order the program keeps (overlay 0, 020D386C and 020D3054).
+        MEDIUM-HIGH: the order of the steps is read; every step is equal on the bench. The monsters start their turn and
+        choose (turn_start, monsters_choose); the order is drawn (turn_order); the guns (cannon) and a guest (guest_act)
+        come before anybody else, not when the monsters strike first; then everybody in order: the action (act), what its
+        show lays (after), the fallen, the end of the action. One who is to strike back does so right after the blow; a
+        monster with actions left chooses anew and acts again at once. The turn ends early when the party gets away;
+        else with the end of the turn (turn_end) and its fallen. The members' start of the turn and the menu come
+        before this (member_turn_start). The show draws of the same chance too (020EC0F8 for one), so the program's
+        stream of draws is not the rules' alone. Returns over()."""
+        for i in range(4, 10):
+            if i in self.battlers: turn_start(self.battlers[i])
+        monsters_choose(self.battlers, draw, first)
+        order = turn_order(self.battlers, draw)
+        if first != 2:
+            if guns: self.fallen(cannon(self.battlers)[1], draw)
+            if guest is not None:
+                self.guest_act(guest, draw)
+                self.fallen(guest.targets, draw); self.end()
+        k = 0
+        while k < len(order):
+            back = self.counters is not None
+            a = self.battlers[self.counters if back else order[k]]
+            self.act(a, draw)
+            self.after(a)
+            self.fallen(a.targets, draw); self.end()
+            if back:
+                if a.changed: self.counters = None
+            elif a.changed: k += 1
+            elif a.kind == 1: monster_choice(a, draw)
+            if self.away: return self.over()
+        if self.standing(4, 10): self.fallen(turn_end(self.battlers)[1], draw)
+        return self.over()
+
+    def extra(self):
+        """What act() and fallen() change beyond snapshot()."""
+        return {i: (b.last, b.sent_to, bytes(b.m[0x104:0x104 + 23 * 20]) + bytes(b.m[0x2DC:0x2E2]) if b.kind == 0 else b'', list(b.fresh), b.hits)
+                for i, b in self.battlers.items()}
+
     def guard(self, a):
         """020EAB84 (Guard): mark 2h, blows taken are halved. Nothing stops it."""
         a.marks |= 2
 
     def defend(self, a):
-        """020E8FF0 (Defend): the routine does nothing but refuse a toad; mark 20000h is laid when the command is chosen."""
+        """020E8FF0 (Defend): the routine does nothing but refuse a toad; its show lays mark 20000h (after())."""
         self.toad(a)
 
     def retaliate(self, a):
@@ -1942,6 +2370,30 @@ def chances(a, t, tries=0, levels=None):
     return out
 
 
+def drop_chances(T, monster):
+    """What a monster leaves, counted over every pair of draws (spoils): (experience, gil, draws of 101 that leave a thing at
+    all, {thing: draws of 101 that pick it then})."""
+    row = T.monsters[monster]
+    first, things = 0, {}
+    for r1 in (0, 100):
+        for r2 in range(101):
+            sums, draws = {'exp': 0, 'gil': 0, 'drop': -1, 'count': 0}, [r2, r1]
+            spoils(T, Battler(T, 1, row), sums, lambda k: draws.pop())
+            if r1 == 0 and sums['drop'] >= 0: things[sums['drop']] = things.get(sums['drop'], 0) + 1
+    first = clamp(struct.unpack_from('<h', row, 0x54)[0] + 1, 0, 101) if struct.unpack_from('<h', row, 0x56)[0] >= 0 else 0
+    return sums['exp'], sums['gil'], first, things
+
+
+def points_per_action(T, job, job_level):
+    """(what one action adds to the job's count, actions that make a level from nothing): job_points and level_points."""
+    m = bytearray(MEMBER)
+    struct.pack_into('<i', m, 0xFC, job)
+    m[0x104 + job * 0x14] = job_level
+    job_points(T, m)
+    n = m[0x106 + job * 0x14]
+    return n, -(-99 // n) if n else 0
+
+
 def state_chance(a, t, number):
     """The chance in 101 that a spell of the class of states takes on t, or None for a spell that is not one draw."""
     if number not in STATE_SPELLS and number not in (4105, 4110): return None
@@ -2149,11 +2601,9 @@ class Bench:
              0x020CF01C, 0x020EB490, 0x0201DE78, 0x0201DF1C, 0x020CFDB8, 0x0203BB88, 0x0203C260, 0x020CEF28, 0x020DFCD4, 0x020DE090, 0x0201DA94, 0x020E0384)   # what only shows
     ACTION = 0x02320400
 
-    def command(self, routine, f, a, draws):
-        """Run a routine of command (ACTIONS) for the Fight f and its battler a; returns what Fight.snapshot gives."""
+    def lay(self, f):
+        """Lay the battle of the Fight f into memory."""
         c = self.c
-        for at in self.QUIET: c.hook(at, lambda c: None)
-        c.hooks.pop(0x020FA4B8, None); c.hooks.pop(0x020DD38C, None)
         self.block(f.battlers)
         for slot, b in f.battlers.items():
             at = self.place(b, slot)
@@ -2174,14 +2624,38 @@ class Bench:
             c.write(self.FIGHT + 0x2C, self.ground); c.write(self.BATTLE + 0xC, struct.unpack_from('<i', f.ground)[0])
         c.write(self.BATTLE + 8, int(f.forbidden)); c.write(self.BATTLE + 0x20, int(f.sure), 1); c.write(self.BATTLE + 0x21, int(f.certain), 1)
         c.write(self.BLOCK + 0xFB2, f.tries, 1)
+
+    def command(self, routine, f, a, draws):
+        """Run a routine of command (ACTIONS) for the Fight f and its battler a; returns what Fight.snapshot gives."""
+        c = self.c
+        for at in self.QUIET: c.hook(at, lambda c: None)
+        c.hooks.pop(0x020FA4B8, None); c.hooks.pop(0x020DD38C, None)
+        self.lay(f)
         at = self.place(a, a.index)
+        whole = routine == 0x020E0B00                          # the start of an action and, through it, the action
+        action = self.FIGHT + (0x274 if a.kind == 1 else 0x24C) if whole else self.ACTION
         c.put(self.ACTION, bytes(0x40))
         c.write(self.ACTION + 0x20, at); c.write(self.FIGHT + 0x20, at)
+        for slot, b in f.battlers.items():
+            c.write(self.place(b, slot) + 0xC, b.last); c.write(self.place(b, slot) + 0xBC, b.sent_to & 0xFFFFFFFF)
         c.write(self.RECORD + 0x14, 0)
         c.put(0x02101E40 + 0x964, bytes(4))
         self.draws = draws
         c.write(self.RECORD + 0x18, 0)
-        c.call(routine, self.ACTION, self.FIGHT)
+        if whole:
+            c.hook(0x020648D8, lambda c: None)
+            c.call(routine, self.FIGHT)
+        else: c.call(routine, self.ACTION, self.FIGHT)
+        self.extra = {}
+        for slot, b in f.battlers.items():
+            p, m = self.place(b, slot), self.MEMBERS + slot * 0x300
+            self.extra[slot] = (c.read(p + 0xC), arm9.s32(c.read(p + 0xBC)), c.bytes(m + 0x104, 23 * 20) + c.bytes(m + 0x2DC, 6) if slot < 4 else b'',
+                                [c.read(p + 0x94, 1), c.read(p + 0x95, 1)], c.read(p + 0x8C))
+        return self.result(f, action)
+
+    def result(self, f, action):
+        """What an action left, in the shape of Fight.snapshot."""
+        c, stock = self.c, self.PARTY + 0xBB8
         s16 = lambda v: v - 0x10000 if v & 0x8000 else v
         out = {}
         for slot, b in f.battlers.items():
@@ -2201,9 +2675,149 @@ class Bench:
         away = bool(c.read(self.FIGHT + 0x18, 1))
         told = [c.read(self.FIGHT + 0x290 + 4 * i) for i in range(c.read(self.FIGHT + 0x2B8))]
         return ({slot: arm9.s32(c.read(self.FIGHT + 0x58 + 4 * slot)) for slot in range(12)}, c.read(self.FIGHT + 4) == 4, divider,
-                c.read(self.ACTION + 4), c.read(self.RECORD + 0x14), left, away, c.read(self.BLOCK + 0xFB2, 1), out,
+                c.read(action + 4), c.read(self.RECORD + 0x14), left, away, c.read(self.BLOCK + 0xFB2, 1), out,
                 {slot: arm9.s32(c.read(self.FIGHT + 0x88 + 4 * slot)) for slot in range(12)}, told, c.read(self.FIGHT + 0x1C),
                 who(c.read(self.FIGHT + 0x30)), who(c.read(self.FIGHT + 0x34)))
+
+    GUEST = 0x02320000 - 0x6C                                  # the guest's own object; its battle object (6Ch) is our FIGHT
+    TOP = 0x02310000 - 0x32C                                   # the battle's object; the block of battlers lies at 32Ch
+
+    def guest(self, f, g, draws):
+        """Lay a guest with the program's own 020EF4C0 and run its choice (020EF364), its targets (020EF338), the start of
+        the action (020E0B00) and the blow (020EF19C) or the spell (020DD38C, as 020EE590 calls it)."""
+        c = self.c
+        for at in self.QUIET + (0x020648D8, 0x020CEF48, 0x0201D7C0, 0x020EF128, 0x020CDE4C): c.hook(at, lambda c: None)
+        c.hooks.pop(0x020FA4B8, None); c.hooks.pop(0x020DD38C, None)
+        self.lay(f)
+        if not getattr(self, 'guests', None):
+            c.call(0x020EF7A4, self.TOP + 0x1CF0)                # the program's own loader of npc_parameter.bbd
+            self.guests = (c.read(self.TOP + 0x1CF0), c.read(self.TOP + 0x1CF4))
+        c.write(self.TOP + 0x1CF0, self.guests[0]); c.write(self.TOP + 0x1CF4, self.guests[1])
+        c.write(self.TOP + 0x1CBC, 10, 2)
+        for slot in range(4):                                  # the party's own records are asked whether everybody is small
+            b = f.battlers.get(slot)
+            c.put(self.PARTY + slot * MEMBER, bytes(MEMBER) if b is None else b'\x01' + bytes(b.m[1:]))
+        G, at = self.GUEST, self.BLOCK + 0xB40
+        c.put(G, bytes(0x6C))
+        c.call(0x020EF60C, G)
+        c.put(at, bytes(0x2D0)); c.write(at, self.TABLES[0])
+        c.write(G + 0x18, struct.unpack_from('<h', g.row, 0)[0])
+        c.call(0x020EF4C0, G, self.TOP)
+        self.draws = draws
+        row = self.guests[0] + 40 * [struct.unpack_from('<h', c.bytes(self.guests[0] + 40 * i, 2))[0] for i in range(self.guests[1])].index(struct.unpack_from('<h', g.row, 0)[0])
+        c.call(0x020EF364, G, row)
+        c.call(0x020EF338, G, self.TOP)
+        c.write(self.FIGHT + 0x20, at); c.write(self.FIGHT + 0x24, self.BLOCK)
+        c.write(self.RECORD + 0x14, 0); c.write(self.RECORD + 0x18, 0)
+        c.put(self.ACTION, bytes(0x40))
+        c.call(0x020E0B00, self.FIGHT)
+        what = arm9.s32(c.read(G + 0x1C))
+        if what == 1: c.call(0x020EF19C, G, self.TOP)
+        else:
+            c.write(self.BATTLE + 0x23, 1, 1); c.write(at + 0x7C, what & 0xFFFF, 2)
+            c.call(0x020DD38C, self.FIGHT, at)
+        s16 = lambda v: v - 0x10000 if v & 0x8000 else v
+        mine = (what, arm9.s32(c.read(G + 0x20)), c.read(G + 0x24, 1), [s16(c.read(at + 0x1C + 2 * i, 2)) for i in range(12)], c.read(at + 0x38), c.read(at + 0x8C),
+                [c.read(at + 0x9A, 1), c.read(at + 0x9B, 1)])
+        c.put(self.PARTY, bytes(4 * MEMBER))
+        return self.result(f, self.ACTION), mine
+
+
+    def turn_end(self, battlers):
+        """The end of a turn: 02018958 for everybody, then 020E2B84."""
+        c = self.c
+        self.block(battlers)
+        for slot, b in battlers.items(): c.call(0x02018958, c.read(self.place(b, slot) + 0xF0))
+        c.call(0x020F1CAC, self.FIGHT + 0xE8)
+        c.call(0x020E2B84, self.FIGHT + 0x58, self.BLOCK, self.FIGHT + 0xE8)
+        out = {}
+        for slot, b in battlers.items():
+            p = self.place(b, slot)
+            v = self.seen(p, b)
+            out[slot] = (v[4], v[6], c.read(p + 5, 1))
+        who = [arm9.s32(c.read(self.FIGHT + 0xE8 + 0x1C + 2 * i, 2) << 16) >> 16 for i in range(12)]
+        return out, {i: arm9.s32(c.read(self.FIGHT + 0x58 + 4 * i)) for i in range(12)}, who
+
+    def cannon(self, battlers):
+        """020D27F8 for the list and 020E21EC, as 020E04B8 calls them."""
+        c = self.c
+        self.block(battlers)
+        c.call(0x020D27F8, self.BLOCK, self.FIGHT + 0xE8)
+        c.call(0x020E21EC, self.FIGHT + 0x58, self.BLOCK, self.FIGHT + 0xE8)
+        out = {}
+        for slot, b in battlers.items():
+            p = self.place(b, slot)
+            v = self.seen(p, b)
+            out[slot] = (v[4], v[6], c.read(p + 5, 1))
+        who = [arm9.s32(c.read(self.FIGHT + 0xE8 + 0x1C + 2 * i, 2) << 16) >> 16 for i in range(12)]
+        return out, {i: arm9.s32(c.read(self.FIGHT + 0x58 + 4 * i)) for i in range(12)}, who
+
+    BESTIARY = 0x02303000
+
+    def sums(self, sums=None):
+        """Lay or read the battle's sums: what the fallen monsters leave."""
+        c = self.c
+        if sums is None:
+            v = c.read(self.BLOCK + 0x197E, 2)
+            return {'exp': c.read(self.BLOCK + 0x1988), 'gil': c.read(self.BLOCK + 0x1984), 'drop': v - 0x10000 if v & 0x8000 else v, 'count': c.read(self.BLOCK + 0x1980, 1)}
+        c.write(self.BLOCK + 0x197E, sums['drop'] & 0xFFFF, 2); c.write(self.BLOCK + 0x1980, sums['count'], 1)
+        c.write(self.BLOCK + 0x1984, sums['gil']); c.write(self.BLOCK + 0x1988, sums['exp'])
+
+    def spoils(self, m, sums, draws):
+        """Run 020DCD44 for a monster; returns the sums and the count of the bestiary's row."""
+        c = self.c
+        self.block({4: m})
+        c.put(self.BESTIARY, bytes(16))
+        c.hook(0x0201B930, lambda c: self.BESTIARY)
+        self.sums(sums)
+        self.draws = draws
+        c.call(0x020DCD44, self.FIGHT, self.place(m, 4))
+        c.hooks.pop(0x0201B930, None)
+        return self.sums(), c.read(self.BESTIARY + 4)
+
+    def level_points(self, rec):
+        c = self.c
+        c.put(0x02300000, bytes(rec))
+        up = c.call(0x020197F0, 0x02300000)
+        return tuple(c.bytes(0x02300000, 3)), up
+
+    def job_points(self, m):
+        c = self.c
+        c.put(0x02300000, bytes(m))
+        c.call(0x02019714, 0x02300000 + 0xFC)
+        return c.bytes(0x02300000, MEMBER)
+
+    def share(self, battlers, exp):
+        """020D270C: the experience each member who stands gets."""
+        self.block(battlers)
+        self.c.write(self.BLOCK + 0x1988, exp)
+        return self.c.call(0x020D270C, self.BLOCK)
+
+    def fallen(self, f, who, draws):
+        """Run 020DF62C for the Fight f and the list who; returns per battler what Fight.fallen changes, and the sums."""
+        c = self.c
+        for at in self.QUIET + (0x020D25E4, 0x020DCC20, 0x020CDE88, 0x020DA028, 0x020DCC38): c.hook(at, lambda c: None)
+        c.hook(0x020DCA28, lambda c: 0)                        # nobody's fall is still being shown
+        c.put(self.BESTIARY, bytes(16))
+        c.hook(0x0201B930, lambda c: self.BESTIARY)
+        self.block(f.battlers)
+        for slot, b in f.battlers.items():
+            p = self.place(b, slot)
+            c.write(p + 8, b.action); c.write(p + 0xBC, b.sent_to & 0xFFFFFFFF)
+        self.sums(f.sums)
+        c.write(self.FIGHT + 0x1C, 0xD)
+        holder = 0x02302000
+        c.put(holder, bytes(0x40))
+        for i, x in enumerate(list(who) + [-1] * (12 - len(who))): c.write(holder + 0x1C + 2 * i, x & 0xFFFF, 2)
+        self.draws = draws
+        c.call(0x020DF62C, self.FIGHT, holder)
+        for at in (0x0201B930, 0x020DCA28): c.hooks.pop(at, None)
+        out = {}
+        for slot, b in f.battlers.items():
+            p = self.place(b, slot)
+            v = self.seen(p, b)
+            out[slot] = (v[1], v[4], self.numbers(p), c.read(p + 8), c.read(p + 0x36, 2))
+        return out, self.sums()
 
     def magic(self, routine, a, t, number, draws, sure=False, res=0):
         """Run 020E373C (damage) or 020E35B0 (mending) for caster and target in places 0 and 1 of two blocks of their own."""
@@ -2775,15 +3389,82 @@ def check_turn_start(bench, T, cases, seed=41, show=0):
     return bad
 
 
+class Pools:
+    """What the battles made at random are made of."""
+
+    def __init__(self, T):
+        monsters, weapons = sorted(T.monsters), sorted(T.weapons)
+        dividers = [i for i, r in T.monsters.items() if struct.unpack_from('<h', r, 0x1A)[0]]
+        harps = [i for i, w in T.weapons.items() if w[0] == 16]
+        spells, things = sorted(T.things[3]), [n for n in sorted(T.things[0]) if n not in (5013, 5014)]   # Magic Key and Gysahl Greens have no row of show: not for battle
+        summons = [n for n in spells if T.things[3][n][0] == 2 and n + 20 in T.things[3] and n - 10 not in T.things[3]]
+        grounds = T.game.rows('geography')
+        self.__dict__.update(locals())
+
+
+def some_battle(T, rnd, name, P):
+    """A battle made at random for the command `name`: (Fight, the member who acts)."""
+    monsters, weapons, dividers, harps, spells, things, summons, grounds = P.monsters, P.weapons, P.dividers, P.harps, P.spells, P.things, P.summons, P.grounds
+    battlers = {}
+    slots = rnd.sample(range(4), rnd.randrange(1, 5)) + rnd.sample(range(4, 10), rnd.randrange(1, 3 if rnd.random() < 0.4 else 5))
+    for slot in slots:
+        if slot < 4:
+            b = Battler(T, 0, bytearray(member_numbers(T, some_member(T, rnd))))
+            b.set_st(0, rnd.choice([0, 0, 0, 0, 1, 2, 4, 0x10, 0x80]))
+        else:
+            b = Battler(T, 1, T.monsters[rnd.choice(dividers if rnd.random() < 0.3 else monsters)], states=rnd.choice([0, 0, 0, 1, 2, 4, 0x10]))
+        b.set_st(1, rnd.choice([0, 0, 0, 1, 2, 4, 6])); b.set_st(3, rnd.randrange(4)); b.set_st(5, rnd.randrange(4))
+        if rnd.random() < 0.3: b.set_hp(rnd.randrange(1, 60))
+        b.marks = rnd.choice([0, 0, 0, 8, 0x200, 0x80, 0x40000, 0x2000000])
+        b.marks2 = rnd.choice([0, 0, 0x200, 0x800, 0xA00])
+        b.struck = [rnd.randrange(2), rnd.randrange(2)]
+        b.times = rnd.choice([0, 0, 1, 2, 3])
+        b.provoker = rnd.choice(slots)
+        if b.kind == 1 and rnd.random() < 0.2: b.stolen = rnd.choice([1, 2, 5, -2])
+        battlers[slot] = b
+    a = battlers[rnd.choice([x for x in slots if x < 4])]
+    if rnd.random() < 0.85: a.set_st(0, a.st(0) & ~4)
+    if rnd.random() < 0.3: a.m[0x104 + a.job * 0x14] = rnd.choice([1, 20, 30, 31, 70, 71, 98, 99])
+    foes = [x for x in slots if x >= 4]
+    a.targets = [rnd.choice(foes if rnd.random() < 0.9 else slots)] + [-1] * 11
+    if name == 'Throw' and rnd.random() < 0.05: a.targets[0] = rnd.choice([-1, 11])
+    if name == 'Steal': a.targets[0] = rnd.choice(foes)
+    a.thing, a.action = rnd.choice(weapons), {'Throw': 22, 'Flee': 9, 'Land': 17, 'Attack': rnd.choice([1, 1, 10, 11, 25]), 'Magic': 5, 'Summon': 6, 'Item': 7}.get(name, 0)
+    if name in ('Magic', 'Summon', 'Item'):
+        picked = rnd.sample(slots, rnd.randrange(1, len(slots) + 1))
+        a.targets = picked + [-1] * (12 - len(picked))
+        a.attack = rnd.choice(summons) if name == 'Summon' else rnd.choice(spells + [4005, 4201, 4008, 4008])
+        if name == 'Item': a.thing = rnd.choice(things)
+        if rnd.random() < 0.15: a.set_st(0, a.st(0) | rnd.choice([4, 8]))
+        if rnd.random() < 0.3: a.job = 20; struct.pack_into('<i', a.m, 0xFC, 20)
+        for k in range(8): a.m[0x20 + 2 * k] = rnd.choice([0, 1, 5]); a.m[0x21 + 2 * k] = rnd.choice([0, 5, 9])
+        for b in battlers.values(): b.marks2 = rnd.choice([0, 0, 0, 0x40, 0x20, 3])
+    if name in ('Study', 'Gauge'): a.targets[0] = rnd.choice(slots)
+    if name == 'Sing' and rnd.random() < 0.7:
+        struct.pack_into('<hB', a.m, rnd.choice([0x86, 0x8A]), rnd.choice(harps), rnd.choice([1, 1, 1, 0]))
+    if name == 'Provoke':
+        for b in battlers.values(): b.guard = rnd.choice([None, a])
+    if name in ('Barrage', 'Souleater'):
+        battlers[rnd.choice(foes)].set_st(0, 0)
+        for b in battlers.values(): b.struck = [0, 0]
+        if name == 'Souleater': a.targets = rnd.sample(slots, rnd.randrange(1, len(slots) + 1)); a.targets += [-1] * (12 - len(a.targets))
+    if name in ('Attack', 'Land'):
+        if rnd.random() < 0.2: a.targets[0] = rnd.choice([-1, 11])
+        if name == 'Land':
+            a.marks |= 0x40000
+            battlers[rnd.choice(foes)].set_st(0, 0)        # the battle is over before nobody stands
+        for b in battlers.values(): b.struck = [0, 0]
+    stock = {rnd.choice(weapons): rnd.randrange(1, 100) for _ in range(rnd.randrange(0, 5))}
+    if rnd.random() < 0.8: stock[a.thing] = rnd.choice([1, 1, 2, 50, 99])
+    if name == 'Item': stock[a.thing] = rnd.choice([1, 2, 99])
+    f = Fight(T, battlers, stock, rnd.choice(grounds), forbidden=rnd.random() < 0.1, sure=rnd.random() < 0.1, tries=rnd.choice([0, 0, 1, 2, 3]))
+    return f, a
+
+
 def check_commands(bench, T, cases, seed=23, show=0):
     """Whole routines of command: the program's against Fight's, on battles made at random."""
     rnd = random.Random(seed)
-    monsters, weapons = sorted(T.monsters), sorted(T.weapons)
-    dividers = [i for i, r in T.monsters.items() if struct.unpack_from('<h', r, 0x1A)[0]]
-    harps = [i for i, w in T.weapons.items() if w[0] == 16]
-    spells, things = sorted(T.things[3]), [n for n in sorted(T.things[0]) if n not in (5013, 5014)]   # Magic Key and Gysahl Greens have no row of show: not for battle
-    summons = [n for n in spells if T.things[3][n][0] == 2 and n + 20 in T.things[3] and n - 10 not in T.things[3]]
-    grounds = T.game.rows('geography')
+    P = Pools(T)
     routines = {'Throw': 0x020E68B8, 'Boost': 0x020E7894, 'Terrain': 0x020E61C0, 'Steal': 0x020E9A38, 'Run Away': 0x020EABF8, 'Flee': 0x020E9E70,
                 'Attack': 0x020EBDE0, 'Land': 0x020E84B0, 'Study': 0x020E8C9C, 'Gauge': 0x020E89B8, 'Sing': 0x020E5D38,
                 'Magic': 0x020EA838, 'Summon': 0x020EA838, 'Item': 0x020EA0A0, 'Guard': 0x020EAB84, 'Defend': 0x020E8FF0, 'Retaliate': 0x020E9260,
@@ -2792,59 +3473,7 @@ def check_commands(bench, T, cases, seed=23, show=0):
     draw = lambda r: (lambda k: r.randrange(k) if k else 0)
     for n in range(cases):
         for name, routine in routines.items():
-            battlers = {}
-            slots = rnd.sample(range(4), rnd.randrange(1, 5)) + rnd.sample(range(4, 10), rnd.randrange(1, 3 if rnd.random() < 0.4 else 5))
-            for slot in slots:
-                if slot < 4:
-                    b = Battler(T, 0, bytearray(member_numbers(T, some_member(T, rnd))))
-                    b.set_st(0, rnd.choice([0, 0, 0, 0, 1, 2, 4, 0x10, 0x80]))
-                else:
-                    b = Battler(T, 1, T.monsters[rnd.choice(dividers if rnd.random() < 0.3 else monsters)], states=rnd.choice([0, 0, 0, 1, 2, 4, 0x10]))
-                b.set_st(1, rnd.choice([0, 0, 0, 1, 2, 4, 6])); b.set_st(3, rnd.randrange(4)); b.set_st(5, rnd.randrange(4))
-                if rnd.random() < 0.3: b.set_hp(rnd.randrange(1, 60))
-                b.marks = rnd.choice([0, 0, 0, 8, 0x200, 0x80, 0x40000, 0x2000000])
-                b.marks2 = rnd.choice([0, 0, 0x200, 0x800, 0xA00])
-                b.struck = [rnd.randrange(2), rnd.randrange(2)]
-                b.times = rnd.choice([0, 0, 1, 2, 3])
-                b.provoker = rnd.choice(slots)
-                if b.kind == 1 and rnd.random() < 0.2: b.stolen = rnd.choice([1, 2, 5, -2])
-                battlers[slot] = b
-            a = battlers[rnd.choice([x for x in slots if x < 4])]
-            if rnd.random() < 0.85: a.set_st(0, a.st(0) & ~4)
-            if rnd.random() < 0.3: a.m[0x104 + a.job * 0x14] = rnd.choice([1, 20, 30, 31, 70, 71, 98, 99])
-            foes = [x for x in slots if x >= 4]
-            a.targets = [rnd.choice(foes if rnd.random() < 0.9 else slots)] + [-1] * 11
-            if name == 'Throw' and rnd.random() < 0.05: a.targets[0] = rnd.choice([-1, 11])
-            if name == 'Steal': a.targets[0] = rnd.choice(foes)
-            a.thing, a.action = rnd.choice(weapons), {'Throw': 22, 'Flee': 9, 'Land': 17, 'Attack': rnd.choice([1, 1, 10, 11, 25]), 'Magic': 5, 'Summon': 6, 'Item': 7}.get(name, 0)
-            if name in ('Magic', 'Summon', 'Item'):
-                picked = rnd.sample(slots, rnd.randrange(1, len(slots) + 1))
-                a.targets = picked + [-1] * (12 - len(picked))
-                a.attack = rnd.choice(summons) if name == 'Summon' else rnd.choice(spells + [4005, 4201, 4008, 4008])
-                if name == 'Item': a.thing = rnd.choice(things)
-                if rnd.random() < 0.15: a.set_st(0, a.st(0) | rnd.choice([4, 8]))
-                if rnd.random() < 0.3: a.job = 20; struct.pack_into('<i', a.m, 0xFC, 20)
-                for k in range(8): a.m[0x20 + 2 * k] = rnd.choice([0, 1, 5]); a.m[0x21 + 2 * k] = rnd.choice([0, 5, 9])
-                for b in battlers.values(): b.marks2 = rnd.choice([0, 0, 0, 0x40, 0x20, 3])
-            if name in ('Study', 'Gauge'): a.targets[0] = rnd.choice(slots)
-            if name == 'Sing' and rnd.random() < 0.7:
-                struct.pack_into('<hB', a.m, rnd.choice([0x86, 0x8A]), rnd.choice(harps), rnd.choice([1, 1, 1, 0]))
-            if name == 'Provoke':
-                for b in battlers.values(): b.guard = rnd.choice([None, a])
-            if name in ('Barrage', 'Souleater'):
-                battlers[rnd.choice(foes)].set_st(0, 0)
-                for b in battlers.values(): b.struck = [0, 0]
-                if name == 'Souleater': a.targets = rnd.sample(slots, rnd.randrange(1, len(slots) + 1)); a.targets += [-1] * (12 - len(a.targets))
-            if name in ('Attack', 'Land'):
-                if rnd.random() < 0.2: a.targets[0] = rnd.choice([-1, 11])
-                if name == 'Land':
-                    a.marks |= 0x40000
-                    battlers[rnd.choice(foes)].set_st(0, 0)        # the battle is over before nobody stands
-                for b in battlers.values(): b.struck = [0, 0]
-            stock = {rnd.choice(weapons): rnd.randrange(1, 100) for _ in range(rnd.randrange(0, 5))}
-            if rnd.random() < 0.8: stock[a.thing] = rnd.choice([1, 1, 2, 50, 99])
-            if name == 'Item': stock[a.thing] = rnd.choice([1, 2, 99])
-            f = Fight(T, battlers, stock, rnd.choice(grounds), forbidden=rnd.random() < 0.1, sure=rnd.random() < 0.1, tries=rnd.choice([0, 0, 1, 2, 3]))
+            f, a = some_battle(T, rnd, name, P)
             seed2 = rnd.getrandbits(32)
             r1, r2 = random.Random(seed2), random.Random(seed2)
             got = bench.command(routine, f, a, draw(r1))
@@ -2860,6 +3489,270 @@ def check_commands(bench, T, cases, seed=23, show=0):
                     for slot in got[8]:
                         if got[8][slot] != want[8][slot]: print('  ', slot, 'program', got[8][slot], '\n      rule   ', want[8][slot])
     return bad, seen
+
+
+def check_turn_end(bench, T, cases, seed=53, show=0):
+    """The end of a turn (the counts of states, poison): the program's against turn_end."""
+    rnd, bad, poisoned = random.Random(seed), 0, 0
+    monsters = sorted(T.monsters)
+    for n in range(cases):
+        battlers = {}
+        for slot in rnd.sample(range(4), rnd.randrange(1, 5)) + rnd.sample(range(4, 10), rnd.randrange(1, 5)):
+            b = some_fighter(T, rnd, monsters, member=slot < 4)
+            if rnd.random() < 0.6: b.set_st(0, b.st(0) | 0x40)
+            if rnd.random() < 0.1: b.set_st(0, b.st(0) | rnd.choice([1, 2]))
+            b.set_st(1, rnd.choice([0, 0, 1, 2, 4, 7, 8]))
+            for k in (3, 4, 5): b.set_st(k, rnd.choice([0, 0, 1, 2, 3]))
+            if rnd.random() < 0.4: b.set_hp(rnd.randrange(0, 40))
+            if slot < 4 and rnd.random() < 0.15: b.marks |= 0x40000
+            battlers[slot] = b
+        guns = n % 4 == 0                                       # every fourth case the guns instead
+        got = bench.cannon(battlers) if guns else bench.turn_end(battlers)
+        res, who = cannon(battlers) if guns else turn_end(battlers)
+        poisoned += len(who)
+        want = ({i: (bytes(b.st(k) for k in range(6)), b.get_hp()[0], b.changed) for i, b in battlers.items()},
+                {i: res.get(i, 0) for i in range(12)}, [x for x in ([i if i in who else -1 for i in range(12)])])
+        if (got[0], got[1], sorted(x for x in got[2] if x >= 0)) != (want[0], want[1], sorted(who)):
+            bad += 1
+            if bad <= show: print('turn end, case', n, '\n   program', got, '\n   rule   ', want)
+    return bad, poisoned
+
+
+def check_rewards(bench, T, cases, seed=59, show=0):
+    """What a fallen monster leaves, the points of a job and of a hand, the share of experience, and the fallen (020DF62C)."""
+    rnd, bad, monsters = random.Random(seed), [0, 0, 0, 0, 0], sorted(T.monsters)
+    droppers = [i for i, r in T.monsters.items() if struct.unpack_from('<h', r, 0x56)[0] >= 0 and struct.unpack_from('<h', r, 0x54)[0] > 0]
+    draw = lambda r: (lambda k: r.randrange(k) if k else 0)
+    dropped = 0
+    for n in range(cases):
+        # what a monster leaves
+        m = Battler(T, 1, T.monsters[rnd.choice(droppers if rnd.random() < 0.7 else monsters)])
+        table = T.drops.get(struct.unpack_from('<h', m.row, 0x56)[0])
+        sums = {'exp': rnd.choice([0, 0, 500, 9999990]), 'gil': rnd.choice([0, 120, 9999999]), 'drop': -1, 'count': 0}
+        if table and rnd.random() < 0.5:
+            sums['drop'], sums['count'] = rnd.choice([x for x in table if T.kind(x) >= 0] or [-1]), rnd.choice([1, 2, 98, 99])
+            if sums['drop'] < 0: sums['count'] = 0
+        seed2, low = rnd.getrandbits(32), rnd.random() < 0.6    # the first draw often 0, or few would leave a thing
+
+        def first_low(r, state):
+            def d(k):
+                if state and state.pop(): return 0
+                return r.randrange(k) if k else 0
+            return d
+        want = dict(sums)
+        spoils(T, m, want, first_low(random.Random(seed2), [low]))
+        got, count = bench.spoils(m, sums, first_low(random.Random(seed2), [low]))
+        dropped += want['count'] != sums['count']
+        if got != want or count != 1:
+            bad[0] += 1
+            if sum(bad) <= show: print('spoils, case', n, struct.unpack_from('<h', m.row, 8)[0], 'program', got, count, 'rule', want)
+        # points
+        rec = (rnd.randrange(1, 100), rnd.randrange(0, 100), rnd.randrange(0, 100))
+        if bench.level_points(rec) != level_points(rec):
+            bad[1] += 1
+            if sum(bad) <= show: print('points, case', n, rec, 'program', bench.level_points(rec), 'rule', level_points(rec))
+        member = bytearray(member_numbers(T, some_member(T, rnd)))
+        job = struct.unpack_from('<i', member, 0xFC)[0]
+        member[0x104 + job * 0x14], member[0x106 + job * 0x14] = rnd.choice([1, 13, 14, 15, 99]), rnd.choice([0, 30, 80, 95, 99])
+        want = bytearray(member)
+        job_points(T, want)
+        if bench.job_points(member) != bytes(want):
+            bad[2] += 1
+            if sum(bad) <= show: print('job points, case', n, 'job', job)
+        # the share
+        battlers = {slot: some_fighter(T, rnd, monsters, member=True) for slot in rnd.sample(range(4), rnd.randrange(1, 5))}
+        for b in battlers.values():
+            if rnd.random() < 0.3: b.set_st(0, b.st(0) | rnd.choice([1, 2]))
+        standing = [b for b in battlers.values() if b.standing()]
+        exp = rnd.choice([0, 1, 2, 3, 7, 1000, 123457, 9999999])
+        if standing and bench.share(battlers, exp) != (tdiv(exp, len(standing)) or 1):
+            bad[3] += 1
+            if sum(bad) <= show: print('share, case', n, exp, len(standing), bench.share(battlers, exp))
+        # the fallen
+        battlers = {}
+        slots = rnd.sample(range(4), rnd.randrange(1, 5)) + rnd.sample(range(4, 10), rnd.randrange(1, 5))
+        for slot in slots:
+            b = some_fighter(T, rnd, droppers if rnd.random() < 0.6 else monsters, member=slot < 4)
+            b.set_st(0, b.st(0) | rnd.choice([0, 0, 1, 1, 2, 3]))
+            if b.st(0) & 1: b.set_hp(0)
+            b.set_st(1, rnd.choice([0, 0, 1, 2, 4, 15])); b.set_st(2, rnd.randrange(3))
+            for k in (3, 4, 5): b.set_st(k, rnd.randrange(4))
+            b.marks2 = rnd.choice([0, 1, 2, 4, 0x1F, 0x40])
+            b.lasts = [rnd.choice([0, 2]) if b.marks2 & (1 << k) else 0 for k in range(6)]
+            b.action, b.times = rnd.choice([0, 1, 5, 11, 12, 17, 21]), rnd.choice([0, 0, 1, 2])
+            b.sent_to = rnd.choice([-1, -1, -1, rnd.choice(slots)])
+            if slot >= 4: b.split = 0
+            battlers[slot] = b
+        f = Fight(T, battlers)
+        for b in battlers.values():
+            if b.kind == 0: turn_marks(b)                      # the bench lays a monster from the program's own row
+        f.sums = {'exp': rnd.choice([0, 77]), 'gil': rnd.choice([0, 5]), 'drop': -1, 'count': 0}
+        who = rnd.sample(slots, rnd.randrange(1, len(slots) + 1))
+        seed2 = rnd.getrandbits(32)
+        got = bench.fallen(f, who, draw(random.Random(seed2)))
+        f.fallen(who, draw(random.Random(seed2)))
+        want = ({i: (b.marks2, bytes(b.st(k) for k in range(6)), b.numbers(), b.action, b.times & 0xFFFF) for i, b in battlers.items()}, f.sums)
+        if got != want:
+            bad[4] += 1
+            if sum(bad) <= show:
+                print('the fallen, case', n, who, got[1], want[1])
+                for i in got[0]:
+                    if got[0][i] != want[0][i]: print('  ', i, 'program', got[0][i], '\n      rule   ', want[0][i])
+    return bad, dropped
+
+
+def turn_marks(b):
+    """For a battle made at random: lay the numbers that the marks at 3Ch stand for, as a turn's start does."""
+    b.anew()
+    jl = b.job_level()
+    if b.marks2 & 1:
+        b.add('defence', 30)
+        d, o = (b.m, 0x82) if b.kind == 0 else (b.row, 0x42)
+        md = struct.unpack_from('<h', d, o)[0]
+        struct.pack_into('<h', d, o, s16(md + s16(tdiv(md * 30, 100))))
+    if b.marks2 & 2: b.add('agility', 40)
+    if b.marks2 & 4: b.add('attack', 50)
+    if b.marks2 & 8: b.add('defence', tdiv(jl * 10, 100) + 20)
+    if b.marks2 & 0x10: b.add('attack', tdiv(jl * 10, 100) + 20)
+
+
+KINDS = {'Throw': 22, 'Boost': 21, 'Terrain': 19, 'Steal': 8, 'Run Away': 2, 'Flee': 9, 'Land': 17, 'Study': 14, 'Gauge': 15, 'Sing': 20, 'Magic': 5,
+         'Summon': 6, 'Item': 7, 'Guard': 3, 'Defend': 13, 'Retaliate': 12, 'Provoke': 23, 'Barrage': 24, 'Line': 26, 'Souleater': 18, 'Jump': 16}
+
+
+def check_acts(bench, T, cases, seed=61, show=0):
+    """Whole actions from their start (020E0B00): a member's command with all that comes before it, or a monster's action."""
+    rnd, P = random.Random(seed), Pools(T)
+    names = list(KINDS) + ['Attack'] * 3
+    bad, seen = {}, {}
+    draw = lambda r: (lambda k: r.randrange(k) if k else 0)
+    for n in range(cases):
+        name = rnd.choice(names)
+        f, a = some_battle(T, rnd, 'Guard' if name == 'Jump' else name, P)
+        if name != 'Attack': a.action = KINDS[name]
+        for b in f.battlers.values():
+            b.last, b.sent_to, b.hits = rnd.choice([0, 0, 21, 1]), rnd.choice([-1, 0, 5]), rnd.randrange(3)
+            if b.kind == 1: b.marks &= ~0x40000                # a monster never has a member's mark
+            b.marks |= rnd.choice([0, 0, 0x400000, 0x800000, 0x1000, 0x200000])
+        first = next((f.battlers[x] for x in a.targets if x in f.battlers), None)
+        a.marks |= 0x2000 if first is not None and first.kind == 0 else 0x4000      # as the menu marks it (020D6F14)
+        if name != 'Steal' and rnd.random() < 0.15: a.marks = (a.marks & ~0x6000) | rnd.choice([0, 0x2000, 0x4000])
+        a.changed, a.actions = int(rnd.random() < 0.08), rnd.choice([1, 1, 1, 2])
+        if rnd.random() < 0.15: a.set_st(1, a.st(1) | 4)
+        if rnd.random() < 0.6: a.set_st(1, a.st(1) & ~3); a.set_st(0, a.st(0) & ~3)
+        if rnd.random() < 0.25:                                # a monster's turn
+            foes = [b for i, b in f.battlers.items() if i >= 4]
+            a = rnd.choice(foes)
+            a.set_st(0, a.st(0) & ~3); a.marks &= 0x2000208
+            monster_choice(a, draw(random.Random(rnd.getrandbits(32))))
+            a.targets = [rnd.choice(list(f.battlers) + [-1])] + [-1] * 11
+            a.changed, a.actions = int(rnd.random() < 0.08), rnd.choice([1, 2])
+            for b in f.battlers.values(): b.struck = [0, 0]
+            name = 'a monster'
+        f.shown = 0
+        seed2 = rnd.getrandbits(32)
+        got = bench.command(0x020E0B00, f, a, draw(random.Random(seed2)))
+        before = (a.changed, a.st(1) & 4, list(a.targets), a.action)
+        f.act(a, draw(random.Random(seed2)))
+        want = f.snapshot()
+        seen[name] = seen.get(name, 0) + 1
+        path = ('takes no more action' if before[0] else 'cannot act or has nobody to aim at' if a.kind == 0 and a.action == 0 and before[3] else
+                'confused' if a.kind == 0 and before[1] else 'another target' if before[2][0] != a.targets[0] else 'as chosen')
+        seen[path] = seen.get(path, 0) + 1
+        if got != want or bench.extra != f.extra():
+            bad[name] = bad.get(name, 0) + 1
+            if sum(bad.values()) <= show:
+                print('act, case', n, name, 'actor', a.index, 'kind', a.action, 'spell', a.attack, a.targets)
+                for x, y in zip(got[:8] + got[9:], want[:8] + want[9:]):
+                    if x != y: print('   program', x, '\n   rule   ', y)
+                for slot in got[8]:
+                    for k, (x, y) in enumerate(zip(got[8][slot], want[8][slot])):
+                        if x != y: print('  ', slot, k, 'program', x, '\n        rule   ', y)
+                    for k, (x, y) in enumerate(zip(bench.extra[slot], f.extra()[slot])):
+                        if x != y: print('  ', slot, 'extra', k, 'program', x if k != 2 else x.hex()[-60:], '\n        rule   ', y if k != 2 else y.hex()[-60:])
+    return bad, seen
+
+
+def check_guests(bench, T, cases, seed=67, show=0):
+    """A guest's action: the program's (laid by its own 020EF4C0) against Fight.guest_act."""
+    rnd, P, bad, seen = random.Random(seed), Pools(T), 0, {}
+    draw = lambda r: (lambda k: r.randrange(k) if k else 0)
+    names = T.game.names()
+    for n in range(cases):
+        f, _ = some_battle(T, rnd, 'Guard', P)
+        g = Battler(T, 2, T.guests[rnd.choice(sorted(T.guests))])
+        g.index = 10
+        small = rnd.random() < 0.15
+        for i, b in f.battlers.items():
+            b.struck = [0, 0]
+            if i >= 4: b.marks &= ~0x40000
+            elif small: b.set_st(0, (b.st(0) | 0x10) & ~4)
+            b.marks2 = rnd.choice([0, 0, 0, 0x40, 0x20, 3])
+        seed2 = rnd.getrandbits(32)
+        got, mine = bench.guest(f, g, draw(random.Random(seed2)))
+        f.guest_act(g, draw(random.Random(seed2)))
+        want, own = f.snapshot(), (g.choice[0], g.choice[1], g.choice[2], list(g.targets), g.marks, g.hits, list(g.struck))
+        what = names.get(g.choice[0], 'a blow')
+        seen[what] = seen.get(what, 0) + 1
+        if got != want or mine != own:
+            bad += 1
+            if bad <= show:
+                print('guest, case', n, struct.unpack_from('<h', g.row, 0)[0], what, '\n   program', mine, '\n   rule   ', own)
+                for x, y in zip(got[:8] + got[9:], want[:8] + want[9:]):
+                    if x != y: print('   program', x, '\n   rule   ', y)
+                for slot in got[8]:
+                    for k, (x, y) in enumerate(zip(got[8][slot], want[8][slot])):
+                        if x != y: print('  ', slot, k, 'program', x, '\n        rule   ', y)
+    return bad, seen
+
+
+def check_battles(T, cases, seed=71, show=0):
+    """Whole battles played by the rules alone (no bench): members who attack, guard or cast against monsters of about their
+    level, a guest now and then, to the end and its rewards. It shows that the parts hold together; it proves no number."""
+    rnd, ends, turns = random.Random(seed), {}, 0
+    draw = lambda k: rnd.randrange(k) if k else 0
+    by_level = sorted(T.monsters, key=lambda i: T.monsters[i][10])
+    spells = [n for n, r in T.things[3].items() if 4001 <= n < 4200]
+    for n in range(cases):
+        party = {}
+        for slot in range(4):
+            b = Battler(T, 0, bytearray(member_numbers(T, some_member(T, rnd))))
+            b.m[0] = 1
+            for k in range(8): b.m[0x20 + 2 * k] = b.m[0x21 + 2 * k]
+            party[slot] = b
+        level = sum(b.level for b in party.values()) // 4
+        near = [i for i in by_level if abs(T.monsters[i][10] - level) <= 6 and struct.unpack_from('<I', T.monsters[i], 0xC)[0] < 20000] or by_level[:20]
+        battlers = dict(party)
+        for slot in rnd.sample(range(4, 10), rnd.randrange(1, 5)): battlers[slot] = Battler(T, 1, T.monsters[rnd.choice(near)])
+        f = Fight(T, battlers, ground=rnd.choice(T.game.rows('geography')))
+        guest = Battler(T, 2, T.guests[rnd.choice(sorted(T.guests))]) if rnd.random() < 0.3 else None
+        if guest is not None: guest.index = 10
+        end = None
+        for turn in range(300):
+            for b in party.values():
+                member_turn_start(b)
+                if not free(b) or b.marks & 0x40000: continue
+                foes = f.standing(4, 10)
+                what = rnd.random()
+                if what < 0.15: b.action = 3
+                elif what < 0.3 and any(b.m[0x20 + 2 * k] for k in range(8)):
+                    b.action, b.attack = 5, rnd.choice(spells)
+                    side = f.standing(0, 4) if T.things[3][b.attack][0x18] else foes
+                    b.targets = [rnd.choice(side)] + [-1] * 11
+                    b.marks = (b.marks & ~0x6000) | (0x2000 if b.targets[0] < 4 else 0x4000)
+                else:
+                    b.action, b.targets = 1, [rnd.choice(foes)] + [-1] * 11
+                    b.marks = (b.marks & ~0x6000) | 0x4000
+            acts = guest if guest is not None and rnd.random() < 0.31 else None
+            if acts is not None: acts.marks, acts.attack = 0, 0
+            end = f.turn(draw, guest=acts)
+            turns += 1
+            if end: break
+        ends[end] = ends.get(end, 0) + 1
+        if end == 'won':
+            purse, share, ups = victory(T, list(party.values()), f.sums, 0, f.stock, draw)
+            if n < show: print('battle', n, 'won in', turn + 1, 'turns:', f.sums, 'each', share, 'levels and job levels', ups)
+    return ends, turns
 
 
 def check_strikes(bench, T, cases, seed=13, show=0):
@@ -2961,6 +3854,19 @@ def main():
         for things in (False, True):
             bad, sent, classes = check_casts(bench, T, a.cases, show=a.show, things=things)
             print('ok  ' if not bad else 'FAIL', '%s on all its targets: %d of %d cases equal (%d sent back by Reflect)' % ('a thing' if things else 'a spell', a.cases - bad, a.cases, sent)); fails += bool(bad)
+        bad, seen = check_acts(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'a whole action from its start (a member\'s or a monster\'s): %d of %d cases differ (%d took another target, %d were confused, %d could not act)'
+              % (sum(bad.values()), a.cases, seen.get('another target', 0), seen.get('confused', 0), seen.get('cannot act or has nobody to aim at', 0) + seen.get('takes no more action', 0))); fails += bool(bad)
+        bad, poisoned = check_turn_end(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'the end of a turn: %d of %d cases differ (%d poisoned)' % (bad, a.cases, poisoned)); fails += bool(bad)
+        bad, dropped = check_rewards(bench, T, a.cases, show=a.show)
+        print('ok  ' if not any(bad) else 'FAIL', 'what a monster leaves, the points of a job and of a hand, the share of experience, the fallen: %s of %d cases differ (%d things left)'
+              % (bad, a.cases, dropped)); fails += any(bad)
+        bad, seen = check_guests(bench, T, a.cases, show=a.show)
+        print('ok  ' if not bad else 'FAIL', 'a guest\'s action: %d of %d cases differ (%d blows)' % (bad, a.cases, seen.get('a blow', 0))); fails += bool(bad)
+        ends, turns = check_battles(T, max(a.cases // 10, 20))
+        print('ok  ', 'whole battles by the rules alone: %d played over %d turns (%d won, %d lost); this proves no number, only that the parts hold together'
+              % (sum(ends.values()), turns, ends.get('won', 0), ends.get('lost', 0)))
         bad, kinds = check_monsters(bench, T, a.cases, show=a.show)
         print('ok  ' if not any(bad) else 'FAIL', "a monster's choice and its action: %s of %d cases differ (%d blows, %d special attacks, %d spells)"
               % (bad, a.cases, sum(v for k, v in kinds.items() if k[1] == 1), sum(v for k, v in kinds.items() if k[1] == 2), sum(v for k, v in kinds.items() if k[1] == 3))); fails += any(bad)

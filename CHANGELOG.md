@@ -22,6 +22,11 @@ commit as the changelog entry.
 
 - **Final Fantasy VIII (PlayStation), Maps**: the world map, drawn from above with every polygon in its own picture as the game's program paints it (1,024 by 768 dots; water, roads
   and rails included). Its people, scripts and what one meets there are not read yet. Reader: FFSentinel's `ff8_world.py` (copied).
+- **Final Fantasy III (Nintendo DS)**: the Battle Calculator has two more parts. *A turn*: who acts first (also with the chosen spell), the monster's actions in a turn, what
+  poison and the airship's guns take from it. *What it leaves*: experience, gil, how often it leaves a thing and which, and what an action is worth to the job and to a hand
+  (points, and the actions that make a job level). The Data Browser has *Guests who fight beside the party* (`npc_parameter`) with every field named: level, the five values,
+  weapons, what each guest does and how often, and the lines it says. FFSentinel's rules now hold the battle whole (a whole action, the fallen, the end of a turn, guests,
+  rewards); the pages show what of it is a number to look up.
 
 ## [0.66.0] - 2026-12-28
 
