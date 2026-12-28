@@ -191,6 +191,13 @@ class Ff3NdsTables(DataContext):
                 if field == "number" and by_number:
                     continue
                 fields[field] = self._decorate(key, field, r[field], links)
+            for field, there, called in (("effect_part", "effect", self.game.effect_name), ("sound", "sound_bank", self.game.sound_name), ("sound_2", "sound_bank_2", self.game.sound_name)):
+                if field in fields and there in r:
+                    text = called(r[there], r[field])
+                    fields[field] = Named(r[field], text) if text else r[field]
+            if key in ("set_player_normal_magic", "monster_effects_info") and self.thing(rid):
+                name = self.thing(rid)[1] or self.name("monster_special_attack", rid)
+                links.append(("whose", self.thing(rid)[0], rid))
             if key == "npc_parameter":
                 name = ", ".join(v.text for v in (fields.get(f"action_{k}") for k in (1, 2, 3)) if isinstance(v, Named) and v.text)
             if key == "monster_special_attack":

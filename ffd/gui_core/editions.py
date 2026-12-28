@@ -39,7 +39,7 @@ _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "
 #: the Pixel Remasters: no sound yet, and no battle effects
 _REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text"})
 #: Final Fantasy III for Nintendo DS: one edition so far, so nothing to compare
-_NDS = frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio", "battle"})
+_NDS = frozenset({"export", "maps", "scripts", "gallery", "tables", "text", "audio", "battle", "saved-games"})
 #: those whose files may hold saved games
 _WITH_SAVES = _ROM | {"saved-games"}
 #: those whose spells and weapons a cartridge plays by its own program (``effects.shows``)

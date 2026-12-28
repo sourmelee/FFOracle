@@ -1,8 +1,8 @@
 """Final Fantasy III for Nintendo DS (USA), read from its cartridge.
 
 The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff3-nds.md``, ``ff3-nds-rules.md``, ``ff3-nds-maps.md`` and
-``ff3-nds-media.md``. The tables, texts, rules of battle, event scripts, the maps' ground, figures and parameters, 2D pictures, menus and sound are
-read; models are not, so figures, monsters and maps have no pictures of their own yet. No Tk.
+``ff3-nds-media.md``, ``ff3-nds-effects.md`` and ``ff3-nds-save.md``. The tables, texts, rules of battle, event scripts, the maps' ground, figures and
+parameters, 2D pictures, menus, sound, effects, textures and saves are read; models are not, so figures, monsters and maps have no pictures of their own yet. No Tk.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 from ..ffsentinel import tool
 from .maps import WHO, WORLDS, Plans
 
-KEY = "ff3-nds"
+KEY, SAVED = "ff3-nds", "ff3-nds-save"
 LABELS = {KEY: "Nintendo DS"}
 CODE = b"AFFE"                              # the cartridge's own code at 0Ch of its header: the American release
 #: the files of messages that stay loaded, with what they hold
@@ -33,8 +33,11 @@ class Line(list):
 class Ff3NdsGame:
     key = KEY
 
-    def __init__(self, path, version: str = "USA"):
-        self.path, self.version = str(path), f"Nintendo DS, {version}"
+    #: said on the Saves page when no save is loaded
+    saves_note = "Load the save of the cartridge or of an emulator (.sav, .dsv) in Project > Sources to read its saved games."
+
+    def __init__(self, path, version: str = "USA", saved=None):
+        self.path, self.version, self.saved = str(path), f"Nintendo DS, {version}", saved
         self.reader = tool("ff3_nds").Game(self.path)
 
     @property
@@ -52,8 +55,13 @@ class Ff3NdsGame:
         return Rules(self)
 
     def picture_of(self, table: str, row):
-        """(gallery page, key) for the Data Browser: Luneth's head in the job. Things have no picture in the 2D files, monsters are models."""
-        return ("characters", f"pc1_{row.id + 1:02d}") if table in ("player_initialize_paramter", "player_job_status_table") else None
+        """(gallery page, key) for the Data Browser: Luneth's head in the job, the largest film of a spell. Things have no picture in the 2D files, monsters are models."""
+        if table in ("player_initialize_paramter", "player_job_status_table"):
+            return "characters", f"pc1_{row.id + 1:02d}"
+        if table in ("magic", "set_player_normal_magic") and row.id in self.effect_of:
+            from .pictures import largest_film
+            return largest_film(self, self.effect_of[row.id][0])
+        return None
 
     # -------------------------------------------------------------- maps
     world_scale = "a third of a map's"
@@ -133,6 +141,9 @@ class Ff3NdsGame:
         rare = plans.reader.rare(name)
         if rare:
             out += ["", f"A rare battle comes first with {rare[1]} in 100: {plans.reader.battle(rare[0], False)}"]
+        percent, haunts = plans.reader.smith()
+        if name in haunts:
+            out += ["", f"The Legendary Smith is here {percent} times in 100 (flag 981), drawn when one comes in; not twice in a row on the same map."]
         zones = {x["zone"] for x in said} - {None}
         hurts = [z for z in sorted(zones) if p["floors"][z - 1] & 0x10]
         if hurts:
@@ -157,13 +168,46 @@ class Ff3NdsGame:
             met = self._met(p, {ground.says(k)["battles"] for k in ground.kinds})
             if met:
                 seen.setdefault("\n".join(met), []).append(square[4:])
+        found = self.plans.spots(self.plans.numbers[name])
+        if found:
+            out += ["", "Places the parchment map shows once they are found (flag of bank 1): " + "; ".join(f"{said or 'no name'} {flag}" for flag, said, _x, _z in found) + "."]
         out += ["", "Exits carry the square they are on: column and row, hexadecimal. Edges: blue stops people on foot, orange and yellow all on the ground and at sea, red "
                 "airships too; where green lies the Invincible hops over the mountains. The dark sea has no files of its own.", "", "Battles met by chance, by square and zone:"]
         for text, squares in seen.items():
             out += [f"Square{'s' if len(squares) > 1 else ''} {', '.join(squares)}", text]
         return out
 
+    @cached_property
+    def saves(self):
+        from .saves import saves
+        return saves(self)
+
     # ------------------------------------------------- pictures and sound
+    @cached_property
+    def effects(self):
+        """The files of effects with the makers' names."""
+        return tool("ff3_nds_effects").Effects(self.reader)
+
+    @cached_property
+    def effect_of(self) -> Dict[int, tuple]:
+        """Spell, thing or attack of a monster -> (effect file, part) that it starts."""
+        return {r["number"]: (r["effect"], r["effect_part"]) for t in ("monster_effects_info", "set_player_normal_magic") for r in self.reader.table(t) if r["effect"] > 0}
+
+    def effect_name(self, number: int, part: int) -> str:
+        """What the makers called a part of an effect, or nothing."""
+        names = self.effects.names.get(number, ())
+        return names[part] if 0 <= part < len(names) else ""
+
+    def sound_name(self, bank: int, number: int) -> str:
+        """What the makers called a short sound, or nothing."""
+        if bank not in self._shorts:
+            self._shorts[bank] = {row[0]: row[1] for row in self.archive.shorts(bank)[0]} if bank in self.archive.there("sequences") else {}
+        return self._shorts[bank].get(number) or ""
+
+    @cached_property
+    def _shorts(self) -> Dict[int, dict]:
+        return {}
+
     @cached_property
     def menus(self):
         return tool("ff3_nds_menus").Menus(self.reader)
@@ -245,6 +289,10 @@ def game_of(data, key: str) -> Optional[Ff3NdsGame]:
     files = data.titles.get(key)
     if files is None:
         return None
+    saved = getattr(data.titles.get(SAVED), "path", None)
+    if getattr(files, "game", None) is not None and files.game.saved != saved:
+        files.game.saved = saved                            # another save, or none: the rest of the game stays read
+        files.game.__dict__.pop("saves", None)
     if getattr(files, "game", None) is None:
-        files.game = Ff3NdsGame(files.path, files.version or "USA")
+        files.game = Ff3NdsGame(files.path, files.version or "USA", saved)
     return files.game

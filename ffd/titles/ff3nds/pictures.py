@@ -1,6 +1,8 @@
-"""Pictures of Final Fantasy III for Nintendo DS for the Gallery: the 2D files of the cartridge and its menus, painted. Its figures, monsters and maps are
-models, which are not read yet, so there are no pages for them. No Tk."""
+"""Pictures of Final Fantasy III for Nintendo DS for the Gallery: the 2D files of the cartridge, its menus painted, the films of its effects and the textures
+of its models. The models themselves are not drawn yet, so there is no page for monsters. No Tk."""
 from __future__ import annotations
+
+from collections import defaultdict
 
 from PIL import Image
 
@@ -95,7 +97,68 @@ def _interface(game):
                 yield Picture(f"{name.replace('/', '_')}_{i:02d}", "", f"Signs and windows: {name}", lambda n=name, i=i: files.cell(n, i))
 
 
-KINDS = {"characters": _characters, "monsters": lambda _g: (), "tilesets": lambda _g: (), "backgrounds": _backgrounds, "effects": lambda _g: (), "interface": _interface}
+def _title(names, number) -> str:
+    """Whose effect a file is: the spells and things that start it, by name."""
+    who = list(dict.fromkeys(names.get(number, [])))
+    return f"{number}: {', '.join(who[:3])}{f' and {len(who) - 3} more' if len(who) > 3 else ''}" if who else f"{number}"
+
+
+def _effects(game):
+    """The film of every part that throws pictures, cell beside cell, under the spell that starts it and the makers' name."""
+    reader, effects, names, first = tool("ff3_nds_effects"), game.effects, defaultdict(list), {}
+    for thing, (number, _part) in game.effect_of.items():
+        names[number].append(game.thing_name(thing))
+        first[number] = min(thing, first.get(number, thing))
+    for number in sorted(effects.by_number, key=lambda n: (first.get(n, 9999), n)):          # those of spells and things first, by their numbers
+        for i, p in effects.members(number).items():
+            if p.looks:
+                yield Picture(f"effect{number:03d}_{i:02d}", ", ".join(filter(None, (_title(names, number).partition(": ")[2], effects.name(number, i)))), f"Effect {_title(names, number)}", lambda p=p: _image(reader.cells(p)))
+
+
+def largest_film(game, number):
+    """(page, key) of the part of an effect with the most to see, or ``None``."""
+    effects = game.effects
+    films = [(len(p.looks.cells) * p.looks.cell[0] * p.looks.cell[1], i) for i, p in effects.members(number).items() if p.looks] if number in effects.by_number else []
+    return ("effects", f"effect{number:03d}_{max(films)[1]:02d}") if films else None
+
+
+#: folders and first letters of the files that hold textures
+TEXTURES = (("OBJ/MONSTER/", "Skins of monsters"), ("MAP/BATTLE/", "Grounds of battle"), ("MAP/FIELD/", "Worlds"), ("MAP/DUNGEON/", "Dungeons"), ("MAP/TOWN/", "Towns"), ("MAP/SHOP/", "Shops"),
+            ("j", "Faces of the four heroes"), ("n", "Faces of people"), ("o", "Objects"))
+
+
+def _textures(game):
+    """The textures of the models, each once: what is glued on them, flat."""
+    reader, rom, seen, monsters = tool("nds_textures"), game.reader.rom, set(), defaultdict(list)
+    names = game.reader.monster_names()
+    for r in game.reader.table("monster_parameter"):
+        own = f"OBJ/MONSTER/f{r['model']:03d}_{r['number']:03d}.ntxp.lz"
+        monsters[own if own in rom.ids else f"OBJ/MONSTER/f{r['model']:03d}.ntxp.lz"].append(names.get(r["number"], ""))
+
+    def paint(file, name):
+        return next(t for t in _blocks(game, reader, file) if any(x[0] == name for x in t.textures)).paint(name)
+    for start, group in TEXTURES:
+        for file in sorted(rom.ids):
+            if not file.startswith(start) or "/" in file and "/" not in start:
+                continue
+            for block in _blocks(game, reader, file):
+                for name, *_rest in block.textures:
+                    short = file.rpartition("/")[2].split(".")[0]
+                    key = f"{short}__{name}"
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    who = list(dict.fromkeys(filter(None, monsters.get(file, ()))))
+                    place = " ".join((game.plans.reader.place(short)[0] or "").split()) if start in ("MAP/DUNGEON/", "MAP/TOWN/") else ""
+                    yield Picture(key, ", ".join(who) or place, group, lambda f=file, n=name: _image(paint(f, n)))
+
+
+def _blocks(game, reader, file):
+    d = game.reader.rom.file(file)
+    return reader.blocks(tool("nds").lz10(d)[0] if file.endswith(".lz") and d else d)
+
+
+KINDS = {"characters": _characters, "monsters": lambda _g: (), "tilesets": _textures, "backgrounds": _backgrounds, "effects": _effects, "interface": _interface}
 
 
 def pictures(game, kind: str):

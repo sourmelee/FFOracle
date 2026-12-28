@@ -10,6 +10,7 @@
   python3 tools/ff3_nds_maps.py GAME.nds --find NAME           every use of an instruction (battle, give, join, place_vehicle ...)
   python3 tools/ff3_nds_maps.py GAME.nds --chests              every box: map, what is in it, its flag, the battle that guards it
   python3 tools/ff3_nds_maps.py GAME.nds --songs               where each song plays
+  python3 tools/ff3_nds_maps.py GAME.nds --spots               the places drawn on the parchment maps, by the ten stages of the story, and where the Legendary Smith comes
   python3 tools/ff3_nds_maps.py GAME.nds --japanese            the lines still in Japanese that scripts name: in code that can be reached or not
 
 Forms (HIGH; the routines are named in docs/games/ff3-nds-maps.md):
@@ -19,6 +20,8 @@ Forms (HIGH; the routines are named in docs/games/ff3-nds-maps.md):
     s32 0, x y z, 1, turn about x y z, 1, scale x y z, 1.
   walking ground (_col.mcl): 'MCL ', box, corners of 16 bytes, faces of 24 (three corners, attribute, normal), attributes of
     64 bits, a grid of cells with the faces that touch each.
+  parchment maps (arNN.area): 'AREA', u32 places, name of the picture in 16 bytes, x, z, width, depth of the piece of the world it shows; a place in 20 bytes:
+    number, sign, x, z, flag of bank 1 that says it was found (0211A254). Behind the places lie records of older lists.
   a map's parameters (.pak, seven parts; six for a square of a world): exits, zones, battles, songs, rate, camera, MSWF.
 Read-only on its input. The instructions and their evidence: data/ff3_nds_script.json.
 """
@@ -373,6 +376,49 @@ class Maps:
         return dict(out)
 
     # ---- checks
+    # what each of the nine marks of the story stands for: the script that brings the count to it (bank 0, 850 to 858)
+    STAGES = range(850, 859)
+
+    def stage(self, flags):
+        """The program's own count of the story, 0 to 9: how many of the flags 850 to 858 of bank 0 are set (02119C78). It picks the parchment map."""
+        return sum(f in flags for f in self.STAGES)
+
+    def stages(self):
+        """[(stage, map, script)]: the scripts that bring the story forward; each sets every mark up to its own."""
+        found = collections.defaultdict(set)
+        for n, op, p, w in self.every('set_flag'):
+            if w[0] == 0 and w[1] in self.STAGES and p in self.reached(n): found[n, tuple(self.owner(n, p))].add(w[1])
+        return sorted((max(f) - 849, n, s) for (n, s), f in found.items())
+
+    def sheet(self, stage, world):
+        """Which of the ten parchment maps a stage shows on the worlds f01 to f04: 3 once the whole Floating Continent is known, 9 under the sea (0211A254)."""
+        if world == 4: return 9
+        if world == 2 and stage < 6: return 4
+        return max((min(stage, 4) if world == 1 else stage) - 1, 0)
+
+    def spots(self):
+        """{sheet: (picture, (x, z, width, depth), [(number, sign, x, z, flag, the place's name)])} of the ten parchment maps."""
+        named = {}
+        for n, op, p, w in self.every('set_flag'):
+            if w[0] == 1 and 900 <= w[1] < 1000 and n[0] != 'f':
+                name = ' '.join((self.place(n)[0] or '').split())
+                if name: named.setdefault(w[1], name)
+        out = {}
+        for k in range(10):
+            d = self.game.rom.file('ar%02d.area' % k)
+            mark, count, picture = struct.unpack_from('<4sI16s', d)
+            if mark != b'AREA': raise ValueError(k)
+            rows = [struct.unpack_from('<5i', d, 0x28 + 20 * i) for i in range(count)]
+            out[k] = picture.split(b'\0')[0].decode(), struct.unpack_from('<4i', d, 0x18), [(*r, named.get(r[4], '')) for r in rows]
+        return out
+
+    def smith(self):
+        """(percent, [maps]): on coming to one of these maps, unless it is the one she was last looked for on, flag 981 of bank 0 is drawn: the Legendary Smith
+        is there (02089794, locate_of_smith.dat)."""
+        d = self.game.rom.file('locate_of_smith.dat')
+        names = [d[i:i + 16].split(b'\0')[0].decode() for i in range(16, len(d), 16)]
+        return d[0], names[:names.index('end')]
+
     def check(self):
         lines, ok = [], lambda what, yes, note='': lines.append((what, bool(yes), note))
         names, g = self.names(), self.game
@@ -445,6 +491,14 @@ class Maps:
         ok('every guest who joins has a row of npc_parameter, but one: number 3', joined - fight == {3}, '')
         rare = {n: self.rare(n) for n in inside if self.rare(n)}
         ok('14 maps have a rare battle', len(rare) == 14 and all(b in rows for b, _ in rare.values()), ', '.join('%s %d (%d %%)' % (n, b, c) for n, (b, c) in sorted(rare.items())))
+        spots = self.spots()
+        flags = {n: {w[1] for _n, _o, _p, w in self.every('set_flag') if w[0] == 1} for n in (1,)}[1]
+        ok('the parchment maps: ten pictures that are there, every place inside its piece of the world, every flag set by a script', all('%s.NCGR' % s[0] in g.rom.ids and all(s[1][0] <= r[2] < s[1][0] + s[1][2] and s[1][1] <= r[3] < s[1][1] + s[1][3] and r[4] in flags for r in s[2]) for s in spots.values()),
+           '%d places' % len({r[0] for s in spots.values() for r in s[2]}))
+        marks = self.stages()
+        ok('nine marks of the story, each set by a script that can be reached', {s for s, _n, _k in marks} == set(range(1, 10)), ', '.join('%d %s' % (s, n) for s, n, _k in marks))
+        percent, maps = self.smith()
+        ok('the Legendary Smith comes to ten maps, and the scripts of all ten ask for her flag', (percent, len(maps)) == (20, 10) and {n for n, _p, what in self.flags(0, 981) if what.startswith('jump')} == set(maps), ', '.join(maps))
         return lines
 
     def square(self, name):
@@ -468,7 +522,7 @@ class Maps:
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('game')
-    for a in ('check', 'maps', 'chests', 'songs', 'japanese'): p.add_argument('--' + a, action='store_true')
+    for a in ('check', 'maps', 'chests', 'songs', 'spots', 'japanese'): p.add_argument('--' + a, action='store_true')
     p.add_argument('--map'); p.add_argument('--script'); p.add_argument('--number', type=int)
     p.add_argument('--says', type=int); p.add_argument('--find'); p.add_argument('--flag', nargs=2, type=int, metavar=('BANK', 'N'))
     a = p.parse_args()
@@ -521,6 +575,13 @@ def main():
     if a.chests:
         for n, f, what, gil, flag, battle in m.boxes():
             print('%-10s figure %2d  flag 1 %3d  %s%s' % (n, f, flag, '%d gil' % what if gil else m.thing(what), '; guarded by %s' % m.battle(battle, True) if battle else ''))
+    if a.spots:
+        for k, (picture, piece, rows) in m.spots().items():
+            print('sheet %d: %s, %d %d to %d %d' % (k, picture, piece[0], piece[1], piece[0] + piece[2], piece[1] + piece[3]))
+            for number, sign, x, z, flag, name in rows: print('  %2d %-24s sign %2d at %5d %5d, flag 1 %d' % (number, name, sign, x, z, flag))
+        for s, n, script in m.stages(): print('stage %d: %s %s, script %s' % (s, n, ' '.join((m.place(n)[0] or '').split()), script))
+        percent, maps = m.smith()
+        print('the Legendary Smith, %d in 100: %s' % (percent, ', '.join('%s %s' % (n, ' '.join((m.place(n)[0] or '').split())) for n in maps)))
     if a.songs:
         for song, where in sorted(m.songs().items()): print('%3d  %s' % (song, ', '.join(where)))
     if a.japanese:

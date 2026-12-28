@@ -9,11 +9,13 @@ from collections import defaultdict
 from functools import cached_property
 from typing import Dict, List, Optional
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from ..ffsentinel import tool
 
 WORLDS = {"f01_01": "Floating Continent", "f02_01": "The Surface World under water", "f03_01": "Surface World", "f04_01": "Under the sea"}
+#: the parchment maps that show each world as the story goes on
+SHEETS = {"f01_01": range(4), "f02_01": range(4, 9), "f03_01": range(4, 9), "f04_01": (9,)}
 OTHERS = {"s01_01": "A shop", "debug01": "A map of the makers", "new_talk_01": "Talks, unused", "d27_01": "no name, and nothing leads here"}
 MARGIN = 6                                  # units about a plan
 BACK, OPEN = (16, 18, 24), (34, 52, 88)
@@ -30,7 +32,7 @@ INSIDE = ("jump_if_inside", "jump_unless_inside", "jump_if_inside_now", "jump_un
 class Plans:
     """What the Maps page asks of the game: ``Ff3NdsGame`` hands these on."""
     #: names of the choices next to *Draw*
-    layers = {"zones": "battle zones", "floors": "kinds of floor"}
+    layers = {"zones": "battle zones", "floors": "kinds of floor", "names": "names of places"}
     kept = 6
 
     def __init__(self, game):
@@ -253,7 +255,40 @@ class Plans:
             self._edge(draw, points, colour, 1 if world else 2)
         for points, colour in marks:
             self._edge(draw, points, colour, 2 if world else 4)
+        if world and "names" in layers:
+            self._write(draw, image, [(name, (x - left) * scale, (z - upper) * scale) for _flag, name, x, z in self.spots(number) if name])
         return image
+
+    @staticmethod
+    def _write(draw, image, names):
+        """Names beside their places, each where no other name stands: above, below, or further off."""
+        size, taken = max(12, image.width // 90), []
+        try:
+            font = ImageFont.load_default(size)
+        except TypeError:                                   # an older Pillow has one size
+            font = ImageFont.load_default()
+        for _name, x, y in names:
+            draw.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(255, 255, 255), outline=BACK)
+        for name, x, y in names:
+            _x, _y, wide, high = draw.textbbox((0, 0), name, font=font)
+            x = min(max(x - wide / 2, 2), image.width - wide - 2)
+            free = lambda t: all(x > b[2] or x + wide < b[0] or t > b[3] or t + high < b[1] for b in taken)
+            tops = [y - high - 8, y + 8, y - 2 * high - 8, y + high + 8, y - 3 * high - 8, y + 2 * high + 8]
+            top = next(filter(free, tops), tops[0])
+            taken.append((x, top, x + wide, top + high))
+            draw.text((x, top), name, fill=(255, 255, 255), font=font, stroke_width=2, stroke_fill=BACK)
+
+    def spots(self, number) -> List[tuple]:
+        """(flag, name or "", x, z) of the places that the parchment maps of a world mark, each once, in the world's own units."""
+        out = {}
+        for sheet in SHEETS.get(self.names[number], ()):
+            for _n, _sign, x, z, flag, said in self.sheets[sheet][2]:
+                out.setdefault(flag, (flag, said, x, z))
+        return [out[f] for f in sorted(out)]
+
+    @cached_property
+    def sheets(self):
+        return self.reader.spots()
 
     def _dimmed(self, number, image, floors, edges, scale):
         """The plan with everything darker that cannot be reached from where one comes in. Floors above each other are one floor to this."""

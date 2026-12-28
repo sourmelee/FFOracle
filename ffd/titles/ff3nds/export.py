@@ -28,7 +28,7 @@ def _scripts(game):
 
 
 def _pictures(game):
-    for kind in ("characters", "backgrounds", "interface"):
+    for kind in ("characters", "tilesets", "backgrounds", "effects", "interface"):
         for p in game.pictures(kind):
             yield f"pictures/{kind}/{p.key}.png", lambda path, make=p.make: make().save(path)
 

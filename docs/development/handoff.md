@@ -249,7 +249,12 @@ games: equal to the last dot. Open: sound effects are listed, not played; damage
 **Unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), pictures, menus and sound** (owner: go on, add to FFOracle when possible). New: `ffd/titles/ff3nds/pictures.py`; `songs`, `samples`, `menus`, `archive` and
 `picture_of` in `data.py`; capabilities `gallery` and `audio`; `WITHOUT_MONSTERS` in `registry.py`. Copied from FFSentinel at 1624d2f: `nds_2d.py` and `nds_sound.py` (they read any cartridge of the console, so Final Fantasy IV for DS can use them)
 and `ff3_nds_menus.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 20 of 20; every one of the 440 pictures drawn; the four pages looked at as pictures of the window.
-Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV). Next for this entry: the save, effects, then the models.
+Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV).
+
+**Unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), effects, textures, saves and names on the worlds.** New: `ffd/titles/ff3nds/saves.py`, the kinds `effects` and `tilesets` in `pictures.py`, `Plans.spots`, `effect_name` and
+`sound_name` in `data.py`; the title `ff3-nds-save` with an optional field on the card; the capability `saved-games`. Copied from FFSentinel at ee966af: `nds_textures.py` (any cartridge of the console), `ff3_nds_effects.py`,
+`ff3_nds_save.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 22 of 22; the four pages looked at as pictures of the window. Limits: no real save was at hand (the test builds one,
+and FFSentinel's check lets the cartridge's program write and load such saves); effects are shown as films, not as they fly. Not run: Windows. Next for this entry: only the models, which the owner wants last, after the other titles.
 
 **Unreleased, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list; the next version number is not agreed yet). `ffd/titles/motion_tab.py` is the
 page, `ffd/titles/actors.py` its bodies; a game joins with a subclass that names its edition and groups and lists `(key, name, actor)` for a group, the capability `animation` in `editions.py` and a line in

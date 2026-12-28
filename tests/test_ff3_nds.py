@@ -2,6 +2,7 @@
 ``FF3_NDS_CARTRIDGE`` to its file (``.nds``, USA)."""
 import gc
 import os
+import struct
 import tempfile
 import time
 import unittest
@@ -29,6 +30,26 @@ def _app():
             return module.FFDApp()
         except tk.TclError as exc:
             raise unittest.SkipTest(str(exc))
+
+
+def built(reader) -> bytes:
+    """The chip of a cartridge with one saved game in its second place."""
+    body = bytearray(reader.BODY_SIZE)
+
+    def put(name, data, at=0):
+        at += reader.PLACE[name][0]
+        body[at:at + len(data)] = data
+    for i, name in enumerate((b"Luneth", b"Arc", b"Refia", b"Ingus")):
+        put("members", bytes([1]) + name, i * reader.MEMBER)
+        put("members", bytes([3]), i * reader.MEMBER + 0x0F)
+    put("items", struct.pack("<hBx", 5001, 7) + struct.pack("<hBx", -1, 0) * 383)
+    put("gil", struct.pack("<I", 1234))
+    put("seconds", struct.pack("<I", 3725))
+    put("map_file", b"t01_01")
+    put("flags", b"\1", 1900)
+    chip = bytearray(b"\xFF" * reader.CHIP)
+    chip[reader.SLOT:2 * reader.SLOT] = reader.seal(body)
+    return bytes(chip)
 
 
 class WithoutACartridgeTests(unittest.TestCase):
@@ -66,9 +87,10 @@ class WithoutACartridgeTests(unittest.TestCase):
     def test_the_edition_and_its_card(self):
         edition = editions.BY_KEY[KEY]
         self.assertEqual((edition.game, edition.family), ("Final Fantasy III", "ff3nds"))
-        self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch"])
+        self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch", "title"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "gallery": ["Characters", "Backgrounds", "Interface"],
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "saved-games": ["Saves"],
+                                 "gallery": ["Characters", "Tilesets", "Backgrounds", "Battle effects", "Interface"],
                                  "data": ["Browser"], "battle": ["Battle Sandbox", "Battle Calculator"], "text": ["Text"], "music": ["Music"]})
 
     def test_what_the_ground_says(self):
@@ -208,13 +230,53 @@ class RetailTests(unittest.TestCase):
 
     def test_the_pictures(self):
         shown = {kind: list(self.game.pictures(kind)) for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects", "interface")}
-        self.assertEqual({kind: len(all_) for kind, all_ in shown.items()}, {"characters": 92, "monsters": 0, "tilesets": 0, "backgrounds": 93, "effects": 0, "interface": 255})
+        self.assertEqual({kind: len(all_) for kind, all_ in shown.items()}, {"characters": 92, "monsters": 0, "tilesets": 2101, "backgrounds": 93, "effects": 835, "interface": 255})
         for kind, all_ in shown.items():
             self.assertEqual(len({p.key for p in all_}), len(all_), kind)
         heads = {p.key: p for p in shown["characters"]}
         self.assertEqual(heads["pc1_01"].name, "Luneth, Freelancer")
         self.assertEqual(shown["backgrounds"][0].make().width % 8, 0)
         self.assertEqual(next(p for p in shown["interface"] if p.group.startswith("Menus: ")).make().size, (256, 192))
+        skins = {p.key: p for p in shown["tilesets"]}
+        self.assertEqual((skins["f001__001"].name, skins["f001_040__001"].name, skins["f001__001"].make().size), ("Goblin", "Knocker", (64, 64)))
+        cure = shown["effects"][0]                                                  # the spell with the lowest number
+        self.assertEqual((cure.group, cure.name[:5]), ("Effect 301: Cure", "Cure,"))
+        tables = self.game.tables
+        page, key = self.game.picture_of("magic", tables.row("magic", 4101))
+        self.assertGreater(next(p for p in shown[page] if p.key == key).make().width, 64)
+        self.assertIsNone(self.game.picture_of("magic", tables.row("magic", 4201)))
+        row = tables.row("set_player_normal_magic", 4101)
+        self.assertEqual((row.name, str(row.fields["effect_part"]), str(row.fields["sound"])), ("Fire", "1 (fire_sqe_a_0)", "0 (SE_BLACK1_01)"))
+
+    def test_the_names_on_the_worlds(self):
+        plans = self.game.plans
+        found = {name: {said: flag for flag, said, _x, _z in plans.spots(plans.numbers[name])} for name in ("f01_01", "f03_01", "f04_01", "t01_01")}
+        self.assertEqual((found["f01_01"]["Ur"], found["f03_01"]["Amur"], found["f04_01"]["Sunken Cave"], found["t01_01"]), (900, 934, 964, {}))
+        bare, named = (plans.image(1, layers)[0] for layers in ((), ("names",)))
+        self.assertEqual(bare.size, named.size)
+        self.assertNotEqual(bare.tobytes(), named.tobytes())
+        self.assertTrue(any("Legendary Smith is here 20 times in 100" in line for line in self.game.notes(plans.numbers["t01_10"])))
+
+    def test_a_saved_game(self):
+        """No real save is at hand: this one is built, with the sums that the game's own program accepts (FFSentinel, ff3_nds_save.py --check)."""
+        reader = tool("ff3_nds_save")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "game.sav"
+            path.write_bytes(built(reader))
+            self.assertEqual((titles.open_title(path).key, titles.open_title(path).version), ("ff3-nds-save", "saved game"))
+            data = FFData()
+            sources.add(data, CARTRIDGE)
+            self.assertEqual(game_of(data, KEY).saves, [])
+            sources.add(data, str(path))
+            game = game_of(data, KEY)
+            (saved,) = game.saves
+            parts = {p.label: p for p in saved.parts}
+            self.assertEqual((saved.name, saved.summary), ("slot 2", "Ur, 1,234 gil, 1:02:05"))
+            self.assertEqual(parts["Members"].columns[1:3], ("Luneth", "Arc"))
+            self.assertEqual([tuple(r) for r in parts["Things"].rows], [("Potion", 5001, 7)])
+            self.assertIn((1, 900), [tuple(r) for r in parts["Flags"].rows])
+            sources.remove(data, sources.BY_KEY["title", "ff3-nds-save"])
+            self.assertEqual(game_of(data, KEY).saves, [])
 
     def test_the_songs(self):
         game = self.game

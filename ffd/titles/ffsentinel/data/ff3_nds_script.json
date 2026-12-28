@@ -273,7 +273,7 @@
   "270": ["song_270", "i", "a", "LOW", "020F532C", ""],
   "271": ["op_271", "", "", "LOW", "020F51D0", ""],
   "272": ["ending", "", "", "MEDIUM", "020F51B0", "state 8 of the map"],
-  "273": ["op_273", "", "", "LOW", "020F50D4", ""],
+  "273": ["the_end", "", "", "MEDIUM", "020F50D4", "behind the ending: the clock of playing time stops, the first such time is kept (0209AC98), the party is put on f03_C3, state 7 of the map"],
   "274": ["op_274", "", "", "LOW", "020F50C0", ""],
   "275": ["figure_275", "hs", "figure name", "LOW", "020F53D0", ""],
   "276": ["leader_motion", "h", "motion", "MEDIUM", "020F4F78", "of the first member who is neither fallen nor stone"],

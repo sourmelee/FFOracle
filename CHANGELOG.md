@@ -26,8 +26,14 @@ commit as the changelog entry.
   maps, the drawings, what stands behind scenes, title and notices, the makers' names, and three maps of the Altar Cave that nothing in the game shows; *Interface*, the 81 menus put
   together from the game's own files (pictures, words in its letters, and a dotted line round what the program fills or where the hand goes), signs, numbers and windows.
 - **Final Fantasy III (Nintendo DS), Music**: 59 songs as MIDI with the places and scenes that play them, 1,288 recordings as WAV and 397 sounds as MIDI.
+- **Final Fantasy III (Nintendo DS), Gallery, two more pages**: *Battle effects*, the film of each of the 835 parts that throw pictures, cell beside cell, under the spell or thing that starts it and the
+  makers' own name for it, also beside the spells in the Data Browser; *Tilesets*, 2,101 textures of the models, flat, with the monsters' skins by the monsters' names.
+- **Final Fantasy III (Nintendo DS), Saves**: load the save of the cartridge or of an emulator (`.sav`, `.dsv`) in Project → Sources to read its three games and the quicksave: members, jobs, things,
+  what the Fat Chocobo keeps, monsters beaten, records, settings and flags. They are only read. No real save was at hand; the form was proved by the game's own program.
+- **Final Fantasy III (Nintendo DS), Maps**: *names of places* writes on a world what its parchment maps mark; a map's notes tell where the Legendary Smith may come and by which flag a place is known.
+- **Final Fantasy III (Nintendo DS), Data Browser**: the tables of spells' and attacks' effects show the makers' names of effects and sounds and the spell they belong to.
 - **Final Fantasy III (Nintendo DS), Export**: pictures, music and sounds are parts of their own.
-  Three more FFSentinel files are copied (`nds_2d.py`, `nds_sound.py`, `ff3_nds_menus.py`). Models (figures, monsters, maps), effects and saves are still to come.
+  Three more FFSentinel files are copied (`nds_2d.py`, `nds_sound.py`, `ff3_nds_menus.py`), then three more (`nds_textures.py`, `ff3_nds_effects.py`, `ff3_nds_save.py`). Models (figures, monsters, maps) are still to come.
 - **Final Fantasy VII (PlayStation), Maps**: the list *Story* shows a field at any point of the story: a new game, and every number the field's scripts compare the story's progress with
   (391 of 703 fields, 281 numbers). The scripts that run at once are followed with their conditions, so people come, go and move, and the picture shows the pieces they switch on then.
   Taken as in a new game: Cloud alone in the party, every other saved number zero. Reader: FFSentinel's `ff7_scene.py` (copied).

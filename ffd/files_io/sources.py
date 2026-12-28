@@ -148,8 +148,9 @@ CARDS = (
            _origins("Its Final Fantasy II has the partners of most lines: that English stands, marked, beside the Japanese.", True)),
     _remaster(2),
     _cartridge("ff3-nes", (".nes",), "Japanese (Famicom). With a translation in the Patch field, its English stands beside the Japanese."),
-    _cartridge("ff3-nds", (".nds",), "The American release (code AFFE). So far its tables, texts, rules of battle, event scripts and maps (as plans of the walking ground) are read; models, pictures and sound are not. "
-                                     "With a hack in the Patch field (BPS or UPS; an IPS reaches only the first 16 MB) the patched copy is what is read."),
+    _cartridge("ff3-nds", (".nds",), "The American release (code AFFE). Its models are not read yet: maps are plans of the walking ground. "
+                                     "With a hack in the Patch field (BPS or UPS; an IPS reaches only the first 16 MB) the patched copy is what is read.",
+               Field("title", "ff3-nds-save", "Saved games", (".sav", ".dsv"), "The save of the cartridge or of an emulator, for the Saves page. It is only read.", optional=True)),
     _remaster(3),
     _cartridge("ff4-snes", (".sfc", ".smc"), "Japanese, Easy Type, or American (sold as Final Fantasy II)."),
     _cartridge("ff4-gba", (".gba",), "American release."),

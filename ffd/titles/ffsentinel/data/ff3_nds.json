@@ -85,7 +85,11 @@
    ]},
   "monster_effects_info": {"size": 56, "count": 29, "key": 0, "evidence": "HIGH: 02050C8C divides by 56, 02050A94 finds a row by the s16 at 0",
    "fields": [
-    [0, "s16", "number", "HIGH", "a number of monster_special_attack"]
+    [0, "s16", "number", "HIGH", "a number of monster_special_attack"],
+    [8, "s16", "effect", "HIGH", "the number of an effect file (EFFECT/eNNN.efp), -1 none; 24 of 24 are there"],
+    [10, "s16", "effect_part", "HIGH", "which part of it is started"],
+    [40, "s16", "sound_bank", "MEDIUM", "202, an archive of short sounds (SEQ_SE_SPECIAL), -1 none"],
+    [42, "s16", "sound", "MEDIUM", "its place there"]
    ]},
   "exp": {"size": 4, "count": 99, "evidence": "HIGH: 0201763C compares the experience with word [level]; equal on the bench",
    "fields": [
@@ -102,8 +106,16 @@
    ]},
   "player_statusup_table": {"size": 99, "count": 8, "evidence": "HIGH: 0201754C reads byte curve x 99 + level - 1: eight curves of 99 levels; equal on the bench",
    "fields": []},
-  "set_player_normal_attack": {"size": 64, "count": 55, "evidence": "LOW: a pattern that repeats every 64 bytes",
-   "fields": []},
+  "set_player_normal_attack": {"size": 64, "count": 55, "evidence": "HIGH: every row names an effect part and two sounds that are there",
+   "fields": [
+    [0, "s16", "number", "MEDIUM", "1000 + 100 x kind of weapon (1 fists, 2 knives, 3 swords, 4 swords with the same look, 5 axes, 6 spears, 7 sticks, 8 arrows, 11 thrown, 12 harps, 13 bells, 14 books, by the names of their effects) + 1 to 4, 7 the finishing blow"],
+    [10, "s16", "effect", "HIGH", "the number of an effect file (EFFECT/eNNN.efp)"],
+    [12, "s16", "effect_part", "HIGH", "which part of it is started"],
+    [34, "s16", "sound_bank", "HIGH", "201, an archive of short sounds (SEQ_SE_PHYSIC)"],
+    [36, "s16", "sound", "HIGH", "its place there"],
+    [46, "s16", "sound_bank_2", "HIGH", "the same again"],
+    [48, "s16", "sound_2", "HIGH", ""]
+   ]},
   "mp01": {"size": 8, "count": 99, "evidence": "HIGH: 020173DC reads byte (level - 1) x 8 + level of magic; equal on the bench",
    "fields": []},
   "mp02": {"size": 8, "count": 99, "evidence": "HIGH: 020173DC reads byte (level - 1) x 8 + level of magic; equal on the bench",
@@ -122,7 +134,11 @@
    "fields": []},
   "set_player_normal_magic": {"size": 32, "count": 83, "key": 0, "evidence": "HIGH: ARM9 0201AC60 finds a row by the s16 at 0, rows 32 bytes apart",
    "fields": [
-    [0, "s16", "number", "HIGH", "a number of the magic or item parts of item_parameter.pak"]
+    [0, "s16", "number", "HIGH", "a number of the magic or item parts of item_parameter.pak"],
+    [10, "s16", "effect", "HIGH", "the number of an effect file (EFFECT/eNNN.efp); 82 of 83 are there, the names fit the spells (Fire: fire_sqe_a_0)"],
+    [12, "s16", "effect_part", "HIGH", "which part of it is started"],
+    [22, "s16", "sound_bank", "HIGH", "an archive of short sounds (Fire: 260, SEQ_SE_BLACK1); 79 of 83 are there"],
+    [24, "s16", "sound", "HIGH", "its place there"]
    ]},
   "player_ability_paramter": {"size": 8, "count": 50, "evidence": "MEDIUM: 50 rows that count from 0",
    "fields": [
