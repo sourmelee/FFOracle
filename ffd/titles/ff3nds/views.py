@@ -1,5 +1,5 @@
 """The pages of Final Fantasy III for Nintendo DS: the shared ones of ``titles.rom_pages``; the Battle Calculator is in ``calculator.py``.
-Models, pictures and sound are not read yet, and the edition offers no pages for them."""
+Models are not read yet: there are no pages for figures, monsters or tiles."""
 from __future__ import annotations
 
 from ..rom_pages import Game, make_pages
@@ -11,7 +11,8 @@ from .tables import Ff3NdsTables
 GAME = Game("Final Fantasy III", LABELS, {KEY: "the cartridge of Final Fantasy III for Nintendo DS (.nds, USA)"}, game_of, Ff3NdsTables,
             Ff3NdsEventService, Ff3NdsAiService, export,
             usage_hint="(a number or a name; a flag of bank b: b x 10000 + its number, boxes are bank 1; op: hexadecimal)",
-            ai_note=Ff3NdsAiService.note)
+            ai_note=Ff3NdsAiService.note,
+            sound_notes={KEY: "Songs as MIDI, their loop twice; recordings as WAV; sounds, which are short sequences, as MIDI. Instrument numbers are the cartridge's own, so a MIDI player picks other instruments. The names are the makers'; the places come from the maps and scripts."})
 make_pages(globals(), GAME, {"Nds": KEY})
 
 

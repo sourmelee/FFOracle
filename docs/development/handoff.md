@@ -246,6 +246,11 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
+**Unreleased, 2026-12-28: Final Fantasy III (Nintendo DS), pictures, menus and sound** (owner: go on, add to FFOracle when possible). New: `ffd/titles/ff3nds/pictures.py`; `songs`, `samples`, `menus`, `archive` and
+`picture_of` in `data.py`; capabilities `gallery` and `audio`; `WITHOUT_MONSTERS` in `registry.py`. Copied from FFSentinel at 1624d2f: `nds_2d.py` and `nds_sound.py` (they read any cartridge of the console, so Final Fantasy IV for DS can use them)
+and `ff3_nds_menus.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 20 of 20; every one of the 440 pictures drawn; the four pages looked at as pictures of the window.
+Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV). Next for this entry: the save, effects, then the models.
+
 **0.67.0, 2026-12-28** (owner: "yes"): the world map, monsters, party and grounds of battle of Final Fantasy VIII, with what the other sessions had put on `main` (Final Fantasy III for
 Nintendo DS: battle, sandbox, maps, scripts, export; rules of battle of the Pixel Remasters). The whole suite passed on commit c315235 (2,297 tests, 93 skipped, Linux, Python 3.12, Tk under Xvfb); the grounds and the party of Final Fantasy
 VIII, two commits for Final Fantasy III (DS) and one for the Pixel Remasters came after it and were tested by their own files only (the DS ones without the cartridge, which this

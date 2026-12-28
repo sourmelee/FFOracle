@@ -63,7 +63,7 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
 #: the six Pixel Remasters, one engine
 REMASTERS = tuple(f"ff{n}pr" for n in range(1, 7))
 #: those whose menus are pictures of their own
-WITH_INTERFACE = ("ff7psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+WITH_INTERFACE = ("ff3nds", "ff7psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
 WITH_SAVES = ("ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
@@ -75,7 +75,9 @@ WITHOUT_TABLES = ("ff4psp",)
 
 
 #: those whose places are painted whole, not put together from tiles
-WITHOUT_TILESETS = ("ff7psx", "ff8psx")
+WITHOUT_TILESETS = ("ff3nds", "ff7psx", "ff8psx")
+#: those whose monsters are models that are not read yet
+WITHOUT_MONSTERS = ("ff3nds",)
 
 
 def _roms(*pages):
@@ -91,6 +93,8 @@ def _roms(*pages):
             out[family].append(("Interface", ROMS[family] + "InterfaceTab"))
         for family in WITHOUT_TILESETS:
             out[family] = [p for p in out[family] if not p[1].endswith("TilesetTab")]
+        for family in WITHOUT_MONSTERS:
+            out[family] = [p for p in out[family] if not p[1].endswith("MonsterTab")]
     return out
 
 

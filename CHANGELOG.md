@@ -18,6 +18,15 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy III (Nintendo DS), Gallery**: *Characters*, the heads of the four heroes in all 23 jobs, also beside the jobs in the Data Browser; *Backgrounds*, the ten parchment
+  maps, the drawings, what stands behind scenes, title and notices, the makers' names, and three maps of the Altar Cave that nothing in the game shows; *Interface*, the 81 menus put
+  together from the game's own files (pictures, words in its letters, and a dotted line round what the program fills or where the hand goes), signs, numbers and windows.
+- **Final Fantasy III (Nintendo DS), Music**: 59 songs as MIDI with the places and scenes that play them, 1,288 recordings as WAV and 397 sounds as MIDI.
+- **Final Fantasy III (Nintendo DS), Export**: pictures, music and sounds are parts of their own.
+  Three more FFSentinel files are copied (`nds_2d.py`, `nds_sound.py`, `ff3_nds_menus.py`). Models (figures, monsters, maps), effects and saves are still to come.
+
 ## [0.67.0] - 2026-12-28
 
 ### Added

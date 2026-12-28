@@ -1,4 +1,4 @@
-"""Exports Final Fantasy III for Nintendo DS to a folder: tables, texts, scripts, plans of the maps."""
+"""Exports Final Fantasy III for Nintendo DS to a folder: tables, texts, scripts, pictures, plans of the maps, music and sounds."""
 from __future__ import annotations
 
 import csv
@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Iterable
 
 from .. import rom_export
-from ..parts import write_parts
+from ..parts import Part, write_parts
 from .data import PERMANENT, Ff3NdsGame
 from .scripts import SHARED, Ff3NdsAiService, Ff3NdsEventService
 
@@ -27,8 +27,13 @@ def _scripts(game):
     yield from rom_export.monster_scripts(Ff3NdsAiService(game))
 
 
-_ALL = rom_export.parts(_text, _scripts)
-PARTS = {key: _ALL[key] for key in ("tables", "text", "scripts", "maps")}       # pictures and sound are not read yet
+def _pictures(game):
+    for kind in ("characters", "backgrounds", "interface"):
+        for p in game.pictures(kind):
+            yield f"pictures/{kind}/{p.key}.png", lambda path, make=p.make: make().save(path)
+
+
+PARTS = {**rom_export.parts(_text, _scripts), "pictures": Part("Pictures and menus (PNG)", True, _pictures)}
 
 
 def export(game: Ff3NdsGame, folder: Path, parts: Iterable[str], log=print, stopped=lambda: False) -> int:

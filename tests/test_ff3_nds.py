@@ -68,8 +68,8 @@ class WithoutACartridgeTests(unittest.TestCase):
         self.assertEqual((edition.game, edition.family), ("Final Fantasy III", "ff3nds"))
         self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "data": ["Browser"], "battle": ["Battle Sandbox", "Battle Calculator"],
-                                 "text": ["Text"]})
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "gallery": ["Characters", "Backgrounds", "Interface"],
+                                 "data": ["Browser"], "battle": ["Battle Sandbox", "Battle Calculator"], "text": ["Text"], "music": ["Music"]})
 
     def test_what_the_ground_says(self):
         says = tool("ff3_nds_maps").Ground.says
@@ -205,6 +205,24 @@ class RetailTests(unittest.TestCase):
             count = export.export(self.game, Path(folder), ["tables", "text", "scripts"], lambda _line: None)
             self.assertEqual(count, len([p for p in Path(folder).rglob("*") if p.is_file()]))
             self.assertIn("place_name message=1000501   ; Ur", (Path(folder) / "events" / "t01_01.txt").read_text(encoding="utf-8"))
+
+    def test_the_pictures(self):
+        shown = {kind: list(self.game.pictures(kind)) for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects", "interface")}
+        self.assertEqual({kind: len(all_) for kind, all_ in shown.items()}, {"characters": 92, "monsters": 0, "tilesets": 0, "backgrounds": 93, "effects": 0, "interface": 255})
+        for kind, all_ in shown.items():
+            self.assertEqual(len({p.key for p in all_}), len(all_), kind)
+        heads = {p.key: p for p in shown["characters"]}
+        self.assertEqual(heads["pc1_01"].name, "Luneth, Freelancer")
+        self.assertEqual(shown["backgrounds"][0].make().width % 8, 0)
+        self.assertEqual(next(p for p in shown["interface"] if p.group.startswith("Menus: ")).make().size, (256, 192))
+
+    def test_the_songs(self):
+        game = self.game
+        self.assertEqual((len(game.songs), len(game.samples)), (59, 1685))
+        self.assertIn("Ur", next(s for s in game.songs if s["number"] == 22)["where"])
+        self.assertEqual(game.songs[0]["make"]()[:4], b"MThd")
+        self.assertEqual(game.samples[0]["make"]()[:4], b"RIFF")
+        self.assertEqual(game.samples[-1]["make"]()[:4], b"MThd")
 
     def test_what_a_job_may_do(self):
         tables, rules = self.game.tables, self.game.rules

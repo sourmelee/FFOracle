@@ -1,8 +1,8 @@
 """Final Fantasy III for Nintendo DS (USA), read from its cartridge.
 
-The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff3-nds.md``, ``ff3-nds-rules.md`` and ``ff3-nds-maps.md``. So far
-the tables, the texts, the rules of battle, the event scripts and the maps' ground, figures and parameters are read; models, pictures and sound
-are not, and the edition has no pages for them. No Tk.
+The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff3-nds.md``, ``ff3-nds-rules.md``, ``ff3-nds-maps.md`` and
+``ff3-nds-media.md``. The tables, texts, rules of battle, event scripts, the maps' ground, figures and parameters, 2D pictures, menus and sound are
+read; models are not, so figures, monsters and maps have no pictures of their own yet. No Tk.
 """
 from __future__ import annotations
 
@@ -51,8 +51,9 @@ class Ff3NdsGame:
         from .battle import Rules
         return Rules(self)
 
-    def picture_of(self, _table, _row):
-        return None                         # pictures are not read yet
+    def picture_of(self, table: str, row):
+        """(gallery page, key) for the Data Browser: Luneth's head in the job. Things have no picture in the 2D files, monsters are models."""
+        return ("characters", f"pc1_{row.id + 1:02d}") if table in ("player_initialize_paramter", "player_job_status_table") else None
 
     # -------------------------------------------------------------- maps
     world_scale = "a third of a map's"
@@ -160,6 +161,62 @@ class Ff3NdsGame:
                 "airships too; where green lies the Invincible hops over the mountains. The dark sea has no files of its own.", "", "Battles met by chance, by square and zone:"]
         for text, squares in seen.items():
             out += [f"Square{'s' if len(squares) > 1 else ''} {', '.join(squares)}", text]
+        return out
+
+    # ------------------------------------------------- pictures and sound
+    @cached_property
+    def menus(self):
+        return tool("ff3_nds_menus").Menus(self.reader)
+
+    def pictures(self, kind: str):
+        from .pictures import pictures
+        return pictures(self, kind)
+
+    @cached_property
+    def archive(self):
+        """The cartridge's sound archive."""
+        reader = tool("nds_sound")
+        return reader.Archive(self.reader.rom.file("sound_data.sdat"))
+
+    @cached_property
+    def _songs_at(self) -> Dict[int, list]:
+        return self.plans.reader.songs()
+
+    def _heard(self, song: int) -> List[str]:
+        """Where a song plays: names of places, then what only scripts start."""
+        out = []
+        for where in self._songs_at.get(song, ()):
+            name = where.strip("()")
+            place = " ".join((self.plans.reader.place(name)[0] or "").split()) if name[0] != "f" else WORLDS[f"{name[:3]}_01"]
+            text = f"{place or name}{' (a scene)' if where.startswith('(') else ''}"
+            if text not in out:
+                out.append(text)
+        return out
+
+    @cached_property
+    def songs(self) -> List[dict]:
+        """``{number, name, title, where, make}``; ``make()`` returns a MIDI file."""
+        reader, archive, out = tool("nds_sound"), self.archive, []
+
+        def make(i):
+            sequence, _bank, volume = archive.sequence(i)
+            return reader.midi(sequence, volume, archive.name("sequence", i))
+        for i in archive.there("sequence"):
+            out.append({"number": i, "name": archive.name("sequence", i), "title": "", "where": self._heard(i), "make": lambda i=i: make(i)})
+        return out
+
+    @cached_property
+    def samples(self) -> List[dict]:
+        """Every recording as WAV, by the archive it lies in, then the sounds, which are short sequences, as MIDI."""
+        reader, archive, out = tool("nds_sound"), self.archive, []
+        for i in archive.there("waves"):
+            name = archive.name("waves", i).lower()
+            out += [{"name": f"{name}_{k:03d}", "make": lambda i=i, k=k: archive.waves(i).wav(k)} for k in range(len(archive.waves(i).all))]
+        for i in archive.there("sequences"):
+            shorts, code = archive.shorts(i)
+            for k, name, at, _bank, volume in shorts:
+                title = name or f"{archive.name('sequences', i)}_{k:02d}"
+                out.append({"name": title.lower(), "ext": ".mid", "make": lambda c=code, a=at, v=volume, t=title: reader.midi(reader.Sequence(code=c, start=a), v, t, 1)})
         return out
 
     # ------------------------------------------------------------- texts

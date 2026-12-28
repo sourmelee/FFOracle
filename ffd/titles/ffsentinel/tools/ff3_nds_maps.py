@@ -9,6 +9,7 @@
   python3 tools/ff3_nds_maps.py GAME.nds --flag BANK N         where a flag is set, cleared and asked
   python3 tools/ff3_nds_maps.py GAME.nds --find NAME           every use of an instruction (battle, give, join, place_vehicle ...)
   python3 tools/ff3_nds_maps.py GAME.nds --chests              every box: map, what is in it, its flag, the battle that guards it
+  python3 tools/ff3_nds_maps.py GAME.nds --songs               where each song plays
   python3 tools/ff3_nds_maps.py GAME.nds --japanese            the lines still in Japanese that scripts name: in code that can be reached or not
 
 Forms (HIGH; the routines are named in docs/games/ff3-nds-maps.md):
@@ -355,6 +356,22 @@ class Maps:
             out += [(name, 0, 'lock of the exit to ' + e['to']) for e in q['exits'] if e['lock'] == number and number >= 800]
         return out
 
+    def songs(self):
+        """{song: [where]}: a map, a world (f01), or in brackets a map whose script starts it."""
+        out = collections.defaultdict(list)
+
+        def add(song, where):
+            if song >= 0 and where not in out[song]: out[song].append(where)
+        for name in self.names():
+            q = self.parameters(name) if name[0] in 'dt' else None
+            if q:
+                add(q['song'], name)
+                if q['song_flag'] >= 0: add(q['song_then'], name)
+        for w in range(1, 5):
+            for part in self.worlds(w): add(parameters(F.archive(part))['song'], 'f%02d' % w)
+        for name, _op, _p, words in self.every('song', 'song_play', 'song_load'): add(words[0], '(%s)' % name)
+        return dict(out)
+
     # ---- checks
     def check(self):
         lines, ok = [], lambda what, yes, note='': lines.append((what, bool(yes), note))
@@ -451,7 +468,7 @@ class Maps:
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('game')
-    for a in ('check', 'maps', 'chests', 'japanese'): p.add_argument('--' + a, action='store_true')
+    for a in ('check', 'maps', 'chests', 'songs', 'japanese'): p.add_argument('--' + a, action='store_true')
     p.add_argument('--map'); p.add_argument('--script'); p.add_argument('--number', type=int)
     p.add_argument('--says', type=int); p.add_argument('--find'); p.add_argument('--flag', nargs=2, type=int, metavar=('BANK', 'N'))
     a = p.parse_args()
@@ -504,6 +521,8 @@ def main():
     if a.chests:
         for n, f, what, gil, flag, battle in m.boxes():
             print('%-10s figure %2d  flag 1 %3d  %s%s' % (n, f, flag, '%d gil' % what if gil else m.thing(what), '; guarded by %s' % m.battle(battle, True) if battle else ''))
+    if a.songs:
+        for song, where in sorted(m.songs().items()): print('%3d  %s' % (song, ', '.join(where)))
     if a.japanese:
         hits = collections.Counter(); told = set()
         for n, op, p, w in m.every('message', 'place_name'):
