@@ -4,15 +4,39 @@ A record of the game becomes a row; bits are put in words by the schema, lists s
 """
 from __future__ import annotations
 
+import re
 from typing import Dict, List
 
 from ...services.tables import DataContext, Row, TableSpec
 from ..ffsentinel import load_json, tool
 
+
+def one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
 #: tables that are not in the kernel -> (label, columns)
 OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap", "card", "draws", "stage_levels"]),
        "battles": ("Battles", ["monsters", "marks", "scene"]),
-       "fields": ("Fields", ["script_number", "figures", "texts", "ways_out", "progress_asked", "progress_set"])}
+       "fields": ("Fields", ["place", "script_number", "figures", "texts", "ways_out", "progress_asked", "progress_set"]),
+       "item_uses": ("Items: prices and uses", ["buy", "sell", "buy_with_haggle", "sell_with_sell_high", "in_the_menu"]),
+       "shops": ("Shops", ["sells", "with_familiar"]),
+       "weapon_parts": ("Weapons: what they are made of", ["price", "parts"]),
+       "refining": ("Refining", ["ability", "from", "how_many", "to", "given", "gf_level"]),
+       "places": ("Places", ["fields"]),
+       "seed_tests": ("SeeD tests", ["test", "question", "right"]),
+       "information": ("Information", ["above", "leads_to"]),
+       "dog_tricks": ("Angelo's tricks", ["points"]),
+       "new_game_members": ("A new game: members", ["level", "experience", "hp", "weapon", "spells"]),
+       "new_game_gfs": ("A new game: GFs", ["experience", "with_the_party", "learns"])}
+#: what the columns of the menus' tables mean
+NOTES = {("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the shops", ("item_uses", "sell"): "word x factor x 10 / 20 | HIGH: 801E6ACC", ("item_uses", "buy_with_haggle"): "word x 15 / 2 | HIGH: 801E6ACC",
+         ("item_uses", "sell_with_sell_high"): "word x factor x 30 / 40 | HIGH: 801E6ACC", ("item_uses", "in_the_menu"): "mitem.bin in words | HIGH for what it does, MEDIUM for whom",
+         ("shops", "with_familiar"): "shown only with the ability Familiar | HIGH: 801E6C3C", ("refining", "gf_level"): "a level the GF with the ability must have | MEDIUM: 801E5880, 801E5B88 of the refining menu",
+         ("refining", "how_many"): "how many go in, by the row the program reads | HIGH; in row 179 the game's text says 10, the row 5", ("seed_tests", "right"): "the first byte of the question | HIGH: 801E5D74 of the test compares it",
+         ("fields", "place"): "the name the menu and the save show: command 133h | HIGH", ("places", "fields"): "fields whose scripts name it (first disc)"}
+#: part of the kernel's abilities -> tables, in the order of their numbers
+ABILITIES = ("junction_abilities", "command_abilities", "percent_abilities", "member_abilities", "party_abilities", "gf_abilities", "menu_abilities")
 MARKS = ("no running", "the music goes on", "a countdown", "no experience", "no results screen", "the monsters strike first", "attacked from behind", "nobody strikes first")
 STAGES = ("start", "its turn", "when hit", "when it dies", "after a blow")
 
@@ -39,7 +63,7 @@ class Ff8Tables(DataContext):
         for f in self._fields(key):
             if f["name"] == name:
                 return " | ".join(x for x in (f.get("note") or name.replace("_", " "), f.get("sure"), self.kernel_tables[key].get("read_at")) if x)
-        return ""
+        return NOTES.get((key, name), "")
 
     def byte_map(self, key) -> Dict[str, List[int]]:
         if key not in self._maps:
@@ -72,6 +96,7 @@ class Ff8Tables(DataContext):
     # -------------------------------------------------------------- rows
     def _rows_kernel(self, key):
         kernel, table, out = self.game.kernel, self.kernel_tables[key], []
+        gfs = [g["name"] for g in self.game.menus.start()["gfs"]] if key == "gfs" else ()
         for i in range(table["count"]):
             record, fields = kernel.row(key, i), {}
             for f in table["fields"]:
@@ -79,7 +104,12 @@ class Ff8Tables(DataContext):
                 if f["name"] in ("name", "help"):
                     continue
                 fields[f["name"]] = v.hex(" ") if isinstance(v, bytes) else (kernel.bits(f["bits"], v) or "-") if f.get("bits") else v
-            out.append(Row(i + table.get("first", 0), record.get("name") or f"{key} {i}", desc=record.get("help", "") or "", fields=fields))
+            name = record.get("name")
+            if key == "members":                                      # two whom the player may name have none in the kernel
+                name = name or tool("ff8_actors").MEMBERS[i]
+            elif key == "gfs" and i < len(gfs):                       # the kernel names the attack; the GF's own name stands in the data of a new game
+                name = f"{gfs[i]}: {name}"
+            out.append(Row(i + table.get("first", 0), name or f"{key} {i}", desc=record.get("help", "") or "", fields=fields))
         return out
 
     def _magic(self, i) -> str:
@@ -118,7 +148,103 @@ class Ff8Tables(DataContext):
         scene, out = tool("ff8_scene"), []
         for number, f in self.game.fields.items():
             asked, given = scene.progress_of(f)
-            fields = {"script_number": self.game.numbers_of.get(number, ""), "figures": sum(1 for kind, _a, _b in f.script.entities if kind == "figure"), "texts": len(f.texts), "ways_out": len(f.ways()),
+            named = self.game.menus.places_named(f)
+            fields = {"place": one_line(self.game.place_names[named[0]]) if named else "-", "script_number": self.game.numbers_of.get(number, ""), "figures": sum(1 for kind, _a, _b in f.script.entities if kind == "figure"), "texts": len(f.texts), "ways_out": len(f.ways()),
                       "progress_asked": ", ".join(map(str, asked)) or "-", "progress_set": ", ".join(map(str, given)) or "-"}
-            out.append(Row(number, f.name, fields=fields))
+            out.append(Row(number, f.name, fields=fields, links=[("place", "places", named[0])] if named else []))
+        return out
+
+    # ------------------------------------------------- the menus' tables
+    def _item(self, i) -> str:
+        return self.name(*self.item_at(i)) or f"item {i}"
+
+    @staticmethod
+    def item_at(i) -> tuple:
+        """The kernel has the items in two tables: 0 to 32 with their use in battle, 33 to 198."""
+        return ("items", i) if i < 33 else ("other_items", i)
+
+    def ability(self, i) -> tuple:
+        """(table, name) of an ability by its number."""
+        for key in ABILITIES:
+            if self.row(key, i) is not None:
+                return key, self.name(key, i)
+        return "", f"ability {i}"
+
+    def _rows_item_uses(self):
+        menus, reader, out = self.game.menus, tool("ff8_menu"), []
+        gfs = [g["name"] for g in menus.start()["gfs"]]
+        names = [self.ability(i)[1] for i in range(116)]
+        for i, ((price, factor), use) in enumerate(zip(menus.prices(), menus.uses())):
+            if i:
+                fields = {"buy": menus.buy(price), "sell": menus.sell(price, factor), "buy_with_haggle": menus.buy(price, True), "sell_with_sell_high": menus.sell(price, factor, True),
+                          "in_the_menu": reader.used(*use, names, gfs)}
+                out.append(Row(i, self._item(i), fields=fields, links=[("the item", *self.item_at(i))] + ([(names[use[2]], self.ability(use[2])[0], use[2])] if use[0] == 17 else [])
+                               + [(f"battle {use[2] | use[3] << 8}", "battles", use[2] | use[3] << 8)] * (use[0] == 14)))
+        return out
+
+    def _rows_shops(self):
+        names, out = self.game.menus.shop_names(), []
+        for s, goods in enumerate(self.game.menus.shops()):
+            fields = {"sells": ", ".join(self._item(i) for i, shown in goods if shown) or "-", "with_familiar": ", ".join(self._item(i) for i, shown in goods if not shown) or "-"}
+            out.append(Row(s, names.get(s, f"shop {s}"), fields=fields, links=[(self._item(i), "item_uses", i) for i, _shown in goods]))
+        return out
+
+    def _rows_weapon_parts(self):
+        return [Row(w, self.name("weapons", w) or f"weapon {w}", fields={"price": gil, "parts": ", ".join(f"{n} {self._item(i)}" for i, n in parts) or "-"},
+                    links=[("the weapon", "weapons", w)] + [(self._item(i), "item_uses", i) for i, _n in parts]) for w, (gil, parts) in enumerate(self.game.menus.weapons())]
+
+    def _rows_refining(self):
+        menus, reader, out, cards = self.game.menus, tool("ff8_menu"), [], self.game.menus.cards()
+        what = {"item": self._item, "magic": self._magic, "card": lambda i: f"{cards[i][0]} card"}
+        for r in menus.refiners():
+            source, target = reader.FROM_TO[r["list"]]
+            rows = menus.refine(r["list"])
+            for text, given, level, a, need, b in rows[r["first"]:r["last"] + 1]:
+                fields = {"ability": r["name"], "from": what[source](a), "how_many": need, "to": what[target](b), "given": given, "gf_level": level}
+                links = [(r["name"], "menu_abilities", 92 + r["row"])] + [(what[kind](i), "magic" if kind == "magic" else "item_uses", i) for kind, i in ((source, a), (target, b)) if kind != "card"]
+                if source == "card":
+                    fields["card"] = a
+                out.append(Row(len(out), f"{need} {what[source](a)}: {given} {what[target](b)}", desc=one_line(text), fields=fields, links=links))
+        return out
+
+    def _rows_places(self):
+        there = {}
+        for number, f in self.game.fields.items():
+            for place in self.game.menus.places_named(f):
+                there.setdefault(place, []).append(number)
+        return [Row(i, one_line(name), fields={"fields": ", ".join(self.game.fields[n].name for n in there.get(i, ())) or "-"}, links=[(self.game.fields[n].name, "fields", n) for n in there.get(i, ())])
+                for i, name in enumerate(self.game.place_names) if name.strip()]
+
+    def _rows_seed_tests(self):
+        out = []
+        for t, test in enumerate(self.game.menus.tests()):
+            for q, (text, yes) in enumerate(test):
+                text = one_line(re.sub(r"\{0B 2[01]\}(YES|NO)|\{page\}|^\s*Question \d+", "", text.replace("{page}", "")))
+                out.append(Row(10 * t + q, text, fields={"test": t + 1, "question": q + 1, "right": "Yes" if yes else "No"}))
+        return out
+
+    def _rows_information(self):
+        pages = self.game.menus.pages()
+        name = lambda i: one_line(pages[i]["title"])
+        return [Row(i, name(i), desc=p["text"], fields={"above": name(p["above"]) if p["above"] is not None else "-", "leads_to": len(p["links"])},
+                    links=([("page above", "information", p["above"])] if p["above"] is not None else []) + ([("next page", "information", p["next"])] if p["next"] is not None else [])
+                    + [(name(v), "information", v) for v in p["links"]]) for i, p in enumerate(pages)]
+
+    def _rows_dog_tricks(self):
+        return [Row(i, name.replace("{03 40}", "Angelo"), desc=text, fields={"points": points}) for i, (name, text, points) in enumerate(self.game.menus.tricks())]
+
+    def _rows_new_game_members(self):
+        out, word = [], lambda b, at, n: int.from_bytes(b[at:at + n], "little")
+        for i, b in enumerate(self.game.menus.start()["members"]):
+            spells = ", ".join(f"{b[17 + 2 * k]} {self._magic(b[16 + 2 * k])}" for k in range(32) if b[16 + 2 * k])
+            experience = word(b, 4, 4)
+            out.append(Row(i, tool("ff8_actors").MEMBERS[i], fields={"level": min(100, experience // 1000 + 1), "experience": experience, "hp": word(b, 0, 2), "weapon": self.name("weapons", b[9]), "spells": spells or "-"},
+                           links=[("the member", "members", i), (self.name("weapons", b[9]), "weapons", b[9])]))
+        return out
+
+    def _rows_new_game_gfs(self):
+        out = []
+        for i, g in enumerate(self.game.menus.start()["gfs"]):
+            b, (table, name) = g["record"], self.ability(g["record"][64])
+            out.append(Row(i, g["name"], fields={"experience": int.from_bytes(b[12:16], "little"), "with_the_party": "yes" if b[17] & 1 else "no", "learns": name}, links=[("the GF", "gfs", i), (name, table, b[64])]))
         return out

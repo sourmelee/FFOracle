@@ -41,6 +41,10 @@ commit as the changelog entry.
   frame), 143 monsters, the figures, vehicles and things of the world map, and 2,629 figures of the fields with the motions they have there. Turn, size, speed, single frames, save as picture
   or animated PNG, as for Final Fantasy VII. The pace of the fields (30 frames a second) is read from the program, that of battle (15) is by how it looks. Reader: FFSentinel's
   `ff8_actors.py` (copied).
+- **Final Fantasy VIII (PlayStation), the menus**: maps carry the names the game shows for them ("B-Garden- Hall"; 252 of 303 fields name one). New tables in the Data Browser: shops and what
+  Familiar adds, prices with Haggle and Sell-High, what every item does in the menu, what weapons are made of, the 377 rows of refining, 251 places, the 300 questions of the SeeD tests with their
+  answers, the 425 pages of Information with their links, Angelo's tricks, and what a new game begins with. New page *Interface*: portraits of members and GFs, the 110 cards, 38 pictures of the
+  menus. New texts: menus, Information, tests, tutorials and magazines, refining, places. Reader: FFSentinel's `ff8_menu.py` (copied).
 - **Animation** (Final Fantasy VII and VIII): dragging up or down looks at a figure from below or above.
 - **Maps, *Story*** (Final Fantasy VII and VIII): a point at which the map looks the same as at the one before it says so.
 
@@ -48,6 +52,8 @@ commit as the changelog entry.
 
 - **Final Fantasy VIII (PlayStation), Characters and Monsters**: pictures are painted by the fast painter, 256 × 256 with a clear ground (521 of them in 36 seconds); weapons carry their names
   from the kernel's table and stand in their owner's hands; 39 shared bodies of the fields say whose they are.
+- **Final Fantasy VIII (PlayStation), Data Browser**: GFs carry their own name before that of their attack, things not used in battle count from 33 as the game counts them, two members without a
+  name in the kernel have theirs. The empty page *Battle effects* is gone until the shows are decoded.
 - The Animation page is one page for all games whose figures are polygons (`ffd/titles/motion_tab.py`, bodies in `ffd/titles/actors.py`); it lists a group of figures when it is first opened.
 
 ### Fixed

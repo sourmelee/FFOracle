@@ -3103,8 +3103,8 @@
    "stack": -1,
    "evidence": "data and handler",
    "name": "name of the place",
-   "what": "value: the number kept at 8007737C for the menu and the save",
-   "sure": "MEDIUM"
+   "what": "value: the number of a place among the 251 names of the menu, kept at 8007737C",
+   "sure": "HIGH"
   },
   "134": {
    "routine": "800B448C",

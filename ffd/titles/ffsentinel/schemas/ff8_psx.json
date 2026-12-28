@@ -973,6 +973,7 @@
    "part": 8,
    "record": 4,
    "count": 166,
+   "first": 33,
    "text": 39,
    "fields": [
     {
@@ -1425,21 +1426,21 @@
     },
     {
      "at": 5,
-     "name": "unknown5",
+     "name": "list",
      "type": "u8",
-     "note": "open"
+     "note": "which list of refining: 0 item to magic, 1 item to item, 2 magic to magic, 3 medicine, 4 card to item; 128 and 129 call a shop; 255 none | HIGH: 801E8840 of the refining menu"
     },
     {
      "at": 6,
-     "name": "unknown6",
+     "name": "first",
      "type": "u8",
-     "note": "open"
+     "note": "its first row in that list | HIGH: 801E8840"
     },
     {
      "at": 7,
-     "name": "unknown7",
+     "name": "last",
      "type": "u8",
-     "note": "open"
+     "note": "its last row | HIGH: 801E8840"
     }
    ]
   },

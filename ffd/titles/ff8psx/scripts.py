@@ -18,6 +18,7 @@ from .tables import STAGES
 FIELDS, ON_WORLD = 0, 1                                                    # the two groups of the list
 WAY, BATTLE = 0xFF08, 0xFF2B                                               # words of the world's scripts that lead somewhere
 GOES = re.compile(r"go to field[^\[(]*(?:\[[^\]]*\] )?\((\d+)")
+NAMES = re.compile(r"name of the place\((\d+)\)")
 
 
 class Ff8EventService:
@@ -40,6 +41,11 @@ class Ff8EventService:
     def place_of(self, key):
         return key
 
+    def _named(self, text):
+        """The command that names the place, with the name."""
+        found, names = NAMES.search(text), self.game.place_names
+        return f"{text}: {one_line(names[int(found.group(1))])}" if found and int(found.group(1)) < len(names) else text
+
     def _links(self, text):
         found = GOES.search(text)
         to = self.game.leads_to(int(found.group(1))) if found else None
@@ -50,7 +56,7 @@ class Ff8EventService:
         script, out, n = f.script, [], 0
         for entity, (kind, first, count) in enumerate(script.entities):
             for k in range(count):
-                lines = [(-1, b"", one_line(text), self._links(text)) for text in script.words_of(first + k, f.texts)]
+                lines = [(-1, b"", self._named(one_line(text)), self._links(text)) for text in script.words_of(first + k, f.texts)]
                 head = next((t.partition("  ")[2] for _o, _r, t, _l in lines[1:2]), "")
                 out.append({"event_id": n, "type": 0, "boot": 0, "chara_img": 0, "chara_var": 0, "flags": (), "scripts": lines,
                             "summary": f"entity {entity} ({kind}): script {k}" + (" (runs at once)" if k == 0 else "") + f", {len(lines)} lines: {head[:60]}"})

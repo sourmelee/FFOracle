@@ -3,6 +3,7 @@ monsters of battle with their motions, and the grounds of battle, painted from t
 from __future__ import annotations
 
 from collections import OrderedDict
+from functools import lru_cache
 
 from PIL import Image
 
@@ -147,7 +148,34 @@ def _backgrounds(game):
         yield Picture(f"ground{scene:03d}", f"Scene {scene}" + (f" ({len(there)} battles, first {there[0]})" if there else " (no battle)"), "Grounds of battle", lambda n=scene + 1: _ground(game, n))
 
 
-KINDS = {"characters": _characters, "monsters": _monsters, "tilesets": lambda _g: (), "backgrounds": _backgrounds, "effects": lambda _g: (), "interface": lambda _g: ()}
+#: the pictures of the menus' file by what they show | by eye
+MENU_PICTURES = {9: "portraits of members", 10: "portraits of GFs", 12: "ground of a window", 16: "the title", 24: "dogs", 44: "Occult Fan", 45: "Occult Fan",
+                 **{n: "weapons of a magazine" for n in (20, *range(28, 35))}, **{n: "cards" for n in range(48, 58)}, **{n: "the buttons" for n in range(63, 66)},
+                 **{n: "tutorial of the cards" for n in range(71, 74)}, 74: "tutorial of battle", 75: "tutorial of battle", **{n: "Chocobo World" for n in range(180, 185)}}
+
+
+def _interface(game):
+    """Portraits, the cards and the pictures of the menus' file."""
+    menus, reader = game.menus, tool("ff8_menu")
+
+    @lru_cache(12)
+    def whole(n):
+        w, h, rgba = menus.picture(n)
+        return Image.frombytes("RGBA", (w, h), rgba)
+    cut = lambda n, column, row, w, h: whole(n).crop((column * w, row * h, column * w + w, row * h + h))
+    for part, names in reader.PORTRAITS.items():
+        for i, name in enumerate(names or [g["name"] for g in menus.start()["gfs"]]):
+            if name:
+                yield Picture(f"{'gf' if names is None else 'member'}{i:02d}", name, "Portraits", lambda p=part, i=i: cut(p, i % 8, i // 8, 32, 48))
+    for i, (name, part, column, row) in enumerate(menus.cards()):
+        yield Picture(f"card{i:03d}", f"{name} card", "Cards", lambda at=(part, column, row): cut(*at, 64, 64))
+    yield Picture("card_back", "The back of a card", "Cards", lambda: cut(reader.CARDS, 3, 2, 64, 64))
+    for n in range(len(menus.parts)):
+        if menus.kind(n) == "picture":
+            yield Picture(f"menu{n:03d}", f"part {n}: {MENU_PICTURES.get(n, 'picture')}", "Pictures of the menus", lambda n=n: whole(n))
+
+
+KINDS = {"characters": _characters, "monsters": _monsters, "tilesets": lambda _g: (), "backgrounds": _backgrounds, "effects": lambda _g: (), "interface": _interface}
 
 
 def pictures(game, kind: str):

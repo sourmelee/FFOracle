@@ -65,6 +65,15 @@ class Ff8Game:
         return tool("ff8_tables").Tables(self.disc)
 
     @cached_property
+    def menus(self):
+        """The file of the menus and the tables of their programs (FFSentinel's ``ff8_menu``)."""
+        return tool("ff8_menu").Menus(self.disc)
+
+    @cached_property
+    def place_names(self) -> list:
+        return self.menus.places()
+
+    @cached_property
     def monsters(self) -> Dict[int, object]:
         return dict(tool("ff8_monsters").monsters(self.disc))
 
@@ -101,7 +110,10 @@ class Ff8Game:
         if number == WORLD:
             return "The world"
         f = self.fields.get(number)
-        return f.name if f else ""
+        if f is None:
+            return ""
+        named = self.menus.places_named(f)                       # the place its scripts name for the menu and the save, where they do
+        return f"{one_line(self.place_names[named[0]])} ({f.name})" if named else f.name
 
     def map_label(self, number: int) -> str:
         return self.place(number) if number == WORLD else f"{number}  {self.place(number)}"
@@ -385,6 +397,13 @@ class Ff8Game:
         for name, table in kernel.tables.items():
             if any(x.get("text") for x in table["fields"]):
                 out[name.replace("_", " ").capitalize()] = lambda n=name: [" | ".join(str(v) for k, v in kernel.row(n, i).items() if isinstance(v, str) and v) for i in range(kernel.tables[n]["count"])]
+        menus, reader = self.menus, tool("ff8_menu")
+        out["Menus"] = lambda: [f"[part {n}, list {k}, {i}] {t}" for n in (0, 1, 2) for k, texts in menus.lists(n).items() for i, t in enumerate(texts) if t]
+        out["Information"] = lambda: [f"[{i}] {p['title'].strip()}\n{p['text']}" for i, p in enumerate(menus.pages())]
+        out["SeeD tests"] = lambda: [f"[test {n + 1}] {q.replace('{page}', '')}\nright: {'Yes' if yes else 'No'}" for n, test in enumerate(menus.tests()) for q, yes in test]
+        out["Tutorials and magazines"] = lambda: [f"[part {n}, {i}] {t}" for n in range(206) if menus.kind(n) == "texts" for i, t in enumerate(menus.texts(n)) if t]
+        out["Refining"] = lambda: [f"[{k}, {i}] {row[0]}" for k in reader.REFINE for i, row in enumerate(menus.refine(k))]
+        out["Places"] = lambda: [f"[{i}] {name}" for i, name in enumerate(self.place_names) if name.strip()]
         out["Monsters"] = lambda: [f"[{i}] {m.name}" for i, m in self.monsters.items()]
         return out
 
@@ -398,6 +417,10 @@ class Ff8Game:
         """(gallery page, key) of the picture that belongs to a row of the Data Browser."""
         if table == "battles":
             return "backgrounds", f"ground{row.fields['scene']:03d}"
+        if table == "members" or table == "gfs":
+            return "interface", f"{'member' if table == 'members' else 'gf'}{row.id:02d}"
+        if table == "refining" and "card" in row.fields:
+            return "interface", f"card{row.fields['card']:03d}"
         return ("monsters", f"monster{row.id:03d}") if table == "monsters" else None
 
     songs: List[dict] = []

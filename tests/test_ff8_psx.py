@@ -107,7 +107,7 @@ class RetailTests(unittest.TestCase):
     def test_tables(self):
         tables = self.game.tables
         self.assertTrue(tables.available())
-        self.assertEqual(len(tables.specs), 29)
+        self.assertEqual(len(tables.specs), 39)
         counts = {key: len(tables.rows(key)) for key in tables.specs}
         self.assertEqual((counts["magic"], counts["monsters"], counts["fields"]), (57, 143, 303))
         self.assertEqual(tables.name("magic", 1), "Fire")
@@ -123,7 +123,7 @@ class RetailTests(unittest.TestCase):
     def test_maps(self):
         game = self.game
         hall = next(n for n, f in game.fields.items() if f.name == "bghall_1")
-        self.assertEqual((len(game.map_numbers), game.place(hall), game.numbers_of[hall], game.place(WORLD), game.map_label(WORLD)), (304, "bghall_1", 165, "The world", "The world"))
+        self.assertEqual((len(game.map_numbers), game.place(hall), game.numbers_of[hall], game.place(WORLD), game.map_label(WORLD)), (304, "B-Garden- Hall (bghall_1)", 165, "The world", "The world"))
         plain, tile = game.map_image(hall)
         self.assertEqual((tile, plain.size), (SQUARE, (368, 368)))
         people, _tile = game.map_image(hall, ("figures",))
@@ -280,6 +280,33 @@ class RetailTests(unittest.TestCase):
         row = next(r for r in self.game.tables.rows("monsters") if r.name == "Bite Bug")
         self.assertEqual(of_game(self.game, "monsters", row).tobytes(), image.tobytes())
         self.assertGreater(len(image.getcolors(1 << 20)), 100)
+
+    def test_the_menus(self):
+        """Names of places, shops, refining, the SeeD tests and Information, from the menus' file and programs."""
+        tables = self.game.tables
+        counts = {key: len(tables.rows(key)) for key in OWN}
+        self.assertEqual({k: counts[k] for k in ("item_uses", "shops", "weapon_parts", "refining", "places", "seed_tests", "information", "dog_tricks", "new_game_members", "new_game_gfs")},
+                         {"item_uses": 198, "shops": 20, "weapon_parts": 33, "refining": 377, "places": 249, "seed_tests": 300, "information": 425, "dog_tricks": 8, "new_game_members": 8, "new_game_gfs": 16})
+        for key in OWN:                                                                # no link leads nowhere
+            for row in tables.rows(key):
+                for name, table, i in row.links:
+                    self.assertIsNotNone(tables.row(table, i), (key, row.id, name, table, i))
+        potion = tables.row("item_uses", 1).fields
+        self.assertEqual((potion["buy"], potion["sell"], potion["buy_with_haggle"], potion["sell_with_sell_high"]), (100, 50, 75, 75))
+        self.assertEqual(tables.row("weapon_parts", 6).fields["parts"], "1 Adamantine, 4 Dragon Fang, 12 Pulse Ammo")
+        self.assertEqual(tables.row("item_uses", 168).links[-1][1:], ("battles", 811))     # the Magical Lamp begins this battle
+        self.assertIn("Diablos", tables.row("battles", 811).name)
+        test = [r.fields["right"] for r in tables.rows("seed_tests")[:3]]
+        self.assertEqual(test, ["Yes", "No", "Yes"])
+        hall = next(n for n, f in self.game.fields.items() if f.name == "bghall_1")
+        self.assertIn(hall, [i for _n, _t, i in tables.row("places", self.game.menus.places_named(self.game.fields[hall])[0]).links])
+        lines = [t for e in Ff8EventService(self.game).events(0, hall)["events"] for _o, _r, t, _l in e["scripts"]]
+        self.assertTrue(any(t.endswith("B-Garden- Hall") for t in lines))
+        self.assertEqual((tables.row("members", 0).name, tables.row("gfs", 2).name, tables.row("other_items", 33).name), ("Squall", "Ifrit: Hell Fire", "Tent"))
+        pictures = {p.key: p for p in self.game.pictures("interface")}
+        self.assertEqual((sum(k.startswith("card") for k in pictures), sum(p.group == "Portraits" for p in pictures.values())), (111, 31))
+        self.assertEqual((pictures["card105"].name, pictures["gf02"].make().size, pictures["card000"].make().size), ("Zell card", (32, 48), (64, 64)))
+        self.assertEqual(of_game(self.game, "gfs", tables.row("gfs", 2)).tobytes(), pictures["gf02"].make().tobytes())
 
     def test_motions(self):
         from ffd.titles.ff8psx.pictures import GROUPS, actors

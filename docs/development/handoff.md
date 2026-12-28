@@ -256,6 +256,10 @@ Not run: Windows, the window by hand, and the MIDI files beside the console's so
 `ff3_nds_save.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 22 of 22; the four pages looked at as pictures of the window. Limits: no real save was at hand (the test builds one,
 and FFSentinel's check lets the cartridge's program write and load such saves); effects are shown as films, not as they fly. Not run: Windows. Next for this entry: only the models, which the owner wants last, after the other titles.
 
+**Unreleased, 2026-12-29: the menus of Final Fantasy VIII** (owner's order: after the Animation page). `Ff8Game.menus` is FFSentinel's `ff8_menu.Menus` (copied, page `ff8-psx-menu.md` there); ten tables in
+`ff8psx/tables.py` (`OWN`, `NOTES` for what their columns mean), `place()` with the name command 133h gives, `pictures.py` `_interface` (portraits, cards, pictures of the menus), six lists of texts. `picture_of`
+puts portraits beside members and GFs and a card beside its row of refining. Test: `test_the_menus` (no link of the new tables leads nowhere). Next here: the card game, the sound.
+
 **Unreleased, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list; the next version number is not agreed yet). `ffd/titles/motion_tab.py` is the
 page, `ffd/titles/actors.py` its bodies; a game joins with a subclass that names its edition and groups and lists `(key, name, actor)` for a group, the capability `animation` in `editions.py` and a line in
 `registry.py`. Final Fantasy VIII's bodies come from FFSentinel's `ff8_actors.py` (copied) through `pictures.Body`, which keeps the last twelve with their picture memory. The gallery uses
