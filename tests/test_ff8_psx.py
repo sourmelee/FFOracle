@@ -255,20 +255,21 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(len({p.key for p in characters}), len(characters))
         world = [p for p in characters if p.key.startswith("world")]
         self.assertEqual(len(world), 7 + 33)
-        party = [p for p in characters if p.key.startswith("battle")]
+        party = [p for p in characters if p.key.startswith(("battle", "weapon"))]
         self.assertEqual(len(party), 17 + 27)
-        self.assertEqual([p.name for p in party[:3]], ["Squall", "Squall in uniform", "Squall, weapon 1"])
+        self.assertEqual([p.name for p in party[:3]], ["Squall", "Squall in uniform", "Squall, Revolver"])
+        self.assertEqual(sum(p.key.startswith("arm") for p in characters), 27)       # the weapons alone
         self.assertGreater(len(party[0].make().getcolors(1 << 20)), 100)
         for picture in (world[1], world[7], world[-1]):                  # the airship, the blue Garden, a ring of flames: sixteen colours a picture or a few lists of them
             self.assertGreater(len(picture.make().getcolors(1 << 20)), 12)
         for picture in (characters[0], characters[80]):
             image = picture.make()
-            self.assertEqual(image.size, (200, 280))
+            self.assertEqual(image.size, (256, 256))
             self.assertGreater(len(image.getcolors(1 << 20)), 40)
         monsters = list(self.game.pictures("monsters"))
         self.assertEqual(len(monsters), 143)
         image = next(p for p in monsters if p.name.endswith("Bite Bug")).make()
-        self.assertEqual(max(image.size), 280)
+        self.assertEqual(max(image.size), 256)
         grounds = list(self.game.pictures("backgrounds"))
         self.assertEqual(len(grounds), 163)
         ground = grounds[1].make()
@@ -280,6 +281,51 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(of_game(self.game, "monsters", row).tobytes(), image.tobytes())
         self.assertGreater(len(image.getcolors(1 << 20)), 100)
 
+    def test_motions(self):
+        from ffd.titles.ff8psx.pictures import GROUPS, actors
+        listed = {group: actors(self.game, group) for group in GROUPS}
+        self.assertEqual([len(listed[g]) for g in GROUPS], [44, 143, 40, 2629])
+        everybody = {key: (name, actor) for rows in listed.values() for key, name, actor in rows}
+        self.assertEqual(everybody["weapon06"][0], "Squall, Lion Heart")
+        self.assertIn("Selphie", everybody["field064_05"][0])                # whose a shared body is, by the scripts
+        for key in ("battle327", "weapon06", "monster093", "world00", "field064_00"):
+            actor = everybody[key][1]
+            frames = actor.motions()
+            number = max(range(len(frames)), key=frames.__getitem__)
+            fit = actor.fit(number, 200, 128)
+            first, later = actor.draw(number, 0, 200, 128, fit), actor.draw(number, frames[number] // 2, 200, 128, fit)
+            self.assertTrue(first.getbbox() and later.getbbox(), key)
+            self.assertNotEqual(first.tobytes(), later.tobytes(), key)
+        bare, armed = everybody["battle311"][1], everybody["weapon00"][1]
+        self.assertEqual(bare.motions(), armed.motions())                    # the weapon moves with its owner
+        self.assertEqual((bare.rate, everybody["field064_00"][1].rate), (15, 30))
+        self.assertLessEqual(len(self.game.bodies), 12)
+
+    def test_the_animation_page(self):
+        import tkinter as tk
+        from ffd.titles.ff8psx.motion_tab import MotionTab
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        try:
+            root.withdraw()
+            page = MotionTab(root, self.data)
+            page.on_data_change()
+            page.size.set("256")
+            page.show("weapon00", 9)
+            self.assertEqual((page.group.get(), page.count), ("The party in battle", 10))
+            before = page._frame(0).tobytes()
+            page._from = (0, page.turn.get(), 0, page._tilt)
+            page._dragged(type("Event", (), {"x": 0, "y": 60}))              # down: seen from higher up
+            self.assertEqual(page._tilt, 40)
+            self.assertNotEqual(page._frame(0).tobytes(), before)
+            page.show("field064_00")
+            self.assertEqual(page.group.get(), "In the fields")
+            page.destroy()
+        finally:
+            root.destroy()
+            gc.collect()
 
 if __name__ == "__main__":
     unittest.main()

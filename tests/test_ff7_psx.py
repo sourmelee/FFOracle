@@ -11,7 +11,7 @@ from ffd import titles
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.titles.ff7psx.data import KEY, SQUARE, WORLDS, game_of, name_of
-from ffd.titles.ff7psx.pictures import BODIES, Fighter, Figure, actors, armed
+from ffd.titles.ff7psx.pictures import BODIES, LISTS, Fighter, Figure, actors, armed
 from ffd.titles.ff7psx.scripts import Ff7AiService, Ff7EventService
 from ffd.titles.ff7psx.tables import TABLES
 from ffd.titles.ffsentinel import load_json, tool
@@ -195,7 +195,7 @@ class RetailTests(unittest.TestCase):
         self.assertLessEqual(len(kept), 12)
 
     def test_motions(self):
-        everybody = {key: actor for key, _name, _group, actor in actors(self.game)}
+        everybody = {key: actor for group in LISTS for key, _name, actor in actors(self.game, group)}
         self.assertEqual(len(everybody), 5652 + 370)
         for key in ("battle_cloud", "weapon038", "enemy022", "field332_03", "world_member0"):
             actor = everybody[key]

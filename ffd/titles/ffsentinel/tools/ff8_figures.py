@@ -25,8 +25,9 @@ END = 0xEEEEEEEE
 
 
 class Figures:
-    def __init__(self, disc, n):
-        self.number = n; self.b = b = disc.read('field/%d' % (3 * n + 2)); self.entries = []; self.problems = []; at = 0; self.named = True
+    def __init__(self, disc, n, head=False):
+        """`head`: only the first sector, which holds the list; the blocks are not there then."""
+        at, size = disc.files['field/%d' % (3 * n + 2)]; self.number = n; self.b = b = disc.cd.read(at, min(size, 2048) if head else size); self.entries = []; self.problems = []; at = 0; self.named = True
         while at + 12 <= len(b):
             place, size, second, kind = struct.unpack_from('<4I', b, at)
             if place == 0: break

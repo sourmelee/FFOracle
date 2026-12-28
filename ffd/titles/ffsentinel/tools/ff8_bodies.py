@@ -195,7 +195,22 @@ def monster(disc, n):
 
 MEMBERS = 311, 360                                                                    # the party's bodies and weapons; 320 is empty
 WHO = {311: 'Squall', 312: 'Squall in uniform', 321: 'Zell', 322: 'Zell in uniform', 327: 'Irvine', 332: 'Quistis', 337: 'Rinoa', 343: 'Selphie', 344: 'Selphie in uniform', 349: 'Seifer', 351: 'Edea', 352: 'Laguna', 353: 'Laguna in uniform',
-       355: 'Kiros', 356: 'Kiros in uniform', 358: 'Ward', 359: 'Ward in uniform'}                 # by what one sees when they are drawn; the weapons behind a body are its own: they have as many motions
+       355: 'Kiros', 356: 'Kiros in uniform', 358: 'Ward', 359: 'Ward in uniform'}                 # named by what one sees when they are drawn, and in the order of the program's lists (`files_of`)
+
+
+BODIES_AT, WEAPONS_AT = 0x800E3E24, 0x800E3E50
+
+
+def files_of(disc):
+    """{member 0 to 10: (his bodies, his weapons)} as files of `battle/`, by the two lists of the program (the loaders 800B9BF8 and 800B9F34 of bodies, 800BA2D0 and 800BA640 of weapons, look them up by member and costume, by member and the step of the
+    weapon (byte 6 of its row in the kernel), and read the file after the number they find). Edea has no weapon of her own."""
+    b = disc.read('root/25'); word = lambda at, form: struct.unpack_from(form, b, at - 0x80098000); bodies = word(BODIES_AT, '<11I'); weapons = word(WEAPONS_AT, '<11I'); starts = sorted(x for x in bodies + weapons if x) + [BODIES_AT]; out = {}
+    for m, pair in enumerate(zip(bodies, weapons)):
+        both = []
+        for at in pair:
+            end = starts[starts.index(at) + 1] if at else at; both.append(list(dict.fromkeys(v + 1 for v in word(at, '<%dh' % ((end - at) // 2)) if v)) if at else [])
+        out[m] = tuple(both)
+    return out
 
 
 def member(disc, n):

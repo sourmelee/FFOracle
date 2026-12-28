@@ -251,6 +251,11 @@ games: equal to the last dot. Open: sound effects are listed, not played; damage
 and `ff3_nds_menus.py`. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff3_nds` 20 of 20; every one of the 440 pictures drawn; the four pages looked at as pictures of the window.
 Not run: Windows, the window by hand, and the MIDI files beside the console's sound (notes, lengths and loops are read; the instrument numbers are those of the song's own bank, so a player's own instruments are other ones; the bank's recordings are offered as WAV). Next for this entry: the save, effects, then the models.
 
+**Unreleased, 2026-12-28: the Animation page for Final Fantasy VIII** (owner's order: after the story list; the next version number is not agreed yet). `ffd/titles/motion_tab.py` is the
+page, `ffd/titles/actors.py` its bodies; a game joins with a subclass that names its edition and groups and lists `(key, name, actor)` for a group, the capability `animation` in `editions.py` and a line in
+`registry.py`. Final Fantasy VIII's bodies come from FFSentinel's `ff8_actors.py` (copied) through `pictures.Body`, which keeps the last twelve with their picture memory. The gallery uses
+the same bodies. Tests: `tests/test_ff8_psx.py` (`test_motions`, `test_the_animation_page`), `tests/test_ff7_psx.py`; 38 passed with both discs on Linux, nothing was run on Windows.
+
 **Unreleased, 2026-12-28: a field of Final Fantasy VII at any point of the story** (owner: a story list "for every game too"; the next version number is not agreed yet).
 `Ff7Game.map_states` lists a new game and every number a field's scripts compare the progress (saved word 0) with; `moment(number, state)` follows the scripts that run at once
 (FFSentinel's `ff7_scene.Moment`, copied); `objects` and `map_image` take the state as Final Fantasy VIII's do. `rom_common.story_points` words the list for both games and marks the points
@@ -354,7 +359,7 @@ installed there, and the other three look for the Android and Mobile files of Di
 **Part of 0.64.0, 2026-12-26: Final Fantasy VII for PlayStation.** `ffd/titles/ff7psx/` (edition `ff7-psx`, first disc, USA) and `ffd/titles/psx3d.py`, which paints polygons as the console does. Readers and evidence are FFSentinel's `ff7_*.py`, synced copies in
 `ffd/titles/ffsentinel/`. What each page shows and what is missing: [Other games](../architecture/other_games.md#final-fantasy-vii-on-playstation-what-is-there). Accepted decisions: the owner's order is VII, VIII, IX, then III and IV for the DS; films are skipped; saves wait for real ones.
 Checked: `tests/test_ff7_psx.py`, 17 tests, of which 9 read a disc (`FF7_PSX_DISC`); every page opened with the disc; every part exported. Found on the way: readers kept each figure's picture memory, about 5 MB, for good; `Game.kept(..., last=n)` now bounds it.
-The Animation page (`motion_tab.py`) plays `pictures.Actor`: a body with motions, drawn at a frame and an angle.
+The Animation page (`ffd/titles/motion_tab.py`, one for all such games) plays `ffd/titles/actors.py`'s `Actor`: a body with motions, drawn at a frame, an angle and a tilt.
 Next: the shows of spells, which are programs of the console and need a bench for its processor; they wait until VIII and IX are in (owner, 2026-12-27). FFSentinel has such a bench since 2026-12-27 (`r3000.py`, not copied here yet) and the rules of Materia checked on it.
 
 **0.63.0, 2026-12-25** (owner: "Absolutely"): the entries for i-mode phones and MSX2 below, with what other sessions had put on `main`: games made with FFArchitect in Sources and in the Save Editor, and the lost phone chapters rebuilt in one go.

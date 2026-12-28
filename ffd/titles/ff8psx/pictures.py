@@ -1,105 +1,134 @@
-"""Pictures of Final Fantasy VIII for PlayStation: the figures of the fields, those of the world map with its vehicles, the monsters
-and the grounds of battle, painted from their polygons. No Tk."""
+"""Pictures of Final Fantasy VIII for PlayStation: the figures of the fields, those of the world map with its vehicles, the party and the
+monsters of battle with their motions, and the grounds of battle, painted from their polygons. No Tk."""
 from __future__ import annotations
+
+from collections import OrderedDict
 
 from PIL import Image
 
+from ..actors import Actor
 from ..ffsentinel import tool
 from ..rom_common import Picture
 
-SIZE = (200, 280)
-TURN = 2048 + 340                          # steps of 4,096 about the figure: from the front, a little to one side
+GROUPS = PARTY, MONSTERS, WORLD, FIELDS = ("The party in battle", "Monsters", "On the world map", "In the fields")
+KEPT = 12                                  # bodies with their picture memory (some 5 MB each)
 
 
-def _painted(body, block, motions, places) -> Image.Image:
-    figures = tool("ff8_figures")
-    frames = [m for m in motions if m[0]]
-    position, turns = figures.frame(block, frames[0][2], frames[0][1], 0) if frames else ((0, 0, 0), [(0, 0, 0)] * len(body.bones))
-    w, h, rgba = figures.paint(body, body.pose(position, turns), figures.pictures_of(block, places), TURN, *SIZE)
-    return Image.frombytes("RGBA", (w, h), rgba)
+class Body(Actor):
+    """A figure as FFSentinel's ``ff8_actors`` gives it; ``make`` reads it when it is first drawn, and only the last ones stay."""
+    tilt = 10                              # of the reader's choice, as the turn is
+
+    def __init__(self, game, key, make, rate=30):
+        super().__init__(game)
+        self.key, self.make, self.rate = key, make, rate
+
+    def _made(self):
+        kept = self.game.bodies
+        if self.key not in kept:
+            body = self.make()
+            kept[self.key] = body, body.memory(), body.motions()
+            while len(kept) > KEPT:
+                kept.popitem(last=False)
+        kept.move_to_end(self.key)
+        return kept[self.key]
+
+    @property
+    def first(self):
+        return next((k for k, n in enumerate(self.motions()) if n), 0)
+
+    def motions(self):
+        return self._made()[2]
+
+    def _polygons(self, motion, frame, root):
+        return self._made()[0].polygons(motion if motion < len(self.motions()) else 0, frame, root)
+
+    def _memory(self):
+        return self._made()[1]
 
 
-def _shared(game, n) -> Image.Image:
-    shared = tool("ff8_figures").Shared(game.disc, n)
-    return _painted(shared.body, shared.b, shared.rest, shared.pictures)
-
-
-def _own(game, number, i) -> Image.Image:
-    figures = tool("ff8_figures")
-    listed = figures.Figures(game.disc, number)
-    entry, block = listed.entries[i], listed.unpacked(i)
-    body = figures.Body(block, entry["body"])
-    return _painted(body, block, figures.motions(block, body.motions_at)[0], entry["pictures"])
-
-
-def _walker(game, kind) -> Image.Image:
-    w, h, rgba = game.walkers.paint(kind, 0, 0, TURN, *SIZE)
-    return Image.frombytes("RGBA", (w, h), rgba)
-
-
-def _thing(game, kind) -> Image.Image:
-    w, h, rgba = tool("ff8_world").Thing(game.world_file, kind).paint(30, 20, SIZE[1])
-    return Image.frombytes("RGBA", (w, h), rgba)
-
-
-def _of_the_world(game):
-    world = tool("ff8_world")
-    for kind, name in world.KINDS.items():
-        make = _walker if kind < world.FIRST_MODEL else _thing
-        yield Picture(f"world{kind:02x}", f"{name[0].upper()}{name[1:]} (kind {kind:X}h)", "The world map: figures, vehicles and things", lambda kind=kind, make=make: make(game, kind))
-
-
-def _member(game, n) -> Image.Image:
-    body = tool("ff8_bodies").member(game.disc, n)[1]
-    frames = next((f for k in range(len(body.motions)) for f in [body.frames(k)[0]] if f), [None])
-    w, h, rgba = body.paint(frames[0], 30, 10, SIZE[1])
-    return Image.frombytes("RGBA", (w, h), rgba)
+def _fighter(game, key, make):
+    return Body(game, key, make, tool("ff8_actors").Fighter.rate)
 
 
 def _party(game):
-    """The party as it stands in battle, each body with its weapons behind it."""
-    bodies, owner, count = tool("ff8_bodies"), "", 0
-    first, last = bodies.MEMBERS
-    for n in range(first, last + 1):
-        kind, body = bodies.member(game.disc, n)
-        if n in bodies.WHO:
-            owner, count = bodies.WHO[n].split(" in ")[0], 0
-            yield Picture(f"battle{n}", bodies.WHO[n], "The party in battle", lambda n=n: _member(game, n))
-        elif body is not None:
-            count += 1
-            yield Picture(f"battle{n}", f"{owner}, weapon {count}", "The party's weapons", lambda n=n: _member(game, n))
+    """The party as it stands in battle: every body in its costumes, then with each of its weapons in hand (those worn on the hands have no body)."""
+    bodies, reader = tool("ff8_bodies"), tool("ff8_actors")
+    for member, (own, _arms) in bodies.files_of(game.disc).items():
+        for n in own:
+            yield f"battle{n}", bodies.WHO[n], PARTY, _fighter(game, f"battle{n}", lambda n=n: reader.member(game.disc, n))
+        for i, (name, body, weapon) in enumerate(reader.party(game.disc)):
+            if weapon and body == own[0]:
+                yield (f"weapon{i:02d}", f"{reader.MEMBERS[member]}, {name}", PARTY, _fighter(game, f"weapon{i:02d}", lambda b=body, w=weapon: reader.armed(game.disc, b, w)))
+
+
+def _weapons(game):
+    reader = tool("ff8_actors")
+    for i, (name, body, weapon) in enumerate(reader.party(game.disc)):
+        if weapon:
+            yield f"arm{i:02d}", f"{name}, {tool('ff8_bodies').WHO[body]}", "The party's weapons", _fighter(game, f"arm{i:02d}", lambda n=weapon: reader.member(game.disc, n))
+
+
+def _enemies(game):
+    for n, m in game.monsters.items():
+        yield f"monster{n:03d}", f"{n}  {m.name}", MONSTERS, _fighter(game, f"monster{n:03d}", lambda n=n: tool("ff8_actors").monster(game.disc, n))
+
+
+def _of_the_world(game):
+    world, reader = tool("ff8_world"), tool("ff8_actors")
+    for kind, name in world.KINDS.items():
+        if kind < world.FIRST_MODEL:
+            make = lambda kind=kind: reader.walker(game.walkers, kind)
+        else:
+            make = lambda kind=kind: reader.Vehicle(world.Thing(game.world_file, kind))
+        yield f"world{kind:02x}", f"{name[0].upper()}{name[1:]} (kind {kind:X}h)", WORLD, Body(game, f"world{kind:02x}", make)
+
+
+def cast_name(n) -> str:
+    """A shared body of the fields: whose it is by the scripts, else its number."""
+    reader = tool("ff8_actors")
+    return f"{reader.MEMBERS[reader.CAST[n]]}, shared body {n}" if n in reader.CAST else f"Shared body {n}"
+
+
+def _of_the_fields(game):
+    """Every figure of every field, with the motions it has there."""
+    reader = tool("ff8_actors")
+    for number in game.fields:
+        for i, (name, shared, make) in enumerate(reader.people(game.disc, number, game.cast)):
+            if make:
+                yield (f"field{number:03d}_{i:02d}", f"{cast_name(shared) if shared is not None else name}, {game.place(number)}", FIELDS, Body(game, f"field{number:03d}_{i:02d}", make))
+
+
+def actors(game, group):
+    """(key, name, actor) of every figure of a group, for the page that plays their motions."""
+    return [(key, name, actor) for key, name, _g, actor in {PARTY: _party, MONSTERS: _enemies, WORLD: _of_the_world, FIELDS: _of_the_fields}[group](game)]
+
+
+def _pictures(rows, group=None):
+    return (Picture(key, name, group or its, actor.draw) for key, name, its, actor in rows)
 
 
 def _characters(game):
-    figures = tool("ff8_figures")
+    """The cast once each, then every other figure of the fields once, the party in battle, its weapons, the world."""
+    figures, reader = tool("ff8_figures"), tool("ff8_actors")
     for n in range(76):
         if game.disc.files["module/%d" % n][1] >= 64:
-            yield Picture(f"cast{n:02d}", f"shared body {n}", "The cast (shared bodies)", lambda n=n: _shared(game, n))
+            def make(n=n):
+                shared = figures.Shared(game.disc, n)
+                return reader.Person(shared.body, shared.b, shared.pictures, shared.b, shared.rest)
+            yield Picture(f"cast{n:02d}", cast_name(n), "The cast (shared bodies)", Body(game, f"cast{n:02d}", make).draw)
     seen = set()
     for number, f in game.fields.items():
-        try:
-            listed = figures.Figures(game.disc, number)
-        except Exception:
-            continue
-        if not listed.named:
-            continue
-        for i, entry in enumerate(listed.entries):
-            if entry["shared"] is None and entry["name"] not in seen and not any(mark & 0x80 for _p, mark in entry["pictures"]):
-                seen.add(entry["name"])
-                yield Picture(f"field{number:03d}_{i:02d}", f"{entry['name']} ({f.name})", "People and things of the fields", lambda number=number, i=i: _own(game, number, i))
-    yield from _party(game)
-    yield from _of_the_world(game)
-
-
-def _monster(game, n) -> Image.Image:
-    body = tool("ff8_bodies").monster(game.disc, n)
-    w, h, rgba = body.paint(body.frames(0)[0][0], 30, 10, SIZE[1])         # the first frame of its first motion
-    return Image.frombytes("RGBA", (w, h), rgba)
+        for i, (name, shared, make) in enumerate(reader.people(game.disc, number, game.cast)):
+            if make and shared is None and name not in seen:
+                seen.add(name)
+                yield Picture(f"field{number:03d}_{i:02d}", f"{name} ({f.name})", "People and things of the fields", Body(game, f"field{number:03d}_{i:02d}", make).draw)
+    yield from _pictures(_party(game))
+    yield from _pictures(_weapons(game))
+    yield from _pictures(_of_the_world(game), "The world map: figures, vehicles and things")
 
 
 def _monsters(game):
-    for n, m in game.monsters.items():
-        yield Picture(f"monster{n:03d}", f"{n}  {m.name}", "Monsters", lambda n=n: _monster(game, n))
+    yield from _pictures(_enemies(game))
 
 
 def _ground(game, n) -> Image.Image:

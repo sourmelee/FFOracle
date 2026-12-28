@@ -31,7 +31,18 @@ commit as the changelog entry.
 - **Final Fantasy VII (PlayStation), Maps**: the list *Story* shows a field at any point of the story: a new game, and every number the field's scripts compare the story's progress with
   (391 of 703 fields, 281 numbers). The scripts that run at once are followed with their conditions, so people come, go and move, and the picture shows the pieces they switch on then.
   Taken as in a new game: Cloud alone in the party, every other saved number zero. Reader: FFSentinel's `ff7_scene.py` (copied).
+- **Final Fantasy VIII (PlayStation), Animation**: every figure plays its motions: the party in battle in all costumes and with each weapon in hand (weapons move with their owner, frame by
+  frame), 143 monsters, the figures, vehicles and things of the world map, and 2,629 figures of the fields with the motions they have there. Turn, size, speed, single frames, save as picture
+  or animated PNG, as for Final Fantasy VII. The pace of the fields (30 frames a second) is read from the program, that of battle (15) is by how it looks. Reader: FFSentinel's
+  `ff8_actors.py` (copied).
+- **Animation** (Final Fantasy VII and VIII): dragging up or down looks at a figure from below or above.
 - **Maps, *Story*** (Final Fantasy VII and VIII): a point at which the map looks the same as at the one before it says so.
+
+### Changed
+
+- **Final Fantasy VIII (PlayStation), Characters and Monsters**: pictures are painted by the fast painter, 256 × 256 with a clear ground (521 of them in 36 seconds); weapons carry their names
+  from the kernel's table and stand in their owner's hands; 39 shared bodies of the fields say whose they are.
+- The Animation page is one page for all games whose figures are polygons (`ffd/titles/motion_tab.py`, bodies in `ffd/titles/actors.py`); it lists a group of figures when it is first opened.
 
 ### Fixed
 

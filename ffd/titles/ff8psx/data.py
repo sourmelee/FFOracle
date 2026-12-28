@@ -6,6 +6,7 @@ painted pictures, walking ground and figures. Places are painted pictures with a
 from __future__ import annotations
 
 import re
+from collections import OrderedDict
 from functools import cached_property
 from typing import Dict, List, Optional
 
@@ -46,6 +47,8 @@ class Ff8Game:
     def __init__(self, path, version: str = "USA"):
         self.path, self.disc, self.version = str(path), tool("ff8_psx").Disc(str(path)), f"PlayStation, {version}"
         self._images, self._objects = {}, {}
+        self.bodies = OrderedDict()            # figures with their picture memory, those used last (``pictures.Body``)
+        self.cast = {}                         # the shared bodies of the fields
 
     @property
     def fingerprint(self) -> str:
