@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Final Fantasy VIII, PlayStation: the bodies of battle: a monster's bones, corners, faces, motions and pictures, posed and painted.
+
+  python3 -B tools/ff8_bodies.py DISC --check                              every monster: each part read to its end
+  python3 -B tools/ff8_bodies.py DISC --list                               bones, corners, faces, motions and pictures of each
+  python3 -B tools/ff8_bodies.py DISC --draw N --out OUT.png [--motion 0] [--frame 0] [--turn 30] [--tilt 10] [--size 320]
+  python3 -B tools/ff8_bodies.py DISC --sheet OUT.png [--from 0 --to 40]   many on one sheet
+
+A monster is one file (`battle/167` to `310`) of eleven parts; here are parts 1, 2, 3 and 11. From the battle program `root/25`, loaded at 80098000:
+1  the bones: 16 bytes (how many, a scale, place of the figure, all else open), then 48 bytes a bone: the bone it hangs on (-1 none), its length, room for its turns, scale and matrix (800BC420).
+2  the body: how many objects, their places; an object: how many groups; a group: its bone, how many corners, corners of three numbers; then triangles, squares, two counts more (zero), four
+   bytes; triangles of 16 bytes, squares of 20 (800BB1B4, 800BB3F8). The last four bytes of the part count the corners of the largest object.
+3  the motions: how many, their places; a motion: how many frames, then a stream of bits, the lowest first (800BCA3C): for every frame how the figure's place changes and how each bone's three
+   turns change from the frame before; the first frame starts from zero (800BCF6C).
+11 the pictures in the console's TIM form, each with the place where it goes in the picture memory; the faces name pages and colours by those places.
+The height counts downward. Pictures of the game do not go into the repository.
+"""
+import argparse, collections, math, os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ff8_psx as X
+
+FIRST, LAST = 167, 310
+PLACE_BITS, TURN_BITS = (3, 6, 9, 16), (3, 6, 8, 12)                                    # the widths a number of two bits chooses from (800E3F14 and 800E3F18 of the battle program)
+
+
+class Bits:
+    def __init__(self, b, at): self.b, self.n = b, 8 * at
+    def take(self, many):
+        """800BC818: the next `many` bits, the lowest first, as a number with a sign."""
+        at, off = self.n >> 3, self.n & 7; v = int.from_bytes(self.b[at:at + 4], 'little') >> off & (1 << many) - 1; self.n += many; return v - (1 << many) if many and v >> many - 1 else v
+    def place(self): k = self.take(2) & 3; return self.take(PLACE_BITS[k])               # 800BC88C
+    def turn(self):                                                                     # 800BC908
+        if not self.take(1): return 0
+        k = self.take(2) & 3; return self.take(TURN_BITS[k])
+    def scale(self): return self.take(16) + 1024 if self.take(1) else 1024               # 800BC9C8
+
+
+def _turn(axis, steps):
+    c, s = math.cos(math.pi * steps / 2048), math.sin(math.pi * steps / 2048)
+    return ((1, 0, 0), (0, c, -s), (0, s, c)) if axis == 0 else ((c, 0, s), (0, 1, 0), (-s, 0, c)) if axis == 1 else ((c, -s, 0), (s, c, 0), (0, 0, 1))
+
+
+def _mul(a, b): return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+
+
+class Body:
+    def __init__(self, b, bones, body, motions=None, pictures=None):
+        """`b`: the file; the others are (place, end) of the parts."""
+        self.b = b; self.problems = []; self.bones = []; self.objects = []; self.motions = []; self.pictures = []; self.leftovers = 0
+        self._bones(*bones); self._body(*body)
+        if motions: self._motions(*motions)
+        if pictures: self._pictures(*pictures)
+
+    def _bones(self, a, e):
+        many, self.mark, self.scale = struct.unpack_from('<BBh', self.b, a); self.head = self.b[a:a + 16]
+        if a + 16 + 48 * many != e: self.problems.append('the bones do not fill their part: %d of %d bytes' % (16 + 48 * many, e - a)); return
+        for i in range(many):
+            parent, length = struct.unpack_from('<2h', self.b, a + 16 + 48 * i); self.bones.append((parent, length))
+            if not -1 <= parent < i or (parent == -1) != (i == 0): self.problems.append('bone %d hangs on %d' % (i, parent))
+            if any(self.b[a + 20 + 48 * i:a + 64 + 48 * i]):                                    # leftovers of the makers' memory, only from the 67th bone on; the program writes over them
+                self.leftovers += 1
+                if i < 66: self.problems.append('bone %d has more than the bone it hangs on and a length' % i)
+
+    def _body(self, a, e):
+        many = struct.unpack_from('<I', self.b, a)[0]; at = struct.unpack_from('<%dI' % many, self.b, a + 4); self.corner_count = struct.unpack_from('<I', self.b, e - 4)[0]; end = a + 4 + 4 * many
+        for o in at:
+            q = a + o
+            if q != end: self.problems.append('an object does not begin where the last ended (%d of %d)' % (q - a, end - a))
+            groups = []; n = struct.unpack_from('<H', self.b, q)[0]; q += 2; corners = []
+            for _ in range(n):
+                bone, k = struct.unpack_from('<2H', self.b, q); q += 4; groups.append((bone, k)); corners += [(bone, struct.unpack_from('<3h', self.b, q + 6 * i)) for i in range(k)]; q += 6 * k
+                if bone >= len(self.bones): self.problems.append('corners on bone %d, which is not there' % bone)
+            q = a + ((q - a + 3) & ~3); triangles, squares, more, more2 = struct.unpack_from('<4H', self.b, q); rest = self.b[q + 8:q + 12]; q += 12; faces = []
+            if more or more2 or any(rest): self.problems.append('faces of another kind: %d, %d, %s' % (more, more2, rest.hex()))
+            for i in range(triangles):
+                x, y, z, w, u0, colours, u1, page = struct.unpack_from('<8H', self.b, q); q += 16; faces.append(((x & 0xFFF, y, z), [(v & 255, v >> 8) for v in (u0, u1, w)], colours, page, x >> 12))
+            for i in range(squares):
+                x, y, z, w, u0, colours, u1, page, u2, u3 = struct.unpack_from('<10H', self.b, q); q += 20; faces.append(((x & 0xFFF, y, z, w), [(v & 255, v >> 8) for v in (u0, u1, u2, u3)], colours, page, x >> 12))
+            if any(c >= len(corners) for f in faces for c in f[0]): self.problems.append('a face names a corner that is not there')
+            self.objects.append({'groups': groups, 'corners': corners, 'faces': faces, 'triangles': triangles}); end = q
+        if end + 4 != e: self.problems.append('the body ends at %d of %d' % (end - a, e - a))
+        if self.objects and max(len(o['corners']) for o in self.objects) != self.corner_count: self.problems.append('the part does not end with the corners of its largest object')
+
+    def _motions(self, a, e):
+        many = struct.unpack_from('<I', self.b, a)[0]; at = struct.unpack_from('<%dI' % many, self.b, a + 4)
+        self.motions = [(self.b[a + o], a + o + 1) for o in at]; self.motions_end = e; self.motion_ends = [a + o for o in at[1:]] + [e]
+
+    def frames(self, k):
+        """Every frame of a motion: [(place, [turns of each bone], [scales or None])]; and how many bits the stream took."""
+        many, at = self.motions[k]; s = Bits(self.b, at); place = [0, 0, 0]; turns = [[0, 0, 0] for _ in self.bones]; out = []
+        for _ in range(many):
+            for i in range(3): place[i] += s.place()
+            scaled = s.take(1) & 1; scales = []
+            for t in turns:
+                for i in range(3): t[i] += s.turn()
+                if scaled: scales.append(tuple(s.scale() for _i in range(3)))
+            out.append((tuple(place), [tuple(t) for t in turns], scales or None))
+        return out, s.n - 8 * at
+
+    def _pictures(self, a, e):
+        many = struct.unpack_from('<I', self.b, a)[0]; at = struct.unpack_from('<%dI' % (many + 1), self.b, a + 4); self.v = {}
+        for o in at[:-1]:
+            t = a + o; magic, flag, size, cx, cy, cw, ch = struct.unpack_from('<3I4H', self.b, t); i = t + 8 + size; size2, x, y, w, h = struct.unpack_from('<I4H', self.b, i)
+            if magic != 0x10 or flag not in (8, 9) or size != 12 + 2 * cw * ch or size2 != 12 + 2 * w * h: self.problems.append('a picture is not in the known form'); continue
+            self.pictures.append(((cx, cy, cw, ch), (x, y, w, h)))
+            for p, (px, py, pw, ph) in ((t + 20, (cx, cy, cw, ch)), (i + 12, (x, y, w, h))):
+                for j in range(ph): self.v.update({(py + j) * 1024 + px + n: v for n, v in enumerate(struct.unpack_from('<%dH' % pw, self.b, p + 2 * pw * j))})
+        if at and a + at[-1] != e: self.problems.append('the pictures end at %d of %d' % (at[-1], e - a))
+
+    def texel(self, colours, page, u, v):
+        tx, ty, cx, cy = (page & 15) * 64, (page >> 4 & 1) * 256, (colours & 63) * 16, colours >> 6; eight = page >> 7 & 3 == 1; word = self.v.get((ty + v) * 1024 + tx + (u >> 1 if eight else u >> 2))
+        return None if word is None else self.v.get(cy * 1024 + cx + (word >> 8 * (u & 1) & 255 if eight else word >> 4 * (u & 3) & 15))
+
+    def outside(self): return sum(any(self.texel(c, p, u, v) is None for u, v in uv) for o in self.objects for _k, uv, c, p, _m in o['faces'])
+
+    def pose(self, frame=None, order=(1, 0, 2)):
+        """Where every corner stands: [[(x, y, z)] for each object], by the routine 800BC420: a bone starts at the end of the one it hangs on (its length along its own z) and turns by Y times X times Z,
+        4,096 steps to a turn; the first is scaled by the scale over 4,096 and stands at the place times the scale over 256."""
+        place, turns, scales = frame or ((0, 0, 0), [(0, 0, 0)] * len(self.bones), None); f = self.scale / 4096; M = []; T = []; S = []
+        for i, ((parent, length), t) in enumerate(zip(self.bones, turns)):
+            R = _mul(_mul(_turn(order[0], t[order[0]]), _turn(order[1], t[order[1]])), _turn(order[2], t[order[2]])); own = scales[i] if scales else (1024,) * 3
+            if parent < 0: M.append(tuple(tuple(v * f for v in row) for row in R)); T.append(tuple(p * self.scale / 256 for p in place)); S.append([v / 1024 for v in own]); continue
+            m, at, s, L = M[parent], T[parent], S[parent], self.bones[parent][1]; s2 = [s[k] * own[k] / 1024 for k in range(3)]
+            T.append(tuple(at[r] + m[r][2] * s[2] * L for r in range(3))); M.append(_mul(m, R)); S.append(s2)
+        out = []
+        for o in self.objects:
+            q = []
+            for bone, (x, y, z) in o['corners']:
+                m, t, s = M[bone], T[bone], S[bone]; x, y, z = x * s[0], y * s[1], z * s[2]; q.append(tuple(t[r] + m[r][0] * x + m[r][1] * y + m[r][2] * z for r in range(3)))
+            out.append(q)
+        return out
+
+    def seams(self, posed):
+        """The summed length of the edges that join corners of two bones: short when the bones are turned the right way."""
+        return sum(math.dist(p[a], p[b]) for o, p in zip(self.objects, posed) for f in o['faces'] for a, b in zip(f[0], f[0][1:] + f[0][:1]) if o['corners'][a][0] != o['corners'][b][0])
+
+    def paint(self, frame=None, turn=30, tilt=10, size=320, hidden=()):
+        """(width, height, picture): turned about its height by `turn` degrees, seen from `tilt` degrees above. See-through faces are mixed half and half."""
+        a, b = math.radians(turn), math.radians(tilt); posed = self.pose(frame); seen = []
+        for k, p in enumerate(posed):
+            row = []
+            for x, y, z in p: across, deep = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a); row.append((across, y * math.cos(b) - deep * math.sin(b), deep * math.cos(b) + y * math.sin(b)))
+            seen.append(row)
+        every = [p for k, row in enumerate(seen) if k not in hidden for p in row]
+        if not every: return 1, 1, bytes(4)
+        x0, x1, y0, y1 = min(p[0] for p in every), max(p[0] for p in every), min(p[1] for p in every), max(p[1] for p in every); f = (size - 8) / max(x1 - x0, y1 - y0, 1e-6); w, h = int((x1 - x0) * f) + 8, int((y1 - y0) * f) + 8
+        near = [1e30] * (w * h); img = bytearray(4 * w * h); clear = {}
+        for through in (0, 1):
+            for k, o in enumerate(self.objects):
+                if k in hidden: continue
+                s = [((x - x0) * f + 4, (y - y0) * f + 4, d) for x, y, d in seen[k]]
+                for cs, uv, colours, page, _mark in o['faces']:
+                    if bool(page >> 9) != bool(through): continue
+                    key = colours, page
+                    if key not in clear: clear[key] = {}
+                    kept = clear[key]
+                    for i, j, l in ((0, 1, 2),) if len(cs) == 3 else ((0, 1, 2), (1, 3, 2)):
+                        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = s[cs[i]], s[cs[j]], s[cs[l]]; area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+                        if abs(area) < 1e-9: continue
+                        for y in range(max(0, int(min(ay, by, cy))), min(h, int(max(ay, by, cy)) + 2)):
+                            for x in range(max(0, int(min(ax, bx, cx))), min(w, int(max(ax, bx, cx)) + 2)):
+                                q = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area; r = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area; p = 1 - q - r
+                                if p < 0 or q < 0 or r < 0: continue
+                                z = p * az + q * bz + r * cz; n = y * w + x
+                                if z >= near[n]: continue
+                                t = int(p * uv[i][0] + q * uv[j][0] + r * uv[l][0] + .5), int(p * uv[i][1] + q * uv[j][1] + r * uv[l][1] + .5)
+                                if t not in kept: kept[t] = self.texel(colours, page, *t)
+                                c = kept[t]
+                                if not c: continue
+                                rgb = [(c >> g & 31) * 255 // 31 for g in (0, 5, 10)]
+                                if through and img[4 * n + 3]: rgb = [(m + v) // 2 for m, v in zip(rgb, img[4 * n:4 * n + 3])]
+                                else: near[n] = z
+                                img[4 * n:4 * n + 4] = bytes(rgb) + b'\xff'
+        return w, h, bytes(img)
+
+
+def monster(disc, n):
+    """The body of monster n (0 to 143), or None for the stand-in."""
+    b = disc.read('battle/%d' % (FIRST + n))
+    if struct.unpack_from('<I', b)[0] != 11: return None
+    at = struct.unpack_from('<12I', b, 4); return Body(b, (at[0], at[1]), (at[1], at[2]), (at[2], at[3]), (at[10], at[11]))
+
+
+def check(disc):
+    """(counts, what does not fit) for every monster."""
+    c = collections.Counter(); bad = []; best = collections.Counter(); left = collections.Counter()
+    for n in range(LAST - FIRST + 1):
+        m = monster(disc, n)
+        if m is None: c['stand-ins'] += 1; continue
+        bad += ['monster %d: %s' % (n, p) for p in m.problems]; c['monsters'] += 1; c['bones'] += len(m.bones); c['bones with leftovers'] += m.leftovers; c['objects'] += len(m.objects); c['corners'] += sum(len(o['corners']) for o in m.objects); c['faces'] += sum(len(o['faces']) for o in m.objects); c['pictures'] += len(m.pictures)
+        c['faces outside the pictures'] += m.outside(); c['motions'] += len(m.motions); first = None
+        for k in range(len(m.motions)):
+            got, bits = m.frames(k); c['frames'] += len(got); end = m.motions[k][1] + (bits + 7) // 8; c['frames with scales'] += sum(f[2] is not None for f in got); room = m.motion_ends[k] - end; left[room] += 1
+            if not 0 <= room < 5 or any(m.b[end:m.motion_ends[k]]): bad.append('monster %d: motion %d leaves %d bytes' % (n, k, room))
+            first = first or (got[0] if got else None)
+        if first and len(m.bones) > 1:
+            sums = {o: m.seams(m.pose(first, o)) for o in ((1, 0, 2), (0, 1, 2), (0, 2, 1), (1, 2, 0), (2, 0, 1), (2, 1, 0))}; low = min(sums.values()); win = [o for o, v in sums.items() if v <= low * 1.000001]
+            best['no difference' if len(win) == 6 else 'Y X Z alone' if win == [(1, 0, 2)] else 'Y X Z with others' if (1, 0, 2) in win else 'another'] += 1
+    c.update({'order of turns, ' + k: v for k, v in best.items()}); c.update({'motions with %d bytes behind' % k: v for k, v in left.items()}); return c, bad
+
+
+def main():
+    A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc'); A.add_argument('--check', action='store_true'); A.add_argument('--list', action='store_true'); A.add_argument('--draw', type=int); A.add_argument('--out')
+    A.add_argument('--motion', type=int, default=0); A.add_argument('--frame', type=int, default=0); A.add_argument('--turn', type=float, default=30); A.add_argument('--tilt', type=float, default=10); A.add_argument('--size', type=int, default=320); A.add_argument('--sheet')
+    A.add_argument('--from', type=int, default=0, dest='first'); A.add_argument('--to', type=int, default=143); a = A.parse_args(); d = X.Disc(a.disc)
+    import ff8_background as B, ff8_monsters
+    names = dict((i, m.name) for i, m in ff8_monsters.monsters(d)) if a.list or a.sheet else {}
+    if a.check: c, bad = check(d); print('\n'.join(bad[:20])); print('%s %s' % ('BAD' if bad else 'ok', dict(c))); return bool(bad)
+    if a.list:
+        for n in range(LAST - FIRST + 1):
+            m = monster(d, n)
+            if m: print('%3d %-24s %2d bones, %4d corners, %4d faces in %d objects, %2d motions (%s frames), %d pictures' % (n, names.get(n, '?'), len(m.bones), sum(len(o['corners']) for o in m.objects), sum(len(o['faces']) for o in m.objects), len(m.objects), len(m.motions), ' '.join(str(x[0]) for x in m.motions), len(m.pictures)))
+    if a.draw is not None: m = monster(d, a.draw); B.png(a.out, *m.paint(m.frames(a.motion)[0][a.frame], a.turn, a.tilt, a.size))
+    if a.sheet:
+        some = [n for n in range(a.first, a.to + 1) if monster(d, n)]; size = 180; across = 8; rows = (len(some) + across - 1) // across; sheet = bytearray(b'\x38\x30\x30\xff' * (across * size * rows * size))
+        for i, n in enumerate(some):
+            m = monster(d, n); w, h, img = m.paint(m.frames(0)[0][0], a.turn, a.tilt, size)
+            for y in range(h):
+                for x in range(w):
+                    q = 4 * (y * w + x)
+                    if img[q + 3]: p = 4 * ((i // across * size + y) * across * size + i % across * size + x); sheet[p:p + 4] = img[q:q + 4]
+        B.png(a.sheet, across * size, rows * size, bytes(sheet)); print(', '.join('%d %s' % (n, names.get(n)) for n in some))
+
+
+if __name__ == '__main__': sys.exit(main())

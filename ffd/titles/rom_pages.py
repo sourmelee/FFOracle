@@ -494,7 +494,9 @@ class MapTab(_Rom, TabBase):
         if item is None or self.app is None:
             return
         view = self.app.open_view(self._page("ScriptTab"))
-        if view is not None:
+        if view is not None and "script" in item:              # the item says which script puts it there: (group, number, event)
+            view.open_event(*item["script"])
+        elif view is not None:
             events = view.ev.events(0, self.current)["events"]
             index = next((i for i, e in enumerate(events) if self.game.starts(item, e["summary"])), 0)
             view.open_event(0, self.current, index)

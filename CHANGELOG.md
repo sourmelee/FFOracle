@@ -24,13 +24,22 @@ commit as the changelog entry.
   and rails included). The list *Story* holds the five states of the world (a number of the saved game; a new game is state 1): in each, other segments of the land stand in for parts
   of the map, as the program's own lists say. Marks: the 53 doorways into fields with the span of the story's progress in which each is open, the way one goes and the field (a
   doorway that is not on the map in the chosen state is listed with no place), and the draw points that count in that state with the spell each gives. The notes list what one meets
-  in each region on each kind of ground, with each battle's share. Reader: FFSentinel's `ff8_world.py` (copied).
+  in each region on each kind of ground, with each battle's share. Reader: FFSentinel's `ff8_world.py` (copied). The figures, vehicles and things that stand on the world are marked too
+  (*People*), each with its span of progress and a jump to the script that puts it there.
+- **Final Fantasy VIII (PlayStation), Script Tools and Text**: the world map's four parts of scripts (154: ways into fields, things, a number for four doorways, events) in words, line by
+  line, in a group of their own, linked to the fields and battles they lead to and found by Usage; the world's 151 texts and the names of 30 ways into fields.
+- **Final Fantasy VIII (PlayStation), Characters and Monsters**: the seven figures that walk the world, its 33 vehicles and things, and the 143 monsters, painted from their polygons and
+  pictures; a monster's picture also stands beside its record in the Data Browser. Reader: FFSentinel's `ff8_bodies.py` (copied).
 - **Final Fantasy III (Nintendo DS)**: the Battle Calculator has two more parts. *A turn*: who acts first (also with the chosen spell), the monster's actions in a turn, what
   poison and the airship's guns take from it. *What it leaves*: experience, gil, how often it leaves a thing and which, and what an action is worth to the job and to a hand
   (points, and the actions that make a job level). The Data Browser has *Guests who fight beside the party* (`npc_parameter`) with every field named: level, the five values,
   weapons, what each guest does and how often, and the lines it says. FFSentinel's rules now hold the battle whole (a whole action, the fallen, the end of a turn, guests,
   rewards); the pages show what of it is a number to look up. In *Battles* the second number of each kind is now `count_below`: the count of a kind is the larger of its
   least and a draw below that number, which is how the game makes up a battle (FFSentinel's `formation`).
+
+### Fixed
+
+- **Final Fantasy VIII (PlayStation), Maps**: a way out of a field to a number below 72 leads to the world map; it was shown as a field that is not on the disc. It opens the world now.
 
 ## [0.66.0] - 2026-12-28
 

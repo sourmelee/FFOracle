@@ -1,4 +1,4 @@
-"""Pictures of Final Fantasy VIII for PlayStation: the figures of the fields, painted from their polygons in their frame of rest. No Tk."""
+"""Pictures of Final Fantasy VIII for PlayStation: the figures of the fields, those of the world map with its vehicles, and the monsters, painted from their polygons. No Tk."""
 from __future__ import annotations
 
 from PIL import Image
@@ -31,6 +31,23 @@ def _own(game, number, i) -> Image.Image:
     return _painted(body, block, figures.motions(block, body.motions_at)[0], entry["pictures"])
 
 
+def _walker(game, kind) -> Image.Image:
+    w, h, rgba = game.walkers.paint(kind, 0, 0, TURN, *SIZE)
+    return Image.frombytes("RGBA", (w, h), rgba)
+
+
+def _thing(game, kind) -> Image.Image:
+    w, h, rgba = tool("ff8_world").Thing(game.world_file, kind).paint(30, 20, SIZE[1])
+    return Image.frombytes("RGBA", (w, h), rgba)
+
+
+def _of_the_world(game):
+    world = tool("ff8_world")
+    for kind, name in world.KINDS.items():
+        make = _walker if kind < world.FIRST_MODEL else _thing
+        yield Picture(f"world{kind:02x}", f"{name[0].upper()}{name[1:]} (kind {kind:X}h)", "The world map: figures, vehicles and things", lambda kind=kind, make=make: make(game, kind))
+
+
 def _characters(game):
     figures = tool("ff8_figures")
     for n in range(76):
@@ -48,9 +65,21 @@ def _characters(game):
             if entry["shared"] is None and entry["name"] not in seen and not any(mark & 0x80 for _p, mark in entry["pictures"]):
                 seen.add(entry["name"])
                 yield Picture(f"field{number:03d}_{i:02d}", f"{entry['name']} ({f.name})", "People and things of the fields", lambda number=number, i=i: _own(game, number, i))
+    yield from _of_the_world(game)
 
 
-KINDS = {"characters": _characters, "monsters": lambda _g: (), "tilesets": lambda _g: (), "backgrounds": lambda _g: (), "effects": lambda _g: (), "interface": lambda _g: ()}
+def _monster(game, n) -> Image.Image:
+    body = tool("ff8_bodies").monster(game.disc, n)
+    w, h, rgba = body.paint(body.frames(0)[0][0], 30, 10, SIZE[1])         # the first frame of its first motion
+    return Image.frombytes("RGBA", (w, h), rgba)
+
+
+def _monsters(game):
+    for n, m in game.monsters.items():
+        yield Picture(f"monster{n:03d}", f"{n}  {m.name}", "Monsters", lambda n=n: _monster(game, n))
+
+
+KINDS = {"characters": _characters, "monsters": _monsters, "tilesets": lambda _g: (), "backgrounds": lambda _g: (), "effects": lambda _g: (), "interface": lambda _g: ()}
 
 
 def pictures(game, kind: str):

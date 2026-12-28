@@ -185,13 +185,14 @@ def wire(corners, faces, width=240, height=280):
 
 
 def picture(b, at):
-    """A picture in the console's TIM form with a list of 256 colours: (width, height, the RGBA of its pixels row by row; a colour of all zeros is see-through)."""
-    kind, size, cx, cy, cw, ch = struct.unpack_from('<4xII4H', b, at)
-    if kind != 9 or cw * ch < 256: raise ValueError('not a picture of 256 colours at %Xh' % at)
+    """A picture in the console's TIM form with a list of 256 or 16 colours: (width, height, the RGBA of its pixels row by row; a colour of all zeros is see-through)."""
+    kind, size, cx, cy, cw, ch = struct.unpack_from('<4xII4H', b, at); many = {9: 256, 8: 16}.get(kind)
+    if many is None or cw * ch < many: raise ValueError('not a picture of 256 or 16 colours at %Xh' % at)
     colours = []
-    for c in struct.unpack_from('<256H', b, at + 20): colours.append(bytes(((c & 31) * 255 // 31, (c >> 5 & 31) * 255 // 31, (c >> 10 & 31) * 255 // 31, 255 if c else 0)))
-    q = at + 8 + size; n, x, y, w, h = struct.unpack_from('<I4H', b, q); w *= 2
-    return w, h, b''.join(colours[i] for i in b[q + 12:q + 12 + w * h])
+    for c in struct.unpack_from('<%dH' % many, b, at + 20): colours.append(bytes(((c & 31) * 255 // 31, (c >> 5 & 31) * 255 // 31, (c >> 10 & 31) * 255 // 31, 255 if c else 0)))
+    q = at + 8 + size; n, x, y, w, h = struct.unpack_from('<I4H', b, q); w *= 2; dots = b[q + 12:q + 12 + w * h]
+    if kind == 8: w *= 2; dots = [d for two in dots for d in (two & 15, two >> 4)]
+    return w, h, b''.join(colours[i] for i in dots)
 
 
 def paint(body, corners, pictures, turn=0, width=240, height=300):

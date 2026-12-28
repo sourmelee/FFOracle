@@ -17,7 +17,7 @@ def _text(game):
 
 
 def _scripts(game):
-    yield from rom_export.events(Ff8EventService(game), lambda _group, n: f"{n:03d}_{game.fields[n].name}")
+    yield from rom_export.events(Ff8EventService(game), lambda group, n: f"world_{n:02d}" if group else f"{n:03d}_{game.fields[n].name}")
     yield from rom_export.monster_scripts(Ff8AiService(game))
 
 

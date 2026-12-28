@@ -89,6 +89,10 @@ class Ff8Game:
     def map_numbers(self) -> tuple:
         return (WORLD, *self.fields)
 
+    def leads_to(self, number: int) -> Optional[int]:
+        """The map a field's number leads to: numbers below 72 are places of the world map; None when the field is not on this disc."""
+        return WORLD if 0 <= number < 72 else self.field_numbers.get(number)
+
     def place(self, number: int) -> str:
         if number == WORLD:
             return "The world"
@@ -155,7 +159,7 @@ class Ff8Game:
             except Exception:
                 figures = []
             for w in f.ways():
-                (a, b), to = w["line"], self.field_numbers.get(w["field"])
+                (a, b), to = w["line"], self.leads_to(w["field"])
                 exit_ = {**self._on_picture(number, [(p + q) / 2 for p, q in zip(a, b)]), "to": w["field"], "arrive": tuple(w["arrival"][:2]), "facing": w["facing"]}
                 if to is not None:
                     exit_["map"] = to
@@ -171,17 +175,35 @@ class Ff8Game:
         return self._objects[key]
 
     @cached_property
-    def _world(self):
-        world = tool("ff8_world")
-        return world.Own(self.disc), world.Land(self.disc, 0)
+    def world_file(self):
+        """The world map's own file: scripts, texts, what one meets, draw points."""
+        return tool("ff8_world").Own(self.disc)
+
+    @cached_property
+    def walkers(self):
+        """The figures with bones that go about the world."""
+        return tool("ff8_world").Walkers(self.disc)
+
+    @cached_property
+    def world_ways(self) -> list:
+        """The main program's 72 ways into fields: (across, down, triangle, field number, facing)."""
+        return self.world_file.fields()
+
+    @cached_property
+    def way_names(self) -> list:
+        return [self.text(t) for t in self.world_file.texts(31)] + [""]
+
+    @cached_property
+    def _land(self):
+        return tool("ff8_world").Land(self.disc, 0)
 
     def _on_world(self, found: dict, word: int) -> dict:
         """The marks of the world in a state: the doorways into fields (part 7 of the world's own file, with the main program's list of ways) and the draw points that count."""
         world = tool("ff8_world")
-        own, land = self._world
+        own, land = self.world_file, self._land
         other, state = land.swap(word), {v: k for k, v in world.STATES.items()}[word]
         at = lambda segment, across, down: {"x": round(((segment % 32) * 4 + across) * LAND / SQUARE - .5, 1), "y": round(((segment // 32) * 4 + down) * LAND / SQUARE - .5, 1)}
-        fields, names, ways = own.fields(), [self.text(t) for t in own.texts(31)] + [""], {}
+        fields, names, ways = self.world_ways, self.way_names, {}
         for w in own.ways():
             ways.setdefault((w["segment"], w["way"], w["progress"], tuple(w["where"])), []).append(w["going"])
         for (segment, way, progress, where), going in ways.items():
@@ -195,6 +217,18 @@ class Ff8Game:
             if field in self.field_numbers:
                 exit_["map"] = self.field_numbers[field]
             found["exits"].append(exit_)
+        spans, places = own.things()
+        stand = {}                                               # (kind, place) -> the scripts of part 9 that put it there
+        for i, span in enumerate(spans):
+            for kind, place in span["things"]:
+                stand.setdefault((kind, None if kind in (1, 0x40, 0x41) else place), []).append((i, span["progress"]))      # the airship and the Garden stand where they were left
+        for (kind, place), when in stand.items():
+            if place is None or not any(places[place][:3]):      # it stands where the saved game says; place 0 is all zeros, for whoever one walks as
+                spot = {"x": 0, "y": 0, "nowhere": True}
+            else:
+                across, _height, down, _turn, _more = places[place]
+                spot = {"x": round((across + 0x20000) % 0x40000 / 2048 * LAND / SQUARE - .5, 1), "y": round((0x18000 - down) % 0x30000 / 2048 * LAND / SQUARE - .5, 1)}
+            found["people"].append({**spot, "kind": kind, "when": [progress for _i, progress in when], "script": (1, 9, when[0][0])})
         draws, magic, n, middles = own.draws(), own.magic(), 128, {}
         for group, records in enumerate(draws):
             for block, polygon, _fourth in records:
@@ -225,7 +259,7 @@ class Ff8Game:
             if number == WORLD:                    # the land from above, every polygon in its own picture
                 world = tool("ff8_world")
                 word = state or WORLD_STATES[0][0]
-                image = canvas_image(*self._world[1].above(LAND, world.Pictures(self.disc, word), switches=word))
+                image = canvas_image(*self._land.above(LAND, world.Pictures(self.disc, word), switches=word))
             if back is not None:
                 if "figures" in layers:
                     scene = tool("ff8_scene")
@@ -277,13 +311,14 @@ class Ff8Game:
         return out
 
     def _world_notes(self) -> List[str]:
-        own, _land = self._world
-        regions, lists, chances = own.regions(), own.lists(), own.chances()
+        own = self.world_file
+        regions, lists, chances, grounds = own.regions(), own.lists(), own.chances(), tool("ff8_world").GROUNDS
         out = ["The land from above: 768 segments, 32 across and 24 down, each of 16 blocks; every polygon painted with its own picture as the world map's program does it.",
                "The list Story holds the five states of the world (a number of the saved game): in each, other segments stand in for parts of the map. A new game is state 1; "
                "in states 0 to 2 the city in the east is not on the map.",
                "", "Exits are the doorways into fields, each with the span of the story's progress in which it is open; one whose polygons are not on the map in the chosen state "
-               "is listed with no place. Chests are the draw points that count in the chosen state.",
+               "is listed with no place. Chests are the draw points that count in the chosen state. People are the "
+               "figures, vehicles and things the world's part 9 puts there, each with its span of progress (from 11,000 on the numbers are the makers' own tests).",
                "", f"What one meets, by the region of the segment and the kind of ground one walks on (a battle's share of 256 is given; the chance is the list's, to which the game adds as one walks on):"]
         met = {}
         for region, kind, n in own.grounds():
@@ -297,7 +332,7 @@ class Ff8Game:
                 for b in dict.fromkeys(battles):
                     who = ", ".join(self.monsters[m["monster"]].name if m["monster"] in self.monsters else "?" for m in self.battles[b].monsters())
                     seen.append(f"{who} ({sum(c for c, x in zip(chances, battles) if x == b)} of 256)")
-                out.append(f"    ground {kind}, chance {chance}: " + "; ".join(seen))
+                out.append(f"    {grounds.get(kind, 'ground')} (ground {kind}), chance {chance}: " + "; ".join(seen))
         late = own.late()
         out += ["", "In state 4 of the world lists 80 to 83 give way to four others: " + "; ".join(
             ", ".join(dict.fromkeys(", ".join(self.monsters[m["monster"]].name if m["monster"] in self.monsters else "?" for m in self.battles[b].monsters()) for b in battles)) for _c, battles in late)]
@@ -305,6 +340,15 @@ class Ff8Game:
 
     def line(self, kind: str, item: dict) -> str:
         """An object of a map in words."""
+        if kind == "people" and "when" in item:                   # a thing or figure of the world
+            joined = []
+            for lo, hi in item["when"]:                          # spans that follow each other make one
+                if joined and joined[-1][1] == lo:
+                    joined[-1][1] = hi
+                else:
+                    joined.append([lo, hi])
+            where = "" if "nowhere" not in item else ", where the saved game has it"
+            return f"{tool('ff8_world').KINDS[item['kind']]} (kind {item['kind']:X}h){where}: progress " + ", ".join(f"{lo} to {hi - 1}" for lo, hi in joined)
         if kind == "exits" and "way" in item:                     # a doorway of the world
             lo, hi = item["progress"]
             span = "" if (lo, hi) == (0, 0x10000) else f", progress {lo} and on" if hi == 0x10000 else f", progress {lo} to {hi - 1}"
@@ -312,6 +356,8 @@ class Ff8Game:
             to = self.map_label(item["map"]) if "map" in item else f"field {item['to']}, which is not on this disc"
             return f"way {item['way']}{' ' + item['name'] if item['name'] else ''}: to {to}{span}; {going}"
         if kind == "exits":
+            if item.get("map") == WORLD:                          # to one of the places where one comes out on the world
+                return f"to the world, place {item['to']}"
             return f"to {self.map_label(item['map'])}" if "map" in item else f"to field {item['to']}, which is not on this disc"
         if kind == "triggers":
             return f"door {item['door']}"
@@ -329,6 +375,8 @@ class Ff8Game:
         """Label -> maker of a list of texts."""
         kernel = self.kernel
         out = {"Dialogue of the fields": lambda: [f"[{f.name} {i}] " + t.replace("{page}", "\n\n") for f in self.fields.values() for i, t in enumerate(f.texts)]}
+        out["The world map"] = lambda: [f"[{i}] " + self.text(t).replace("{page}", "\n\n") for i, t in enumerate(self.world_file.texts(13))]
+        out["Ways from the world into fields"] = lambda: [f"[{i}] {name}" for i, name in enumerate(self.way_names) if name]
         for name, table in kernel.tables.items():
             if any(x.get("text") for x in table["fields"]):
                 out[name.replace("_", " ").capitalize()] = lambda n=name: [" | ".join(str(v) for k, v in kernel.row(n, i).items() if isinstance(v, str) and v) for i in range(kernel.tables[n]["count"])]
@@ -342,7 +390,8 @@ class Ff8Game:
 
     @staticmethod
     def picture_of(table: str, row) -> Optional[tuple]:
-        return None
+        """(gallery page, key) of the picture that belongs to a row of the Data Browser."""
+        return ("monsters", f"monster{row.id:03d}") if table == "monsters" else None
 
     songs: List[dict] = []
     samples: List[dict] = []

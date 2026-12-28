@@ -11,6 +11,7 @@ from ffd import titles
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.titles.ff8psx.data import KEY, SQUARE, WORLD, game_of, one_line
+from ffd.browser.pictures import of_game
 from ffd.titles.ff8psx.scripts import GOES, Ff8AiService, Ff8EventService
 from ffd.titles.ff8psx.tables import OWN, Ff8Tables
 from ffd.titles.ffsentinel import load_json, tool
@@ -170,7 +171,7 @@ class RetailTests(unittest.TestCase):
     def test_what_is_on_the_world(self):
         game = self.game
         found = game.objects(WORLD)
-        self.assertEqual({kind: len(items) for kind, items in found.items()}, {"exits": 53, "triggers": 0, "people": 0, "chests": 118})
+        self.assertEqual({kind: len(items) for kind, items in found.items()}, {"exits": 53, "triggers": 0, "people": 72, "chests": 118})
         gone = {e["way"] for e in found["exits"] if e.get("nowhere")}                 # doorways whose polygons are not on the map as a new game
         self.assertIn(11, gone)
         self.assertNotIn(0, gone)
@@ -178,11 +179,22 @@ class RetailTests(unittest.TestCase):
         self.assertTrue(any(e["way"] == 11 and not e.get("nowhere") for e in other))
         self.assertEqual(game.line("exits", next(e for e in found["exits"] if e["way"] == 11))[:7], "way 11 ")
         self.assertFalse([c for c in found["chests"] if c.get("nowhere")])
+        squall = next(p for p in found["people"] if p["kind"] == 0)
+        self.assertTrue(squall["nowhere"])                                # whoever one walks as stands where the saved game has it
+        self.assertTrue(game.line("people", squall).startswith("Squall (kind 0h), where the saved game has it: progress 0 to 33, 205 to 391, "), game.line("people", squall))
+        airship = next(p for p in found["people"] if p["kind"] == 1)
+        self.assertTrue(airship["nowhere"] and airship["when"][0][0] == 3100)
+        self.assertEqual(squall["script"], (1, 9, 0))
+        tower = next(p for p in found["people"] if p["kind"] == 0x59 and not p.get("nowhere"))
+        self.assertTrue(0 <= tower["x"] < 64 and 0 <= tower["y"] < 48)
         first = next(e for e in found["exits"] if "map" in e)             # a doorway whose field is on this disc opens that map
         self.assertIn(first["map"], game.fields)
         self.assertRegex(game.line("exits", first), r"^way \d+.*: to \d+  ")
         self.assertRegex(game.line("chests", found["chests"][0]), r"^draw point 128: \w+")
         self.assertEqual(len(game.objects(WORLD, game.map_states(WORLD)[3][0])["chests"]), 126)
+        gate = next(n for n, f in game.fields.items() if f.name == "tigate1")     # a way out to a number below 72 comes out on the world
+        out = next(e for e in game.objects(gate)["exits"] if e.get("map") == WORLD)
+        self.assertEqual(game.line("exits", out), "to the world, place 4")
         notes = "\n".join(game.notes(WORLD))
         self.assertIn("Region 0 (13 segments):", notes)
         self.assertIn("Bite Bug (111 of 256)", notes)
@@ -201,7 +213,7 @@ class RetailTests(unittest.TestCase):
     def test_scripts(self):
         service = Ff8EventService(self.game)
         hall = next(n for n, f in self.game.fields.items() if f.name == "bghall_1")
-        self.assertEqual(len(service.maps()), 303)
+        self.assertEqual(len(service.maps()), 303 + 4)                          # the fields and the four parts of the world's scripts
         events = service.events(0, hall)["events"]
         self.assertEqual(len(events), sum(count for _kind, _first, count in self.game.fields[hall].script.entities))
         self.assertTrue(all(e["scripts"] for e in events))
@@ -215,18 +227,47 @@ class RetailTests(unittest.TestCase):
         _info, lines = ai.listing(0, listed[0][0])
         self.assertTrue(lines and lines[0].label == "start")
 
+    def test_scripts_of_the_world(self):
+        service = Ff8EventService(self.game)
+        parts = [n for group, _pack, n in service.maps() if group == 1]
+        self.assertEqual(parts, [7, 9, 11, 36])
+        self.assertEqual(service.map_label(1, 0, 36), "part 36: events")
+        events = {n: service.events(1, n)["events"] for n in parts}
+        self.assertEqual({n: len(e) for n, e in events.items()}, {7: 38, 9: 20, 11: 4, 36: 92})
+        self.assertTrue(all(e["scripts"] for found in events.values() for e in found))
+        packets = [p for found in events.values() for e in found for p in service.packets(e["scripts"])]
+        fields = [key for p in packets for _label, kind, key in p.links if kind == "map"]
+        self.assertTrue(fields and all(n in self.game.fields for n in fields))       # a way out of the world opens its field, when that is on this disc
+        battles = [key for p in packets for _label, kind, key in p.links if kind == "battles"]
+        self.assertTrue(battles and all(self.game.battles[n].monsters() for n in battles))
+        self.assertTrue(any("which is not on this disc" in p.text for p in packets))
+        used = service.usage_index()
+        self.assertTrue(any(group == 1 for group, *_ in used[("map", fields[0])]))
+
     def test_texts_and_pictures(self):
         texts = self.game.texts()
         self.assertGreater(len(texts["Dialogue of the fields"]()), 9000)
         self.assertIn("Fire", " ".join(texts["Magic"]()))
+        self.assertEqual(len(texts["The world map"]()), 151)
+        self.assertEqual(len(texts["Ways from the world into fields"]()), 30)
         characters = list(self.game.pictures("characters"))
         self.assertGreater(len(characters), 250)                         # the 71 shared bodies of the cast and each named figure of the fields once
         self.assertEqual(len({p.key for p in characters}), len(characters))
+        world = [p for p in characters if p.key.startswith("world")]
+        self.assertEqual(len(world), 7 + 33)
+        for picture in (world[1], world[7], world[-1]):                  # the airship, the blue Garden, a ring of flames: sixteen colours a picture or a few lists of them
+            self.assertGreater(len(picture.make().getcolors(1 << 20)), 12)
         for picture in (characters[0], characters[80]):
             image = picture.make()
             self.assertEqual(image.size, (200, 280))
             self.assertGreater(len(image.getcolors(1 << 20)), 40)
-        self.assertEqual(list(self.game.pictures("monsters")), [])
+        monsters = list(self.game.pictures("monsters"))
+        self.assertEqual(len(monsters), 143)
+        image = next(p for p in monsters if p.name.endswith("Bite Bug")).make()
+        self.assertEqual(max(image.size), 280)
+        row = next(r for r in self.game.tables.rows("monsters") if r.name == "Bite Bug")
+        self.assertEqual(of_game(self.game, "monsters", row).tobytes(), image.tobytes())
+        self.assertGreater(len(image.getcolors(1 << 20)), 100)
 
 
 if __name__ == "__main__":
