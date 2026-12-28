@@ -3173,7 +3173,7 @@
    "stack": -7,
    "evidence": "data and handler",
    "name": "game of cards",
-   "what": "seven values of set-up (80082C90 on); the result comes into temporaries 0 and 1; not started with fewer than five cards",
+   "what": "seven values: opponent, rules, rule for taking cards, chance of his rare cards, how far he looks ahead, how he judges, levels of his cards; the result comes into temporaries 0 and 1; not started with fewer than five cards",
    "sure": "HIGH: a script that gets fewer than 5 in temporary 0 shows the text about needing five cards"
   },
   "13B": {

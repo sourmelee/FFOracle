@@ -422,6 +422,8 @@ class Ff8Game:
             return "backgrounds", f"ground{row.fields['scene']:03d}"
         if table == "members" or table == "gfs":
             return "interface", f"{'member' if table == 'members' else 'gf'}{row.id:02d}"
+        if table == "cards":
+            return "interface", f"card{row.id:03d}"
         if table == "refining" and "card" in row.fields:
             return "interface", f"card{row.fields['card']:03d}"
         return ("monsters", f"monster{row.id:03d}") if table == "monsters" else None

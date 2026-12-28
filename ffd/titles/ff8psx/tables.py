@@ -23,6 +23,8 @@ OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap
        "shops": ("Shops", ["sells", "with_familiar"]),
        "weapon_parts": ("Weapons: what they are made of", ["price", "parts"]),
        "refining": ("Refining", ["ability", "from", "how_many", "to", "given", "gf_level"]),
+       "cards": ("Cards", ["level", "up", "down", "left", "right", "element", "worth", "card_mod"]),
+       "card_games": ("Games of cards", ["field", "opponent", "rare_chance", "levels", "looks_ahead", "knows_your_hand", "rules"]),
        "places": ("Places", ["fields"]),
        "seed_tests": ("SeeD tests", ["test", "question", "right"]),
        "information": ("Information", ["above", "leads_to"]),
@@ -34,7 +36,10 @@ NOTES = {("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the sho
          ("item_uses", "sell_with_sell_high"): "word x factor x 30 / 40 | HIGH: 801E6ACC", ("item_uses", "in_the_menu"): "mitem.bin in words | HIGH for what it does, MEDIUM for whom",
          ("shops", "with_familiar"): "shown only with the ability Familiar | HIGH: 801E6C3C", ("refining", "gf_level"): "a level the GF with the ability must have | MEDIUM: 801E5880, 801E5B88 of the refining menu",
          ("refining", "how_many"): "how many go in, by the row the program reads | HIGH; in row 179 the game's text says 10, the row 5", ("seed_tests", "right"): "the first byte of the question | HIGH: 801E5D74 of the test compares it",
-         ("fields", "place"): "the name the menu and the save show: command 133h | HIGH", ("places", "fields"): "fields whose scripts name it (first disc)"}
+         ("cards", "worth"): "what the opponent's search counts a card for | HIGH: 8009DBE8 of the game of cards", ("cards", "element"): "a bit | HIGH; its name by the cards that have it",
+         ("card_games", "opponent"): "his number: he plays the rare cards kept under it | HIGH: 8009F5F0", ("card_games", "rare_chance"): "in a hundred for his first rare card, half for the next | HIGH: 8009F5F0",
+         ("card_games", "levels"): "of his other cards | HIGH: 8009F5F0", ("card_games", "looks_ahead"): "row of the table of depths at 80182D63, 0 to 7 | HIGH that it chooses the row", ("card_games", "knows_your_hand"): "even without the rule Open | HIGH: mark 10h",
+         ("card_games", "rules"): "those of the region (kept numbers) unless the script fixes them", ("fields", "place"): "the name the menu and the save show: command 133h | HIGH", ("places", "fields"): "fields whose scripts name it (first disc)"}
 #: part of the kernel's abilities -> tables, in the order of their numbers
 ABILITIES = ("junction_abilities", "command_abilities", "percent_abilities", "member_abilities", "party_abilities", "gf_abilities", "menu_abilities")
 MARKS = ("no running", "the music goes on", "a countdown", "no experience", "no results screen", "the monsters strike first", "attacked from behind", "nobody strikes first")
@@ -205,6 +210,27 @@ class Ff8Tables(DataContext):
                 if source == "card":
                     fields["card"] = a
                 out.append(Row(len(out), f"{need} {what[source](a)}: {given} {what[target](b)}", desc=one_line(text), fields=fields, links=links))
+        return out
+
+    def _rows_cards(self):
+        reader, out = tool("ff8_cards"), []
+        mods = {r.fields["card"]: r for r in self.rows("refining") if "card" in r.fields}
+        for i, (row, (name, *_at)) in enumerate(zip(reader.cards(self.disc), self.game.menus.cards())):
+            shown = ["A" if v == reader.A else v for v in row[:4]]
+            mod = mods.get(i)
+            fields = {"level": i // 11 + 1, "up": shown[0], "down": shown[1], "left": shown[2], "right": shown[3], "element": reader.ELEMENTS.get(row[4], "-"), "worth": row[5], "card_mod": mod.name.partition(": ")[2] if mod else "-"}
+            out.append(Row(i, name, fields=fields, links=[("Card Mod", "refining", mod.id)] if mod else []))
+        return out
+
+    def _rows_card_games(self):
+        out = []
+        for i, (number, g) in enumerate(tool("ff8_cards").games(self.disc)):
+            if number not in self.game.fields:
+                continue
+            levels = g["levels"] or 1
+            fields = {"field": self.game.place(number), "opponent": g["opponent"], "rare_chance": g["rare"], "levels": ", ".join(str(k + 1) for k in range(7) if levels >> k & 1),
+                      "looks_ahead": g["depth"] & 7, "knows_your_hand": "yes" if g["depth"] & 16 else "no", "rules": "of the region" if g["rules"] is None else g["rules"]}
+            out.append(Row(i, f"opponent {g['opponent']}, {self.game.place(number)}", fields=fields, links=[(self.game.fields[number].name, "fields", number)]))
         return out
 
     def _rows_places(self):

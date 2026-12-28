@@ -107,7 +107,7 @@ class RetailTests(unittest.TestCase):
     def test_tables(self):
         tables = self.game.tables
         self.assertTrue(tables.available())
-        self.assertEqual(len(tables.specs), 39)
+        self.assertEqual(len(tables.specs), 41)
         counts = {key: len(tables.rows(key)) for key in tables.specs}
         self.assertEqual((counts["magic"], counts["monsters"], counts["fields"]), (57, 143, 303))
         self.assertEqual(tables.name("magic", 1), "Fire")
@@ -285,8 +285,8 @@ class RetailTests(unittest.TestCase):
         """Names of places, shops, refining, the SeeD tests and Information, from the menus' file and programs."""
         tables = self.game.tables
         counts = {key: len(tables.rows(key)) for key in OWN}
-        self.assertEqual({k: counts[k] for k in ("item_uses", "shops", "weapon_parts", "refining", "places", "seed_tests", "information", "dog_tricks", "new_game_members", "new_game_gfs")},
-                         {"item_uses": 198, "shops": 20, "weapon_parts": 33, "refining": 377, "places": 249, "seed_tests": 300, "information": 425, "dog_tricks": 8, "new_game_members": 8, "new_game_gfs": 16})
+        self.assertEqual({k: counts[k] for k in ("item_uses", "shops", "weapon_parts", "refining", "places", "cards", "card_games", "seed_tests", "information", "dog_tricks", "new_game_members", "new_game_gfs")},
+                         {"item_uses": 198, "shops": 20, "weapon_parts": 33, "refining": 377, "places": 249, "cards": 110, "card_games": 146, "seed_tests": 300, "information": 425, "dog_tricks": 8, "new_game_members": 8, "new_game_gfs": 16})
         for key in OWN:                                                                # no link leads nowhere
             for row in tables.rows(key):
                 for name, table, i in row.links:
@@ -296,6 +296,8 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(tables.row("weapon_parts", 6).fields["parts"], "1 Adamantine, 4 Dragon Fang, 12 Pulse Ammo")
         self.assertEqual(tables.row("item_uses", 168).links[-1][1:], ("battles", 811))     # the Magical Lamp begins this battle
         self.assertIn("Diablos", tables.row("battles", 811).name)
+        zell = tables.row("cards", 105)
+        self.assertEqual((zell.name, zell.fields["level"], [zell.fields[k] for k in ("up", "down", "left", "right")]), ("Zell", 10, [8, "A", 6, 5]))
         test = [r.fields["right"] for r in tables.rows("seed_tests")[:3]]
         self.assertEqual(test, ["Yes", "No", "Yes"])
         hall = next(n for n, f in self.game.fields.items() if f.name == "bghall_1")
