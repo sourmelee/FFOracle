@@ -22,7 +22,8 @@ MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",), "ff2-psp": ("PSP_GAM
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN"),
            "ff7-psx": ("SCUS_941.63", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"),
-           "ff8-psx": ("SLUS_008.92", "FF8DISC1.IMG")}
+           "ff8-psx": ("SLUS_008.92", "FF8DISC1.IMG"), "ff8-psx:2": ("SLUS_009.08", "FF8DISC2.IMG"),
+           "ff8-psx:3": ("SLUS_009.09", "FF8DISC3.IMG"), "ff8-psx:4": ("SLUS_009.10", "FF8DISC4.IMG")}
 
 
 #: editions whose file is that of another: the disc of Origins and the cartridge Dawn of Souls hold both games
@@ -210,6 +211,8 @@ def fits(key: str, title) -> bool:
         return title.key == "ff1-msx" and title.version.startswith("English")
     if key in getattr(title, "also", ()):
         return True
+    if key.startswith("ff8-psx"):                           # four discs, each with its own field
+        return title.key == key
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
 
 

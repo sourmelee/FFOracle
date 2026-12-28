@@ -29,7 +29,8 @@ import psx_3d as D
 
 #: which member of the party a shared body of the fields (`module/n`) is: what the scripts say who take the part of a member (command 051) with that figure; `check` counts them again
 CAST = {0: 0, 1: 0, 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 9: 1, 10: 1, 11: 1, 12: 1, 15: 2, 16: 2, 17: 2, 18: 3, 19: 3, 20: 3, 21: 3, 22: 4, 24: 4, 25: 4, 27: 5, 28: 5, 29: 5, 30: 5, 32: 6, 40: 7, 41: 7,
-        43: 8, 44: 8, 45: 9, 46: 9, 47: 10, 48: 10, 49: 0, 50: 3, 51: 4, 52: 0, 65: 6}
+        43: 8, 44: 8, 45: 9, 46: 9, 47: 10, 48: 10, 49: 0, 50: 3, 51: 4, 52: 0, 65: 6,
+        33: 6, 57: 5, 58: 3, 60: 0, 61: 4, 62: 0, 66: 5, 67: 4, 68: 3, 69: 1, 70: 2, 71: 8, 75: 0}                       # these are met on discs 2 to 4: 57 and 58 as children, 60 to 62 in space suits (61 takes two parts once each), 66 to 70 in soldiers' clothes
 MEMBERS = 'Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea', 'Laguna', 'Kiros', 'Ward'
 
 PLAIN = ((128, 128, 128),)
@@ -229,7 +230,7 @@ def check(disc):
                 if any(not all(math.isfinite(v) for v in p) for p in o): bad.append('%s %s: motion %d' % (kind, name, k))
         a.memory()
     told = cast_members(disc)
-    if {n: who.most_common(1)[0][0] for n, who in told.items()} != CAST: bad.append('the scripts give the shared bodies to other members')
+    if any(who.get(CAST.get(n), 0) < who.most_common(1)[0][1] for n, who in told.items()): bad.append('the scripts give the shared bodies to other members')
     c['parts of members taken by shared bodies'] = sum(sum(who.values()) for who in told.values()); c['by the body of another'] = sum(sum(who.values()) - who.most_common(1)[0][1] for who in told.values())
     for name, body, weapon in party(disc):
         c['weapons of the kernel'] += 1

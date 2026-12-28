@@ -1,5 +1,5 @@
 {
- "_about": "Final Fantasy VIII (PlayStation, USA, disc 1): the commands of the field script. `stack` is what a command adds to the stack of its entity (negative: values it takes); `evidence` says where that number comes from: `data` = solved from the 31,084 scripts of disc 1 (each begins at 0 and ends at 0, every joining path agrees), `handler` = counted in the routine of the field program. `inline`: the command carries a number (n) in its own word. `name` and `what` are ours, read from the routine at `routine`; `sure` is HIGH, MEDIUM, LOW or open, with the reason after a colon. Values are given in the order they are pushed. A command without a name has in `what` only what its routine can be seen to write and call. This file is the source: edit names here. 2026-12-28.",
+ "_about": "Final Fantasy VIII (PlayStation, USA, all four discs): the commands of the field script. `stack` is what a command adds to the stack of its entity (negative: values it takes); `evidence` says where that number comes from: `data` = solved from the 31,084 scripts of disc 1 (each begins at 0 and ends at 0, every joining path agrees; so do the scripts of discs 2 to 4), `handler` = counted in the routine of the field program. `inline`: the command carries a number (n) in its own word. `name` and `what` are ours, read from the routine at `routine`; `sure` is HIGH, MEDIUM, LOW or open, with the reason after a colon. Values are given in the order they are pushed. A command without a name has in `what` only what its routine can be seen to write and call. `used` counts the 875 different fields of the four discs once each. This file is the source: edit names here. 2026-12-29.",
  "operations": [
   "+",
   "-",
@@ -38,7 +38,7 @@
   },
   "001": {
    "routine": "800AE048",
-   "used": 52308,
+   "used": 113954,
    "inline": true,
    "name": "operate",
    "what": "one of the 18 operations on the top of the stack; the number says which",
@@ -48,7 +48,7 @@
   },
   "002": {
    "routine": "800AE080",
-   "used": 14786,
+   "used": 29000,
    "inline": true,
    "name": "jump",
    "what": "so many commands on from this one (signed)",
@@ -58,7 +58,7 @@
   },
   "003": {
    "routine": "800AE098",
-   "used": 37179,
+   "used": 79973,
    "inline": true,
    "name": "jump if zero",
    "what": "takes a value; jumps as 02 when it is 0",
@@ -78,7 +78,7 @@
   },
   "005": {
    "routine": "800AE124",
-   "used": 31084,
+   "used": 87051,
    "inline": true,
    "name": "begin",
    "what": "the first command of every script: keeps the eight temporary numbers on the stack and clears them",
@@ -88,7 +88,7 @@
   },
   "006": {
    "routine": "800AE1AC",
-   "used": 31132,
+   "used": 87203,
    "inline": true,
    "name": "end",
    "what": "the last command: gives the eight temporary numbers back; 8 ends the script, 9 and others end several levels",
@@ -98,7 +98,7 @@
   },
   "007": {
    "routine": "800AE4C4",
-   "used": 228342,
+   "used": 567240,
    "inline": true,
    "name": "push number",
    "what": "the number in the command",
@@ -108,7 +108,7 @@
   },
   "008": {
    "routine": "800AE518",
-   "used": 17576,
+   "used": 35621,
    "inline": true,
    "name": "push temporary",
    "what": "one of the eight temporary numbers",
@@ -118,7 +118,7 @@
   },
   "009": {
    "routine": "800AE7B4",
-   "used": 476,
+   "used": 1080,
    "inline": true,
    "name": "pop temporary",
    "what": "into one of the eight",
@@ -128,7 +128,7 @@
   },
   "00A": {
    "routine": "800AE574",
-   "used": 38009,
+   "used": 85406,
    "inline": true,
    "name": "push byte",
    "what": "a byte of the kept numbers (saved game, 800780D8 + n)",
@@ -138,7 +138,7 @@
   },
   "00B": {
    "routine": "800AE7E4",
-   "used": 27563,
+   "used": 60280,
    "inline": true,
    "name": "pop byte",
    "what": "into the kept numbers",
@@ -148,7 +148,7 @@
   },
   "00C": {
    "routine": "800AE5D4",
-   "used": 3815,
+   "used": 7915,
    "inline": true,
    "name": "push word",
    "what": "16 bits of the kept numbers",
@@ -158,7 +158,7 @@
   },
   "00D": {
    "routine": "800AE81C",
-   "used": 1158,
+   "used": 1782,
    "inline": true,
    "name": "pop word",
    "what": "",
@@ -168,7 +168,7 @@
   },
   "00E": {
    "routine": "800AE634",
-   "used": 106,
+   "used": 330,
    "inline": true,
    "name": "push long",
    "what": "32 bits of the kept numbers",
@@ -178,7 +178,7 @@
   },
   "00F": {
    "routine": "800AE854",
-   "used": 21,
+   "used": 188,
    "inline": true,
    "name": "pop long",
    "what": "",
@@ -188,7 +188,7 @@
   },
   "010": {
    "routine": "800AE694",
-   "used": 169,
+   "used": 652,
    "inline": true,
    "name": "push signed byte",
    "what": "",
@@ -198,7 +198,7 @@
   },
   "011": {
    "routine": "800AE6F4",
-   "used": 72,
+   "used": 353,
    "inline": true,
    "name": "push signed word",
    "what": "",
@@ -208,7 +208,7 @@
   },
   "012": {
    "routine": "800AE754",
-   "used": 4,
+   "used": 152,
    "inline": true,
    "name": "push signed long",
    "what": "",
@@ -218,7 +218,7 @@
   },
   "013": {
    "routine": "800AE88C",
-   "used": 1722,
+   "used": 4689,
    "inline": true,
    "name": "push code",
    "what": "the number in the command (used for the number of an entity)",
@@ -228,7 +228,7 @@
   },
   "014": {
    "routine": "800AE978",
-   "used": 7069,
+   "used": 17758,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -238,7 +238,7 @@
   },
   "015": {
    "routine": "800AEA44",
-   "used": 663,
+   "used": 1139,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -248,7 +248,7 @@
   },
   "016": {
    "routine": "800AEB0C",
-   "used": 4280,
+   "used": 11312,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -258,7 +258,7 @@
   },
   "017": {
    "routine": "800AEBD8",
-   "used": 366,
+   "used": 1744,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -268,7 +268,7 @@
   },
   "018": {
    "routine": "800AEC78",
-   "used": 61,
+   "used": 363,
    "inline": true,
    "stack": -2,
    "evidence": "data; the handler takes as many on each of two paths",
@@ -278,7 +278,7 @@
   },
   "019": {
    "routine": "800AED9C",
-   "used": 371,
+   "used": 2127,
    "inline": true,
    "stack": -2,
    "evidence": "data; the handler takes as many on each of two paths",
@@ -288,7 +288,7 @@
   },
   "01A": {
    "routine": "800AF5F8",
-   "used": 1570,
+   "used": 2662,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -301,14 +301,14 @@
    "used": 0,
    "inline": true,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "name": "next frame",
    "what": "goes on in the next frame (gives back 3)",
    "sure": "HIGH: run on the bench"
   },
   "01C": {
    "routine": "800AEECC",
-   "used": 4884,
+   "used": 13153,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -318,7 +318,7 @@
   },
   "01D": {
    "routine": "800AEED4",
-   "used": 494,
+   "used": 576,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -328,7 +328,7 @@
   },
   "01E": {
    "routine": "800AEF4C",
-   "used": 2306,
+   "used": 6695,
    "inline": true,
    "stack": -3,
    "evidence": "data and handler",
@@ -338,7 +338,7 @@
   },
   "01F": {
    "routine": "800AEFE8",
-   "used": 1047,
+   "used": 1869,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -348,7 +348,7 @@
   },
   "020": {
    "routine": "800AF02C",
-   "used": 260,
+   "used": 481,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -358,7 +358,7 @@
   },
   "021": {
    "routine": "800B2348",
-   "used": 1757,
+   "used": 4308,
    "inline": true,
    "stack": -3,
    "evidence": "data and handler",
@@ -368,7 +368,7 @@
   },
   "022": {
    "routine": "800B2A40",
-   "used": 17,
+   "used": 29,
    "inline": true,
    "stack": -1,
    "evidence": "data and handler",
@@ -388,7 +388,7 @@
   },
   "024": {
    "routine": "800B83FC",
-   "used": 70,
+   "used": 384,
    "inline": true,
    "stack": -4,
    "evidence": "data and handler",
@@ -398,7 +398,7 @@
   },
   "025": {
    "routine": "800B85F8",
-   "used": 25,
+   "used": 38,
    "inline": true,
    "stack": -4,
    "evidence": "data and handler",
@@ -408,17 +408,17 @@
   },
   "026": {
    "routine": "800B8710",
-   "used": 0,
+   "used": 22,
    "inline": true,
    "stack": -4,
    "evidence": "handler only (not used on disc 1)",
    "name": "move with a motion (second)",
    "what": "as 025 with another routine of movement",
-   "sure": "LOW: not used on disc 1"
+   "sure": "HIGH"
   },
   "027": {
    "routine": "800B8824",
-   "used": 39,
+   "used": 103,
    "inline": true,
    "stack": -9,
    "evidence": "data and handler",
@@ -428,7 +428,7 @@
   },
   "028": {
    "routine": "800B89C0",
-   "used": 39,
+   "used": 119,
    "inline": true,
    "stack": -9,
    "evidence": "data and handler",
@@ -438,7 +438,7 @@
   },
   "029": {
    "routine": "800B460C",
-   "used": 429,
+   "used": 486,
    "inline": true,
    "stack": -4,
    "evidence": "data and handler",
@@ -448,7 +448,7 @@
   },
   "02A": {
    "routine": "800B46E4",
-   "used": 908,
+   "used": 1460,
    "inline": true,
    "stack": -5,
    "evidence": "data and handler",
@@ -458,7 +458,7 @@
   },
   "02B": {
    "routine": "800AF114",
-   "used": 2889,
+   "used": 7600,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -468,7 +468,7 @@
   },
   "02C": {
    "routine": "800AF224",
-   "used": 2913,
+   "used": 7690,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -478,7 +478,7 @@
   },
   "02D": {
    "routine": "800B9604",
-   "used": 402,
+   "used": 1260,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -488,7 +488,7 @@
   },
   "02E": {
    "routine": "800B9678",
-   "used": 1646,
+   "used": 4215,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -498,7 +498,7 @@
   },
   "02F": {
    "routine": "800B96EC",
-   "used": 26,
+   "used": 159,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -508,7 +508,7 @@
   },
   "030": {
    "routine": "800B9798",
-   "used": 1156,
+   "used": 3454,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -518,7 +518,7 @@
   },
   "031": {
    "routine": "800B9844",
-   "used": 1566,
+   "used": 5867,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -528,7 +528,7 @@
   },
   "032": {
    "routine": "800B9888",
-   "used": 2340,
+   "used": 5966,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -538,7 +538,7 @@
   },
   "033": {
    "routine": "800B98CC",
-   "used": 18,
+   "used": 59,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -548,7 +548,7 @@
   },
   "034": {
    "routine": "800B9944",
-   "used": 1037,
+   "used": 2335,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -558,7 +558,7 @@
   },
   "035": {
    "routine": "800B99BC",
-   "used": 464,
+   "used": 1104,
    "inline": true,
    "stack": 0,
    "evidence": "data and handler",
@@ -568,7 +568,7 @@
   },
   "036": {
    "routine": "800B9A00",
-   "used": 66,
+   "used": 219,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -578,7 +578,7 @@
   },
   "037": {
    "routine": "800AF274",
-   "used": 63,
+   "used": 285,
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
@@ -598,7 +598,7 @@
   },
   "039": {
    "routine": "800AF4C4",
-   "used": 433,
+   "used": 1107,
    "inline": false,
    "stack": -6,
    "evidence": "data and handler",
@@ -608,7 +608,7 @@
   },
   "03A": {
    "routine": "800AF5A8",
-   "used": 49,
+   "used": 125,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -618,7 +618,7 @@
   },
   "03B": {
    "routine": "800AF5B8",
-   "used": 414,
+   "used": 868,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -628,7 +628,7 @@
   },
   "03C": {
    "routine": "800AF070",
-   "used": 4073,
+   "used": 14173,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -638,7 +638,7 @@
   },
   "03D": {
    "routine": "800B68B8",
-   "used": 2013,
+   "used": 4130,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -648,7 +648,7 @@
   },
   "03E": {
    "routine": "800B68EC",
-   "used": 3819,
+   "used": 8642,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -658,7 +658,7 @@
   },
   "03F": {
    "routine": "800B69E8",
-   "used": 41,
+   "used": 109,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -668,7 +668,7 @@
   },
   "040": {
    "routine": "800B6B20",
-   "used": 18,
+   "used": 121,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -678,7 +678,7 @@
   },
   "041": {
    "routine": "800B6C28",
-   "used": 172,
+   "used": 231,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -688,7 +688,7 @@
   },
   "042": {
    "routine": "800B6D24",
-   "used": 138,
+   "used": 283,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -698,7 +698,7 @@
   },
   "043": {
    "routine": "800B84D8",
-   "used": 2,
+   "used": 33,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -708,7 +708,7 @@
   },
   "044": {
    "routine": "800B95A0",
-   "used": 2036,
+   "used": 5632,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -718,7 +718,7 @@
   },
   "045": {
    "routine": "800B95C0",
-   "used": 1,
+   "used": 37,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -731,7 +731,7 @@
    "used": 0,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "name": "message, no place",
    "what": "values: window, text; waits until the window is closed",
    "sure": "MEDIUM"
@@ -748,7 +748,7 @@
   },
   "048": {
    "routine": "800BCB14",
-   "used": 310,
+   "used": 786,
    "inline": false,
    "stack": -1,
    "evidence": "data; the handler takes as many on each of two paths",
@@ -758,7 +758,7 @@
   },
   "049": {
    "routine": "800BBEA4",
-   "used": 50,
+   "used": 58,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -788,7 +788,7 @@
   },
   "04C": {
    "routine": "800BCDA0",
-   "used": 556,
+   "used": 1337,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -798,7 +798,7 @@
   },
   "04D": {
    "routine": "800AF610",
-   "used": 1669,
+   "used": 4190,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -808,7 +808,7 @@
   },
   "04E": {
    "routine": "800AF7E4",
-   "used": 1650,
+   "used": 4235,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -818,7 +818,7 @@
   },
   "04F": {
    "routine": "800B13EC",
-   "used": 57,
+   "used": 137,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -828,7 +828,7 @@
   },
   "050": {
    "routine": "800B158C",
-   "used": 55,
+   "used": 137,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -838,7 +838,7 @@
   },
   "051": {
    "routine": "800AFD68",
-   "used": 1893,
+   "used": 5178,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -848,7 +848,7 @@
   },
   "052": {
    "routine": "800B9F58",
-   "used": 1829,
+   "used": 5039,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -858,7 +858,7 @@
   },
   "053": {
    "routine": "800B9F88",
-   "used": 4,
+   "used": 25,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -868,7 +868,7 @@
   },
   "054": {
    "routine": "800BA034",
-   "used": 103,
+   "used": 432,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -878,7 +878,7 @@
   },
   "055": {
    "routine": "800BA09C",
-   "used": 46,
+   "used": 172,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -888,7 +888,7 @@
   },
   "056": {
    "routine": "800B15BC",
-   "used": 2,
+   "used": 3,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -898,7 +898,7 @@
   },
   "057": {
    "routine": "800B0B04",
-   "used": 264,
+   "used": 668,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -908,7 +908,7 @@
   },
   "058": {
    "routine": "800B0B10",
-   "used": 342,
+   "used": 704,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -918,7 +918,7 @@
   },
   "059": {
    "routine": "800B0B20",
-   "used": 54,
+   "used": 173,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -928,7 +928,7 @@
   },
   "05A": {
    "routine": "800B0B2C",
-   "used": 128,
+   "used": 220,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -938,7 +938,7 @@
   },
   "05B": {
    "routine": "800B0C64",
-   "used": 303,
+   "used": 366,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -948,7 +948,7 @@
   },
   "05C": {
    "routine": "800B48EC",
-   "used": 849,
+   "used": 1150,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -958,7 +958,7 @@
   },
   "05D": {
    "routine": "800B497C",
-   "used": 7,
+   "used": 16,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -968,7 +968,7 @@
   },
   "05E": {
    "routine": "800B498C",
-   "used": 9,
+   "used": 28,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -978,17 +978,17 @@
   },
   "05F": {
    "routine": "800BBFFC",
-   "used": 0,
+   "used": 2,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80BBFFC, 8002CA58",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: window, speed (4,096 is one letter a turn; 6,144 in the one place it is used). The routine leaves its two values on the stack: a slip of the makers",
+   "sure": "MEDIUM",
+   "name": "speed of the text"
   },
   "060": {
    "routine": "800B0A08",
-   "used": 889,
+   "used": 1594,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -998,7 +998,7 @@
   },
   "061": {
    "routine": "800B0A7C",
-   "used": 1442,
+   "used": 3143,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1008,7 +1008,7 @@
   },
   "062": {
    "routine": "800B0CCC",
-   "used": 156,
+   "used": 303,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1018,7 +1018,7 @@
   },
   "063": {
    "routine": "800B0CFC",
-   "used": 618,
+   "used": 1301,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1028,7 +1028,7 @@
   },
   "064": {
    "routine": "800BC2E0",
-   "used": 9659,
+   "used": 22767,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1038,7 +1038,7 @@
   },
   "065": {
    "routine": "800BC44C",
-   "used": 376,
+   "used": 897,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1048,7 +1048,7 @@
   },
   "066": {
    "routine": "800B0D2C",
-   "used": 223,
+   "used": 578,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1058,7 +1058,7 @@
   },
   "067": {
    "routine": "800B0C48",
-   "used": 1467,
+   "used": 3381,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1068,7 +1068,7 @@
   },
   "068": {
    "routine": "800B0C58",
-   "used": 447,
+   "used": 1076,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1078,7 +1078,7 @@
   },
   "069": {
    "routine": "800B64B0",
-   "used": 56,
+   "used": 149,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1088,7 +1088,7 @@
   },
   "06A": {
    "routine": "800B6524",
-   "used": 13,
+   "used": 29,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1098,7 +1098,7 @@
   },
   "06B": {
    "routine": "800B653C",
-   "used": 111,
+   "used": 311,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1108,7 +1108,7 @@
   },
   "06C": {
    "routine": "800B6588",
-   "used": 159,
+   "used": 386,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1118,7 +1118,7 @@
   },
   "06D": {
    "routine": "800AF2C4",
-   "used": 183,
+   "used": 470,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1128,7 +1128,7 @@
   },
   "06E": {
    "routine": "800AF314",
-   "used": 17,
+   "used": 74,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1138,7 +1138,7 @@
   },
   "06F": {
    "routine": "800BC8CC",
-   "used": 1136,
+   "used": 1685,
    "inline": false,
    "stack": -8,
    "evidence": "data and handler",
@@ -1148,7 +1148,7 @@
   },
   "070": {
    "routine": "800B0D94",
-   "used": 53,
+   "used": 232,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1158,7 +1158,7 @@
   },
   "071": {
    "routine": "800B348C",
-   "used": 32,
+   "used": 97,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1168,7 +1168,7 @@
   },
   "072": {
    "routine": "800B34EC",
-   "used": 40,
+   "used": 111,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1178,7 +1178,7 @@
   },
   "073": {
    "routine": "800B3574",
-   "used": 19,
+   "used": 48,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1188,7 +1188,7 @@
   },
   "074": {
    "routine": "800B35FC",
-   "used": 12,
+   "used": 41,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1198,7 +1198,7 @@
   },
   "075": {
    "routine": "800B3650",
-   "used": 14,
+   "used": 44,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1208,7 +1208,7 @@
   },
   "076": {
    "routine": "800B36C8",
-   "used": 9,
+   "used": 24,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1218,7 +1218,7 @@
   },
   "077": {
    "routine": "800B3868",
-   "used": 100,
+   "used": 215,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1228,7 +1228,7 @@
   },
   "078": {
    "routine": "800B7050",
-   "used": 137,
+   "used": 382,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1238,7 +1238,7 @@
   },
   "079": {
    "routine": "800B711C",
-   "used": 2,
+   "used": 40,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1248,7 +1248,7 @@
   },
   "07A": {
    "routine": "800B7228",
-   "used": 11,
+   "used": 45,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1258,7 +1258,7 @@
   },
   "07B": {
    "routine": "800B7310",
-   "used": 21,
+   "used": 62,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1268,7 +1268,7 @@
   },
   "07C": {
    "routine": "800B73D4",
-   "used": 87,
+   "used": 100,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1278,7 +1278,7 @@
   },
   "07D": {
    "routine": "800B7490",
-   "used": 111,
+   "used": 368,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1298,7 +1298,7 @@
   },
   "07F": {
    "routine": "800B3740",
-   "used": 32,
+   "used": 63,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1308,7 +1308,7 @@
   },
   "080": {
    "routine": "800B3788",
-   "used": 30,
+   "used": 55,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1318,7 +1318,7 @@
   },
   "081": {
    "routine": "800B37F8",
-   "used": 6,
+   "used": 10,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1328,7 +1328,7 @@
   },
   "082": {
    "routine": "800BA424",
-   "used": 14,
+   "used": 16,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1338,7 +1338,7 @@
   },
   "083": {
    "routine": "800BA4D4",
-   "used": 9,
+   "used": 25,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1348,7 +1348,7 @@
   },
   "084": {
    "routine": "800BA584",
-   "used": 534,
+   "used": 1110,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1358,7 +1358,7 @@
   },
   "085": {
    "routine": "800BA634",
-   "used": 484,
+   "used": 1806,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1368,7 +1368,7 @@
   },
   "086": {
    "routine": "800AFE24",
-   "used": 149,
+   "used": 178,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1378,7 +1378,7 @@
   },
   "087": {
    "routine": "800AFF64",
-   "used": 80,
+   "used": 125,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1388,7 +1388,7 @@
   },
   "088": {
    "routine": "800B002C",
-   "used": 32,
+   "used": 47,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1398,7 +1398,7 @@
   },
   "089": {
    "routine": "800B0280",
-   "used": 92,
+   "used": 135,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1408,7 +1408,7 @@
   },
   "08A": {
    "routine": "800B0124",
-   "used": 495,
+   "used": 599,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1418,7 +1418,7 @@
   },
   "08B": {
    "routine": "800B02A0",
-   "used": 643,
+   "used": 1874,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1428,7 +1428,7 @@
   },
   "08C": {
    "routine": "800B0344",
-   "used": 532,
+   "used": 555,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1438,7 +1438,7 @@
   },
   "08D": {
    "routine": "800B0444",
-   "used": 77,
+   "used": 82,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1451,14 +1451,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "gives a result in temporary 0; calls 80B0570, 80037C30",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "08F": {
    "routine": "800BA6E4",
-   "used": 3,
+   "used": 5,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1468,7 +1468,7 @@
   },
   "090": {
    "routine": "800BA7DC",
-   "used": 1110,
+   "used": 3397,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1488,7 +1488,7 @@
   },
   "092": {
    "routine": "800BA9E8",
-   "used": 419,
+   "used": 1430,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1498,7 +1498,7 @@
   },
   "093": {
    "routine": "800B79C8",
-   "used": 369,
+   "used": 945,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1511,14 +1511,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80BCC6C, 8002CE68",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "095": {
    "routine": "800B2DC0",
-   "used": 172,
+   "used": 631,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1538,7 +1538,7 @@
   },
   "097": {
    "routine": "800B2EDC",
-   "used": 187,
+   "used": 319,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1548,7 +1548,7 @@
   },
   "098": {
    "routine": "800B2F50",
-   "used": 6,
+   "used": 23,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1558,7 +1558,7 @@
   },
   "099": {
    "routine": "800B2F70",
-   "used": 1676,
+   "used": 6224,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1568,7 +1568,7 @@
   },
   "09A": {
    "routine": "800B2FD8",
-   "used": 447,
+   "used": 1587,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1578,7 +1578,7 @@
   },
   "09B": {
    "routine": "800B301C",
-   "used": 354,
+   "used": 942,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1588,7 +1588,7 @@
   },
   "09C": {
    "routine": "800B417C",
-   "used": 52,
+   "used": 62,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1598,7 +1598,7 @@
   },
   "09D": {
    "routine": "800B41CC",
-   "used": 39,
+   "used": 53,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1611,14 +1611,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80B42E0, 8003023C",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "09F": {
    "routine": "800B9C58",
-   "used": 948,
+   "used": 1872,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1628,7 +1628,7 @@
   },
   "0A0": {
    "routine": "800B9CBC",
-   "used": 11,
+   "used": 26,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1638,7 +1638,7 @@
   },
   "0A1": {
    "routine": "800B1738",
-   "used": 107,
+   "used": 165,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1651,14 +1651,14 @@
    "used": 0,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0A3": {
    "routine": "800B12A4",
-   "used": 57,
+   "used": 138,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1668,17 +1668,17 @@
   },
   "0A4": {
    "routine": "800B41B0",
-   "used": 10,
+   "used": 157,
    "inline": false,
    "stack": 0,
-   "evidence": "data and handler",
-   "what": "gives a result in temporary 0",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "temporary 0 = the seconds left of the countdown (8007804C; the main program takes one off each second, a battle can end with it)",
+   "sure": "HIGH",
+   "name": "time left"
   },
   "0A5": {
    "routine": "800BB768",
-   "used": 511,
+   "used": 1330,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1688,7 +1688,7 @@
   },
   "0A6": {
    "routine": "800BB7BC",
-   "used": 11,
+   "used": 64,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1698,7 +1698,7 @@
   },
   "0A7": {
    "routine": "800BBDE0",
-   "used": 62,
+   "used": 158,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1708,7 +1708,7 @@
   },
   "0A8": {
    "routine": "800B33B8",
-   "used": 94,
+   "used": 206,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1718,7 +1718,7 @@
   },
   "0A9": {
    "routine": "800B3474",
-   "used": 106,
+   "used": 195,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1728,7 +1728,7 @@
   },
   "0AA": {
    "routine": "800BBE78",
-   "used": 73,
+   "used": 141,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1738,7 +1738,7 @@
   },
   "0AB": {
    "routine": "800B0B3C",
-   "used": 141,
+   "used": 922,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1748,7 +1748,7 @@
   },
   "0AC": {
    "routine": "800B0BE4",
-   "used": 86,
+   "used": 450,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1758,7 +1758,7 @@
   },
   "0AD": {
    "routine": "800B65B8",
-   "used": 3,
+   "used": 4,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1771,14 +1771,14 @@
    "used": 0,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0AF": {
    "routine": "800B9F28",
-   "used": 592,
+   "used": 2234,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1788,7 +1788,7 @@
   },
   "0B0": {
    "routine": "800B9D7C",
-   "used": 14,
+   "used": 15,
    "inline": false,
    "stack": -8,
    "evidence": "data and handler",
@@ -1798,7 +1798,7 @@
   },
   "0B1": {
    "routine": "800B6E18",
-   "used": 1,
+   "used": 4,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1811,14 +1811,14 @@
    "used": 0,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 1B4h, 1B8h, 1BCh, 1DAh, 1FEh, 21Ah, 21Eh, 23Ch of the entity; calls 80B6F4C, 80B67F4",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0B3": {
    "routine": "800B9D20",
-   "used": 53,
+   "used": 77,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1828,7 +1828,7 @@
   },
   "0B4": {
    "routine": "800B1A20",
-   "used": 273,
+   "used": 593,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1838,7 +1838,7 @@
   },
   "0B5": {
    "routine": "800B18A4",
-   "used": 338,
+   "used": 730,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1848,7 +1848,7 @@
   },
   "0B6": {
    "routine": "800BBE50",
-   "used": 12,
+   "used": 56,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1858,7 +1858,7 @@
   },
   "0B7": {
    "routine": "800B9A78",
-   "used": 29,
+   "used": 62,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1868,7 +1868,7 @@
   },
   "0B8": {
    "routine": "800B9B24",
-   "used": 155,
+   "used": 462,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1878,7 +1878,7 @@
   },
   "0B9": {
    "routine": "800B4288",
-   "used": 12,
+   "used": 140,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1888,7 +1888,7 @@
   },
   "0BA": {
    "routine": "800B1C7C",
-   "used": 7,
+   "used": 14,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1898,7 +1898,7 @@
   },
   "0BB": {
    "routine": "800B1D40",
-   "used": 11,
+   "used": 16,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1908,7 +1908,7 @@
   },
   "0BC": {
    "routine": "800B22C0",
-   "used": 394,
+   "used": 864,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1918,7 +1918,7 @@
   },
   "0BD": {
    "routine": "800B2248",
-   "used": 268,
+   "used": 460,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1928,7 +1928,7 @@
   },
   "0BE": {
    "routine": "800B17A8",
-   "used": 28,
+   "used": 36,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -1938,7 +1938,7 @@
   },
   "0BF": {
    "routine": "800B1E34",
-   "used": 95,
+   "used": 237,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1948,7 +1948,7 @@
   },
   "0C0": {
    "routine": "800B1F48",
-   "used": 126,
+   "used": 410,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -1958,7 +1958,7 @@
   },
   "0C1": {
    "routine": "800B1FE0",
-   "used": 162,
+   "used": 454,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -1968,7 +1968,7 @@
   },
   "0C2": {
    "routine": "800B2090",
-   "used": 5,
+   "used": 9,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -1978,7 +1978,7 @@
   },
   "0C3": {
    "routine": "800B23F4",
-   "used": 5,
+   "used": 7,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -1988,7 +1988,7 @@
   },
   "0C4": {
    "routine": "800B2434",
-   "used": 41,
+   "used": 47,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2001,9 +2001,9 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80B248C, 80013538",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0C6": {
@@ -2011,14 +2011,14 @@
    "used": 0,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80B24CC, 80013564",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0C7": {
    "routine": "800B2524",
-   "used": 9,
+   "used": 16,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2028,7 +2028,7 @@
   },
   "0C8": {
    "routine": "800B257C",
-   "used": 181,
+   "used": 524,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2038,17 +2038,17 @@
   },
   "0C9": {
    "routine": "800B25F0",
-   "used": 0,
+   "used": 1,
    "inline": false,
    "stack": -2,
    "evidence": "handler only (not used on disc 1)",
    "name": "channel left-right",
    "what": "two values",
-   "sure": "LOW: not used on disc 1"
+   "sure": "HIGH"
   },
   "0CA": {
    "routine": "800B2648",
-   "used": 62,
+   "used": 118,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2058,7 +2058,7 @@
   },
   "0CB": {
    "routine": "800B1870",
-   "used": 34,
+   "used": 109,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2068,7 +2068,7 @@
   },
   "0CC": {
    "routine": "800B6478",
-   "used": 50,
+   "used": 89,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2078,7 +2078,7 @@
   },
   "0CD": {
    "routine": "800B26BC",
-   "used": 179,
+   "used": 443,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2091,14 +2091,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 194h of the entity",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0CF": {
    "routine": "800B17D8",
-   "used": 41,
+   "used": 75,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2108,7 +2108,7 @@
   },
   "0D0": {
    "routine": "800B3080",
-   "used": 54,
+   "used": 897,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -2118,17 +2118,17 @@
   },
   "0D1": {
    "routine": "800B3334",
-   "used": 0,
+   "used": 11,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 160h, 19Ch of the entity",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the tint of this figure ends",
+   "sure": "HIGH",
+   "name": "tint off"
   },
   "0D2": {
    "routine": "800B31B4",
-   "used": 286,
+   "used": 863,
    "inline": false,
    "stack": -10,
    "evidence": "data and handler",
@@ -2138,7 +2138,7 @@
   },
   "0D3": {
    "routine": "800B38E0",
-   "used": 309,
+   "used": 399,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2148,7 +2148,7 @@
   },
   "0D4": {
    "routine": "800B3964",
-   "used": 72,
+   "used": 195,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2158,7 +2158,7 @@
   },
   "0D5": {
    "routine": "800B3A04",
-   "used": 6,
+   "used": 52,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2168,42 +2168,42 @@
   },
   "0D6": {
    "routine": "800B3AA4",
-   "used": 0,
+   "used": 1,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: layer, entity (800704C8, 1Ch each; form 0)",
+   "sure": "HIGH",
+   "name": "layer follows a figure"
   },
   "0D7": {
    "routine": "800B3B20",
    "used": 0,
    "inline": false,
    "stack": -3,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0D8": {
    "routine": "800B3BC0",
-   "used": 0,
+   "used": 1,
    "inline": false,
    "stack": -3,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: layer, entity, frames (form 2)",
+   "sure": "HIGH",
+   "name": "layer goes to a figure"
   },
   "0D9": {
    "routine": "800B3C60",
    "used": 0,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0DA": {
@@ -2211,9 +2211,9 @@
    "used": 0,
    "inline": false,
    "stack": -3,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0DB": {
@@ -2221,14 +2221,14 @@
    "used": 0,
    "inline": false,
    "stack": -3,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0DC": {
    "routine": "800B388C",
-   "used": 73,
+   "used": 316,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2238,7 +2238,7 @@
   },
   "0DD": {
    "routine": "800B3DF0",
-   "used": 30,
+   "used": 189,
    "inline": false,
    "stack": -5,
    "evidence": "data and handler",
@@ -2248,7 +2248,7 @@
   },
   "0DE": {
    "routine": "800B49D8",
-   "used": 7,
+   "used": 33,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2258,7 +2258,7 @@
   },
   "0DF": {
    "routine": "800B49C4",
-   "used": 48,
+   "used": 152,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2268,7 +2268,7 @@
   },
   "0E0": {
    "routine": "800B2AC0",
-   "used": 140,
+   "used": 228,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2278,7 +2278,7 @@
   },
   "0E1": {
    "routine": "800B2AD8",
-   "used": 18,
+   "used": 35,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2288,7 +2288,7 @@
   },
   "0E2": {
    "routine": "800B2AF0",
-   "used": 4,
+   "used": 19,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2298,7 +2298,7 @@
   },
   "0E3": {
    "routine": "800B2B34",
-   "used": 10,
+   "used": 16,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2308,7 +2308,7 @@
   },
   "0E4": {
    "routine": "800B44BC",
-   "used": 497,
+   "used": 788,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2318,7 +2318,7 @@
   },
   "0E5": {
    "routine": "800AF5E0",
-   "used": 223,
+   "used": 585,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2328,7 +2328,7 @@
   },
   "0E6": {
    "routine": "800B7E78",
-   "used": 38,
+   "used": 90,
    "inline": false,
    "stack": -9,
    "evidence": "data and handler",
@@ -2338,7 +2338,7 @@
   },
   "0E7": {
    "routine": "800B9570",
-   "used": 387,
+   "used": 1120,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2348,7 +2348,7 @@
   },
   "0E8": {
    "routine": "800AF0E0",
-   "used": 2387,
+   "used": 5046,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2358,7 +2358,7 @@
   },
   "0E9": {
    "routine": "800BB810",
-   "used": 9,
+   "used": 52,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2368,7 +2368,7 @@
   },
   "0EA": {
    "routine": "800BB8B4",
-   "used": 6,
+   "used": 59,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2378,7 +2378,7 @@
   },
   "0EB": {
    "routine": "800BB958",
-   "used": 4,
+   "used": 62,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2388,17 +2388,17 @@
   },
   "0EC": {
    "routine": "800BBA3C",
-   "used": 0,
+   "used": 28,
    "inline": false,
    "stack": -4,
    "evidence": "handler only (not used on disc 1)",
    "name": "colour fade, four values (second)",
    "what": "",
-   "sure": "LOW: not used on disc 1"
+   "sure": "MEDIUM"
   },
   "0ED": {
    "routine": "800BBB20",
-   "used": 52,
+   "used": 85,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -2408,7 +2408,7 @@
   },
   "0EE": {
    "routine": "800BBC64",
-   "used": 136,
+   "used": 374,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -2418,7 +2418,7 @@
   },
   "0EF": {
    "routine": "800BBDA8",
-   "used": 182,
+   "used": 487,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2428,7 +2428,7 @@
   },
   "0F0": {
    "routine": "800B8B58",
-   "used": 193,
+   "used": 805,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2438,7 +2438,7 @@
   },
   "0F1": {
    "routine": "800B8BE0",
-   "used": 325,
+   "used": 1507,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -2448,7 +2448,7 @@
   },
   "0F2": {
    "routine": "800B8CD4",
-   "used": 40,
+   "used": 1084,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -2458,7 +2458,7 @@
   },
   "0F3": {
    "routine": "800B8DC8",
-   "used": 95,
+   "used": 1083,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2468,7 +2468,7 @@
   },
   "0F4": {
    "routine": "800B8E74",
-   "used": 2,
+   "used": 2271,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2478,7 +2478,7 @@
   },
   "0F5": {
    "routine": "800B8F20",
-   "used": 365,
+   "used": 5334,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2488,7 +2488,7 @@
   },
   "0F6": {
    "routine": "800B8F50",
-   "used": 10,
+   "used": 18,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2498,7 +2498,7 @@
   },
   "0F7": {
    "routine": "800B8F3C",
-   "used": 38,
+   "used": 81,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2508,7 +2508,7 @@
   },
   "0F8": {
    "routine": "800B49A0",
-   "used": 37,
+   "used": 106,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2518,7 +2518,7 @@
   },
   "0F9": {
    "routine": "800B49B4",
-   "used": 6,
+   "used": 13,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2528,7 +2528,7 @@
   },
   "0FA": {
    "routine": "800B8F60",
-   "used": 30,
+   "used": 44,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2551,14 +2551,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "gives a result in temporary 0; calls 80AF1AC, 80037C30",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "0FD": {
    "routine": "800BAD00",
-   "used": 26,
+   "used": 49,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2568,7 +2568,7 @@
   },
   "0FE": {
    "routine": "800BADCC",
-   "used": 116,
+   "used": 177,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2578,7 +2578,7 @@
   },
   "0FF": {
    "routine": "800BAF14",
-   "used": 13,
+   "used": 23,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2588,7 +2588,7 @@
   },
   "100": {
    "routine": "800BB5E0",
-   "used": 14,
+   "used": 31,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2598,7 +2598,7 @@
   },
   "101": {
    "routine": "800BB05C",
-   "used": 94,
+   "used": 149,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2628,7 +2628,7 @@
   },
   "104": {
    "routine": "800AF47C",
-   "used": 4,
+   "used": 5,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2638,17 +2638,17 @@
   },
   "105": {
    "routine": "800AF4A0",
-   "used": 0,
+   "used": 4,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the other side of 104",
+   "sure": "HIGH",
+   "name": "clear mark 10h of the game state"
   },
   "106": {
    "routine": "800BBEFC",
-   "used": 445,
+   "used": 1341,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -2658,7 +2658,7 @@
   },
   "107": {
    "routine": "800BB650",
-   "used": 71,
+   "used": 110,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2678,7 +2678,7 @@
   },
   "109": {
    "routine": "800B0EBC",
-   "used": 50,
+   "used": 54,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2688,7 +2688,7 @@
   },
   "10A": {
    "routine": "800B43FC",
-   "used": 31,
+   "used": 94,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2718,7 +2718,7 @@
   },
   "10D": {
    "routine": "800B4320",
-   "used": 56,
+   "used": 144,
    "inline": false,
    "stack": -3,
    "evidence": "data; the handler takes as many on each of two paths",
@@ -2731,9 +2731,9 @@
    "used": 0,
    "inline": false,
    "stack": -4,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 22Ah, 22Eh, 232h, 234h, 236h, 23Bh of the entity",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "10F": {
@@ -2768,7 +2768,7 @@
   },
   "112": {
    "routine": "800BB510",
-   "used": 8,
+   "used": 14,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2778,7 +2778,7 @@
   },
   "113": {
    "routine": "800BAC18",
-   "used": 12,
+   "used": 17,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2788,27 +2788,27 @@
   },
   "114": {
    "routine": "800B1034",
-   "used": 0,
+   "used": 17,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 190h, 194h, 198h, 1FAh, 1FEh, 241h of the entity; calls 80B1034, 809A8E0",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: entity; its place, facing and triangle are taken over",
+   "sure": "HIGH",
+   "name": "stand where another stands"
   },
   "115": {
    "routine": "800B10F8",
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 190h, 194h, 198h, 1FAh, 1FEh, 241h of the entity; calls 80B10F8, 809A8E0",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "116": {
    "routine": "800BC58C",
-   "used": 408,
+   "used": 1189,
    "inline": false,
    "stack": -4,
    "evidence": "data and handler",
@@ -2818,17 +2818,17 @@
   },
   "117": {
    "routine": "800B3350",
-   "used": 4,
+   "used": 7,
    "inline": false,
    "stack": 0,
-   "evidence": "data and handler",
-   "what": "writes 160h, 19Ch, 19Eh, 1A0h, 1A2h, 1A4h, 1A5h, 1A6h of the entity",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the figure and its parts have their own colours again (19Ch to 1B2h cleared)",
+   "sure": "HIGH",
+   "name": "end of all tints of the figure"
   },
   "118": {
    "routine": "800B8FA8",
-   "used": 7,
+   "used": 22,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2841,14 +2841,14 @@
    "used": 0,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "11A": {
    "routine": "800B49E8",
-   "used": 3,
+   "used": 7,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2858,7 +2858,7 @@
   },
   "11B": {
    "routine": "800B4A18",
-   "used": 20,
+   "used": 50,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -2868,7 +2868,7 @@
   },
   "11C": {
    "routine": "800B414C",
-   "used": 5,
+   "used": 12,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2878,7 +2878,7 @@
   },
   "11D": {
    "routine": "800B0304",
-   "used": 18,
+   "used": 39,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2888,7 +2888,7 @@
   },
   "11E": {
    "routine": "800B4A40",
-   "used": 11,
+   "used": 37,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2911,34 +2911,34 @@
    "used": 0,
    "inline": false,
    "stack": -3,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "121": {
    "routine": "800B3F9C",
-   "used": 12,
+   "used": 119,
    "inline": false,
    "stack": -6,
-   "evidence": "data and handler",
-   "what": "no effect found in its routine",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "six values: layer, from (across, down), to (across, down), frames; then from the beginning (form 4 of 800704C8)",
+   "sure": "MEDIUM",
+   "name": "layer over and over"
   },
   "122": {
    "routine": "800B4074",
    "used": 0,
    "inline": false,
    "stack": -6,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "123": {
    "routine": "800B7718",
-   "used": 41,
+   "used": 63,
    "inline": false,
    "stack": -5,
    "evidence": "data and handler",
@@ -2948,7 +2948,7 @@
   },
   "124": {
    "routine": "800B7674",
-   "used": 117,
+   "used": 220,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2958,7 +2958,7 @@
   },
   "125": {
    "routine": "800B5188",
-   "used": 70,
+   "used": 174,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -2968,27 +2968,27 @@
   },
   "126": {
    "routine": "800B63A4",
-   "used": 0,
+   "used": 1,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80B63A4, 80C03A0, 80C0384",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: 1 Rinoa has it (bit 20h of 8007809A)",
+   "sure": "HIGH",
+   "name": "Angel Wing"
   },
   "127": {
    "routine": "800B6400",
    "used": 1,
    "inline": false,
    "stack": 0,
-   "evidence": "data and handler",
-   "what": "calls 80B6400, 80C03F4",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "he may appear in battle from now on (bit 2 of 8007809A; the battle clears it and sets bit 8, Gilgamesh, when Odin falls)",
+   "sure": "HIGH",
+   "name": "Odin"
   },
   "128": {
    "routine": "800B08CC",
-   "used": 19,
+   "used": 36,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -2998,7 +2998,7 @@
   },
   "129": {
    "routine": "800B4A88",
-   "used": 265,
+   "used": 273,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3008,7 +3008,7 @@
   },
   "12A": {
    "routine": "800B4DBC",
-   "used": 16,
+   "used": 28,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3018,7 +3018,7 @@
   },
   "12B": {
    "routine": "800B74B0",
-   "used": 19,
+   "used": 72,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3031,14 +3031,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80B7578, 80B912C",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "12D": {
    "routine": "800B11BC",
-   "used": 26,
+   "used": 103,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3051,14 +3051,14 @@
    "used": 7,
    "inline": false,
    "stack": 0,
-   "evidence": "data and handler",
-   "what": "sets 800704A8, 800704AA, 80070653",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the menu program with number 18h; only in the test rooms",
+   "sure": "LOW",
+   "name": "open menu screen 18h"
   },
   "12F": {
    "routine": "800B4ED8",
-   "used": 75,
+   "used": 168,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3068,7 +3068,7 @@
   },
   "130": {
    "routine": "800B4FF8",
-   "used": 81,
+   "used": 167,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3078,7 +3078,7 @@
   },
   "131": {
    "routine": "800B0924",
-   "used": 78,
+   "used": 205,
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
@@ -3098,7 +3098,7 @@
   },
   "133": {
    "routine": "800B6448",
-   "used": 264,
+   "used": 744,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3108,7 +3108,7 @@
   },
   "134": {
    "routine": "800B448C",
-   "used": 2,
+   "used": 4,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3118,17 +3118,17 @@
   },
   "135": {
    "routine": "800B1BB8",
-   "used": 4,
+   "used": 42,
    "inline": false,
    "stack": -2,
-   "evidence": "data and handler",
-   "what": "sets 800DE8D0; calls 80B1BB8, 80037E14, 80012EFC, 80B19D4",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: tracks (bits), a number; only once after a song was loaded",
+   "sure": "MEDIUM",
+   "name": "play some of the song"
   },
   "136": {
    "routine": "800B5318",
-   "used": 121,
+   "used": 123,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3138,7 +3138,7 @@
   },
   "137": {
    "routine": "800B5A30",
-   "used": 31,
+   "used": 130,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3148,7 +3148,7 @@
   },
   "138": {
    "routine": "800B4F80",
-   "used": 15,
+   "used": 28,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3158,17 +3158,17 @@
   },
   "139": {
    "routine": "800AFD20",
-   "used": 0,
+   "used": 11,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "sets 800704BD",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: 0 the player cannot move, 1 he can; the members are left where they are",
+   "sure": "HIGH",
+   "name": "controls"
   },
   "13A": {
    "routine": "800B5480",
-   "used": 146,
+   "used": 288,
    "inline": false,
    "stack": -7,
    "evidence": "data and handler",
@@ -3178,57 +3178,57 @@
   },
   "13B": {
    "routine": "800BCE44",
-   "used": 0,
+   "used": 145,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80BCE44, 80031D8C",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: which, now",
+   "sure": "HIGH",
+   "name": "gauge at"
   },
   "13C": {
    "routine": "800BCECC",
-   "used": 0,
+   "used": 2,
    "inline": false,
    "stack": -7,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80BCECC, 80031EBC",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "seven values: which (0, 1), left, top, kind, least, most, now; 96 dots wide",
+   "sure": "HIGH",
+   "name": "gauge on"
   },
   "13D": {
    "routine": "800BD1A4",
-   "used": 3,
+   "used": 61,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "calls 80BD1A4, 80031D68",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: which",
+   "sure": "HIGH",
+   "name": "gauge off"
   },
   "13E": {
    "routine": "800B3EA0",
-   "used": 6,
+   "used": 9,
    "inline": false,
    "stack": -3,
-   "evidence": "data and handler",
-   "what": "no effect found in its routine",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: layer, across, down (18h and 1Ah of the layer)",
+   "sure": "MEDIUM",
+   "name": "layer: second place"
   },
   "13F": {
    "routine": "800B0E68",
-   "used": 0,
+   "used": 2,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "gives a result in temporary 0; calls 80B0E68, 80037C30",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: figure; temporary 0 = which of the eight members has it (byte 8 of his 98h bytes), 255 none",
+   "sure": "MEDIUM",
+   "name": "where is a member?"
   },
   "140": {
    "routine": "800B1ED4",
-   "used": 4,
+   "used": 7,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3238,17 +3238,17 @@
   },
   "141": {
    "routine": "800B1AA0",
-   "used": 0,
+   "used": 1,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80B1AA0, 80012EAC, 80013710, 80B19D4",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the song that waits at the second place is played",
+   "sure": "LOW",
+   "name": "play the other song"
   },
   "142": {
    "routine": "800AF5D4",
-   "used": 39,
+   "used": 170,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3258,7 +3258,7 @@
   },
   "143": {
    "routine": "800AF5C4",
-   "used": 39,
+   "used": 169,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3268,7 +3268,7 @@
   },
   "144": {
    "routine": "800B1B10",
-   "used": 18,
+   "used": 29,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3278,7 +3278,7 @@
   },
   "145": {
    "routine": "800B4DDC",
-   "used": 21,
+   "used": 52,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3288,7 +3288,7 @@
   },
   "146": {
    "routine": "800B4DFC",
-   "used": 2,
+   "used": 3,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -3301,24 +3301,24 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "gives a result in temporary 0",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "148": {
    "routine": "800B7640",
-   "used": 0,
+   "used": 6,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 160h of the entity",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the script waits for good; the figure loses a mark (10000h)",
+   "sure": "MEDIUM",
+   "name": "go no further"
   },
   "149": {
    "routine": "800B2158",
-   "used": 28,
+   "used": 89,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3328,7 +3328,7 @@
   },
   "14A": {
    "routine": "800B9488",
-   "used": 10,
+   "used": 13,
    "inline": false,
    "stack": 0,
    "evidence": "handler, and the data for the pair it always comes in",
@@ -3338,7 +3338,7 @@
   },
   "14B": {
    "routine": "800B94C0",
-   "used": 10,
+   "used": 13,
    "inline": false,
    "stack": 0,
    "evidence": "handler, and the data for the pair it always comes in",
@@ -3361,30 +3361,30 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "gives a result in temporary 0",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "14E": {
    "routine": "800B62E8",
-   "used": 83,
+   "used": 809,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "name": "switch on",
-   "what": "value 0 to 15: a byte at 80070638 = 1",
-   "sure": "open: what the sixteen switch"
+   "evidence": "handler and the places that use it",
+   "name": "particles on",
+   "what": "value 0 to 15 (modulo 16): source of particles on, at its own place (byte at 80070638 = 1; ff8_particles.py)",
+   "sure": "HIGH"
   },
   "14F": {
    "routine": "800B6328",
-   "used": 27,
+   "used": 195,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "name": "switch off",
-   "what": "",
-   "sure": "open"
+   "evidence": "handler and the places that use it",
+   "name": "particles off",
+   "what": "value: source of particles off",
+   "sure": "HIGH"
   },
   "150": {
    "routine": "800B1DF4",
@@ -3398,7 +3398,7 @@
   },
   "151": {
    "routine": "800B51E0",
-   "used": 42,
+   "used": 126,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3418,7 +3418,7 @@
   },
   "153": {
    "routine": "800B52B0",
-   "used": 20,
+   "used": 24,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3428,17 +3428,17 @@
   },
   "154": {
    "routine": "800B6364",
-   "used": 1,
+   "used": 22,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "no effect found in its routine",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: source of particles on, at the place of the figure whose script says so (80h + the figure)",
+   "sure": "HIGH",
+   "name": "particles on at this figure"
   },
   "155": {
    "routine": "800B6210",
-   "used": 30,
+   "used": 130,
    "inline": false,
    "stack": -1,
    "evidence": "handler, and the data for the pair it always comes in",
@@ -3448,7 +3448,7 @@
   },
   "156": {
    "routine": "800B4D7C",
-   "used": 39,
+   "used": 93,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3458,57 +3458,57 @@
   },
   "157": {
    "routine": "800B0784",
-   "used": 2,
+   "used": 4,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "sets 80077E5F; calls 80B0638",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the members who are in no party become the other party (kept numbers BCh to C1h); with 1 all eight abilities are sealed",
+   "sure": "HIGH",
+   "name": "two parties"
   },
   "158": {
    "routine": "800B0818",
-   "used": 0,
+   "used": 2,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "sets 80077E5F; calls 80B0818, 80023888",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "mark 800h of the game state off, no ability is sealed",
+   "sure": "HIGH",
+   "name": "end of the seals"
   },
   "159": {
    "routine": "800B085C",
-   "used": 0,
+   "used": 8,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "sets 80077E5F; calls 80B085C, 80023888",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: bits; the abilities sealed in the last castle (kept number F3h, 80077E5F, 80082C10)",
+   "sure": "HIGH",
+   "name": "lift a seal"
   },
   "15A": {
    "routine": "800B4D0C",
    "used": 2,
    "inline": false,
    "stack": 0,
-   "evidence": "data and handler",
-   "what": "sets 800704A8, 800704AA, 80070653",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the menu program is opened with number 1Ah (only at the desks of the classroom)",
+   "sure": "MEDIUM",
+   "name": "open the lessons"
   },
   "15B": {
    "routine": "800B9030",
    "used": 0,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 160h of the entity; calls 80B9030, 80A97E4",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "15C": {
    "routine": "800B9078",
-   "used": 2,
+   "used": 6,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3521,14 +3521,14 @@
    "used": 0,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "writes 160h, 263h of the entity; calls 80B90C0, 80A97E4",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "15E": {
    "routine": "800B536C",
-   "used": 86,
+   "used": 141,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -3548,7 +3548,7 @@
   },
   "160": {
    "routine": "800B542C",
-   "used": 733,
+   "used": 1164,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
@@ -3568,53 +3568,53 @@
   },
   "162": {
    "routine": "800B06D0",
-   "used": 0,
+   "used": 83,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80B06D0, 80023888",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the three members change places with those kept at BCh to C1h",
+   "sure": "HIGH",
+   "name": "change the party"
   },
   "163": {
    "routine": "800B0638",
    "used": 0,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
+   "evidence": "handler only (used on no disc)",
    "what": "calls 80B0638, 80037BB0, 80023888",
-   "sure": "open: not used on disc 1",
+   "sure": "open: used on no disc",
    "name": null
   },
   "164": {
    "routine": "800B16B0",
-   "used": 2,
+   "used": 89,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "calls 80B16B0, 801E8B98",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: until it has run so far; 0 or less: until it is over (801E8B98)",
+   "sure": "MEDIUM",
+   "name": "wait for the song from the disc"
   },
   "165": {
    "routine": "800BD024",
-   "used": 0,
+   "used": 9,
    "inline": false,
    "stack": -8,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80BD024, 80031EF4",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "the same and the width",
+   "sure": "HIGH",
+   "name": "gauge on, of a width"
   },
   "166": {
    "routine": "800BD1F4",
-   "used": 0,
+   "used": 3,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "calls 80BD1F4, 80C03D8, 80C03BC",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: 1 she is away, 0 she is with Rinoa again (bit 10h of 8007809A: no search while walking, no help in battle)",
+   "sure": "HIGH",
+   "name": "Angelo"
   },
   "167": {
    "routine": "800BD2AC",
@@ -3631,44 +3631,44 @@
    "used": 8,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "calls 80BD318, 80BD250, 80A9434",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: 0 over it, 1 and 2 to its sides (effect 30h of 800A9434)",
+   "sure": "MEDIUM",
+   "name": "sign at the figure"
   },
   "169": {
    "routine": "800B9000",
-   "used": 0,
+   "used": 2,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 240h of the entity",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: 1 the figure keeps its facing when it walks, 0 it looks where it goes (240h)",
+   "sure": "HIGH",
+   "name": "facing stays while walking"
   },
   "16A": {
    "routine": "800B5134",
-   "used": 0,
+   "used": 4,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "gives a result in temporary 0; calls 80B5134, 80C0410",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: thing; temporary 0 = 1 if it is among the 198 kept things",
+   "sure": "HIGH",
+   "name": "thing at hand?"
   },
   "16B": {
    "routine": "800BA120",
-   "used": 0,
+   "used": 6,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 1DCh, 1DEh, 242h, 243h, 244h of the entity",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: facing, frames; the way round by falling numbers; waits",
+   "sure": "HIGH",
+   "name": "turn, falling"
   },
   "16C": {
    "routine": "800BA1D0",
-   "used": 1,
+   "used": 8,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -3678,7 +3678,7 @@
   },
   "16D": {
    "routine": "800BA280",
-   "used": 11,
+   "used": 25,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -3688,7 +3688,7 @@
   },
   "16E": {
    "routine": "800BA330",
-   "used": 7,
+   "used": 17,
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
@@ -3698,7 +3698,7 @@
   },
   "16F": {
    "routine": "800B1F04",
-   "used": 4,
+   "used": 7,
    "inline": false,
    "stack": 0,
    "evidence": "data and handler",
@@ -3708,57 +3708,57 @@
   },
   "170": {
    "routine": "800BAAFC",
-   "used": 0,
+   "used": 4,
    "inline": false,
    "stack": -2,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "writes 1DCh, 1DEh, 242h, 243h, 244h of the entity; calls 80BAAFC, 809E604, 80BA3E0",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "values: place in the party, frames; does not wait (171 does)",
+   "sure": "HIGH",
+   "name": "turn to a member"
   },
   "171": {
    "routine": "800BABFC",
-   "used": 0,
+   "used": 4,
    "inline": false,
    "stack": 0,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "no effect found in its routine",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "until the turn of 170 is over",
+   "sure": "HIGH",
+   "name": "wait for the turn"
   },
   "172": {
    "routine": "800B273C",
-   "used": 0,
+   "used": 10,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "gives a result in temporary 0; calls 80B273C, 80013210",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: channels (bits); the answer into temporary 0 (80013210)",
+   "sure": "MEDIUM",
+   "name": "channels sounding?"
   },
   "173": {
    "routine": "800B2790",
-   "used": 1,
+   "used": 3,
    "inline": false,
    "stack": -1,
-   "evidence": "data and handler",
-   "what": "sets 8007065C",
-   "sure": "open",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: channels (bits) that are not stopped when the next field begins (8007065C)",
+   "sure": "MEDIUM",
+   "name": "sounds that go on"
   },
   "174": {
    "routine": "800B85C8",
-   "used": 0,
+   "used": 3,
    "inline": false,
    "stack": -1,
-   "evidence": "handler only (not used on disc 1)",
-   "what": "sets 80070656",
-   "sure": "open: not used on disc 1",
-   "name": null
+   "evidence": "handler and the places that use it",
+   "what": "value: the way divided by it is the number of steps (28 when a field begins)",
+   "sure": "MEDIUM",
+   "name": "speed on ladders"
   },
   "175": {
    "routine": "800B629C",
-   "used": 30,
+   "used": 130,
    "inline": false,
    "stack": -1,
    "evidence": "handler, and the data for the pair it always comes in",
@@ -3768,7 +3768,7 @@
   },
   "176": {
    "routine": "800B45CC",
-   "used": 233,
+   "used": 534,
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",

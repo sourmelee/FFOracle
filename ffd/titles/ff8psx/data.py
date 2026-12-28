@@ -1,6 +1,6 @@
-"""Final Fantasy VIII for PlayStation, the first disc (USA): what the shared pages ask of a game.
+"""Final Fantasy VIII for PlayStation (USA), one disc or up to all four: what the shared pages ask of a game.
 
-The readers are FFSentinel's ``ff8_*.py``: the disc's own lists of files, the kernel's tables, the monsters and battles, the fields with their scripts,
+Everything but the fields, the films and the ending is the same on the four discs, so the fields of all loaded discs stand in one list. The readers are FFSentinel's ``ff8_*.py``: the disc's own lists of files, the kernel's tables, the monsters and battles, the fields with their scripts,
 painted pictures, walking ground and figures. Places are painted pictures with a ground of triangles under them and figures of polygons on it. No Tk.
 """
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 from functools import cached_property
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from PIL import Image
@@ -42,17 +43,20 @@ class Ff8Game:
     chest_table = "fields"
     kept = 6                               # map pictures in memory
     #: what the Maps page can draw into a field's picture, beside its marks (``map_image(number, layers)``)
-    map_layers = {"figures": "People as figures", "floor": "Floor"}
+    map_layers = {"figures": "People as figures", "particles": "Particles", "floor": "Floor"}
 
-    def __init__(self, path, version: str = "USA"):
-        self.path, self.disc, self.version = str(path), tool("ff8_psx").Disc(str(path)), f"PlayStation, {version}"
+    def __init__(self, paths, version: str = "USA"):
+        paths = [str(paths)] if isinstance(paths, (str, Path)) else [str(p) for p in paths]
+        self.path, self.disc = paths[0], tool("ff8_psx").Game(paths)
+        self.discs = tuple(self.disc.discs)
+        self.version = f"PlayStation, {version}, disc{'s' * (len(self.discs) > 1)} {', '.join(map(str, self.discs))}"
         self._images, self._objects = {}, {}
         self.bodies = OrderedDict()            # figures with their picture memory, those used last (``pictures.Body``)
         self.cast = {}                         # the shared bodies of the fields
 
     @property
     def fingerprint(self) -> str:
-        return f"ff8psx-1:{len(self.disc.files)}:{self.disc.files.get('root/128')}"
+        return f"ff8psx-1:{self.discs}:{len(self.disc.files)}:{self.disc.files.get('root/128')}"
 
     # ----------------------------------------------------------- readers
     @cached_property
@@ -103,7 +107,7 @@ class Ff8Game:
         return (WORLD, *self.fields)
 
     def leads_to(self, number: int) -> Optional[int]:
-        """The map a field's number leads to: numbers below 72 are places of the world map; None when the field is not on this disc."""
+        """The map a field's number leads to: numbers below 72 are places of the world map; None when the field is not on a loaded disc."""
         return WORLD if 0 <= number < 72 else self.field_numbers.get(number)
 
     def place(self, number: int) -> str:
@@ -263,12 +267,36 @@ class Ff8Game:
     def text(self, raw: bytes) -> str:
         return tool("ff8_psx").letters(raw, self.disc.words)
 
+    def particles(self, number: int, state=None) -> tuple:
+        """(reader of the field's particles or ``None``, the sources that burn on entering: number -> place of a figure, or ``None`` for their own)."""
+        try:
+            found = tool("ff8_particles").Particles(self.disc, number, self.fields[number])
+        except (ValueError, KeyError, IndexError):
+            return None, {}
+        if found.sheet is None:
+            return None, {}
+        scene = tool("ff8_scene")
+        return found, scene.sources(self.fields[number], scene.at_progress(state) if state else None)
+
+    def _sparks(self, number: int, state=None) -> list:
+        """The particles of a field two seconds after it is first shown, as dots with their depth: of the sources that burn on entering, or, where none does, of those its scripts switch on later."""
+        found, on = self.particles(number, state)
+        views = self.fields[number].views()
+        if found is None or not views:
+            return []
+        on = on or {n & 15: None for _i, what, n in found.switches() if n is not None and what != "off"}
+        show = tool("ff8_particles").Show(found, tool("ff8_field").chance(self.disc)[0], on)
+        show.before()
+        for _frame in range(60):
+            show.step()
+        return show.dots(views[0])
+
     def map_image(self, number: int, layers=(), state=None):
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
-        among the tiles by depth, with the first member of the cast at the first way in; and the edges of the walking ground. ``state``: the progress
+        among the tiles by depth, with the first member of the cast at the first way in; the particles in flight; and the edges of the walking ground. ``state``: the progress
         of the story (``map_states``); it changes the picture only with the figures drawn."""
         layers = tuple(sorted(set(layers) & set(self.map_layers))) if number != WORLD else ()
-        state = state if state and ("figures" in layers or number == WORLD) else None
+        state = state if state and ({"figures", "particles"} & set(layers) or number == WORLD) else None
         key = (number, layers, state) if state else (number, layers) if layers else number
         if key not in self._images:
             image = Image.new("RGBA", (64, 64))
@@ -278,11 +306,12 @@ class Ff8Game:
                 word = state or WORLD_STATES[0][0]
                 image = canvas_image(*self._land.above(LAND, world.Pictures(self.disc, word), switches=word))
             if back is not None:
+                sparks = self._sparks(number, state) if "particles" in layers else ()
                 if "figures" in layers:
                     scene = tool("ff8_scene")
-                    made = scene.scene(self.disc, number, ground="floor" in layers, kept=scene.at_progress(state) if state else None)[:3]
+                    made = scene.scene(self.disc, number, ground="floor" in layers, kept=scene.at_progress(state) if state else None, more=sparks)[:3]
                 else:
-                    made = back.image()[:3]
+                    made = back.image(layer=sparks)[:3]
                     if "floor" in layers and made[0]:
                         made = self._with_floor(number, back, *made)
                 if made[0]:
@@ -312,7 +341,9 @@ class Ff8Game:
             return self._world_notes()
         f, scene = self.fields[number], tool("ff8_scene")
         kinds = [kind for kind, _first, _count in f.script.entities]
-        out = [f"file {f.name}; the scripts call it field {self.numbers_of.get(number, '?')}",
+        called = self.numbers_of.get(number)
+        on = self.disc.on.get(called, [self.discs[0]])
+        out = [f"file {f.name}; the scripts call it field {'?' if called is None else called}; on disc{'s' * (len(on) > 1)} {', '.join(map(str, on))}",
                f"{kinds.count('figure')} figures, {kinds.count('line')} lines, {kinds.count('door')} doors and {kinds.count('background')} pieces of the picture in the script; "
                f"{len(f.texts)} texts, {len(f.ground()[0])} triangles of walking ground, {len(f.views())} view(s)"]
         asked, given = scene.progress_of(f)
@@ -325,6 +356,13 @@ class Ff8Game:
             chances = f.chances()
         except Exception:
             chances = None
+        sparks, burning = self.particles(number)
+        if sparks is not None:
+            switched = sorted({n & 15 for _i, what, n in sparks.switches() if n is not None and what != "off"})
+            words = lambda ns: ", ".join(map(str, sorted(ns)))
+            out.append(f"particles: {sum(s.used for s in sparks.sources)} source(s) of {sum(k.used for k in sparks.kinds)} kind(s); "
+                       + (f"burning on entering: {words(burning)}" if burning else "none burns on entering")
+                       + (f"; scripts switch on {words(switched)}" if switched else "; no script switches one on"))
         if chances:
             out += ["", f"Battles met by chance (rate {chances[0]}): " + ", ".join(str(b) for b in chances[1])]
         out += ["", "People are placed as their first two scripts place them on entering, at the point of the story chosen above the map (a new game at first); later scripts place more."]
@@ -373,12 +411,12 @@ class Ff8Game:
             lo, hi = item["progress"]
             span = "" if (lo, hi) == (0, 0x10000) else f", progress {lo} and on" if hi == 0x10000 else f", progress {lo} to {hi - 1}"
             going = ", ".join(GOING.get(g, "any way of going" if g is None else f"vehicle {g:X}h") for g in item["going"])
-            to = self.map_label(item["map"]) if "map" in item else f"field {item['to']}, which is not on this disc"
+            to = self.map_label(item["map"]) if "map" in item else f"field {item['to']}, which is on none of the loaded discs"
             return f"way {item['way']}{' ' + item['name'] if item['name'] else ''}: to {to}{span}; {going}"
         if kind == "exits":
             if item.get("map") == WORLD:                          # to one of the places where one comes out on the world
                 return f"to the world, place {item['to']}"
-            return f"to {self.map_label(item['map'])}" if "map" in item else f"to field {item['to']}, which is not on this disc"
+            return f"to {self.map_label(item['map'])}" if "map" in item else f"to field {item['to']}, which is on none of the loaded discs"
         if kind == "triggers":
             return f"door {item['door']}"
         if kind == "people":
@@ -456,10 +494,12 @@ class Ff8Game:
 
 
 def game_of(data, key: str) -> Optional[Ff8Game]:
-    """The loaded game of the edition, shared by every view, or ``None``."""
-    files = data.titles.get(key)
-    if files is None:
+    """The loaded discs of the edition as one game, shared by every view, or ``None``."""
+    discs = [files for name, files in sorted(data.titles.items()) if name.split(":")[0] == key]
+    if not discs:
         return None
-    if getattr(files, "game", None) is None:
-        files.game = Ff8Game(files.path, re.sub(r", disc 1$", "", files.version or "USA"))
-    return files.game
+    wanted = tuple(files.path for files in discs)
+    kept = data.__dict__.get("_ff8_game")
+    if kept is None or kept[0] != wanted:
+        kept = data.__dict__["_ff8_game"] = wanted, Ff8Game(wanted, discs[0].version or "USA")
+    return kept[1]

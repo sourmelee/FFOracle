@@ -1,5 +1,5 @@
 """Final Fantasy VIII for PlayStation. The first tests need no game file. The retail tests read your own disc: set
-``FF8_PSX_DISC`` to the first disc as a ``.chd`` (USA)."""
+``FF8_PSX_DISC`` to the first disc as a ``.chd`` (USA). The other three are found beside it when its name says ``(Disc 1)``."""
 import gc
 import os
 import tempfile
@@ -17,6 +17,7 @@ from ffd.titles.ff8psx.tables import OWN, Ff8Tables
 from ffd.titles.ffsentinel import load_json, tool
 
 DISC = os.environ.get("FF8_PSX_DISC")
+DISCS = [DISC.replace("(Disc 1)", f"(Disc {n})") for n in (1, 2, 3, 4)] if DISC and "(Disc 1)" in DISC else []
 
 
 class WithoutADiscTests(unittest.TestCase):
@@ -29,6 +30,13 @@ class WithoutADiscTests(unittest.TestCase):
     def test_the_disc_is_known_by_its_two_files(self):
         self.assertEqual(titles.identify({"SLUS_008.92": 1, "FF8DISC1.IMG": 2, "SYSTEM.CNF": 3}), KEY)
         self.assertNotEqual(titles.identify({"SLUS_008.92": 1}), KEY)
+        self.assertEqual(titles.identify({"SLUS_009.10": 1, "FF8DISC4.IMG": 2, "SYSTEM.CNF": 3}), KEY + ":4")
+
+    def test_each_disc_has_its_own_field(self):
+        third = mock.Mock(key=KEY + ":3", also=())
+        self.assertTrue(titles.fits(KEY + ":3", third))
+        self.assertFalse(titles.fits(KEY + ":2", third))
+        self.assertFalse(titles.fits(KEY, third))
 
     def test_the_tables_of_the_schema(self):
         tables = Ff8Tables()
@@ -56,8 +64,8 @@ class WithoutADiscTests(unittest.TestCase):
         self.assertFalse(scene.inside([(0, 0, 0), (10, 0, 0), (0, 10, 0)], 9, 9))
 
     def test_the_edition_has_a_card(self):
-        kinds = [f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields]
-        self.assertEqual(kinds, ["title"])
+        card = next(c for c in sources.CARDS if c.edition == KEY)
+        self.assertEqual(([f.key for f in card.chapters], card.heading, card.fields), ([KEY, KEY + ":2", KEY + ":3", KEY + ":4"], "Discs", ()))
 
     def test_pages_without_files(self):
         import tkinter as tk
@@ -367,6 +375,45 @@ class RetailTests(unittest.TestCase):
         finally:
             root.destroy()
             gc.collect()
+
+
+@unittest.skipUnless(DISCS and all(Path(d).is_file() for d in DISCS), "the four discs of Final Fantasy VIII are not beside one another")
+class FourDiscsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = FFData()
+        cls.done, cls.failed = sources.add_all(cls.data, [DISCS[2], DISCS[0], DISCS[3], DISCS[1]])
+        cls.game = game_of(cls.data, KEY)
+
+    def test_they_are_one_game(self):
+        self.assertEqual((len(self.done), self.failed, sorted(self.data.titles)), (4, [], [KEY, KEY + ":2", KEY + ":3", KEY + ":4"]))
+        self.assertEqual((self.game.version, len(self.game.fields), len(self.game.field_numbers)), ("PlayStation, USA, discs 1, 2, 3, 4", 875, 873))
+        self.assertIs(game_of(self.data, KEY), self.game)
+        self.assertEqual(sum(len(f.texts) for f in self.game.fields.values()), 22513)
+
+    def test_fields_of_later_discs(self):
+        number = self.game.field_numbers[560]                              # stands on disc 4 alone
+        self.assertGreater(number, 308)                                    # behind those of disc 1, which keep their places
+        self.assertIn("on disc 4", self.game.notes(number)[0])
+        self.assertIn("on discs 1, 2, 3", "".join(self.game.notes(n)[0] for n in list(self.game.fields)[:300]))
+        plain, _tile = self.game.map_image(number)
+        lit, _tile = self.game.map_image(number, ("particles",))
+        self.assertEqual(plain.size, lit.size)
+        self.assertNotEqual(plain.tobytes(), lit.tobytes())                # its torches burn on entering
+        self.assertTrue(any("burning on entering: 0" in line for line in self.game.notes(number)))
+        figures, _tile = self.game.map_image(number, ("figures", "particles", "floor"))
+        self.assertEqual(figures.size, plain.size)
+        ways = [e for n in self.game.fields for e in self.game.fields[n].ways()]
+        self.assertEqual({w["field"] for w in ways if w["field"] >= 72 and self.game.leads_to(w["field"]) is None}, {980})
+
+    def test_one_later_disc_is_enough(self):
+        data = FFData()
+        sources.add(data, DISCS[3])
+        game = game_of(data, KEY)
+        self.assertEqual((game.version, len(game.fields)), ("PlayStation, USA, disc 4", 195))
+        self.assertEqual((len(game.monsters), len(game.battles)), (143, 1024))
+        self.assertEqual(game.map_image(WORLD)[0].tobytes(), self.game.map_image(WORLD)[0].tobytes())      # the world is the same on every disc
+        self.assertTrue(any("on none of the loaded discs" in game.line("exits", e) for e in game.objects(WORLD)["exits"]))
 
 if __name__ == "__main__":
     unittest.main()

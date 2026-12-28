@@ -67,7 +67,8 @@ class Script:
                 while True:
                     if not 0 <= pc < len(seg): self.notes.append('script at %d: a jump leaves the script (to %d)' % (a, a + pc)); break
                     if pc in depth:
-                        if depth[pc] != d: self.problems.append('script at %d: two paths meet at %d with %d and %d on the stack' % (a, a + pc, depth[pc], d))
+                        if depth[pc] != d: (self.notes if any(o_ == 0x5F for o_, _ in seg) else self.problems).append(     # 05F leaves its two values on the stack (its routine does not take them off)
+                            'script at %d: two paths meet at %d with %d and %d on the stack' % (a, a + pc, depth[pc], d))
                         break
                     depth[pc] = d; o, p = seg[pc]; used[o] += 1; e = C.get('%03X' % o)
                     if e is None: self.problems.append('command %X at %d is not in the table' % (o, a + pc)); break
@@ -179,12 +180,13 @@ class Field:
 
 #: the numbers of fields as scripts and ways out use them: a table of 16 bits in the field program (root/2 unpacked) gives the place of the field's three files in the list.
 #: The table is used from 800C2568 (800980xx, the loader); its first 72 entries would lie in the list of files before it, so the numbers begin at 72. 0 is "not on this disc" (the first field, a test room, stands in).
-NUMBERS, FIRST_NUMBER, LAST_NUMBER = 0x2A568, 72, 981
+FIRST_NUMBER, LAST_NUMBER = 72, 981                                                                    # the table follows the list of fields: 16 bits for each number from 72 on
 
 
 def numbers(disc):
-    """{number of a field: which of this disc's fields it is} for the fields that are on the disc."""
-    b = disc.unpacked('root/2'); out = {}
+    """{number of a field: which of this disc's fields it is} for the fields that are on the disc (or on any of them, for `ff8_psx.Game`)."""
+    if isinstance(disc, X.Game): return dict(disc.numbers)
+    b = disc.unpacked('root/2'); out = {}; place, many = disc.places['field']; NUMBERS = place + 8 * many - 2 * FIRST_NUMBER
     for i in range(FIRST_NUMBER, LAST_NUMBER + 1):
         v = struct.unpack_from('<H', b, NUMBERS + 2 * i)[0]
         if v or i == FIRST_NUMBER: out[i] = v
@@ -192,7 +194,12 @@ def numbers(disc):
 
 
 
-CHANCE = 0x2B520                                                                                      # 256 bytes of chance in the field program (800C3520)
+def chance(disc):
+    """The field program's 256 bytes of chance, and the address of the byte that says how far they are read. Both stand elsewhere on each disc (behind the list of fields, whose length differs);
+    the routine that takes from them, 800A2EA4, has the same place on all four and names them."""
+    b = disc.unpacked('root/2'); w = [struct.unpack_from('<I', b, 0x800A2EA4 - 0x80098000 + 4 * i)[0] for i in range(8)]; low = lambda v: (v & 0xFFFF ^ 0x8000) - 0x8000
+    if [v >> 16 for v in w] != [0x3C03, 0x9062, 0x0004, 0x2442, 0xA062, 0x3C02, 0x9063, 0x2442]: raise ValueError('800A2EA4 is not the routine of chance')
+    at = ((w[5] & 0xFFFF) << 16) + low(w[7]) - 0x80098000; return b[at:at + 256], ((w[0] & 0xFFFF) << 16) + low(w[1])
 
 
 class Walk:
@@ -220,7 +227,7 @@ def bench_chances(disc, n=3000, say=print, seed=8):
     import random
     import r3000
     m = r3000.Machine(); m.load(0x80010000, disc.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); two = disc.unpacked('root/2'); m.load(0x80098000, two); m.write(0x80098000 + len(two), bytes(0x20000)); m.r[28] = 0x8005EC24
-    table = two[CHANCE:CHANCE + 256]; rng = random.Random(seed); bad = 0; state, figures, rates, battles = 0x801E0000, 0x801E1000, 0x801E4000, 0x801E4010
+    table = chance(disc)[0]; rng = random.Random(seed); bad = 0; state, figures, rates, battles = 0x801E0000, 0x801E1000, 0x801E4000, 0x801E4010
     m.write(0x800562C4, struct.pack('<I', state)); m.write(0x80085224, struct.pack('<I', figures)); m.write(0x801E4020, struct.pack('<II', rates, battles)); m.write(0x800C71F4, struct.pack('<I', 0x801E4020)); m.write(0x800C720C, struct.pack('<I', 0x801E4024))
     g16 = lambda a: struct.unpack('<H', m.bytes(a, 2))[0]
     for case in range(n // 50):

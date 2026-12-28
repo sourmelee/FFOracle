@@ -27,7 +27,7 @@ END = 0xEEEEEEEE
 class Figures:
     def __init__(self, disc, n, head=False):
         """`head`: only the first sector, which holds the list; the blocks are not there then."""
-        at, size = disc.files['field/%d' % (3 * n + 2)]; self.number = n; self.b = b = disc.cd.read(at, min(size, 2048) if head else size); self.entries = []; self.problems = []; at = 0; self.named = True
+        name = 'field/%d' % (3 * n + 2); size = disc.files[name][1]; self.number = n; self.b = b = disc.begin(name, 2048) if head else disc.read(name); self.entries = []; self.problems = []; at = 0; self.named = True
         while at + 12 <= len(b):
             place, size, second, kind = struct.unpack_from('<4I', b, at)
             if place == 0: break
@@ -80,14 +80,15 @@ class Body:
         if any(u[at + p[1] + 8 * i + 6] or u[at + p[1] + 8 * i + 7] for i in range(nv)): self.problems.append('a corner has a fourth number')
         self.texture_part = t = u[at + p[2]:at + p[3]]; self.faces = []; self.eyes = None             # the part about textures is the blinking of the eyes, or empty
         if t:
-            if len(t) != 12 + 4 * t[5] or t[0] or t[2] != 8 or t[10] or t[11]: self.problems.append('the part about the eyes is not as known')
-            else:                                                                   # a rectangle in a picture and the places of the other looks that are copied over it; the picture is counted from the last one, from 1
-                self.eyes = {'picture from the last': t[1], 'width': t[3], 'height': t[4], 'at': struct.unpack_from('<HH', t, 6), 'others': [struct.unpack_from('<HH', t, 12 + 4 * k) for k in range(t[5])]}
+            wait = struct.unpack_from('<H', t, 10)[0]
+            if (len(t) != 12 + 4 * t[5] and not (t[0] == 1 and len(t) > 12 + 4 * t[5])) or t[0] > 1 or t[2] != 8 or (wait and (not wait & 0x8000 or t[0] != 1)): self.problems.append('the part about the eyes is not as known')
+            else:                                                                   # a rectangle in a picture and the places of the other looks that are copied over it; the picture is counted from the last one, from 1. `every`: None for blinking (a wait of 1 to 8 by chance, 800A97E4 case 27h), else the fixed wait between looks: a picture that runs
+                self.eyes = {'every': wait & 0xFF if wait else None, 'picture from the last': t[1], 'width': t[3], 'height': t[4], 'at': struct.unpack_from('<HH', t, 6), 'others': [struct.unpack_from('<HH', t, 12 + 4 * k) for k in range(t[5])], 'rest': t[12 + 4 * t[5]:]}
                 if any(x + t[3] > 128 or y + t[4] > 128 for x, y in [self.eyes['at']] + self.eyes['others']): self.problems.append('the eyes reach outside the picture')
         for i in range(nf):
             f = at + p[3] + 64 * i; code, size, mark = struct.unpack_from('<IIH', u, f); n = {0x25010607: 3, 0x2D010709: 4}.get(code)
             if n is None: self.problems.append('face %d of kind %08X' % (i, code)); break
-            if size != 68 or mark not in (1, 5) or any(u[f + 10:f + 12]) or any(u[f + 52:f + 54]) or any(u[f + 56:f + 64]): self.problems.append('face %d holds more than is known' % i); break
+            if size not in (68, 84) or mark not in (1, 5) or any(u[f + 10:f + 12]) or any(u[f + 52:f + 54]) or any(u[f + 56:f + 64]): self.problems.append('face %d holds more than is known' % i); break
             self.faces.append({'corners': struct.unpack_from('<4H', u, f + 12)[:n], 'second': struct.unpack_from('<4H', u, f + 20)[:n], 'colours': struct.unpack_from('<4I', u, f + 28)[:n],
                                'uv': [(u[f + 44 + 2 * j], u[f + 45 + 2 * j]) for j in range(n)], 'picture': struct.unpack_from('<H', u, f + 54)[0], 'mark': mark})
         self.objects = []                                                           # (first group, groups, first triangle, triangles, first quad, quads)

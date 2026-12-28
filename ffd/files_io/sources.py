@@ -36,6 +36,7 @@ class Card:
     edition: str                           # edition key (``gui_core.editions``)
     fields: Tuple[Field, ...]
     chapters: Tuple[Field, ...] = ()       # many small files of one kind, shown as a list
+    heading: str = "Chapters"              # over that list
 
 
 class State(NamedTuple):
@@ -179,7 +180,9 @@ CARDS = (
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
     _remaster(6),
     _title("ff7-psx", "Disc 1", (".chd",), "The first of the three discs, American release. The other two hold the same data, only other films."),
-    _title("ff8-psx", "Disc 1", (".chd",), "The first of the four discs, American release."),
+    Card("ff8-psx", (), tuple(Field("title", key, f"Disc {n}", (".chd",), what) for n, (key, what) in enumerate((
+        ("ff8-psx", "The first of the four discs, American release. Any one of them opens the game: programs, menus, battles and the world are the same on all."),
+        ("ff8-psx:2", "More fields: the four discs together have all 875."), ("ff8-psx:3", ""), ("ff8-psx:4", "")), 1)), "Discs"),
     Card("ffrk-android", (Field("title", "ffrk-android", "App data", (".zip",), "The folder com.dena.west.FFRK from Android/data of a phone, or an archive of it made by ffrk_cache.py. Cookies and sign-in files in it are never opened.", folder=True),
                           Field("title", "ffrk-app", "Japanese app", (".apk",), "Version 11.9.0 holds 13 songs and 60 sounds.", optional=True))),
 )

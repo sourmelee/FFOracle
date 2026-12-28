@@ -24,14 +24,22 @@ COLOURS, WIDTH, HEAD = 24 * 256, 1664, 12
 PLAIN = HEAD + 2 * COLOURS + WIDTH * 256                                                             # the usual end of the picture: 438,284
 
 
+def mixed(way, new, old):
+    """The console's four ways to mix a dot with what is behind it: half and half, added, taken away, a quarter added."""
+    if way == 0: return tuple(o + n >> 1 for n, o in zip(new, old))
+    if way == 1: return tuple(min(255, o + n) for n, o in zip(new, old))
+    if way == 2: return tuple(max(0, o - n) for n, o in zip(new, old))
+    return tuple(min(255, o + (n >> 2)) for n, o in zip(new, old))
+
+
 class Background:
     def __init__(self, disc, n):
         self.number = n; name = 'field/%d' % (3 * n); self.field = F.Field(disc, n)
         if not disc.packed(name) or self.field.empty: raise ValueError('field %d has no picture of this form' % n)
-        self.b = b = disc.unpacked(name); first, last, twelve = struct.unpack_from('<3I', b)
-        if first != 0x8014C00C or twelve != 12: raise ValueError('field %d: head %08X %08X %d' % (n, first, last, twelve))
+        self.b = b = disc.unpacked(name); first, last, self.page = struct.unpack_from('<3I', b)                                             # `page`: where the sheet of particles goes in the video memory (12; 9 to 11 in ten fields of discs 2 to 4)
+        if first != 0x8014C00C or self.page > 15: raise ValueError('field %d: head %08X %08X %d' % (n, first, last, self.page))
         self.stays = last - first                                                                    # bytes of the part that stays in memory
-        self.last = b[PLAIN + self.stays:]                                                           # four spaces, or in 26 fields a block of 204h and a multiple of 1000h bytes that begins with colours (open)
+        self.last = b[PLAIN + self.stays:]                                                           # four spaces, or the sheet of the field's particles (ff8_particles.py)
         self.colours = struct.unpack_from('<%dH' % COLOURS, b, HEAD); self.dots = HEAD + 2 * COLOURS
         m = self.field.parts[3]; self.tiles = []; self.after = b''
         for i in range(len(m) // 16):
@@ -42,20 +50,21 @@ class Background:
         else: self.after = None
 
     def problems(self):
-        out = []
+        out = []; self.outside = 0                                                                   # `outside`: tiles that take their dots from beyond the picture (22 of field 250 of disc 3, the farthest of all; not drawn)
         if self.after is None: out.append('no end of the tiles')
         elif any(self.after): out.append('%d bytes after the end of the tiles are not zero' % len(self.after))
-        if self.last != b'    ' and (len(self.last) < 0x1204 or (len(self.last) - 0x204) % 0x1000): out.append('%d bytes after the part that stays' % len(self.last))
+        if self.last != b'    ' and (len(self.last) < 0x204 or len(self.last) - 0x204 != 128 * (256 - self.last[0])): out.append('%d bytes after the part that stays' % len(self.last))
         for t in self.tiles:
             if t['page_word'] >= 0x200 or t['depth'] == 3: out.append('tile with page word %04X' % t['page_word']); break
             if not t['page_word'] & 0x10: continue                                                  # 38 tiles on disc 1 name a page of the upper half of the video memory: not this picture
             if t['depth'] < 2 and not 0 <= t['colours'] < 24: out.append('tile with colour word %04X' % t['colour_word']); break
-            if t['page'] * 128 + (t['u'] + 16) * (1, 2, 4)[t['depth']] // 2 > WIDTH or t['v'] + 16 > 256: out.append('a tile takes its dots from outside the picture'); break
+            if t['page'] * 128 + (t['u'] + 16) * (1, 2, 4)[t['depth']] // 2 > WIDTH or t['v'] + 16 > 256: self.outside += 1; continue                # another page of the video memory than this picture
         return out
 
     def image(self, states=None, layer=None):
         """(width, height, RGBA bytes, left, top): the tiles drawn from the farthest to the nearest. Tiles of a group with a state are drawn only in state `states.get(group, 0)`.
-        `layer`: dots of figures as (depth, x, y, red, green, blue), x and y counted from the middle like the tiles; each is drawn when its turn comes, before the tiles that are nearer."""
+        `layer`: dots of figures as (depth, x, y, red, green, blue), x and y counted from the middle like the tiles; each is drawn when its turn comes, before the tiles that are nearer. A seventh number
+        0 to 3 mixes the dot with what is behind it (particles)."""
         states = states or {}; ts = [t for t in self.tiles if t['group'] == 255 or t['state'] == states.get(t['group'], 0)]
         if not ts: return 0, 0, b'', 0, 0
         x0 = min(t['x'] for t in ts); y0 = min(t['y'] for t in ts); w = max(t['x'] for t in ts) + 16 - x0; h = max(t['y'] for t in ts) + 16 - y0; out = bytearray(4 * w * h); b = self.b
@@ -63,11 +72,12 @@ class Background:
 
         def figures(nearer_than):
             while done[0] < len(dots) and dots[done[0]][0] >= nearer_than:
-                _, x, y, r, g_, bl = dots[done[0]]; done[0] += 1
-                if x0 <= x < x0 + w and y0 <= y < y0 + h: o = 4 * ((y - y0) * w + x - x0); out[o:o + 4] = bytes((r, g_, bl, 255))
+                _, x, y, r, g_, bl = dots[done[0]][:6]; m = dots[done[0]][6] if len(dots[done[0]]) > 6 else 4; done[0] += 1
+                if not (x0 <= x < x0 + w and y0 <= y < y0 + h): continue
+                o = 4 * ((y - y0) * w + x - x0); out[o:o + 4] = bytes(mixed(m, (r, g_, bl), out[o:o + 3]) if m < 4 else (r, g_, bl)) + b'\xff'
         for t in sorted(ts, key=lambda t: -t['z']):
             figures(t['z'])
-            if not t['page_word'] & 0x10: continue
+            if not t['page_word'] & 0x10 or t['page'] * 128 + (t['u'] + 16) * (1, 2, 4)[t['depth']] // 2 > WIDTH: continue
             first = 256 * t['colours'] + 16 * (t['colour_word'] & 0x3F); pal = self.colours[first:first + 256]; d = t['depth']; src = self.dots + t['page'] * 128 + WIDTH * t['v']
             for row in range(16):
                 at = 4 * ((t['y'] - y0 + row) * w + t['x'] - x0); p = src + WIDTH * row
@@ -76,9 +86,7 @@ class Background:
                     c = pal[b[p + u]] if d == 1 else pal[b[p + u // 2] >> 4 * (u & 1) & 15] if d == 0 else b[p + 2 * u] | b[p + 2 * u + 1] << 8
                     if not c: continue
                     r, g_, bl = (c & 31) * 33 >> 2, (c >> 5 & 31) * 33 >> 2, (c >> 10 & 31) * 33 >> 2; o = at + 4 * k; m = t['b13']
-                    if m < 4 and out[o + 3]:                                                         # mixed with what is behind it, by the console's four ways
-                        R, G, B_ = out[o], out[o + 1], out[o + 2]
-                        r, g_, bl = ((R + r) >> 1, (G + g_) >> 1, (B_ + bl) >> 1) if m == 0 else (min(255, R + r), min(255, G + g_), min(255, B_ + bl)) if m == 1 else (max(0, R - r), max(0, G - g_), max(0, B_ - bl)) if m == 2 else (min(255, R + (r >> 2)), min(255, G + (g_ >> 2)), min(255, B_ + (bl >> 2)))
+                    if m < 4 and out[o + 3]: r, g_, bl = mixed(m, (r, g_, bl), out[o:o + 3])            # mixed with what is behind it
                     out[o:o + 4] = bytes((r, g_, bl, 255))
         figures(-1 << 30)
         return w, h, bytes(out), x0, y0

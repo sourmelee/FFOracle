@@ -25,6 +25,7 @@ import ff8_field as F
 import ff8_figures as G
 import ff8_background as B
 
+WORLD = 266                                                                                            # the kept byte that holds the state of the world
 MODEL, GROUND, PLACE, MOTIONS, FACE, HIDE, SHOW = 0x2B, 0x1D, 0x1E, 0x2C, 0x52, 0x60, 0x61
 
 
@@ -86,7 +87,7 @@ TWO = {0: lambda a, b: a + b, 1: lambda a, b: a - b, 2: lambda a, b: a * b, 3: l
 
 def run(field, number, kept=None, limit=3000):
     """What a figure's first script does, and then its second up to the first command that waits or loops, in a game whose kept numbers are `kept` ({place of a byte: value}; a byte
-    that is not named is 0, as when a new game begins). Jumps are followed. Returns {'entity', 'model', 'at', 'triangle', 'facing', 'shown', 'motion', 'member', 'guessed'}: a key is
+    that is not named is 0, as when a new game begins). Jumps are followed. Returns {'entity', 'model', 'at', 'triangle', 'facing', 'shown', 'motion', 'member', 'particles' ({source: 'on', 'off' or 'here'}), 'guessed'}: a key is
     missing when nothing sets it; 'guessed' counts the jumps that hung on a number this reading does not know (taken as 0)."""
     s = field.script; C = s.schema['commands']; kind, first, count = s.entities[number]; e = {'entity': number, 'guessed': 0}; temps = {}; kept = dict(kept or {})
     for which in range(min(count, 2)):
@@ -126,6 +127,7 @@ def run(field, number, kept=None, limit=3000):
                 elif o == HIDE: e['shown'] = False
                 elif o == SHOW: e['shown'] = True
                 elif o == 0x51 and v[0] is not None: e['member'] = v[0]
+                elif o in (0x14E, 0x14F, 0x154) and v[0] is not None: e.setdefault('particles', {})[v[0] & 15] = {0x14E: 'on', 0x14F: 'off', 0x154: 'here'}[o]
             pc += 1
     return e
 
@@ -159,21 +161,52 @@ def story(disc):
     return sorted(out.items())
 
 
+def world_states(disc):
+    """Where the scripts set the state of the world (the kept byte 266; `ff8_world.STATES`): [(state, field number, the progress of the story set next to it, or None)]. The makers' test rooms
+    (numbers below 100) set every state and are left out."""
+    names = {v: k for k, v in F.numbers(disc).items()}; out = []
+    for f in F.fields(disc):
+        number = names.get(f.number)
+        if f.empty or f.script is None or number is None or number < 100: continue
+        seg = [F.decode(w) for w in f.script.words]; given = [(i, seg[i - 1][1]) for i, (o, p) in enumerate(seg) if o == 0x0D and p == PROGRESS and seg[i - 1][0] == 7]
+        for i, (o, p) in enumerate(seg):
+            if o == 0x0B and p == WORLD and seg[i - 1][0] == 7:
+                a = max([s for s in f.script.starts if s <= i]); z = min([s for s in f.script.starts if s > i] or [len(seg)]); here = [(k > i, abs(k - i), n) for k, n in given if a <= k < z]
+                x = seg[i - 1][1], number, min(here)[2] if here else None
+                if x not in out: out.append(x)
+    return sorted(out, key=lambda x: (x[0], x[1]))
+
+
 def entering(field, kept=None):
     """`run` for every figure of the field."""
     return [run(field, n, kept) for n, (kind, _, _) in enumerate(field.script.entities) if kind == 'figure'] if field.script is not None else []
+
+
+def sources(field, kept=None):
+    """The sources of particles that burn on entering: {source: None for its own place, or the figure's place (x, y, z)}. Every entity's first two scripts are run (`run`), in their order."""
+    out = {}; tris = field.ground()[0] if field.script is not None else []
+    for n in range(len(field.script.entities)) if field.script is not None else ():
+        e = run(field, n, kept)
+        for k, what in e.get('particles', {}).items():
+            if what == 'off': out.pop(k, None)
+            elif what == 'on': out[k] = None
+            elif 'at' in e: x, y, z = e['at']; out[k] = x, y, z if z is not None else height(tris[e['triangle']], x, y) if 0 <= e['triangle'] < len(tris) else 0
+    return out
 
 
 def ways_in(disc, number):
     """Where one arrives in field `number` (which of the disc's fields): [{'from' (a field of the disc), 'at' (x, y), 'triangle', 'facing'}], from the ways out that stand in part 0 of the
     other fields (the ways that scripts add or take are not among them)."""
     mine = {k for k, v in F.numbers(disc).items() if v == number}; out = []
-    for f in F.fields(disc):
-        if f.empty: continue
-        try: ws = f.ways()
-        except Exception: continue
-        for w in ws:
-            if w['field'] in mine and not any(o['at'] == tuple(w['arrival'][:2]) for o in out): out.append({'from': f.number, 'at': tuple(w['arrival'][:2]), 'triangle': w['arrival'][2], 'facing': w['facing']})
+    if not hasattr(disc, 'all_ways'):                                                # every field's ways out, read once for a disc
+        disc.all_ways = {}
+        for f in F.fields(disc):
+            if f.empty: continue
+            try: ws = f.ways()
+            except Exception: continue
+            for w in ws: disc.all_ways.setdefault(w['field'], []).append((f.number, w))
+    for number_, w in sorted((x for k in mine for x in disc.all_ways.get(k, ())), key=lambda x: x[0]):
+        if not any(o['at'] == tuple(w['arrival'][:2]) for o in out): out.append({'from': number_, 'at': tuple(w['arrival'][:2]), 'triangle': w['arrival'][2], 'facing': w['facing']})
     return out
 
 
@@ -193,8 +226,8 @@ def placed(field, kept=None, way=None, member=0, anywhere=False):
     return out
 
 
-def scene(disc, number, hidden=False, ground=False, kept=None, way=0, member=0, anywhere=False):
-    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `way`: which of `ways_in` the member of the cast comes by (None: left out)."""
+def scene(disc, number, hidden=False, ground=False, kept=None, way=0, member=0, anywhere=False, more=()):
+    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `more`: further dots (`ff8_particles.Show.dots`). `way`: which of `ways_in` the member of the cast comes by (None: left out)."""
     f = F.Field(disc, number); bg = B.Background(disc, number); g = G.Figures(disc, number); view = f.views()[0]; dots = {}; drawn = []
     ins = ways_in(disc, number) if way is not None else []
     for e in placed(f, kept, ins[way] if way is not None and 0 <= way < len(ins) else None, member, anywhere):
@@ -215,7 +248,7 @@ def scene(disc, number, hidden=False, ground=False, kept=None, way=0, member=0, 
         seen = [f.see(view, (x0 + x * c - y * s, y0 + x * s + y * c, z0 + z)) for x, y, z in body.pose(position, turns)]
         if None in seen: continue
         G.cover(body, [(x, y, d / 4) for x, y, d in seen], pics, dots); drawn.append((entry['name'], e))
-    w, h, rgba, left, top = bg.image(layer=[(d, x, y, r, g_, b) for (x, y), (d, r, g_, b) in dots.items()])
+    w, h, rgba, left, top = bg.image(layer=[(d, x, y, r, g_, b) for (x, y), (d, r, g_, b) in dots.items()] + list(more))
     if ground:
         rgba = bytearray(rgba)
         for t in f.ground()[0]:
@@ -329,6 +362,7 @@ def main():
     if a.check:
         c, bad = check(d); print('\n'.join(bad[:30])); print('%s: %s' % ('BAD' if bad else 'ok', dict(c))); return 1 if bad else 0
     if a.story:
+        for s, n, p in world_states(d): print('the world is in state %d from field %d on%s' % (s, n, '' if p is None else ', progress %d' % p))
         names = {f.number: f.name for f in F.fields(d) if not f.empty}
         for n, where in story(d): print('%5d  %s' % (n, ', '.join('%d %s' % (k, names[k]) for k in where)))
     if a.list is not None:

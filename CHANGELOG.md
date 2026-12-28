@@ -18,6 +18,18 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VIII (PlayStation), all four discs.** Each has its own field in Project → Sources; load any of them, or several at once. The fields of all loaded discs stand in one list: 875 with
+  the four, 22,513 lines of dialogue, and a map's notes say on which discs it stands. Everything else is the same on every disc, so one is enough for battles, menus, the world and music.
+- **Final Fantasy VIII (PlayStation), Maps, layer *Particles***: flames, smoke, sparkles and flashes of 141 fields, drawn where and as the game lets them fly; the notes tell which burn on entering
+  and which a script lights later. Reader: FFSentinel's `ff8_particles.py` (copied; its flight is equal to the game's own routine byte for byte).
+
+### Changed
+
+- **Final Fantasy VIII (PlayStation), Script Tools**: 336 of the 376 script commands have a name now (297 before), among them the two parties and the sealed abilities of the last castle.
+- **Final Fantasy VIII (PlayStation)**: a scene with its figures is drawn about three times as fast; 13 more shared bodies carry the name of their member (as children, in space suits, in uniform).
+
 ## [0.68.0] - 2026-12-29
 
 ### Added

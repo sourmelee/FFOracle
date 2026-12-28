@@ -179,13 +179,13 @@ class FilesTab(TabBase):
             line += 3
 
     def _chapters(self, frame, card, line):
-        """The chapters of a phone game: a short row for each, in two columns."""
+        """The chapters of a phone game, or the discs of one: a short row for each, in two columns."""
         head = ttk.Frame(frame, style="CardRow.TFrame")
         head.grid(row=line, column=0, columnspan=4, sticky="ew", padx=10, pady=(7, 2))
         extensions = tuple(dict.fromkeys(e for field in card.chapters for e in field.extensions))
         ttk.Button(head, text="Choose several…", style="Small.TButton",
                    command=lambda: self.choose_files(extensions)).pack(side="right")
-        ttk.Label(head, text="Chapters", style="Card.TLabel", font=self.bold).pack(side="left")
+        ttk.Label(head, text=card.heading, style="Card.TLabel", font=self.bold).pack(side="left")
         ttk.Label(head, text=" ".join(extensions), style="CardMuted.TLabel").pack(side="left", padx=6)
         grid = ttk.Frame(frame, style="CardRow.TFrame")
         grid.grid(row=line + 1, column=0, columnspan=4, sticky="ew")
