@@ -3,7 +3,7 @@
 [Documentation home](../README.md) · [Architecture index](README.md)
 
 Snapshot: **2026-12-26**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
-Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy VII on PlayStation; Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
+Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy VII on PlayStation; Final Fantasy VIII on PlayStation (first disc); Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
 
 ## Rules
 
@@ -36,6 +36,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff5rom/scripts.py` | Events by map and by number, monster scripts, usage index |
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
+| `ffd/titles/ff8psx/` | The same files for Final Fantasy VIII. Its readers paint with the standard library alone (FFSentinel's `ff8_figures.py`, `ff8_background.py`, `ff8_scene.py`); `registry.WITHOUT_TILESETS` leaves the Tilesets page out |
 | `ffd/titles/ff7psx/`, `psx3d.py` | The same files for Final Fantasy VII, the first game of solid bodies: `psx3d.py` paints their polygons as the console does, with numpy; `registry.WITHOUT_TILESETS` leaves the Tilesets page out |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
@@ -500,6 +501,26 @@ with a floor of triangles under them, figures and worlds are polygons; the share
 
 `Game.kept(key, make, last=n)` of the reader bounds what stays in memory: a console's picture memory takes about 5 MB in Python, and there is one for each of the 5,900 figures. Exporting all
 pictures takes some minutes and stays under 400 MB. Retail tests: `FF7_PSX_DISC` (`tests/test_ff7_psx.py`). Formats and evidence: FFSentinel's `ff7-psx*.md`.
+
+## Final Fantasy VIII on PlayStation: what is there
+
+`ffd/titles/ff8psx/`, edition `ff8-psx`, the first of the four discs (`.chd`, USA), known by its two files `SLUS_008.92` and `FF8DISC1.IMG`. The disc has no folders: its own lists name
+every file by a number. Places are painted pictures with a walking ground of triangles under them; figures are polygons with bones. A first version: what FFSentinel has decoded of disc 1
+by 2026-12-28 (fields, their scripts, pictures and figures; the kernel; monsters and battles), with these pages:
+
+| View | State |
+| --- | --- |
+| Maps | 303 fields. Marks: the ways out of part 0 (with the field they lead to) and the figures that the scripts place in a new game. Two boxes draw into the picture: *People as figures* (each figure where its first two scripts put it with the story's progress at 0, in the first frame of its standing motion, turned to its facing, behind the nearer tiles, and the first member of the cast at the first way in) and *Floor* (the edges of the walking ground through the field's first view). The notes name the numbers the field compares the progress of the story with. Medium sure for who is there and for depth; see FFSentinel's `ff8-psx-field.md`, "A scene" |
+| Script Tools | Every script of every entity of a field in words (297 of the 376 commands have a name; the others show their number), linked to the fields they lead to; Usage finds every script that leads to a field. What each monster does in battle, five scripts each. Listing only: there is no stepper |
+| Data Browser | The 26 tables of the kernel as FFSentinel's schema names them (206 of 270 fields named; bits in words, lists as bytes), 143 monsters (their numbers at levels 1 and 100, what can be drawn at the first stage) linked to the battles they stand in, the battles with their marks, and the fields with the numbers of the story's progress they ask about and set |
+| Characters | The 71 shared bodies of the cast and each named figure of the fields once, painted from their polygons in their first frame, 200 × 280 |
+| Text | The dialogue of the fields and the names and help lines of the kernel's tables, monsters' names |
+| Extract | Tables, text, scripts, pictures, maps |
+| Monsters, Backgrounds, Battle effects | Empty: the bodies of monsters, the grounds of battle and the shows are not decoded yet |
+
+Not there yet: the world map, menus, sound, saved games, the other three discs, an animation page, and the scene at another point of the story than its start (FFSentinel's `ff8_scene.py --progress`
+can draw it). Reading a field's picture with figures takes about a second: the painters are plain Python. Retail tests: `FF8_PSX_DISC` (`tests/test_ff8_psx.py`). Formats and evidence:
+FFSentinel's `docs/games/ff8-psx*.md`.
 
 ## The six Pixel Remasters: what is there
 

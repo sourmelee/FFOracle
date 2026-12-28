@@ -174,6 +174,7 @@ CARDS = (
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
     _remaster(6),
     _title("ff7-psx", "Disc 1", (".chd",), "The first of the three discs, American release. The other two hold the same data, only other films."),
+    _title("ff8-psx", "Disc 1", (".chd",), "The first of the four discs, American release."),
     Card("ffrk-android", (Field("title", "ffrk-android", "App data", (".zip",), "The folder com.dena.west.FFRK from Android/data of a phone, or an archive of it made by ffrk_cache.py. Cookies and sign-in files in it are never opened.", folder=True),
                           Field("title", "ffrk-app", "Japanese app", (".apk",), "Version 11.9.0 holds 13 songs and 60 sounds.", optional=True))),
 )

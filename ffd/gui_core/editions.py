@@ -31,6 +31,7 @@ FF4 = "Final Fantasy IV"
 FF5 = "Final Fantasy V"
 FF6 = "Final Fantasy VI"
 FF7 = "Final Fantasy VII"
+FF8 = "Final Fantasy VIII"
 RECORD_KEEPER = "Final Fantasy Record Keeper"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
@@ -130,6 +131,8 @@ EDITIONS = (
             "the Steam folder of Final Fantasy VI (Pixel Remaster)", "ff6pr"),
     Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation"}, lambda data: "ff7-psx" in data.titles,
             "the first disc of Final Fantasy VII (.chd, USA)", "ff7psx"),
+    Edition("ff8-psx", FF8, "PlayStation", "PlayStation", _ROM - {"compare", "audio"}, lambda data: "ff8-psx" in data.titles,
+            "the first disc of Final Fantasy VIII (.chd, USA)", "ff8psx"),
     Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,
             "the data folder of Final Fantasy Record Keeper for Android", "ffrk"),
 )

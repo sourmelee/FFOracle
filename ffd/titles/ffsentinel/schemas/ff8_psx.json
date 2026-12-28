@@ -1,0 +1,2005 @@
+{
+ "edition": "Final Fantasy VIII, PlayStation, USA (SLUS-00892), disc 1",
+ "note": "The kernel is file root/128, loaded at 80078E00: a count of 56 and the places of its parts; parts 0 to 30 are tables, 31 to 55 texts. A text place in a record counts from the start of the part named by \"text\". Made by a generator; evidence labels stand in the notes, \"open\" means not known.",
+ "words": {
+  "kinds": {
+   "0": "nothing but its statuses",
+   "1": "a blow",
+   "2": "magic",
+   "3": "a cure by magic",
+   "4": "mends power x 50",
+   "5": "life: an eighth of the most HP (a quarter by a thing, with the ability)",
+   "6": "life: all HP",
+   "7": "a blow for a share of the HP",
+   "8": "magic for a share of the HP",
+   "9": "a blow",
+   "10": "the stronger blow of 8009D228",
+   "11": "a GF",
+   "12": "shows the target (Scan)",
+   "13": "lowers the level",
+   "15": "a GF, past spirit",
+   "16": "raises the level",
+   "17": "8009EE44 (open)",
+   "18": "a blow of five times the most HP",
+   "19": "8009F040 (open)",
+   "20": "magic for a share of the most HP",
+   "21": "a cure of a share of the most HP",
+   "22": "magic past spirit",
+   "23": "8009E95C (open)",
+   "24": "8009EA08 (open)",
+   "25": "mends the user to full HP",
+   "26": "magic by the level of the target",
+   "27": "power x 100 less a number",
+   "28": "all HP but one",
+   "29": "a number x power, to the next thousand",
+   "32": "mends a share of the most HP",
+   "33": "magic by a saved number",
+   "34": "a blow by a count of the member",
+   "35": "one",
+   "36": "a blow past vitality"
+  }
+ },
+ "bitsets": {
+  "elements": [
+   "fire",
+   "ice",
+   "thunder",
+   "earth",
+   "poison",
+   "wind",
+   "water",
+   "holy"
+  ],
+  "status16": [
+   "death",
+   "poison",
+   "petrify",
+   "blind",
+   "silence",
+   "berserk",
+   "zombie",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "status32": [
+   "sleep",
+   "haste",
+   "slow",
+   "stop",
+   "regen",
+   "protect",
+   "shell",
+   "reflect",
+   "aura",
+   "curse",
+   "doom",
+   "invincible",
+   "petrifying",
+   "float",
+   "confuse",
+   "drain",
+   "ejected",
+   "double",
+   "triple",
+   "defend",
+   "",
+   "",
+   "",
+   "",
+   "vit 0",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "junction_statuses": [
+   "death",
+   "poison",
+   "petrify",
+   "blind",
+   "silence",
+   "berserk",
+   "zombie",
+   "sleep",
+   "slow",
+   "stop",
+   "curse",
+   "confuse",
+   "drain",
+   "",
+   "",
+   ""
+  ]
+ },
+ "bits_evidence": "status16 and status32: the bit each spell of the kernel sets (Sleep 1 ... Meltdown 1000000h), Doom and Defend from the commands of that name, invincible from the things Hero and Holy War, curse and petrifying from what Holy Water and Soft take away, ejected from Rapture (these four MEDIUM); elements: Fire 1, Blizzard 2, Thunder 4, Quake 8, Bio 10h, Aero 20h, Water 40h, Holy 80h; junction_statuses: the order 80022370 spreads them in",
+ "tables": {
+  "commands": {
+   "label": "Commands of battle",
+   "part": 0,
+   "record": 8,
+   "count": 39,
+   "text": 31,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "attack",
+     "type": "u8",
+     "note": "row of command_attacks; 255 none | HIGH: 80022E08"
+    },
+    {
+     "at": 5,
+     "name": "opens",
+     "type": "u8",
+     "note": "copied into the menu; low bits number the list that opens | MEDIUM: from the values"
+    },
+    {
+     "at": 6,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 7,
+     "name": "unknown7",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  },
+  "magic": {
+   "label": "Magic",
+   "part": 1,
+   "record": 60,
+   "count": 57,
+   "text": 32,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16",
+     "note": "number of what is seen"
+    },
+    {
+     "at": 6,
+     "name": "unknown6",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 7,
+     "name": "kind",
+     "type": "u8",
+     "note": "words.kinds | HIGH: 8009FD28"
+    },
+    {
+     "at": 8,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 9,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "how",
+     "type": "u8",
+     "note": "low two bits 1: halved by Shell; 10h: Reflect sends it back; 80h marked in the list of spells | HIGH"
+    },
+    {
+     "at": 12,
+     "name": "draw_resist",
+     "type": "u8",
+     "note": "HIGH: 8009F718, run"
+    },
+    {
+     "at": 13,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes"
+    },
+    {
+     "at": 14,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 15,
+     "name": "unknown15",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 16,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 20,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 22,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 23,
+     "name": "gives_hp",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 24,
+     "name": "gives_strength",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 25,
+     "name": "gives_vitality",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 26,
+     "name": "gives_magic",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 27,
+     "name": "gives_spirit",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 28,
+     "name": "gives_speed",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 29,
+     "name": "gives_evade",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 30,
+     "name": "gives_hit",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 31,
+     "name": "gives_luck",
+     "type": "u8",
+     "note": "for a hundred held (HP: for each one) | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 32,
+     "name": "attack_element",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)",
+     "bits": "elements"
+    },
+    {
+     "at": 33,
+     "name": "attack_element_share",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 34,
+     "name": "defence_elements",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)",
+     "bits": "elements"
+    },
+    {
+     "at": 35,
+     "name": "defence_element_share",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 36,
+     "name": "attack_status_chance",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 37,
+     "name": "defence_status_share",
+     "type": "u8",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 38,
+     "name": "attack_statuses",
+     "type": "u16",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)",
+     "bits": "junction_statuses"
+    },
+    {
+     "at": 40,
+     "name": "defence_statuses",
+     "type": "u16",
+     "note": "HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)",
+     "bits": "junction_statuses"
+    },
+    {
+     "at": 42,
+     "name": "compatibility",
+     "type": "u8[16]",
+     "note": "what casting it does to the caster's number for each GF, less 100 | HIGH: 800AD5D4, run"
+    },
+    {
+     "at": 58,
+     "name": "unknown58",
+     "type": "u16",
+     "note": "open"
+    }
+   ]
+  },
+  "gfs": {
+   "label": "Guardian Forces",
+   "part": 2,
+   "record": 132,
+   "count": 16,
+   "text": 33,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 8,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 9,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "how",
+     "type": "u8"
+    },
+    {
+     "at": 11,
+     "name": "unknown11",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 12,
+     "name": "unknown12",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 13,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 14,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 16,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 20,
+     "name": "hp_level",
+     "type": "u8",
+     "note": "HP = hp_base + level x this + level x level x 10 / hp_curve | HIGH: 8002172C, run"
+    },
+    {
+     "at": 21,
+     "name": "hp_curve",
+     "type": "u8"
+    },
+    {
+     "at": 22,
+     "name": "hp_base",
+     "type": "u8"
+    },
+    {
+     "at": 23,
+     "name": "unknown23",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 24,
+     "name": "experience_level",
+     "type": "u8",
+     "note": "x 10 experience a level | HIGH: 800216B0, run"
+    },
+    {
+     "at": 25,
+     "name": "experience_curve",
+     "type": "u8"
+    },
+    {
+     "at": 26,
+     "name": "unknown26",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 27,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 28,
+     "name": "abilities",
+     "type": "u8[84]",
+     "note": "21 entries of four bytes: what opens it (1 from the start, 101 + k after entry k, else a level), FFh, the ability, 0 | the ability HIGH: 800228F4; the opening MEDIUM"
+    },
+    {
+     "at": 112,
+     "name": "compatibility",
+     "type": "u8[16]",
+     "note": "what calling it does to the caller's number for each GF, less 100 | HIGH: 800AD5D4, run"
+    },
+    {
+     "at": 128,
+     "name": "unknown128",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 129,
+     "name": "unknown129",
+     "type": "u8",
+     "note": "x 15 for the show of the call | read at 800DFEE0"
+    },
+    {
+     "at": 130,
+     "name": "power_base",
+     "type": "u8",
+     "note": "damage: this + level x power_level / 10 + power | MEDIUM: read at 800A1F.., rule run"
+    },
+    {
+     "at": 131,
+     "name": "power_level",
+     "type": "u8"
+    }
+   ]
+  },
+  "enemy_attacks": {
+   "label": "Attacks of monsters",
+   "part": 3,
+   "record": 20,
+   "count": 384,
+   "text": 34,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 4,
+     "name": "unknown4",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 5,
+     "name": "unknown5",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 8,
+     "name": "how",
+     "type": "u8"
+    },
+    {
+     "at": 9,
+     "name": "unknown9",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 11,
+     "name": "critical",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 12,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 13,
+     "name": "hit",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 14,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 16,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "weapons": {
+   "label": "Weapons",
+   "part": 4,
+   "record": 12,
+   "count": 33,
+   "text": 35,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "finishers",
+     "type": "u16",
+     "note": "bits of the finishing blows it allows (gunblades: 1, 3, 3, 7 ...) | MEDIUM: from the values"
+    },
+    {
+     "at": 4,
+     "name": "member",
+     "type": "u8",
+     "note": "who wields it | MEDIUM: from the values"
+    },
+    {
+     "at": 5,
+     "name": "kind",
+     "type": "u8",
+     "note": "1 a blow, Ah the stronger blow of the gunblades | MEDIUM: from the values"
+    },
+    {
+     "at": 6,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "hit",
+     "type": "u8",
+     "note": "255 cannot miss | HIGH: 80022028, run"
+    },
+    {
+     "at": 8,
+     "name": "strength",
+     "type": "u8",
+     "note": "HIGH: 80021C10, run"
+    },
+    {
+     "at": 9,
+     "name": "step",
+     "type": "u8",
+     "note": "which of the member's weapons | MEDIUM: from the values"
+    },
+    {
+     "at": 10,
+     "name": "critical",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 11,
+     "name": "near",
+     "type": "u8",
+     "note": "1 struck from near | MEDIUM: from the values"
+    }
+   ]
+  },
+  "finishers": {
+   "label": "Finishing blows of Renzokuken",
+   "part": 5,
+   "record": 24,
+   "count": 4,
+   "text": 36,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 8,
+     "name": "rest",
+     "type": "u8[16]",
+     "note": "open"
+    }
+   ]
+  },
+  "members": {
+   "label": "Members",
+   "part": 6,
+   "record": 36,
+   "count": 11,
+   "text": 37,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "note": "FFFFh: named by the player",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "unknown2",
+     "type": "u16",
+     "note": "open"
+    },
+    {
+     "at": 4,
+     "name": "limit",
+     "type": "u8",
+     "note": "command of the limit | HIGH: 80022E08, run"
+    },
+    {
+     "at": 5,
+     "name": "unknown5",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 6,
+     "name": "experience_level",
+     "type": "u8",
+     "note": "x 10 experience a level | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 7,
+     "name": "experience_curve",
+     "type": "u8"
+    },
+    {
+     "at": 8,
+     "name": "hp",
+     "type": "u8[3]",
+     "note": "HP = level x a - level x level x 10 / b + c | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 11,
+     "name": "unknown11",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 12,
+     "name": "strength",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 16,
+     "name": "vitality",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 20,
+     "name": "magic",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 24,
+     "name": "spirit",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 28,
+     "name": "speed",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    },
+    {
+     "at": 32,
+     "name": "luck",
+     "type": "u8[4]",
+     "note": "a, b, c, d of the value | HIGH: run beside 80022E08/800231E0 (ff8_junction.py --bench)"
+    }
+   ]
+  },
+  "items": {
+   "label": "Things used in battle",
+   "part": 7,
+   "record": 24,
+   "count": 33,
+   "text": 38,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 8,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 9,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "how",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "unknown11",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 12,
+     "name": "unknown12",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 13,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 14,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 16,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 20,
+     "name": "hit",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 21,
+     "name": "unknown21",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 22,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes | read at 800A3E.."
+    },
+    {
+     "at": 23,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    }
+   ]
+  },
+  "other_items": {
+   "label": "Things not used in battle (numbers 33 on)",
+   "part": 8,
+   "record": 4,
+   "count": 166,
+   "text": 39,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    }
+   ]
+  },
+  "gf_attacks": {
+   "label": "Attacks of the GFs that are not junctioned",
+   "part": 9,
+   "record": 20,
+   "count": 16,
+   "text": 40,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 4,
+     "name": "kind",
+     "type": "u8"
+    },
+    {
+     "at": 5,
+     "name": "power",
+     "type": "u8"
+    },
+    {
+     "at": 6,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 7,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 8,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 9,
+     "name": "unknown9",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "unknown10",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 12,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 16,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 18,
+     "name": "power_base",
+     "type": "u8",
+     "note": "read at 800A1E.."
+    },
+    {
+     "at": 19,
+     "name": "power_level",
+     "type": "u8",
+     "note": "also its hit | HIGH: read by 8009FE14 of the battle program"
+    }
+   ]
+  },
+  "command_attacks": {
+   "label": "What the commands of abilities do",
+   "part": 10,
+   "record": 16,
+   "count": 12,
+   "fields": [
+    {
+     "at": 0,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 2,
+     "name": "unknown2",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 3,
+     "name": "unknown3",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 4,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 5,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 6,
+     "name": "marks",
+     "type": "u8",
+     "note": "80h: marks the command in the menu | HIGH: 80022E08"
+    },
+    {
+     "at": 7,
+     "name": "unknown7",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 8,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 9,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 10,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 12,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "junction_abilities": {
+   "label": "Abilities: junctions (0 to 13h)",
+   "part": 11,
+   "record": 8,
+   "count": 20,
+   "text": 41,
+   "first": 0,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "opens",
+     "type": "u24",
+     "note": "which junctions it opens | MEDIUM: from the values"
+    }
+   ]
+  },
+  "command_abilities": {
+   "label": "Abilities: commands (14h to 26h)",
+   "part": 12,
+   "record": 8,
+   "count": 19,
+   "text": 42,
+   "first": 20,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "command",
+     "type": "u8",
+     "note": "HIGH: 80022E08, run"
+    },
+    {
+     "at": 6,
+     "name": "unknown6",
+     "type": "u16",
+     "note": "open"
+    }
+   ]
+  },
+  "percent_abilities": {
+   "label": "Abilities: percents (27h to 39h)",
+   "part": 13,
+   "record": 8,
+   "count": 19,
+   "text": 43,
+   "first": 39,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "value",
+     "type": "u8",
+     "note": "0 HP to 8 luck | HIGH: 800219E0, run"
+    },
+    {
+     "at": 6,
+     "name": "percent",
+     "type": "u8"
+    },
+    {
+     "at": 7,
+     "name": "unknown7",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  },
+  "member_abilities": {
+   "label": "Abilities: of a member (3Ah to 4Dh)",
+   "part": 14,
+   "record": 8,
+   "count": 20,
+   "text": 44,
+   "first": 58,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "gives",
+     "type": "u24",
+     "note": "bits of the member in battle: 1 Mug, 2 Med Data, 80h to 800h the Bonuses | HIGH: 80022B48, run"
+    }
+   ]
+  },
+  "party_abilities": {
+   "label": "Abilities: of the party (4Eh to 52h)",
+   "part": 15,
+   "record": 8,
+   "count": 5,
+   "text": 45,
+   "first": 78,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "gives",
+     "type": "u8",
+     "note": "bits at 80078DF8 | HIGH: 80022C5C"
+    },
+    {
+     "at": 6,
+     "name": "unknown6",
+     "type": "u16",
+     "note": "open"
+    }
+   ]
+  },
+  "gf_abilities": {
+   "label": "Abilities: of the GF itself (53h to 5Bh)",
+   "part": 16,
+   "record": 8,
+   "count": 9,
+   "text": 46,
+   "first": 83,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "value",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 6,
+     "name": "percent",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "unknown7",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  },
+  "menu_abilities": {
+   "label": "Abilities: of the menu (5Ch on)",
+   "part": 17,
+   "record": 8,
+   "count": 24,
+   "text": 47,
+   "first": 92,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "ap",
+     "type": "u8",
+     "note": "AP to learn it | HIGH: 8002293C, run"
+    },
+    {
+     "at": 5,
+     "name": "unknown5",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 6,
+     "name": "unknown6",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 7,
+     "name": "unknown7",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  },
+  "guest_limits": {
+   "label": "Limits of the guests",
+   "part": 18,
+   "record": 24,
+   "count": 5,
+   "text": 48,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 8,
+     "name": "unknown8",
+     "type": "u8[5]",
+     "note": "open"
+    },
+    {
+     "at": 13,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 14,
+     "name": "element_share",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 15,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 16,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 18,
+     "name": "unknown18",
+     "type": "u8[2]",
+     "note": "open"
+    },
+    {
+     "at": 20,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "blue_magic": {
+   "label": "Blue magic",
+   "part": 19,
+   "record": 16,
+   "count": 16,
+   "text": 49,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "unknown6",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 7,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 8,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 9,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "how",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "unknown11",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 12,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 13,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 14,
+     "name": "critical",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 15,
+     "name": "unknown15",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  },
+  "blue_magic_steps": {
+   "label": "Blue magic by the step of the crisis (spell x 4 + step - 1)",
+   "part": 20,
+   "record": 8,
+   "count": 64,
+   "fields": [
+    {
+     "at": 0,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 4,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 6,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "hit",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    }
+   ]
+  },
+  "shots": {
+   "label": "Shot",
+   "part": 21,
+   "record": 24,
+   "count": 8,
+   "text": 50,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 8,
+     "name": "unknown8",
+     "type": "u8[5]",
+     "note": "open"
+    },
+    {
+     "at": 13,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 14,
+     "name": "element_share",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 15,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 16,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 18,
+     "name": "ammunition",
+     "type": "u8",
+     "note": "the thing it uses up (101 to 108 in order) | MEDIUM: from the values"
+    },
+    {
+     "at": 19,
+     "name": "critical",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 20,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "duels": {
+   "label": "Duel",
+   "part": 22,
+   "record": 32,
+   "count": 10,
+   "text": 51,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 6,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 7,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 8,
+     "name": "unknown8",
+     "type": "u8[5]",
+     "note": "open"
+    },
+    {
+     "at": 13,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 14,
+     "name": "element_share",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 15,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 16,
+     "name": "unknown16",
+     "type": "u8[10]",
+     "note": "open"
+    },
+    {
+     "at": 26,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 28,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "rinoa_commands": {
+   "label": "Commands of the limit with the dog",
+   "part": 24,
+   "record": 8,
+   "count": 2,
+   "text": 52,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "help",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 4,
+     "name": "rest",
+     "type": "u8[4]",
+     "note": "open"
+    }
+   ]
+  },
+  "rinoa_limits": {
+   "label": "Limits with the dog",
+   "part": 25,
+   "record": 20,
+   "count": 5,
+   "text": 53,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "show",
+     "type": "u16"
+    },
+    {
+     "at": 4,
+     "name": "kind",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 5,
+     "name": "power",
+     "type": "u8",
+     "note": "MEDIUM: from the values"
+    },
+    {
+     "at": 6,
+     "name": "marks",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 7,
+     "name": "targets",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 8,
+     "name": "unknown8",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 9,
+     "name": "unknown9",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 10,
+     "name": "unknown10",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 12,
+     "name": "element_share",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 13,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 14,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 16,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    }
+   ]
+  },
+  "devour": {
+   "label": "What a devoured monster does",
+   "part": 28,
+   "record": 12,
+   "count": 16,
+   "text": 54,
+   "fields": [
+    {
+     "at": 0,
+     "name": "name",
+     "type": "u16",
+     "text": true
+    },
+    {
+     "at": 2,
+     "name": "unknown2",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 3,
+     "name": "unknown3",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 4,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
+    },
+    {
+     "at": 8,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 10,
+     "name": "unknown10",
+     "type": "u8",
+     "note": "open"
+    },
+    {
+     "at": 11,
+     "name": "unknown11",
+     "type": "u8",
+     "note": "open"
+    }
+   ]
+  }
+ },
+ "open_parts": {
+  "23": "100 bytes, open",
+  "26": "60 bytes, open",
+  "27": "256 bytes, open",
+  "29": "60 bytes; byte 20 is the pace of the bars of time (800A5688)",
+  "30": "128 places of the texts in part 55 (80020F84)"
+ }
+}

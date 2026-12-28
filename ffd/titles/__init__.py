@@ -20,7 +20,8 @@ MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",), "ff2-psp": ("PSP_GAM
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN"),
-           "ff7-psx": ("SCUS_941.63", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU")}
+           "ff7-psx": ("SCUS_941.63", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"),
+           "ff8-psx": ("SLUS_008.92", "FF8DISC1.IMG")}
 
 
 #: editions whose file is that of another: the disc of Origins and the cartridge Dawn of Souls hold both games

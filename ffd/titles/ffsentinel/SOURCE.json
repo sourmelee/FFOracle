@@ -189,7 +189,20 @@
   "tools/pr_program.py": "3262819fcf7ec0a4448c1c51bae016319257697263555ec1632c00cddd2af119",
   "tools/pr_oracle.py": "92e15f8201963cd89bb0496016b4d44f784e9d5d17a187e35bdc3d761db8abc0",
   "tools/pr_rules.py": "e3844ac6a88406d6cee89703e4477f72704fefdd469b4fd840a54ad61a9f1b04",
-  "data/pr_rule_vectors.json": "57b6207a624a3f374063accde62c7d77943ef2eeb09905985aea16b936b1fee8"
+  "data/pr_rule_vectors.json": "57b6207a624a3f374063accde62c7d77943ef2eeb09905985aea16b936b1fee8",
+  "tools/ff8_psx.py": "04b7d118bd054f2764b2fc3efdadb01457d724c1e2977f1caff590c7ef22edcf",
+  "tools/ff8_junction.py": "4ff5dd0299f9d301a9d74c6375c4790d5ec04c3106ae56cbc7b7bbabd40e0d6d",
+  "tools/ff8_battle.py": "1470029db1264fa407922c344689ad93fe10812be9c5a326aec769adb59923cf",
+  "tools/ff8_tables.py": "c0079f670063c9f2ca67907383bf0fb904ae95492f9dbd2af4c7767a70a92775",
+  "tools/ff8_monsters.py": "3605d1a01378e93281823474bb8aca8dc0b78752233c6c07ba79ab1178cb343f",
+  "tools/ff8_ai.py": "7073eb54c61f8e27b617cff9c058536ef1d5cfb54a5d016fba31c90895be9148",
+  "tools/ff8_battles.py": "f82b23c5e28ce3308c62e67f7f14235209d9da4f2c48e31e60ba65291ff596d8",
+  "tools/ff8_field.py": "a9526c354c6776d800c27213328f355aaeaca6cf792e09b3fbed97d199f78e27",
+  "tools/ff8_background.py": "bcaefdf837cf85270526cce1a2184e1b935d839006debc5f0656a0a2c6ffdc63",
+  "tools/ff8_figures.py": "30c138cae09177e56b57ec61b8039d5d32ca2c1519d3ea37b099d41eb6e0fff3",
+  "tools/ff8_scene.py": "937b19791dd4ffb28c3289af21471adefc3eaaa017c784b24e9c5c931d3352d3",
+  "schemas/ff8_psx.json": "c984dce3f14e8d26e383b52b9e8c6f0cbb64f08cfe6a2455c6ea1e4c548aea2b",
+  "schemas/ff8_field_script.json": "e5c114339721e3d5249523d1ac83a7570582a0c93ad7bcafcbda75a0fe66dfb2"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -231,6 +244,19 @@
   "tools/pr_program.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
   "tools/pr_oracle.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
   "tools/pr_rules.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
-  "data/pr_rule_vectors.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d"
+  "data/pr_rule_vectors.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/ff8_psx.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_junction.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_battle.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_tables.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_monsters.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_ai.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_battles.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_field.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_background.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_figures.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "tools/ff8_scene.py": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "schemas/ff8_psx.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff",
+  "schemas/ff8_field_script.json": "1146fc8c0600140471b5b32a427ca32d6e2697ff"
  }
 }

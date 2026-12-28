@@ -20,6 +20,11 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy VIII (PlayStation, first disc)**: a new entry, read from your own disc (`.chd`, USA). Maps: the 303 fields with their painted pictures, the ways out, and two boxes
+  that draw the figures where their scripts put them in a new game and the edges of the walking ground. Script Tools: every script of every entity in words, linked to the fields
+  they lead to, and what each monster does in battle. Data Browser: the 26 tables of the kernel, 143 monsters, the battles, and the fields with the numbers of the story's progress
+  they ask about. Characters: the shared bodies of the cast and the figures of the fields, painted. Text and Extract. A first version: the world map, menus, sound, saved games,
+  monsters' bodies and the other discs are not decoded yet. Readers: FFSentinel's `ff8_*.py` (copied; `ffsentinel_sync.py` lists them).
 - **Pixel Remasters, rules of battle** (`tools/pixel_rules_oracle.py`, [guide](docs/development/pixel_rules_oracle.md)): the rules are written out as plain functions and each is run beside the routine of the user's own Steam program
   on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: the attack,
   the conditions a blow adds, the attack a hand brings. `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,

@@ -1,0 +1,189 @@
+"""Final Fantasy VIII for PlayStation. The first tests need no game file. The retail tests read your own disc: set
+``FF8_PSX_DISC`` to the first disc as a ``.chd`` (USA)."""
+import gc
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from ffd import titles
+from ffd.data.ffdata import FFData
+from ffd.files_io import sources
+from ffd.titles.ff8psx.data import KEY, SQUARE, game_of, one_line
+from ffd.titles.ff8psx.scripts import GOES, Ff8AiService, Ff8EventService
+from ffd.titles.ff8psx.tables import OWN, Ff8Tables
+from ffd.titles.ffsentinel import load_json, tool
+
+DISC = os.environ.get("FF8_PSX_DISC")
+
+
+class WithoutADiscTests(unittest.TestCase):
+    def test_another_file_is_not_taken(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "game.chd"
+            path.write_bytes(b"MComprHD" + bytes(4096))
+            self.assertIsNone(titles.open_title(path))
+
+    def test_the_disc_is_known_by_its_two_files(self):
+        self.assertEqual(titles.identify({"SLUS_008.92": 1, "FF8DISC1.IMG": 2, "SYSTEM.CNF": 3}), KEY)
+        self.assertNotEqual(titles.identify({"SLUS_008.92": 1}), KEY)
+
+    def test_the_tables_of_the_schema(self):
+        tables = Ff8Tables()
+        self.assertFalse(tables.available())
+        schema = load_json("schemas/ff8_psx.json")["tables"]
+        self.assertEqual(set(tables.specs), set(schema) | set(OWN))
+        for key, table in schema.items():
+            names = [f["name"] for f in table["fields"]]
+            self.assertEqual(len(names), len(set(names)), key)
+            self.assertLessEqual(len(tables.specs[key].columns), 9)
+        with self.assertRaises(FileNotFoundError):
+            tables.rows("magic")
+
+    def test_a_going_to_a_field_is_found_in_a_line(self):
+        self.assertEqual(GOES.search("  3286  go to field [73] (175, -454, -7877, 567, 32)").group(1), "175")
+        self.assertEqual(GOES.search("  3066  go to field, no place(177, 0)").group(1), "177")
+        self.assertIsNone(GOES.search("   426  model [11]"))
+        self.assertEqual(one_line("one\n two{page}three"), "one / two // three")
+
+    def test_a_scene_is_run_as_a_new_game(self):
+        scene = tool("ff8_scene")
+        self.assertEqual(scene.at_progress(300), {256: 44, 257: 1})
+        self.assertEqual(scene.height([(0, 0, 0), (10, 0, 10), (0, 10, 0)], 5, 0), 5)
+        self.assertTrue(scene.inside([(0, 0, 0), (10, 0, 0), (0, 10, 0)], 2, 2))
+        self.assertFalse(scene.inside([(0, 0, 0), (10, 0, 0), (0, 10, 0)], 9, 9))
+
+    def test_the_edition_has_a_card(self):
+        kinds = [f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields]
+        self.assertEqual(kinds, ["title"])
+
+    def test_pages_without_files(self):
+        import tkinter as tk
+        from ffd.gui_core import app as module
+        from ffd.gui_core import editions, registry
+        with mock.patch.object(module, "load_config", dict), mock.patch.object(module, "save_config", lambda _c: None), \
+                mock.patch.object(module, "get_last_project", lambda: None):
+            self.addCleanup(gc.collect)  # runs last: Tk freed later, on another test's worker thread, aborts Python
+            try:
+                app = module.FFDApp()
+            except tk.TclError as exc:
+                self.skipTest(str(exc))
+            errors = []
+            app.report_callback_exception = lambda *e: errors.append(e[1])
+            try:
+                app.withdraw()
+                edition = editions.BY_KEY[KEY]
+                app.choose_edition(edition)
+                opened = []
+                for view in registry.VIEWS:
+                    for page in view.other.get(edition.family, ()):
+                        self.assertIsInstance(app.open_view(page.cls), page.cls, page.target)
+                        opened.append(page.label)
+                        app.update()
+                self.assertNotIn("Tilesets", opened)
+                self.assertIn("Maps", opened)
+                self.assertEqual(errors, [])
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+
+@unittest.skipUnless(DISC, "set FF8_PSX_DISC to the first disc of your Final Fantasy VIII (.chd, USA)")
+class RetailTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = FFData()
+        sources.add(cls.data, DISC)
+        cls.game = game_of(cls.data, KEY)
+
+    def test_the_disc_is_known(self):
+        title = titles.open_title(DISC)
+        self.assertEqual((title.key, title.version), (KEY, "USA"))
+        self.assertIs(game_of(self.data, KEY), self.game)
+
+    def test_tables(self):
+        tables = self.game.tables
+        self.assertTrue(tables.available())
+        self.assertEqual(len(tables.specs), 29)
+        counts = {key: len(tables.rows(key)) for key in tables.specs}
+        self.assertEqual((counts["magic"], counts["monsters"], counts["fields"]), (57, 143, 303))
+        self.assertEqual(tables.name("magic", 1), "Fire")
+        self.assertTrue(all(row.name for key in tables.specs for row in tables.rows(key)))
+        battle = tables.rows("battles")[0]
+        self.assertTrue(battle.links and all(tables.row(table, rid) is not None for _label, table, rid in battle.links))
+        monster = next(row for row in tables.rows("monsters") if row.links)
+        self.assertTrue(all(tables.row("battles", rid) is not None for _label, _table, rid in monster.links))
+        self.assertGreater(tables.rows("monsters")[0].fields["hp_level_100"], tables.rows("monsters")[0].fields["hp_level_1"])
+        self.assertTrue(tables.meaning("magic", "power"))
+        self.assertIn("power", tables.byte_map("magic"))
+
+    def test_maps(self):
+        game = self.game
+        hall = next(n for n, f in game.fields.items() if f.name == "bghall_1")
+        self.assertEqual((len(game.map_numbers), game.place(hall), game.numbers_of[hall]), (303, "bghall_1", 165))
+        plain, tile = game.map_image(hall)
+        self.assertEqual((tile, plain.size), (SQUARE, (368, 368)))
+        people, _tile = game.map_image(hall, ("figures",))
+        floor, _tile = game.map_image(hall, ("floor",))
+        both, _tile = game.map_image(hall, ("figures", "floor", "no such layer"))
+        self.assertEqual({image.size for image in (people, floor, both)}, {plain.size})
+        dots = lambda image: [image.tobytes()[i:i + 4] for i in range(0, 4 * image.width * image.height, 4)]
+        differing = lambda a, b: sum(1 for x, y in zip(dots(a), dots(b)) if x != y)
+        self.assertGreater(differing(plain, people), 100)
+        self.assertGreater(differing(plain, floor), 1000)
+        self.assertGreater(differing(people, both), 1000)
+        self.assertIs(game.map_image(hall)[0], plain)
+        found = game.objects(hall)
+        self.assertEqual((len(found["exits"]), len(found["chests"])), (6, 0))
+        self.assertTrue(found["people"] and all(game.line("people", item) for item in found["people"]))
+        for item in found["exits"]:
+            self.assertTrue(game.line("exits", item))
+            self.assertIn(item.get("map", hall), game.fields)
+        notes = " ".join(game.notes(hall))
+        self.assertIn("field 165", notes)
+        self.assertIn("135", notes)                                       # a number the progress of the story is compared with
+
+    def test_every_tenth_field_has_a_picture_and_its_marks(self):
+        for number in list(self.game.fields)[::10]:
+            image, _tile = self.game.map_image(number)
+            self.assertGreaterEqual(min(image.size), 64, number)
+            for kind, items in self.game.objects(number).items():
+                for item in items:
+                    self.assertTrue(self.game.line(kind, item), (number, kind))
+            self.assertTrue(self.game.notes(number))
+
+    def test_scripts(self):
+        service = Ff8EventService(self.game)
+        hall = next(n for n, f in self.game.fields.items() if f.name == "bghall_1")
+        self.assertEqual(len(service.maps()), 303)
+        events = service.events(0, hall)["events"]
+        self.assertEqual(len(events), sum(count for _kind, _first, count in self.game.fields[hall].script.entities))
+        self.assertTrue(all(e["scripts"] for e in events))
+        packets = service.packets(next(e["scripts"] for e in events if any(links for _o, _r, _t, links in e["scripts"])))
+        self.assertTrue(any(p.links for p in packets))
+        person = self.game.objects(hall)["people"][0]
+        self.assertTrue(any(self.game.starts(person, e["summary"]) for e in events))
+        ai = Ff8AiService(self.game)
+        listed = ai.scripts(0)
+        self.assertEqual(len(listed), 143)
+        _info, lines = ai.listing(0, listed[0][0])
+        self.assertTrue(lines and lines[0].label == "start")
+
+    def test_texts_and_pictures(self):
+        texts = self.game.texts()
+        self.assertGreater(len(texts["Dialogue of the fields"]()), 9000)
+        self.assertIn("Fire", " ".join(texts["Magic"]()))
+        characters = list(self.game.pictures("characters"))
+        self.assertGreater(len(characters), 250)                         # the 71 shared bodies of the cast and each named figure of the fields once
+        self.assertEqual(len({p.key for p in characters}), len(characters))
+        for picture in (characters[0], characters[80]):
+            image = picture.make()
+            self.assertEqual(image.size, (200, 280))
+            self.assertGreater(len(image.getcolors(1 << 20)), 40)
+        self.assertEqual(list(self.game.pictures("monsters")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

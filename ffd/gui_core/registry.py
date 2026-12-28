@@ -56,6 +56,7 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
         "ff5snes": "titles.ff5rom.views:Snes", "ff5gba": "titles.ff5rom.views:Gba", "ff5psx": "titles.ff5rom.views:Psx",
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
         "ff7psx": "titles.ff7psx.views:Psx",
+        "ff8psx": "titles.ff8psx.views:Psx",
         "ffrk": "titles.ffrk.views:Rk",
         **{f"ff{n}pr": f"titles.pixel.views:Pr{n}" for n in range(1, 7)}}
 #: the six Pixel Remasters, one engine
@@ -73,7 +74,7 @@ WITHOUT_TABLES = ("ff4psp",)
 
 
 #: those whose places are painted whole, not put together from tiles
-WITHOUT_TILESETS = ("ff7psx",)
+WITHOUT_TILESETS = ("ff7psx", "ff8psx")
 
 
 def _roms(*pages):

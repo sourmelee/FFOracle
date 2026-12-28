@@ -1,0 +1,3799 @@
+{
+ "_about": "Final Fantasy VIII (PlayStation, USA, disc 1): the commands of the field script. `stack` is what a command adds to the stack of its entity (negative: values it takes); `evidence` says where that number comes from: `data` = solved from the 31,084 scripts of disc 1 (each begins at 0 and ends at 0, every joining path agrees), `handler` = counted in the routine of the field program. `inline`: the command carries a number (n) in its own word. `name` and `what` are ours, read from the routine at `routine`; `sure` is HIGH, MEDIUM, LOW or open, with the reason after a colon. Values are given in the order they are pushed. A command without a name has in `what` only what its routine can be seen to write and call. This file is the source: edit names here. 2026-12-28.",
+ "operations": [
+  "+",
+  "-",
+  "*",
+  "/",
+  "%",
+  "negate",
+  "==",
+  ">",
+  ">=",
+  "<",
+  "<=",
+  "!=",
+  "&",
+  "|",
+  "^",
+  "not",
+  ">>",
+  "<<"
+ ],
+ "one_value": [
+  5,
+  15
+ ],
+ "table": "800C67A8 in the field program (root/2 unpacked), behind the 18 operations at 800C6760",
+ "commands": {
+  "000": {
+   "routine": "800ADC9C",
+   "used": 0,
+   "inline": true,
+   "name": "nothing",
+   "what": "does nothing",
+   "stack": 0,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "001": {
+   "routine": "800AE048",
+   "used": 52308,
+   "inline": true,
+   "name": "operate",
+   "what": "one of the 18 operations on the top of the stack; the number says which",
+   "stack": null,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "002": {
+   "routine": "800AE080",
+   "used": 14786,
+   "inline": true,
+   "name": "jump",
+   "what": "so many commands on from this one (signed)",
+   "stack": 0,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "003": {
+   "routine": "800AE098",
+   "used": 37179,
+   "inline": true,
+   "name": "jump if zero",
+   "what": "takes a value; jumps as 02 when it is 0",
+   "stack": -1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "004": {
+   "routine": "800AE0DC",
+   "used": 0,
+   "inline": true,
+   "name": "do script",
+   "what": "keeps the place of the next command on the stack and goes to the script of that number",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "005": {
+   "routine": "800AE124",
+   "used": 31084,
+   "inline": true,
+   "name": "begin",
+   "what": "the first command of every script: keeps the eight temporary numbers on the stack and clears them",
+   "stack": 8,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "006": {
+   "routine": "800AE1AC",
+   "used": 31132,
+   "inline": true,
+   "name": "end",
+   "what": "the last command: gives the eight temporary numbers back; 8 ends the script, 9 and others end several levels",
+   "stack": -8,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "007": {
+   "routine": "800AE4C4",
+   "used": 228342,
+   "inline": true,
+   "name": "push number",
+   "what": "the number in the command",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "008": {
+   "routine": "800AE518",
+   "used": 17576,
+   "inline": true,
+   "name": "push temporary",
+   "what": "one of the eight temporary numbers",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "009": {
+   "routine": "800AE7B4",
+   "used": 476,
+   "inline": true,
+   "name": "pop temporary",
+   "what": "into one of the eight",
+   "stack": -1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00A": {
+   "routine": "800AE574",
+   "used": 38009,
+   "inline": true,
+   "name": "push byte",
+   "what": "a byte of the kept numbers (saved game, 800780D8 + n)",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00B": {
+   "routine": "800AE7E4",
+   "used": 27563,
+   "inline": true,
+   "name": "pop byte",
+   "what": "into the kept numbers",
+   "stack": -1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00C": {
+   "routine": "800AE5D4",
+   "used": 3815,
+   "inline": true,
+   "name": "push word",
+   "what": "16 bits of the kept numbers",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00D": {
+   "routine": "800AE81C",
+   "used": 1158,
+   "inline": true,
+   "name": "pop word",
+   "what": "",
+   "stack": -1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00E": {
+   "routine": "800AE634",
+   "used": 106,
+   "inline": true,
+   "name": "push long",
+   "what": "32 bits of the kept numbers",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "00F": {
+   "routine": "800AE854",
+   "used": 21,
+   "inline": true,
+   "name": "pop long",
+   "what": "",
+   "stack": -1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "010": {
+   "routine": "800AE694",
+   "used": 169,
+   "inline": true,
+   "name": "push signed byte",
+   "what": "",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "011": {
+   "routine": "800AE6F4",
+   "used": 72,
+   "inline": true,
+   "name": "push signed word",
+   "what": "",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "012": {
+   "routine": "800AE754",
+   "used": 4,
+   "inline": true,
+   "name": "push signed long",
+   "what": "",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "013": {
+   "routine": "800AE88C",
+   "used": 1722,
+   "inline": true,
+   "name": "push code",
+   "what": "the number in the command (used for the number of an entity)",
+   "stack": 1,
+   "evidence": "handler, and all scripts balance with it",
+   "sure": "HIGH"
+  },
+  "014": {
+   "routine": "800AE978",
+   "used": 7069,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "request",
+   "what": "entity n runs one of its own scripts: values are a rank and the number of the script among its own; does not wait",
+   "sure": "HIGH"
+  },
+  "015": {
+   "routine": "800AEA44",
+   "used": 663,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "request, wait for the start",
+   "what": "as 014; the same command is tried again until the entity has taken the script up",
+   "sure": "MEDIUM"
+  },
+  "016": {
+   "routine": "800AEB0C",
+   "used": 4280,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "request, wait for the end",
+   "what": "as 014; waits until the entity has finished it",
+   "sure": "MEDIUM"
+  },
+  "017": {
+   "routine": "800AEBD8",
+   "used": 366,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "request of a member",
+   "what": "as 014 for the figure of party member n (0 to 2)",
+   "sure": "HIGH"
+  },
+  "018": {
+   "routine": "800AEC78",
+   "used": 61,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data; the handler takes as many on each of two paths",
+   "name": "request of a member, wait for the start",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "019": {
+   "routine": "800AED9C",
+   "used": 371,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data; the handler takes as many on each of two paths",
+   "name": "request of a member, wait for the end",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "01A": {
+   "routine": "800AF5F8",
+   "used": 1570,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "take no part",
+   "what": "clears mark 2 of the entity",
+   "sure": "MEDIUM: figures that are not in the scene run it in their first script"
+  },
+  "01B": {
+   "routine": "800AEEC4",
+   "used": 0,
+   "inline": true,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "name": "next frame",
+   "what": "goes on in the next frame (gives back 3)",
+   "sure": "HIGH: run on the bench"
+  },
+  "01C": {
+   "routine": "800AEECC",
+   "used": 4884,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "stay",
+   "what": "the script stays on this command (gives back 1 and changes nothing) until another script is asked for",
+   "sure": "HIGH: run on the bench"
+  },
+  "01D": {
+   "routine": "800AEED4",
+   "used": 494,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "place on the ground",
+   "what": "values x, y; n is the triangle of the walking ground, the height comes from it",
+   "sure": "HIGH"
+  },
+  "01E": {
+   "routine": "800AEF4C",
+   "used": 2306,
+   "inline": true,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "place",
+   "what": "values x, y, z; n is the triangle of the walking ground",
+   "sure": "HIGH"
+  },
+  "01F": {
+   "routine": "800AEFE8",
+   "used": 1047,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set bit",
+   "what": "bit n of the bits at 80070660",
+   "sure": "MEDIUM: what the bits are is open"
+  },
+  "020": {
+   "routine": "800AF02C",
+   "used": 260,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear bit",
+   "what": "bit n of the bits at 80070660",
+   "sure": "MEDIUM"
+  },
+  "021": {
+   "routine": "800B2348",
+   "used": 1757,
+   "inline": true,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "sound of the field",
+   "what": "sound n of the field's own list; values: channel, left-right, volume",
+   "sure": "MEDIUM"
+  },
+  "022": {
+   "routine": "800B2A40",
+   "used": 17,
+   "inline": true,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set 188h and 189h",
+   "what": "a value into byte 188h of the entity and n into 189h",
+   "sure": "open"
+  },
+  "023": {
+   "routine": "800B8344",
+   "used": 3,
+   "inline": true,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "glide to, flat",
+   "what": "values x, y and a number of frames; n is the triangle it ends on",
+   "sure": "MEDIUM"
+  },
+  "024": {
+   "routine": "800B83FC",
+   "used": 70,
+   "inline": true,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "glide to",
+   "what": "values x, y, z and a number of frames; n is the triangle it ends on; no walking, the script waits",
+   "sure": "HIGH"
+  },
+  "025": {
+   "routine": "800B85F8",
+   "used": 25,
+   "inline": true,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "move with a motion",
+   "what": "values x, y, z and a motion that is played in a loop on the way; n is the triangle; waits",
+   "sure": "MEDIUM"
+  },
+  "026": {
+   "routine": "800B8710",
+   "used": 0,
+   "inline": true,
+   "stack": -4,
+   "evidence": "handler only (not used on disc 1)",
+   "name": "move with a motion (second)",
+   "what": "as 025 with another routine of movement",
+   "sure": "LOW: not used on disc 1"
+  },
+  "027": {
+   "routine": "800B8824",
+   "used": 39,
+   "inline": true,
+   "stack": -9,
+   "evidence": "data and handler",
+   "name": "move by three points",
+   "what": "nine values, three places; n is the triangle; waits",
+   "sure": "LOW"
+  },
+  "028": {
+   "routine": "800B89C0",
+   "used": 39,
+   "inline": true,
+   "stack": -9,
+   "evidence": "data and handler",
+   "name": "move by three points (second)",
+   "what": "as 027",
+   "sure": "LOW"
+  },
+  "029": {
+   "routine": "800B460C",
+   "used": 429,
+   "inline": true,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "go to field, flat",
+   "what": "values: field, x, y, direction; n is the triangle there (32767: none)",
+   "sure": "HIGH"
+  },
+  "02A": {
+   "routine": "800B46E4",
+   "used": 908,
+   "inline": true,
+   "stack": -5,
+   "evidence": "data and handler",
+   "name": "go to field",
+   "what": "values: field, x, y, z, direction; n is the triangle there",
+   "sure": "HIGH"
+  },
+  "02B": {
+   "routine": "800AF114",
+   "used": 2889,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "model",
+   "what": "the figure is model n of the field",
+   "sure": "HIGH"
+  },
+  "02C": {
+   "routine": "800AF224",
+   "used": 2913,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "motions of standing, walking, running",
+   "what": "n the standing motion; two values for the other two",
+   "sure": "MEDIUM: the three are picked by what the player does (8009B74C)"
+  },
+  "02D": {
+   "routine": "800B9604",
+   "used": 402,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "motion, then stand, wait",
+   "what": "plays motion n, goes back to the standing motion; the script waits for the end",
+   "sure": "HIGH: the end of a motion is worked at 800B9288"
+  },
+  "02E": {
+   "routine": "800B9678",
+   "used": 1646,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "motion, kept, wait",
+   "what": "plays motion n and keeps its last frame; the script waits",
+   "sure": "HIGH"
+  },
+  "02F": {
+   "routine": "800B96EC",
+   "used": 26,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "part of a motion, then stand, wait",
+   "what": "two values: first and last frame",
+   "sure": "HIGH"
+  },
+  "030": {
+   "routine": "800B9798",
+   "used": 1156,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "part of a motion, kept, wait",
+   "what": "two values: first and last frame",
+   "sure": "HIGH"
+  },
+  "031": {
+   "routine": "800B9844",
+   "used": 1566,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "motion, then stand",
+   "what": "goes on at once",
+   "sure": "HIGH"
+  },
+  "032": {
+   "routine": "800B9888",
+   "used": 2340,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "motion, kept",
+   "what": "goes on at once",
+   "sure": "HIGH"
+  },
+  "033": {
+   "routine": "800B98CC",
+   "used": 18,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "part of a motion, then stand",
+   "what": "goes on at once",
+   "sure": "HIGH"
+  },
+  "034": {
+   "routine": "800B9944",
+   "used": 1037,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "part of a motion, kept",
+   "what": "goes on at once",
+   "sure": "HIGH"
+  },
+  "035": {
+   "routine": "800B99BC",
+   "used": 464,
+   "inline": true,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "motion, looping",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "036": {
+   "routine": "800B9A00",
+   "used": 66,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "part of a motion, looping",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "037": {
+   "routine": "800AF274",
+   "used": 63,
+   "inline": true,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "second set of three motions",
+   "what": "as 02C for the states 3 to 5 of the same choice",
+   "sure": "LOW"
+  },
+  "038": {
+   "routine": "800B47E4",
+   "used": 4,
+   "inline": true,
+   "stack": -5,
+   "evidence": "data and handler",
+   "name": "go to field (kind 6)",
+   "what": "as 02A; sets the kind of change 6 and 80070648",
+   "sure": "LOW"
+  },
+  "039": {
+   "routine": "800AF4C4",
+   "used": 433,
+   "inline": false,
+   "stack": -6,
+   "evidence": "data and handler",
+   "name": "line",
+   "what": "six values: the two ends of a line on the ground",
+   "sure": "MEDIUM"
+  },
+  "03A": {
+   "routine": "800AF5A8",
+   "used": 49,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "line on",
+   "what": "the line is watched (byte 194h = 1)",
+   "sure": "HIGH: 8009A4C0 and 8009A920 look at it"
+  },
+  "03B": {
+   "routine": "800AF5B8",
+   "used": 414,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "line off",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "03C": {
+   "routine": "800AF070",
+   "used": 4073,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "wait",
+   "what": "so many frames: the value is counted down once a frame",
+   "sure": "HIGH"
+  },
+  "03D": {
+   "routine": "800B68B8",
+   "used": 2013,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "speed",
+   "what": "of walking",
+   "sure": "MEDIUM"
+  },
+  "03E": {
+   "routine": "800B68EC",
+   "used": 3819,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to",
+   "what": "values x, y, z and how near it stops; waits",
+   "sure": "MEDIUM"
+  },
+  "03F": {
+   "routine": "800B69E8",
+   "used": 41,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "walk to an entity",
+   "what": "values: the entity and how near it stops; follows it while it moves",
+   "sure": "MEDIUM"
+  },
+  "040": {
+   "routine": "800B6B20",
+   "used": 18,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "walk to a member",
+   "what": "values: place in the party and how near",
+   "sure": "MEDIUM"
+  },
+  "041": {
+   "routine": "800B6C28",
+   "used": 172,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to (second)",
+   "what": "as 03E; sets bytes 240h = 1, 262h = 0",
+   "sure": "LOW"
+  },
+  "042": {
+   "routine": "800B6D24",
+   "used": 138,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to (third)",
+   "what": "as 03E without its set-up routine",
+   "sure": "LOW"
+  },
+  "043": {
+   "routine": "800B84D8",
+   "used": 2,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "glide to a member",
+   "what": "values: place in the party, frames",
+   "sure": "MEDIUM"
+  },
+  "044": {
+   "routine": "800B95A0",
+   "used": 2036,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the motion",
+   "what": "waits for mark 800h of the entity",
+   "sure": "MEDIUM"
+  },
+  "045": {
+   "routine": "800B95C0",
+   "used": 1,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "standing motion",
+   "what": "plays the standing motion in a loop",
+   "sure": "HIGH"
+  },
+  "046": {
+   "routine": "800BC034",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "name": "message, no place",
+   "what": "values: window, text; waits until the window is closed",
+   "sure": "MEDIUM"
+  },
+  "047": {
+   "routine": "800BC170",
+   "used": 2,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "message, no place (lines)",
+   "what": "as 046 with another routine",
+   "sure": "LOW"
+  },
+  "048": {
+   "routine": "800BCB14",
+   "used": 310,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data; the handler takes as many on each of two paths",
+   "name": "wait for the window",
+   "what": "value: window; a button closes it",
+   "sure": "MEDIUM"
+  },
+  "049": {
+   "routine": "800BBEA4",
+   "used": 50,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "window setting",
+   "what": "values: window and a number for 8002E1B4",
+   "sure": "LOW"
+  },
+  "04A": {
+   "routine": "800BC6F0",
+   "used": 2,
+   "inline": false,
+   "stack": -6,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "ask",
+   "what": "values: window, text, first and last line to choose from, the line marked at first, the line for cancel; the answer comes into temporary 0",
+   "sure": "MEDIUM"
+  },
+  "04B": {
+   "routine": "800BCCAC",
+   "used": 4,
+   "inline": false,
+   "stack": -5,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "window frame",
+   "what": "values: window, x, y, width, height",
+   "sure": "MEDIUM"
+  },
+  "04C": {
+   "routine": "800BCDA0",
+   "used": 556,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "close the window",
+   "what": "value: window; waits until it is shut",
+   "sure": "MEDIUM"
+  },
+  "04D": {
+   "routine": "800AF610",
+   "used": 1669,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "give the controls",
+   "what": "the player moves the leader again",
+   "sure": "MEDIUM"
+  },
+  "04E": {
+   "routine": "800AF7E4",
+   "used": 1650,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "take the controls",
+   "what": "the player cannot move; the members are put in line",
+   "sure": "MEDIUM"
+  },
+  "04F": {
+   "routine": "800B13EC",
+   "used": 57,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "calls 801E82CC; every figure's pace of motion is doubled while it runs",
+   "name": "start the film",
+   "sure": "LOW"
+  },
+  "050": {
+   "routine": "800B158C",
+   "used": 55,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "until 801E8B84 gives 0",
+   "name": "wait for the film",
+   "sure": "LOW"
+  },
+  "051": {
+   "routine": "800AFD68",
+   "used": 1893,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member",
+   "what": "the figure stands for member n of the cast",
+   "sure": "MEDIUM"
+  },
+  "052": {
+   "routine": "800B9F58",
+   "used": 1829,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "face",
+   "what": "the direction the figure looks in, 0 to 255",
+   "sure": "MEDIUM"
+  },
+  "053": {
+   "routine": "800B9F88",
+   "used": 4,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "aim at a place",
+   "what": "values x, y, z with speed 0 for one frame",
+   "sure": "LOW"
+  },
+  "054": {
+   "routine": "800BA034",
+   "used": 103,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "face an entity",
+   "what": "value: the entity",
+   "sure": "MEDIUM"
+  },
+  "055": {
+   "routine": "800BA09C",
+   "used": 46,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "face a member",
+   "what": "value: place in the party",
+   "sure": "MEDIUM"
+  },
+  "056": {
+   "routine": "800B15BC",
+   "used": 2,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "one value; loads the same program",
+   "name": "film player (second)",
+   "sure": "LOW"
+  },
+  "057": {
+   "routine": "800B0B04",
+   "used": 264,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "talk on",
+   "what": "the figure can be spoken to (byte 24Bh = 0)",
+   "sure": "HIGH: 8009CEE8 checks it before a talk"
+  },
+  "058": {
+   "routine": "800B0B10",
+   "used": 342,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "talk off",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "059": {
+   "routine": "800B0B20",
+   "used": 54,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "touch on",
+   "what": "running into the figure starts its script (byte 249h = 0)",
+   "sure": "HIGH: the bump routine 8009E468"
+  },
+  "05A": {
+   "routine": "800B0B2C",
+   "used": 128,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "touch off",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "05B": {
+   "routine": "800B0C64",
+   "used": 303,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "within reach?",
+   "what": "value: an entity; whether it is within the reach for talking, into temporary 0",
+   "sure": "LOW"
+  },
+  "05C": {
+   "routine": "800B48EC",
+   "used": 849,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "go to field, no place",
+   "what": "values: field and a number kept at 800704B4; the place is left open (7FFFh)",
+   "sure": "MEDIUM"
+  },
+  "05D": {
+   "routine": "800B497C",
+   "used": 7,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear 8007064A",
+   "what": "",
+   "sure": "open"
+  },
+  "05E": {
+   "routine": "800B498C",
+   "used": 9,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set 8007064A",
+   "what": "",
+   "sure": "open"
+  },
+  "05F": {
+   "routine": "800BBFFC",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BBFFC, 8002CA58",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "060": {
+   "routine": "800B0A08",
+   "used": 889,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "hide",
+   "what": "clears mark 8 of the figure",
+   "sure": "MEDIUM"
+  },
+  "061": {
+   "routine": "800B0A7C",
+   "used": 1442,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "show",
+   "what": "sets mark 8 of the figure",
+   "sure": "MEDIUM"
+  },
+  "062": {
+   "routine": "800B0CCC",
+   "used": 156,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "reach for talking",
+   "what": "added to the width of the walker when a talk is tried",
+   "sure": "HIGH for the use (8009CEE8)"
+  },
+  "063": {
+   "routine": "800B0CFC",
+   "used": 618,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "width",
+   "what": "of the figure, for bumping and for lines",
+   "sure": "HIGH for the use (8009E468, 8009A920)"
+  },
+  "064": {
+   "routine": "800BC2E0",
+   "used": 9659,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "message",
+   "what": "values: window, text, x, y; waits until it is closed",
+   "sure": "MEDIUM"
+  },
+  "065": {
+   "routine": "800BC44C",
+   "used": 376,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "message and go on",
+   "what": "values: window, text, x, y",
+   "sure": "MEDIUM"
+  },
+  "066": {
+   "routine": "800B0D2C",
+   "used": 223,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "where am I",
+   "what": "its x, y, z into temporaries 0 to 2, triangle, speed and direction into 4 to 6",
+   "sure": "MEDIUM"
+  },
+  "067": {
+   "routine": "800B0C48",
+   "used": 1467,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "can be walked through",
+   "what": "byte 24Ch = 1",
+   "sure": "HIGH: the bump routine 8009E468"
+  },
+  "068": {
+   "routine": "800B0C58",
+   "used": 447,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "solid",
+   "what": "byte 24Ch = 0",
+   "sure": "HIGH"
+  },
+  "069": {
+   "routine": "800B64B0",
+   "used": 56,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "battle",
+   "what": "values: the number of the battle and its marks (see the battles); starts after this frame",
+   "sure": "HIGH: writes the marks the battle program reads at 80082C0A"
+  },
+  "06A": {
+   "routine": "800B6524",
+   "used": 13,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "how the battle ended",
+   "what": "the result of the battle program (80082C0F) into temporary 0",
+   "sure": "MEDIUM"
+  },
+  "06B": {
+   "routine": "800B653C",
+   "used": 111,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "or mark 400h of the game state while a song waits",
+   "name": "state CFh off",
+   "sure": "open: music"
+  },
+  "06C": {
+   "routine": "800B6588",
+   "used": 159,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "",
+   "name": "state CFh on",
+   "sure": "open: music"
+  },
+  "06D": {
+   "routine": "800AF2C4",
+   "used": 183,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "button down?",
+   "what": "value: a mask of buttons; 1 or 0 into temporary 0 (800705F8)",
+   "sure": "HIGH"
+  },
+  "06E": {
+   "routine": "800AF314",
+   "used": 17,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "button (second state)?",
+   "what": "as 06D with the state at 80070600",
+   "sure": "MEDIUM"
+  },
+  "06F": {
+   "routine": "800BC8CC",
+   "used": 1136,
+   "inline": false,
+   "stack": -8,
+   "evidence": "data and handler",
+   "name": "ask at",
+   "what": "as 04A with x and y after it",
+   "sure": "MEDIUM"
+  },
+  "070": {
+   "routine": "800B0D94",
+   "used": 53,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "where is the member",
+   "what": "value: place in the party; x, y, z of that figure into temporaries 0 to 2, triangle, speed, direction into 4 to 6",
+   "sure": "MEDIUM"
+  },
+  "071": {
+   "routine": "800B348C",
+   "used": 32,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "view at",
+   "what": "values x, y: the view jumps there (kind 3 at 800704C8)",
+   "sure": "HIGH: the kinds are worked by two routines, even steps 800A0E54 and eased 800A0EB8, run on the bench"
+  },
+  "072": {
+   "routine": "800B34EC",
+   "used": 40,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "view to, evenly",
+   "what": "values x, y, frames (kind 4)",
+   "sure": "HIGH"
+  },
+  "073": {
+   "routine": "800B3574",
+   "used": 19,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "view to, eased",
+   "what": "values x, y, frames (kind 5): slow start and slow end",
+   "sure": "HIGH"
+  },
+  "074": {
+   "routine": "800B35FC",
+   "used": 12,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "view on an entity",
+   "what": "value: the entity; the view follows it (kind 0)",
+   "sure": "HIGH"
+  },
+  "075": {
+   "routine": "800B3650",
+   "used": 14,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "view to an entity, evenly",
+   "what": "values: entity, frames (kind 1)",
+   "sure": "HIGH"
+  },
+  "076": {
+   "routine": "800B36C8",
+   "used": 9,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "view to an entity, eased",
+   "what": "values: entity, frames (kind 2)",
+   "sure": "HIGH"
+  },
+  "077": {
+   "routine": "800B3868",
+   "used": 100,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the view",
+   "what": "until the move of the view has ended",
+   "sure": "HIGH"
+  },
+  "078": {
+   "routine": "800B7050",
+   "used": 137,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to, and go on",
+   "what": "as 03E, the script does not wait (mark 20000h)",
+   "sure": "MEDIUM"
+  },
+  "079": {
+   "routine": "800B711C",
+   "used": 2,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "walk to an entity, and go on",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "07A": {
+   "routine": "800B7228",
+   "used": 11,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "walk to a member, and go on",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "07B": {
+   "routine": "800B7310",
+   "used": 21,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to (second), and go on",
+   "what": "",
+   "sure": "LOW"
+  },
+  "07C": {
+   "routine": "800B73D4",
+   "used": 87,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "walk to (third), and go on",
+   "what": "",
+   "sure": "LOW"
+  },
+  "07D": {
+   "routine": "800B7490",
+   "used": 111,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the move",
+   "what": "until the figure has arrived",
+   "sure": "HIGH"
+  },
+  "07E": {
+   "routine": "800AF0B4",
+   "used": 20,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear the kept numbers of fields",
+   "what": "bytes 256 to 1279 of the kept numbers become 0",
+   "sure": "HIGH"
+  },
+  "07F": {
+   "routine": "800B3740",
+   "used": 32,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "view on a member",
+   "what": "value: place in the party",
+   "sure": "MEDIUM"
+  },
+  "080": {
+   "routine": "800B3788",
+   "used": 30,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "view to a member, evenly",
+   "what": "values: place in the party, frames",
+   "sure": "MEDIUM"
+  },
+  "081": {
+   "routine": "800B37F8",
+   "used": 6,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "view to a member, eased",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "082": {
+   "routine": "800BA424",
+   "used": 14,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn, evenly",
+   "what": "values: direction, frames; waits",
+   "sure": "HIGH: 800A0E54"
+  },
+  "083": {
+   "routine": "800BA4D4",
+   "used": 9,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn, evenly (same routine)",
+   "what": "the same code as 082 word for word",
+   "sure": "HIGH"
+  },
+  "084": {
+   "routine": "800BA584",
+   "used": 534,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn, eased",
+   "what": "values: direction, frames; waits",
+   "sure": "HIGH: 800A0EB8"
+  },
+  "085": {
+   "routine": "800BA634",
+   "used": 484,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn, eased (same routine)",
+   "what": "the same code as 084",
+   "sure": "HIGH"
+  },
+  "086": {
+   "routine": "800AFE24",
+   "used": 149,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member joins",
+   "what": "value: the member; takes the first free place of the party and is marked as there",
+   "sure": "HIGH"
+  },
+  "087": {
+   "routine": "800AFF64",
+   "used": 80,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member leaves",
+   "what": "value: the member; the place in the party becomes free",
+   "sure": "HIGH"
+  },
+  "088": {
+   "routine": "800B002C",
+   "used": 32,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "member into a place",
+   "what": "values: place in the party, member",
+   "sure": "MEDIUM"
+  },
+  "089": {
+   "routine": "800B0280",
+   "used": 92,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "call 800381BC",
+   "what": "no values",
+   "sure": "open"
+  },
+  "08A": {
+   "routine": "800B0124",
+   "used": 495,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "party",
+   "what": "three values: the three members (255 none)",
+   "sure": "HIGH: writes 80077E6C and 800780B0"
+  },
+  "08B": {
+   "routine": "800B02A0",
+   "used": 643,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "place of a member",
+   "what": "value: the member; its place in the party into temporary 0, -1 when not in it",
+   "sure": "HIGH"
+  },
+  "08C": {
+   "routine": "800B0344",
+   "used": 532,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member is with us",
+   "what": "value: the member; sets the marks of the saved member (guests 8 to 10: a bit of the game state)",
+   "sure": "MEDIUM"
+  },
+  "08D": {
+   "routine": "800B0444",
+   "used": 77,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member is gone",
+   "what": "value: the member; clears those marks",
+   "sure": "MEDIUM"
+  },
+  "08E": {
+   "routine": "800B0570",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0; calls 80B0570, 80037C30",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "08F": {
+   "routine": "800BA6E4",
+   "used": 3,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn to an entity, evenly",
+   "what": "values: entity, frames",
+   "sure": "HIGH"
+  },
+  "090": {
+   "routine": "800BA7DC",
+   "used": 1110,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn to an entity, eased",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "091": {
+   "routine": "800BA8D4",
+   "used": 1,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn to a member, evenly",
+   "what": "values: place in the party, frames",
+   "sure": "HIGH"
+  },
+  "092": {
+   "routine": "800BA9E8",
+   "used": 419,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn to a member, eased",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "093": {
+   "routine": "800B79C8",
+   "used": 369,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "party stands",
+   "what": "the followers go back to their standing motion once they have arrived; waits",
+   "sure": "LOW"
+  },
+  "094": {
+   "routine": "800BCC6C",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BCC6C, 8002CE68",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "095": {
+   "routine": "800B2DC0",
+   "used": 172,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "pictures from to, wait",
+   "what": "backgrounds: plays its pictures from one to another and keeps the last; waits",
+   "sure": "HIGH"
+  },
+  "096": {
+   "routine": "800B2E68",
+   "used": 5,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "pictures from to",
+   "what": "goes on at once",
+   "sure": "HIGH"
+  },
+  "097": {
+   "routine": "800B2EDC",
+   "used": 187,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "pictures from to, looping",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "098": {
+   "routine": "800B2F50",
+   "used": 6,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the pictures",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "099": {
+   "routine": "800B2F70",
+   "used": 1676,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "picture",
+   "what": "backgrounds: shows one picture of the part and holds it",
+   "sure": "HIGH"
+  },
+  "09A": {
+   "routine": "800B2FD8",
+   "used": 447,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "no picture",
+   "what": "backgrounds: the part is not drawn",
+   "sure": "HIGH"
+  },
+  "09B": {
+   "routine": "800B301C",
+   "used": 354,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "pace of the pictures",
+   "what": "value: steps a frame",
+   "sure": "MEDIUM"
+  },
+  "09C": {
+   "routine": "800B417C",
+   "used": 52,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "countdown",
+   "what": "value: ticks; the number the battle program reads at 8007804C",
+   "sure": "HIGH"
+  },
+  "09D": {
+   "routine": "800B41CC",
+   "used": 39,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "show the countdown",
+   "what": "values x, y; sets battle mark 4, so a battle ends when it runs out",
+   "sure": "HIGH"
+  },
+  "09E": {
+   "routine": "800B42E0",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B42E0, 8003023C",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "09F": {
+   "routine": "800B9C58",
+   "used": 948,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "model byte 61h",
+   "what": "a byte into 257h of the figure and into its model",
+   "sure": "open"
+  },
+  "0A0": {
+   "routine": "800B9CBC",
+   "used": 11,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "model word 62h",
+   "what": "",
+   "sure": "open"
+  },
+  "0A1": {
+   "routine": "800B1738",
+   "used": 107,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "call 8003093C",
+   "what": "two values, with the list at 800C5FB0",
+   "sure": "open"
+  },
+  "0A2": {
+   "routine": "800B17A0",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0A3": {
+   "routine": "800B12A4",
+   "used": 57,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "what": "two values (a film and a kind 0 to 2); loads a program to 801E8000 and waits for the disc",
+   "name": "load the film player",
+   "sure": "LOW"
+  },
+  "0A4": {
+   "routine": "800B41B0",
+   "used": 10,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "gives a result in temporary 0",
+   "sure": "open",
+   "name": null
+  },
+  "0A5": {
+   "routine": "800BB768",
+   "used": 511,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "fade in",
+   "what": "kind 2 at 800705B0",
+   "sure": "MEDIUM"
+  },
+  "0A6": {
+   "routine": "800BB7BC",
+   "used": 11,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "fade out",
+   "what": "kind 3",
+   "sure": "MEDIUM"
+  },
+  "0A7": {
+   "routine": "800BBDE0",
+   "used": 62,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the fade",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0A8": {
+   "routine": "800B33B8",
+   "used": 94,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "shake",
+   "what": "four values for the shaking of the screen (800705CE to 800705E2)",
+   "sure": "MEDIUM"
+  },
+  "0A9": {
+   "routine": "800B3474",
+   "used": 106,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "stop shaking",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0AA": {
+   "routine": "800BBE78",
+   "used": 73,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "screen kind 4",
+   "what": "800705B0 = 4",
+   "sure": "open"
+  },
+  "0AB": {
+   "routine": "800B0B3C",
+   "used": 141,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "free the body",
+   "what": "the figure stops being the body of its member in the party",
+   "sure": "MEDIUM"
+  },
+  "0AC": {
+   "routine": "800B0BE4",
+   "used": 86,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "be the body",
+   "what": "the figure becomes the body of its member (place in the party by byte 255h)",
+   "sure": "MEDIUM"
+  },
+  "0AD": {
+   "routine": "800B65B8",
+   "used": 3,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "sets 800704A8",
+   "sure": "open",
+   "name": null
+  },
+  "0AE": {
+   "routine": "800B65CC",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0AF": {
+   "routine": "800B9F28",
+   "used": 592,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set 261h",
+   "what": "a byte of the figure",
+   "sure": "open"
+  },
+  "0B0": {
+   "routine": "800B9D7C",
+   "used": 14,
+   "inline": false,
+   "stack": -8,
+   "evidence": "data and handler",
+   "what": "eight values into 259h to 260h of the figure",
+   "name": "eight numbers 259h",
+   "sure": "open"
+  },
+  "0B1": {
+   "routine": "800B6E18",
+   "used": 1,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "what": "writes 1B4h, 1B8h, 1BCh, 1DAh, 1FEh, 21Ah, 21Eh, 23Ch of the entity; calls 80B6E18, 80B67F4",
+   "sure": "open",
+   "name": null
+  },
+  "0B2": {
+   "routine": "800B6F4C",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 1B4h, 1B8h, 1BCh, 1DAh, 1FEh, 21Ah, 21Eh, 23Ch of the entity; calls 80B6F4C, 80B67F4",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0B3": {
+   "routine": "800B9D20",
+   "used": 53,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "one value, a quarter of it into all eight",
+   "name": "eight numbers 259h alike",
+   "sure": "open"
+  },
+  "0B4": {
+   "routine": "800B1A20",
+   "used": 273,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "play the loaded song",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0B5": {
+   "routine": "800B18A4",
+   "used": 338,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "load song",
+   "what": "value: the song; waits for the disc",
+   "sure": "MEDIUM"
+  },
+  "0B6": {
+   "routine": "800BBE50",
+   "used": 12,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "screen kind 0",
+   "what": "800705B0 = 0: no fade",
+   "sure": "MEDIUM"
+  },
+  "0B7": {
+   "routine": "800B9A78",
+   "used": 29,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "what": "three values, 128 each is the plain colour; its model is told (message 10h)",
+   "name": "colour of the figure",
+   "sure": "MEDIUM"
+  },
+  "0B8": {
+   "routine": "800B9B24",
+   "used": 155,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "what": "three values",
+   "name": "colour of all figures",
+   "sure": "MEDIUM"
+  },
+  "0B9": {
+   "routine": "800B4288",
+   "used": 12,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "hide the countdown",
+   "what": "clears battle mark 4",
+   "sure": "HIGH"
+  },
+  "0BA": {
+   "routine": "800B1C7C",
+   "used": 7,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "play the loaded song, rising",
+   "what": "values: volume, frames",
+   "sure": "LOW"
+  },
+  "0BB": {
+   "routine": "800B1D40",
+   "used": 11,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "play the loaded song, second voice",
+   "what": "value: volume",
+   "sure": "LOW"
+  },
+  "0BC": {
+   "routine": "800B22C0",
+   "used": 394,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "sound on a channel",
+   "what": "values: sound, channel, left-right (128 middle), volume",
+   "sure": "MEDIUM"
+  },
+  "0BD": {
+   "routine": "800B2248",
+   "used": 268,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "load sounds",
+   "what": "value: a set of sounds; waits",
+   "sure": "LOW"
+  },
+  "0BE": {
+   "routine": "800B17A8",
+   "used": 28,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for loading",
+   "what": "until 800393C8 gives 0",
+   "sure": "MEDIUM"
+  },
+  "0BF": {
+   "routine": "800B1E34",
+   "used": 95,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "stop music",
+   "what": "value: which of the two",
+   "sure": "MEDIUM"
+  },
+  "0C0": {
+   "routine": "800B1F48",
+   "used": 126,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "music volume",
+   "what": "values: which of the two, volume",
+   "sure": "MEDIUM"
+  },
+  "0C1": {
+   "routine": "800B1FE0",
+   "used": 162,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "music volume in time",
+   "what": "values: which, frames, volume",
+   "sure": "MEDIUM"
+  },
+  "0C2": {
+   "routine": "800B2090",
+   "used": 5,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "music volume from to",
+   "what": "values: which, frames and two volumes",
+   "sure": "LOW"
+  },
+  "0C3": {
+   "routine": "800B23F4",
+   "used": 5,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "volume of all sounds",
+   "what": "one value",
+   "sure": "LOW: 8001344C"
+  },
+  "0C4": {
+   "routine": "800B2434",
+   "used": 41,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "volume of all sounds in time",
+   "what": "values: frames, volume",
+   "sure": "LOW: 80013478"
+  },
+  "0C5": {
+   "routine": "800B248C",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B248C, 80013538",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0C6": {
+   "routine": "800B24CC",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B24CC, 80013564",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0C7": {
+   "routine": "800B2524",
+   "used": 9,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "channel volume",
+   "what": "values: channels, volume",
+   "sure": "LOW: 800134AC"
+  },
+  "0C8": {
+   "routine": "800B257C",
+   "used": 181,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "channel volume in time",
+   "what": "values: channels (bits), frames, volume",
+   "sure": "LOW: 800134F0"
+  },
+  "0C9": {
+   "routine": "800B25F0",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "name": "channel left-right",
+   "what": "two values",
+   "sure": "LOW: not used on disc 1"
+  },
+  "0CA": {
+   "routine": "800B2648",
+   "used": 62,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "channel left-right in time",
+   "what": "values: channels, frames, where (128 middle)",
+   "sure": "LOW: 800135DC"
+  },
+  "0CB": {
+   "routine": "800B1870",
+   "used": 34,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set state byte CBh",
+   "what": "one value",
+   "sure": "open"
+  },
+  "0CC": {
+   "routine": "800B6478",
+   "used": 50,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "marks of battles",
+   "what": "value: the marks every battle from here starts with (80082C0A)",
+   "sure": "HIGH"
+  },
+  "0CD": {
+   "routine": "800B26BC",
+   "used": 179,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "stop sounds",
+   "what": "value: channels (bits)",
+   "sure": "LOW: 80013100"
+  },
+  "0CE": {
+   "routine": "800B3050",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 194h of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0CF": {
+   "routine": "800B17D8",
+   "used": 41,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "silence",
+   "what": "stops music and sounds through four routines of the main program",
+   "sure": "LOW"
+  },
+  "0D0": {
+   "routine": "800B3080",
+   "used": 54,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "what": "backgrounds: seven values, frames and two colours; waits",
+   "name": "tint from to, wait",
+   "sure": "LOW"
+  },
+  "0D1": {
+   "routine": "800B3334",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 160h, 19Ch of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0D2": {
+   "routine": "800B31B4",
+   "used": 286,
+   "inline": false,
+   "stack": -10,
+   "evidence": "data and handler",
+   "what": "backgrounds",
+   "name": "tint, ten values",
+   "sure": "LOW"
+  },
+  "0D3": {
+   "routine": "800B38E0",
+   "used": 309,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "layer at",
+   "what": "values: layer, x, y; the views of 071 to 077 are layer 0 of the same list (800704C8, 1Ch each)",
+   "sure": "MEDIUM"
+  },
+  "0D4": {
+   "routine": "800B3964",
+   "used": 72,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "layer to, evenly",
+   "what": "values: layer and three numbers",
+   "sure": "LOW"
+  },
+  "0D5": {
+   "routine": "800B3A04",
+   "used": 6,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "layer to, eased",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0D6": {
+   "routine": "800B3AA4",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0D7": {
+   "routine": "800B3B20",
+   "used": 0,
+   "inline": false,
+   "stack": -3,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0D8": {
+   "routine": "800B3BC0",
+   "used": 0,
+   "inline": false,
+   "stack": -3,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0D9": {
+   "routine": "800B3C60",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0DA": {
+   "routine": "800B3CD0",
+   "used": 0,
+   "inline": false,
+   "stack": -3,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0DB": {
+   "routine": "800B3D60",
+   "used": 0,
+   "inline": false,
+   "stack": -3,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0DC": {
+   "routine": "800B388C",
+   "used": 73,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "wait for the layer",
+   "what": "value: layer",
+   "sure": "MEDIUM"
+  },
+  "0DD": {
+   "routine": "800B3DF0",
+   "used": 30,
+   "inline": false,
+   "stack": -5,
+   "evidence": "data and handler",
+   "name": "layer, five values",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0DE": {
+   "routine": "800B49D8",
+   "used": 7,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "controls mark off",
+   "what": "8007064B = 0",
+   "sure": "MEDIUM"
+  },
+  "0DF": {
+   "routine": "800B49C4",
+   "used": 48,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "controls mark on",
+   "what": "8007064B = 1",
+   "sure": "MEDIUM"
+  },
+  "0E0": {
+   "routine": "800B2AC0",
+   "used": 140,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "footsteps on",
+   "what": "mark 80h of the figure: step sounds while it walks",
+   "sure": "MEDIUM: 800B9288"
+  },
+  "0E1": {
+   "routine": "800B2AD8",
+   "used": 18,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "footsteps off",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0E2": {
+   "routine": "800B2AF0",
+   "used": 4,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "footsteps off for all",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0E3": {
+   "routine": "800B2B34",
+   "used": 10,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear 188h and 189h",
+   "what": "both become FFh",
+   "sure": "open"
+  },
+  "0E4": {
+   "routine": "800B44BC",
+   "used": 497,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "way out",
+   "what": "lines: adds an entry to the list of ways out that the field keeps in part 0 of its second file: values the field it leads to and a place on this field (x, y, z; in the fields looked at, an end of the line itself)",
+   "sure": "MEDIUM"
+  },
+  "0E5": {
+   "routine": "800AF5E0",
+   "used": 223,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "take part",
+   "what": "sets mark 2 of the entity, which 01A clears",
+   "sure": "MEDIUM"
+  },
+  "0E6": {
+   "routine": "800B7E78",
+   "used": 38,
+   "inline": false,
+   "stack": -9,
+   "evidence": "data and handler",
+   "what": "nine values; waits until the followers stand",
+   "name": "party to three places",
+   "sure": "LOW"
+  },
+  "0E7": {
+   "routine": "800B9570",
+   "used": 387,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "pace of the motion",
+   "what": "value: sixteenths of a frame a tick (16 the usual)",
+   "sure": "HIGH: 800B9288 adds it"
+  },
+  "0E8": {
+   "routine": "800AF0E0",
+   "used": 2387,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "chance",
+   "what": "a chance number 0 to 255 into temporary 0 (80038464)",
+   "sure": "HIGH: run on the bench"
+  },
+  "0E9": {
+   "routine": "800BB810",
+   "used": 9,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "fade from a colour",
+   "what": "three values",
+   "sure": "LOW"
+  },
+  "0EA": {
+   "routine": "800BB8B4",
+   "used": 6,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "fade to a colour",
+   "what": "three values",
+   "sure": "LOW"
+  },
+  "0EB": {
+   "routine": "800BB958",
+   "used": 4,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "colour fade, four values",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0EC": {
+   "routine": "800BBA3C",
+   "used": 0,
+   "inline": false,
+   "stack": -4,
+   "evidence": "handler only (not used on disc 1)",
+   "name": "colour fade, four values (second)",
+   "what": "",
+   "sure": "LOW: not used on disc 1"
+  },
+  "0ED": {
+   "routine": "800BBB20",
+   "used": 52,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "name": "colour from to",
+   "what": "values: two colours and frames",
+   "sure": "MEDIUM"
+  },
+  "0EE": {
+   "routine": "800BBC64",
+   "used": 136,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "name": "colour from to (second)",
+   "what": "values: two colours and frames",
+   "sure": "MEDIUM"
+  },
+  "0EF": {
+   "routine": "800BBDA8",
+   "used": 182,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the colour",
+   "what": "",
+   "sure": "MEDIUM"
+  },
+  "0F0": {
+   "routine": "800B8B58",
+   "used": 193,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "three numbers 1E0h now",
+   "what": "three values into 1E0h, 1E6h, 1ECh of the figure",
+   "sure": "open: what they shift"
+  },
+  "0F1": {
+   "routine": "800B8BE0",
+   "used": 325,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "name": "three numbers 1E0h from to, evenly",
+   "what": "seven values: three pairs and frames",
+   "sure": "LOW"
+  },
+  "0F2": {
+   "routine": "800B8CD4",
+   "used": 40,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "name": "three numbers 1E0h from to, eased",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0F3": {
+   "routine": "800B8DC8",
+   "used": 95,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "three numbers 1E0h to, evenly",
+   "what": "values: three numbers and frames",
+   "sure": "LOW"
+  },
+  "0F4": {
+   "routine": "800B8E74",
+   "used": 2,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "three numbers 1E0h to, eased",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0F5": {
+   "routine": "800B8F20",
+   "used": 365,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the three numbers",
+   "what": "",
+   "sure": "LOW"
+  },
+  "0F6": {
+   "routine": "800B8F50",
+   "used": 10,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear 8007064C",
+   "what": "",
+   "sure": "open"
+  },
+  "0F7": {
+   "routine": "800B8F3C",
+   "used": 38,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set 8007064C",
+   "what": "",
+   "sure": "open"
+  },
+  "0F8": {
+   "routine": "800B49A0",
+   "used": 37,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set 8007064D",
+   "what": "",
+   "sure": "open"
+  },
+  "0F9": {
+   "routine": "800B49B4",
+   "used": 6,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "clear 8007064D",
+   "what": "",
+   "sure": "open"
+  },
+  "0FA": {
+   "routine": "800B8F60",
+   "used": 30,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "no values",
+   "name": "call 8009E660",
+   "sure": "open"
+  },
+  "0FB": {
+   "routine": "800AF120",
+   "used": 190,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "byte 5Bh of a saved member",
+   "what": "values: member, number",
+   "sure": "open"
+  },
+  "0FC": {
+   "routine": "800AF1AC",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0; calls 80AF1AC, 80037C30",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "0FD": {
+   "routine": "800BAD00",
+   "used": 26,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "look at a place",
+   "what": "values x, y, z, frames; the part of the figure kept at 222h to 23Bh turns",
+   "sure": "LOW"
+  },
+  "0FE": {
+   "routine": "800BADCC",
+   "used": 116,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "look at an entity",
+   "what": "values: entity, frames",
+   "sure": "LOW"
+  },
+  "0FF": {
+   "routine": "800BAF14",
+   "used": 13,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "look at a member",
+   "what": "values: place in the party, frames",
+   "sure": "LOW"
+  },
+  "100": {
+   "routine": "800BB5E0",
+   "used": 14,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "limits of looking",
+   "what": "three values into 238h to 23Ah",
+   "sure": "LOW"
+  },
+  "101": {
+   "routine": "800BB05C",
+   "used": 94,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "look ahead",
+   "what": "value: frames",
+   "sure": "LOW"
+  },
+  "102": {
+   "routine": "800AF404",
+   "used": 27,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set marks 18h of the game state",
+   "what": "and calls 800318E0",
+   "sure": "open"
+  },
+  "103": {
+   "routine": "800AF444",
+   "used": 1,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "calls 80AF444, 800318E0",
+   "sure": "open",
+   "name": null
+  },
+  "104": {
+   "routine": "800AF47C",
+   "used": 4,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "set mark 10h of the game state",
+   "what": "",
+   "sure": "open"
+  },
+  "105": {
+   "routine": "800AF4A0",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "106": {
+   "routine": "800BBEFC",
+   "used": 445,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "window kind",
+   "what": "values: window, kind 0 to 2, a number (4096)",
+   "sure": "LOW"
+  },
+  "107": {
+   "routine": "800BB650",
+   "used": 71,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "",
+   "name": "look: aim from the model",
+   "sure": "LOW"
+  },
+  "108": {
+   "routine": "800BAC38",
+   "used": 2,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "what": "writes 22Ah, 22Eh, 232h, 234h, 236h, 23Bh of the entity; calls 80BAC38, 80BAC18",
+   "sure": "open",
+   "name": null
+  },
+  "109": {
+   "routine": "800B0EBC",
+   "used": 50,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "kept party",
+   "what": "value: 0 or 1; the party of three is put away or brought back (80036690)",
+   "sure": "LOW"
+  },
+  "10A": {
+   "routine": "800B43FC",
+   "used": 31,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set 8007064E",
+   "what": "backgrounds: a value of two bits, then every figure is told (message 25h)",
+   "sure": "open"
+  },
+  "10B": {
+   "routine": "800B65B0",
+   "used": 6,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "no effect found in its routine",
+   "sure": "open",
+   "name": null
+  },
+  "10C": {
+   "routine": "800B2A70",
+   "used": 13,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "188h and 189h to all figures",
+   "what": "copies its two bytes to every figure",
+   "sure": "open"
+  },
+  "10D": {
+   "routine": "800B4320",
+   "used": 56,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data; the handler takes as many on each of two paths",
+   "name": "change of kind 7",
+   "what": "three values; only while 8007064A is 0 (see 05D, 05E)",
+   "sure": "LOW"
+  },
+  "10E": {
+   "routine": "800BB140",
+   "used": 0,
+   "inline": false,
+   "stack": -4,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 22Ah, 22Eh, 232h, 234h, 236h, 23Bh of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "10F": {
+   "routine": "800BB1F0",
+   "used": 1,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "what": "writes 222h, 224h, 226h, 234h, 236h, 23Bh of the entity",
+   "sure": "open",
+   "name": null
+  },
+  "110": {
+   "routine": "800BB2A4",
+   "used": 2,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "what": "writes 222h, 224h, 226h, 234h, 236h, 23Bh of the entity; calls 80BB2A4, 80A8DAC",
+   "sure": "open",
+   "name": null
+  },
+  "111": {
+   "routine": "800BB3D8",
+   "used": 5,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "what": "writes 222h, 224h, 226h, 234h, 236h, 23Bh of the entity; calls 80BB3D8, 80A8DAC",
+   "sure": "open",
+   "name": null
+  },
+  "112": {
+   "routine": "800BB510",
+   "used": 8,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "writes 22Ah, 22Eh, 232h, 234h, 236h, 23Bh of the entity; calls 80BB510, 80A8DAC",
+   "sure": "open",
+   "name": null
+  },
+  "113": {
+   "routine": "800BAC18",
+   "used": 12,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for the look",
+   "what": "",
+   "sure": "LOW"
+  },
+  "114": {
+   "routine": "800B1034",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 190h, 194h, 198h, 1FAh, 1FEh, 241h of the entity; calls 80B1034, 809A8E0",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "115": {
+   "routine": "800B10F8",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 190h, 194h, 198h, 1FAh, 1FEh, 241h of the entity; calls 80B10F8, 809A8E0",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "116": {
+   "routine": "800BC58C",
+   "used": 408,
+   "inline": false,
+   "stack": -4,
+   "evidence": "data and handler",
+   "name": "message (third)",
+   "what": "values: window, text, x, y",
+   "sure": "LOW"
+  },
+  "117": {
+   "routine": "800B3350",
+   "used": 4,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "writes 160h, 19Ch, 19Eh, 1A0h, 1A2h, 1A4h, 1A5h, 1A6h of the entity",
+   "sure": "open",
+   "name": null
+  },
+  "118": {
+   "routine": "800B8FA8",
+   "used": 7,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "set 800705AA and 800705AC",
+   "what": "two values",
+   "sure": "open"
+  },
+  "119": {
+   "routine": "800B8F80",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "11A": {
+   "routine": "800B49E8",
+   "used": 3,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "menu screen 0",
+   "what": "leaves the field for the menu program",
+   "sure": "LOW"
+  },
+  "11B": {
+   "routine": "800B4A18",
+   "used": 20,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "menu screen 1",
+   "what": "",
+   "sure": "LOW"
+  },
+  "11C": {
+   "routine": "800B414C",
+   "used": 5,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set 80070652",
+   "what": "",
+   "sure": "open"
+  },
+  "11D": {
+   "routine": "800B0304",
+   "used": 18,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "member at a place",
+   "what": "value: place in the party; the member into temporary 0",
+   "sure": "HIGH"
+  },
+  "11E": {
+   "routine": "800B4A40",
+   "used": 11,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu screen 17h",
+   "what": "one value",
+   "sure": "LOW"
+  },
+  "11F": {
+   "routine": "800B65D4",
+   "used": 18,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "disc",
+   "what": "value: kept at CCh of the game state and, less one, at 800773C0 (80038CF0)",
+   "sure": "LOW"
+  },
+  "120": {
+   "routine": "800B3F18",
+   "used": 0,
+   "inline": false,
+   "stack": -3,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "121": {
+   "routine": "800B3F9C",
+   "used": 12,
+   "inline": false,
+   "stack": -6,
+   "evidence": "data and handler",
+   "what": "no effect found in its routine",
+   "sure": "open",
+   "name": null
+  },
+  "122": {
+   "routine": "800B4074",
+   "used": 0,
+   "inline": false,
+   "stack": -6,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "123": {
+   "routine": "800B7718",
+   "used": 41,
+   "inline": false,
+   "stack": -5,
+   "evidence": "data and handler",
+   "what": "five values: x, y, z, how near, and a number kept at 204h",
+   "name": "walk to (fourth)",
+   "sure": "LOW"
+  },
+  "124": {
+   "routine": "800B7674",
+   "used": 117,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "set 262h",
+   "what": "a byte of the figure",
+   "sure": "open"
+  },
+  "125": {
+   "routine": "800B5188",
+   "used": 70,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "give things",
+   "what": "values: how many, which thing; into the list of things at 80077EBC, at most 100 of one (80021034)",
+   "sure": "HIGH"
+  },
+  "126": {
+   "routine": "800B63A4",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B63A4, 80C03A0, 80C0384",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "127": {
+   "routine": "800B6400",
+   "used": 1,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "calls 80B6400, 80C03F4",
+   "sure": "open",
+   "name": null
+  },
+  "128": {
+   "routine": "800B08CC",
+   "used": 19,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "clear junctions",
+   "what": "value: member (80036B90)",
+   "sure": "MEDIUM"
+  },
+  "129": {
+   "routine": "800B4A88",
+   "used": 265,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu screen by number",
+   "what": "value k: screens 2 to 4 for 0 to 2; from 3 on Guardian Force k - 3 is given (80020670) with its screen",
+   "sure": "MEDIUM"
+  },
+  "12A": {
+   "routine": "800B4DBC",
+   "used": 16,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "call 80037240",
+   "what": "every member and every Guardian Force in turn",
+   "sure": "open"
+  },
+  "12B": {
+   "routine": "800B74B0",
+   "used": 19,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "stop an entity",
+   "what": "value: the entity; if it walks by itself it stops and stands",
+   "sure": "LOW"
+  },
+  "12C": {
+   "routine": "800B7578",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B7578, 80B912C",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "12D": {
+   "routine": "800B11BC",
+   "used": 26,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "one value; marks of the figure and message 0Fh to its model",
+   "name": "figure kind 0 to 3",
+   "sure": "open"
+  },
+  "12E": {
+   "routine": "800B4EB0",
+   "used": 7,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "sets 800704A8, 800704AA, 80070653",
+   "sure": "open",
+   "name": null
+  },
+  "12F": {
+   "routine": "800B4ED8",
+   "used": 75,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu bit 0",
+   "what": "lines: value 0 or 1 into bit 0 of byte D1h of the game state, which the menu is given",
+   "sure": "MEDIUM: lines of save points use it"
+  },
+  "130": {
+   "routine": "800B4FF8",
+   "used": 81,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu bit 1",
+   "what": "lines: value 0 or 1 into bit 1 of the same byte",
+   "sure": "MEDIUM"
+  },
+  "131": {
+   "routine": "800B0924",
+   "used": 78,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "what": "values: member, and 0 or not",
+   "name": "marks 2 and 4 of a saved member",
+   "sure": "open"
+  },
+  "132": {
+   "routine": "800B1730",
+   "used": 2,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "no effect found in its routine",
+   "sure": "open",
+   "name": null
+  },
+  "133": {
+   "routine": "800B6448",
+   "used": 264,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "name of the place",
+   "what": "value: the number kept at 8007737C for the menu and the save",
+   "sure": "MEDIUM"
+  },
+  "134": {
+   "routine": "800B448C",
+   "used": 2,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "sets 8007064F",
+   "sure": "open",
+   "name": null
+  },
+  "135": {
+   "routine": "800B1BB8",
+   "used": 4,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "what": "sets 800DE8D0; calls 80B1BB8, 80037E14, 80012EFC, 80B19D4",
+   "sure": "open",
+   "name": null
+  },
+  "136": {
+   "routine": "800B5318",
+   "used": 121,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "give a card",
+   "what": "value: the card (800239A8)",
+   "sure": "MEDIUM"
+  },
+  "137": {
+   "routine": "800B5A30",
+   "used": 31,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "value: its number; windows, who draws, stock or cast; the result into temporary 0",
+   "name": "draw point",
+   "sure": "MEDIUM: 213 lines, sets the draw point at F2h of the game state"
+  },
+  "138": {
+   "routine": "800B4F80",
+   "used": 15,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu bit 1, locked",
+   "what": "value 0 or 1; also mark 200h of the game state",
+   "sure": "LOW"
+  },
+  "139": {
+   "routine": "800AFD20",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "sets 800704BD",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "13A": {
+   "routine": "800B5480",
+   "used": 146,
+   "inline": false,
+   "stack": -7,
+   "evidence": "data and handler",
+   "name": "game of cards",
+   "what": "seven values of set-up (80082C90 on); the result comes into temporaries 0 and 1; not started with fewer than five cards",
+   "sure": "HIGH: a script that gets fewer than 5 in temporary 0 shows the text about needing five cards"
+  },
+  "13B": {
+   "routine": "800BCE44",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BCE44, 80031D8C",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "13C": {
+   "routine": "800BCECC",
+   "used": 0,
+   "inline": false,
+   "stack": -7,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BCECC, 80031EBC",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "13D": {
+   "routine": "800BD1A4",
+   "used": 3,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "calls 80BD1A4, 80031D68",
+   "sure": "open",
+   "name": null
+  },
+  "13E": {
+   "routine": "800B3EA0",
+   "used": 6,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "what": "no effect found in its routine",
+   "sure": "open",
+   "name": null
+  },
+  "13F": {
+   "routine": "800B0E68",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0; calls 80B0E68, 80037C30",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "140": {
+   "routine": "800B1ED4",
+   "used": 4,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "call 80012E04",
+   "what": "the result into temporary 0",
+   "sure": "open: music"
+  },
+  "141": {
+   "routine": "800B1AA0",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B1AA0, 80012EAC, 80013710, 80B19D4",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "142": {
+   "routine": "800AF5D4",
+   "used": 39,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "door off",
+   "what": "doors: byte 188h = 0",
+   "sure": "MEDIUM"
+  },
+  "143": {
+   "routine": "800AF5C4",
+   "used": 39,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "door on",
+   "what": "doors: byte 188h = 1; 800A5FA4 works a door only then",
+   "sure": "MEDIUM"
+  },
+  "144": {
+   "routine": "800B1B10",
+   "used": 18,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "play the loaded song (third)",
+   "what": "one value (80012FBC)",
+   "sure": "LOW"
+  },
+  "145": {
+   "routine": "800B4DDC",
+   "used": 21,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "call 800ADC04",
+   "what": "marks of the three in the party",
+   "sure": "open"
+  },
+  "146": {
+   "routine": "800B4DFC",
+   "used": 2,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "HP of a member",
+   "what": "values: member, HP; the first word of the saved member",
+   "sure": "MEDIUM"
+  },
+  "147": {
+   "routine": "800B4E60",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "148": {
+   "routine": "800B7640",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 160h of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "149": {
+   "routine": "800B2158",
+   "used": 28,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "wait for 80012E40",
+   "what": "",
+   "sure": "LOW: music"
+  },
+  "14A": {
+   "routine": "800B9488",
+   "used": 10,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "remember the motion",
+   "what": "keeps motion, frame and marks",
+   "sure": "HIGH"
+  },
+  "14B": {
+   "routine": "800B94C0",
+   "used": 10,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "back to the remembered motion",
+   "what": "",
+   "sure": "HIGH"
+  },
+  "14C": {
+   "routine": "800AF364",
+   "used": 118,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "button (third state)?",
+   "what": "as 06D with the state at 800705E8",
+   "sure": "MEDIUM"
+  },
+  "14D": {
+   "routine": "800AF3B4",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "14E": {
+   "routine": "800B62E8",
+   "used": 83,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "switch on",
+   "what": "value 0 to 15: a byte at 80070638 = 1",
+   "sure": "open: what the sixteen switch"
+  },
+  "14F": {
+   "routine": "800B6328",
+   "used": 27,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "switch off",
+   "what": "",
+   "sure": "open"
+  },
+  "150": {
+   "routine": "800B1DF4",
+   "used": 1,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "calls 80B1DF4, 8001340C",
+   "sure": "open",
+   "name": null
+  },
+  "151": {
+   "routine": "800B51E0",
+   "used": 42,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "give gil",
+   "what": "value: added to the gil (80077E84), at most 99,999,999",
+   "sure": "HIGH"
+  },
+  "152": {
+   "routine": "800B5248",
+   "used": 2,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "give gil, second purse",
+   "what": "value: added to 80077E88",
+   "sure": "MEDIUM: the purse of the other party"
+  },
+  "153": {
+   "routine": "800B52B0",
+   "used": 20,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "add to the score",
+   "what": "value: added to the number at 10h of the game state, kept between 100 and 3,100",
+   "sure": "MEDIUM"
+  },
+  "154": {
+   "routine": "800B6364",
+   "used": 1,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "no effect found in its routine",
+   "sure": "open",
+   "name": null
+  },
+  "155": {
+   "routine": "800B6210",
+   "used": 30,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "name": "call 800A4500 and 800A4550",
+   "what": "with its own place and one value",
+   "sure": "open"
+  },
+  "156": {
+   "routine": "800B4D7C",
+   "used": 39,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "call 80037198",
+   "what": "one value of seven bits",
+   "sure": "open"
+  },
+  "157": {
+   "routine": "800B0784",
+   "used": 2,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "sets 80077E5F; calls 80B0638",
+   "sure": "open",
+   "name": null
+  },
+  "158": {
+   "routine": "800B0818",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "sets 80077E5F; calls 80B0818, 80023888",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "159": {
+   "routine": "800B085C",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "sets 80077E5F; calls 80B085C, 80023888",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "15A": {
+   "routine": "800B4D0C",
+   "used": 2,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "sets 800704A8, 800704AA, 80070653",
+   "sure": "open",
+   "name": null
+  },
+  "15B": {
+   "routine": "800B9030",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 160h of the entity; calls 80B9030, 80A97E4",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "15C": {
+   "routine": "800B9078",
+   "used": 2,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "what": "writes 160h of the entity; calls 80B9078, 80A97E4",
+   "sure": "open",
+   "name": null
+  },
+  "15D": {
+   "routine": "800B90C0",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 160h, 263h of the entity; calls 80B90C0, 80A97E4",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "15E": {
+   "routine": "800B536C",
+   "used": 86,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "card up, down or placed",
+   "what": "values: card and F0h for one more, else one less; for a rare card (4Dh on) the byte that says where it is (8002390C)",
+   "sure": "MEDIUM"
+  },
+  "15F": {
+   "routine": "800B53D8",
+   "used": 1,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "gives a result in temporary 0; calls 80B53D8, 80023B14",
+   "sure": "open",
+   "name": null
+  },
+  "160": {
+   "routine": "800B542C",
+   "used": 733,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "where a rare card is",
+   "what": "value: the card; its byte into temporary 0 (80023C08)",
+   "sure": "MEDIUM"
+  },
+  "161": {
+   "routine": "800B505C",
+   "used": 55,
+   "inline": false,
+   "stack": -3,
+   "evidence": "data and handler",
+   "name": "give spells",
+   "what": "values: member, spell, how many (800211B4)",
+   "sure": "LOW"
+  },
+  "162": {
+   "routine": "800B06D0",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B06D0, 80023888",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "163": {
+   "routine": "800B0638",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80B0638, 80037BB0, 80023888",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "164": {
+   "routine": "800B16B0",
+   "used": 2,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "calls 80B16B0, 801E8B98",
+   "sure": "open",
+   "name": null
+  },
+  "165": {
+   "routine": "800BD024",
+   "used": 0,
+   "inline": false,
+   "stack": -8,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BD024, 80031EF4",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "166": {
+   "routine": "800BD1F4",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "calls 80BD1F4, 80C03D8, 80C03BC",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "167": {
+   "routine": "800BD2AC",
+   "used": 9,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "calls 80BD2AC, 80BD250, 80A9434",
+   "sure": "open",
+   "name": null
+  },
+  "168": {
+   "routine": "800BD318",
+   "used": 8,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "calls 80BD318, 80BD250, 80A9434",
+   "sure": "open",
+   "name": null
+  },
+  "169": {
+   "routine": "800B9000",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 240h of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "16A": {
+   "routine": "800B5134",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0; calls 80B5134, 80C0410",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "16B": {
+   "routine": "800BA120",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 1DCh, 1DEh, 242h, 243h, 244h of the entity",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "16C": {
+   "routine": "800BA1D0",
+   "used": 1,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn (kind of 16B)",
+   "what": "values: direction, frames",
+   "sure": "LOW"
+  },
+  "16D": {
+   "routine": "800BA280",
+   "used": 11,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn (second kind)",
+   "what": "values: direction, frames",
+   "sure": "LOW"
+  },
+  "16E": {
+   "routine": "800BA330",
+   "used": 7,
+   "inline": false,
+   "stack": -2,
+   "evidence": "data and handler",
+   "name": "turn (third kind)",
+   "what": "values: direction, frames",
+   "sure": "LOW"
+  },
+  "16F": {
+   "routine": "800B1F04",
+   "used": 4,
+   "inline": false,
+   "stack": 0,
+   "evidence": "data and handler",
+   "name": "call 80012FEC",
+   "what": "the result into temporaries 0 and 1",
+   "sure": "open: music"
+  },
+  "170": {
+   "routine": "800BAAFC",
+   "used": 0,
+   "inline": false,
+   "stack": -2,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "writes 1DCh, 1DEh, 242h, 243h, 244h of the entity; calls 80BAAFC, 809E604, 80BA3E0",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "171": {
+   "routine": "800BABFC",
+   "used": 0,
+   "inline": false,
+   "stack": 0,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "no effect found in its routine",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "172": {
+   "routine": "800B273C",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "gives a result in temporary 0; calls 80B273C, 80013210",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "173": {
+   "routine": "800B2790",
+   "used": 1,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "what": "sets 8007065C",
+   "sure": "open",
+   "name": null
+  },
+  "174": {
+   "routine": "800B85C8",
+   "used": 0,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler only (not used on disc 1)",
+   "what": "sets 80070656",
+   "sure": "open: not used on disc 1",
+   "name": null
+  },
+  "175": {
+   "routine": "800B629C",
+   "used": 30,
+   "inline": false,
+   "stack": -1,
+   "evidence": "handler, and the data for the pair it always comes in",
+   "what": "value less one into F2h of the game state",
+   "name": "number of the draw point",
+   "sure": "LOW"
+  },
+  "176": {
+   "routine": "800B45CC",
+   "used": 233,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "make a field ready",
+   "what": "value: the field (800A5A14)",
+   "sure": "MEDIUM: the values are numbers of fields, mostly just before a change of field"
+  },
+  "177": {
+   "routine": "800B4D34",
+   "used": 13,
+   "inline": false,
+   "stack": -1,
+   "evidence": "data and handler",
+   "name": "menu screen 1Dh",
+   "what": "one value",
+   "sure": "LOW"
+  }
+ },
+ "texts": [
+  "046",
+  "047",
+  "04A",
+  "064",
+  "065",
+  "06F",
+  "116"
+ ]
+}
