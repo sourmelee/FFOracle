@@ -207,7 +207,7 @@
   "tools/ff3_nds.py": "b7945f78df85db9ed1d281cdf7adc4debf33793b735c0074ad9c03143690480c",
   "tools/ff3_nds_rules.py": "c975aa95ef38165a69af008e0e4a6dccc07d2d191562bf48c2db15d617d83603",
   "data/ff3_nds.json": "81155997a219778276c26db7950ff3e13e65f47fe640e97a8b9fe53d4289f356",
-  "tools/ff8_world.py": "278a3800128c3110a32cc1d5e28ae649b4ed246873b9cd3a8402870f9ed191ac"
+  "tools/ff8_world.py": "98f63b69b83daad26b6e3787d8664589136c49753866cda6783bda5d5e16bfdc"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -267,6 +267,6 @@
   "tools/ff3_nds.py": "71743e403a0199380f0a3e812a01cace697ddbff",
   "tools/ff3_nds_rules.py": "71743e403a0199380f0a3e812a01cace697ddbff",
   "data/ff3_nds.json": "71743e403a0199380f0a3e812a01cace697ddbff",
-  "tools/ff8_world.py": "b4de70e7c6151eb19bf95fd8643eb58c1c75b3f4"
+  "tools/ff8_world.py": "556ae0866fca06558062393561616318d20a18b6"
  }
 }

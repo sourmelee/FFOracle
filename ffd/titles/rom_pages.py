@@ -500,7 +500,7 @@ class MapTab(_Rom, TabBase):
             view.open_event(0, self.current, index)
 
     def _open_chest(self, item):
-        view = self.app.open_view(self._page("BrowserTab")) if item and self.app is not None else None
+        view = self.app.open_view(self._page("BrowserTab")) if item and "number" in item and self.app is not None else None
         if view is not None:
             view.goto(getattr(self.game, "chest_table", "chests"), item["number"])
 

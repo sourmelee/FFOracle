@@ -18,6 +18,10 @@ LABELS = {KEY: "PlayStation"}
 SQUARE = 16                                # dots a square of the marks on a map
 WORLD = 1000                               # the number this page gives the world map
 LAND = 8                                   # dots for a block of the world (2,048 of its own measure)
+# The states of the world, each by the word of switches the game makes of it (FFSentinel's ``ff8_world.STATES``); the first is a new game.
+WORLD_STATES = ((0x10D, "new game (state 1 of the world)"), (0x11D, "state 0: one doorway more in the west"), (0x101, "state 2: three doorways fewer in the west"),
+                (0x100, "state 3: the city in the east on the map"), (0x180, "state 4: as state 3, other battles in the east"))
+GOING = {0x80: "on foot", 0x84: "in a vehicle of the second group"}
 
 
 def one_line(text: str) -> str:
@@ -120,7 +124,7 @@ class Ff8Game:
     def map_states(self, number: int) -> list:
         """The points of the story a field can be shown at: (progress, label), the start first, then every number its scripts compare the progress with."""
         if number == WORLD:
-            return []
+            return list(WORLD_STATES)
         asked, _given = tool("ff8_scene").progress_of(self.fields[number])
         return [(0, "new game (progress 0)")] + [(n, f"progress {n}") for n in asked if n]
 
@@ -142,9 +146,9 @@ class Ff8Game:
         key = (number, state) if state else number
         if key not in self._objects:
             found = {"exits": [], "triggers": [], "people": [], "chests": []}
-            if number == WORLD:                    # what stands on the world is not read yet
-                self._objects[key] = found
-                return found
+            if number == WORLD:
+                self._objects[key] = self._on_world(found, state or WORLD_STATES[0][0])
+                return self._objects[key]
             f = self.fields[number]
             try:
                 figures = tool("ff8_figures").Figures(self.disc, number).entries
@@ -166,19 +170,62 @@ class Ff8Game:
             self._objects[key] = found
         return self._objects[key]
 
+    @cached_property
+    def _world(self):
+        world = tool("ff8_world")
+        return world.Own(self.disc), world.Land(self.disc, 0)
+
+    def _on_world(self, found: dict, word: int) -> dict:
+        """The marks of the world in a state: the doorways into fields (part 7 of the world's own file, with the main program's list of ways) and the draw points that count."""
+        world = tool("ff8_world")
+        own, land = self._world
+        other, state = land.swap(word), {v: k for k, v in world.STATES.items()}[word]
+        at = lambda segment, across, down: {"x": round(((segment % 32) * 4 + across) * LAND / SQUARE - .5, 1), "y": round(((segment // 32) * 4 + down) * LAND / SQUARE - .5, 1)}
+        fields, names, ways = own.fields(), [self.text(t) for t in own.texts(31)] + [""], {}
+        for w in own.ways():
+            ways.setdefault((w["segment"], w["way"], w["progress"], tuple(w["where"])), []).append(w["going"])
+        for (segment, way, progress, where), going in ways.items():
+            doors = land.middles(other.get(segment, segment), 8)
+            for word_, n in where:                          # the place within the segment that the script asks for
+                doors = [d for d in doors if (word_ == 0xFF0F and d[0] * 2048 < n) or (word_ == 0xFF11 and d[0] * 2048 > n) or (word_ == 0xFF10 and d[1] * 2048 < n)
+                         or (word_ == 0xFF12 and d[1] * 2048 > n) or word_ not in (0xFF0F, 0xFF10, 0xFF11, 0xFF12)]
+            place = at(segment, sum(d[0] for d in doors) / len(doors), sum(d[1] for d in doors) / len(doors)) if doors else {**at(segment, 2, 2), "nowhere": True}
+            field = fields[way][3]
+            exit_ = {**place, "to": field, "way": way, "name": names[way], "progress": progress, "going": going, "arrive": tuple(fields[way][:2]), "facing": fields[way][4]}
+            if field in self.field_numbers:
+                exit_["map"] = self.field_numbers[field]
+            found["exits"].append(exit_)
+        draws, magic, n, middles = own.draws(), own.magic(), 128, {}
+        for group, records in enumerate(draws):
+            for block, polygon, _fourth in records:
+                segment, k = (block // 128 >> 2) * 32 + (block % 128 >> 2), (block // 128 & 3) * 4 + (block % 128 & 3)
+                if group in own.draw_lists(state):
+                    if segment not in middles:
+                        middles[segment] = {(m[2], m[3]): m for m in land.middles(other.get(segment, segment))}
+                    m = middles[segment].get((k, polygon))
+                    spell, fills, rich = magic[n]
+                    what = f"draw point {n}: {self.kernel.row('magic', spell)['name']}" + (", fills again" if fills else "") + (", rich" if rich else "")
+                    found["chests"].append({**(at(segment, m[0], m[1]) if m else {**at(segment, 2, 2), "nowhere": True}), "what": what})
+                n += 1
+        return found
+
+    def text(self, raw: bytes) -> str:
+        return tool("ff8_psx").letters(raw, self.disc.words)
+
     def map_image(self, number: int, layers=(), state=None):
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
         among the tiles by depth, with the first member of the cast at the first way in; and the edges of the walking ground. ``state``: the progress
         of the story (``map_states``); it changes the picture only with the figures drawn."""
         layers = tuple(sorted(set(layers) & set(self.map_layers))) if number != WORLD else ()
-        state = state if state and "figures" in layers else None
+        state = state if state and ("figures" in layers or number == WORLD) else None
         key = (number, layers, state) if state else (number, layers) if layers else number
         if key not in self._images:
             image = Image.new("RGBA", (64, 64))
             back = self._background(number) if number != WORLD else None
             if number == WORLD:                    # the land from above, every polygon in its own picture
                 world = tool("ff8_world")
-                image = canvas_image(*world.Land(self.disc, 0).above(LAND, world.Pictures(self.disc)))
+                word = state or WORLD_STATES[0][0]
+                image = canvas_image(*self._world[1].above(LAND, world.Pictures(self.disc, word), switches=word))
             if back is not None:
                 if "figures" in layers:
                     scene = tool("ff8_scene")
@@ -211,8 +258,7 @@ class Ff8Game:
 
     def notes(self, number: int) -> List[str]:
         if number == WORLD:
-            return ["The land from above: 768 segments, 32 across and 24 down, each of 16 blocks; 517,639 polygons, each painted with its own picture as the world map's program does it.",
-                    "", "An area in the east stays empty: the program lays other pictures there, which are not read yet. What stands on the world, its scripts and what one meets there are not read yet either."]
+            return self._world_notes()
         f, scene = self.fields[number], tool("ff8_scene")
         kinds = [kind for kind, _first, _count in f.script.entities]
         out = [f"file {f.name}; the scripts call it field {self.numbers_of.get(number, '?')}",
@@ -230,8 +276,41 @@ class Ff8Game:
         out += ["", "People are placed as their first two scripts place them on entering, at the point of the story chosen above the map (a new game at first); later scripts place more."]
         return out
 
+    def _world_notes(self) -> List[str]:
+        own, _land = self._world
+        regions, lists, chances = own.regions(), own.lists(), own.chances()
+        out = ["The land from above: 768 segments, 32 across and 24 down, each of 16 blocks; every polygon painted with its own picture as the world map's program does it.",
+               "The list Story holds the five states of the world (a number of the saved game): in each, other segments stand in for parts of the map. A new game is state 1; "
+               "in states 0 to 2 the city in the east is not on the map.",
+               "", "Exits are the doorways into fields, each with the span of the story's progress in which it is open; one whose polygons are not on the map in the chosen state "
+               "is listed with no place. Chests are the draw points that count in the chosen state.",
+               "", f"What one meets, by the region of the segment and the kind of ground one walks on (a battle's share of 256 is given; the chance is the list's, to which the game adds as one walks on):"]
+        met = {}
+        for region, kind, n in own.grounds():
+            if kind not in (27, 28):                     # on these two kinds of ground the game never rolls
+                met.setdefault(region, []).append((kind, n))
+        for region in sorted(met):
+            out.append(f"Region {region} ({sum(r == region for r in regions)} segments):")
+            for kind, n in sorted(met[region]):
+                chance, battles = lists[n]
+                seen = []
+                for b in dict.fromkeys(battles):
+                    who = ", ".join(self.monsters[m["monster"]].name if m["monster"] in self.monsters else "?" for m in self.battles[b].monsters())
+                    seen.append(f"{who} ({sum(c for c, x in zip(chances, battles) if x == b)} of 256)")
+                out.append(f"    ground {kind}, chance {chance}: " + "; ".join(seen))
+        late = own.late()
+        out += ["", "In state 4 of the world lists 80 to 83 give way to four others: " + "; ".join(
+            ", ".join(dict.fromkeys(", ".join(self.monsters[m["monster"]].name if m["monster"] in self.monsters else "?" for m in self.battles[b].monsters()) for b in battles)) for _c, battles in late)]
+        return out
+
     def line(self, kind: str, item: dict) -> str:
         """An object of a map in words."""
+        if kind == "exits" and "way" in item:                     # a doorway of the world
+            lo, hi = item["progress"]
+            span = "" if (lo, hi) == (0, 0x10000) else f", progress {lo} and on" if hi == 0x10000 else f", progress {lo} to {hi - 1}"
+            going = ", ".join(GOING.get(g, "any way of going" if g is None else f"vehicle {g:X}h") for g in item["going"])
+            to = self.map_label(item["map"]) if "map" in item else f"field {item['to']}, which is not on this disc"
+            return f"way {item['way']}{' ' + item['name'] if item['name'] else ''}: to {to}{span}; {going}"
         if kind == "exits":
             return f"to {self.map_label(item['map'])}" if "map" in item else f"to field {item['to']}, which is not on this disc"
         if kind == "triggers":

@@ -155,12 +155,37 @@ class RetailTests(unittest.TestCase):
 
     def test_the_world_from_above(self):
         game = self.game
-        image, tile = game.map_image(WORLD, ("figures",), 135)            # a world takes neither layers nor a point of the story
+        states = game.map_states(WORLD)
+        self.assertEqual([label[:8] for _word, label in states], ["new game", "state 0:", "state 2:", "state 3:", "state 4:"])
+        image, tile = game.map_image(WORLD)                               # a new game: the city in the east is not on the map
         self.assertEqual((image.size, tile), ((1024, 768), SQUARE))
         self.assertGreater(len(image.getcolors(1 << 20)), 300)            # sixteen colours a picture, many lists of them
-        self.assertEqual(game.map_states(WORLD), [])
-        self.assertEqual({kind: len(items) for kind, items in game.objects(WORLD).items()}, {"exits": 0, "triggers": 0, "people": 0, "chests": 0})
-        self.assertTrue(game.notes(WORLD))
+        later, _tile = game.map_image(WORLD, (), states[3][0])            # state 3: other segments, the city is there
+        self.assertEqual(later.size, image.size)
+        east = (680, 340, 800, 480)
+        self.assertNotEqual(image.crop(east).tobytes(), later.crop(east).tobytes())
+        south = (0, 500, 560, 768)                                        # far from every span that changes
+        self.assertEqual(image.crop(south).tobytes(), later.crop(south).tobytes())
+
+    def test_what_is_on_the_world(self):
+        game = self.game
+        found = game.objects(WORLD)
+        self.assertEqual({kind: len(items) for kind, items in found.items()}, {"exits": 53, "triggers": 0, "people": 0, "chests": 118})
+        gone = {e["way"] for e in found["exits"] if e.get("nowhere")}                 # doorways whose polygons are not on the map as a new game
+        self.assertIn(11, gone)
+        self.assertNotIn(0, gone)
+        other = game.objects(WORLD, game.map_states(WORLD)[1][0])["exits"]         # state 0 has the stand-in segment with that doorway
+        self.assertTrue(any(e["way"] == 11 and not e.get("nowhere") for e in other))
+        self.assertEqual(game.line("exits", next(e for e in found["exits"] if e["way"] == 11))[:7], "way 11 ")
+        self.assertFalse([c for c in found["chests"] if c.get("nowhere")])
+        first = next(e for e in found["exits"] if "map" in e)             # a doorway whose field is on this disc opens that map
+        self.assertIn(first["map"], game.fields)
+        self.assertRegex(game.line("exits", first), r"^way \d+.*: to \d+  ")
+        self.assertRegex(game.line("chests", found["chests"][0]), r"^draw point 128: \w+")
+        self.assertEqual(len(game.objects(WORLD, game.map_states(WORLD)[3][0])["chests"]), 126)
+        notes = "\n".join(game.notes(WORLD))
+        self.assertIn("Region 0 (13 segments):", notes)
+        self.assertIn("Bite Bug (111 of 256)", notes)
 
     def test_every_tenth_field_has_a_picture_and_its_marks(self):
         for number in (0, 1, 2, 3):                                        # test rooms, some with lists of figures that have no names

@@ -246,9 +246,11 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**After 0.66.0, unreleased, 2026-12-28: the world map of Final Fantasy VIII on its Maps page** (owner: "add to FFOracle when possible"). `ffd/titles/ff8psx/data.py`: map 1000 is the world,
-drawn by FFSentinel's `ff8_world.py` (copied, commit b4de70e): the land from above with every polygon in its own picture. No marks, layers or points of the story yet. Checked on Linux:
-`tests/test_ff8_psx.py`, 14 tests with the disc; the page opened with the world and a field, no error. Not run: the whole suite after this change, Windows.
+**After 0.66.0, unreleased, 2026-12-28: the world map of Final Fantasy VIII on its Maps page** (owner: "add to FFOracle when possible"; to be released once marks and what one meets are in,
+which they now are: the owner is asked for the number). `ffd/titles/ff8psx/data.py`: map 1000 is the world, drawn by FFSentinel's `ff8_world.py` (copied, commit 556ae08). `map_states` gives the
+five states of the world as words of switches (`WORLD_STATES`); `_on_world` makes the marks (doorways from part 7 of the world's own file with the main program's list of ways; draw points by
+state); `_world_notes` lists what one meets. `rom_pages.py`: a chest without a number opens nothing. Checked on Linux: `tests/test_ff8_psx.py`, 15 tests with the disc; the page opened with the
+world, its states and marks, no error. Not run: the whole suite after this change, Windows. Not shown yet: the things and vehicles on the world, its 92 event scripts and 151 texts.
 
 **0.66.0, 2026-12-28** (owner: "Yes"): Final Fantasy VIII for PlayStation in its first version, the list *Story* on the Maps page, and what two other sessions had put on `main`: the rules of battle of the
 Pixel Remasters and Final Fantasy III for Nintendo DS, each in its own paragraph below. Checked before the number was set: the whole suite on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridges, discs and phone files at hand: 2,281 tests, 88 skipped, no failure and no error; the Maps page of Final Fantasy VIII opened with the disc and its list *Story* used. Two commits of the other sessions came in during that run (Final Fantasy III for Nintendo DS in the Data Browser, FINAL FANTASY II's rules); on top of them only their own tests and those of Final Fantasy VIII and of the sources were run again. Not run: Windows.

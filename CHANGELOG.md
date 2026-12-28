@@ -21,7 +21,10 @@ commit as the changelog entry.
 ### Added
 
 - **Final Fantasy VIII (PlayStation), Maps**: the world map, drawn from above with every polygon in its own picture as the game's program paints it (1,024 by 768 dots; water, roads
-  and rails included). Its people, scripts and what one meets there are not read yet. Reader: FFSentinel's `ff8_world.py` (copied).
+  and rails included). The list *Story* holds the five states of the world (a number of the saved game; a new game is state 1): in each, other segments of the land stand in for parts
+  of the map, as the program's own lists say. Marks: the 53 doorways into fields with the span of the story's progress in which each is open, the way one goes and the field (a
+  doorway that is not on the map in the chosen state is listed with no place), and the draw points that count in that state with the spell each gives. The notes list what one meets
+  in each region on each kind of ground, with each battle's share. Reader: FFSentinel's `ff8_world.py` (copied).
 - **Final Fantasy III (Nintendo DS)**: the Battle Calculator has two more parts. *A turn*: who acts first (also with the chosen spell), the monster's actions in a turn, what
   poison and the airship's guns take from it. *What it leaves*: experience, gil, how often it leaves a thing and which, and what an action is worth to the job and to a hand
   (points, and the actions that make a job level). The Data Browser has *Guests who fight beside the party* (`npc_parameter`) with every field named: level, the five values,
