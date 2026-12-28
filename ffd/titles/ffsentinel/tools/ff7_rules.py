@@ -107,7 +107,7 @@ SUPPORT = {0x51: 'All: aims the magic beside it at all, as often as its level', 
            0x56: 'Sneak Attack: begins the battle with it', 0x57: 'Final Attack: does it when the member falls', 0x58: 'MP Turbo: MP and power + 10 % each level', 0x59: 'MP Absorb', 0x5A: 'HP Absorb',
            0x5C: 'Added Cut: a blow behind it', 0x5D: 'Steal as well', 0x5E: 'Elemental', 0x5F: 'Added Effect', 0x63: 'Quadra Magic: four times at half the damage'}
 INDEPENDENT = {0x00: 'strength', 0x01: 'vitality', 0x02: 'magic', 0x03: 'spirit', 0x04: 'speed', 0x05: 'luck', 0x06: 'attack', 0x07: 'defence', 0x08: 'HP', 0x09: 'MP', 0x0A: 'experience', 0x0B: 'cover'}
-PARTY = {0: 'gil won x {} sixteenths, at most 32', 1: 'battles on the way + {}', 2: 'Chocobos on the way + {}', 3: 'chance to act first {} of 256, at most 85'}
+PARTY = {0: 'gil won + {} sixteenths, at most double', 1: 'battles on the way + {} sixteenths', 2: 'Chocobos on the way + {}', 3: 'chance to act first + {} of 256 (16 without), at most 85'}
 SINGLE = {0x50: 'Long Range: from any row, at any row', 0x0C: 'Underwater: breathes under water', 0x62: 'HP<->MP: the two change places, at most 999 and 9,999', 0x53: 'answers a hit with Attack'}
 
 
@@ -117,7 +117,7 @@ def materia_words(g, i):
     if k == 0 and v[0] in SINGLE: return 'independent', SINGLE[v[0]] + (', %s %%' % pct(v[1:]) if v[0] == 0x53 else '')
     if k == 0 and v[0] == 0x0A: return 'independent', 'experience x %s sixteenths, at most 32' % pct(v[1:])
     if k == 0: return 'independent', '%s + %s %%' % (INDEPENDENT.get(v[0], '?'), pct(v[1:]))
-    if k == 1: return 'independent', ('battles on the way - {}' if i == 7 else PARTY.get(v[0], '?')).format(pct(v[1:]))
+    if k == 1: return 'independent', ('battles on the way - {} sixteenths' if i == 7 else PARTY.get(v[0], '?')).format(pct(v[1:]))
     if k == 2: return 'command', 'more blows in place of Attack: ' + ', '.join(cmd[x] for x in v if x < 32)
     if k == 3: return 'command', {0x15: 'two spells at once', 0x16: 'two summons at once', 0x17: 'two items at once'}.get(v[0], '?')
     if k == 4: return 'independent', 'Mega All: every command and spell reaches all, as often as its level'
