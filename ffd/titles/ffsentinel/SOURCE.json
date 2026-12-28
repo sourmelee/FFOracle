@@ -185,7 +185,11 @@
   "data/pr_commands.json": "6ac28db275fbc7eb7fbedf2272a8afec3cc2d11ef582d6bf8eb633b659962f5b",
   "data/pr_columns.json": "af790f3cae79dcb30f55e9cdb6c3c2be03533498ca33d44f94afb1fad748ca58",
   "data/pr_syscalls.json": "9f3cde9788b94658bd44cd6230d2724ecd240b8521ecfb7819eff4be020c7a24",
-  "tools/ff7_scene.py": "78865b97e8a5a66c72b84988e2ce9b2c0efd45f8b0957bbab02fbb0c8f1eaf69"
+  "tools/ff7_scene.py": "78865b97e8a5a66c72b84988e2ce9b2c0efd45f8b0957bbab02fbb0c8f1eaf69",
+  "tools/pr_program.py": "3262819fcf7ec0a4448c1c51bae016319257697263555ec1632c00cddd2af119",
+  "tools/pr_oracle.py": "92e15f8201963cd89bb0496016b4d44f784e9d5d17a187e35bdc3d761db8abc0",
+  "tools/pr_rules.py": "e3844ac6a88406d6cee89703e4477f72704fefdd469b4fd840a54ad61a9f1b04",
+  "data/pr_rule_vectors.json": "57b6207a624a3f374063accde62c7d77943ef2eeb09905985aea16b936b1fee8"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -215,14 +219,18 @@
   "data/ff7_battle_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
   "data/ff7_world_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
   "data/ff7_song_commands.json": "ee9617da2e45160aa6545e741918a31f475ef945",
-  "tools/pr_bundle.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "tools/pr_meta.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "tools/pr_game.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "tools/pr_media.py": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "data/pr_builds.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "data/pr_commands.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "data/pr_columns.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "data/pr_syscalls.json": "998e9b3bc7bbc6798285d79015e8013817afbd54",
-  "tools/ff7_scene.py": "0fba8ff9e93dd65fa72a4e7e32c5a8c414d81ab0"
+  "tools/pr_bundle.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/pr_meta.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/pr_game.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/pr_media.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "data/pr_builds.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "data/pr_commands.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "data/pr_columns.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "data/pr_syscalls.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/ff7_scene.py": "0fba8ff9e93dd65fa72a4e7e32c5a8c414d81ab0",
+  "tools/pr_program.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/pr_oracle.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "tools/pr_rules.py": "1df78181943220b6fd2b0e72c1de68e1ca46f49d",
+  "data/pr_rule_vectors.json": "1df78181943220b6fd2b0e72c1de68e1ca46f49d"
  }
 }

@@ -1,0 +1,45 @@
+# Pixel Remaster rules oracle
+
+*Audit snapshot: 2026-12-28.*
+
+The Pixel Remaster twin of the [ARM oracle](arm_oracle.md): the rules of battle of the six Pixel Remasters are written out as plain
+functions, and each is run beside the routine of the user's own Steam program (`GameAssembly.dll`, x64) on cases drawn by chance. Both must
+give the same answer **and ask for the same chance in the same order**. The rules, the bench and the evidence are FFSentinel's
+(`docs/games/pr-rules.md` there says every rule in words); `tools/ffsentinel_sync.py` copies `pr_program.py`, `pr_oracle.py`, `pr_rules.py`
+and `data/pr_rule_vectors.json` into `ffd/titles/ffsentinel/`. FFOracle adds a launcher and tests, no rule of its own.
+
+```
+python tools/pixel_rules_oracle.py replay                      # every rule against the kept cases: no game, no emulator
+python tools/pixel_rules_oracle.py GAME_FOLDER                 # every rule of that game beside your program, 300 cases
+python tools/pixel_rules_oracle.py GAME_FOLDER --cases 3000 --only attack
+python tools/pixel_rules_oracle.py GAME_FOLDER --tell 17       # one case: in, out, and the makers' notes as the routine writes them
+```
+
+`GAME_FOLDER` is the folder that Steam installed (for example `FINAL FANTASY II PR`). Running a routine needs the optional `unicorn`
+(>= 2); `replay` and the first tier of `tests/test_pixel_rules.py` need nothing. The retail tier of the tests reads `FFPR_STEAM` (the folder
+that holds the Steam folders).
+
+## What is covered (HIGH: each rule by a run against the program)
+
+| Game | Rules | Left |
+|---|---|---|
+| FINAL FANTASY | an attack with a weapon (with the condition a monster's blow adds), the damage of a spell, healing, a condition laid by a spell, the spells told by a word: all five routines of its class | the numbers that go in |
+| FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings | spells, healing, conditions, the spells told by a word; the numbers that go in |
+| III to VI | none yet | all |
+
+"The numbers that go in" (attack from level, job and equipment; the count of blows; who acts when) are read after the routines of all six
+games (accepted decision, 2026-12-28). The Android programs are ARM and are not run; that their rules are the same is not tested.
+
+## How the bench works
+
+One routine runs in the Unicorn emulator with a world of our own around it: objects are a class and the fields we set, lists and chance are
+ours, and every call out of the routine is answered by name or stops the run with that name. Nothing is guessed. The kept cases
+(`pr_rule_vectors.json`, forty for each rule) hold made-up inputs, the chance as it fell and the answer; of the game they hold only the few
+limits that a rule reads (`MAX_ATTACK` ...). The makers' own notes that the routines still build (the formula, then the same with numbers)
+are shown by `--tell` from your files and are never kept.
+
+## Limits
+
+- Steam only. A share of each routine never runs in the test (its error handling); the share that ran is printed.
+- A rule says what its routine does with what it is handed; where those numbers come from is the open part above.
+- Not yet in the window: a page for the rules comes with the second merge of the Pixel Remasters.

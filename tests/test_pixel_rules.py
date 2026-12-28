@@ -1,0 +1,65 @@
+"""The rules of battle of the Pixel Remasters (FFSentinel's ``pr_rules``, copied): against the kept cases, and against the games themselves.
+
+The first tier needs nothing: each rule is run on made-up cases with the chance as it once fell, and must give what the program gave.
+The retail tier runs the routines of your own Steam programs: set ``FFPR_STEAM`` to the folder that holds their Steam folders
+(``steamapps/common``) and install ``unicorn``.
+"""
+from __future__ import annotations
+
+import importlib.util
+import os
+import unittest
+from pathlib import Path
+
+from ffd.titles.ffsentinel import tool
+
+STEAM = os.environ.get("FFPR_STEAM")
+ROMAN = ("", " II", " III", " IV", " V", " VI")
+
+
+class KeptCases(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rules = tool("pr_rules")
+
+    def test_every_rule_gives_what_the_program_gave(self):
+        out = self.rules.replay()
+        self.assertEqual(len(out), sum(len(v) for v in self.rules.RULES.values()))          # no rule without kept cases
+        for game, title, cases, differ in out:
+            with self.subTest(game=game, rule=title):
+                self.assertGreaterEqual(cases, 40)
+                self.assertEqual(differ, 0)
+
+    def test_a_rule_is_a_plain_function(self):
+        """FINAL FANTASY, one blow: 205 + accuracy - evasion against a number; attack + a number - defense; a critical blow adds the blow again."""
+        K = {"MAX_ACCURACY_RATE": 255, "MAX_ATTACK": 255, "MAX_EVASION_RATE": 255, "MAX_HIT_VALUE": 99999}
+        user = dict(attack=20, critical=5, accuracy=10, multiplier=1, speed=1, conditions=[], races=[], elements=[])
+        target = dict(evasion=6, defense=4, conditions=[], races=[], elements={})
+        given = iter([100, 7])
+        self.assertEqual(self.rules.ff1_attack(K, user, target, {"elements": []}, lambda a, b: next(given)), (23, self.rules.HIT, 1, []))
+        given = iter([3, 7])                                                                  # 3 is not above the chance of a critical blow
+        self.assertEqual(self.rules.ff1_attack(K, user, target, {"elements": []}, lambda a, b: next(given)), (23 + 27, self.rules.CRITICAL, 1, []))
+        given = iter([201, 7])
+        self.assertEqual(self.rules.ff1_attack(K, dict(user, accuracy=0), dict(target, evasion=255), {"elements": []}, lambda a, b: next(given))[1], self.rules.MISS)
+
+    def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
+        with self.assertRaises(ValueError):
+            self.rules.Again([])(0, 5)
+
+
+@unittest.skipUnless(STEAM and importlib.util.find_spec("unicorn"), "set FFPR_STEAM to the folder with the Steam folders of the Pixel Remasters and install unicorn")
+class RetailTests(unittest.TestCase):
+    def test_the_rules_beside_the_routines_of_the_program(self):
+        rules = tool("pr_rules")
+        for number in sorted(rules.RULES):
+            folder = Path(STEAM) / ("FINAL FANTASY%s PR" % ROMAN[number - 1])
+            if not folder.is_dir():
+                continue
+            for title, routine, cases, differ, first, share in rules.test(str(folder), 60):
+                with self.subTest(game=number, rule=title):
+                    self.assertEqual(differ, 0, first)
+                    self.assertGreater(share, 0.5)                                    # most of the routine ran; the rest is its error handling
+
+
+if __name__ == "__main__":
+    unittest.main()

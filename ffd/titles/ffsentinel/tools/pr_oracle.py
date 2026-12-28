@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Runs one routine of a Steam Pixel Remaster as the processor would, with a world of our own making around it: the routine's own code
+decides, everything it asks of the rest of the game is answered here. Page: docs/games/pr-rules.md.
+
+  python3 -B tools/pr_oracle.py GAME_FOLDER --calls Last.Battle.CalcExecuteFF1::PhysicalExecution   what the routine asks for, in order, with nothing answered
+  python3 -B tools/pr_oracle.py GAME_FOLDER --check                                                  the rules of this game against its program (tools/pr_rules.py)
+
+What is real: the code of the routine, of the routines named as ``own`` and of bodies of a few bytes (a getter, an empty constructor); the
+places of fields; the tables of replaceable methods. What is ours: objects (a class and the fields we set), lists, texts, chance, and every
+call out of the routine, answered by name. A call that nobody answers stops the run with its name: nothing is guessed.
+
+Needs the Unicorn processor emulator (``pip install unicorn``), the one thing here beyond the standard library (owner's decision,
+2026-12-25). Read-only; the program is never started, changed or copied."""
+import argparse, bisect, os, re, struct, sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pr_program  # noqa: E402
+
+PAGE = 0x4000
+CLASSES, STATICS, SLOTS, HEAP, STACK, STUBS = 0x100000000000, 0x200000000000, 0x300000000000, 0x400000000000, 0x500000000000, 0x600000000000
+HEAP_SIZE, STACK_SIZE = 0x2000000, 0x100000
+TABLE = 0x130                                                         # where a class keeps its replaceable methods: 16 bytes each, address then record
+NATIVE = object()                                                     # a handler's answer: run the real code after all
+
+
+class Stop(Exception):
+    """The run could not go on; the text says what was asked."""
+
+
+def signed(v): v &= 0xFFFFFFFF; return v - (1 << 32) if v >> 31 else v
+
+
+class Thing:
+    """An object of ours: its address, its class, and what we know of it."""
+    def __init__(self, world, at, kind, facts): self.world, self.at, self.kind, self.facts = world, at, kind, facts
+    def __index__(self): return self.at
+    def __repr__(self): return '<%s %x>' % (self.kind, self.at)
+
+
+class World:
+    def __init__(self, folder, own=(), limit=4_000_000):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_64, UC_HOOK_BLOCK, UC_HOOK_MEM_UNMAPPED, x86_const as X
+        self.P = P = pr_program.Program(folder); self.X = X; self.uc = uc = Uc(UC_ARCH_X86, UC_MODE_64); self.limit = limit
+        for _n, va, size, raw, rsize in P.sections:
+            lo = va & ~0xFFF; uc.mem_map(lo, (va + size - lo + 0xFFF) & ~0xFFF); uc.mem_write(va, P.b[raw:raw + rsize])
+        uc.mem_map(HEAP, HEAP_SIZE); uc.mem_map(STACK, STACK_SIZE); uc.mem_map(STUBS, 0x10000); uc.mem_write(STUBS, b'\xf4' * 0x10000)
+        self.tags = {}                                                 # address of a page of ours -> (kind, number)
+        for k, (va, (kind, i)) in enumerate(P.slots.items()):
+            at = SLOTS + k * PAGE
+            if kind == 'class' and P.kind(i)[0] in (0x11, 0x12): at = CLASSES + P.kind(i)[1] * PAGE
+            else: self.tags[at] = (kind, i)
+            uc.mem_write(va, struct.pack('<Q', at))
+        self.top = HEAP; self.things = {}; self.touched = set(); self.rules = {}; self.patterns = []; self.native = []; self.depth = 0; self.asked = []; self.chance = None
+        self.allowed = []; self._starts = None; self.debug = False; self.trap = None; self.now = (0, 0); self.init = set(); self.steps = 0
+        for name in own: self.own(name)
+        uc.hook_add(UC_HOOK_BLOCK, self._block); uc.hook_add(UC_HOOK_MEM_UNMAPPED, self._missing)
+        self.string = P.names.index['System.String']
+
+    # -- memory
+    def read(self, at, n):
+        try: return bytes(self.uc.mem_read(at, n))
+        except Exception:                                              # a page of ours that no code has asked for yet
+            if not self._missing(self.uc, 0, at, n, 0, None): raise Stop(self.fault) from None
+            return bytes(self.uc.mem_read(at, n))
+    def write(self, at, data): self.uc.mem_write(at, data)
+    def u64(self, at): return struct.unpack('<Q', self.read(at, 8))[0]
+    def i32(self, at): return struct.unpack('<i', self.read(at, 4))[0]
+
+    def room(self, n):
+        at = self.top; self.top += (n + 15) & ~15
+        if self.top > HEAP + HEAP_SIZE: raise Stop('the heap of the world is full')
+        return at
+
+    def reset(self):
+        """Forget every object and every static field that a run wrote."""
+        self.write(HEAP, bytes(self.top - HEAP)); self.top = HEAP; self.things.clear(); self.asked.clear(); self.built = []
+        for at in self.touched: self.write(at, bytes(PAGE))
+
+    def _missing(self, uc, access, at, size, value, data):
+        page = at & ~(PAGE - 1)
+        try:
+            if CLASSES <= at < STATICS: uc.mem_map(page, PAGE); self._class(page, (page - CLASSES) // PAGE)
+            elif STATICS <= at < SLOTS: uc.mem_map(page, PAGE); self.touched.add(page)
+            elif SLOTS <= at < HEAP and page in self.tags: uc.mem_map(page, PAGE); self._slot(page, *self.tags[page])
+            else: self.fault = 'reads %x, which nothing of ours and nothing of the program owns' % at; return False
+        except Exception as e: self.fault = 'page %x: %r' % (page, e); return False
+        return True
+
+    def _class(self, page, t):
+        P = self.P; out = bytearray(PAGE); struct.pack_into('<Q', out, 0xB8, STATICS + t * PAGE)
+        if t < len(P.names.types):
+            line = []; k = t
+            while k is not None: line.insert(0, CLASSES + k * PAGE); k = P.parent(k)
+            out[0x128] = len(line); struct.pack_into('<Q', out, 0xC8, page + PAGE - 0x200); struct.pack_into('<%dQ' % len(line), out, PAGE - 0x200, *line)   # "is it one of these?" is asked of the class itself: its depth and its line of parents
+            for k, i in enumerate(P.table(t)[:(PAGE - TABLE) // 16]): struct.pack_into('<Q', out, TABLE + 16 * k, (P.address(i) if i is not None else None) or STUBS + 16 * k)
+        self.write(page, bytes(out))
+
+    def _slot(self, page, kind, i):
+        if kind == 'text': self.write(page, self._text(self.P.text(i)))
+        elif kind == 'method': self.write(page, struct.pack('<Q', self.P.address(i) or 0))
+
+    def _text(self, s): raw = s.encode('utf-16-le'); return struct.pack('<QQi', CLASSES + self.string * PAGE, 0, len(s)) + raw + b'\0\0'
+
+    # -- things of ours
+    def klass(self, name): return CLASSES + self.P.names.index[name] * PAGE
+
+    def new(self, kind, size=0x200, **facts):
+        """An object of class ``kind``: every fact that is a field of the class is written at its place; all are kept for answers by name."""
+        t = self.P.names.index[kind]; at = self.room(size); self.write(at, struct.pack('<Q', CLASSES + t * PAGE)); th = self.things[at] = Thing(self, at, kind, dict(facts))
+        for k, v in facts.items(): self.set(th, k, v)
+        return th
+
+    def set(self, th, name, v):
+        th.facts[name] = v; spot = self.P.place(self.P.names.index[th.kind], name)
+        if spot is None or callable(v): return
+        at, ty = spot
+        if isinstance(v, float): self.write(th.at + at, struct.pack('<f', v))
+        elif isinstance(v, bool) or ty == 'bool': self.write(th.at + at, bytes([bool(v)]))
+        elif isinstance(v, (Thing, list, dict)) or v is None: self.write(th.at + at, struct.pack('<Q', self.pointer(v)))
+        elif isinstance(v, str): self.write(th.at + at, struct.pack('<Q', self.text(v)))
+        elif ty in ('long', 'ulong'): self.write(th.at + at, struct.pack('<q', v))
+        else: self.write(th.at + at, struct.pack('<i', v))
+
+    def text(self, s): at = self.room(0x18 + 2 * len(s)); self.write(at, self._text(s)); self.things[at] = Thing(self, at, 'System.String', {'text': s}); return at
+
+    def said(self, at):
+        """The text behind an address, ours or the program's."""
+        if not at: return None
+        n = self.i32(at + 0x10); return self.read(at + 0x14, 2 * n).decode('utf-16-le') if 0 <= n < 4096 else None
+
+    def list(self, items, width=8):
+        """A list as the program lays it out (count at 0x18, items behind 0x10), of addresses or of numbers of four bytes."""
+        n = len(items); arr = self.room(0x20 + width * max(n, 4)); self.write(arr + 0x18, struct.pack('<Q', n)); self.write(arr + 0x20, b''.join(struct.pack('<Q' if width == 8 else '<i', int(x)) for x in items))
+        at = self.room(0x28); self.write(at + 0x10, struct.pack('<Qii', arr, n, 0)); self.things[at] = Thing(self, at, 'list', {'items': list(items), 'width': width}); self.things[arr] = Thing(self, arr, 'array', {'items': list(items), 'width': width}); return self.things[at]
+
+    def pointer(self, v):
+        if v is None: return 0
+        if isinstance(v, str): return self.text(v)
+        if isinstance(v, list): return self.list(v, 4 if v and all(isinstance(x, int) for x in v) else 8).at
+        if isinstance(v, dict) and any(isinstance(x, Thing) for x in v.values()): return self.wide(v.items())
+        if isinstance(v, dict): th = self.list([(k & 0xFFFFFFFF) | (x & 0xFFFFFFFF) << 32 for k, x in v.items()]); th.facts['pairs'] = dict(v); return th.at   # a pair of two numbers travels as one of eight bytes
+        return int(v)
+
+    def wide(self, items): th = self.list([]); th.facts.update(items=list(items), width=16, pairs=dict(items)); return th.at
+
+    def pair(self, x): at = self.room(16); self.write(at, struct.pack('<qQ', x[0], int(x[1]))); return at
+
+    def items(self, at):
+        th = self.things.get(at)
+        if th is not None and 'items' in th.facts: return th.facts['items']
+        raise Stop('%x is no list of ours' % at)
+
+    # -- running
+    def own(self, name):
+        """Let the real code of 'Class::Method' (or of every method of 'Class::*') run."""
+        P = self.P; names = [n for n in P.where if n.startswith(name[:-1])] if name.endswith('::*') else [name]
+        for n in names:
+            for i in P.find(n):
+                e = P.extent(P.address(i))
+                if e and e not in self.allowed: bisect.insort(self.allowed, e)
+        self._first = [e[0] for e in self.allowed]
+
+    def disown(self, name):
+        """Stop the real code of 'Class::Method' from running after all: its calls are answered like any other (a part with a rule of its own)."""
+        for i in self.P.find(name):
+            e = self.P.extent(self.P.address(i))
+            if e in self.allowed: self.allowed.remove(e)
+        self._first = [e[0] for e in self.allowed]; self.now = (0, 0)
+
+    def _block(self, uc, at, size, data):
+        lo, hi = self.now
+        if lo <= at < hi: return
+        k = bisect.bisect_right(self._first, at) - 1
+        if k >= 0 and self.allowed[k][0] <= at < self.allowed[k][1]: self.now = self.allowed[k]; return
+        self.trap = at; uc.emu_stop()
+
+    def reg(self, name, value=None):
+        r = getattr(self.X, 'UC_X86_REG_' + name.upper())
+        if value is None: return self.uc.reg_read(r)
+        self.uc.reg_write(r, value & 0xFFFFFFFFFFFFFFFF if isinstance(value, int) else value)
+
+    def arg(self, k):
+        """The k-th whole-number argument of the call that was stopped (0 = rcx)."""
+        return self.reg(('rcx', 'rdx', 'r8', 'r9')[k]) if k < 4 else self.u64(self.reg('rsp') + 0x28 + 8 * (k - 4))
+
+    def real(self, k): return struct.unpack('<f', struct.pack('<I', self.reg('xmm%d' % k) & 0xFFFFFFFF))[0]
+
+    def call(self, va, *args, floats=None, real=False):
+        """Run the code at an address with whole-number arguments (and reals by position in ``floats``); the answer is rax, or xmm0 as a real."""
+        uc = self.uc; saved = uc.context_save(); now, trap = self.now, self.trap; self.depth += 1; ret = STUBS + 0x8000 + 16 * self.depth
+        try:
+            sp = (self.reg('rsp') if self.depth > 1 else STACK + STACK_SIZE - 0x1000) - 0x200; sp &= ~15; sp -= 8 * max(len(args) - 4, 0) + 0x28; sp &= ~15; sp -= 8
+            self.write(sp, struct.pack('<Q', ret))
+            for k, a in enumerate(args):
+                a = self.pointer(a) if not isinstance(a, (int, bool)) else int(a)
+                if k < 4: self.reg(('rcx', 'rdx', 'r8', 'r9')[k], a)
+                else: self.write(sp + 0x28 + 8 * (k - 4), struct.pack('<Q', a & 0xFFFFFFFFFFFFFFFF))
+            for k, f in (floats or {}).items(): self.reg('xmm%d' % k, struct.unpack('<I', struct.pack('<f', f))[0])
+            self.reg('rsp', sp); pc = va; self.now = (0, 0)
+            if not self._allowed(va): raise Stop('%x is not code that may run: name it as own' % va)
+            while True:
+                self.trap = None; self.fault = None
+                try: uc.emu_start(pc, 0, count=self.limit)
+                except Exception as e: raise Stop('%s at %s: %s' % (e, self.where(self.reg('rip')), self.fault or '')) from None
+                at = self.trap
+                if at is None: raise Stop('no end after %d steps, at %s' % (self.limit, self.where(self.reg('rip'))))
+                if at == ret: break
+                sp = self.reg('rsp'); back = self.u64(sp)
+                try: out = self.answer(at)
+                except Stop as e:
+                    if ' (while ' in str(e) or self.reg('rsp') != sp: raise
+                    raise Stop('%s (while %s was answered, called from %s with %x, %x, %x)' % (e, '/'.join(self.P.who(at)[:2]) or 'a routine of the runtime', self.where(back), self.arg(0), self.arg(1), self.arg(2))) from None
+                if self.debug: print('   %s%s(%x, %x, %x, %x) from %s -> %s' % ('  ' * self.depth, '/'.join(self.P.who(at)[:2]) or '%x' % (at - self.P.base), self.arg(0), self.arg(1), self.arg(2), self.arg(3), self.where(back), 'runs' if out is NATIVE else out if isinstance(out, float) else '%x' % self.pointer(out) if not isinstance(out, int) else '%x' % (out & 0xFFFFFFFFFFFFFFFF)))
+                if out is NATIVE: pc = at; continue
+                if isinstance(out, float): self.reg('xmm0', struct.unpack('<I', struct.pack('<f', out))[0])
+                else: self.reg('rax', self.pointer(out) if not isinstance(out, (int, bool)) else int(out))
+                self.reg('rsp', sp + 8); pc = back; self.now = (0, 0)
+            return self.real(0) if real else self.reg('rax')
+        finally:
+            self.depth -= 1; uc.context_restore(saved); self.now, self.trap = now, trap
+
+    def let(self, at, end=None):
+        """Let the code at an address run: a whole function of the program's table, or a leaf up to the next start that is known."""
+        e = self.P.extent(at) if end is None else (at, end)
+        if e is None:
+            if self._starts is None: self._starts = sorted(set(self.P.starts) | set(self.P.at))
+            k = bisect.bisect_right(self._starts, at); e = (at, min(self._starts[k] if k < len(self._starts) else at + 256, at + 256))
+        if e not in self.allowed: bisect.insort(self.allowed, e); self._first = [x[0] for x in self.allowed]
+        return NATIVE
+
+    def _hops(self, at):
+        out = []
+        while self.read(at, 1)[0] == 0xE9 and len(out) < 4: out.append(at); at += 5 + struct.unpack('<i', self.read(at + 1, 4))[0]
+        return out
+
+    def _allowed(self, at): k = bisect.bisect_right(self._first, at) - 1; return k >= 0 and self.allowed[k][0] <= at < self.allowed[k][1]
+
+    def where(self, at):
+        e = self.P.extent(at)
+        if not e: return '%x' % at
+        return '%s+%x' % ('/'.join(self.P.who(e[0])[:2]) or '%x' % (e[0] - self.P.base), at - e[0])
+
+    # -- answers
+    def rule(self, name, answer):
+        """Answer calls of 'Class::Method' (or of a pattern, when ``name`` is a compiled expression): a value, or a function of (world, name)."""
+        if isinstance(name, str): self.rules[name] = answer
+        else: self.patterns.append((name, answer))
+
+    def answer(self, at):
+        P = self.P; names = P.who(at); self.target = P.numbers(at)
+        if STUBS <= at < STUBS + 0x8000: raise Stop('a replaceable method without code was called (slot %d) from %s' % ((at - STUBS) // 16, self.where(self.u64(self.reg('rsp')))))
+        if not names: return self.helper(at)
+        e = P.extent(at); small = e is None or e[1] - e[0] <= 24      # no entry in the program's table of functions: a leaf, which calls nothing
+        for name in names:
+            if name in self.rules: return self.give(self.rules[name], name)
+        th = self.things.get(self.arg(0))
+        if th is not None and len(names) > 1:                          # of the names that share this code, the one of the object's own class counts
+            line = self.line(th.kind); mine = [n for n in names if n.split('::')[0] in line]; names = mine or names
+        if th is not None:
+            for name in names:
+                m = name.split('::')[1]; key = m[4:] if m.startswith('get_') else m
+                if key in th.facts or m in th.facts: self.asked.append(name); return self.give(th.facts[key if key in th.facts else m], name)
+        if small: return self.let(at)                                  # a getter, an empty constructor: several names share such a body, so the code is the better witness
+        for name in names:
+            for pattern, answer in self.patterns:
+                if pattern.search(name): return self.give(answer, name)
+        raise Stop('nobody answers %s (called from %s; first argument %s)' % (' / '.join(names[:3]), self.where(self.u64(self.reg('rsp'))), self.things.get(self.arg(0)) or hex(self.arg(0))))
+
+    def show(self, at):
+        """An object as the program would print it: a text, a boxed number, or the parts of an array one after the other."""
+        if not at: return ''
+        th = self.things.get(at); k = self.u64(at); kind = self.kind_of(k)
+        if k == CLASSES + self.string * PAGE: return self.said(at)
+        if th is not None and th.kind == 'array': return ''.join(self.show(self.u64(at + 0x20 + 8 * i)) for i in range(self.u64(at + 0x18)))
+        if kind and kind[0] == 'value':
+            name = kind[1]
+            if name == 'System.Single': return '%g' % struct.unpack('<f', self.read(at + 0x10, 4))[0]
+            if name == 'System.Boolean': return str(bool(self.read(at + 0x10, 1)[0]))
+            return str(self.i32(at + 0x10))
+        return '<%s>' % (th.kind if th else '?')
+
+    def words(self):
+        """Answer what only makes text, so that the notes the makers left in the code can be read as the run goes: they land in ``self.log``."""
+        self.log = []; self.built = []
+        def concat(w, name):
+            n = w.P.method(w.target[0])[7]; line = ''.join(w.show(w.arg(k)) for k in range(n)); w.built.append(line); return w.text(line)
+        def note(w, name):
+            w.log.append(w.said(w.arg(0 if w.P.is_static(w.target[0]) else 1)) or ''); return 0
+        def number(w, name):
+            v = w.read(w.arg(0), 4); return w.text('%g' % struct.unpack('<f', v)[0] if 'Single' in name else str(struct.unpack('<i', v)[0]))
+        same = lambda w, name: w.said(w.arg(0)) == w.said(w.arg(1))
+        self.rule('System.String::Equals', same); self.rule('System.String::op_Equality', same); self.rule('System.String::Concat', concat); self.rule(re.compile(r'::(Log|PrintBattleLog)$'), note); self.rule(re.compile(r'^System\.(Int32|Single|Boolean)::ToString$'), number)
+
+    def line(self, kind):
+        """A class and its parents, by name."""
+        out = []; t = self.P.names.index.get(kind)
+        while t is not None: out.append(self.P.names.name(t)); t = self.P.parent(t)
+        return out
+
+    def invoke(self, f, *args, real=False):
+        """Call what a delegate of the program points at (its real code, which may run from then on): address at 0x10, owner at 0x20, record at 0x28."""
+        ptr, owner, record = self.u64(f + 0x10), self.u64(f + 0x20), self.u64(f + 0x28); self.let(ptr); return self.call(ptr, owner, *args, record, real=real)
+
+    def lists(self):
+        """Answer the questions that the program puts to lists: the lists are ours, the tests in them (the small routines handed over) are the program's."""
+        def count(w): return w.P.method(w.target[0])[7]
+        def each(w, src):                                              # a pair of a number and an object is too wide for a register: a test on such pairs gets an address
+            wide = w.things[src].facts.get('width') == 16 if src in w.things else False; return [(x, w.pair(x) if wide else x) for x in w.items(src)]
+        def like(w, src, items):
+            th = w.things[src].facts
+            if th.get('width') == 16: return w.pointer(dict(items)) if items else w.wide([])
+            return w.list(items, th['width'])
+        def truth(w, f, x): return bool(w.invoke(f, x) & 0xFF)
+        def any_(w, name): return bool(w.items(w.arg(0))) if count(w) == 1 else any(truth(w, w.arg(1), p) for _x, p in each(w, w.arg(0)))
+        def all_(w, name): return all(truth(w, w.arg(1), p) for _x, p in each(w, w.arg(0)))
+        def where(w, name): src, f = w.arg(0), w.arg(1); return like(w, src, [x for x, p in each(w, src) if truth(w, f, p)])
+        def number(w, name): return len(w.items(w.arg(0))) if count(w) == 1 else sum(truth(w, w.arg(1), p) for _x, p in each(w, w.arg(0)))
+        def contains(w, name): return w.arg(1) in [int(x) & 0xFFFFFFFFFFFFFFFF for x in w.items(w.arg(0))]
+        def first(w, name):
+            k = 0 if 'items' in getattr(w.things.get(w.arg(0)), 'facts', {}) else 1; src = w.arg(k); wide = w.things[src].facts['width'] == 16 if src in w.things else False   # ... and when one is the answer, it is written where the first argument points
+            got = [x for x, p in each(w, src) if count(w) == 1 or truth(w, w.arg(k + 1), p)]
+            if not got and 'OrDefault' not in name: raise Stop('%s of nothing' % name)
+            if wide: w.write(w.arg(0), struct.pack('<qQ', got[0][0], int(got[0][1])) if got else bytes(16)); return w.arg(0)
+            return got[0] if got else 0
+        def same(w, name):
+            src = w.arg(0); out = like(w, src, list(w.items(src)))
+            return w.u64(int(out) + 0x10) if 'ToArray' in name else out   # an array is the block of items itself; code then reads it without asking
+        def select(w, name):
+            src, f = w.arg(0), w.arg(1); tag = w.tags.get(w.arg(2)); kind = w.P.instance(tag[1])[2][-1] if tag and tag[0] == 'instance' else 'int'; out = [w.invoke(f, p) for _x, p in each(w, src)]
+            if kind in ('int', 'bool', 'byte', 'short', 'uint') or w.P.names.index.get(kind) is not None and w.P.names.types[w.P.names.index[kind]][25] & 1: return w.list([signed(v) for v in out], 4)   # numbers, or a kind that is counted in numbers
+            return w.list([w.things.get(v, v) for v in out], 8)
+        def total(w, name): return sum(int(x) for x in w.items(w.arg(0))) if count(w) == 1 else sum(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))
+        def item(w, name): return w.items(w.arg(0))[w.arg(1) & 0xFFFFFFFF]
+        def add(w, name): th = w.things[w.arg(0)]; th.facts['items'].append(w.things.get(w.arg(1), signed(w.arg(1)) if th.facts.get('width') == 4 else w.arg(1))); return 0
+        def fresh(w, name): th = w.things[w.arg(0)]; th.facts.update(items=[], width=4 if th.kind.endswith('List<int>') else 8); th.kind = 'list'; return 0
+        def pairs(w): return w.things[w.arg(0)].facts['pairs']
+        def key(w): return signed(w.arg(1))
+        def look(w, name):
+            if key(w) not in pairs(w): raise Stop('%s: the list of pairs has no %d' % (name, key(w)))
+            return pairs(w)[key(w)]
+        def find(w, name):
+            v = pairs(w).get(key(w)); w.write(w.arg(2), struct.pack('<Q', w.pointer(v) & 0xFFFFFFFFFFFFFFFF if not isinstance(v, int) else v & 0xFFFFFFFFFFFFFFFF)); return key(w) in pairs(w)
+        D = 'System.Collections.Generic.Dictionary`2::'; self.rule(D + 'ContainsKey', lambda w, n: key(w) in pairs(w)); self.rule(D + 'get_Item', look); self.rule(D + 'TryGetValue', find); self.rule(D + 'get_Count', lambda w, n: len(pairs(w)))
+        E = 'System.Linq.Enumerable::'; L = 'System.Collections.Generic.List`1::'
+        for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total)): self.rule(E + k, v)
+        for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or 0)): self.rule(L + k, v)
+
+    def notes(self):
+        """The makers' notes of a run: the lines handed to a log, or, where the log was compiled away with its call, the texts that were built for it
+        (each text that the next one does not carry on)."""
+        return self.log if any(l.strip('- ') for l in self.log) else [l for i, l in enumerate(self.built) if not (i + 1 < len(self.built) and self.built[i + 1].startswith(l))]
+
+    def give(self, answer, name):
+        self.asked.append(name); return answer(self, name) if callable(answer) else answer
+
+    def helper(self, at):
+        """A routine of the runtime, which has no name: told by what it is handed. A class makes an object, a box or an array; an object with a class is a cast."""
+        if at in self.init: return 0
+        if self.read(self.u64(self.reg('rsp')), 1)[0] == 0xCC:          # nothing follows the call: the routine gives up here, by an error of its own
+            raise Stop('the routine raised an error at %s: mostly it met nothing where it needed an object' % self.where(self.u64(self.reg('rsp')) - 5))
+        end = at
+        for _ in range(4):                                             # a jump to a jump to ...: where it ends
+            code = self.read(end, 5)
+            if code[0] != 0xE9: break
+            end += 5 + struct.unpack('<i', code[1:])[0]
+        if end != at and self.P.extent(end) is None:                   # ... in a leaf: it may run (the note to the collector of garbage is one)
+            self.let(end); return self.let(at, at + 5) if end == at + 5 + struct.unpack('<i', self.read(at + 1, 4))[0] else [self.let(x, x + 5) for x in self._hops(at)][-1]
+        a, b = self.arg(0), self.arg(1); kind = self.kind_of(a)
+        if kind is not None:
+            code, name, size = kind
+            if code == 'array': n = b & 0xFFFFFFFF; arr = self.room(0x20 + 8 * max(n, 1)); self.write(arr, struct.pack('<QQQQ', a, 0, 0, n)); self.things[arr] = Thing(self, arr, 'array', {'items': [0] * n, 'width': 8}); return arr
+            if code == 'value': box = self.room(0x30); self.write(box, struct.pack('<QQ', a, 0) + self.read(b, 0x18)); return box
+            obj = self.room(size); self.write(obj, struct.pack('<Q', a)); self.things[obj] = Thing(self, obj, name, {}); return obj
+        kind = self.kind_of(b)
+        if kind is not None: return a + 0x10 if kind[0] == 'value' and a else a
+        th = self.things.get(a)
+        if th is not None and th.kind == 'array' and b < self.u64(a + 0x18): self.write(a + 0x20 + 8 * b, struct.pack('<Q', self.arg(2))); return 0   # a store into an array of ours, done by a routine: array, place, item
+        if b == 0 and (HEAP <= a < self.top or a in self.tags): return a                    # the test before a store into an array of ours, whose class does not name its items
+        back = self.u64(self.reg('rsp')); prior = self.read(back - 11, 11)
+        if prior[:2] == b'\x8b\x0d' and prior[6] == 0xE8: self.init.add(at); return 0   # mov ecx, [number of the method]; call: the routine that fills the slots, which are filled
+        raise Stop('a routine of the runtime at %x was called from %s with %x, %x: not one that is known' % (at - self.P.base, self.where(back), a, b))
+
+    def kind_of(self, at):
+        """('array' | 'value' | 'object', name, size) when an address is a class of ours."""
+        P = self.P
+        if CLASSES <= at < STATICS and (at - CLASSES) % PAGE == 0:
+            t = (at - CLASSES) // PAGE; row = P.names.types[t]; return ('value' if row[25] & 1 else 'object'), P.names.name(t), 0x400
+        tag = self.tags.get(at)
+        if tag and tag[0] == 'class':
+            code = P.kind(tag[1])[0]; return ('array' if code in (0x1d, 0x14) else 'value' if P.is_value(tag[1]) else 'object'), P.type_name(tag[1]), 0x400
+
+
+def calls(folder, name, own=()):
+    """What a routine asks for when nothing is answered: every question gets 0 and is written down."""
+    w = World(folder, own=(name,) + tuple(own)); P = w.P; seen = []
+    def zero(world, n): seen.append(n); return 0
+    w.rule(re.compile('.'), zero)
+    if not P.find(name): raise SystemExit('the program has no routine %s' % name)
+    i = P.find(name)[0]; args = ([] if P.is_static(i) else [w.new(name.split('::')[0])]) + [0] * 12
+    if P.returns(i).startswith('System.ValueTuple'): args.insert(0, w.room(0x80))   # an answer of several parts is written where the first argument points
+    try: w.call(P.address(i), *args); end = 'came back'
+    except Stop as e: end = str(e)
+    return seen, end
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('game'); a.add_argument('--calls'); a.add_argument('--own', action='append', default=[]); a.add_argument('--check', action='store_true'); q = a.parse_args()
+    if q.calls:
+        seen, end = calls(q.game, q.calls, q.own)
+        for n in seen: print(n)
+        print('--', end)
+    elif q.check:
+        import pr_rules
+        return pr_rules.check(q.game)
+    return 0
+
+
+if __name__ == '__main__':
+    try: sys.exit(main())
+    except BrokenPipeError: pass

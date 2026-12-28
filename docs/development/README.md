@@ -56,6 +56,7 @@ export commands.
 ## Native oracles and verification
 
 - [ARM oracle](arm_oracle.md): run original Android ARM64 routines under Unicorn.
+- [Pixel Remaster rules oracle](pixel_rules_oracle.md): the rules of battle of the Pixel Remasters beside the routines of the Steam programs.
 - [JVM oracle](jvm_oracle.md): run the original Mobile JAR with the DoJa stub runtime.
 - [Testing strategy](testing_strategy.md): fixtures, optional inputs, skips and GUI checks.
 - [Conformance vectors](conformance_vectors.md): schemas, pinned hashes and cross-engine replay.

@@ -18,6 +18,13 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Pixel Remasters, rules of battle** (`tools/pixel_rules_oracle.py`, [guide](docs/development/pixel_rules_oracle.md)): the rules are written out as plain functions and each is run beside the routine of the user's own Steam program
+  on cases drawn by chance; both must give the same answer after asking for the same chance in the same order. FINAL FANTASY: all five routines (attack, spell damage, healing, conditions, the spells told by a word). FINAL FANTASY II: the attack,
+  the conditions a blow adds, the attack a hand brings. `replay` and `tests/test_pixel_rules.py` check every rule against forty kept cases with no game and no emulator. Rules, bench and kept cases are FFSentinel's (`pr_program.py`, `pr_oracle.py`,
+  `pr_rules.py`, `data/pr_rule_vectors.json`); running a routine needs the optional `unicorn`.
+
 ## [0.65.0] - 2026-12-28
 
 ### Added
