@@ -234,7 +234,7 @@ class PageTests(unittest.TestCase):
     def test_the_editions_with_the_page(self):
         having = {e.key for e in editions.EDITIONS if "effects" in e.capabilities and e.family in registry.WITH_SHOWS}
         self.assertEqual(having, {*module.STAGES, *module.LENDERS})
-        self.assertEqual(set(registry.WITH_SHOWS), set(registry.BY_KEY["effects"].other) - {"ff5", *registry.WITH_STAGE})
+        self.assertEqual(set(registry.WITH_SHOWS), set(registry.BY_KEY["effects"].other) - {"ff5", *registry.WITH_STAGE, *registry.REMASTERS})
 
     def test_the_page(self):
         import tkinter as tk

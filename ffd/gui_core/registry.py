@@ -137,7 +137,7 @@ VIEWS = (
           ff8psx=[("Animation", "titles.ff8psx.motion_tab:MotionTab")], ff9psx=[("Animation", "titles.ff9psx.motion_tab:MotionTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")],
-          **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS},
+          **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in (*WITH_SHOWS, *REMASTERS)},
           **{family: [("Effect Player", f"titles.{family}.shows_tab:ShowTab")] for family in WITH_STAGE}),
 
     _view("data", "Data Browser", "Data",

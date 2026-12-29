@@ -727,7 +727,8 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media`, `pr_
 | Monsters | Every picture with the names of the monsters that use it |
 | Tilesets | The sheets of squares that floors name. Other pictures in a map's folder are shown as stored and say so (MEDIUM: which way up they belong is not checked) |
 | Backgrounds | Grounds of battle, and the far and near grounds of maps |
-| Battle effects | The 1,010 to 1,078 pictures that effects are put together from. How an effect moves is not read |
+| Battle effects | The 1,010 to 1,078 pictures that effects are put together from; the Effect Player plays the effects |
+| Effect Player | 182 to 801 effects a game (`effects.py`, `effects_tab.py`; FFSentinel's `pr_effects.py` reads them, `pr_effect_play.py` moves them, `effects.py` paints with numpy). Settings, clips, pictures and the picture programs are the game's (HIGH), the engine's handling of particles follows its description (MEDIUM), chance is ours. Painted at 1.25 dots a unit, as the game does. Not shown: an effect's own cameras, how a figure goes home, numbers of damage, sounds. Evidence: FFSentinel's `docs/games/pr-effects.md` |
 | Interface | Every other picture, under the folder it lies in: windows, icons, buttons in twelve languages, small maps, skies, the gallery of paintings (734 to 1,506). Together the pages show every picture file once |
 | Text | Four lists (what is said with who says it, system, other) in twelve languages, each line behind its key; behind the key of a line of the story the number of the old message it was |
 | Music | 54 to 180 songs and more than a thousand sounds (`.mab`, `.sab`, HCA inside) as WAV with the place where they start again; titles from the game's sound player, places from maps and fights. The two tables that reading HCA needs come from the game's own sound library. Four to eight seconds a minute of music |
@@ -736,7 +737,7 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media`, `pr_
 | Compare | Steam beside Android: rows by number, texts by key, scripts line by line (a line's place in its script and the places it jumps to do not count), pictures and floors dot by dot. Beside an older version of the same game, records are matched by name, as between any two unlike editions; the tables have other names there, so mostly texts and pictures meet (not tried with real files) |
 | Rules of Battle | The 121 rules, 15 to 27 a game: each in words and to try on the forty cases that the Steam program answered too, or on cases of your own. Needs no game file. See [the rules oracle](../development/pixel_rules_oracle.md) |
 | Battle Calculator | Character, level, gear, monster and spell by name (`battle.py`, `calculator.py`; FFSentinel's `pr_calc.py`). Not reckoned: who leads the party, relics and abilities that change a blow, conditions, weapons and spells with a word of their own (V's words are, but for their effects) |
-| Not yet | How battle effects move, a stepper for scripts |
+| Not yet | Water, far grounds and squares that move on maps; a stepper for scripts |
 
 Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
 A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.

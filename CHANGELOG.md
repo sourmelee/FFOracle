@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Effect Player for the six Pixel Remasters**: 2,317 effects in all, of abilities, weapons, items, conditions, scenes and maps, played from the game's own files: particles, solids, ribbons, sprites and clips, with the game's own picture program (written out from its text in the Android
+  version and held against it, FFSentinel's `pr_effects.py`, `pr_effect_play.py`, `pr_shader.py`). A monster, a character and a ground of your choice stand in the picture: they flicker, light up, shake, walk and take their poses as the effect tells them. What happens when is listed
+  beside it, an ability names its number in the first version, and a show can be saved as an animated PNG or GIF. How the engine moves a particle follows its description, and chance is ours.
 - **Pixel Remasters: what a fight brings and what is learned.** Sixteen more rules on *Rules of Battle* (121 in all): what the fallen bring, how it is shared out, and what a character learns after a fight in III (levels of a
   job), IV (spells by level), V (ability points, Blue Magic) and VI (magic points, lores, dances, the Veldt); each run beside the Steam programs, a thousand cases a rule and more, without a difference (FFSentinel `93dc1ec`).
   The Battle Calculator tells what a monster leaves with the chance of each.

@@ -37,8 +37,8 @@ RECORD_KEEPER = "Final Fantasy Record Keeper"
 _SHARED = frozenset({"export", "maps", "scripts", "gallery", "animation", "tables", "compare", "records", "battle",
                      "text", "audio", "ports", "characters", "genealogy", "boot"})
 _ROM = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio"})
-#: the Pixel Remasters: no sound yet, and no battle effects
-_REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio", "battle", "saved-games"})
+#: the Pixel Remasters
+_REMASTER = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio", "battle", "effects", "saved-games"})
 #: Final Fantasy III for Nintendo DS
 _NDS = frozenset({"export", "maps", "scripts", "gallery", "tables", "compare", "text", "audio", "battle", "saved-games"})
 #: those whose files may hold saved games

@@ -6,6 +6,7 @@ from . import NUMBERS, STEAM, TITLES
 from . import export
 from .calculator import make_page
 from .data import LABELS, game_of
+from .effects_tab import EffectPage
 from .rules_tab import RulesTab
 from .scripts import PixelAiService, PixelEventService
 from .sound import NOTE
@@ -34,6 +35,8 @@ for _n in NUMBERS:
     globals()[_name] = type(_name, (_Scripts, globals()[_name]), {"__module__": __name__, "__doc__": globals()[_name].__doc__})
     globals()[f"Pr{_n}RulesTab"] = type(f"Pr{_n}RulesTab", (RulesTab,), {"NUMBER": _n, "EDITION": STEAM[_n], "GAME": GAMES[_n], "__module__": __name__,
                                                                         "__doc__": f"Rules of Battle of {TITLES[_n]} (Pixel Remaster)."})
+    globals()[f"Pr{_n}ShowTab"] = type(f"Pr{_n}ShowTab", (EffectPage,), {"NUMBER": _n, "EDITION": STEAM[_n], "GAME": GAMES[_n], "__module__": __name__,
+                                                                         "__doc__": f"Effect Player of {TITLES[_n]} (Pixel Remaster)."})
     globals()[f"Pr{_n}CalculatorTab"] = make_page(_n)
     globals()[f"Pr{_n}CalculatorTab"].GAME = GAMES[_n]
     globals()[f"Pr{_n}CalculatorTab"].__module__ = __name__
