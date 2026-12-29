@@ -424,37 +424,37 @@
     },
     {
      "at": 4,
-     "name": "attack_up",
+     "name": "cancels",
      "type": "u8",
-     "note": "elements whose attacks grow by a half | HIGH: 800BA8F0",
+     "note": "elements that do nothing | HIGH: 800BC0D0 lays bytes 4 to 7 of every worn item on 70h to 73h of who fights, which 800BA6A4 reads (run on the bench)",
      "bits": "elements"
     },
     {
      "at": 5,
-     "name": "cancels",
+     "name": "absorbs",
      "type": "u8",
-     "note": "elements that do nothing [MEDIUM]",
+     "note": "elements that cure | HIGH: 800BC0D0, 800BA6A4",
      "bits": "elements"
     },
     {
      "at": 6,
-     "name": "absorbs",
+     "name": "half",
      "type": "u8",
-     "note": "[MEDIUM]",
+     "note": "elements that do half | HIGH: 800BC0D0, 800BA6A4",
      "bits": "elements"
     },
     {
      "at": 7,
-     "name": "half",
+     "name": "weak",
      "type": "u8",
-     "note": "[MEDIUM]",
+     "note": "elements that do a half more | HIGH: 800BC0D0, 800BA6A4",
      "bits": "elements"
     },
     {
      "at": 8,
-     "name": "weak",
+     "name": "attack_up",
      "type": "u8",
-     "note": "[MEDIUM]",
+     "note": "elements whose attacks grow by a half | HIGH: 800BC0D0 lays it on 79h, 800BA8F0 reads that",
      "bits": "elements"
     },
     {

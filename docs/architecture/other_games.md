@@ -408,6 +408,10 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   copied unchanged), and two tables of characters' records, each of the nine as they join (the disc's menu of names) and the nine places of a
   new game (the kernel), the rest of what a new game begins with, the bag as a table of its own, and the game's own look of the menus (the table `look`; the window's frame and the hand in `icons/`) and its menu's sounds (the table `menu_sounds`; `sounds/`, played by the game's own sound program through `ff7_sound.py` and `spu.py`): 22 tables with 805 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
   `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
+- **`tools/ff8_module.py`**: the same for Final Fantasy VIII, by FFSentinel's recipe `data/ff8_module_recipe.json`; it calls `tools/ff7_module.py`'s `build` with the reader of its own disc and
+  `ff8_module_tables.py` (copied unchanged). Four maps, eleven figures (Laguna, Kiros and Ward never turn round in Record Keeper: their sheets show the side), 32 tables with 1,140 rows, `icons/` with frame, hand and
+  the ground of the windows, five sounds [HIGH: built on the owner's dump and disc 2026-12-29, walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one, and the whole one with `FFRK_DATA`
+  and `FF8_PSX_DISC`]. That the four maps are the fields they are named after was found by eye, side by side with the game's own [MEDIUM].
 - **`module_pictures.py`** (copied unchanged): the one layout of a character's sheet that every builder writes (Dimensions': 256 x 512, cells of 48; twice that for who does not fit), and the layers of a Super Famicom or Advance map in the order the
   picture chip lays them [HIGH: FFSentinel `docs/modules/format.md`].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,

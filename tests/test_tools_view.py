@@ -39,7 +39,7 @@ IN_SCOPE = ([f'tools/{n}_oracle.py' for n in ARM_ORACLES]
                'tools/bsc_disasm.py', 'tools/job_progression.py', 'tools/battle_census.py',
                'ffd.shops.parser', 'ffd.animation.sheet_anim', 'ffd_obb_extractor.py',
                'toolkit:bake-ffsmith', 'toolkit:pack-obb',
-               'ffsentinel:ff4-concord', 'ffsentinel:ff4-module', 'ffsentinel:module-check', 'tools/ff7_module.py', 'tools/ffd_module.py',
+               'ffsentinel:ff4-concord', 'ffsentinel:ff4-module', 'ffsentinel:module-check', 'tools/ff7_module.py', 'tools/ff8_module.py', 'tools/ffd_module.py',
                'ffsentinel:ff5-concord', 'ffsentinel:ff5-module', 'ffsentinel:ff1-concord', 'ffsentinel:ff1-module', 'ffsentinel:ff2-concord', 'ffsentinel:ff2-module', 'ffsentinel:ff3-concord', 'ffsentinel:ff3-module', 'ffsentinel:ff6-concord', 'ffsentinel:ff6-module', 'ffsentinel:pr-concord'])
 
 
@@ -166,7 +166,7 @@ class TestIntrospect(unittest.TestCase):
             self.assertEqual(F.source_value(field('out'), five.sources, get), '')
             s = Settings({'modules': td})
             self.assertEqual(F.hint_value(field('modules', 'dir'), s.path, eager=False), td)      # the modules folder of Your files
-            self.assertEqual(tools['tools/ff7_module.py'].module_id, 'ff7')
+            self.assertEqual([tools[f'tools/{n}_module.py'].module_id for n in ('ff7', 'ff8')], ['ff7', 'ff8'])
 
     def test_path_hints(self):
         paths = {'boot': '/d/boot_data.dat', 'efc': '/d/btlefc_sp.dat', 'msd': '/d/sm.msd',

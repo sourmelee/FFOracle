@@ -326,23 +326,31 @@ LOOK_COLUMNS = {'name': ('text',), 'frame': ('text',), 'corner': ('u8',), 'inset
 
 
 def look(folder, tables):
-    """The table `look` against the pictures in icons/."""
+    """The table `look` against the pictures in icons/: a row a look, the first is the one a game begins with."""
     t = tables.get('look')
     if t is None: return
     for column, kind in LOOK_COLUMNS.items(): need(t['kinds'].get(column) == kind, f'table look: column {column} must be {":".join(kind)}')
-    need(len(t['rows']) == 1, 'table look: a module has one look, one row')
-    row = t['rows'][0]
-    for column in ('frame', 'hand'):
-        name = row[column]
-        need(FILE.match(name + '.png') and not FFD_NAMES.match(name + '.png'), f'table look: {name!r} is not a name of a module')
-        need(os.path.isfile(os.path.join(folder, 'icons', name + '.png')), f'table look: icons/{name}.png is not there')
-    side = 2 * row['corner'] + 1
-    need(row['corner'] >= 1 and png_size(os.path.join(folder, 'icons', row['frame'] + '.png')) == (side, side),
-         f'icons/{row["frame"]}.png must be {side} x {side}: a corner of {row["corner"]}, one line of each edge, a corner')
-    need(row['inset'] <= row['corner'], 'table look: the filling begins inside the corner')
-    need(len(row['corners']) == 12, 'table look: corners are four colours of red, green and blue: top left, top right, bottom left, bottom right')
-    for column in ('ink', 'ink_heading', 'ink_dim'): need(len(row[column]) == 3, f'table look: {column} is red, green and blue')
-    need(len(row['ink_shadow']) in (0, 3), 'table look: ink_shadow is red, green and blue, or empty')
+    patterned = 'fill' in t['kinds']
+    need(not patterned or t['kinds']['fill'] == ('text',), 'table look: column fill must be text')
+    need(1 <= len(t['rows']) <= 8, 'table look: a module has one look, or up to eight to choose from')
+    names = [r['name'] for r in t['rows']]
+    need(len(set(names)) == len(names) and all(names) or len(names) == 1, 'table look: every look has a name of its own')
+    for row in t['rows']:
+        for column in ('frame', 'hand', 'fill')[:2 + patterned]:
+            name = row[column]
+            if column == 'fill' and not name: continue
+            need(FILE.match(name + '.png') and not FFD_NAMES.match(name + '.png'), f'table look: {name!r} is not a name of a module')
+            need(os.path.isfile(os.path.join(folder, 'icons', name + '.png')), f'table look: icons/{name}.png is not there')
+        side = 2 * row['corner'] + 1
+        need(row['corner'] >= 1 and png_size(os.path.join(folder, 'icons', row['frame'] + '.png')) == (side, side),
+             f'icons/{row["frame"]}.png must be {side} x {side}: a corner of {row["corner"]}, one line of each edge, a corner')
+        need(row['inset'] <= row['corner'], 'table look: the filling begins inside the corner')
+        if patterned and row['fill']:
+            wide, high = png_size(os.path.join(folder, 'icons', row['fill'] + '.png'))
+            need(1 <= wide <= 512 and 1 <= high <= 512, f'icons/{row["fill"]}.png: a pattern is at most 512 dots wide and high')
+        need(len(row['corners']) == 12, 'table look: corners are four colours of red, green and blue: top left, top right, bottom left, bottom right')
+        for column in ('ink', 'ink_heading', 'ink_dim'): need(len(row[column]) == 3, f'table look: {column} is red, green and blue')
+        need(len(row['ink_shadow']) in (0, 3), 'table look: ink_shadow is red, green and blue, or empty')
 
 
 #: what a menu can say happened (format.md, the table `menu_sounds`)
@@ -547,6 +555,11 @@ def self_test():
     with open(os.path.join(EXAMPLE, 'module.json'), encoding='utf-8') as f: card = json.load(f)
     with open(os.path.join(EXAMPLE, card['tables']['items']), encoding='utf-8') as f: items = json.load(f)
 
+    def fits(edit):
+        folder = tempfile.mkdtemp()
+        try: shutil.copytree(EXAMPLE, folder, dirs_exist_ok=True); edit(folder); load(folder)
+        finally: shutil.rmtree(folder)
+
     def tried(change_card=None, change_items=None, add=None, edit=None):
         nonlocal wrongs
         folder = tempfile.mkdtemp()
@@ -625,6 +638,17 @@ def self_test():
     for edit in (look_row(corner=2), look_row(inset=4), look_row(corners=[1, 2, 3]), look_row(ink=[1, 2]), look_row(ink_shadow=[1]), look_row(hand='nothing'), look_row(frame='fldchr13_0'),
                  lambda folder: os.remove(os.path.join(folder, 'icons', 'frame.png'))):
         tried(edit=edit)
+    # --- a pattern in the window and more looks than one: both may be, each with its pictures and its own name
+    def looks(*more, **first):
+        def edit(folder):
+            path = os.path.join(folder, 'tables', 'look.json')
+            with open(path, encoding='utf-8') as f: t = json.load(f)
+            t['columns']['fill'] = 'text'; t['rows'][0].update({'fill': 'fill', **first}); t['rows'] += [{**t['rows'][0], 'name': 'Another', **m} for m in more]
+            shutil.copyfile(os.path.join(folder, 'icons', 'frame.png'), os.path.join(folder, 'icons', 'fill.png'))
+            with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+        return edit
+    for edit in (looks(), looks({}), looks(fill=''), looks({'fill': ''}, {'name': 'A third'})): fits(edit)
+    for edit in (looks({}, {}), looks(fill='nothing'), looks({'frame': 'nothing'}), looks({'corner': 2})): tried(edit=edit)
     # --- the menu's sounds: known events, one each, files that are there and are plain WAV
     def sound_row(k, **change):
         def edit(folder):

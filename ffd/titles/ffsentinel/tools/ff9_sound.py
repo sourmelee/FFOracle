@@ -4,6 +4,7 @@
   python3 -B tools/ff9_sound.py DISC --check
   python3 -B tools/ff9_sound.py DISC --list                 # the songs: tracks, tempo, waves, which fields ask for them
   python3 -B tools/ff9_sound.py DISC --song 5               # a song in words
+  python3 -B tools/ff9_sound.py DISC --menus DIR            # the menus' sounds as WAV, played by the game's own sound program
   python3 -B tools/ff9_sound.py DISC --out DIR              # songs and sounds as MIDI, waves and recordings as WAV (DIR stays outside Git)
 
 Kind 07 is a song, 08 a sound, 09 a set of waves, 18h one long wave played as it is. Folder 9 holds a song with its waves in each file, folder 11 sets of waves by number; fields, battles, weapons
@@ -87,6 +88,31 @@ class Sounds:
     def long(self): return {k: v for _f, _n, k, v in things(self.disc, LONG)}
 
 
+class Driver:
+    """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py), as `ff7_sound.Driver` and `ff8_sound.Driver` do: what comes out is what its commands, envelopes and times make. Without the
+    chip's echo. The program is begun as 80056B18 begins it; the waves of the menus' sounds (set 132, beside them in 1/10010) go where they say (80056700); its step is 8005D6BC, called by root counter 2."""
+    STEP = 44100 * 0x44E8 / 4233600                                                                     # samples between two steps: the counter counts 44E8h eighths of the clock (80056B18)
+    MENUS, WAVES_OF_MENUS, AT = (1, 10010), 132, 0x80180000
+
+    def __init__(self, disc):
+        import r3000
+        import spu
+        self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.r[28] = 0x80070514; self.chip = chip = spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks; files = disc.archive(*self.MENUS); self.sounds = files.of(SOUND)
+        def begin(m): self.at = m.r[4]; return 0
+        def send(m): chip.load(self.at, m.bytes(m.r[4], m.r[5])); self.at += m.r[5]; return 0
+        H[0x8005652C], H[0x80056644] = begin, send
+        for a in (0x800566D0, 0x80056CBC, 0x80056CCC, 0x8005C86C, 0x80056DBC, 0x80056E8C, 0x80056FCC, 0x80016ED0): H[a] = lambda m: 0   # waiting for the chip, the counter's event, the echo
+        m.call(0x8005681C); m.write(self.AT, files.of(WAVES)[self.WAVES_OF_MENUS]); m.call(0x80056700, self.AT, 1)
+
+    def effect(self, number, longest=6.0):
+        """[(left, right)] at 44,100 a second of a sound of the menus, asked for as 8002F488 does (in the middle, as loud as can be), from its first sample to its last that is heard."""
+        m, chip = self.m, self.chip; m.write(self.AT, self.sounds[number]); m.call(0x800553EC, self.AT, 0x800000, 0x80, 0x7F); out = []; due = 0.0; begun = chip.begun
+        while len(out) < longest * 44100:
+            m.call(0x8005D6BC); due += self.STEP; n = int(due); due -= n; out += chip.run(n)
+            if chip.begun > begun and all(v.env.phase == 'off' for v in chip.voices) and len(out) > 44100 * .2: break
+        heard = [i for i, p in enumerate(out) if abs(p[0]) > 8 or abs(p[1]) > 8]; return out[heard[0]:heard[-1] + 1] if heard else []
+
+
 def deed(what):
     """The first number of the script commands C5 to C8 in words, 800B0124 of the fields' program: bits 12 and 13 what for, 8 to 11 what to do, 7 a sound kept ready (6 in which of two places), 0 to 5 what of it."""
     kind = ('song', 'sound', 'long wave', 'waves')[what >> 12 & 3]; do = ('play', 'stop', 'set', 'slide', 'slide from, to', 'set all', 'slide all', 'load', 'remember', 'go on')[what >> 8 & 15] if what >> 8 & 15 < 10 else 'do %d' % (what >> 8 & 15); of = what & 63
@@ -116,7 +142,14 @@ def check(disc):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('disc'); a.add_argument('--check', action='store_true'); a.add_argument('--list', action='store_true'); a.add_argument('--song', type=int); a.add_argument('--out'); a = a.parse_args(); q = Sounds(X.Disc(a.disc))
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('disc'); a.add_argument('--check', action='store_true'); a.add_argument('--list', action='store_true'); a.add_argument('--song', type=int); a.add_argument('--out'); a.add_argument('--menus'); a = a.parse_args(); q = Sounds(X.Disc(a.disc))
+    if a.menus:
+        import spu
+        d = Driver(q.disc); os.makedirs(a.menus, exist_ok=True)
+        for n in sorted(d.sounds):
+            heard = d.effect(n); print('%4d %5.2f s' % (n, len(heard) / 44100))
+            if heard: open(os.path.join(a.menus, '%04d.wav' % n), 'wb').write(spu.wav(heard))
+        return
     if a.check:
         bad = 0
         for what, n, of in check(q.disc): bad += n != of; print('%-75s %d of %d' % (what, n, of))

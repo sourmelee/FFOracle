@@ -1,0 +1,499 @@
+{
+ "about": "What is fixed for the module ff8 (Final Fantasy VIII) so that any builder makes the same files: FFOracle's tools/ff8_module.py reads this. Names, numbers of the Record Keeper dump and walls written by hand; no picture, word or table of a game.",
+ "module": {
+  "id": "ff8",
+  "title": "Final Fantasy VIII",
+  "version": "0.1 walk test",
+  "saves": 1,
+  "sources": [
+   {
+    "game": "Final Fantasy VIII",
+    "edition": "Record Keeper"
+   }
+  ],
+  "ruleset": {
+   "name": "ff8",
+   "party": {
+    "active": 3,
+    "reserve": 8,
+    "parties": 1
+   },
+   "turns": "ff8-atb",
+   "growth": [
+    "ff8-levels"
+   ],
+   "abilities": [
+    "ff8-gf",
+    "ff8-junction"
+   ],
+   "resources": [
+    "ff8-stocks",
+    "items",
+    "ff8-use"
+   ],
+   "equipment": "ff8-weapons",
+   "battle": "ff8-battle",
+   "limits": "ff8-limits",
+   "monsters": "ff8-ai",
+   "menus": [
+    "junction",
+    "items",
+    "magic",
+    "gf",
+    "status",
+    "equipment",
+    "order",
+    "config",
+    "save",
+    "cheats"
+   ],
+   "look": "ff8-look"
+  },
+  "cheats": {
+   "everything": true,
+   "party": true
+  },
+  "start": {
+   "party": [
+    0,
+    1,
+    6
+   ],
+   "map": "doopen_1"
+  }
+ },
+ "maps": [
+  {
+   "name": "doopen_1",
+   "place": "Dollet, the central square",
+   "from": {
+    "dump": "Record Keeper",
+    "map": 108002
+   },
+   "label": "MEDIUM",
+   "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): the fountain with a statue in a round mosaic, the hotel behind it, two cars at the right. The dump has it once",
+   "sheets": [
+    "doopen-1-1",
+    "doopen-1-2"
+   ],
+   "start": {
+    "x": 10,
+    "y": 20,
+    "facing": "up"
+   },
+   "walls_by": "hand: the pavement to the foot of the houses, round the fountain, up to the hotel's steps; lamps, tables and flowers block",
+   "walls": [
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    ".###################",
+    "..##################",
+    "...#################",
+    "....################",
+    ".....###############",
+    "#.....#########...##",
+    "#####..##...###..###",
+    "#####...#...#...####",
+    "#####...........####",
+    "#####...........####",
+    "#####....###....####",
+    "#####....####...####",
+    "#####....####...####",
+    "######...####...####",
+    "#####...........####",
+    "#####.........######",
+    "#####........#######",
+    "#####.......########",
+    "#####.....##########",
+    "####.....###########",
+    "####....############",
+    "####...#############"
+   ]
+  },
+  {
+   "name": "dotown_3",
+   "place": "Dollet, the street of the pub",
+   "from": {
+    "dump": "Record Keeper",
+    "map": 108001
+   },
+   "label": "MEDIUM",
+   "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): the pub's sign, a dark blue car, a brick bridge that crosses over the street",
+   "sheets": [
+    "dotown-3-1"
+   ],
+   "start": {
+    "x": 12,
+    "y": 14,
+    "facing": "right"
+   },
+   "walls_by": "hand: pavement and street, under the bridge too, which the dump draws over the figures; pillars, plants and the car block",
+   "walls": [
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#.##..........#.......#...#####..",
+    ".................................",
+    "..................#####..........",
+    "..................#####..........",
+    "..................#####..........",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################",
+    "#################################"
+   ]
+  },
+  {
+   "name": "domt1_1",
+   "place": "Dollet, the bridge to the mountain",
+   "from": {
+    "dump": "Record Keeper",
+    "map": 108004
+   },
+   "label": "MEDIUM",
+   "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): a long bridge on arches with lamps between broken pillars. The dump has it again as 108007",
+   "sheets": [
+    "domt1-1-1",
+    "domt1-1-2"
+   ],
+   "start": {
+    "x": 16,
+    "y": 14,
+    "facing": "right"
+   },
+   "walls_by": "hand: the deck of the bridge between its two parapets, rows 10 to 18",
+   "walls": [
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "................................................................................................",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################",
+    "################################################################################################"
+   ]
+  },
+  {
+   "name": "domt2_1",
+   "place": "Dollet, the mountain path",
+   "from": {
+    "dump": "Record Keeper",
+    "map": 108003
+   },
+   "label": "MEDIUM",
+   "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): steps between rocks and a paved path to the right through a wood. The dump has it again as 108008",
+   "sheets": [
+    "domt2-1-1",
+    "domt2-1-2",
+    "domt2-1-3"
+   ],
+   "start": {
+    "x": 30,
+    "y": 15,
+    "facing": "left"
+   },
+   "walls_by": "hand: the steps and the paved path; the squares a rock or the grass fills by more than a half block",
+   "walls": [
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "...###################################",
+    "....##################################",
+    ".....#################################",
+    "......################################",
+    "##.......#############################",
+    "###........#####################.#####",
+    "######........###############.........",
+    "#######........##########.............",
+    "#########.............................",
+    "##############........................",
+    "##################..##.........#######",
+    "#########################....#########",
+    "#########################..###########",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################",
+    "######################################"
+   ]
+  }
+ ],
+ "characters": [
+  {
+   "name": "Squall",
+   "figure": "squall"
+  },
+  {
+   "name": "Zell",
+   "figure": "zell"
+  },
+  {
+   "name": "Irvine",
+   "figure": "irvine"
+  },
+  {
+   "name": "Quistis",
+   "figure": "quistis"
+  },
+  {
+   "name": "Rinoa",
+   "figure": "rinoa"
+  },
+  {
+   "name": "Selphie",
+   "figure": "selphie"
+  },
+  {
+   "name": "Seifer",
+   "figure": "seifer"
+  },
+  {
+   "name": "Edea",
+   "figure": "edea"
+  },
+  {
+   "name": "Laguna",
+   "figure": "laguna"
+  },
+  {
+   "name": "Kiros",
+   "figure": "kiros"
+  },
+  {
+   "name": "Ward",
+   "figure": "ward"
+  }
+ ],
+ "gfs_about": "Which GFs are with the party where this module begins: the three a player has at the exam in Dollet [from play, MEDIUM: Quezacotl and Shiva before the Fire Cavern, Ifrit in it; the scripts that give them are not read].",
+ "gfs": [
+  {
+   "name": "Quezacotl"
+  },
+  {
+   "name": "Shiva"
+  },
+  {
+   "name": "Ifrit"
+  }
+ ],
+ "figures": [
+  {
+   "name": "squall",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108001
+   }
+  },
+  {
+   "name": "zell",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108004
+   }
+  },
+  {
+   "name": "irvine",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108006
+   }
+  },
+  {
+   "name": "quistis",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108003
+   }
+  },
+  {
+   "name": "rinoa",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108002
+   }
+  },
+  {
+   "name": "selphie",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108005
+   }
+  },
+  {
+   "name": "seifer",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108007
+   }
+  },
+  {
+   "name": "edea",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108010
+   }
+  },
+  {
+   "name": "laguna",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108009
+   }
+  },
+  {
+   "name": "kiros",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108015
+   }
+  },
+  {
+   "name": "ward",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 108016
+   }
+  }
+ ],
+ "figure_sheet": {
+  "layout": "as Dimensions lays out a member's own sheet: 256 x 512 dots, cells of 48 x 48 (docs/modules/format.md, tools/module_pictures.py)",
+  "scale": 2,
+  "poses": "FFOracle ffd/titles/ffrk/port.py, FIELD: for each cell of such a sheet the poses of the hero that can fill it, the first that is there",
+  "poses_about": "The strides of the walk to the side are every frame of Record Keeper's walk that is not the standing pose, each once, and while that is fewer than two, the first frame of attack, which is the same stride with the arm drawn back (port.py, side_steps). Record Keeper draws one stride to the side for 141 of its 143 heroes that turn round [HIGH: counted on the dump 2026-12-29]; with it in both cells, or with the standing pose in one, the walk shows a pose twice (owner, 2026-12-29).",
+  "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
+ },
+ "look": {
+  "about": "Final Fantasy VIII's own look of the menus, cut from the owner's disc: the sheet of icons (root/130) has the frame of a window as one box, the ground as two strips and the hand; the letters' lists of colours stand in root/129. Where they lie was found by eye and by the list of the icons in the main program [MEDIUM]. The headings are in the light blue of the letters' list 5: a choice of this module, the game writes them in small pictures of words.",
+  "name": "Final Fantasy VIII",
+  "frame": {
+   "icon": "window",
+   "colours": 0,
+   "place": [
+    16,
+    0
+   ],
+   "side": 24,
+   "corner": 8,
+   "inset": 2
+  },
+  "ground": {
+   "icon": "ground",
+   "colours": 1,
+   "pieces": [
+    [
+     0,
+     48,
+     256,
+     16
+    ],
+    [
+     0,
+     64,
+     112,
+     16
+    ]
+   ],
+   "from": 8
+  },
+  "hand": {
+   "icon": "hand",
+   "colours": 2,
+   "piece": [
+    232,
+    0,
+    24,
+    16
+   ]
+  },
+  "ink": {
+   "colours": 7,
+   "colour": 15
+  },
+  "ink_heading": {
+   "colours": 5,
+   "colour": 15
+  },
+  "ink_dim": {
+   "colours": 1,
+   "colour": 15
+  },
+  "ink_shadow": {
+   "colours": 7,
+   "colour": 1
+  }
+ },
+ "menu_sounds": {
+  "about": "Which sound the menu's programs ask for when something happens (tools/ff8_use.py --sounds) [HIGH], and the file of sounds/ it becomes. Each is played by the game's own sound program (tools/ff8_sound.py, Driver); the chip's echo is left out.",
+  "move": {
+   "sound": "cursor",
+   "number": 1
+  },
+  "ok": {
+   "sound": "cursor",
+   "number": 1
+  },
+  "refused": {
+   "sound": "refused",
+   "number": 16
+  },
+  "back": {
+   "sound": "back",
+   "number": 9
+  },
+  "used": {
+   "sound": "used",
+   "number": 10
+  },
+  "worn": {
+   "sound": "junctioned",
+   "number": 17
+  }
+ }
+}

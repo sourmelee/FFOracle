@@ -165,10 +165,10 @@ class SourceTests(Kept):
                     self.assertTrue(number.isdigit() and 0 < len(name) < 70, (group, number))
 
 
-def module_builder():
-    """tools/ff7_module.py, loaded under a name of its own (FFSentinel's copy has a tool that begins alike)."""
+def module_builder(name="ff7"):
+    """tools/ff7_module.py or its like, loaded under a name of its own (FFSentinel's copy has tools that begin alike)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("fforacle_ff7_module", Path(port.__file__).resolve().parents[3] / "tools" / "ff7_module.py")
+    spec = importlib.util.spec_from_file_location(f"fforacle_test_{name}_module", Path(port.__file__).resolve().parents[3] / "tools" / f"{name}_module.py")
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
     return builder
@@ -186,6 +186,44 @@ class ModuleTests(Kept):
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])   # and its menu's sounds
         who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
         self.assertEqual((len(who["rows"]), [row["figure"] for row in who["rows"]][:3], who["columns"]["figure"]), (9, [0, 1, 2], "ref:figures"))
+
+    @unittest.skipUnless(DATA and os.environ.get("FF8_PSX_DISC"), "needs FFRK_DATA and FF8_PSX_DISC")
+    def test_the_whole_module_of_viii_with_the_tables_of_the_disc(self):
+        builder, out, said = module_builder("ff8"), self.folder / "modules" / "ff8", []
+        builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF8_PSX_DISC"])
+        self.assertIn("32 tables, 1140 rows. Nothing wrong found", "\n".join(said))
+        self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["ground.png", "hand.png", "window.png"])
+        self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "junctioned.wav", "refused.wav", "used.wav"])
+        who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["figure"] for row in who["rows"]], list(range(11)))
+        self.assertEqual(sorted(p.stem for p in (out / "maps").glob("*.map")), ["domt1_1", "domt2_1", "doopen_1", "dotown_3"])
+
+    def test_the_module_of_viii_is_built_the_same_way(self):
+        builder = module_builder("ff8")
+        book = json.loads(json.dumps(builder.recipe()))
+        planned = builder.plan(book)                                                              # needs no file
+        self.assertTrue("maps/doopen_1.map" in planned and "starting_gfs" in planned, planned)
+        for m in book["maps"]:                                                                    # walls of one size, a start on a free square
+            self.assertEqual(len({len(line) for line in m["walls"]}), 1, m["name"])
+            self.assertEqual(m["walls"][m["start"]["y"]][m["start"]["x"]], ".", m["name"])
+        content, _squares, drawn = maps()
+        game = data.FfrkGame(data.open_files(self.write("maps", content)))
+        series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)
+        sheets = len(next(t for t in tiles.build(game, series)[0] if any(q.number == 104001 for q in t.maps)).sheets)
+        book["maps"] = [{"name": "room", "place": "a made-up room", "from": {"dump": "Record Keeper", "map": 104001}, "label": "LOW",
+                         "sheets": [f"room-{n + 1}" for n in range(sheets)], "start": {"x": 0, "y": 0, "facing": "down"},
+                         "walls": ["." * len(drawn[104001][0])] * len(drawn[104001])}]
+        from ffd.titles import ffsentinel
+        made_up = ffsentinel.tool("ff8_module_tables").made_up(1)
+        book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}]
+        book["characters"] = [{"name": made_up["characters"]["rows"][0]["name"], "figure": "walker"}]
+        book["module"]["start"] = {"party": [0], "map": "room"}
+        out, said = self.folder / "modules" / "ff8", []
+        self.assertEqual(builder.build(game, book, out, said.append, tables=made_up), [])
+        self.assertIn("Nothing wrong found", "\n".join(said))
+        for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.map", "figures/walker.png", "icons/ground.png", "sounds/cursor.wav"):
+            self.assertTrue((out / name).is_file(), name)
+        self.assertIn("slot.abilities=ff8-junction", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
 
     def test_a_module_is_built_from_a_recipe(self):
         builder = module_builder()

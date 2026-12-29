@@ -139,6 +139,33 @@ class Sounds:
         return out
 
 
+class Driver:
+    """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py), as `ff7_sound.Driver` does for VII: what comes out is what its commands, envelopes and times make. Without the
+    chip's echo. The program is begun as 80011BA8 begins it: `root/27` (the 146 sounds) at 80067468, `root/28` and `root/29` (the waves always there) into the chip; its step is 8001AD60, called by root counter 2."""
+    STEP = 44100 * 0x44E8 / 4233600                                             # samples between two steps: the counter counts 44E8h eighths of the clock (80014C30)
+    SOUNDS, WAVES = 0x80067468, 0x801B0000
+
+    def __init__(self, disc):
+        import r3000
+        import spu
+        self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); m.r[28] = 0x8005EC24; self.chip = chip = spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks
+        for a in (0x8003D23C, 0x8003DEC4, 0x8003E464, 0x8003E154, 0x8003E2D4, 0x8003DF74, 0x80014834, 0x8001A198, 0x80047460, 0x80042634): H[a] = lambda m: 0      # the library of the chip: its beginning, waiting, echo; counters that stand still
+        for a in (0x800473C4, 0x80047498, 0x80047204, 0x80047244, 0x80047254): H[a] = lambda m: 1                                                              # events and the counter: said to be there
+        def begin(m): self.at = m.r[4]; return 0
+        def send(m): chip.load(self.at, m.bytes(m.r[4], m.r[5])); m.w[m.at(0x80074ED4) >> 2] = 0; return 0
+        H[0x8003E404], H[0x800147A8] = begin, send
+        m.call(0x80012CC8); m.write(self.SOUNDS, disc.read('root/27')); m.call(0x80012D08, self.SOUNDS)
+        for name in ('root/28', 'root/29'): m.write(self.WAVES, disc.read(name)); m.call(0x80013A5C, self.WAVES, 1)
+
+    def effect(self, number, longest=6.0):
+        """[(left, right)] at 44,100 a second of a sound of the game, as 8001313C plays it for the menus, from its first sample to its last that is heard."""
+        m, chip = self.m, self.chip; m.call(0x8001313C, number); out = []; due = 0.0; begun = chip.begun
+        while len(out) < longest * 44100:
+            m.call(0x8001AD60); due += self.STEP; n = int(due); due -= n; out += chip.run(n)
+            if chip.begun > begun and all(v.env.phase == 'off' for v in chip.voices) and len(out) > 44100 * .2: break
+        heard = [i for i, p in enumerate(out) if abs(p[0]) > 8 or abs(p[1]) > 8]; return out[heard[0]:heard[-1] + 1] if heard else []
+
+
 def check(disc):
     s = Sounds(disc); c = collections.Counter(); bad = []; banks = s.banks()
     for n, (song, bank) in s.songs().items():

@@ -38,15 +38,25 @@ CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
 CELLS = {(3, 1): "waves wide", (2, 5): "walks on"}
 
 
-def recipe(path=None) -> dict:
+#: the tool of FFSentinel that writes the game's own tables, look and sounds, and the one that opens its disc (tools/ff8_module.py brings its own)
+TABLES, SCHEMA = "ff7_module_tables", "schemas/ff7_psx.json"
+
+
+def opened(disc):
+    """The PlayStation game as ``TABLES`` reads it."""
+    from ffd.titles import ffsentinel
+    return ffsentinel.tool("ff7_psx").Game(str(disc))
+
+
+def recipe(path=None, name=RECIPE) -> dict:
     """The recipe: FFSentinel's copy, or a file of your own."""
     if path:
         return json.loads(Path(path).read_text(encoding="utf-8"))
     from ffd.titles import ffsentinel
-    return ffsentinel.load_json(RECIPE)
+    return ffsentinel.load_json(name)
 
 
-def plan(book: dict) -> str:
+def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
     """What the recipe makes, in words; needs no game file."""
     lines = [f"{book['module']['title']} (module {book['module']['id']}, version {book['module']['version']})"]
     for m in book["maps"]:
@@ -56,7 +66,7 @@ def plan(book: dict) -> str:
         lines.append(f"  figures/{f['name']}.png: hero {f['from']['hero']} of the dump")
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
-    lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool("ff7_module_tables").plan(ffsentinel.load_json("schemas/ff7_psx.json")).splitlines()]
+    lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool(tables).plan(ffsentinel.load_json(schema)).splitlines()]
     lines.append(f"  a figure's sheet: laid out as Dimensions lays out a member's, every dot {sheet['scale']} times")
     lines.append("  characters: " + ", ".join(f"{c['name']} ({c['figure']})" for c in book["characters"]))
     return "\n".join(lines)
@@ -100,10 +110,11 @@ def _written(m: dict, layout, sheets) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> list:
+def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TABLES, opened=opened) -> list:
     """Write the module into ``out`` (which must be empty or new) and have it checked and packed. Returns the notes.
     ``disc``: the PlayStation game as FFSentinel's ``ff7_psx.Game`` opens it, for the game's own tables; or ``tables``: those tables
-    as ``ff7_module_tables`` writes them (made-up ones, for tests)."""
+    as ``ff7_module_tables`` writes them (made-up ones, for tests). ``by`` and ``opened``: the same for another game's disc
+    (``tools/ff8_module.py``)."""
     from PIL import Image
     from ffd.titles.ffrk import tiles as T
     out, notes = Path(out), []
@@ -147,13 +158,13 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> lis
     names = [f["name"] for f in book["figures"]]
     table("figures", *pictures.table(names))
     listed, sources = {"figures": "tables/figures.json"}, list(module["sources"])
-    writer = ffsentinel.tool("ff7_module_tables")
+    writer = ffsentinel.tool(by)
     if tables is not None:                                   # made-up tables bring a made-up look and sounds
         made, icons = tables, writer.made_up_look()[1] if "look" in tables else {}
         heard = writer.made_up_sounds()[1] if "menu_sounds" in tables else {}
     else:                                                    # the game's own look: the window's colours, its frame and the hand from the disc
-        g = ffsentinel.tool("ff7_psx").Game(str(disc))
-        made = writer.tables(g)
+        g = opened(disc)
+        made = writer.tables(g, book) if "gfs" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along
         made["look"], icons = writer.look(g, book["look"])
         made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
     writer.write_icons(str(out), icons)

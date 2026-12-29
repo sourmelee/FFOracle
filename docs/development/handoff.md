@@ -295,6 +295,9 @@ shapes, and single commands. Not run: Windows. VIII's limits stand in a group of
 last image. The discs differ in their films, `tunnel_6` (broken on disc 1) and `SNOVA/` (disc 3): Super Nova stands behind the lists of `ff7_shows.Shows` (`files`, `more`, `missing`) and was run to its end on the bench. `StagedShows.lacks(query)`
 says what a loaded disc has not got before the bench is asked. Validated with the three retail discs on Linux without a window (`ThreeDiscsTests`, two of `RetailTests`), the pages with made-up data; not tried on Windows. Open: the films.
 
+**Unreleased, 2026-12-29: Final Fantasy VIII as a game module** (owner: "in the same spirit as the FFVII module"). `tools/ff8_module.py`, in the Tool Runner beside VII's, builds through `tools/ff7_module.py` with FFSentinel's `ff8_module_tables.py` and recipe: four places of Dollet,
+eleven figures, 32 tables, look and sounds. Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, shops, cards, texts.
+
 **Unreleased, 2026-12-29: Final Fantasy and Final Fantasy II as game modules** (owner: yes). From FFSentinel `8af515a`: `ff1_module.py`, `ff2_module.py`, offered in the Tool Runner (`ffsentinel:ff1-module`, `ffsentinel:ff2-module`; fields filled from the
 Sources page). Checked: `tests/test_ff4_concord.py` (class `TestModulesOfIAndII`, with `FF_ANALYSIS_ROOT`: every table and map built and checked), `test_tools_view.py`; both modules walked in FFSeraph (branch `modules`, `ffb6e74`) on Linux. Not run on Windows.
 Next: scenes and rounding maps once the module format has them.

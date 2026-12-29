@@ -444,6 +444,18 @@ TOOLS: List[Tool] = [
                'and Materia are written as tables, which the rules the module names read. Monsters, battles, '
                'shops and texts are not built yet.',
          sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff7-psx|title:ff7-psx:2|title:ff7-psx:3'}, module_id='ff7'),
+    Tool('tools/ff8_module.py', 'Final Fantasy VIII: build a game module', 'Versions and modules',
+         'The module ff8 for FFSeraph\'s second core from your Record Keeper dump and your disc, under the '
+         'game\'s own names: Dollet\'s places with their sheets of tiles and walls, the walking figures of '
+         'the eleven characters, the game\'s own tables, the look and the sounds of its menus.',
+         'tools/ff8_module.py',
+         notes='--plan prints the recipe (FFSentinel\'s data/ff8_module_recipe.json) and needs no file. '
+               '--ffrk is the dump (the app\'s data folder or an archive of it); --disc your PlayStation '
+               'disc 1 (USA), an image; --out a new folder named ff8 outside every repository, such as '
+               'modules/ff8 beside FFSeraph. Characters, magic, GFs, weapons, commands, abilities and items '
+               'are written as tables, which the rules the module names read. Monsters, battles, shops and '
+               'texts are not built yet.',
+         sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff8-psx'}, module_id='ff8'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',
