@@ -40,9 +40,12 @@ class Stage(Console):
         H[0x8001302C] = lambda m: self._sound('sound %d' % m.r[4]); H[0x8001307C] = lambda m: self._sound('sound of the show')
         H[0x80026EC4] = self._opened; H[0x80026F14] = lambda m: self.threads.pop(m.r[4], None) and 0; H[0x80026FE0] = self._change
         for a in (0x80011E18, 0x80011BA8, 0x80011D0C, 0x80011B60, 0x80011D3C): m.call(a, limit=1 << 28)              # list of files, letters, pictures of windows
-        m.write(0x80078E00, g.read('root/128')); m.write(0x800773C8, g.read('root/22')); m.write(0x80077E6C, bytes((self.party + (255,) * 4)[:4]))      # the kernel, and a new game
-        for who in self.party: m.write(0x80077808 + 0x98 * who, struct.pack('<2H', 9999, 9999))                       # HP, and what was won on top: a full 9,999
-        for slot, who in enumerate(self.party): m.call(0x80022E08, who, slot); m.call(0x800231E0, who, slot)      # what a character is worth: ff8_junction.py
+        m.write(0x80078E00, g.read('root/128')); m.write(0x800773C8, g.read('root/22')); m.write(0x800780B0, bytes((self.party + (255,) * 4)[:4]))      # the kernel, and a new game; who is shown
+        free = [r for r in range(8) if r not in self.party]; self.records = [who if who < 8 else free.pop(0) for who in self.party]; m.write(0x80077E6C, bytes((self.records + [255] * 4)[:4]))
+        for who, r in zip(self.party, self.records):
+            if who > 7: m.write(0x80077810 + 0x98 * r, bytes((who, who + 22)))                                              # Laguna, Kiros and Ward have no record: in a dream they wear another's, which says whom it plays (80037C30) and his weapon (rows 30 to 32)
+            m.write(0x80077808 + 0x98 * r, struct.pack('<2H', 9999, 9999))                                                # HP, and what was won on top: a full 9,999
+        for slot, r in enumerate(self.records): m.call(0x80022E08, r, slot); m.call(0x800231E0, r, slot)          # what a character is worth: ff8_junction.py
         m._put(0x80082C08, 2, battle); m._put(0x8005F158, 1, 3); m.call(0x80023D60, 0, limit=1 << 28); m._put(0x8005F146, 1, 0); self.threads.clear()      # the whirl before a battle is passed over
         m.write(0x80098000, bytes(0xA4000)); m.load(0x80098000, g.read('root/25')); H[0x800D0714] = self._flip; H[0x8009B690] = self._poll; self.live = True; self._begun = False
         if ready: self.begin(); self.nourish(hardy)
