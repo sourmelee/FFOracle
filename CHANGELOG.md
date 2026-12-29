@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-29
+
 ### Added
 
 - **Final Fantasy VIII (PlayStation), all four discs.** Each has its own field in Project → Sources; load any of them, or several at once. The fields of all loaded discs stand in one list: 875 with

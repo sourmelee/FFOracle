@@ -246,10 +246,14 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
-**Unreleased, 2026-12-29: the four discs of Final Fantasy VIII and the particles of its fields** (owner: discs 2 to 4 before the leftovers of disc 1). `Ff8Game` takes one path or several and opens
+**0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
+its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the
+particles move on the Maps page once the spell animations bring a player.
+
+**Part of 0.69.0, 2026-12-29: the four discs of Final Fantasy VIII and the particles of its fields** (owner: discs 2 to 4 before the leftovers of disc 1). `Ff8Game` takes one path or several and opens
 them with FFSentinel's `ff8_psx.Game`; `game_of` keeps the joined game on the loaded data under the paths it was made from. `sources.Card` has a `heading` for its list of small files ("Discs" here);
 `titles.fits` lets a disc of this game into its own field only. `Ff8Game.particles` and `_sparks` feed the new map layer (`ff8_background.Background.image` mixes a dot with what is behind it when it
-has a seventh number). Tests: `tests/test_ff8_psx.py` (`FourDiscsTests` runs when the other discs lie beside the first). The next version number is not agreed yet.
+has a seventh number). Tests: `tests/test_ff8_psx.py` (`FourDiscsTests` runs when the other discs lie beside the first).
 
 **0.68.0, 2026-12-29** (owner: "Yes please"): Final Fantasy VII's list *Story*, the Animation page for Final Fantasy VIII, its menus, sound and cards, and what the other sessions had put on
 `main` (Final Fantasy III for Nintendo DS and PSP, its Famicom version beside them, rules of battle of the Pixel Remasters), each in its own paragraph below. Checked on commit 6f6bb65 with every test
