@@ -1,4 +1,4 @@
-"""The Effect Player of the disc games. The first tests use a made-up bench and need no file; the last ones run the battle program of your own disc (``FF7_PSX_DISC``)."""
+"""The Effect Player of the disc games. The first tests use a made-up bench and need no file; the last ones run the battle programs of your own discs (``FF7_PSX_DISC``, ``FF8_PSX_DISC``)."""
 import gc
 import json
 import os
@@ -16,7 +16,7 @@ from ffd.effects import stage_page
 from ffd.effects.shows import Entry
 from ffd.files_io import sources
 
-FF7 = os.environ.get("FF7_PSX_DISC")
+FF7, FF8 = os.environ.get("FF7_PSX_DISC"), os.environ.get("FF8_PSX_DISC")
 
 
 class MadeUp:
@@ -145,11 +145,30 @@ class PageTests(unittest.TestCase):
         tab.formation.set("0  Goblin")
         tab._other_battle()
         self.assertEqual(len(tab._all_groups()["Theirs"]), 1)
-        self.assertIn("5 pictures, 0.3 s", tab.note.cget("text") if tab.reel is None else tab._describe(True))
+        until(root, lambda: tab.reel.done, 5)                                                               # the entry on show goes on in the new battle
+        self.assertIn("5 pictures, 0.3 s", tab._describe(True))
 
 
-@unittest.skipUnless(FF7, "set FF7_PSX_DISC to the first disc of Final Fantasy VII (.chd, USA)")
 class RetailTests(unittest.TestCase):
+    @unittest.skipUnless(FF8, "set FF8_PSX_DISC to a disc of Final Fantasy VIII (.chd, USA)")
+    def test_final_fantasy_viii(self):
+        from ffd.titles.ff8psx.shows_tab import ShowTab
+        data = FFData()
+        sources.add_all(data, [FF8])
+        root, tab = page(self, ShowTab, data)
+        tab.on_data_change()
+        self.addCleanup(tab.shows.close)
+        groups = tab._all_groups()
+        self.assertEqual({k: len(v) for k, v in groups.items() if k != "Opponents' attacks"}, {"Magic": 56, "Guardian Forces": 16, "Blue magic": 16, "Items": 32, "Commands": 12, "Attack": 1})
+        self.assertEqual(groups["Guardian Forces"][0].name, "Quezacotl: Thunder Storm")
+        aim = {e.name: (e.show.opponents, e.show.several) for e in groups["Magic"]}
+        self.assertEqual([aim[n] for n in ("Fire", "Cure", "Tornado", "Full-cure")], [(True, False), (False, False), (True, True), (False, True)])
+        tab._open(groups["Attack"][0])
+        until(root, lambda: tab.reel.done, 110)
+        self.assertEqual((tab.reel.error, tab.reel.count), ("", 59))
+        self.assertTrue(any("G-Soldier (3) loses" in words for _n, _who, words in tab.reel.steps))
+
+    @unittest.skipUnless(FF7, "set FF7_PSX_DISC to the first disc of Final Fantasy VII (.chd, USA)")
     def test_an_attack_and_a_spell_by_the_program_of_the_disc(self):
         from ffd.titles.ff7psx.shows_tab import ShowTab
         data = FFData()

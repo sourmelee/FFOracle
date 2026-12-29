@@ -70,16 +70,18 @@ class Monster:
         return self.card if (r <= (255 if self.marks2 & 0x80 else 8)) and self.card != 0xFF else None
 
 
+def monster(disc, i):
+    """The Monster of one file, or None where a stand-in lies."""
+    name = 'battle/%d' % (FIRST + i); at, size = disc.files[name]
+    if size < 52 or struct.unpack('<I', disc.cd.read(at, 4))[0] != 11: return None
+    b = disc.read(name); p = struct.unpack_from('<12I', b, 4)
+    if p[7] - p[6] != RECORD: raise ValueError('%s: record of %d bytes' % (name, p[7] - p[6]))
+    return Monster(b[p[6]:p[7]], disc.words)
+
+
 def monsters(disc):
     """[(number of the file, Monster)] for every monster that is there."""
-    out = []
-    for i in range(COUNT):
-        name = 'battle/%d' % (FIRST + i); at, size = disc.files[name]
-        if size < 52 or struct.unpack('<I', disc.cd.read(at, 4))[0] != 11: continue
-        b = disc.read(name); p = struct.unpack_from('<12I', b, 4)
-        if p[7] - p[6] != RECORD: raise ValueError('%s: record of %d bytes' % (name, p[7] - p[6]))
-        out.append((i, Monster(b[p[6]:p[7]], disc.words)))
-    return out
+    return [(i, m) for i, m in ((i, monster(disc, i)) for i in range(COUNT)) if m]
 
 
 def bench(disc, say=print, seed=4):

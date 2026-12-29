@@ -74,7 +74,7 @@ For **Final Fantasy IV, V and VI on SNES** the page is another one: the battle p
 **Done by**, **Against** and **Background** set the battle; the first show after a change takes a second longer. **Layers** leaves out backgrounds or figures. *What happens when* lists the steps of the animation script and the sound effects by
 frame; a double click goes there. **Save animation...** writes an animated PNG or a GIF, every second frame. The PlayStation editions, and V and VI on Advance, show the cartridge's version when that is loaded too.
 
-For **Final Fantasy VII** the disc's own battle program shows each spell, summon, limit, item and attack, with its figures and its camera. **Done by** chooses who acts (a limit is always its owner's), **Aimed at** whom
+For **Final Fantasy VII** and **Final Fantasy VIII** the disc's own battle program shows each spell, summon, limit (in VIII only blue magic so far), item and attack, with its figures and its camera. **Done by** chooses who acts (a limit is always its owner's), **Aimed at** whom
 it reaches (*as usual* follows the game's data), **Battle** the opponents and the place; the group *Opponents' attacks* follows the battle. The first show takes 10 to 15 seconds to begin, and pictures come more slowly
 than the game plays them: the player waits for them, and once a show is complete it plays at the game's pace. *What happens when* lists HP and MP lost and won, files read and sounds asked for. *Save animation* writes every picture. The disc
 itself is needed (`.chd`), not a folder with its files.

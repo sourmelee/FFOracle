@@ -44,7 +44,7 @@ class Machine:
     def __init__(self, stack=0x801FFF00):
         self.b = bytearray(RAM + 0x400); v = memoryview(self.b); self.h, self.w = v.cast('H'), v.cast('I')
         assert struct.pack('=I', 1) == b'\1\0\0\0', 'needs a little-endian computer'
-        self.r = [0] * 32; self.hi = self.lo = 0; self.stack = stack; self.hooks, self._blocks, self.steps = {}, {}, 0; self.gte = Gte(); self.cop0 = [0] * 32
+        self.r = [0] * 32; self.hi = self.lo = 0; self.stack = stack; self.hooks, self._blocks, self._made, self.steps = {}, {}, {}, 0; self.gte = Gte(); self.cop0 = [0] * 32
 
     # -- memory ---------------------------------------------------------------------------------------
     def at(self, a):
@@ -116,12 +116,14 @@ class Machine:
         g = self.gte; return bytes(self.b), list(self.r), self.hi, self.lo, self.stack, getattr(self, 'pc', None), list(self.cop0), list(g.d), list(g.c), g.flag
 
     def restore(self, s):
-        for p in [p for p in self._blocks if self.b[p & 0x1FFFFF:(p & 0x1FFFFF) + 804] != s[0][p & 0x1FFFFF:(p & 0x1FFFFF) + 804]]: del self._blocks[p]
-        self.b[:] = s[0]; self.r[:] = s[1]; self.hi, self.lo, self.stack, self.pc = s[2:6]; self.cop0[:] = s[6]; g = self.gte; g.d[:], g.c[:], g.flag = s[7], s[8], s[9]
+        self._blocks.clear()                                                                                # what still stands is found again by its words
+        self.b[:] = s[0]; self.r[:] = s[1]; self.hi, self.lo, self.stack, self.pc = s[2:6]; self.cop0[:] = s[6]; g = self.gte; g.d[:], g.c[:], g.flag = s[7], s[8], s[9]; g._k = None
 
     # -- translating ----------------------------------------------------------------------------------
     def _translate(self, start):
         """One block: up to a jump and the instruction behind it, or 200 instructions."""
+        for code, f in self._made.get(start, ()):                                                         # the same words were there before
+            if self.b[start & 0x1FFFFF:(start & 0x1FFFFF) + len(code)] == code: self._blocks[start] = f; return f
         out, pc, n = [], start, 0
         while True:
             w = self._get(pc, 4); line, jump = self._one(w, pc); n += 1
@@ -137,7 +139,7 @@ class Machine:
             if next_: out.append(next_)
             out.append('return t'); break
         source = 'def f(r):\n m.steps += %d\n%s' % (n, ''.join(' %s\n' % x for part in out for x in part.split('\n'))); space = {'m': self, 'G': self._get, 'P': self._put, 'b': self.b, 'h': self.h, 'w': self.w, 'S': signed, 'M': M}
-        exec(source, space); f = self._blocks[start] = space['f']; return f
+        exec(source, space); f = self._blocks[start] = space['f']; self._made.setdefault(start, []).append((bytes(self.b[start & 0x1FFFFF:(start & 0x1FFFFF) + 4 * n]), f)); return f
 
     def _one(self, w, pc):
         """(Python for the instruction, Python that sets t when it is a jump)."""
@@ -243,6 +245,7 @@ def test():
     m.hooks[0x80010400] = stop
     try: m.call(0x80010000); same('a hook that pauses', 0, 1)
     except Pause: same('went on', m.go(), 41)
+    m = Machine(); m.load(0x80010000, struct.pack('<2I', 31 << 21 | 8, im(9, 7, s=0, t=2))); k = m.state(); one = m.call(0x80010000); m.write(0x80010004, struct.pack('<I', im(9, 9, s=0, t=2))); m._blocks.clear(); two = m.call(0x80010000); m.write(0x80010004, struct.pack('<I', im(9, 7, s=0, t=2))); m.restore(k); same('a moment kept, with other code between', (one, two, m.call(0x80010000)), (7, 9, 7))
     m = Machine(); m._put(0x1F800010, 4, 5); same('scratchpad', m._get(0x9F800010, 4), 5)
     print('ok   the instructions of the bench do what they should' if ok else 'BAD  see above'); return ok
 

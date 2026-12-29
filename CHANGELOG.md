@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Effect Player for Final Fantasy VIII**: magic, the 16 Guardian Forces, items, blue magic, commands of abilities, the plain attack and the opponents' attacks of 1,014 battles, shown by the disc's own battle program in
+  the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Not there yet: the limits that want the player's buttons (Renzokuken, Duel, Shot, Slot, Combine). FFSentinel's `ff8_stage.py`.
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all
