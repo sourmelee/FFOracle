@@ -116,6 +116,16 @@ class Maps:
                     sx = 7 - x if bits & 0x40 else x; out[8 * (i & 1) + y][8 * (i >> 1) + x] = row[(q[y] >> 7 - sx & 1) | (q[8 + y] >> 7 - sx & 1) << 1]
         return out
 
+    def walker(self, who, way=2, frame=0):
+        """16 rows of 16 colours of the party on a map: ``who`` (0 to 8) is the first member that stands (0F:E4B3). Sixteen tiles each from 02:9B00; the poses are those of people in the first two
+        rows of colours, whose third colour is the member's own (0:83A0, two each: the upper half and the lower, 00:9CE0) and whose others are 0:8390."""
+        b = self.b; tiles = b[FIGURES[0] + 0x100 * who:][:0x100]; rows = [(None, b[0x391 + 4 * k], b[0x3A0 + 2 * who + k], b[0x393 + 4 * k]) for k in (0, 1)]; out = [[None] * 16 for _ in range(16)]
+        for i, (t, bits) in enumerate(self.pose(way, frame)):
+            q = tiles[16 * (t & 15):16 * (t & 15) + 16]; row = rows[bits & 1]
+            for y in range(8):
+                for x in range(8): sx = 7 - x if bits & 0x40 else x; out[8 * (i & 1) + y][8 * (i >> 1) + x] = row[(q[y] >> 7 - sx & 1) | (q[8 + y] >> 7 - sx & 1) << 1]
+        return out
+
     def patterns(self, m):
         """The 256 tiles the screen holds for a map, 16 bytes each (0F:E528)."""
         b = self.b; c = self.choice(m); out = bytearray(0x1000); p = 0

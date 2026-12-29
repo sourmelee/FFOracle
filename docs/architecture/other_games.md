@@ -427,6 +427,11 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**Final Fantasy and Final Fantasy II as game modules** (`ff1_module.py`, `ff2_module.py`, FFSentinel's `ff1-module.md` and `ff2-module.md`): `ff1-famicom` and `ff2-famicom`, built from the Famicom cartridges, a column `later` with the number of the
+later versions [HIGH: built, the format's checker passes, maps redrawn dot for dot, both walked in FFSeraph on Linux; not run on Windows]. Both have their world as a map. Walls by what a square does; witnesses not used for them: 681 of 682 and 1,209 of 1,211
+exits, 241 of 241 and 234 of 235 chests can be reached. Fields filled from the Sources page: the Japanese and the American cartridge and *Dawn of Souls*. Tests: `TestModulesOfIAndII` (with `FF_ANALYSIS_ROOT`). `ff1-pixel` and `ff2-pixel` are the same games from
+the Pixel Remasters. Open: scenes, a map that goes round, sound, FFSeraph's providers for both rulesets.
+
 **Final Fantasy III as a game module** (`ff3_module.py`, FFSentinel's `ff3-module.md`): `ff3-famicom`, built from the Famicom cartridge, the remake's numbers in a column beside [HIGH: built, checker
 passes, walked in FFSeraph on Linux with its six provider names added]. Walls by the program's rule of a step [HIGH for the rule; the two heights of a map are left out]. Test: `TestModuleOfIII`
 (needs `FF3_NES_ROM`). **The builders of IV, V, VI and III write the card FFSeraph reads and maps with squares of 32 dots**; the Tool Runner fills their fields from the Sources page

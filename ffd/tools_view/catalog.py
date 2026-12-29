@@ -364,6 +364,26 @@ TOOLS: List[Tool] = [
                'every repository: the module is your game and stays on your machine (about 20 seconds, '
                '41 MB). --gba, or Analysis/ff6/gba below --root.' + RUN,
          sources={'gba': 'title:ff6-gba'}),
+    Tool('ffsentinel:ff1-module', 'Final Fantasy: build a game module', 'Versions and modules',
+         "Your Famicom cartridge as a module/1 folder for FFSeraph's second core: tables with the later "
+         "versions' numbers beside the game's, the 61 maps and the world with walls, what stands on them, "
+         'the twelve classes on the map and in battle, pictures, songs as MIDI, Japanese and English.',
+         'ffd/titles/ffsentinel/tools/ff1_module.py',
+         notes='--plan prints the recipe. --nes is the Japanese cartridge (Rev 0A); --english the American one, for the '
+               'English names and texts; --names Dawn of Souls, for the names of the places, which the Famicom does '
+               'not show; or Analysis/ff1/ below --root. --modules is the folder that holds your modules (the module '
+               'is written into ff1-famicom there); 7 seconds, 5 MB. It begins on the world before Cornelia.' + RUN,
+         sources={'nes': 'title:ff1-nes', 'english': 'title:ff1-names', 'names': 'title:ff1-gba'}),
+    Tool('ffsentinel:ff2-module', 'Final Fantasy II: build a game module', 'Versions and modules',
+         "Your Famicom cartridge as a module/1 folder for FFSeraph's second core: tables with the later "
+         "versions' numbers beside the game's, the 256 maps and the world with walls, what stands on them, "
+         'the 26 scenes, the nine who fight, pictures, songs as MIDI, Japanese and English.',
+         'ffd/titles/ffsentinel/tools/ff2_module.py',
+         notes='--plan prints the recipe. --nes is the Japanese cartridge; --english the unreleased American version, for '
+               'the English names and texts; --names Dawn of Souls, for the names of the places and of the three who '
+               'begin; or Analysis/ff2/ (and ff1/gba) below --root. --modules is the folder that holds your modules (the '
+               'module is written into ff2-famicom there); 19 seconds, 8 MB. It begins in the rebels\' hideout.' + RUN,
+         sources={'nes': 'title:ff2-nes', 'english': 'title:ff2-names', 'names': 'title:ff1-gba'}),
     Tool('ffsentinel:ff3-module', 'Final Fantasy III: build a game module', 'Versions and modules',
          "Your Famicom cartridge as a module/1 folder for FFSeraph's second core: tables with the 3D "
          "remake's numbers beside the game's, the 402 maps of the 58 places with walls, what stands on "

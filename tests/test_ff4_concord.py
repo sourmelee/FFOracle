@@ -161,7 +161,7 @@ class TestMelodies(unittest.TestCase):
 class TestOffered(unittest.TestCase):
     def test_the_tools_page_reads_their_options(self):
         tools = C.by_key(C.discover())
-        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff1-concord', 'summary'), ('ffsentinel:ff2-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:ff3-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff1-concord', 'summary'), ('ffsentinel:ff2-concord', 'summary'), ('ffsentinel:ff1-module', 'plan'), ('ffsentinel:ff2-module', 'plan'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:ff3-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
             self.assertTrue(tools[key].available(), key)
             spec = I.describe(tools[key].script_path())
             self.assertIn(option, str(spec), key)
@@ -334,9 +334,28 @@ class TestModuleOfIII(unittest.TestCase):
     def test_the_module_passes_the_format_and_has_walls_and_the_card(self):
         import ff3_module
         lines = ff3_module.check(os.environ['FF3_NES_ROM'], os.environ.get('FF3_ENGLISH') or None)
-        self.assertEqual(len(lines), 6)
+        self.assertEqual(len(lines), 7)
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
+
+
+@unittest.skipUnless(os.path.isdir(os.path.join(os.environ.get('FF_ANALYSIS_ROOT', ''), 'Analysis', 'ff1')), 'needs FF_ANALYSIS_ROOT, the folder that holds Analysis/ff1 and Analysis/ff2')
+class TestModulesOfIAndII(unittest.TestCase):
+    def built(self, module, game):
+        root = os.environ['FF_ANALYSIS_ROOT']
+        files = [next((h for g in (game, 'ff1') for h in [module.find(root, g, folder, patterns)] if h), None) for folder, patterns, _help in module.PLACES.values()]
+        lines = module.check(*files)
+        self.assertEqual(len(lines), 8)
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+    def test_the_first(self):
+        import ff1_module
+        self.built(ff1_module, 'ff1')
+
+    def test_the_second(self):
+        import ff2_module
+        self.built(ff2_module, 'ff2')
 
 
 if __name__ == '__main__':

@@ -145,6 +145,17 @@ class Maps:
                 for x in range(8): c = q[y][7 - x if bits & 0x40 else x]; out[8 * (i & 1) + y][8 * (i >> 1) + x] = row[c] if c else None
         return out
 
+    def walker(self, c, way=3, frame=0):
+        """16 rows of 16 colours of the party on a map: the class ``c`` (0 to 11) of the first member. Sixteen tiles a class from 02:9000 (0F:E9BF); the poses are those of people in the first two
+        rows of colours, whose third colour is the class's own (0:83A0, two a class: the upper half and the lower, 0F:D8AF) and whose others are 0:8390, the same on every map."""
+        b = self.b; tiles = b[0x9000 + 0x100 * c:][:0x100]; p = self.rom.fixed('people_poses') + 16 * way + 8 * frame; out = [[None] * 16 for _ in range(16)]
+        rows = [(None, b[0x391 + 4 * k], b[0x3A0 + 2 * c + k], b[0x393 + 4 * k]) for k in (0, 1)]
+        for i in range(4):
+            t, bits = b[p + 2 * i], b[p + 2 * i + 1]; q = dots(tiles[16 * (t & 15):][:16]); row = rows[bits & 1]
+            for y in range(8):
+                for x in range(8): out[8 * (i & 1) + y][8 * (i >> 1) + x] = row[q[y][7 - x if bits & 0x40 else x]]
+        return out
+
     def picture(self, m, people=True):
         """(1024, 1024, RGB bytes)."""
         S = {}; rows = self.squares(m)

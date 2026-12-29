@@ -65,7 +65,7 @@
   "data/ff4_gba.json": "bcbd4b7a311d94755b1a4b247ab089698d6049fa522293873abad1f082743037",
   "data/ff4_gba_snes.json": "0264452c2a03924462860aedb060ca03a836c080ec743a81e23235eb24d92ec9",
   "tools/ff1_nes.py": "c08d706ae62915ed4b7c1423ede6882f6b14e671df08151d7780a46955463357",
-  "tools/ff1_nes_media.py": "0978660f254373b0a830d0dd22d5ff2384d39c826abe297fd43258f5281550e1",
+  "tools/ff1_nes_media.py": "8683d05c9b0271ee7077267be203b842e2c32004320b9dc5208704678ec6f1fa",
   "tools/ff1_nes_people.py": "968c37d1390f686f9ea59aba1478a278bb700e721e23f1f3fde156f4caeff17d",
   "tools/ff1_nes_rules.py": "84b01ef1684e67a4b5cdd3276442076571b1ba44468712637160f963a20866be",
   "tools/ff1_nes_menu.py": "dc9620794ce7d7050c46eb7b62dca7abcd0de60e6909716887dbe9074cd6e8c1",
@@ -113,7 +113,7 @@
   "tools/ff2_imode.py": "a626451d57f76c384d6fd742a9dce14fb7fdf441d6bb783e2198fe9620e7ce99",
   "data/ff2_imode.json": "58c37d77a28fe4ae3d411bc79b8782eb986fa0448401ac299b47c4a2e44eeb0e",
   "tools/ff2_nes.py": "f8daa3769ccfbdd39ef06277e4bd45165748a7749bf5b6f456ef7d5bbf286de4",
-  "tools/ff2_nes_media.py": "d36dbf60b01531dd5a6496cbfef6fb98b359ff68c8e290a36dfb469d661f0e75",
+  "tools/ff2_nes_media.py": "6b0b8803e1a9d283a9aa3a1a89a16e8140f0190b3cc24591c54054a1a0e63d8e",
   "tools/ff2_nes_people.py": "1343e0520d58d862fdc8d84bbd41aeaa9a974202756f23651c8ef358c91d14bb",
   "tools/ff2_nes_scenes.py": "e9f758e369c5381e89fc637e0d1549194fed5d65e424912b0e26a436cbc4f92e",
   "tools/ff2_nes_rules.py": "ee8ef940f6fbab6928fb734fdb894e8ca2011b6f0eda02b2096e670b64a17b31",
@@ -317,7 +317,9 @@
   "tools/ff2_concord.py": "7e92cd20aa04c64c171ac4f5656ac367e894c34c5331ae4e68791f57eca1ddd7",
   "data/ff2_concord.json": "15c3590ac188fe510452265b67f4214feeeeb662536ef4f86c8fea27fdf65992",
   "tools/pr_module.py": "1e3ef565863d2fbccbecd4731dbc629cd6b383bc4c83a54851e10e17c7ba1e00",
-  "tools/module_pictures.py": "b6b0f50394a670ae67508121b7181748769fae687c899e2fe6809d3845976bd6"
+  "tools/module_pictures.py": "b6b0f50394a670ae67508121b7181748769fae687c899e2fe6809d3845976bd6",
+  "tools/ff1_module.py": "32f630aae4211df718edf6aaac61db8aebfd6955d001b16c68d7fe03c430c859",
+  "tools/ff2_module.py": "7b8e4de3c6d9a9ea453c8a5f001fe46efe9a6d92f53d097f41c7d8551cca2796"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -507,7 +509,7 @@
   "tools/ff2_wsc_sound.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "data/ff2_wsc.json": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "tools/ff2_nes.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
-  "tools/ff2_nes_media.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
+  "tools/ff2_nes_media.py": "8af515abcc796a967838e5fe85d5d25377ce9c18",
   "tools/ff2_nes_people.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "tools/ff2_nes_scenes.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "tools/ff2_nes_rules.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
@@ -520,6 +522,9 @@
   "tools/ff2_concord.py": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "data/ff2_concord.json": "2fee2dc9d46180847c189cbdd1a54f8bae74da16",
   "tools/pr_module.py": "d3540e4f5d4006a3faa455b77545b84f64b340cc",
-  "tools/module_pictures.py": "b677432293944a4a05417b94ebc543d374d19331"
+  "tools/module_pictures.py": "b677432293944a4a05417b94ebc543d374d19331",
+  "tools/ff1_nes_media.py": "8af515abcc796a967838e5fe85d5d25377ce9c18",
+  "tools/ff1_module.py": "8af515abcc796a967838e5fe85d5d25377ce9c18",
+  "tools/ff2_module.py": "8af515abcc796a967838e5fe85d5d25377ce9c18"
  }
 }
