@@ -19,7 +19,7 @@ import ff8_psx as X
 from ff8_junction import div
 
 FIGHTER, SIZE = 0x800ED150, 0xD0
-#: a fighter's record: place of each thing
+#: a fighter's record: place of each value
 AT = {'status32': 0x10, 'hp': 0x20, 'hp_most': 0x24, 'element_defence': 0x4C, 'marks': 0x84, 'status16': 0x88, 'status_defence': 0x98, 'level': 0xC4, 'strength': 0xC5, 'vitality': 0xC6, 'magic': 0xC7, 'spirit': 0xC8, 'speed': 0xC9, 'luck': 0xCA, 'evade': 0xCB, 'hit': 0xCC}
 #: statuses named by the spells that give them (kernel, magic, 10h and 14h) | HIGH for the bit, the name is the spell's
 SLEEP, HASTE, SLOW, STOP, REGEN, PROTECT, SHELL, REFLECT, AURA, FLOAT, CONFUSE, DRAIN, DOUBLE, TRIPLE, VIT0 = 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80, 0x100, 0x2000, 0x4000, 0x8000, 0x20000, 0x40000, 0x1000000
@@ -55,7 +55,7 @@ def defence(t, e): return 700 if t.status16 & ZOMBIE and e == 7 else t.element_d
 class Fighter:
     def __init__(self, **k):
         self.level = self.strength = self.vitality = self.magic = self.spirit = self.luck = self.evade = 0; self.hp = self.hp_most = 0; self.status32 = self.status16 = self.marks = 0
-        self.element_defence = [800] * 8; self.status_defence = [100] * 40; self.member = True; self.__dict__.update(k)
+        self.element_defence = [800] * 8; self.status_defence = [100] * 40; self.character = True; self.__dict__.update(k)
 
     def soak(self, magic):
         """8009C300: vitality or spirit, 0 under Meltdown."""
@@ -101,7 +101,7 @@ def magical(a, t, power, blow, r):
         d = div(div((blow.a + blow.b * blow.c // 10 + power) * (265 - s), 8) * power, 256); d = div(div(div(d * blow.boost, 100) * (blow.summon + 100), 100) * spread(r), 256)
     elif k in (0, 6, 10):
         if k == 10 and t.level % blow.level_step: return 0, False
-        d = div(div((a.magic + power) * (265 - s), 4) * power, 256) * spread(r); d = d >> 8 if a.member else d >> 9
+        d = div(div((a.magic + power) * (265 - s), 4) * power, 256) * spread(r); d = d >> 8 if a.character else d >> 9
     else: d = 0
     if blow.shelled and d and t.status32 & SHELL: d >>= 1
     if t.status32 & 0x80000: d >>= 1
@@ -128,13 +128,13 @@ def status_takes(chance, attack, soak, resist, r, has=False):
     return x > 0 and (chance >= 250 or roll(div(x * 255, 100), 255, r))
 
 
-def mends(a, t, power, kind, hit, r, thing=False, doubled=False, hp_now=0):
+def mends(a, t, power, kind, hit, r, item=False, doubled=False, hp_now=0):
     """8009E110, the cures that take no magic: None when it misses (a chance of 1 to 100 must be under `hit`; 255 never misses), else (HP, wounds a zombie instead).
-    Kinds: Eh `power x 50`; Fh a share of the target's most HP; 9 what the user lacks to full HP. Twice as much when it is a thing used (`thing`) by a member
+    Kinds: Eh `power x 50`; Fh a share of the target's most HP; 9 what the user lacks to full HP. Twice as much when it is an item used (`item`) by a character
     whose abilities have bit 2 (`doubled`)."""
     if not r % 100 + 1 < hit: return None
     d = power * 50 if kind == 0xE else div(t.hp_most * power, 16) if kind == 0xF else a.hp_most - hp_now
-    if thing and a.member and doubled: d <<= 1
+    if item and a.character and doubled: d <<= 1
     return abs(d), bool(t.status16 & ZOMBIE) != (d < 0)
 
 
@@ -145,11 +145,11 @@ def fixed(t, power, kind, hit=0, c=0):
 
 
 #: the kind of an attack (byte 7 of a spell, and of the other tables that 8009FE14 reads): which rule works it out (8009F930) | HIGH: read from the switch
-KINDS = {0: 'nothing but its statuses', 1: 'a blow', 2: 'magic', 3: 'a cure by magic', 4: 'mends power x 50', 5: 'life: an eighth of the most HP (a quarter by a thing, with the ability)', 6: 'life: all HP',
+KINDS = {0: 'nothing but its statuses', 1: 'a blow', 2: 'magic', 3: 'a cure by magic', 4: 'mends power x 50', 5: 'life: an eighth of the most HP (a quarter by an item, with the ability)', 6: 'life: all HP',
          7: 'a blow for a share of the HP', 8: 'magic for a share of the HP', 9: 'a blow', 0xA: 'the stronger blow of 8009D228', 0xB: 'a GF', 0xC: 'shows the target (Scan)', 0xD: 'lowers the level', 0xF: 'a GF, past spirit',
          0x10: 'raises the level', 0x11: '8009EE44 (open)', 0x12: 'a blow of five times the most HP', 0x13: '8009F040 (open)', 0x14: 'magic for a share of the most HP', 0x15: 'a cure of a share of the most HP', 0x16: 'magic past spirit',
          0x17: '8009E95C (open)', 0x18: '8009EA08 (open)', 0x19: 'mends the user to full HP', 0x1A: 'magic by the level of the target', 0x1B: 'power x 100 less a number', 0x1C: 'all HP but one', 0x1D: 'a number x power, to the next thousand',
-         0x20: 'mends a share of the most HP', 0x21: 'magic by a saved number', 0x22: 'a blow by a count of the member', 0x23: 'one', 0x24: 'a blow past vitality'}
+         0x20: 'mends a share of the most HP', 0x21: 'magic by a saved number', 0x22: 'a blow by a count of the character', 0x23: 'one', 0x24: 'a blow past vitality'}
 
 
 def bar_full(battle_speed): return (battle_speed + 1) * 4000                                           # the player's setting, 0 to 4 (800A....: written to 18h of the fighter)
@@ -169,15 +169,15 @@ def bar_step(bar, full, speed, status32, status16, pace=30):
 
 
 def which_of_four(r, rare=False):
-    """800AEEAC: which of a monster's four things is taken, by a byte of chance; `rare` is the party ability that favours the rarer ones."""
+    """800AEEAC: which of a monster's four items is taken, by a byte of chance; `rare` is the party ability that favours the rarer ones."""
     return (0 if r < 128 else 1 if r < 242 else 2) if rare else 0 if r < 178 else 1 if r < 229 else 2 if r < 244 else 3
 
 
-def steal(chance, speed, things, r1, r2, rare=False):
-    """800AF134: None when the monster has nothing (chance 0), False when it fails, else (thing, how many). `chance` is byte 14Ch of the monster's record,
-    `things` its four pairs for the stage of its level (11Ch on)."""
+def steal(chance, speed, items, r1, r2, rare=False):
+    """800AF134: None when the monster has nothing (chance 0), False when it fails, else (item, how many). `chance` is byte 14Ch of the monster's record,
+    `items` its four pairs for the stage of its level (11Ch on)."""
     if not chance: return None
-    return things[which_of_four(r2, rare)] if r1 <= chance + div(speed, 2) else False
+    return items[which_of_four(r2, rare)] if r1 <= chance + div(speed, 2) else False
 
 
 # -- beside the game's own program ------------------------------------------------------------------------------------
@@ -207,10 +207,10 @@ class Bench:
         return (v ^ 0x80000000) - 0x80000000, m.b[m.at(0x800EE4C6)]
 
 
-def some_fighter(rng, member):
-    f = Fighter(member=member); f.level = rng.randrange(1, 101)
+def some_fighter(rng, character):
+    f = Fighter(character=character); f.level = rng.randrange(1, 101)
     for name in ('strength', 'vitality', 'magic', 'spirit', 'luck', 'evade'): setattr(f, name, rng.choice((rng.randrange(256), rng.randrange(100))))
-    f.hp_most = rng.randrange(1, 10000 if member else 400000); f.hp = rng.randrange(0, f.hp_most + 1); f.element_defence = [rng.choice((800, 800, 700, 900, 1000, 0, rng.randrange(1001))) for _ in range(8)]; f.status_defence = [rng.choice((100, 100, 0, 150, 200, 255, rng.randrange(256))) for _ in range(40)]
+    f.hp_most = rng.randrange(1, 10000 if character else 400000); f.hp = rng.randrange(0, f.hp_most + 1); f.element_defence = [rng.choice((800, 800, 700, 900, 1000, 0, rng.randrange(1001))) for _ in range(8)]; f.status_defence = [rng.choice((100, 100, 0, 150, 200, 255, rng.randrange(256))) for _ in range(40)]
     f.status32 = sum(bit for bit in (PROTECT, SHELL, FLOAT, VIT0, 0x80000, 0x800000, 0x200000, 0x800) if rng.random() < .15); f.status16 = sum(bit for bit in (DEATH, PETRIFY, BLIND, ZOMBIE) if rng.random() < .1); f.marks = 0x10000 if rng.random() < .1 else 0
     return f
 
@@ -222,7 +222,7 @@ def bench(disc, cases, seed=5, say=print):
         say('%s %d of %d %s come out as in the game' % ('BAD ' if bad else 'ok  ', n - bad, n, name)); total += bad
     bad = 0
     for n in range(cases):
-        a, t = some_fighter(rng, True), some_fighter(rng, False); i, j = (rng.randrange(3), rng.randrange(3, 11)) if rng.random() < .5 else (rng.randrange(3, 11), rng.randrange(3)); a.member = i < 3; B.put(i, a); B.put(j, t); B.r = r = rng.randrange(256)
+        a, t = some_fighter(rng, True), some_fighter(rng, False); i, j = (rng.randrange(3), rng.randrange(3, 11)) if rng.random() < .5 else (rng.randrange(3, 11), rng.randrange(3)); a.character = i < 3; B.put(i, a); B.put(j, t); B.r = r = rng.randrange(256)
         hit, bonus = rng.choice((255, rng.randrange(256))), rng.randrange(60); B.blow(Blow(), hit, bonus); real = (B.run(0x8009BEA4, i, j)[0], B.m.call(0x8009BE24, i) and 0 or B.m.b[B.m.at(0x800EE44F)]); own = (int(hits(hit, a.status16 & BLIND, a.luck, t.evade, t.luck, r)), int(critical(a.luck, bonus, r)))
         bad += real[:2] != own[:2]
         if real[:2] != own[:2] and bad < 4: say('hit %d bonus %d chance byte %d: game %s, rules %s' % (hit, bonus, r, real[:2], own[:2]))
@@ -254,15 +254,15 @@ def bench(disc, cases, seed=5, say=print):
         i = rng.randrange(11); f = some_fighter(rng, i < 3); speed = rng.randrange(256); f.status32 = sum(bit for bit in (SLEEP, HASTE, SLOW, STOP) if rng.random() < .2); B.put(i, f); m.b[m.at(FIGHTER + SIZE * i + AT['speed'])] = speed
         full = bar_full(rng.randrange(5)); bar = rng.randrange(full + 1); at = FIGHTER + SIZE * i + 0x18; B.r = r = rng.randrange(256); m.write(at, struct.pack('<ii', full, bar)); m.call(0x800A559C, i); real = [struct.unpack('<i', m.bytes(at + 4, 4))[0]]
         m.write(at, struct.pack('<ii', full, bar)); done = m.call(0x800A5688, i); real += [struct.unpack('<i', m.bytes(at + 4, 4))[0], bool(done)]; own = [bar_start(full, speed, r), *bar_step(bar, full, speed, f.status32, f.status16, m.b[m.at(0x8007DADA)])]
-        j = rng.randrange(3, 11); chance, tier, rare = rng.choice((0, rng.randrange(256))), rng.randrange(3), rng.random() < .3; things = [(rng.randrange(1, 200), rng.randrange(1, 9)) for _ in range(4)]; info = 0x801F1000; m.write(0x801F0000, struct.pack('<I', info)); m.write(FIGHTER + SIZE * j + 8, struct.pack('<I', 0x801F0000))
-        m.write(info, bytes(0x200)); m.b[m.at(info + 0x14C)] = chance; m.write(info + 0x11C + 8 * tier, bytes(x for t in things for x in t)); m.b[m.at(0x800EEACE + 0x47 * (j - 3))] = tier; m.b[m.at(0x80078DF8)] = 2 if rare else 0; r1, r2 = rng.randrange(256), rng.randrange(256); B.rs = [r1, r2]
-        m.write(0x801F3000, bytes(8)); got = m.call(0x800AF134, j, 0x801F3000, 0x801F3004, speed); B.rs = []; real.append(None if got == 2 else False if got == 0 else (m.b[m.at(0x801F3000)], m.b[m.at(0x801F3004)])); own.append(steal(chance, speed, things, r1, r2, rare)); bad += real != own
+        j = rng.randrange(3, 11); chance, tier, rare = rng.choice((0, rng.randrange(256))), rng.randrange(3), rng.random() < .3; items = [(rng.randrange(1, 200), rng.randrange(1, 9)) for _ in range(4)]; info = 0x801F1000; m.write(0x801F0000, struct.pack('<I', info)); m.write(FIGHTER + SIZE * j + 8, struct.pack('<I', 0x801F0000))
+        m.write(info, bytes(0x200)); m.b[m.at(info + 0x14C)] = chance; m.write(info + 0x11C + 8 * tier, bytes(x for t in items for x in t)); m.b[m.at(0x800EEACE + 0x47 * (j - 3))] = tier; m.b[m.at(0x80078DF8)] = 2 if rare else 0; r1, r2 = rng.randrange(256), rng.randrange(256); B.rs = [r1, r2]
+        m.write(0x801F3000, bytes(8)); got = m.call(0x800AF134, j, 0x801F3000, 0x801F3004, speed); B.rs = []; real.append(None if got == 2 else False if got == 0 else (m.b[m.at(0x801F3000)], m.b[m.at(0x801F3004)])); own.append(steal(chance, speed, items, r1, r2, rare)); bad += real != own
         if real != own and bad < 5: say('time and theft: speed %d full %d bar %d byte %d, chance %d bytes %d %d: game %s, rules %s' % (speed, full, bar, r, chance, r1, r2, real, own))
     tried('bars of time and thefts', cases, bad); bad = 0
     for n in range(cases):
         i, j = rng.randrange(3), rng.randrange(11); a, t = some_fighter(rng, True), some_fighter(rng, j < 3); a = t if i == j else a; B.put(i, a); B.put(j, t); power = rng.randrange(1, 256); kind = rng.choice((0xE, 0xF, 9)); hit = rng.choice((255, rng.randrange(256))); r = rng.randrange(256)
-        thing, doubled = rng.random() < .5, rng.random() < .5; now = rng.randrange(0, 10000); result = 0x80078720 + 0x1D0 * i; m.write(result + 0x172, struct.pack('<H', now)); m.write(result + 0x190, struct.pack('<I', 2 if doubled else 0))
-        B.blow(Blow(), hit, 0, 0); m.write(0x800EE456, bytes([2 if thing else 1])); B.rs = [r, 99]; real = B.run(0x8009E110, i, j, power, kind, quiet=(0x8009DD2C,)); B.rs = []; own = mends(a, t, power, kind, hit, r, thing, doubled, now)
+        item, doubled = rng.random() < .5, rng.random() < .5; now = rng.randrange(0, 10000); result = 0x80078720 + 0x1D0 * i; m.write(result + 0x172, struct.pack('<H', now)); m.write(result + 0x190, struct.pack('<I', 2 if doubled else 0))
+        B.blow(Blow(), hit, 0, 0); m.write(0x800EE456, bytes([2 if item else 1])); B.rs = [r, 99]; real = B.run(0x8009E110, i, j, power, kind, quiet=(0x8009DD2C,)); B.rs = []; own = mends(a, t, power, kind, hit, r, item, doubled, now)
         same = (own is None and real[1] & 4) or (own is not None and not real[1] & 4 and real[0] == own[0] and (bool(real[1] & 1) != own[1] or own[0] == 0))
         kind2 = rng.choice((0xB, 0xC, 0xD, 0x12)); c = rng.randrange(256); blow = Blow(c=c); B.blow(blow, hit); real2 = B.run(0x8009D6C4, i, j, power, kind2)[0]; own2 = fixed(t, power, kind2, hit, c); bad += not same or real2 != own2
         if (not same or real2 != own2) and bad < 5: say('mending kind %Xh power %d hit %d byte %d: game %s, rules %s; fixed kind %Xh: game %d, rules %d' % (kind, power, hit, r, real, own, kind2, real2, own2))

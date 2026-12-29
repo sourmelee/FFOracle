@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Final Fantasy VIII, PlayStation: what a member is worth with junctioned magic, GFs and abilities, as rules that can be run.
+"""Final Fantasy VIII, PlayStation: what a character is worth with junctioned magic, GFs and abilities, as rules that can be run.
 
-  python3 -B tools/ff8_junction.py DISC --bench 2000      # members made by chance through the game's own routines and through these
+  python3 -B tools/ff8_junction.py DISC --bench 2000      # characters made by chance through the game's own routines and through these
   python3 -B tools/ff8_junction.py DISC --magic            # what each spell gives where it is junctioned
   python3 -B tools/ff8_junction.py DISC --gfs              # each GF: HP and experience by level, the abilities it can learn and their AP
 
-`work_out` does what 80022E08 and 800231E0 of the main program do for one member of the party; `gain_experience`, the `gf_` rules, `draw_amount` and
+`work_out` does what 80022E08 and 800231E0 of the main program do for one character of the party; `gain_experience`, the `gf_` rules, `draw_amount` and
 `stock` follow. `--bench` loads the programs of your disc into `r3000.py` and compares everything the game's routines write and return.
-A member is the saved record of 152 bytes, a GF the saved record of 68 bytes (layouts below). Evidence: docs/games/ff8-psx-junction.md.
+A character is the saved record of 152 bytes, a GF the saved record of 68 bytes (layouts below). Evidence: docs/games/ff8-psx-junction.md.
 """
 import argparse
 import os
@@ -19,10 +19,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff8_psx as X
 
 KERNEL = 0x80078E00                                    # where the kernel lies in memory | HIGH: 80020FBC adds its text places to it
-MEMBERS, GFS, PARTY, RESULT = 0x80077808, 0x800773C8, 0x80077E6C, 0x80078720
-MEMBER, GF, OUT = 0x98, 0x44, 0x1D0
+CHARACTERS, GFS, PARTY, RESULT = 0x80077808, 0x800773C8, 0x80077E6C, 0x80078720
+CHARACTER, GF, OUT = 0x98, 0x44, 0x1D0
 STATS = ('hp', 'strength', 'vitality', 'magic', 'spirit', 'speed', 'evade', 'hit', 'luck')
-#: the saved member: place of each junction (one byte, the number of a spell)
+#: the saved character: place of each junction (one byte, the number of a spell)
 J = {'hp': 0x5C, 'strength': 0x5D, 'vitality': 0x5E, 'magic': 0x5F, 'spirit': 0x60, 'speed': 0x61, 'evade': 0x62, 'hit': 0x63, 'luck': 0x64, 'element_attack': 0x65, 'status_attack': 0x66, 'element_defence': 0x67, 'status_defence': 0x6B}
 #: a spell of the kernel (60 bytes): what it gives at each junction, for 100 of it (HP: for one)
 GIVES = {'hp': 0x17, 'strength': 0x18, 'vitality': 0x19, 'magic': 0x1A, 'spirit': 0x1B, 'speed': 0x1C, 'evade': 0x1D, 'hit': 0x1E, 'luck': 0x1F}
@@ -47,7 +47,7 @@ class Kernel:
     def person(self, n): return self.row(6, 36, n)
     def command(self, n): return self.row(0, 8, n)
     def ability(self, n):
-        """The record of 8 bytes of ability `n`: 0 to 13h junction, 14h to 26h commands, 27h to 39h percent, 3Ah to 4Dh member, 4Eh to 52h party, 53h to 5Bh GF, 5Ch on menu (800227F4)."""
+        """The record of 8 bytes of ability `n`: 0 to 13h junction, 14h to 26h commands, 27h to 39h percent, 3Ah to 4Dh character, 4Eh to 52h party, 53h to 5Bh GF, 5Ch on menu (800227F4)."""
         for part, first, count in ((11, 0, 20), (12, 0x14, 19), (13, 0x27, 19), (14, 0x3A, 20), (15, 0x4E, 5), (16, 0x53, 9)):
             if n - first < count: return self.row(part, 8, n - first)
         return self.row(17, 8, n - 0x5C)
@@ -61,49 +61,49 @@ def text(b): return X.letters(b)
 
 
 # -- the rules ------------------------------------------------------------------------------------------------------
-def amount(member, spell):
-    """80021944: how many of a spell the member holds (32 places of spell and amount from 10h on); spell 0 is none."""
+def amount(character, spell):
+    """80021944: how many of a spell the character holds (32 places of spell and amount from 10h on); spell 0 is none."""
     if spell:
         for i in range(32):
-            if member[0x10 + 2 * i] == spell: return member[0x11 + 2 * i]
+            if character[0x10 + 2 * i] == spell: return character[0x11 + 2 * i]
     return 0
 
 
 def experience_for(level, a, b): return a * level * 10 + (level * level * b >> 8)                      # 80021628: what `level` needs to be left behind
 
 
-def level_of(K, member):
-    """800217F4: 1 to 100; the member leaves a level when the experience reaches `experience_for` of it."""
-    p = K.person(member[8]); exp = struct.unpack_from('<i', member, 4)[0]
+def level_of(K, character):
+    """800217F4: 1 to 100; the character leaves a level when the experience reaches `experience_for` of it."""
+    p = K.person(character[8]); exp = struct.unpack_from('<i', character, 4)[0]
     return next((l for l in range(1, 100) if exp < experience_for(l, p[6], p[7])), 100)
 
 
-def to_next(K, member):
-    p = K.person(member[8]); exp = struct.unpack_from('<i', member, 4)[0]; level = level_of(K, member)       # 80021894
+def to_next(K, character):
+    p = K.person(character[8]); exp = struct.unpack_from('<i', character, 4)[0]; level = level_of(K, character)       # 80021894
     return 0 if level == 100 else experience_for(level, p[6], p[7]) - exp
 
 
-def hp_of(K, member, level):
+def hp_of(K, character, level):
     """80021A64: HP before the percents of abilities. A junctioned spell gives its number for each one held, not for a hundred."""
-    p = K.person(member[8]); s = member[J['hp']]
-    return level * p[8] - div(level * level * 10, p[9]) + p[10] + struct.unpack_from('<H', member, 2)[0] + K.magic(s)[GIVES['hp']] * amount(member, s)
+    p = K.person(character[8]); s = character[J['hp']]
+    return level * p[8] - div(level * level * 10, p[9]) + p[10] + struct.unpack_from('<H', character, 2)[0] + K.magic(s)[GIVES['hp']] * amount(character, s)
 
 
-def weapon_of(member): return member[9]                    # 80021B58, outside the dream world
+def weapon_of(character): return character[9]                    # 80021B58, outside the dream world
 
 
-def value_of(K, member, level, which):
+def value_of(K, character, level, which):
     """80021C10: strength (1), vitality, magic, spirit, speed (5) and luck (8) before the percents, at most 255."""
-    name = STATS[which]; p = K.person(member[8]); c = p[12 + 4 * (which - 1 if which < 6 else 5):][:4]; s = member[J[name]]
-    given = div(K.magic(s)[GIVES[name]] * amount(member, s), 100); bonus = member[0xA + (which - 1 if which < 6 else 5)]
+    name = STATS[which]; p = K.person(character[8]); c = p[12 + 4 * (which - 1 if which < 6 else 5):][:4]; s = character[J[name]]
+    given = div(K.magic(s)[GIVES[name]] * amount(character, s), 100); bonus = character[0xA + (which - 1 if which < 6 else 5)]
     if which in (5, 8): own = level * c[0] + div(level, c[1]) + c[2] - div(level, c[3])
     else: own = div(div(level * c[0], 10) + div(level, c[1]) + c[2] - div(div(level * level, c[3]), 2), 4)
-    return min(255, own + bonus + given + (K.weapon(weapon_of(member))[8] if which == 1 else 0))
+    return min(255, own + bonus + given + (K.weapon(weapon_of(character))[8] if which == 1 else 0))
 
 
-def percent_of(K, member, stat):
-    """800219E0: 100 and what the four abilities of the member add to value `stat` (0 HP to 8 luck); one byte."""
-    return 100 + sum(K.ability(a)[6] for a in member[0x54:0x58] if 0x27 <= a < 0x3A and K.ability(a)[5] == stat) & 0xFF
+def percent_of(K, character, stat):
+    """800219E0: 100 and what the four abilities of the character add to value `stat` (0 HP to 8 luck); one byte."""
+    return 100 + sum(K.ability(a)[6] for a in character[0x54:0x58] if 0x27 <= a < 0x3A and K.ability(a)[5] == stat) & 0xFF
 
 
 class Result:
@@ -115,11 +115,11 @@ class Result:
         self.abilities = 0; self.commands = []; self.limit = (); self.gfs = []; self.magic = []; self.marks = 0
 
 
-def work_out(K, member, gf_hp=(1,) * 16, party_abilities=None):
-    """(Result, HP of the member afterwards) for a saved member. `gf_hp`: the HP of the 16 GFs (one at 0 is marked)."""
-    R = Result(); m = member; level = R.level = level_of(K, m); R.to_next = to_next(K, m); R.person, R.weapon = m[8], weapon_of(m)
+def work_out(K, character, gf_hp=(1,) * 16, party_abilities=None):
+    """(Result, HP of the character afterwards) for a saved character. `gf_hp`: the HP of the 16 GFs (one at 0 is marked)."""
+    R = Result(); m = character; level = R.level = level_of(K, m); R.to_next = to_next(K, m); R.person, R.weapon = m[8], weapon_of(m)
     R.percents = [percent_of(K, m, i) for i in range(9)]
-    for a in m[0x54:0x58]:                                                                     # 80022B48: what the member's abilities switch on
+    for a in m[0x54:0x58]:                                                                     # 80022B48: what the character's abilities switch on
         if 0x3A <= a < 0x4E: R.abilities |= int.from_bytes(K.ability(a)[5:8], 'little')
     held = struct.unpack_from('<H', m, 0x58)[0]
     R.gfs = [(0x40 + i, 1, K.gf(i)[8], K.gf(i)[9], 2 if gf_hp[i] == 0 else 0) for i in range(16) if held >> i & 1]
@@ -155,10 +155,10 @@ def work_out(K, member, gf_hp=(1,) * 16, party_abilities=None):
     return R
 
 
-def gain_experience(K, member, amount, who=None):
-    """8002257C, for a member in the party: (member afterwards, level). A level won with a Bonus ability raises a value for good: HP + 30, strength, vitality, magic, spirit + 1.
-    The marks of level 99 are taken from the record of the member's *place among the saved ones* (`who`), not of the person; in the game the two are the same."""
-    m = bytearray(member); p = K.person(m[8] if who is None else who); before = level_of(K, m); abilities = work_out(K, member).abilities
+def gain_experience(K, character, amount, who=None):
+    """8002257C, for a character in the party: (character afterwards, level). A level won with a Bonus ability raises a value for good: HP + 30, strength, vitality, magic, spirit + 1.
+    The marks of level 99 are taken from the record of the character's *place among the saved ones* (`who`), not of the person; in the game the two are the same."""
+    m = bytearray(character); p = K.person(m[8] if who is None else who); before = level_of(K, m); abilities = work_out(K, character).abilities
     struct.pack_into('<i', m, 4, struct.unpack_from('<i', m, 4)[0] + (amount & 0xFFFF)); after = level_of(K, m)
     if after > 99: after = 100; struct.pack_into('<i', m, 4, experience_for(99, p[6], p[7]))
     if before != 100:
@@ -215,7 +215,7 @@ def stock(spells, spell, amount):
 
 
 def compatibility(values, changes, have):
-    """800AD5D4 of the battle program: how a member's 16 numbers for the GFs (saved member, 70h, two bytes each) move when the member acts.
+    """800AD5D4 of the battle program: how a character's 16 numbers for the GFs (saved character, 70h, two bytes each) move when the character acts.
     `changes` are 16 bytes, 100 for no change: of a GF called (its kernel record, 70h) or of a spell cast (its record, 2Ah). Only GFs the party has (saved GF, 11h, bit 0) move;
     a number stays between 1,000 and 6,000, and the lower the better: the bar of a summoning is given `number x (battle speed + 1) / 35`."""
     return [v if not h else max(1000, min(6000, v + c - 100 & 0xFFFF)) for v, c, h in zip(values, changes, have)]
@@ -227,14 +227,14 @@ class Bench:
         import r3000
         self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); self.kernel = disc.read('root/128'); m.write(KERNEL, self.kernel); m.r[28] = 0x8005EC24
 
-    def work_out(self, member, gf_hp=(1,) * 16, who=0, slot=0):
-        m = self.m; m.write(MEMBERS + MEMBER * who, member); m.write(PARTY, bytes([0xFF] * 4)); m.b[m.at(PARTY) + slot] = who; m.write(RESULT + OUT * slot, bytes(OUT))
+    def work_out(self, character, gf_hp=(1,) * 16, who=0, slot=0):
+        m = self.m; m.write(CHARACTERS + CHARACTER * who, character); m.write(PARTY, bytes([0xFF] * 4)); m.b[m.at(PARTY) + slot] = who; m.write(RESULT + OUT * slot, bytes(OUT))
         for i, hp in enumerate(gf_hp): m.write(GFS + GF * i + 0x12, struct.pack('<H', hp))
-        m.call(0x80022E08, who, slot); m.call(0x800231E0, who, slot); return read(m.bytes(RESULT + OUT * slot, OUT)), m.bytes(MEMBERS + MEMBER * who, MEMBER)
+        m.call(0x80022E08, who, slot); m.call(0x800231E0, who, slot); return read(m.bytes(RESULT + OUT * slot, OUT)), m.bytes(CHARACTERS + CHARACTER * who, CHARACTER)
 
 
-    def gain_experience(self, member, amount, who=0, slot=0):
-        self.work_out(member, who=who, slot=slot); m = self.m; m.write(MEMBERS + MEMBER * who, member); level = m.call(0x8002257C, slot, amount); return m.bytes(MEMBERS + MEMBER * who, MEMBER), level
+    def gain_experience(self, character, amount, who=0, slot=0):
+        self.work_out(character, who=who, slot=slot); m = self.m; m.write(CHARACTERS + CHARACTER * who, character); level = m.call(0x8002257C, slot, amount); return m.bytes(CHARACTERS + CHARACTER * who, CHARACTER), level
 
     def gf(self, routine, i, saved, amount):
         m = self.m; m.write(GFS + GF * i, saved); out = m.call(routine, i, amount); return m.bytes(GFS + GF * i, GF), out
@@ -263,9 +263,9 @@ class Bench:
 
 
     def compatibility(self, values, changes, have, who=0, slot=0):
-        m = self.m; m.write(PARTY, bytes([0xFF] * 4)); m.b[m.at(PARTY) + slot] = who; m.write(MEMBERS + MEMBER * who + 0x70, struct.pack('<16H', *values)); m.write(0x801F2000, bytes(changes))
+        m = self.m; m.write(PARTY, bytes([0xFF] * 4)); m.b[m.at(PARTY) + slot] = who; m.write(CHARACTERS + CHARACTER * who + 0x70, struct.pack('<16H', *values)); m.write(0x801F2000, bytes(changes))
         for i, h in enumerate(have): m.b[m.at(GFS + GF * i + 0x11)] = h
-        m.call(0x800AD5D4, slot, 0x801F2000); return list(struct.unpack('<16H', m.bytes(MEMBERS + MEMBER * who + 0x70, 32)))
+        m.call(0x800AD5D4, slot, 0x801F2000); return list(struct.unpack('<16H', m.bytes(CHARACTERS + CHARACTER * who + 0x70, 32)))
 
 
 def read(b):
@@ -277,8 +277,8 @@ def read(b):
 
 
 def some_member(rng, K):
-    """A saved member by chance: any spells, junctions and abilities, as no game has them."""
-    b = bytearray(MEMBER); who = rng.randrange(11); struct.pack_into('<HHi', b, 0, rng.randrange(10000), rng.choice((0, rng.randrange(3000))), rng.choice((0, rng.randrange(120000), rng.randrange(2000000)))); b[8] = who; b[9] = rng.randrange(33)
+    """A saved character by chance: any spells, junctions and abilities, as no game has them."""
+    b = bytearray(CHARACTER); who = rng.randrange(11); struct.pack_into('<HHi', b, 0, rng.randrange(10000), rng.choice((0, rng.randrange(3000))), rng.choice((0, rng.randrange(120000), rng.randrange(2000000)))); b[8] = who; b[9] = rng.randrange(33)
     b[0xA:0x10] = bytes(rng.choice((0, rng.randrange(60), rng.randrange(256))) for _ in range(6)); spells = rng.sample(range(1, 57), 32); full = rng.random()
     for i in range(32):
         if rng.random() < full: b[0x10 + 2 * i], b[0x11 + 2 * i] = spells[i], rng.choice((100, 100, rng.randrange(1, 101), rng.randrange(256)))
@@ -295,15 +295,15 @@ def compare(a, b): return ['%s: game %s, rules %s' % (k, v, getattr(b, k)) for k
 def bench(disc, cases, seed=8, say=print):
     B = Bench(disc); K = Kernel(B.kernel); rng = random.Random(seed); bad = 0
     for n in range(cases):
-        member = some_member(rng, K); alive = [rng.choice((0, 1, 500)) for _ in range(16)]; who = rng.randrange(8); real, after = B.work_out(member, alive, who, rng.randrange(3)); own = work_out(K, member, alive); wrong = compare(real, own)
+        character = some_member(rng, K); alive = [rng.choice((0, 1, 500)) for _ in range(16)]; who = rng.randrange(8); real, after = B.work_out(character, alive, who, rng.randrange(3)); own = work_out(K, character, alive); wrong = compare(real, own)
         if struct.unpack_from('<H', after)[0] != own.hp: wrong.append('HP kept: game %d' % struct.unpack_from('<H', after)[0])
         if wrong:
             bad += 1
-            if bad < 6: say('case %d, member %s\n   %s' % (n, member.hex(), '\n   '.join(x[:600] for x in wrong[:5])))
+            if bad < 6: say('case %d, character %s\n   %s' % (n, character.hex(), '\n   '.join(x[:600] for x in wrong[:5])))
     wrong = 0
     for n in range(cases):
-        member = some_member(rng, K); who = rng.randrange(8); amount = rng.choice((1, rng.randrange(3000), rng.randrange(65536))); real, own = B.gain_experience(member, amount, who, rng.randrange(3)), gain_experience(K, member, amount, who); wrong += real != own
-        if real != own and wrong < 4: say('experience %d for %s: game level %d %s, rules level %d %s' % (amount, member.hex(), real[1], real[0][:16].hex(), own[1], own[0][:16].hex()))
+        character = some_member(rng, K); who = rng.randrange(8); amount = rng.choice((1, rng.randrange(3000), rng.randrange(65536))); real, own = B.gain_experience(character, amount, who, rng.randrange(3)), gain_experience(K, character, amount, who); wrong += real != own
+        if real != own and wrong < 4: say('experience %d for %s: game level %d %s, rules level %d %s' % (amount, character.hex(), real[1], real[0][:16].hex(), own[1], own[0][:16].hex()))
     say('%s %d of %d gains of experience come out as in the game' % ('BAD ' if wrong else 'ok  ', cases - wrong, cases)); bad += wrong; wrong = 0
     for n in range(cases):
         i = rng.randrange(16); g = K.gf(i); saved = bytearray(rng.randrange(256) for _ in range(GF)); struct.pack_into('<i', saved, 0xC, rng.choice((0, rng.randrange(40000), rng.randrange(900000)))); saved[0x40] = rng.choice((0, rng.randrange(116), g[0x1E + 4 * rng.randrange(21)], g[0x1E + 4 * rng.randrange(21)]))
@@ -325,7 +325,7 @@ def bench(disc, cases, seed=8, say=print):
         have = [rng.choice((0, 1, 1, rng.randrange(256))) for _ in range(16)]; real = B.compatibility(values, changes, have, rng.randrange(8), rng.randrange(3)); own = compatibility(values, changes, [h & 1 for h in have]); wrong += real != own
         if real != own and wrong < 4: say('compatibility %s %s %s: game %s, rules %s' % (values, changes.hex(), have, real, own))
     say('%s %d of %d changes of compatibility come out as in the game' % ('BAD ' if wrong else 'ok  ', cases - wrong, cases)); bad += wrong
-    say('%s %d of %d members come out as in the game (%d steps of its program)' % ('BAD ' if bad else 'ok  ', cases - bad, cases, B.m.steps)); return not bad
+    say('%s %d of %d characters come out as in the game (%d steps of its program)' % ('BAD ' if bad else 'ok  ', cases - bad, cases, B.m.steps)); return not bad
 
 
 def main():

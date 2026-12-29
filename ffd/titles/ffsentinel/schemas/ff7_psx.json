@@ -77,7 +77,7 @@
    "bit 14",
    "bit 15"
   ],
-  "members": [
+  "characters": [
    "Cloud",
    "Barret",
    "Tifa",
@@ -309,7 +309,7 @@
    "read_at": "800A79CC"
   },
   "growth": {
-   "label": "Growth of the members",
+   "label": "Growth of the characters",
    "where": {
     "kernel": 2,
     "at": "0x0"
@@ -448,8 +448,8 @@
    ],
    "read_at": ""
   },
-  "member_scripts": {
-   "label": "Battle scripts of the members",
+  "character_scripts": {
+   "label": "Battle scripts of the characters",
    "where": {
     "kernel": 2,
     "at": "0x61C"
@@ -700,9 +700,9 @@
     },
     {
      "at": 14,
-     "name": "members",
+     "name": "characters",
      "type": "u16",
-     "bits": "members"
+     "bits": "characters"
     },
     {
      "at": 16,
@@ -835,9 +835,9 @@
     },
     {
      "at": 18,
-     "name": "members",
+     "name": "characters",
      "type": "u16",
-     "bits": "members"
+     "bits": "characters"
     },
     {
      "at": 20,
@@ -922,9 +922,9 @@
     },
     {
      "at": 12,
-     "name": "members",
+     "name": "characters",
      "type": "u16",
-     "bits": "members"
+     "bits": "characters"
     },
     {
      "at": 14,
@@ -1205,9 +1205,9 @@
     },
     {
      "at": 140,
-     "name": "things",
+     "name": "items",
      "type": "u16*4",
-     "ref": "things",
+     "ref": "all_items",
      "note": "65535 none"
     },
     {
@@ -1235,7 +1235,7 @@
      "at": 160,
      "name": "morphs_into",
      "type": "u16",
-     "ref": "things"
+     "ref": "all_items"
     },
     {
      "at": 162,
@@ -1350,14 +1350,14 @@
     "at": 1272,
     "name": "party",
     "type": "u8*3",
-    "ref": "members",
+    "ref": "characters",
     "note": "255 nobody"
    },
    {
     "at": 1276,
     "name": "items",
     "type": "u16*320",
-    "note": "9 bits thing, 7 bits how many; FFFF none"
+    "note": "9 bits item, 7 bits how many; FFFF none"
    },
    {
     "at": 1916,
@@ -1436,12 +1436,12 @@
    },
    {
     "at": 4260,
-    "name": "locked_members",
+    "name": "locked_characters",
     "type": "u16"
    },
    {
     "at": 4262,
-    "name": "known_members",
+    "name": "known_characters",
     "type": "u16"
    },
    {
@@ -1471,15 +1471,15 @@
     "type": "u8"
    }
   ],
-  "members_at": "0x54",
-  "member": {
+  "characters_at": "0x54",
+  "character": {
    "record": 132,
    "fields": [
     {
      "at": 0,
      "name": "who",
      "type": "u8",
-     "ref": "members"
+     "ref": "characters"
     },
     {
      "at": 1,

@@ -53,7 +53,7 @@ class WithoutADiscTests(unittest.TestCase):
             names = [f["name"] for f in table["fields"]]
             self.assertEqual(len(names), len(set(names)), key)
         with self.assertRaises(FileNotFoundError):
-            tables.rows("things")
+            tables.rows("items")
 
     def test_what_the_program_reckons(self):
         flow, cards = tool("ff9_flow"), tool("ff9_cards")
@@ -111,16 +111,16 @@ class RetailTests(unittest.TestCase):
         self.assertTrue(tables.available())
         counts = {key: len(tables.rows(key)) for key in tables.specs}
         self.assertEqual({key: counts[key] for key in OWN}, {"monsters": 121, "battles": 337, "fields": 222, "cards": 100, "card_players": 128, "card_hands": 64, "collectors": 32, "world_battles": 355, "buried": 33, "ways_of_travel": 11})
-        self.assertEqual((counts["things"], counts["actions"], counts["support"], counts["synthesis"]), (256, 192, 64, 64))
+        self.assertEqual((counts["items"], counts["actions"], counts["support"], counts["synthesis"]), (256, 192, 64, 64))
         for key in tables.specs:                                                    # every row has a name, and no link leads nowhere
             for row in tables.rows(key):
                 self.assertTrue(row.name, (key, row.id))
                 for label, table, i in row.links:
                     self.assertIsNotNone(tables.row(table, i), (key, row.id, label, table, i))
-        self.assertEqual((tables.name("things", 1), tables.name("base", 1), tables.name("actions", 1)), ("Dagger", "Vivi", "Cure"))
+        self.assertEqual((tables.name("items", 1), tables.name("base", 1), tables.name("actions", 1)), ("Dagger", "Vivi", "Cure"))
         ogre = next(r for r in tables.rows("battles") if r.name == "Ogre")
         self.assertIn("in 100", ogre.fields["groups"])
-        self.assertTrue(tables.meaning("actions", "power") and tables.byte_map("things"))
+        self.assertTrue(tables.meaning("actions", "power") and tables.byte_map("items"))
         goblin = next(r for r in tables.rows("monsters") if r.name == "Goblin")
         self.assertTrue([i for _label, table, i in goblin.links if table == "battles"])
         self.assertIsNotNone(of_game(self.game, "monsters", goblin))
@@ -194,7 +194,7 @@ class RetailTests(unittest.TestCase):
 
     def test_texts_and_pictures(self):
         texts = {label: make() for label, make in self.game.texts().items()}
-        self.assertEqual((len(texts["Dialogue of the fields"]), len(texts["Menus and small games"]), len(texts["Things"])), (7260, 712, 256))
+        self.assertEqual((len(texts["Dialogue of the fields"]), len(texts["Menus and small games"]), len(texts["Items"])), (7260, 712, 256))
         characters = list(self.game.pictures("characters"))
         self.assertEqual((len(characters), len({p.key for p in characters})), (341, 341))
         self.assertEqual([p.name for p in characters[:3]], ["Zidane", "Vivi", "Steiner"])

@@ -6,7 +6,7 @@
   python3 -B tools/ff8_figures.py DISC --draw 64 --figure p006 --motion 1 --frame 10 --out /tmp/p006.png     a figure in one frame, painted, from four sides (--edges: only the edges)
 
 The file is not packed, but each block in it is (the same packing as the files of the disc). Its first sector is a list; each entry names a block of whole sectors. Two kinds of entry:
-  a member of the cast:  place, bytes when unpacked, bytes on the disc, D01000nn (nn the number of the shared body in `module/nn`), 0, name of four letters, a colour, EEEEEEEE
+  a character of the cast:  place, bytes when unpacked, bytes on the disc, D01000nn (nn the number of the shared body in `module/nn`), 0, name of four letters, a colour, EEEEEEEE
   any other figure:      place, bytes when unpacked, bytes on the disc, the places of its pictures ended by FFFFFFFF (top byte a mark; with A0h it is no place in the block), the place of its body, name, a colour, EEEEEEEE or a small number
 Unpacked, a block of the second kind has pictures in the console's TIM form at those places, then a body (`Body`: bones, corners, faces, groups, objects) and its motions (`motions`, `frame`);\na block of the cast has motions only, for a body in `module/` (`Shared`). `Body.pose` puts the corners where a frame of a motion has them. Evidence: docs/games/ff8-psx-field.md.
 """

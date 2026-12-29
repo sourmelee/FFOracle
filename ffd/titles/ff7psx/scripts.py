@@ -13,7 +13,7 @@ from .data import WORLDS, Ff7Game, one_line
 
 FIELDS, LANDS = 0, 1
 #: command of a field -> (kind of link, place of the number in its bytes), where the bank byte is 0
-LINKS = {0x58: ("thing", 1), 0x59: ("thing", 1), 0x70: ("battles", 1), 0x5B: ("materia", 2)}
+LINKS = {0x58: ("item", 1), 0x59: ("item", 1), 0x70: ("battles", 1), 0x5B: ("materia", 2)}
 
 
 class Ff7EventService:
@@ -43,10 +43,10 @@ class Ff7EventService:
         if c in LINKS and not x[0]:
             kind, at = LINKS[c]
             n = x[at] | (x[at + 1] << 8 if c != 0x5B else 0)
-            if kind != "thing":
+            if kind != "item":
                 out.append((kind, n))
             elif n < 320:
-                out.append(tables.thing_table(n))
+                out.append(tables.item_table(n))
         elif c == 0x49 and x[1] == 8 and not x[0]:
             out.append(("shops", x[2]))
         elif c == 0x60 and (x[0] | x[1] << 8) in self.game.fields:
@@ -109,25 +109,25 @@ class Ff7EventService:
 
 
 class Ff7AiService:
-    """Battle scripts of the monsters, then those of the members."""
-    MEMBERS_AT = 1000
+    """Battle scripts of the monsters, then those of the characters."""
+    CHARACTERS_AT = 1000
 
     def __init__(self, game: Ff7Game):
         self.game, disc = game, game.disc
-        #: a monster has its own number, as in the table; the members follow from ``MEMBERS_AT``
+        #: a monster has its own number, as in the table; the characters follow from ``CHARACTERS_AT``
         self.owners = {r.id: ("monster", r.id, r.name) for r in game.tables.rows("monsters")}
-        self.owners.update((self.MEMBERS_AT + i, ("member", i, name)) for i, name in enumerate(tool("ff7_psx").MEMBERS[:len(disc.member_scripts())]))
+        self.owners.update((self.CHARACTERS_AT + i, ("character", i, name)) for i, name in enumerate(tool("ff7_psx").CHARACTERS[:len(disc.character_scripts())]))
 
     def _scripts(self, slot):
         kind, i, _name = self.owners[slot]
         disc = self.game.disc
-        if kind == "member":
-            return disc.member_scripts()[i] or {}, None
+        if kind == "character":
+            return disc.character_scripts()[i] or {}, None
         m = disc.monster(i)
         return disc.monster_scripts(m["scene"])[m["place"]] or {}, m["scene"]
 
     def scripts(self, _bank):
-        return [(slot, f"{name}" + (" (member)" if kind == "member" else ""), not self._scripts(slot)[0]) for slot, (kind, _i, name) in self.owners.items()]
+        return [(slot, f"{name}" + (" (character)" if kind == "character" else ""), not self._scripts(slot)[0]) for slot, (kind, _i, name) in self.owners.items()]
 
     def listing(self, _bank, slot):
         reader, lines = tool("ff7_ai"), []

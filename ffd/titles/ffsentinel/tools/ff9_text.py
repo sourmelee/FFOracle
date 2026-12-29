@@ -26,7 +26,7 @@ SIGNS.update(zip(range(0x7E, 0x94), '\u2019\u201d_][\u2234\u2235\u266a\u2192\u22
 SIGNS.update(zip(range(0xA1, 0xB2), '\u00ab\u00bb\u2193\u2014\u00b0\u2605\u2642\u2640\u263a\u201e\u201a\u2018#\u203b;\u00a1\u00bf'))
 LETTERS.update(SIGNS)
 WIDE = range(0xFA, 0xFE)                                                                            # the next byte belongs to the same sign
-MEMBERS = 'Zidane', 'Vivi', 'Dagger', 'Steiner', 'Freya', 'Quina', 'Eiko', 'Amarant'
+CHARACTERS = 'Zidane', 'Vivi', 'Dagger', 'Steiner', 'Freya', 'Quina', 'Eiko', 'Amarant'
 ARGUMENTS = {0x00: 1, 0x01: 1, 0x02: 1, 0x03: 3, 0x06: 2, 0x07: 2, 0x0E: 1, 0x0F: 1, 0x40: 1, 0x41: 1, 0x43: 1, 0x44: 1, 0x49: 1, 0x4A: 1, 0x4B: 1, 0x4F: 2, 0x5F: 6, 0x70: 1}
 BUTTONS = {0x30: 'triangle', 0x31: 'circle', 0x32: 'cross', 0x33: 'square'}
 COLOURS = {0x20: 'plain', 0x21: 'colour 1', 0x22: 'colour 2', 0x23: 'pink', 0x24: 'blue', 0x25: 'yellow', 0x26: 'red', 0x27: 'green', 0x28: 'dark', 0x29: 'colour 9'}
@@ -71,9 +71,9 @@ def words(b, p=0, end=None, plain=False):
         elif c == 0xFE: out.append('{page}')
         elif c == 0xF8: out.append('' if plain else '{space %d}' % more[0] if more else '')
         elif c >> 8 != 0xF9: out.append('{%X}' % c)
-        elif 0x10 <= k < 0x18: out.append('[%s]' % MEMBERS[k - 0x10])
-        elif 0x18 <= k < 0x1C: out.append('[member %d of the party]' % (k - 0x17))
-        elif k == 0x0E: out.append('[thing %d]' % more[0])
+        elif 0x10 <= k < 0x18: out.append('[%s]' % CHARACTERS[k - 0x10])
+        elif 0x18 <= k < 0x1C: out.append('[character %d of the party]' % (k - 0x17))
+        elif k == 0x0E: out.append('[item %d]' % more[0])
         elif k == 0x40: out.append('[number %d]' % more[0])
         elif k == 0x06: out.append('[word %d of list %d]' % (more[1], more[0]) if len(more) > 1 else '[word]')
         elif 0x80 <= k < 0x88: out.append('[title %d]' % (k - 0x80))
@@ -115,7 +115,7 @@ class Texts:
 PROGRAMS = {                                                                                             # lists of texts inside programs (the short form): file of folder 0 (None: the main program): (where it is loaded, what it is, places of its lists)
     None: (0x80010000, 'main program', (0x80010DC4, 0x800110A0, 0x8006FD60)), 10: (0x800A7000, 'fields', (0x800A717C, 0x800A7860)), 11: (0x800A7000, 'battle', (0x800A83AC, 0x800F6CB4, 0x800F6FB8, 0x800F71E4)), 12: (0x800A7000, 'world', (0x800A8678,)),
     13: (0x800A7000, 'game of cards', (0x800B3668,)), 21: (0x800A7000, 'blackjack', (0x800A70EC,)), 50: (0x801EDF00, 'chocographs', (0x801EDF84,)), 51: (0x801EDF00, 'abilities and equipment', (0x801EDF04, 0x801EE648)), 52: (0x801EDF00, 'settings', (0x801EDF38,)),
-    54: (0x801EDF00, 'cards', (0x801EDF18,)), 55: (0x801EDF00, 'things', (0x801EDF04,)), 56: (0x801EDF00, 'status', (0x801EE2A0,)), 57: (0x801EDF00, 'saving', (0x801EDF1C,)), 58: (0x801EDF00, 'naming', (0x801EDF18,)), 59: (0x801EDF00, 'party', (0x801EDF04,)),
+    54: (0x801EDF00, 'cards', (0x801EDF18,)), 55: (0x801EDF00, 'items', (0x801EDF04,)), 56: (0x801EDF00, 'status', (0x801EE2A0,)), 57: (0x801EDF00, 'saving', (0x801EDF1C,)), 58: (0x801EDF00, 'naming', (0x801EDF18,)), 59: (0x801EDF00, 'party', (0x801EDF04,)),
     60: (0x801EDF00, 'shop', (0x801F3C9C, 0x801F3E98, 0x801F3F08, 0x801F3F88)), 101: (0x801EDF00, 'spoils', (0x801EDF04,))}
 
 

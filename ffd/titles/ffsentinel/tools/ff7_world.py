@@ -178,7 +178,7 @@ class Figures:
 
 
 def people(g, name):
-    """(models, picture memory) of a set 0 to C or of WMn.BSZ (Cloud, Tifa, Cid; 3: all nine members and two chocobos)."""
+    """(models, picture memory) of a set 0 to C or of WMn.BSZ (Cloud, Tifa, Cid; 3: all nine characters and two chocobos)."""
     if name.endswith('BSZ'): b = F.lzs(g.read('WORLD/' + name)); at = [u32(b, 4 + 4 * i) + 4 for i in range(u32(b, 0))]; mem = D.Memory()
     else: z = g.pictures(name); b, at, mem = z.b, z.at, z.memory()
     f = Figures(b, at[0]); t = at[1]
@@ -227,7 +227,7 @@ def check(g):
     n = c = 0
     for name in list('0123456789ABC') + ['WM%d.BSZ' % i for i in range(4)]:
         for m in people(g, name)[0]: n += 1; c += sum(len(list(x.polygons())) for x in m.parts); [m.motions[k].bone(j, f) for k in range(len(m.motions)) for j in range(len(m.bones)) for f in range(m.motions[k].frames)]
-    say(n == 140, '%d figures in 13 sets and 4 files of members: %d polygons' % (n, c))
+    say(n == 140, '%d figures in 13 sets and 4 files of characters: %d polygons' % (n, c))
     t = battle_table(g); used = [x for r in t for x in r if x[0]]; say([sum(w for _b, w in x[2][:6]) for x in used if sum(w for _b, w in x[2][:6]) != 64] == [56] and all(b < g.BATTLES and g.battle(b)['places'] for x in used for b, w in x[2] if w), '%d of 64 lists of battles in use, each adds up to 64 (one to 56, a slip of the makers), every battle is there' % len(used))
     f = [x for e in exits(g) for x in e if x[3]]; say(all(x[3] < W.FIELDS and g.field(x[3]).there for x in f), '%d ways into %d fields' % (len(f), len({x[3] for x in f}))); return ok
 

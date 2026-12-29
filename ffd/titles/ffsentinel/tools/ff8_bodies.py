@@ -193,7 +193,7 @@ def monster(disc, n):
     at = struct.unpack_from('<12I', b, 4); return Body(b, (at[0], at[1]), (at[1], at[2]), (at[2], at[3]), (at[10], at[11]))
 
 
-MEMBERS = 311, 360                                                                    # the party's bodies and weapons; 320 is empty
+CHARACTERS = 311, 360                                                                    # the party's bodies and weapons; 320 is empty
 WHO = {311: 'Squall', 312: 'Squall in uniform', 321: 'Zell', 322: 'Zell in uniform', 327: 'Irvine', 332: 'Quistis', 337: 'Rinoa', 343: 'Selphie', 344: 'Selphie in uniform', 349: 'Seifer', 351: 'Edea', 352: 'Laguna', 353: 'Laguna in uniform',
        355: 'Kiros', 356: 'Kiros in uniform', 358: 'Ward', 359: 'Ward in uniform'}                 # named by what one sees when they are drawn, and in the order of the program's lists (`files_of`)
 
@@ -202,7 +202,7 @@ BODIES_AT, WEAPONS_AT = 0x800E3E24, 0x800E3E50
 
 
 def files_of(disc):
-    """{member 0 to 10: (his bodies, his weapons)} as files of `battle/`, by the two lists of the program (the loaders 800B9BF8 and 800B9F34 of bodies, 800BA2D0 and 800BA640 of weapons, look them up by member and costume, by member and the step of the
+    """{character 0 to 10: (his bodies, his weapons)} as files of `battle/`, by the two lists of the program (the loaders 800B9BF8 and 800B9F34 of bodies, 800BA2D0 and 800BA640 of weapons, look them up by character and costume, by character and the step of the
     weapon (byte 6 of its row in the kernel), and read the file after the number they find). Edea has no weapon of her own."""
     b = disc.read('root/25'); word = lambda at, form: struct.unpack_from(form, b, at - 0x80098000); bodies = word(BODIES_AT, '<11I'); weapons = word(WEAPONS_AT, '<11I'); starts = sorted(x for x in bodies + weapons if x) + [BODIES_AT]; out = {}
     for m, pair in enumerate(zip(bodies, weapons)):
@@ -213,7 +213,7 @@ def files_of(disc):
     return out
 
 
-def member(disc, n):
+def character(disc, n):
     """('body' or 'weapon' or 'hands', Body or None) of file `battle/n`, 311 to 360. A body has seven parts (bones, body, motions, two small ones, pictures, one more), a weapon eight (bones, body, motions, two
     small ones, a sound, pictures, one more); five weapons (323 to 326, 357) are worn on the hands and have no body of their own (five parts). 351 is a body with a weapon's parts too (ten)."""
     b = disc.read('battle/%d' % n)
@@ -304,8 +304,8 @@ def check(disc):
 def check_members(disc):
     """(counts, what does not fit) for the party's bodies and weapons."""
     c = collections.Counter(); bad = []; owner = None
-    for n in range(MEMBERS[0], MEMBERS[1] + 1):
-        kind, m = member(disc, n); c['files of kind ' + str(kind)] += 1
+    for n in range(CHARACTERS[0], CHARACTERS[1] + 1):
+        kind, m = character(disc, n); c['files of kind ' + str(kind)] += 1
         if m is None: continue
         bad += ['file %d: %s' % (n, p) for p in m.problems]; c['bones'] += len(m.bones); c['corners'] += sum(len(o['corners']) for o in m.objects); c['faces'] += sum(len(o['faces']) for o in m.objects); c['faces outside the pictures'] += m.outside(); c['motions'] += len(m.motions)
         if kind == 'body': owner = len(m.motions); bad += [] if n in WHO else ['file %d: a body without a name' % n]
@@ -348,9 +348,9 @@ def main():
     if a.ground is not None: B.png(a.out, *Ground(d, a.ground).view(tuple(a.eye), tuple(a.at)))
     if a.draw is not None: m = monster(d, a.draw); B.png(a.out, *m.paint(m.frames(a.motion)[0][a.frame], a.turn, a.tilt, a.size))
     if a.party:
-        a.sheet, a.first, a.to = a.party, *MEMBERS; a.turn += 180
+        a.sheet, a.first, a.to = a.party, *CHARACTERS; a.turn += 180
     if a.sheet:
-        take = (lambda n: member(d, n)[1]) if a.party else (lambda n: monster(d, n)); some = [n for n in range(a.first, a.to + 1) if take(n)]; size = 180; across = 8; rows = (len(some) + across - 1) // across; sheet = bytearray(b'\x38\x30\x30\xff' * (across * size * rows * size))
+        take = (lambda n: character(d, n)[1]) if a.party else (lambda n: monster(d, n)); some = [n for n in range(a.first, a.to + 1) if take(n)]; size = 180; across = 8; rows = (len(some) + across - 1) // across; sheet = bytearray(b'\x38\x30\x30\xff' * (across * size * rows * size))
         for i, n in enumerate(some):
             m = take(n); w, h, img = m.paint((m.frames(0)[0] or [None])[0], a.turn, a.tilt, size)
             for y in range(h):

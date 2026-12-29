@@ -69,7 +69,7 @@ COMMANDS = {
     0x35: ('tell the show 71h', 1, 'with fighter n; D1h is the slot brought in last | LOW'),
     0x36: ('mark 8 of 8007809A', 0, 'sets 8 and clears 2 of a kept byte | open'),
     0x37: ('leave a card', 1, 'card n is won after the fight | HIGH (the list of 800AF068)'),
-    0x38: ('leave a thing', 1, 'one of thing n is won after the fight | HIGH (the list of 800AEF34)'),
+    0x38: ('leave an item', 1, 'one of item n is won after the fight | HIGH (the list of 800AEF34)'),
     0x39: ('set 800EE475', 0, 'open'),
     0x3A: ('fighter can be aimed at', 1, 'clears mark 40h of fighter n | HIGH'),
     0x3B: ('bring in to', 2, 'slot a of the battle enters as fighter b | MEDIUM'),
@@ -83,20 +83,20 @@ QUESTIONS = {
     4: 'fighter a has (b = 0) or has not (b = 3) status c | HIGH', 5: 'anyone of group a has, or nobody has, status c | HIGH',
     6: 'how many of group a still stand | HIGH', 7: 'the level of fighter a | HIGH', 8: 'someone with number c is in the fight (b = 0) or not (3) | HIGH',
     9: 'someone with number c stands (b = 0) or not (3) | HIGH', 10: 'what hit it last, by a: 0 the kind of action, 1 the element, 2 and 3 open, 4 the number of the action, 5 a bit of its statuses, CBh who did it | MEDIUM',
-    14: 'the stage of its level (0 to 2) | HIGH', 15: 'fighter c stands (b = 0) or not (3) | HIGH', 16: 'a member of the party is, by c, a guest or not | LOW',
+    14: 'the stage of its level (0 to 2) | HIGH', 15: 'fighter c stands (b = 0) or not (3) | HIGH', 16: 'a character of the party is, by c, a guest or not | LOW',
     17: 'one of its four tenths is above 63 | LOW', 18: 'bit c of the kept byte 8007809A | MEDIUM', 19: 'the countdown is at zero (b = 0) or not (3) | MEDIUM',
-    20: 'every standing member has status c | HIGH',
+    20: 'every standing character has status c | HIGH',
 }
 for _k in range(0x50, 0x58): QUESTIONS[_k] = 'kept number %Xh | HIGH' % _k
 for _k in range(0x60, 0x68): QUESTIONS[_k] = 'battle number %Xh | HIGH' % _k
 for _k in range(0xDC, 0xE4): QUESTIONS[_k] = 'own number %Xh of fighter a | HIGH' % _k
 HOW = ('=', '<', '>', '!=', '<=', '>=')
 #: the byte after command 04
-AIMS = {200: 'itself', 201: 'a member by chance', 202: 'a monster by chance', 203: 'the one who hit it last', 204: 'the whole party', 205: 'all monsters', 206: 'everyone', 207: 'another monster by chance',
+AIMS = {200: 'itself', 201: 'a character by chance', 202: 'a monster by chance', 203: 'the one who hit it last', 204: 'the whole party', 205: 'all monsters', 206: 'everyone', 207: 'another monster by chance',
         208: 'the whole party, with mark 2000h', 209: 'the slot brought in last'}
 
 
-def who(n, group=False): return ('the party' if n == 200 else 'the monsters' if n == 201 else 'those with number %d' % n) if group else 'itself' if n == 200 else 'the one who hit it last' if n == 203 else 'own number %Xh' % n if 0xDC <= n <= 0xE3 else 'monster %d' % (n - 16) if 16 <= n < 200 else 'member %d' % n if n < 16 else str(n)
+def who(n, group=False): return ('the party' if n == 200 else 'the monsters' if n == 201 else 'those with number %d' % n) if group else 'itself' if n == 200 else 'the one who hit it last' if n == 203 else 'own number %Xh' % n if 0xDC <= n <= 0xE3 else 'monster %d' % (n - 16) if 16 <= n < 200 else 'character %d' % n if n < 16 else str(n)
 
 
 class Script:

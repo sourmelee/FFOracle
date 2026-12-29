@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Final Fantasy IX, PlayStation: the rules of members, spoils and battle, run beside the program on a bench.
+"""Final Fantasy IX, PlayStation: the rules of characters, spoils and battle, run beside the program on a bench.
 
-  python3 -B tools/ff9_rules.py DISC --bench [--cases 40]         rules against the program, by chance values: members, equipment, every rule of battle
-  python3 -B tools/ff9_rules.py DISC --member 0 --level 30        the values of a member of that level
+  python3 -B tools/ff9_rules.py DISC --bench [--cases 40]         rules against the program, by chance values: characters, equipment, every rule of battle
+  python3 -B tools/ff9_rules.py DISC --character 0 --level 30        the values of a character of that level
   python3 -B tools/ff9_rules.py --rules                           what each rule of battle does
 
-A rule of battle is the number in an action's, a thing's or a weapon's row (`rule`); `act` is the routine 800B44C0 of the battle program with its helpers 800B7954 to 800BF558.
+A rule of battle is the number in an action's, an item's or a weapon's row (`rule`); `act` is the routine 800B44C0 of the battle program with its helpers 800B7954 to 800BF558.
 Chance is one byte B of the program's row of chance bytes; where the program wants more than a byte it sets the same byte twice, B x 257, and takes the rest of a division: so "N in 100" is not
 quite N in 100 (`odds`). Evidence: docs/games/ff9-psx-rules.md. Read-only.
 """
@@ -39,13 +39,13 @@ def more(v): return s16(s16(v) * 3 >> 1)                                        
 def div(a, b): return int(a / b) if abs(a) < 1 << 50 else (abs(a) // abs(b)) * (1 if (a < 0) == (b < 0) else -1)
 
 
-# -- members ---------------------------------------------------------------------------------------------------------------------------------------
+# -- characters ---------------------------------------------------------------------------------------------------------------------------------------
 KEPT = ('speed', 'strength', 'magic', 'spirit')
 WHO = {**{i: i for i in range(8)}, 16: 0, 8: 8, 9: 8, 17: 8, 10: 9, 11: 9, 18: 9, 12: 10, 13: 10, 19: 10, 14: 11, 15: 11}      # 80033964: command set -> row of base values
 
 
-class Member:
-    """What the rules need of a member's record of 90h bytes (the offsets stand in FIELDS)."""
+class Character:
+    """What the rules need of a character's record of 90h bytes (the offsets stand in FIELDS)."""
     FIELDS = dict(marks=(0x0A, 'B'), level=(0x0B, 'B'), experience=(0x0C, 'I'), hp=(0x10, 'H'), mp=(0x12, 'H'), stones=(0x17, 'B'), hp_max=(0x18, 'H'), mp_max=(0x1A, 'H'), stones_max=(0x1F, 'B'), values=(0x24, '8B'), hp_own=(0x2C, 'H'), mp_own=(0x2E, 'H'),
                   own=(0x30, '4B'), looks=(0x34, 'I'), worn=(0x39, '5B'), kept=(0x3E, '5H'), points=(0x58, '48B'), support=(0x88, '2I'))
 
@@ -68,18 +68,18 @@ class Rules:
     def __init__(self, tables):
         t = self.t = tables; self.base = [tuple(r.values()) for r in t.rows('base')]; self.levels = [(r['hp'], r['mp']) for r in t.rows('levels')]; self.need = [r['experience'] for r in t.rows('experience')]
         F = {n: t.tables[n]['fields'] for n in t.tables}; raw = lambda n: [Q.values(F[n], t.bytes(n)[i * t.tables[n]['record']:]) for i in range(t.tables[n]['count'])]
-        self.things, self.bonuses, self.defences, self.weapons, self.support, self.points, self.effects = map(raw, ('things', 'bonuses', 'defences', 'weapons', 'support', 'ability_points', 'effects'))
+        self.items, self.bonuses, self.defences, self.weapons, self.support, self.points, self.effects = map(raw, ('items', 'bonuses', 'defences', 'weapons', 'support', 'ability_points', 'effects'))
         self.actions, self.statuses = raw('actions'), raw('statuses'); self.sets = [r['statuses'] for r in raw('status_sets')]
         self.memory = t.bytes('status_sets')
 
     # levels: 80032C4C with 80034A64, 80034B50, 80034C64, 80034D78, 80034E80, 80034F7C, 80034FD4
     def level(self, m, level, full=False, earned=False):
-        """The member reaches `level`; `earned` after a battle, when what is worn leaves its mark, else by the story. The program means the 3, 3, 1 and 5 for one who has no magic stone
+        """The character reaches `level`; `earned` after a battle, when what is worn leaves its mark, else by the story. The program means the 3, 3, 1 and 5 for one who has no magic stone
         to spare, but it has set the stones to nothing just before it looks: everybody gets them."""
         if not earned and m.level != level: m.experience = self.need[level - 1]
         hp, mp = m.hp, m.mp; m.level = level; used = (m.stones_max - m.stones); base = self.base[WHO[m.set]]
         if earned:
-            for i, n in enumerate(KEPT): m.kept[i] = m.kept[i] + sum(self.bonuses[self.things[w]['bonus']][n] for w in m.worn if w != 255) + (0, 3, 3, 1)[i] & 0xFFFF
+            for i, n in enumerate(KEPT): m.kept[i] = m.kept[i] + sum(self.bonuses[self.items[w]['bonus']][n] for w in m.worn if w != 255) + (0, 3, 3, 1)[i] & 0xFFFF
             m.kept[4] = m.kept[4] + 5 & 0xFFFF
         m.own = [min(50, base[0] + level // 10 + (m.kept[0] >> 5)), min(99, base[1] + level * 3 // 10 + (m.kept[1] >> 5)), min(99, base[2] + level * 3 // 10 + (m.kept[2] >> 5)), min(50, base[3] + level * 3 // 20 + (m.kept[3] >> 5))]
         m.hp_own = m.hp_max = min(9999, self.levels[level - 1][0] * m.own[1] // 50); m.mp_own = m.mp_max = min(999, self.levels[level - 1][1] * m.own[2] // 100)
@@ -91,12 +91,12 @@ class Rules:
 
     # equipment: 80032E84 by way of 8003384C
     def wear(self, m):
-        """The eight values and the most HP and MP, from the member's own values, what is worn and four support abilities."""
+        """The eight values and the most HP and MP, from the character's own values, what is worn and four support abilities."""
         v = list(m.own); guard = [0, 0, 0, 0]; hp, mp = m.hp_own, m.mp_own
         for w in m.worn[1:]:
             if 88 <= w < 224: guard = [a + b for a, b in zip(guard, self.defences[w - 88].values())]
         for w in m.worn:
-            if w != 255: b = self.bonuses[self.things[w]['bonus']]; v = [a + b[n] & 0xFF for a, n in zip(v, KEPT)]
+            if w != 255: b = self.bonuses[self.items[w]['bonus']]; v = [a + b[n] & 0xFF for a, n in zip(v, KEPT)]
         if m.has(0xC5): hp += hp // 10
         if m.has(0xC6): hp += hp // 5
         if m.has(0xC7): mp += mp // 10
@@ -113,10 +113,10 @@ class Rules:
 
     # spoils: the program of folder 0, file 101
     def learn(self, m, points):
-        """801F1A04: every worn thing gives the points to each ability it teaches. The abilities now known."""
+        """801F1A04: every worn item gives the points to each ability it teaches. The abilities now known."""
         out = []
         for w in m.worn:
-            for a in self.things[w]['teaches'] if w != 255 else ():
+            for a in self.items[w]['teaches'] if w != 255 else ():
                 i = next((i for i in range(48) if self.points[m.set * 48 + i]['ability'] == a), None) if a else None
                 if i is None: continue
                 need = self.points[m.set * 48 + i]['points']
@@ -126,15 +126,15 @@ class Rules:
         return out
 
 
-def share(experience, points, gil, members):
-    """801F0C0C, 801F26F8, 801F20A8, 801F2BBC: [(experience, points)] of the members, and the gil. A member is (its support abilities, does it get anything: not who is dead, petrified, a zombie or has a virus); the experience is parted among those who do.
+def share(experience, points, gil, characters):
+    """801F0C0C, 801F26F8, 801F20A8, 801F2BBC: [(experience, points)] of the characters, and the gil. A character is (its support abilities, does it get anything: not who is dead, petrified, a zombie or has a virus); the experience is parted among those who do.
     Level Up brings a half more, Ability Up twice the points; Millionaire a half more gil, once, also from somebody who has fallen."""
-    each = experience // max(1, sum(1 for _, ok in members if ok))
-    return [(each + (each >> 1 if 0xEB in have else 0), points * (2 if 0xEC in have else 1)) if ok else (0, 0) for have, ok in members], gil + (gil >> 1 if any(0xED in have for have, _ in members) else 0)
+    each = experience // max(1, sum(1 for _, ok in characters if ok))
+    return [(each + (each >> 1 if 0xEB in have else 0), points * (2 if 0xEC in have else 1)) if ok else (0, 0) for have, ok in characters], gil + (gil >> 1 if any(0xED in have for have, _ in characters) else 0)
 
 
 def leavings(leaves, card, chance, have_card=False):
-    """800C12CC: what a beaten monster leaves: the first thing always; besides it one of the others, the last 1 in 256, the third 32, the second 96; then a card, 32 in 256, if none has been won yet."""
+    """800C12CC: what a beaten monster leaves: the first item always; besides it one of the others, the last 1 in 256, the third 32, the second 96; then a card, 32 in 256, if none has been won yet."""
     out = []; left = list(leaves)
     for i, n in ((3, 1), (2, 32), (1, 96)):
         if chance() < n and left[i] != 255: out.append(left[i]); break
@@ -144,23 +144,23 @@ def leavings(leaves, card, chance, have_card=False):
 
 # -- battle ----------------------------------------------------------------------------------------------------------------------------------------
 class Unit:
-    """One who fights. Values are the program's: `guard` 6C, `evade` 6D, `magic_guard` 6E, `magic_evade` 6F; `support` the two words of support abilities; `row` 1 in front, 0 behind (members), `turned` the way it looks."""
+    """One who fights. Values are the program's: `guard` 6C, `evade` 6D, `magic_guard` 6E, `magic_evade` 6F; `support` the two words of support abilities; `row` 1 in front, 0 behind (characters), `turned` the way it looks."""
     KEYS = dict(speed=0x30, strength=0x31, magic=0x32, spirit=0x33, guard=0x6C, evade=0x6D, magic_guard=0x6E, magic_evade=0x6F, none=0x70, absorbs=0x71, half=0x72, weak=0x73, trance=0x78, stronger=0x79, level=0x7A, tempo=0x2E)
     WORDS = dict(never=0x34, always=0x38, now=0x3C)
     HALVES = dict(hp=0x28, mp=0x2A, shown=0x7E, lost_hp=0x80, lost_mp=0x82)
 
     def __init__(self, **k):
         for n in list(self.KEYS) + list(self.WORDS) + list(self.HALVES): setattr(self, n, 0)
-        self.hp_max = self.mp_max = 1; self.support = [0, 0]; self.weapon = dict(marks=0, statuses=0, rule=1, power=0, element=0, rate=0); self.member = True; self.number = 0; self.row = 1; self.turned = 0; self.family = 0; self.things = [255] * 4; self.wand = 1; self.group = 0
+        self.hp_max = self.mp_max = 1; self.support = [0, 0]; self.weapon = dict(marks=0, statuses=0, rule=1, power=0, element=0, rate=0); self.character = True; self.number = 0; self.row = 1; self.turned = 0; self.family = 0; self.items = [255] * 4; self.wand = 1; self.group = 0
         self.gone = self.still = False; self.first_row = 1; self.ticks = [0, 0, 0]; self.last = [0] * 16; self.blue = 0
         for n, v in k.items(): setattr(self, n, v)
 
     def can(self, n): return self.support[n >> 5] >> (n & 31) & 1                                    # a support ability by its row
-    def of(self, family): return 0 if self.member else self.family & family                         # 800C1E88
+    def of(self, family): return 0 if self.character else self.family & family                         # 800C1E88
 
 
 class Deed:
-    """What is being done: `row` the action (or the thing's effect), `command`, `number` the ability or thing, `spread` 1 when it is aimed at a whole side, `marks` the other bits of its word."""
+    """What is being done: `row` the action (or the item's effect), `command`, `number` the ability or item, `spread` 1 when it is aimed at a whole side, `marks` the other bits of its word."""
     def __init__(self, row, command=0, number=0, spread=0, marks=0, targets=1): self.row = row; self.command = command; self.number = number; self.spread = spread; self.marks = marks; self.targets = targets
 
 
@@ -179,8 +179,8 @@ class Battle:
     def two(self): return self._chance() * 257                                                      # one byte, twice
     def upto(self, n): return self.two() % n                                                         # 0 .. n - 1, uneven
     def percent(self): return self.two() % 100
-    def owned(self, thing): return self.stock.get(thing, 0)
-    def alive(self, member): return sum(1 for u in self.units if u.member == member and not u.gone and not u.now & DEAD)
+    def owned(self, item): return self.stock.get(item, 0)
+    def alive(self, character): return sum(1 for u in self.units if u.character == character and not u.gone and not u.now & DEAD)
 
     # -- statuses ------------------------------------------------------------------------------------------------------------------------------------
     def add(self, u, bit):
@@ -196,7 +196,7 @@ class Battle:
         if not bit & (MINI | HASTE | SLOW | PETRIFIED): u.now |= bit
         if n == 0: u.now |= bit; self.log.append(('stone', u))
         elif bit == ZOMBIE:
-            if u.member and not u.now & TRANCE: u.trance = 0
+            if u.character and not u.now & TRANCE: u.trance = 0
         elif bit == DEAD:
             if u.hp: u.shown |= 0x40; self.fall(u)
         elif bit in (HASTE, SLOW):
@@ -264,12 +264,12 @@ class Battle:
 
     def places(self, by, on, w):
         """800BA534: from behind one half more; half when both stand behind."""
-        if by.turned == on.turned or self.surprise and on.member: w.factor = more(w.factor)
-        if not (by.member and (by.can(11) or by.weapon['marks'] & 2)) and abs(by.row - on.row) > 1: w.factor = half(w.factor)
+        if by.turned == on.turned or self.surprise and on.character: w.factor = more(w.factor)
+        if not (by.character and (by.can(11) or by.weapon['marks'] & 2)) and abs(by.row - on.row) > 1: w.factor = half(w.factor)
 
     def killers(self, by, on, w):
         """800B8A24: the seven killers against their kind, and MP Attack."""
-        if not on.member and any(by.can(13 + i) and on.family >> (7 - i) & 1 for i in range(8)): w.factor = more(w.factor)
+        if not on.character and any(by.can(13 + i) and on.family >> (7 - i) & 1 for i in range(8)): w.factor = more(w.factor)
         if by.can(12) and s16(by.mp) > 0: w.factor = more(w.factor); w.marks |= 4
 
     def critical(self, by, w):
@@ -319,10 +319,10 @@ class Battle:
         w.their |= 1 | (2 if w.marks & 8 else 0); w.hp = min(9999, n)
 
     def blow(self, by, on, w):
-        """800B8E9C: the damage of a weapon; a cure with the Healer ability or the healing racket [LOW: thing 60]."""
+        """800B8E9C: the damage of a weapon; a cure with the Healer ability or the healing racket [LOW: item 60]."""
         w.their |= 1; n = min(9999, self.product(w))
         if w.marks & 8: w.their |= 2
-        elif by.member and (by.can(24) or by.wand == 0x3C) and not on.now & ZOMBIE and not on.of(0x10): w.their |= 2; on.turned = on.member << 11
+        elif by.character and (by.can(24) or by.wand == 0x3C) and not on.now & ZOMBIE and not on.of(0x10): w.their |= 2; on.turned = on.character << 11
         w.hp = n
 
     def portion(self, on, d, w):
@@ -341,7 +341,7 @@ class Battle:
     def miss(self, w, n=1): w.marks |= n; return False
     def not_boss(self, on, w, n=1): return self.miss(w, n) if on.now & UNMOVED else True             # 800B9D34 (1), 800B9E50 (40h)
     def alive_(self, on, w): return self.miss(w) if on.now & (PETRIFIED | DEAD) else True           # 800B9DA4
-    def member_(self, on, w): return True if on.member else self.miss(w)                             # 800B9D6C
+    def character_(self, on, w): return True if on.character else self.miss(w)                             # 800B9D6C
     def raisable(self, on, w): return self.miss(w) if on.now & PETRIFIED or on.now & (DEAD | ZOMBIE) == DEAD | ZOMBIE else True                                                                    # 800B9DDC
     def another(self, by, on, w): return True if by is not on else self.miss(w)                      # 800B9E20
 
@@ -393,7 +393,7 @@ class Battle:
     def kill(self, on, d, w):
         """800B8FF8: power 0 kills, else that many HP are left."""
         if d.row['power'] == 0: self.fall(on)
-        elif not on.now & DEAD: w.marks |= 0x80; on.hp = d.row['power']; on.turned = on.member << 11
+        elif not on.now & DEAD: w.marks |= 0x80; on.hp = d.row['power']; on.turned = on.character << 11
         else: w.marks |= 1
 
     def level_of(self, on, d, w): return True if on.level % d.row['rate'] == 0 else self.miss(w)     # 800B9CDC
@@ -445,7 +445,7 @@ class Battle:
             if self.undead(on):
                 self.cast(by, on, d, w)
                 if self.lands(w): self.fall(on)
-            elif self.member_(on, w): w.hp = min(9999, on.hp_max * (on.spirit + P) // (50 if by.can(33) else 100)); w.their |= 3; self.heal(on, self.r.sets[d.row['statuses']], w)
+            elif self.character_(on, w): w.hp = min(9999, on.hp_max * (on.spirit + P) // (50 if by.can(33) else 100)); w.their |= 3; self.heal(on, self.r.sets[d.row['statuses']], w)
         elif rule == 14:
             if not self.not_boss(on, w, 0x40): return w
             if self.undead(on):
@@ -531,13 +531,13 @@ class Battle:
         elif rule == 40:
             w.their = 1; w.hp = min(9999, on.hp_max - on.hp)
             for u in self.units:
-                if not u.gone and not u.member: self.apply(by, u, d, w)
+                if not u.gone and not u.character: self.apply(by, u, d, w)
             return None
         elif rule == 41:
             if on.now & DEAD: self.miss(w); return w
             w.own = 0x18; w.own_mp = self.upto(on.level * 2)
             for u in self.units:
-                if not u.gone and u.member: self.apply(u, on, d, w)
+                if not u.gone and u.character: self.apply(u, on, d, w)
             return None
         elif rule == 42:
             if not self.awake(on, w): return w
@@ -560,7 +560,7 @@ class Battle:
             if rule == 48: self.blow(by, on, w)
             else: n = max(1, s16(w.power) - s16(w.guard)); w.their |= 1; w.factor = max(4, s16(w.factor)); w.hp = min(9999, n * w.factor // self.alive(False))
         elif rule == 49:
-            i = 0x49 if on.member else 0x48; w.nested = self.act(13 if on.member else 9, by, on, Deed(self.r.actions[i], d.command, i, 0, d.marks & 0x400)); return None
+            i = 0x49 if on.character else 0x48; w.nested = self.act(13 if on.character else 9, by, on, Deed(self.r.actions[i], d.command, i, 0, d.marks & 0x400)); return None
         elif rule == 50:
             if not self.alive_(on, w): return w
             r = self.percent()
@@ -574,9 +574,9 @@ class Battle:
             w.nested = self.act(self.r.effects[P - 224]['rule'], by, on, Deed(self.r.actions[0], 0x0E, P)); self.log.append(('used', P)); return None
         elif rule == 53: w.their = 1; w.hp = (7, 77, 777, 7777)[self.byte() % 4] if by.hp % 10 == 7 else 1
         elif rule == 54:
-            if not on.member and self.marks >> 2 & 1: self.miss(w); return w
-            on.turned = by.member << 11
-            if on.member and on.first_row != on.row: self.other_row(on)
+            if not on.character and self.marks >> 2 & 1: self.miss(w); return w
+            on.turned = by.character << 11
+            if on.character and on.first_row != on.row: self.other_row(on)
         elif rule == 55: self.other_row(on)
         elif rule in (56, 57, 58, 59, 60, 61, 65, 106): self.deeds(rule, by, on, d, w); return None if rule == 61 else w
         elif rule in (62, 73):
@@ -602,7 +602,7 @@ class Battle:
             if self.undead(on):
                 on.hp = self.byte() % 10
                 if not on.hp: self.fall(on)
-            elif self.member_(on, w):
+            elif self.character_(on, w):
                 if on.now & DEAD: on.hp = self.byte() % 10 + 1
                 self.heal(on, self.r.effects[d.number - 224]['statuses'], w)
         elif rule in (74, 75): w.their = 3 if rule == 74 else 1; w.hp = self.r.effects[d.number - 224]['power'] * (self.owned(d.number) + 1)
@@ -690,7 +690,7 @@ class Battle:
     def other_row(self, on): on.row = 0 if on.row else 1; self.log.append(('row', on))
 
     def robs(self, d):
-        thing = d.row['rate']; self.log.append(('loses', thing) if self.owned(thing) else ('says', 10))
+        item = d.row['rate']; self.log.append(('loses', item) if self.owned(item) else ('says', 10))
 
     def deeds(self, rule, by, on, d, w):
         if rule == 59:
@@ -702,15 +702,15 @@ class Battle:
 
     def steal(self, by, on, w):
         """Rule 58 with 800B7F20."""
-        if all(t == 255 for t in on.things): self.log.append(('says', 11)); return
+        if all(t == 255 for t in on.items): self.log.append(('says', 11)); return
         if not by.can(62):                                                                           # without Bandit
             r = self.two()
             if r % (by.level + by.spirit) < r % on.level: self.log.append(('says', 10)); return
         if not by.can(22): i = next((i for i, n in ((3, 1), (2, 16), (1, 64)) if self.byte() < n), 0)
-        else: i = next((i for i, n in ((3, 32), (2, 32), (1, 64)) if on.things[i] != 255 and self.byte() < n), 0)      # Master Thief passes over what is not there
-        thing = on.things[i]
-        if thing == 255: self.log.append(('says', 10)); return
-        on.things[i] = 255; self.thefts = min(9999, self.thefts + 1); self.log.append(('gets', thing))
+        else: i = next((i for i, n in ((3, 32), (2, 32), (1, 64)) if on.items[i] != 255 and self.byte() < n), 0)      # Master Thief passes over what is not there
+        item = on.items[i]
+        if item == 255: self.log.append(('says', 10)); return
+        on.items[i] = 255; self.thefts = min(9999, self.thefts + 1); self.log.append(('gets', item))
         if by.can(61): w.their |= 1; w.hp = self.two() % (by.level * on.level >> 1)
         if by.can(23): self.gil = min(9999999, self.gil + self.two() % ((by.level * on.level >> 2) + 1))
 
@@ -723,7 +723,7 @@ class Battle:
     # -- what comes of it ----------------------------------------------------------------------------------------------------------------------------
     def apply(self, by, on, d, w):
         """800B7954: takes and gives HP and MP; what changes in the target's statuses because it was struck."""
-        if on.member and not by.member: self.answer(on, by, d)
+        if on.character and not by.character: self.answer(on, by, d)
         if w.marks & 0x40: on.shown |= 0x80; return
         if w.marks & 1:
             on.shown |= 0x20
@@ -755,7 +755,7 @@ class Battle:
         """800BDB20."""
         if u.now & DEAD: u.shown = 0x20; return
         if u.now & PETRIFIED: u.lost_hp = 0; return
-        u.turned = u.member << 11; u.hp = max(0, u.hp - s16(n)) if s16(n) < u.hp else 0; u.lost_hp = n & 0xFFFF
+        u.turned = u.character << 11; u.hp = max(0, u.hp - s16(n)) if s16(n) < u.hp else 0; u.lost_hp = n & 0xFFFF
         if u.hp == 0: self.fall(u)
 
     def mend(self, u, n):
@@ -780,7 +780,7 @@ JEWELS = {0x31: 0xE9, 0x33: 0xEA, 0x35: 0xE7, 0x3C: 0xE2, 0x3E: 0xE0, 0x40: 0xEB
 
 # -- the bench -------------------------------------------------------------------------------------------------------------------------------------
 class Bench:
-    """The program with made-up members and monsters. What only draws, speaks or queues is stood in for by a note in `log`."""
+    """The program with made-up characters and monsters. What only draws, speaks or queues is stood in for by a note in `log`."""
     G, S, B, UNITS, DEED, CHANCE = 0x80140000, 0x80141000, 0x80144000, 0x80148000, 0x80150000, 0x8007B724
 
     def __init__(self, tables):
@@ -795,10 +795,10 @@ class Bench:
 
     def refill(self, m): raise RuntimeError('the chance bytes ran out')
 
-    # members
-    def member(self, routine, m, *args, who=0):
-        """Runs a routine on a member's record; the new record."""
-        M = self.m; at = self.S + who * 0x90 + 0x3C; self._w(0x8006794C, self.G); self._w(self.G + 0x1C, self.S); M.write(at, m.pack()); M.call(routine, *args); return Member(M.bytes(at, 0x90))
+    # characters
+    def character(self, routine, m, *args, who=0):
+        """Runs a routine on a character's record; the new record."""
+        M = self.m; at = self.S + who * 0x90 + 0x3C; self._w(0x8006794C, self.G); self._w(self.G + 0x1C, self.S); M.write(at, m.pack()); M.call(routine, *args); return Character(M.bytes(at, 0x90))
 
     # battle
     def put(self, units, by, on, d, chance, battle):
@@ -815,8 +815,8 @@ class Bench:
             w(a + 0x9C, a + 0x300); w(a + 0x350, a + 0x360); w(a + 0xA4, a + 0x280); w(a + 0xC4, a + 0x380); w(a + 0x380, u.support[0]); w(a + 0x384, u.support[1]); q = u.weapon; M.write(a + 0x240, struct.pack('<BBHBBBB', q['marks'], q['statuses'], 0, q['rule'], q['power'], q['element'], q['rate']))
             h(a + 0x280 - 0x40, u.weapon['marks'] | u.weapon['statuses'] << 8); h(a + 0x100 + 0x40 * 6, u.hp_max); h(a + 0x100 + 0x40 * 6 + 2, u.mp_max)
             w(a + 0x24, a + 0x390); h(a + 0x390, u.hp_max); h(a + 0x392, u.mp_max); w(a + 0x74, a + 0x3A0); M.write(a + 0x3A0, struct.pack('<BBHBBBB', q['marks'], q['statuses'], 0, q['rule'], q['power'], q['element'], q['rate']))
-            w(a + 0x68, u.member | u.number << 1 | u.row << 8 | u.still << 25 | (not u.gone) << 28); h(a + 0x100 + 0x40 * 2 + 0x22, u.turned); h(a + 0xB0, 1 << i)
-            w(info, mon); b(mon + 2, u.family); b(mon + 0x27, u.blue); M.write(info + 8, bytes(u.things)); b(self.S + u.number * 0x90 + 0x75, u.wand); w(self.S + u.number * 0x90 + 0x70, u.first_row << 9); b(self.S + u.number * 0x90 + 0x46, u.group)
+            w(a + 0x68, u.character | u.number << 1 | u.row << 8 | u.still << 25 | (not u.gone) << 28); h(a + 0x100 + 0x40 * 2 + 0x22, u.turned); h(a + 0xB0, 1 << i)
+            w(info, mon); b(mon + 2, u.family); b(mon + 0x27, u.blue); M.write(info + 8, bytes(u.items)); b(self.S + u.number * 0x90 + 0x75, u.wand); w(self.S + u.number * 0x90 + 0x70, u.first_row << 9); b(self.S + u.number * 0x90 + 0x46, u.group)
         a = self.DEED; e = d.row; M.write(a + 0x20, struct.pack('<IBBBBBBBBHH', e['aim'], e.get('rule', 0), e['power'], e['element'], e['rate'], e.get('how', 0), e.get('statuses', 0) & 0xFF, 0, 0, 0, 0)); w(a + 4, by.at); w(a + 8, a + 0x20); h(a + 12, d.targets); b(a + 14, d.command); b(a + 15, d.number); w(a + 16, d.spread | d.marks)
         M.write(self.CHANCE, bytes(chance)); w(0x8007B720, self.CHANCE)
 
@@ -825,37 +825,37 @@ class Bench:
         self.log.clear(); self.put(units, by, on, d, chance, battle); self.m.call(0x800B44C0, by.at, on.at, self.DEED, rule); return [self.look(u) for u in units], self.m._get(0x8007B720, 4) - self.CHANCE
 
     def leavings(self, leaves, card, chance, have):
-        """800C12CC on a monster's record of the battle state; the list of things and the card won."""
+        """800C12CC on a monster's record of the battle state; the list of items and the card won."""
         M = self.m; a = self.UNITS; M.write(a, bytes(0x50)); M.write(a + 0x48, bytes(leaves)); self._w(a + 0x4C, card); M.write(0x800FDF30, bytes(12) + b'\xff' * 16); self._b(0x800FDF4C, 3 if have else 255); M.write(self.CHANCE, bytes(chance)); self._w(0x8007B720, self.CHANCE); M.call(0x800C12CC, a)
         got = M.bytes(0x800FDF3C, 16); won = M.bytes(0x800FDF4C, 1)[0]; return [x for x in got if x != 255], None if have or won == 255 else won
 
-    def spoils(self, members, points, experience, gil, alive):
+    def spoils(self, characters, points, experience, gil, alive):
         """The program 0/101: 801F0C0C, then for each its experience and points; what they learn."""
         M = self.m; M.load(Q.MENU, self.t.file('0/101')); M.hooks[0x800625F8] = lambda m: 0; M.hooks[0x801F21DC] = lambda m: self.log.append((m.r[4], m.r[5] & 255)) or 0; self._w(0x8006794C, self.G); self._w(self.G + 0x1C, self.S)
-        for i, m in enumerate(members): at = self.S + i * 0x90 + 0x3C; M.write(at, m.pack()); self._w(self.S + 0x54C + 4 * i, at)
+        for i, m in enumerate(characters): at = self.S + i * 0x90 + 0x3C; M.write(at, m.pack()); self._w(self.S + 0x54C + 4 * i, at)
         self._w(0x800FDF30, gil); self._w(0x800FDF34, experience); self._h(0x800FDF38, points); self._b(0x800FDF3A, sum(1 << i for i, x in enumerate(alive) if x)); M.write(0x800FDF3C, b'\xff' * 17); M.call(0x801F0C0C); M.call(0x801F2BBC); out = []; self.log.clear()
         for i in range(4):
             if alive[i]: a, b = M.call(0x801F26F8, i), M.call(0x801F20A8, i); M.call(0x801F1A04, i, b); out.append((a, b))
             else: out.append((0, 0))
-        return out, M._get(0x801F7B18, 4), [Member(M.bytes(self.S + i * 0x90 + 0x3C, 0x90)).points for i in range(4)], list(self.log)
+        return out, M._get(0x801F7B18, 4), [Character(M.bytes(self.S + i * 0x90 + 0x3C, 0x90)).points for i in range(4)], list(self.log)
 
     def look(self, u):
         g = self.m._get; a = u.at; out = {n: g(a + o, 1) for n, o in Unit.KEYS.items()}; out.update({n: g(a + o, 4) for n, o in Unit.WORDS.items()}); out.update({n: g(a + o, 2) for n, o in Unit.HALVES.items()}); f = g(a + 0x68, 4)
-        out['row'] = f >> 8 & 3; out['ticks'] = [g(a + 0x40 + 2 * i, 2) for i in range(3)]; out['last'] = [g(a + 0x46 + 2 * i, 2) for i in range(16)]; out['things'] = list(self.m.bytes(self.B + 0x488 + u.number * 0x18 + 8, 4)); return out
+        out['row'] = f >> 8 & 3; out['ticks'] = [g(a + 0x40 + 2 * i, 2) for i in range(3)]; out['last'] = [g(a + 0x46 + 2 * i, 2) for i in range(16)]; out['items'] = list(self.m.bytes(self.B + 0x488 + u.number * 0x18 + 8, 4)); return out
 
 
-def plain(u): out = {n: getattr(u, n) & (0xFF if n in Unit.KEYS else 0xFFFF if n in Unit.HALVES else 0xFFFFFFFF) for t in (Unit.KEYS, Unit.WORDS, Unit.HALVES) for n in t}; out.update(row=u.row, ticks=u.ticks, last=u.last, things=u.things); return out
+def plain(u): out = {n: getattr(u, n) & (0xFF if n in Unit.KEYS else 0xFFFF if n in Unit.HALVES else 0xFFFFFFFF) for t in (Unit.KEYS, Unit.WORDS, Unit.HALVES) for n in t}; out.update(row=u.row, ticks=u.ticks, last=u.last, items=u.items); return out
 
 
 SAME = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 58, 59, 60, 62, 63, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 84, 85, 86, 87,
         88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 107, 108, 109]
 
 
-def someone(rng, R, i, member):
-    pick = lambda *n: 0 if rng.random() < .6 else rng.choice(n); bits = lambda n, p: sum(1 << i for i in range(n) if rng.random() < p); hp = rng.choice([50, 400, 2500, 9999, 30000 if not member else 9999]); mp = rng.choice([0, 20, 300, 999]); s = rng.choice([0, .03, .08]); q = dict(rng.choice(R.weapons)); q['marks'] = rng.randrange(4)
-    u = Unit(member=member, number=i, speed=rng.randrange(1, 51), strength=rng.randrange(1, 100), magic=rng.randrange(1, 100), spirit=rng.randrange(1, 51), guard=rng.randrange(0, 120), evade=rng.choice([0, 5, 30, 80]), magic_guard=rng.randrange(0, 120), magic_evade=rng.choice([0, 5, 30, 80]),
+def someone(rng, R, i, character):
+    pick = lambda *n: 0 if rng.random() < .6 else rng.choice(n); bits = lambda n, p: sum(1 << i for i in range(n) if rng.random() < p); hp = rng.choice([50, 400, 2500, 9999, 30000 if not character else 9999]); mp = rng.choice([0, 20, 300, 999]); s = rng.choice([0, .03, .08]); q = dict(rng.choice(R.weapons)); q['marks'] = rng.randrange(4)
+    u = Unit(character=character, number=i, speed=rng.randrange(1, 51), strength=rng.randrange(1, 100), magic=rng.randrange(1, 100), spirit=rng.randrange(1, 51), guard=rng.randrange(0, 120), evade=rng.choice([0, 5, 30, 80]), magic_guard=rng.randrange(0, 120), magic_evade=rng.choice([0, 5, 30, 80]),
              none=pick(1, 8, 64), absorbs=pick(1, 2, 16), half=pick(1, 4, 255), weak=pick(1, 32, 255), stronger=pick(1, 255), trance=rng.randrange(255), level=rng.randrange(2, 100), tempo=10, never=bits(32, .04), always=bits(32, .02), now=bits(32, s), hp_max=hp, mp_max=mp, mp=rng.randrange(mp + 1),
-             support=[bits(32, rng.choice([0, .15])), bits(32, rng.choice([0, .15]))] if member else [0, 0], weapon=q, row=rng.randrange(2), turned=rng.choice([0, 0x800]), family=pick(1, 2, 16, 32, 128), things=[rng.choice([255, 236, 1]) for _ in range(4)], wand=rng.choice([1, 8, 60]), group=rng.randrange(16), first_row=rng.randrange(2),
+             support=[bits(32, rng.choice([0, .15])), bits(32, rng.choice([0, .15]))] if character else [0, 0], weapon=q, row=rng.randrange(2), turned=rng.choice([0, 0x800]), family=pick(1, 2, 16, 32, 128), items=[rng.choice([255, 236, 1]) for _ in range(4)], wand=rng.choice([1, 8, 60]), group=rng.randrange(16), first_row=rng.randrange(2),
              still=rng.random() < .1, blue=rng.randrange(78, 100))
     u.hp = rng.randrange(1, hp + 1)
     if u.now & DEAD: u.hp = 0
@@ -867,11 +867,11 @@ def compare(tables, cases, seed=9, only=None, say=print):
     import copy
     rng = random.Random(seed); T = Bench(tables); R = T.r; bad = {}; done = 0
     for case in range(cases if not only else 0):
-        m = Member(); m.level = rng.randrange(1, 99); k = rng.randrange(20); m.looks = k << 12 | 0; m.worn = [rng.choice([255, rng.randrange(224)]) for _ in range(5)]; m.kept = [rng.choice([0, rng.randrange(400), rng.randrange(65536)]) for _ in range(5)]; m.support = [rng.choice([0, rng.getrandbits(32), 0x1E0]) for _ in range(2)]; m.stones_max = rng.randrange(100); m.stones = rng.randrange(m.stones_max + 1)
+        m = Character(); m.level = rng.randrange(1, 99); k = rng.randrange(20); m.looks = k << 12 | 0; m.worn = [rng.choice([255, rng.randrange(224)]) for _ in range(5)]; m.kept = [rng.choice([0, rng.randrange(400), rng.randrange(65536)]) for _ in range(5)]; m.support = [rng.choice([0, rng.getrandbits(32), 0x1E0]) for _ in range(2)]; m.stones_max = rng.randrange(100); m.stones = rng.randrange(m.stones_max + 1)
         m.hp = rng.randrange(1, 9999); m.mp = rng.randrange(999); m.hp_max = 9999; m.mp_max = 999; m.experience = rng.randrange(9999999); new = rng.randrange(1, 100)
         for earned in (0, 1):
-            a = copy.deepcopy(m); R.level(a, new, earned=bool(earned)); b = T.member(0x80032C4C, m, 0, new, 0, earned); done += 1
-            for n in Member.FIELDS:
+            a = copy.deepcopy(m); R.level(a, new, earned=bool(earned)); b = T.character(0x80032C4C, m, 0, new, 0, earned); done += 1
+            for n in Character.FIELDS:
                 if getattr(a, n) != getattr(b, n): bad.setdefault('level %d' % earned, (n, getattr(b, n), getattr(a, n), m.set))
     for case in range(cases if not only else 0):
         leaves = [rng.choice([255, rng.randrange(256)]) for _ in range(4)]; card = rng.choice([255, rng.randrange(100)]); have = rng.random() < .3; chance = [rng.choice([0, 1, 31, 32, 95, 96, rng.randrange(256)]) for _ in range(524)]; done += 1
@@ -879,7 +879,7 @@ def compare(tables, cases, seed=9, only=None, say=print):
         if a != b: bad.setdefault('leavings', (leaves, card, a, b))
         team = []; alive = [rng.random() < .8 for _ in range(4)]
         for i in range(4):
-            m = Member(); m.looks = i | rng.randrange(16) << 12; m.level = 5; m.hp = 50; m.experience = 1000; m.worn = [rng.choice([255, rng.randrange(224)]) for _ in range(5)]; m.support = [rng.getrandbits(32), rng.getrandbits(32)]
+            m = Character(); m.looks = i | rng.randrange(16) << 12; m.level = 5; m.hp = 50; m.experience = 1000; m.worn = [rng.choice([255, rng.randrange(224)]) for _ in range(5)]; m.support = [rng.getrandbits(32), rng.getrandbits(32)]
             m.points = [rng.randrange(R.points[m.set * 48 + j]['points'] + 1) if rng.random() < .5 else 0 for j in range(48)]; team.append(m)
         experience, points, gil = rng.randrange(100000), rng.randrange(12), rng.randrange(60000); a = T.spoils(team, points, experience, gil, alive); shares, money = share(experience, points, gil, [({192 + n for n in range(64) if m.support[n >> 5] >> (n & 31) & 1}, x) for m, x in zip(team, alive)])
         known = [(i, q) for i, m in enumerate(team) if alive[i] for q in R.learn(m, shares[i][1])]
@@ -910,24 +910,24 @@ WORDS = {1: 'a blow with the weapon: strength', 2: 'a blow: strength and spirit,
          19: 'a skill: weapon x power / 10', 20: 'a skill against the magic guard', 21: 'magic; past the guard and stronger on somebody of the same level', 22: 'kills whose level can be divided by the rate', 23: 'magic on whose level can be divided by the rate', 24: 'lowers both guards of whose level can be divided', 25: 'kills, or leaves few HP; never misses',
          26: 'power x 100 + rate', 27: 'kills or leaves few HP, if it lands', 28: 'power x 100 + rate, only with 1 HP left', 29: 'the HP the user has lost', 30: 'a third of the most HP of the user, a cure', 31: 'takes any part of the MP', 32: 'a skill that costs an eighth of the most HP', 33: 'halves the guard', 34: 'strength down a quarter',
          35: 'halves the magic guard', 36: 'magic down a quarter', 37: 'mends a share of HP and MP', 38: 'by thrown gil: power, level, spirit and what is owned', 39: 'a skill that takes MP too', 40: 'the HP the target has lost, to every enemy', 41: 'MP for everybody, up to twice the level of the target', 42: 'a thrown weapon', 43: 'raises strength',
-         44: 'raises magic', 45: 'gives itself up: all HP and MP to the others', 46: 'the statuses of the weapon', 48: 'the landing of a jump', 49: 'Phoenix: a blow on them, life for us', 50: 'the Six Dragons: chance fills or empties HP and MP', 51: 'a weakness to the element', 52: 'a thing used on everybody', 53: 'Lucky Seven', 54: 'turns them round',
-         55: 'the other row', 56: 'tries to flee', 57: 'flees', 58: 'steals', 59: 'shows HP, MP, weakness', 60: 'shows what it carries', 61: 'everybody with few HP strikes', 62: 'heals; breaks what is of stone', 63: 'sword and magic', 64: 'nothing', 65: 'eats', 66: 'frogs caught x level', 67: 'things stolen x half the speed', 68: 'dragons slain, squared',
-         69: 'a thing for HP', 70: 'a thing for MP', 71: 'all HP and MP', 72: 'a thing for life', 73: 'a thing against statuses', 74: 'a jewel: power x how many are owned', 75: 'as 74, but hurts', 76: 'a tent: half of HP and MP, perhaps a bite', 77: '9999', 83: 'the landing of a jump on all', 84: 'finds ore', 85: 'a summon: a jewel each makes it stronger',
-         86: 'Atomos', 87: 'Odin', 88: 'blows itself up', 89: 'the two change their HP', 90: 'halves both guards', 91: 'a share of the HP there are', 92: 'gives a thing', 93: 'leaves 1 to 9 HP and brings statuses', 94: 'takes half the magic, doubles its own', 95: 'takes half the strength, doubles its own', 96: 'Trance', 97: 'statuses, but not for some',
+         44: 'raises magic', 45: 'gives itself up: all HP and MP to the others', 46: 'the statuses of the weapon', 48: 'the landing of a jump', 49: 'Phoenix: a blow on them, life for us', 50: 'the Six Dragons: chance fills or empties HP and MP', 51: 'a weakness to the element', 52: 'an item used on everybody', 53: 'Lucky Seven', 54: 'turns them round',
+         55: 'the other row', 56: 'tries to flee', 57: 'flees', 58: 'steals', 59: 'shows HP, MP, weakness', 60: 'shows what it carries', 61: 'everybody with few HP strikes', 62: 'heals; breaks what is of stone', 63: 'sword and magic', 64: 'nothing', 65: 'eats', 66: 'frogs caught x level', 67: 'items stolen x half the speed', 68: 'dragons slain, squared',
+         69: 'an item for HP', 70: 'an item for MP', 71: 'all HP and MP', 72: 'an item for life', 73: 'an item against statuses', 74: 'a jewel: power x how many are owned', 75: 'as 74, but hurts', 76: 'a tent: half of HP and MP, perhaps a bite', 77: '9999', 83: 'the landing of a jump on all', 84: 'finds ore', 85: 'a summon: a jewel each makes it stronger',
+         86: 'Atomos', 87: 'Odin', 88: 'blows itself up', 89: 'the two change their HP', 90: 'halves both guards', 91: 'a share of the HP there are', 92: 'gives an item', 93: 'leaves 1 to 9 HP and brings statuses', 94: 'takes half the magic, doubles its own', 95: 'takes half the strength, doubles its own', 96: 'Trance', 97: 'statuses, but not for some',
          98: 'a blow, but not for some', 99: 'level x power', 100: 'a blow of a monster by strength', 101: 'steals from us', 102: 'a blow that steals', 103: 'brings statuses, always', 104: 'doubles each time', 105: 'any statuses, 1 in 8 each', 106: 'comes back', 107: 'a blow that throws into the other row', 108: 'as 11, not on bosses', 109: 'makes small or big again'}
 
 
 def main():
-    A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc', nargs='?'); A.add_argument('--bench', action='store_true'); A.add_argument('--cases', type=int, default=40); A.add_argument('--member', type=int); A.add_argument('--level', type=int, default=1); A.add_argument('--rules', action='store_true')
+    A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc', nargs='?'); A.add_argument('--bench', action='store_true'); A.add_argument('--cases', type=int, default=40); A.add_argument('--character', type=int); A.add_argument('--level', type=int, default=1); A.add_argument('--rules', action='store_true')
     a = A.parse_args()
     if a.rules:
         for n, w in WORDS.items(): print('%3d  %s' % (n, w))
     if not a.disc: return
     t = Q.Tables(X.Disc(a.disc))
     if a.bench: bad, done = compare(t, a.cases); print('\n'.join('%s: %s' % q for q in bad.items()) or 'ok: %d cases, %d rules of battle, levels, spoils and learning as in the program' % (done, len(SAME))); return bool(bad)
-    if a.member is not None:
-        R = Rules(t); m = Member(); m.looks = a.member << 12; m.worn = list(t.row('worn_at_first', a.member)['worn']); R.level(m, a.level, True)
-        print('%s, level %d: HP %d, MP %d, stones %d; speed %d, strength %d, magic %d, spirit %d; defence %d, evade %d, magic defence %d, magic evade %d; wears %s' % (t.member(WHO[a.member]), a.level, m.hp_max, m.mp_max, m.stones_max, *m.values, ', '.join(map(t.thing, m.worn))))
+    if a.character is not None:
+        R = Rules(t); m = Character(); m.looks = a.character << 12; m.worn = list(t.row('worn_at_first', a.character)['worn']); R.level(m, a.level, True)
+        print('%s, level %d: HP %d, MP %d, stones %d; speed %d, strength %d, magic %d, spirit %d; defence %d, evade %d, magic defence %d, magic evade %d; wears %s' % (t.character(WHO[a.character]), a.level, m.hp_max, m.mp_max, m.stones_max, *m.values, ', '.join(map(t.item, m.worn))))
 
 
 if __name__ == '__main__':

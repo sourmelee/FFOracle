@@ -25,8 +25,8 @@ KEYS = ('L2', 'R2', 'L1', 'R1', '\u25b3', '\u25cb', '\u00d7', '\u25a1', 'Select'
 SIZE = {'n': 1, 'w': 2, 's': 2, 'e': 1, 'p': 1, 'm': 1, 't': 1, 'c': 1, 'j': 1, 'J': 2, 'b': 1, 'B': 2, 'f': 2, 'k': 2, 'v1': 1, 'v2': 2, 's2': 2, 'r': 1}
 SPECIAL = {0xF5: 3, 0xF6: 6, 0xF7: 4, 0xF8: 4, 0xF9: 2, 0xFA: 2, 0xFB: 3, 0xFC: 3, 0xFD: 4, 0xFE: 2, 0xFF: 2}
 BANK = {1: 0, 2: 0, 3: 256, 4: 256, 11: 512, 12: 512, 13: 768, 14: 768, 15: 1024, 7: 1024}
-MENUS = {0: '0', 5: 'end of a disc', 6: 'name of', 7: 'party', 8: 'shop', 9: 'main menu', 14: 'save', 15: 'all Materia is taken', 16: 'the taken Materia comes back', 17: 'Materia and accessory off, member', 18: 'party and gear put away, member',
-         19: 'party and gear come back, member', 21: 'HP of five by what was counted', 22: 'is there all for the Master Materia', 23: 'gives the Master Materia', 24: 'members get what was put away'}
+MENUS = {0: '0', 5: 'end of a disc', 6: 'name of', 7: 'party', 8: 'shop', 9: 'main menu', 14: 'save', 15: 'all Materia is taken', 16: 'the taken Materia comes back', 17: 'Materia and accessory off, character', 18: 'party and gear put away, character',
+         19: 'party and gear come back, character', 21: 'HP of five by what was counted', 22: 'is there all for the Master Materia', 23: 'gives the Master Materia', 24: 'characters get what was put away'}
 _language = None
 
 
@@ -135,7 +135,7 @@ class Field:
         if kind in ('s', 's2'): return str((raw ^ 0x8000) - 0x8000)
         if kind == 'e': return self.people[raw] if raw < len(self.people) else 'person %d' % raw
         if kind == 'p': return 'script %d (urgency %d)' % (raw & 31, raw >> 5)
-        if kind == 'm': return F.MEMBERS[raw] if raw < len(F.MEMBERS) else 'nobody' if raw == 254 else 'member %d' % raw
+        if kind == 'm': return F.CHARACTERS[raw] if raw < len(F.CHARACTERS) else 'nobody' if raw == 254 else 'character %d' % raw
         if kind == 't': t = self.texts; return '\u201c%s\u201d' % t[raw].replace('\n', ' / ').replace('\f', ' // ') if raw < len(t) else 'text %d' % raw
         if kind == 'c': return COMPARE[raw] if raw < len(COMPARE) else 'compare %d' % raw
         if kind in 'jJ': return '%04X' % (at + raw)
@@ -149,7 +149,7 @@ class Field:
         if '/' in what:
             a, b = what.split('/'); return (a if n == 0 else b) if n is not None else t
         if n is None: return t
-        if what == 'thing': names = g.names('things'); return names[n] if n < len(names) and names[n] else 'thing %d' % n
+        if what == 'item': names = g.names('all_items'); return names[n] if n < len(names) and names[n] else 'item %d' % n
         if what == 'materia': names = g.names('materia'); return names[n] if n < len(names) and names[n] else 'Materia %d' % n
         if what == 'battle': return '%d (%s)' % (n, g.battle_name(n))
         if what == 'menu': return MENUS.get(n, 'menu %d' % n)
@@ -197,12 +197,12 @@ class Field:
 
     @property
     def standing(self):
-        """{person: {figure, member, at (x, y, height), facing, shown}} as the script that runs at once puts them; only fixed numbers count, the last one wins."""
+        """{person: {figure, character, at (x, y, height), facing, shown}} as the script that runs at once puts them; only fixed numbers count, the last one wins."""
         out = {}
         for who in range(len(self.people)):
             e = {}; runs = self.scripts(who).get(0)
             for _p, c, x in self.steps(*runs) if runs else ():
-                if c == 0xA0: e['member'] = x[0]
+                if c == 0xA0: e['character'] = x[0]
                 elif c == 0xA1: e['figure'] = x[0]
                 elif c in (0xA5, 0xA6, 0xA7) and not any(x[:2]):
                     a, b = s16(x, 2), s16(x, 4); e['at'] = (a, b, s16(x, 6) if c != 0xA6 else self.height(a, b, u16(x, 6)))

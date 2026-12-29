@@ -360,14 +360,14 @@
    ]
   },
   "27": {
-   "name": "ground kind",
+   "name": "closed ground",
    "args": [
     [
      "u8",
-     "kind"
+     "marks"
     ]
    ],
-   "note": "open: 800C9DF1"
+   "note": "which marks of a triangle count: 80h keeps the player out, 40h everybody else; 255 both, 127 lets the player through | HIGH: 0/10:800C7464, 800C1F98"
   },
   "28": {
    "name": "films",
@@ -534,14 +534,14 @@
    ]
   },
   "3B": {
-   "name": "priority",
+   "name": "own number",
    "args": [
     [
      "u8",
-     "value"
+     "number"
     ]
    ],
-   "note": "open"
+   "note": "into byte 11h of the running entry; nothing was found that reads it | HIGH: 8003ABD4 writes it, MEDIUM: no reader"
   },
   "3C": {
    "name": "battles that come",
@@ -654,21 +654,21 @@
    "args": [
     [
      "u16",
-     "thing"
+     "item"
     ],
     [
      "u8",
      "many"
     ]
    ],
-   "note": "things, key items (100h on), cards (200h on)"
+   "note": "items, key items (100h on), cards (200h on)"
   },
   "49": {
    "name": "take",
    "args": [
     [
      "u16",
-     "thing"
+     "item"
     ],
     [
      "u8",
@@ -978,7 +978,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -1477,14 +1477,14 @@
    "args": []
   },
   "91": {
-   "name": "body kind",
+   "name": "turns to who speaks to it",
    "args": [
     [
      "u8",
-     "kind"
+     "on"
     ]
    ],
-   "note": "open"
+   "note": "0 no, else yes: puts the command A7h (turn) or 04h (return) into the figure's own small script at 6Eh, which runs when it is spoken to | HIGH: 80047AB8"
   },
   "92": {
    "name": "floor square",
@@ -1598,14 +1598,14 @@
    ]
   },
   "98": {
-   "name": "body push",
+   "name": "motion times",
    "args": [
     [
      "u8",
-     "value"
+     "times"
     ]
    ],
-   "note": "open"
+   "note": "how often the motion still goes round (as in the second value of 'motion marks'; 255 without end) | HIGH: 80049B48"
   },
   "99": {
    "name": "speed of turning",
@@ -1865,7 +1865,7 @@
    "args": [
     [
      "u16",
-     "members"
+     "characters"
     ]
    ]
   },
@@ -2264,25 +2264,25 @@
    ]
   },
   "D8": {
-   "name": "reflection",
+   "name": "rain",
    "args": [
     [
      "u8",
-     "way"
+     "drops"
     ],
     [
      "u8",
-     "number"
+     "strength"
     ]
    ],
-   "note": "open"
+   "note": "at most 130 drops; the battle begun here has the same rain | HIGH: 80050CA8, 0/11:800CE1B4 reads 570h"
   },
   "D9": {
    "name": "heal",
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -2320,7 +2320,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -2338,7 +2338,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ]
    ]
   },
@@ -2347,7 +2347,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u16",
@@ -2370,9 +2370,9 @@
    "note": "8568h of the state"
   },
   "E1": {
-   "name": "battle result shown",
+   "name": "ends what the battle brings",
    "args": [],
-   "note": "open"
+   "note": "the windows of the spoils close (sets 801F7A7A of folder 0, file 101) | HIGH: 801F0FF4, 801F0F04"
   },
   "E2": {
    "name": "jump to",
@@ -2563,7 +2563,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u16",
@@ -2576,7 +2576,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u16",
@@ -2589,7 +2589,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -2602,7 +2602,7 @@
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -2712,11 +2712,11 @@
    ]
   },
   "FE": {
-   "name": "member",
+   "name": "character",
    "args": [
     [
      "u8",
-     "member"
+     "character"
     ],
     [
      "u8",
@@ -3302,19 +3302,19 @@
    1
   ],
   "52": [
-   "HP of a member",
+   "HP of a character",
    1
   ],
   "53": [
-   "most HP of a member",
+   "most HP of a character",
    1
   ],
   "6E": [
-   "MP of a member",
+   "MP of a character",
    1
   ],
   "6F": [
-   "most MP of a member",
+   "most MP of a character",
    1
   ],
   "5D": [
@@ -3387,10 +3387,10 @@
   "1": "the camera across",
   "2": "the player may move",
   "3": "a sound still runs",
-  "4": "open (8007AE20)",
+  "4": "angle to the one whom the player faces",
   "5": "the one who called",
   "6": "gil",
-  "7": "open (8007AEC4)",
+  "7": "way gone (1 a tick walking, 2 running)",
   "8": "line chosen",
   "9": "a window is open",
   "10": "nearest x",
@@ -3408,7 +3408,7 @@
   "22": "sound: side",
   "23": "sound: loudness",
   "24": "place entered by",
-  "25": "open",
+  "25": "an action is under way",
   "26": "mode is 4",
   "27": "how the battle ended",
   "28": "command that struck",
@@ -3423,9 +3423,9 @@
   "37": "whom it is aimed at",
   "38": "element of the weapon",
   "39": "element of the action",
-  "40": "open (D85h)",
+  "40": "the battle is set up: 1 ground, 2 ours seen, 4 theirs seen, 8 theirs placed, 16 ours placed",
   "41": "experience won",
-  "42": "a member of set 10 or 11 has given in",
+  "42": "a character of set 10 or 11 has given in",
   "192": "kind of ground, high",
   "193": "kind of ground, low",
   "194": "height of the ground here",
@@ -3442,7 +3442,7 @@
   "205": "a rare battle comes (in woods)",
   "206": "angle",
   "207": "zone of the ground here",
-  "208": "open",
+  "208": "a value of the world that stays 0",
   "209": "the way in is over",
   "210": "name of the land: state",
   "211": "small map: may be used"
@@ -3490,12 +3490,12 @@
   "63": "texture motion once",
   "64": "row",
   "65": "place in line",
-  "66": "body of a member",
-  "67": "marks of a member",
+  "66": "body of a character",
+  "67": "marks of a character",
   "68": "family",
   "69": "mark 18",
   "70": "who",
-  "71": "leaves its things",
+  "71": "leaves its items",
   "72": "strength",
   "73": "magic",
   "74": "defence",
@@ -3522,10 +3522,10 @@
  ],
  "who": {
   "250": "the player",
-  "251": "member 1",
-  "252": "member 2",
-  "253": "member 3",
-  "254": "member 4",
+  "251": "party character 1",
+  "252": "party character 2",
+  "253": "party character 3",
+  "254": "party character 4",
   "255": "itself"
  },
  "masks": [

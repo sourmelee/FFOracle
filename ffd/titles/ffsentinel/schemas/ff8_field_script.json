@@ -262,8 +262,8 @@
    "inline": true,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "request of a member",
-   "what": "as 014 for the figure of party member n (0 to 2)",
+   "name": "request of a character",
+   "what": "as 014 for the figure of party character n (0 to 2)",
    "sure": "HIGH"
   },
   "018": {
@@ -272,7 +272,7 @@
    "inline": true,
    "stack": -2,
    "evidence": "data; the handler takes as many on each of two paths",
-   "name": "request of a member, wait for the start",
+   "name": "request of a character, wait for the start",
    "what": "",
    "sure": "MEDIUM"
   },
@@ -282,7 +282,7 @@
    "inline": true,
    "stack": -2,
    "evidence": "data; the handler takes as many on each of two paths",
-   "name": "request of a member, wait for the end",
+   "name": "request of a character, wait for the end",
    "what": "",
    "sure": "MEDIUM"
   },
@@ -672,7 +672,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "walk to a member",
+   "name": "walk to a character",
    "what": "values: place in the party and how near",
    "sure": "MEDIUM"
   },
@@ -702,7 +702,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "glide to a member",
+   "name": "glide to a character",
    "what": "values: place in the party, frames",
    "sure": "MEDIUM"
   },
@@ -813,7 +813,7 @@
    "stack": 0,
    "evidence": "data and handler",
    "name": "take the controls",
-   "what": "the player cannot move; the members are put in line",
+   "what": "the player cannot move; the characters are put in line",
    "sure": "MEDIUM"
   },
   "04F": {
@@ -842,8 +842,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member",
-   "what": "the figure stands for member n of the cast",
+   "name": "character",
+   "what": "the figure stands for character n of the cast",
    "sure": "MEDIUM"
   },
   "052": {
@@ -882,7 +882,7 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "face a member",
+   "name": "face a character",
    "what": "value: place in the party",
    "sure": "MEDIUM"
   },
@@ -1152,7 +1152,7 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "where is the member",
+   "name": "where is the character",
    "what": "value: place in the party; x, y, z of that figure into temporaries 0 to 2, triangle, speed, direction into 4 to 6",
    "sure": "MEDIUM"
   },
@@ -1252,7 +1252,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "walk to a member, and go on",
+   "name": "walk to a character, and go on",
    "what": "",
    "sure": "MEDIUM"
   },
@@ -1302,7 +1302,7 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "view on a member",
+   "name": "view on a character",
    "what": "value: place in the party",
    "sure": "MEDIUM"
   },
@@ -1312,7 +1312,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "view to a member, evenly",
+   "name": "view to a character, evenly",
    "what": "values: place in the party, frames",
    "sure": "MEDIUM"
   },
@@ -1322,7 +1322,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "view to a member, eased",
+   "name": "view to a character, eased",
    "what": "",
    "sure": "MEDIUM"
   },
@@ -1372,8 +1372,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member joins",
-   "what": "value: the member; takes the first free place of the party and is marked as there",
+   "name": "character joins",
+   "what": "value: the character; takes the first free place of the party and is marked as there",
    "sure": "HIGH"
   },
   "087": {
@@ -1382,8 +1382,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member leaves",
-   "what": "value: the member; the place in the party becomes free",
+   "name": "character leaves",
+   "what": "value: the character; the place in the party becomes free",
    "sure": "HIGH"
   },
   "088": {
@@ -1392,8 +1392,8 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "member into a place",
-   "what": "values: place in the party, member",
+   "name": "character into a place",
+   "what": "values: place in the party, character",
    "sure": "MEDIUM"
   },
   "089": {
@@ -1413,7 +1413,7 @@
    "stack": -3,
    "evidence": "data and handler",
    "name": "party",
-   "what": "three values: the three members (255 none)",
+   "what": "three values: the three characters (255 none)",
    "sure": "HIGH: writes 80077E6C and 800780B0"
   },
   "08B": {
@@ -1422,8 +1422,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "place of a member",
-   "what": "value: the member; its place in the party into temporary 0, -1 when not in it",
+   "name": "place of a character",
+   "what": "value: the character; its place in the party into temporary 0, -1 when not in it",
    "sure": "HIGH"
   },
   "08C": {
@@ -1432,8 +1432,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member is with us",
-   "what": "value: the member; sets the marks of the saved member (guests 8 to 10: a bit of the game state)",
+   "name": "character is with us",
+   "what": "value: the character; sets the marks of the saved character (guests 8 to 10: a bit of the game state)",
    "sure": "MEDIUM"
   },
   "08D": {
@@ -1442,8 +1442,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member is gone",
-   "what": "value: the member; clears those marks",
+   "name": "character is gone",
+   "what": "value: the character; clears those marks",
    "sure": "MEDIUM"
   },
   "08E": {
@@ -1482,7 +1482,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "turn to a member, evenly",
+   "name": "turn to a character, evenly",
    "what": "values: place in the party, frames",
    "sure": "HIGH"
   },
@@ -1492,7 +1492,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "turn to a member, eased",
+   "name": "turn to a character, eased",
    "what": "",
    "sure": "HIGH"
   },
@@ -1743,7 +1743,7 @@
    "stack": 0,
    "evidence": "data and handler",
    "name": "free the body",
-   "what": "the figure stops being the body of its member in the party",
+   "what": "the figure stops being the body of its character in the party",
    "sure": "MEDIUM"
   },
   "0AC": {
@@ -1753,7 +1753,7 @@
    "stack": 0,
    "evidence": "data and handler",
    "name": "be the body",
-   "what": "the figure becomes the body of its member (place in the party by byte 255h)",
+   "what": "the figure becomes the body of its character (place in the party by byte 255h)",
    "sure": "MEDIUM"
   },
   "0AD": {
@@ -2542,8 +2542,8 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "byte 5Bh of a saved member",
-   "what": "values: member, number",
+   "name": "byte 5Bh of a saved character",
+   "what": "values: character, number",
    "sure": "open"
   },
   "0FC": {
@@ -2582,7 +2582,7 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "look at a member",
+   "name": "look at a character",
    "what": "values: place in the party, frames",
    "sure": "LOW"
   },
@@ -2882,8 +2882,8 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "member at a place",
-   "what": "value: place in the party; the member into temporary 0",
+   "name": "character at a place",
+   "what": "value: place in the party; the character into temporary 0",
    "sure": "HIGH"
   },
   "11E": {
@@ -2962,8 +2962,8 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "give things",
-   "what": "values: how many, which thing; into the list of things at 80077EBC, at most 100 of one (80021034)",
+   "name": "give items",
+   "what": "values: how many, which item; into the list of items at 80077EBC, at most 100 of one (80021034)",
    "sure": "HIGH"
   },
   "126": {
@@ -2993,7 +2993,7 @@
    "stack": -1,
    "evidence": "data and handler",
    "name": "clear junctions",
-   "what": "value: member (80036B90)",
+   "what": "value: character (80036B90)",
    "sure": "MEDIUM"
   },
   "129": {
@@ -3013,7 +3013,7 @@
    "stack": 0,
    "evidence": "data and handler",
    "name": "call 80037240",
-   "what": "every member and every Guardian Force in turn",
+   "what": "every character and every Guardian Force in turn",
    "sure": "open"
   },
   "12B": {
@@ -3082,8 +3082,8 @@
    "inline": false,
    "stack": -3,
    "evidence": "data and handler",
-   "what": "values: member, and 0 or not",
-   "name": "marks 2 and 4 of a saved member",
+   "what": "values: character, and 0 or not",
+   "name": "marks 2 and 4 of a saved character",
    "sure": "open"
   },
   "132": {
@@ -3162,7 +3162,7 @@
    "inline": false,
    "stack": -1,
    "evidence": "handler and the places that use it",
-   "what": "value: 0 the player cannot move, 1 he can; the members are left where they are",
+   "what": "value: 0 the player cannot move, 1 he can; the characters are left where they are",
    "sure": "HIGH",
    "name": "controls"
   },
@@ -3222,9 +3222,9 @@
    "inline": false,
    "stack": -1,
    "evidence": "handler and the places that use it",
-   "what": "value: figure; temporary 0 = which of the eight members has it (byte 8 of his 98h bytes), 255 none",
+   "what": "value: figure; temporary 0 = which of the eight characters has it (byte 8 of his 98h bytes), 255 none",
    "sure": "MEDIUM",
-   "name": "where is a member?"
+   "name": "where is a character?"
   },
   "140": {
    "routine": "800B1ED4",
@@ -3292,8 +3292,8 @@
    "inline": false,
    "stack": -2,
    "evidence": "data and handler",
-   "name": "HP of a member",
-   "what": "values: member, HP; the first word of the saved member",
+   "name": "HP of a character",
+   "what": "values: character, HP; the first word of the saved character",
    "sure": "MEDIUM"
   },
   "147": {
@@ -3462,7 +3462,7 @@
    "inline": false,
    "stack": -1,
    "evidence": "handler and the places that use it",
-   "what": "the members who are in no party become the other party (kept numbers BCh to C1h); with 1 all eight abilities are sealed",
+   "what": "the characters who are in no party become the other party (kept numbers BCh to C1h); with 1 all eight abilities are sealed",
    "sure": "HIGH",
    "name": "two parties"
   },
@@ -3563,7 +3563,7 @@
    "stack": -3,
    "evidence": "data and handler",
    "name": "give spells",
-   "what": "values: member, spell, how many (800211B4)",
+   "what": "values: character, spell, how many (800211B4)",
    "sure": "LOW"
   },
   "162": {
@@ -3572,7 +3572,7 @@
    "inline": false,
    "stack": 0,
    "evidence": "handler and the places that use it",
-   "what": "the three members change places with those kept at BCh to C1h",
+   "what": "the three characters change places with those kept at BCh to C1h",
    "sure": "HIGH",
    "name": "change the party"
   },
@@ -3652,9 +3652,9 @@
    "inline": false,
    "stack": -1,
    "evidence": "handler and the places that use it",
-   "what": "value: thing; temporary 0 = 1 if it is among the 198 kept things",
+   "what": "value: item; temporary 0 = 1 if it is among the 198 kept items",
    "sure": "HIGH",
-   "name": "thing at hand?"
+   "name": "item at hand?"
   },
   "16B": {
    "routine": "800BA120",
@@ -3714,7 +3714,7 @@
    "evidence": "handler and the places that use it",
    "what": "values: place in the party, frames; does not wait (171 does)",
    "sure": "HIGH",
-   "name": "turn to a member"
+   "name": "turn to a character"
   },
   "171": {
    "routine": "800BABFC",

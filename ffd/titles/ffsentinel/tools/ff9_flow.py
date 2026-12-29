@@ -36,9 +36,9 @@ def surprise(byte, scripted=False, turned=False, alert=False, first=False):
     return 1 if byte() < (85 if first else 16) else 2
 
 
-def begins(kind, full, member, byte):
+def begins(kind, full, character, byte):
     """How full a bar is at the start (800BB4A0, 800BB974)."""
-    return 0 if member and kind == 0 else full - 1 if member and kind == 1 else byte() * 257 % full
+    return 0 if character and kind == 0 else full - 1 if character and kind == 1 else byte() * 257 % full
 
 
 def group(byte, weights):
@@ -115,13 +115,13 @@ class Flow(R.Battle):
         if u.bar < bar(u.speed): return
         u.bar = bar(u.speed)
         if self.has(u, WAITS): return
-        if not u.member: u.waiting = True; self.log.append(('its turn', u))
+        if not u.character: u.waiting = True; self.log.append(('its turn', u))
         elif self.has(u, CONFUSED | BERSERK): u.waiting = True; self.log.append(('strikes by itself', u))
         else: u.ready = True
 
     def rage(self, by, on):
-        """800B81C4 for a member struck by a monster: the gauge of Trance grows by up to its spirit (by all of it with High Tide)."""
-        if not on.member or by.member or not on.trances or not on.hp or on.now & (FREEZE | TRANCE | STOP | DEAD | ZOMBIE | VENOM | PETRIFIED): return
+        """800B81C4 for a character struck by a monster: the gauge of Trance grows by up to its spirit (by all of it with High Tide)."""
+        if not on.character or by.character or not on.trances or not on.hp or on.now & (FREEZE | TRANCE | STOP | DEAD | ZOMBIE | VENOM | PETRIFIED): return
         n = on.spirit if on.can(HIGH_TIDE) else self.upto(on.spirit)
         if n + on.trance < 255: on.trance += n
         else: on.trance = 255; self.add(on, TRANCE)

@@ -187,16 +187,16 @@ class Ff9Game:
         middles = {entry: spot(sum(c[0] for c in corners) / len(corners), sum(c[1] for c in corners) / len(corners)) for entry, corners, _leads in reader.regions(script)}
         for entry, given in reader.gifts(script):
             where = stand.get(entry) or middles.get(entry) or {"x": 0, "y": 0, "nowhere": True}
-            found["chests"].append({**where, "entry": entry, "what": ", ".join(f"{q[1]} gil" if q[0] == "gil" else f"{self.thing(q[1])}{f' x {q[2]}' if q[2] != 1 else ''}" for q in given)})
+            found["chests"].append({**where, "entry": entry, "what": ", ".join(f"{q[1]} gil" if q[0] == "gil" else f"{self.item(q[1])}{f' x {q[2]}' if q[2] != 1 else ''}" for q in given)})
         return found
 
-    def thing(self, n: int) -> str:
-        """A thing by the number scripts use: things, key items from 256 on, cards from 512 on."""
+    def item(self, n: int) -> str:
+        """An item by the number scripts use: items, key items from 256 on, cards from 512 on."""
         if n < 256:
-            return self.kernel.thing(n)
+            return self.kernel.item(n)
         if n < 512:
-            return self.kernel.row("key_things", n - 256)["name"] if n - 256 < 80 else f"key item {n - 256}"
-        return f"{self.card_names[n - 512]} card" if n - 512 < 100 else f"thing {n}"
+            return self.kernel.row("key_items", n - 256)["name"] if n - 256 < 80 else f"key item {n - 256}"
+        return f"{self.card_names[n - 512]} card" if n - 512 < 100 else f"item {n}"
 
     @cached_property
     def card_names(self) -> list:
@@ -241,7 +241,7 @@ class Ff9Game:
         reader, out = tool("ff9_chocobo"), []
         places, more = reader.dug(self.disc)
         names, needs = reader.names(self.disc)
-        said = lambda row, empty: ", ".join(f"{self.thing(n)}{f' x {many}' if many != 1 else ''}" for n, many in row) or empty
+        said = lambda row, empty: ", ".join(f"{self.item(n)}{f' x {many}' if many != 1 else ''}" for n, many in row) or empty
         for n, (x, z, far, near, row) in places.items():
             out.append({"name": f"Chocograph {n}, {names[n - 1]}", "needs": reader.ABILITIES[needs[n - 1]], "at": (x / 8192, -z / 8192), "marks": (), "far": far, "near": near, "row": row, "what": said(row, "the chocobo learns")})
         spots = reader.spots(self.disc)
@@ -276,7 +276,7 @@ class Ff9Game:
         texts = self.field_texts(number)
         picture = scene.field.picture
         out = [f"on disc{'s' * (len(on) > 1)} {', '.join(map(str, on))}",
-               f"{kinds.count(2)} persons and things, {kinds.count(1)} regions, {kinds.count(0)} pieces of code in the script; {len(texts) if texts else 0} texts (shared by a region of the world), "
+               f"{kinds.count(2)} persons and objects, {kinds.count(1)} regions, {kinds.count(0)} pieces of code in the script; {len(texts) if texts else 0} texts (shared by a region of the world), "
                f"{len(picture.layers)} layers and {len(picture.cameras)} camera(s) in the picture, {len(scene.field.ground.triangles)} triangles of walking ground"]
         asked, given = tool("ff9_scene").progress_of(script)
         if asked or given:

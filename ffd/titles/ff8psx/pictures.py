@@ -54,19 +54,19 @@ def _fighter(game, key, make):
 def _party(game):
     """The party as it stands in battle: every body in its costumes, then with each of its weapons in hand (those worn on the hands have no body)."""
     bodies, reader = tool("ff8_bodies"), tool("ff8_actors")
-    for member, (own, _arms) in bodies.files_of(game.disc).items():
+    for character, (own, _arms) in bodies.files_of(game.disc).items():
         for n in own:
-            yield f"battle{n}", bodies.WHO[n], PARTY, _fighter(game, f"battle{n}", lambda n=n: reader.member(game.disc, n))
+            yield f"battle{n}", bodies.WHO[n], PARTY, _fighter(game, f"battle{n}", lambda n=n: reader.character(game.disc, n))
         for i, (name, body, weapon) in enumerate(reader.party(game.disc)):
             if weapon and body == own[0]:
-                yield (f"weapon{i:02d}", f"{reader.MEMBERS[member]}, {name}", PARTY, _fighter(game, f"weapon{i:02d}", lambda b=body, w=weapon: reader.armed(game.disc, b, w)))
+                yield (f"weapon{i:02d}", f"{reader.CHARACTERS[character]}, {name}", PARTY, _fighter(game, f"weapon{i:02d}", lambda b=body, w=weapon: reader.armed(game.disc, b, w)))
 
 
 def _weapons(game):
     reader = tool("ff8_actors")
     for i, (name, body, weapon) in enumerate(reader.party(game.disc)):
         if weapon:
-            yield f"arm{i:02d}", f"{name}, {tool('ff8_bodies').WHO[body]}", "The party's weapons", _fighter(game, f"arm{i:02d}", lambda n=weapon: reader.member(game.disc, n))
+            yield f"arm{i:02d}", f"{name}, {tool('ff8_bodies').WHO[body]}", "The party's weapons", _fighter(game, f"arm{i:02d}", lambda n=weapon: reader.character(game.disc, n))
 
 
 def _enemies(game):
@@ -87,7 +87,7 @@ def _of_the_world(game):
 def cast_name(n) -> str:
     """A shared body of the fields: whose it is by the scripts, else its number."""
     reader = tool("ff8_actors")
-    return f"{reader.MEMBERS[reader.CAST[n]]}, shared body {n}" if n in reader.CAST else f"Shared body {n}"
+    return f"{reader.CHARACTERS[reader.CAST[n]]}, shared body {n}" if n in reader.CAST else f"Shared body {n}"
 
 
 def _of_the_fields(game):
@@ -122,10 +122,10 @@ def _characters(game):
         for i, (name, shared, make) in enumerate(reader.people(game.disc, number, game.cast)):
             if make and shared is None and name not in seen:
                 seen.add(name)
-                yield Picture(f"field{number:03d}_{i:02d}", f"{name} ({f.name})", "People and things of the fields", Body(game, f"field{number:03d}_{i:02d}", make).draw)
+                yield Picture(f"field{number:03d}_{i:02d}", f"{name} ({f.name})", "People and objects of the fields", Body(game, f"field{number:03d}_{i:02d}", make).draw)
     yield from _pictures(_party(game))
     yield from _pictures(_weapons(game))
-    yield from _pictures(_of_the_world(game), "The world map: figures, vehicles and things")
+    yield from _pictures(_of_the_world(game), "The world map: figures, vehicles and objects")
 
 
 def _monsters(game):
@@ -149,7 +149,7 @@ def _backgrounds(game):
 
 
 #: the pictures of the menus' file by what they show | by eye
-MENU_PICTURES = {9: "portraits of members", 10: "portraits of GFs", 12: "ground of a window", 16: "the title", 24: "dogs", 44: "Occult Fan", 45: "Occult Fan",
+MENU_PICTURES = {9: "portraits of characters", 10: "portraits of GFs", 12: "ground of a window", 16: "the title", 24: "dogs", 44: "Occult Fan", 45: "Occult Fan",
                  **{n: "weapons of a magazine" for n in (20, *range(28, 35))}, **{n: "cards" for n in range(48, 58)}, **{n: "the buttons" for n in range(63, 66)},
                  **{n: "tutorial of the cards" for n in range(71, 74)}, 74: "tutorial of battle", 75: "tutorial of battle", **{n: "Chocobo World" for n in range(180, 185)}}
 
@@ -166,7 +166,7 @@ def _interface(game):
     for part, names in reader.PORTRAITS.items():
         for i, name in enumerate(names or [g["name"] for g in menus.start()["gfs"]]):
             if name:
-                yield Picture(f"{'gf' if names is None else 'member'}{i:02d}", name, "Portraits", lambda p=part, i=i: cut(p, i % 8, i // 8, 32, 48))
+                yield Picture(f"{'gf' if names is None else 'character'}{i:02d}", name, "Portraits", lambda p=part, i=i: cut(p, i % 8, i // 8, 32, 48))
     for i, (name, part, column, row) in enumerate(menus.cards()):
         yield Picture(f"card{i:03d}", f"{name} card", "Cards", lambda at=(part, column, row): cut(*at, 64, 64))
     yield Picture("card_back", "The back of a card", "Cards", lambda: cut(reader.CARDS, 3, 2, 64, 64))

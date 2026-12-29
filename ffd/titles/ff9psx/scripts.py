@@ -38,7 +38,7 @@ class Ff9EventService:
         return (ON_WORLD, 0, WORLD) if tuple(key) == (FIELDS, 0, WORLD) else key
 
     def _links(self, c) -> list:
-        """What a command leads to: a field, the world, a battle, an opponent at cards, a thing."""
+        """What a command leads to: a field, the world, a battle, an opponent at cards, an item."""
         a = [v for v in c.args if not isinstance(v, list)]
         if len(a) != len(c.args):
             return []
@@ -51,8 +51,8 @@ class Ff9EventService:
         if c.op == CARDS:
             return [("card_players", a[0])] if a[0] < 128 else []
         if c.op == GIVE and a[0] < 612:
-            table, n = ("things", a[0]) if a[0] < 256 else ("key_things", a[0] - 256) if a[0] < 512 else ("cards", a[0] - 512)
-            return [(table, n)] if n < {"things": 256, "key_things": 80, "cards": 100}[table] and n != 255 else []
+            table, n = ("items", a[0]) if a[0] < 256 else ("key_items", a[0] - 256) if a[0] < 512 else ("cards", a[0] - 512)
+            return [(table, n)] if n < {"items": 256, "key_items": 80, "cards": 100}[table] and n != 255 else []
         return []
 
     def _told(self, script, c, texts) -> str:

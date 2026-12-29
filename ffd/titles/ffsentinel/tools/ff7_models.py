@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The figures of the fields of Final Fantasy VII for PlayStation: bones, parts, pictures, motions.
 
-  python3 -B tools/ff7_models.py DISC --check                      # every byte of the nine members and of all fields' figures
+  python3 -B tools/ff7_models.py DISC --check                      # every byte of the nine characters and of all fields' figures
   python3 -B tools/ff7_models.py DISC --list md1stin               # figures of a field with bones, parts, polygons and motions
   python3 -B tools/ff7_models.py DISC --picture md1stin 2 OUT.png [--motion 0] [--frame 0] [--turn 30] [--size 256]
   python3 -B tools/ff7_models.py DISC --obj md1stin 2 OUT.obj [--motion 0] [--frame 0]
 
-FIELD/NAME.BSX has the figures of a field, FIELD/CLOUD.BCX and eight more those of the members, FIELD/FIELD.TDB the eyes and
+FIELD/NAME.BSX has the figures of a field, FIELD/CLOUD.BCX and eight more those of the characters, FIELD/FIELD.TDB the eyes and
 mouths. How each number is used was read in FIELD.BIN: 800AC35C loads, 800ACC5C builds polygons, 800AEE24 moves bones, 800B1E40 lights.
 Evidence: docs/games/ff7-psx-models.md. Pictures stay with you (clean-room rule).
 """
@@ -17,9 +17,9 @@ import ff7_psx as F
 import psx_3d as D
 from ff7_psx import u16, s16, u32
 
-#: last byte of a field's list of figures -> file of the member, in the order of the program
+#: last byte of a field's list of figures -> file of the character, in the order of the program
 MEMBER_FILES = {1: 'CLOUD', 2: 'EARITH', 3: 'BALLET', 4: 'TIFA', 5: 'RED', 6: 'CID', 7: 'YUFI', 8: 'KETCY', 9: 'VINCENT'}
-MEMBERS = {1: 'Cloud', 2: 'Aeris', 3: 'Barret', 4: 'Tifa', 5: 'Red XIII', 6: 'Cid', 7: 'Yuffie', 8: 'Cait Sith', 9: 'Vincent'}
+CHARACTERS = {1: 'Cloud', 2: 'Aeris', 3: 'Barret', 4: 'Tifa', 5: 'Red XIII', 6: 'Cid', 7: 'Yuffie', 8: 'Cait Sith', 9: 'Vincent'}
 #: the eight counts of a part: (corners, colours, picture, bytes)
 KINDS = ((4, 4, True, 0x18), (3, 3, True, 0x14), (4, 1, True, 0xC), (3, 1, True, 0xC), (3, 1, False, 8), (4, 1, False, 8), (3, 3, False, 0x10), (4, 4, False, 0x14))
 NORMALS, EYES, MOUTHS = 0x3F520, 0x3FCA4, 0x3FD94         # in FIELD.BIN: 240 directions, 7 eyes and 3 mouths for each face
@@ -106,7 +106,7 @@ class Figures:
         else: bo, pa, mo = bones(b, p, nb), [Part(b, p + 4 * nb + 32 * k) for k in range(np)], []
         q = p + 4 * nb + 32 * np; mine = [Motion(b, q + 16 * k, len(bo)) for k in range(nm)]
         if nm: mo = mo[:max(0, r['motions'][0])] + mine
-        return Model(bo, pa, mo, e[0], (r['around'], r['lights']), self.pictures, MEMBERS.get(e[7], ''), r['scale'])
+        return Model(bo, pa, mo, e[0], (r['around'], r['lights']), self.pictures, CHARACTERS.get(e[7], ''), r['scale'])
 
     def rects(self):
         """[(x, y, w, h, place)] of the pictures (800AD7B8)."""
@@ -131,8 +131,8 @@ class Game(W.Game):
     def member_model(self, k):
         def make():
             b = F.lzs(self.read('FIELD/%s.BCX' % MEMBER_FILES[k])); m = u32(b, 4); nb, np, nm = b[m + 2], b[m + 3], b[m + 4]; off_p, off_m, p = u16(b, m + 0x18), u16(b, m + 0x1A), u32(b, m + 0x1C) & 0x7FFFFFFF
-            out = Model(bones(b, p, nb), [Part(b, p + off_p + 32 * i) for i in range(np)], [Motion(b, p + off_m + 16 * i, nb) for i in range(nm)], name=MEMBERS[k]); out.b, out.at = b, m; return out
-        return self.kept('member model %d' % k, make)
+            out = Model(bones(b, p, nb), [Part(b, p + off_p + 32 * i) for i in range(np)], [Motion(b, p + off_m + 16 * i, nb) for i in range(nm)], name=CHARACTERS[k]); out.b, out.at = b, m; return out
+        return self.kept('character model %d' % k, make)
 
     @property
     def faces(self):

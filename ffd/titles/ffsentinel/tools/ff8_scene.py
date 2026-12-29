@@ -4,10 +4,10 @@
   python3 -B tools/ff8_scene.py DISC --check              every field: what the first scripts set, and whether each place lies in the triangle it names
   python3 -B tools/ff8_scene.py DISC --list 64            the ways in, and the figures of a field on entering: model, place, triangle, facing, shown or hidden, standing motion
   python3 -B tools/ff8_scene.py DISC --story              the numbers the progress of the story is set to, and the fields that set them
-  python3 -B tools/ff8_scene.py DISC 64 --out /tmp/64.png [--hidden] [--ground] [--way 1] [--member 0] [--progress 80] [--any]     the picture with the figures in it (--hidden: also those the script hides)
+  python3 -B tools/ff8_scene.py DISC 64 --out /tmp/64.png [--hidden] [--ground] [--way 1] [--character 0] [--progress 80] [--any]     the picture with the figures in it (--hidden: also those the script hides)
 
-A figure's first script is run, and its second up to the first command that waits or loops, with the kept numbers of a new game (all zero; `run` takes others). One member of the cast
-(--member) is put where a way in arrives (--way); figures that later scripts place, and those whose place hangs on numbers a new game does not have, are left out.
+A figure's first script is run, and its second up to the first command that waits or loops, with the kept numbers of a new game (all zero; `run` takes others). One character of the cast
+(--character) is put where a way in arrives (--way); figures that later scripts place, and those whose place hangs on numbers a new game does not have, are left out.
 A figure is posed in the first frame of its standing motion (`ff8_figures.Body.pose`), turned about z by 16 steps for each step of its facing and a quarter more (routine 800A1CFC of the
 field program), moved to its place and seen through the first view (`ff8_field.Field.see`). Its dots lie a quarter of their distance deep among the tiles of the picture [MEDIUM].
 Pictures of the game do not go into the repository. Evidence: docs/games/ff8-psx-field.md.
@@ -87,7 +87,7 @@ TWO = {0: lambda a, b: a + b, 1: lambda a, b: a - b, 2: lambda a, b: a * b, 3: l
 
 def run(field, number, kept=None, limit=3000):
     """What a figure's first script does, and then its second up to the first command that waits or loops, in a game whose kept numbers are `kept` ({place of a byte: value}; a byte
-    that is not named is 0, as when a new game begins). Jumps are followed. Returns {'entity', 'model', 'at', 'triangle', 'facing', 'shown', 'motion', 'member', 'particles' ({source: 'on', 'off' or 'here'}), 'guessed'}: a key is
+    that is not named is 0, as when a new game begins). Jumps are followed. Returns {'entity', 'model', 'at', 'triangle', 'facing', 'shown', 'motion', 'character', 'particles' ({source: 'on', 'off' or 'here'}), 'guessed'}: a key is
     missing when nothing sets it; 'guessed' counts the jumps that hung on a number this reading does not know (taken as 0)."""
     s = field.script; C = s.schema['commands']; kind, first, count = s.entities[number]; e = {'entity': number, 'guessed': 0}; temps = {}; kept = dict(kept or {})
     for which in range(min(count, 2)):
@@ -126,7 +126,7 @@ def run(field, number, kept=None, limit=3000):
                 elif o == MOTIONS: e['motion'] = p
                 elif o == HIDE: e['shown'] = False
                 elif o == SHOW: e['shown'] = True
-                elif o == 0x51 and v[0] is not None: e['member'] = v[0]
+                elif o == 0x51 and v[0] is not None: e['character'] = v[0]
                 elif o in (0x14E, 0x14F, 0x154) and v[0] is not None: e.setdefault('particles', {})[v[0] & 15] = {0x14E: 'on', 0x14F: 'off', 0x154: 'here'}[o]
             pc += 1
     return e
@@ -210,14 +210,14 @@ def ways_in(disc, number):
     return out
 
 
-def placed(field, kept=None, way=None, member=0, anywhere=False):
+def placed(field, kept=None, way=None, character=0, anywhere=False):
     """The figures that have a model and a place on entering (`run`), heights taken from the ground where the script gives none. `way` (an entry of `ways_in`) puts the first figure
-    that stands for `member` of the cast there, if no script has placed it (a member can have several figures, for its clothes; which one the game takes is not read).
+    that stands for `character` of the cast there, if no script has placed it (a character can have several figures, for its clothes; which one the game takes is not read).
     `anywhere`: a figure without a place also takes one that stands with fixed numbers anywhere in its first script, whatever the script asks before (`standing`)."""
     tris = field.ground()[0]; out = []; came = False; fixed = {e['entity']: e for e in standing(field)} if anywhere else {}
     for e in entering(field, kept):
         if 'model' not in e and 'model' not in fixed.get(e['entity'], {}): continue
-        if 'at' not in e and way and e.get('member') == member and not came: e = dict(e, at=(way['at'][0], way['at'][1], None), triangle=way['triangle'], facing=way['facing'], shown=True, by_way=True); came = True
+        if 'at' not in e and way and e.get('character') == character and not came: e = dict(e, at=(way['at'][0], way['at'][1], None), triangle=way['triangle'], facing=way['facing'], shown=True, by_way=True); came = True
         if 'at' not in e and 'at' in fixed.get(e['entity'], {}): e = dict(fixed[e['entity']], guessed=e['guessed'], anywhere=True)
         if 'at' not in e or 'model' not in e: continue
         x, y, z = e['at']
@@ -226,11 +226,11 @@ def placed(field, kept=None, way=None, member=0, anywhere=False):
     return out
 
 
-def scene(disc, number, hidden=False, ground=False, kept=None, way=0, member=0, anywhere=False, more=()):
-    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `more`: further dots (`ff8_particles.Show.dots`). `way`: which of `ways_in` the member of the cast comes by (None: left out)."""
+def scene(disc, number, hidden=False, ground=False, kept=None, way=0, character=0, anywhere=False, more=()):
+    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `more`: further dots (`ff8_particles.Show.dots`). `way`: which of `ways_in` the character of the cast comes by (None: left out)."""
     f = F.Field(disc, number); bg = B.Background(disc, number); g = G.Figures(disc, number); view = f.views()[0]; dots = {}; drawn = []
     ins = ways_in(disc, number) if way is not None else []
-    for e in placed(f, kept, ins[way] if way is not None and 0 <= way < len(ins) else None, member, anywhere):
+    for e in placed(f, kept, ins[way] if way is not None and 0 <= way < len(ins) else None, character, anywhere):
         if not (hidden or e.get('shown', True)) or not 0 <= e['model'] < len(g.entries): continue
         if not g.named: continue                                                      # four test rooms have lists without names; their blocks are not read
         entry = g.entries[e['model']]
@@ -322,7 +322,7 @@ def check(disc):
         ways += lines[f.number]
         if f.script is None: continue
         for e in entering(f):
-            c['entering: jumps guessed'] += e['guessed']; c['entering: members of the cast without a place'] += 'member' in e and 'at' not in e
+            c['entering: jumps guessed'] += e['guessed']; c['entering: characters of the cast without a place'] += 'character' in e and 'at' not in e
             if 'at' not in e: continue
             c['entering: with a place'] += 1; x, y, z = e['at']
             if 0 <= e['triangle'] < len(tris): c['entering: in its triangle'] += inside(tris[e['triangle']], x, y, 2)
@@ -355,7 +355,7 @@ def check(disc):
 def main():
     A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc'); A.add_argument('number', nargs='?', type=int); A.add_argument('--check', action='store_true')
     A.add_argument('--list', type=int); A.add_argument('--out'); A.add_argument('--hidden', action='store_true'); A.add_argument('--ground', action='store_true')
-    A.add_argument('--way', type=int, default=0, help='which way in the member of the cast comes by (see --list; -1: left out)'); A.add_argument('--member', type=int, default=0, help='which member of the cast comes in (0 the first)')
+    A.add_argument('--way', type=int, default=0, help='which way in the character of the cast comes by (see --list; -1: left out)'); A.add_argument('--character', type=int, default=0, help='which character of the cast comes in (0 the first)')
     A.add_argument('--progress', type=int, help='the progress of the story (the 16 bits at 256 of the kept numbers; a new game has 0; --list names the numbers a field asks about)'); A.add_argument('--story', action='store_true', help='the numbers the progress is set to, and where')
     A.add_argument('--any', action='store_true', help='also figures whose first script names a fixed place under some condition')
     a = A.parse_args(); d = X.Disc(a.disc)
@@ -371,10 +371,10 @@ def main():
         for k, w in enumerate(ways_in(d, a.list)): print('way in %d: from field %d to %s on triangle %d, facing %d' % (k, w['from'], w['at'], w['triangle'], w['facing']))
         for e in entering(f, at_progress(a.progress) if a.progress is not None else None):
             name = g.entries[e['model']]['name'] if 'model' in e and 0 <= e['model'] < len(g.entries) else '-'
-            print('entity %3d  model %-4s %-4s  at %-22s triangle %-5s facing %-4s %-7s standing motion %-3s%s%s' % (e['entity'], e.get('model', '-'), name, e.get('at', '-'), e.get('triangle', '-'), e.get('facing', '-'), {True: 'shown', False: 'hidden', None: ''}[e.get('shown')], e.get('motion', '-'), '  member %d of the cast' % e['member'] if 'member' in e else '', '  (%d jumps guessed)' % e['guessed'] if e['guessed'] else ''))
+            print('entity %3d  model %-4s %-4s  at %-22s triangle %-5s facing %-4s %-7s standing motion %-3s%s%s' % (e['entity'], e.get('model', '-'), name, e.get('at', '-'), e.get('triangle', '-'), e.get('facing', '-'), {True: 'shown', False: 'hidden', None: ''}[e.get('shown')], e.get('motion', '-'), '  character %d of the cast' % e['character'] if 'character' in e else '', '  (%d jumps guessed)' % e['guessed'] if e['guessed'] else ''))
     if a.out and a.number is not None:
         if os.path.abspath(a.out).startswith(os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.sep) and os.sep + 'local' + os.sep not in os.path.abspath(a.out) + os.sep: sys.exit('pictures of the game do not go into the repository: choose a place outside it, or local/')
-        w, h, rgba, drawn = scene(d, a.number, a.hidden, a.ground, at_progress(a.progress) if a.progress is not None else None, a.way if a.way >= 0 else None, a.member, a.any); B.png(a.out, w, h, rgba); print('%d figures drawn: %s' % (len(drawn), ', '.join(n for n, _ in drawn)))
+        w, h, rgba, drawn = scene(d, a.number, a.hidden, a.ground, at_progress(a.progress) if a.progress is not None else None, a.way if a.way >= 0 else None, a.character, a.any); B.png(a.out, w, h, rgba); print('%d figures drawn: %s' % (len(drawn), ', '.join(n for n, _ in drawn)))
 
 
 if __name__ == '__main__':

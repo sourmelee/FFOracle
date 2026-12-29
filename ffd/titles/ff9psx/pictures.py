@@ -98,19 +98,19 @@ def _pictures(rows, group=None):
 
 
 def _characters(game):
-    """The members as they walk, then every other body of the fields once, the party in battle, weapons, the world."""
+    """The characters as they walk, then every other body of the fields once, the party in battle, weapons, the world."""
     reader, bodies = tool("ff9_actors"), tool("ff9_bodies")
     for n, name in reader.CAST.items():
-        yield Picture(f"cast{n:04d}", name, "The members in fields", Body(game, f"cast{n:04d}", lambda n=n: reader.Figure(bodies.Archive(game.disc, reader.FIGURES, n), n)).draw)
+        yield Picture(f"cast{n:04d}", name, "The characters in fields", Body(game, f"cast{n:04d}", lambda n=n: reader.Figure(bodies.Archive(game.disc, reader.FIGURES, n), n)).draw)
     seen = OrderedDict()
     for f, n in _bodies_of_fields(game):
         seen.setdefault(n, []).append(f)
     for n, there in seen.items():
-        yield Picture(f"field{there[0]:04d}_{n:04d}", f"Body {n} ({game.fields[there[0]]}{f' and {len(there) - 1} more' if len(there) > 1 else ''})", "People and things of the fields",
+        yield Picture(f"field{there[0]:04d}_{n:04d}", f"Body {n} ({game.fields[there[0]]}{f' and {len(there) - 1} more' if len(there) > 1 else ''})", "People and objects of the fields",
                       Body(game, f"field{there[0]:04d}_{n:04d}", lambda f=there[0], n=n: _person(game, f, n)).draw)
     yield from _pictures(_party(game))
     yield from _pictures(_weapons(game))
-    yield from _pictures(_of_the_world(game), "The world map: figures, vehicles and things")
+    yield from _pictures(_of_the_world(game), "The world map: figures, vehicles and objects")
 
 
 def _monsters(game):

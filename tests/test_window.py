@@ -14,7 +14,7 @@ class RegistryTests(unittest.TestCase):
         plain = [v.label for v in registry.VIEWS if not v.advanced]
         self.assertEqual(plain, ["Sources", "Export", "Saves", "Save Editor", "Maps", "Script Tools", "Gallery",
                                  "Animation", "Effect Player", "Data Browser", "Compare", "Battle Sandbox",
-                                 "Text", "Music", "Ports"])
+                                 "Card Table", "Text", "Music", "Ports"])
         self.assertEqual(len(registry.VIEWS) - len(plain), 7)
 
     def test_every_page_class_exists_once_and_is_found(self):

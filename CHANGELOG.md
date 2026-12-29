@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Card Table** (Battle), a new page: play **Triple Triad** (Final Fantasy VIII) and **Tetra Master** (Final Fantasy IX) against the games' own opponents. You choose the opponent, the rules and your five cards; he
+  lays what the game's program would lay in his place, slips included: FFSentinel's readers found the same moves as the programs in hundreds of whole games. Each move is told in words. For Triple Triad: Open, Same, Plus,
+  Same Wall, Elemental, Random, Sudden Death and the four ways to take cards; for Tetra Master: battles with both throws, and what goes with a beaten card. Nothing is saved.
 - **Final Fantasy IV, its versions matched, and its first game module** (FFSentinel `bad653c`, `ff4_concord.py`, `song_match.py`, `ff4_module.py`, `module_check.py`,
   copied unchanged). Advanced > Tool Runner has a group **Versions and modules**: *Final Fantasy IV: its versions matched* tells a monster, item, spell,
   character, battle, map or song of one version as a number of every other (Easy Type, USA, PlayStation, WonderSwan Color, Advance, the phones, the DS
@@ -32,6 +35,11 @@ commit as the changelog entry.
 - **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with
   everything they hold; as marks (*Chests*) and as a table that says what the chocobo must be able to do and how near it has to stand. FFSentinel `4abee33`.
 - **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).
+
+### Changed
+
+- **Final Fantasy VII, VIII and IX**: the names of our own are the same everywhere: *items* and *characters* in tables, columns, scripts, notes and picture groups, where it said *things* and *members* before. Tables renamed: `members` is
+  `characters` (VII, VIII), `member_abilities` is `character_abilities` and `new_game_members` is `new_game_characters` (VIII), `things` is `items` and `key_things` is `key_items` (IX). Exported files carry the new names.
 
 ### Fixed
 

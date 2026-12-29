@@ -63,7 +63,7 @@ def _compare(a, how, b):
 class Moment:
     """What the scripts of a field do in the moment one enters it: every person's script that runs at once, from its start to its first end and on from there up to the first command that waits, or a
     jump back. `kept`: the saved numbers (`at_progress`); `party`: who is in it (Cloud alone as in a new game). Jumps are followed, numbers worked out; chance counts as 0, and what a script
-    asks of another person's scripts is not run. `people`: {person: {figure, member, at, facing, shown}} as `Field.standing` has it; `pieces`: {piece of the picture: bits of the states seen};
+    asks of another person's scripts is not run. `people`: {person: {figure, character, at, facing, shown}} as `Field.standing` has it; `pieces`: {piece of the picture: bits of the states seen};
     `other`: the saved places other than the progress that a jump hung on; `lost`: persons whose script led to something this does not know."""
     def __init__(self, field, kept=None, party=(0,)):
         self.field = field; self.saved = bytearray(kept or bytes(SAVED)); self.here = bytearray(256); self.party = tuple(party); self.people = {}; self.pieces = {}; self.other = set(); self.lost = {}; self.asked = 0
@@ -111,7 +111,7 @@ class Moment:
                 p = p + n if _compare(v[0], v[2], v[1]) else refs[3][2]; continue
             if c in (0xCB, 0xCC): p = p + n if v[0] in self.party else refs[1][2]; self.asked += 1; continue
             if c in (0x30, 0x31, 0x32): p = refs[1][2]; continue                     # no button is held
-            if c == 0xA0: e['member'] = v[0]
+            if c == 0xA0: e['character'] = v[0]
             elif c == 0xA1: e['figure'] = v[0]
             elif c in (0xA5, 0xA6, 0xA7): e['at'] = (v[0], v[1], v[2] if c != 0xA6 else f.height(v[0], v[1], v[2])); e['triangle'] = v[-1] if c != 0xA7 else None
             elif c == 0xB3: e['facing'] = v[0] & 255

@@ -18,7 +18,7 @@ def rgba(made) -> Image.Image:
 
 # ---------------------------------------------------------------- figures
 class Fighter(Actor):
-    """A body of a battle: ``CLOUD``, ``ENEMY016``; ``weapon`` is one of the 16 models a member's file brings."""
+    """A body of a battle: ``CLOUD``, ``ENEMY016``; ``weapon`` is one of the 16 models a character's file brings."""
     rate = 15                              # MEDIUM, like the 30 of the fields: from how it looks, not read in the program
 
     def __init__(self, game, name, weapon=0):
@@ -27,7 +27,7 @@ class Fighter(Actor):
 
     def motions(self):
         body = self.disc.body(self.name)
-        own = body.motions[:body.second] if body.settings["armed"] or body.member else body.motions      # those behind move the weapon
+        own = body.motions[:body.second] if body.settings["armed"] or body.character else body.motions      # those behind move the weapon
         return [len(body.frames(i)) for i in range(len(own))]
 
     def _polygons(self, motion, frame, root):
@@ -60,7 +60,7 @@ class Figure(Actor):
 
 
 class Walker(Actor):
-    """A figure of the world: ``name`` a set (0 to C) or a file of members."""
+    """A figure of the world: ``name`` a set (0 to C) or a file of characters."""
 
     def __init__(self, game, name, i):
         super().__init__(game)
@@ -122,14 +122,14 @@ def armed(game, weapon: int):
     """(name of the body, model) for a weapon: the low half of its byte is the model, the high half chooses
     among the bodies of Barret and Vincent, which differ in their motions | HIGH"""
     row = game.disc.fields("weapons", weapon)
-    who = next((i for i in range(16) if row["members"] >> i & 1), 0)
+    who = next((i for i in range(16) if row["characters"] >> i & 1), 0)
     name = "SEFIROS" if who == 10 else list(BODIES)[who % 9]
     kind = row["figure"] >> 4
     return name + (str(kind + 1) if kind and name in ("BARRETT", "VINSENT") else ""), row["figure"] & 15
 
 
 # ------------------------------------------------------------------ lists
-#: files of the bodies in battle, in the order of the members, then who else has one | names of the files HIGH, who it is from the picture
+#: files of the bodies in battle, in the order of the characters, then who else has one | names of the files HIGH, who it is from the picture
 BODIES = {"CLOUD": "Cloud", "BARRETT": "Barret", "TIFA": "Tifa", "EARITH": "Aeris", "RED13": "Red XIII", "YUFI": "Yuffie", "KETCY": "Cait Sith", "VINSENT": "Vincent", "CID": "Cid",
           "BARRETT2": "Barret, moves for machine guns", "BARRETT3": "Barret, moves for cannons", "BARRETT4": "Barret, moves for the laser",
           "VINSENT2": "Vincent, moves for shotguns", "VINSENT3": "Vincent, moves for rifles", "HICLOUD": "Cloud, HICLOUD", "SEFIROS": "Sephiroth", "GALL": "Galian Beast", "DEATHGIG": "Death Gigas", "HELLMASK": "Hellmasker", "CHAOS": "Chaos"}
@@ -140,7 +140,7 @@ def _members(game):
     disc = game.disc
     there = {name.partition("/")[2].partition(".")[0] for name in disc.body_files()}
     for name in (*(n for n in BODIES if n in there), *sorted(n for n in there if n not in BODIES and not n.startswith("ENEMY"))):
-        yield (f"battle_{name.lower()}", BODIES.get(name, name.capitalize()), "Members in battle", Fighter(game, name))
+        yield (f"battle_{name.lower()}", BODIES.get(name, name.capitalize()), "Characters in battle", Fighter(game, name))
 
 
 def _arms(game):
@@ -152,7 +152,7 @@ def _arms(game):
 
 
 def _walkers(game):
-    disc, names, roles = game.disc, tool("ff7_psx").MEMBERS, tool("ff7_world").ROLE_NAMES
+    disc, names, roles = game.disc, tool("ff7_psx").CHARACTERS, tool("ff7_world").ROLE_NAMES
     for i, who in enumerate((*names[:9], "chocobo", "chocobo")):
         yield (f"world_member{i}", who, "On the world map", Walker(game, "WM3.BSZ", i))
     seen = set()
@@ -164,10 +164,10 @@ def _walkers(game):
 
 
 def _of_the_fields(game):
-    names = tool("ff7_psx").MEMBERS
+    names = tool("ff7_psx").CHARACTERS
     for number, f in game.fields.items():
         whose = {e["figure"]: f.people[who] for who, e in f.standing.items() if "figure" in e}
-        whose.update({e["figure"]: names[e["member"]] for e in f.standing.values() if "figure" in e and e.get("member", 99) < len(names)})
+        whose.update({e["figure"]: names[e["character"]] for e in f.standing.values() if "figure" in e and e.get("character", 99) < len(names)})
         for i in range(len(f.models)):
             yield (f"field{number:03d}_{i:02d}", f"{whose.get(i, 'nobody') or 'without a name'}, {game.place(number)}", "In the fields", Figure(game, number, i))
 
@@ -180,7 +180,7 @@ def _enemies(game):
             yield (f"enemy{i:03d}", game.monster(i) or f"enemy {i}, without a name", "Monsters", Fighter(game, name))
 
 
-LISTS = {"Members in battle": _members, "Weapons in battle": _arms, "Monsters": _enemies, "On the world map": _walkers, "In the fields": _of_the_fields}
+LISTS = {"Characters in battle": _members, "Weapons in battle": _arms, "Monsters": _enemies, "On the world map": _walkers, "In the fields": _of_the_fields}
 
 
 def actors(game, group):

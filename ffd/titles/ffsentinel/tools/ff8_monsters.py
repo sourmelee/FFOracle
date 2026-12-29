@@ -62,7 +62,7 @@ class Monster:
         return 0 if not e else max(1, div(level * e * 5, killer_level) - e) & 0xFFFF
 
     def drop(self, level, r1, r2, robbed=False, rare=False):
-        """800AEF34: (thing, how many) left behind, or None. A robbed monster leaves nothing."""
+        """800AEF34: (item, how many) left behind, or None. A robbed monster leaves nothing."""
         return None if robbed or r1 > self.drop_chance else self.drops[self.stage(level)][which_of_four(r2, rare)]
 
     def card_left(self, r):

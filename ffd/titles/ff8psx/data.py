@@ -293,7 +293,7 @@ class Ff8Game:
 
     def map_image(self, number: int, layers=(), state=None):
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
-        among the tiles by depth, with the first member of the cast at the first way in; the particles in flight; and the edges of the walking ground. ``state``: the progress
+        among the tiles by depth, with the first character of the cast at the first way in; the particles in flight; and the edges of the walking ground. ``state``: the progress
         of the story (``map_states``); it changes the picture only with the figures drawn."""
         layers = tuple(sorted(set(layers) & set(self.map_layers))) if number != WORLD else ()
         state = state if state and ({"figures", "particles"} & set(layers) or number == WORLD) else None
@@ -376,7 +376,7 @@ class Ff8Game:
                "field that sets the last one): in each, other segments stand in for parts of the map.",
                "", "Exits are the doorways into fields, each with the span of the story's progress in which it is open; one whose polygons are not on the map in the chosen state "
                "is listed with no place. Chests are the draw points that count in the chosen state. People are the "
-               "figures, vehicles and things the world's part 9 puts there, each with its span of progress (from 11,000 on the numbers are the makers' own tests).",
+               "figures, vehicles and objects the world's part 9 puts there, each with its span of progress (from 11,000 on the numbers are the makers' own tests).",
                "", f"What one meets, by the region of the segment and the kind of ground one walks on (a battle's share of 256 is given; the chance is the list's, to which the game adds as one walks on):"]
         met = {}
         for region, kind, n in own.grounds():
@@ -398,7 +398,7 @@ class Ff8Game:
 
     def line(self, kind: str, item: dict) -> str:
         """An object of a map in words."""
-        if kind == "people" and "when" in item:                   # a thing or figure of the world
+        if kind == "people" and "when" in item:                   # an object or figure of the world
             joined = []
             for lo, hi in item["when"]:                          # spans that follow each other make one
                 if joined and joined[-1][1] == lo:
@@ -458,8 +458,8 @@ class Ff8Game:
         """(gallery page, key) of the picture that belongs to a row of the Data Browser."""
         if table == "battles":
             return "backgrounds", f"ground{row.fields['scene']:03d}"
-        if table == "members" or table == "gfs":
-            return "interface", f"{'member' if table == 'members' else 'gf'}{row.id:02d}"
+        if table == "characters" or table == "gfs":
+            return "interface", f"{'character' if table == 'characters' else 'gf'}{row.id:02d}"
         if table == "cards":
             return "interface", f"card{row.id:03d}"
         if table == "refining" and "card" in row.fields:

@@ -5,7 +5,7 @@
   python3 -B tools/ff9_actors.py DISC --list party|monsters|weapons|world|field 100      the figures and how many frames each of their motions has
   python3 -B tools/ff9_actors.py DISC --draw party 2 --motion 3 --frames 8 --out OUT.png [--turn 30]     frames of a motion side by side
 
-The readers are ff9_bodies.py (bodies, motions, pictures) and ff9_script.py (which motions a person of a field asks for). The members' bodies for battle stand in folder 10, by their set of clothes:
+The readers are ff9_bodies.py (bodies, motions, pictures) and ff9_script.py (which motions a person of a field asks for). The characters' bodies for battle stand in folder 10, by their set of clothes:
 the battle program's table at 800F5200, the nineteen sets first, then the same in Trance for the first fourteen (800ABA10). Evidence: docs/games/ff9-psx-bodies.md.
 """
 import argparse
@@ -26,7 +26,7 @@ SETS = ('Zidane with daggers', 'Zidane with a sword', 'Vivi', 'Garnet, long hair
         'Cinna', 'Marcus', 'Blank', 'Blank in armour', 'Beatrix')
 WALKERS = {41: 'a chest', 307: 'Moogle', 308: 'a chocobo', 309: 'Garnet', 310: 'Zidane', 311: 'a tent', 312: 'a dolphin', 313: 'a cargo ship of the air', 314: 'a silver airship', 315: 'a small yellow airship', 316: 'the theatre ship', 317: 'the blue airship with a face', 318: 'a small yellow airship, second body',
            319: 'the theatre ship, second body', 320: 'the dark airship', 321: 'the ship', 452: 'a shadow'}                  # by eye [MEDIUM]
-CAST = {98: 'Zidane', 8: 'Vivi', 5489: 'Steiner', 185: 'Garnet, long hair', 76: 'Garnet, short hair', 192: 'Freya', 273: 'Quina', 509: 'Amarant', 443: 'Eiko', 204: 'Beatrix'}           # the bodies of the members in fields: the field program's list at 800C9CCC; whose each is, by eye [HIGH but for Garnet's hair, MEDIUM]
+CAST = {98: 'Zidane', 8: 'Vivi', 5489: 'Steiner', 185: 'Garnet, long hair', 76: 'Garnet, short hair', 192: 'Freya', 273: 'Quina', 509: 'Amarant', 443: 'Eiko', 204: 'Beatrix'}           # the bodies of the characters in fields: the field program's list at 800C9CCC; whose each is, by eye [HIGH but for Garnet's hair, MEDIUM]
 FIGURES, FIGHTERS, WEAPONS, WORLD, FIELDS = 10, 7, 8, 3, 4                                              # folders
 ASK = {n for n, (name, _args) in S.COMMANDS.items() if name.startswith('motion ') or name in ('motion', 'play motion')}
 STILL = (1, 0, 0, 0, 1, 0, 0, 0, 1), (0, 0, 0)
@@ -74,7 +74,7 @@ def monsters(disc, tables):
 
 def weapons(disc, tables):
     names = collections.defaultdict(list)
-    for i, w in enumerate(tables.rows('weapons')): names[w['body']].append(tables.thing(i))
+    for i, w in enumerate(tables.rows('weapons')): names[w['body']].append(tables.item(i))
     return [(', '.join(names.get(n, ())) or 'weapon %d' % n, n, lambda n=n: Figure(B.Archive(disc, WEAPONS, n), n)) for n in sorted(disc.folders[WEAPONS])]
 
 

@@ -2,7 +2,7 @@
 """Rules of Final Fantasy VII (PlayStation, USA) as the programs reckon them, with the numbers of your own disc.
 
   python3 -B tools/ff7_rules.py DISC --check                 # the new game must agree with the curves, commands with their steps
-  python3 -B tools/ff7_rules.py DISC --growth 0              # experience and curves of a member (0 Cloud ... 8 Cid)
+  python3 -B tools/ff7_rules.py DISC --growth 0              # experience and curves of a character (0 Cloud ... 8 Cid)
   python3 -B tools/ff7_rules.py DISC --commands              # what each command does, step by step
   python3 -B tools/ff7_rules.py DISC --materia               # every Materia in words
   python3 -B tools/ff7_rules.py DISC --extras                # attacks with one of the 36 extra effects
@@ -25,15 +25,15 @@ def column(level):
 
 
 class Growth:
-    def __init__(self, g, member):
-        self.g, self.member = g, member; self.row = g.fields('growth', member); b, at, _r, _n = g.table('curves'); self.b, self.at = b, at
+    def __init__(self, g, character):
+        self.g, self.character = g, character; self.row = g.fields('growth', character); b, at, _r, _n = g.table('curves'); self.b, self.at = b, at
         self.gains = [g.fields('growth_steps', i)['gain'] for i in range(3)]
 
     def pair(self, curve, level):
         p = self.at + 16 * curve + 2 * column(level); return self.b[p], self.b[p + 1] - 256 * (self.b[p + 1] > 127)
 
     def experience(self, level):
-        """All the experience a member needs to leave ``level`` (801B1320): the sum of c * i * i / 10, c from the column of this level."""
+        """All the experience a character needs to leave ``level`` (801B1320): the sum of c * i * i / 10, c from the column of this level."""
         c = self.pair(self.row['exp_curve'], level)[0]; return sum(c * i * i // 10 for i in range(1, level + 1))
 
     def level_at(self, exp):
@@ -60,10 +60,10 @@ class Growth:
 def tick(battle_speed): return 65536 // (((battle_speed * 480 >> 8) + 120) * 2)                    # 801B085C
 
 
-def turn_gauge(battle_speed, dexterity, party_dexterity, member=True, haste=False, slow=False, stop=False):
+def turn_gauge(battle_speed, dexterity, party_dexterity, character=True, haste=False, slow=False, stop=False):
     """How much of 65,536 a fighter's turn gauge gains each time (800AE954)."""
     t = 0 if stop else tick(battle_speed) * (1 if slow else 4 if haste else 2)
-    return t * (dexterity + 50 * member) // (party_dexterity + 50)
+    return t * (dexterity + 50 * character) // (party_dexterity + 50)
 
 
 def limit_gauge(gauge, damage, hp_max, divisor, fury=False, sadness=False):
@@ -90,12 +90,12 @@ STEPS = {0x00: 'the spell that was chosen', 0x01: 'the summon that was chosen', 
          0x1B: 'hit chance / 3, always critical', 0x1C: 'power 2', 0x1D: 'gil thrown / 10 is the power', 0x1E: 'targets of the weapon'}
 
 EXTRAS = {0x00: '{v} times, each at a target by chance', 0x01: 'kills whom it can; when none can be killed, attack 97 (Gunge Lance) comes instead', 0x02: '{v} of 256: attack 96 (Fat Chocobo) comes instead',
-          0x03: 'the member becomes the beast {v}: values and HP rise, out of control until it falls', 0x04: 'only the row {v} is hit', 0x05: 'the party leaves the battle, if it is allowed',
+          0x03: 'the character becomes the beast {v}: values and HP rise, out of control until it falls', 0x04: 'only the row {v} is hit', 0x05: 'the party leaves the battle, if it is allowed',
           0x06: 'takes 20 gil for each level', 0x07: 'takes an item', 0x08: 'power and show by chance: 32 to 88', 0x09: 'damage x 8 when the levels are the same',
           0x0A: 'damage x (1 + near death, poison, sadness, silence, slow, darkness, and 2 each for slow-numb, death sentence)', 0x0B: 'damage x 2 near death, x 4 under death sentence',
-          0x0C: 'damage x (1 + members who have fallen)', 0x0D: 'power = average level of the enemies aimed at', 0x0E: 'revives all fallen members with all their HP', 0x0F: 'the three reels decide which attack comes',
-          0x10: 'the members become one giant: sums of HP and MP, averages of the values and more', 0x11: 'takes the target out of the battle', 0x12: 'throws the target out for good (no experience, nothing won)',
-          0x13: 'all limit breaks the member knows, one after the other', 0x14: 'fills the limit gauges of the others', 0x15: 'attack, defence, magic attack and magic defence + {p} %', 0x16: 'defence + {p} %',
+          0x0C: 'damage x (1 + characters who have fallen)', 0x0D: 'power = average level of the enemies aimed at', 0x0E: 'revives all fallen characters with all their HP', 0x0F: 'the three reels decide which attack comes',
+          0x10: 'the characters become one giant: sums of HP and MP, averages of the values and more', 0x11: 'takes the target out of the battle', 0x12: 'throws the target out for good (no experience, nothing won)',
+          0x13: 'all limit breaks the character knows, one after the other', 0x14: 'fills the limit gauges of the others', 0x15: 'attack, defence, magic attack and magic defence + {p} %', 0x16: 'defence + {p} %',
           0x17: 'attack + {p} %', 0x18: 'takes the enemies away, then attack {v}', 0x19: 'puts the target into the other row', 0x1A: 'attack {v} at the other side as well', 0x1B: 'leaves the battle',
           0x1C: 'defence and magic defence + {p} %', 0x1D: 'puts the target to one side', 0x1E: 'power x 3 x HP / most HP + 1', 0x1F: 'power x 3 x MP / most MP + 1',
           0x20: 'power / 16 x (AP of the Materia on the weapon / 10,000) + 1', 0x21: 'power / 16 x (enemies beaten / 128) + 10', 0x22: 'power / 16 x (limit gauge x limit level / 16) + 1',
@@ -104,7 +104,7 @@ EXTRAS = {0x00: '{v} times, each at a target by chance', 0x01: 'kills whom it ca
 WEAPON_EXTRAS = {0: 0x0A, 1: 0x0B, 2: 0x0C, 3: 0x0D, 4: 0x1E, 5: 0x1F, 6: 0x20, 7: 0x21, 8: 0x22}
 
 SUPPORT = {0x51: 'All: aims the magic beside it at all, as often as its level', 0x54: 'Command Counter: answers a hit with the command beside it', 0x55: 'Magic Counter: answers a hit with the magic beside it',
-           0x56: 'Sneak Attack: begins the battle with it', 0x57: 'Final Attack: does it when the member falls', 0x58: 'MP Turbo: MP and power + 10 % each level', 0x59: 'MP Absorb', 0x5A: 'HP Absorb',
+           0x56: 'Sneak Attack: begins the battle with it', 0x57: 'Final Attack: does it when the character falls', 0x58: 'MP Turbo: MP and power + 10 % each level', 0x59: 'MP Absorb', 0x5A: 'HP Absorb',
            0x5C: 'Added Cut: a blow behind it', 0x5D: 'Steal as well', 0x5E: 'Elemental', 0x5F: 'Added Effect', 0x63: 'Quadra Magic: four times at half the damage'}
 INDEPENDENT = {0x00: 'strength', 0x01: 'vitality', 0x02: 'magic', 0x03: 'spirit', 0x04: 'speed', 0x05: 'luck', 0x06: 'attack', 0x07: 'defence', 0x08: 'HP', 0x09: 'MP', 0x0A: 'experience', 0x0B: 'cover'}
 PARTY = {0: 'gil won + {} sixteenths, at most double', 1: 'battles on the way + {} sixteenths', 2: 'Chocobos on the way + {}', 3: 'chance to act first + {} of 256 (16 without), at most 85'}
@@ -157,8 +157,8 @@ def check(g):
         G = Growth(g, i); v = {k: max(1, G.aim(k, 1)) for k in STATS + ('hp', 'mp')}
         for n in range(1, 99):
             for k in v: v[k] = G.after(k, v[k], n, 3)
-        far += ['%s %s %d, curve %d' % (F.MEMBERS[i], k, v[k], G.aim(k, 99)) for k in v if abs(v[k] - G.aim(k, 99)) > max(4, G.aim(k, 99) * .06)]
-    say(not far, 'nine members raised from 1 to 99 end near their curves' + ('' if not far else ': ' + '; '.join(far)))
+        far += ['%s %s %d, curve %d' % (F.CHARACTERS[i], k, v[k], G.aim(k, 99)) for k in v if abs(v[k] - G.aim(k, 99)) > max(4, G.aim(k, 99) * .06)]
+    say(not far, 'nine characters raised from 1 to 99 end near their curves' + ('' if not far else ': ' + '; '.join(far)))
     c = command_steps(g); say(all(s in STEPS for _n, _m, _r, _f, st in c for s in st), '%d orders of 31 kinds of steps' % len(c))
     m = [materia_words(g, i) for i in range(96)]; used = [i for i, x in enumerate(g.names('materia')) if x]; say(all('?' not in m[i][1] for i in used), '%d Materia in words' % len(used))
     e = {g.fields('attacks', i)['extra'] for i in range(128)} | {r['extra'] for s in range(256) for _n, r in g.attacks_of(s).values()} | {g.fields('items', i)['extra'] for i in range(128)}; e.discard(255)
@@ -172,7 +172,7 @@ def main():
     a = ap.parse_args(); g = F.Game(a.disc)
     if a.check: sys.exit(0 if check(g) else 1)
     if a.growth is not None:
-        G = Growth(g, a.growth); print('%s\n%5s %10s %6s %5s  %s' % (F.MEMBERS[a.growth], 'level', 'experience', 'HP', 'MP', '  '.join('%4s' % s[:4] for s in STATS)))
+        G = Growth(g, a.growth); print('%s\n%5s %10s %6s %5s  %s' % (F.CHARACTERS[a.growth], 'level', 'experience', 'HP', 'MP', '  '.join('%4s' % s[:4] for s in STATS)))
         for n in list(range(1, 100, 7)): print('%5d %10d %6d %5d  %s' % (n, G.experience(n - 1) if n > 1 else 0, G.aim('hp', n), G.aim('mp', n), '  '.join('%4d' % G.aim(s, n) for s in STATS)))
     if a.commands:
         for i, (n, m, r, f, st) in enumerate(command_steps(g)): print('%02X %-10s motion %02X rule %02X flags %04X  %s' % (i, n, m, r, f, '; '.join(STEPS[s] for s in st)))

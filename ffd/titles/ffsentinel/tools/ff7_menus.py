@@ -110,7 +110,7 @@ def check(g):
     def say(good, text):
         nonlocal ok
         ok &= bool(good); print('%s %s' % ('ok  ' if good else 'BAD ', text))
-    shops = [m.shop(i) for i in range(SHOP_COUNT)]; say(all(k < 9 and 1 <= len(x) <= 10 and all(n < (96 if mt else 320) and m.price(mt, n) > 1 for mt, n in x) for k, x in shops), '%d shops with %d things, each has a price' % (len(shops), sum(len(x) for _k, x in shops)))
+    shops = [m.shop(i) for i in range(SHOP_COUNT)]; say(all(k < 9 and 1 <= len(x) <= 10 and all(n < (96 if mt else 320) and m.price(mt, n) > 1 for mt, n in x) for k, x in shops), '%d shops with %d items, each has a price' % (len(shops), sum(len(x) for _k, x in shops)))
     o = m.openers(); say(all(k < SHOP_COUNT or k > 200 for k in o), '%d shops are opened by scripts of the fields; never: %s' % (len(o), ', '.join(str(i) for i in range(SHOP_COUNT) if i not in o)))
     t = {n: m.texts(n) for n in TEXTS}; say(all(not re.search(r'\{[0-9A-F]{2}\}', x) for n in t for _p, x in t[n]), '%d texts in %d places: %s' % (sum(map(len, t.values())), len(t), ', '.join('%s %d' % (n, len(x)) for n, x in t.items())))
     say(all(len(m.portrait(i)[2]) == 4 * 48 * 48 for i in range(13)) and len(m.window) == 3 and len(m.window[2]) == 1302, '13 portraits; window parts, letters and six tables of 217 widths'); return ok

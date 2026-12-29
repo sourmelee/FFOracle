@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The language of the battle scripts of Final Fantasy VII (PlayStation): monsters, battles and members. A machine with a stack, run by
-800B1D48 of BATTLE/BATTLE.X. Values have ten columns, one for each fighter (0 to 2 members, 3 the battle, 4 to 9 monsters), or are plain.
+"""The language of the battle scripts of Final Fantasy VII (PlayStation): monsters, battles and characters. A machine with a stack, run by
+800B1D48 of BATTLE/BATTLE.X. Values have ten columns, one for each fighter (0 to 2 characters, 3 the battle, 4 to 9 monsters), or are plain.
 
 Used by ff7_psx.py. ``words(raw)`` gives readable lines, ``steps(raw)`` the commands with their operands. Evidence: docs/games/ff7-psx.md.
 """
@@ -9,7 +9,7 @@ EVENTS = ('battle begins', 'its turn', 'when it is a target', 'when it is beaten
           *('own event %d' % i for i in range(1, 9)))
 #: words of the battle at 800F83A4, by bit number (address - 2000); 800B2A2C fills those from 60 to A0 for the one whose script runs
 BATTLE = {0x00: 'last command', 0x08: 'last attack', 0x10: 'the shared byte', 0x60: 'itself', 0x70: 'the targets', 0x80: 'its side', 0x90: 'its side, out of sight', 0xA0: 'the other side',
-          0xB0: 'the other side, out of sight', 0xC0: 'the members', 0xD0: 'the monsters', 0xE0: 'who can act', 0x140: 'number of the battle', 0x1C0: 'gil'}
+          0xB0: 'the other side, out of sight', 0xC0: 'the characters', 0xD0: 'the monsters', 0xE0: 'who can act', 0x140: 'number of the battle', 0x1C0: 'gil'}
 STATUS = ('dead', 'near death', 'asleep', 'poisoned', 'sad', 'furious', 'confused', 'silent', 'hasted', 'slowed', 'stopped', 'a frog', 'small', 'slowly numb', 'petrified', 'regenerating',
           'behind Barrier', 'behind MBarrier', 'behind Reflect', 'dual', 'behind Shield', 'sentenced to death', 'manipulated', 'berserk', 'peerless', 'paralysed', 'blind', 'dually drained',
           'under Death Force', 'under Resist', 'a lucky girl', 'imprisoned')
@@ -97,7 +97,7 @@ def words(raw, attack=lambda n: '', monster=lambda n: '', text=None):
         elif c == 0x72: line('goes on at %04X' % v)
         elif c == 0x73: line('ends')
         elif c in (0x74, 0x91): x = pop(); first = None if not stack else first
-        elif c == 0x75: line('this member now follows the scripts of member %s' % pop())
+        elif c == 0x75: line('this character now follows the scripts of character %s' % pop())
         elif c == 0x80:
             y, x = pop(), pop(); stack.append(of(x, y))
         elif c == 0x81: stack.append('random')

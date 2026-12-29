@@ -3,7 +3,7 @@
 
   python3 -B tools/ff9_tables.py DISC --check                     every record is covered to the byte, every name and help line is a whole line, every battle's record ends where its counts say
   python3 -B tools/ff9_tables.py DISC --list                      the tables
-  python3 -B tools/ff9_tables.py DISC --table things [--row 1]    rows in words
+  python3 -B tools/ff9_tables.py DISC --table items [--row 1]    rows in words
   python3 -B tools/ff9_tables.py DISC --battle 67                 the groups, monsters and attacks of a battle
   python3 -B tools/ff9_tables.py DISC --monsters                  every different monster of the disc
 
@@ -87,18 +87,18 @@ class Tables:
 
     def bits(self, kind, v): names = self.schema['bitsets'][kind]; return ', '.join((names[i] if i < len(names) and names[i] else 'bit %d' % i) for i in range(32) if v >> i & 1)
 
-    def thing(self, i): return '-' if i == 255 else self.row('things', i)['name']
+    def item(self, i): return '-' if i == 255 else self.row('items', i)['name']
 
     def ability(self, i): return self.row('support', i - 192)['name'] if i >= 192 else self.row('actions', i)['name']
 
-    def member(self, i): return self.schema['members'][i] if i < 12 else 'set %d' % i
+    def character(self, i): return self.schema['characters'][i] if i < 12 else 'set %d' % i
 
     def entry(self, name, i):
         """The name of a row of a table."""
         t = self.tables[name]
-        if name == 'things': return self.thing(i)
+        if name == 'items': return self.item(i)
         if t.get('names'): return self.entry(t['names'], i + t.get('first', 0))
-        if t.get('members'): return self.member(i)
+        if t.get('characters'): return self.character(i)
         return self.row(name, i).get('name', '')
 
     def shown(self, f, v):
@@ -112,9 +112,9 @@ class Tables:
         if f.get('list'):
             many = v if isinstance(v, tuple) else (v,); out = []
             for q in many:
-                if f['list'] == 'things':
+                if f['list'] == 'items':
                     if q == 255 and f['name'] == 'sells': break
-                    out.append(self.thing(q))
+                    out.append(self.item(q))
                 elif f['list'] == 'abilities': out.append(self.ability(q) if q else '-')
                 else: out.append(self.row(f['list'], q).get('name') or '-')
             return ', '.join(out)
@@ -192,7 +192,7 @@ def main():
         seen = {}
         for n in t.battles():
             for m in t.battle(n)['monsters']: seen.setdefault((m['name'], m['raw']), (m, []))[1].append(n)
-        for (name, raw), (m, where) in sorted(seen.items(), key=lambda q: (q[1][0]['level'], q[0][0])): print('%-18s level %2d HP %5d gil %5d exp %5d leaves %s; stolen %s; battles %s' % (name, m['level'], m['hp'], m['gil'], m['experience'], ', '.join(map(t.thing, m['leaves'])), ', '.join(map(t.thing, m['stolen'])), ' '.join(map(str, where))))
+        for (name, raw), (m, where) in sorted(seen.items(), key=lambda q: (q[1][0]['level'], q[0][0])): print('%-18s level %2d HP %5d gil %5d exp %5d leaves %s; stolen %s; battles %s' % (name, m['level'], m['hp'], m['gil'], m['experience'], ', '.join(map(t.item, m['leaves'])), ', '.join(map(t.item, m['stolen'])), ' '.join(map(str, where))))
 
 
 if __name__ == '__main__':

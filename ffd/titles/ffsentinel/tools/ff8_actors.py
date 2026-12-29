@@ -3,7 +3,7 @@
 
   python3 -B tools/ff8_actors.py DISC --check                                  every motion of every figure gives polygons whose places lie in its own pictures
   python3 -B tools/ff8_actors.py DISC --list battle|field 64|world|party        the figures and how many frames each of their motions has
-  python3 -B tools/ff8_actors.py DISC --draw monster 7 --motion 2 --frames 8 --out OUT.png [--turn 30]     frames of a motion side by side (member 311, member 311+313 with a weapon, field 64:3, walker 0, thing 0x50)
+  python3 -B tools/ff8_actors.py DISC --draw monster 7 --motion 2 --frames 8 --out OUT.png [--turn 30]     frames of a motion side by side (character 311, character 311+313 with a weapon, field 64:3, walker 0, thing 0x50)
 
 DISC as in ff8_psx.py. The readers are `ff8_bodies.py` (battle), `ff8_figures.py` (fields) and `ff8_world.py` (world); this file only turns what they read into `psx_3d.Polygon`s (x across, y down, z
 away from the eye; colours of 128 leave the picture as it is) and a picture memory, so that one fast painter serves them all. How long a frame lasts:
@@ -27,11 +27,11 @@ import ff8_psx as X
 import ff8_world as W
 import psx_3d as D
 
-#: which member of the party a shared body of the fields (`module/n`) is: what the scripts say who take the part of a member (command 051) with that figure; `check` counts them again
+#: which character of the party a shared body of the fields (`module/n`) is: what the scripts say who take the part of a character (command 051) with that figure; `check` counts them again
 CAST = {0: 0, 1: 0, 2: 0, 3: 0, 5: 0, 6: 0, 7: 0, 9: 1, 10: 1, 11: 1, 12: 1, 15: 2, 16: 2, 17: 2, 18: 3, 19: 3, 20: 3, 21: 3, 22: 4, 24: 4, 25: 4, 27: 5, 28: 5, 29: 5, 30: 5, 32: 6, 40: 7, 41: 7,
         43: 8, 44: 8, 45: 9, 46: 9, 47: 10, 48: 10, 49: 0, 50: 3, 51: 4, 52: 0, 65: 6,
         33: 6, 57: 5, 58: 3, 60: 0, 61: 4, 62: 0, 66: 5, 67: 4, 68: 3, 69: 1, 70: 2, 71: 8, 75: 0}                       # these are met on discs 2 to 4: 57 and 58 as children, 60 to 62 in space suits (61 takes two parts once each), 66 to 70 in soldiers' clothes
-MEMBERS = 'Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea', 'Laguna', 'Kiros', 'Ward'
+CHARACTERS = 'Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea', 'Laguna', 'Kiros', 'Ward'
 
 PLAIN = ((128, 128, 128),)
 STILL = (1, 0, 0, 0, 1, 0, 0, 0, 1), (0, 0, 0)
@@ -146,11 +146,11 @@ def _wide(m, at, bones, frame):
 def monster(disc, n): return Fighter(B.monster(disc, n)) if B.monster(disc, n) else None
 
 
-def member(disc, n):
-    body = B.member(disc, n)[1]; return Fighter(body) if body else None
+def character(disc, n):
+    body = B.character(disc, n)[1]; return Fighter(body) if body else None
 
 
-def armed(disc, body, weapon): return Armed(B.member(disc, body)[1], B.member(disc, weapon)[1])
+def armed(disc, body, weapon): return Armed(B.character(disc, body)[1], B.character(disc, weapon)[1])
 
 
 def party(disc):
@@ -159,7 +159,7 @@ def party(disc):
     import ff8_tables as T
     files = B.files_of(disc); out = []
     for row in T.Tables(disc).rows('weapons'):
-        bodies, arms = files[row['member']]; n = arms[row['step']] if row['step'] < len(arms) else None; out.append((row['name'], bodies[0], n if n and B.member(disc, n)[1] else None))
+        bodies, arms = files[row['character']]; n = arms[row['step']] if row['step'] < len(arms) else None; out.append((row['name'], bodies[0], n if n and B.character(disc, n)[1] else None))
     return out
 
 
@@ -184,7 +184,7 @@ def people(disc, number, bodies=None):
 
 
 def cast_members(disc):
-    """{shared body: Counter of the members whose part it takes in the scripts that run at once}, over all fields."""
+    """{shared body: Counter of the characters whose part it takes in the scripts that run at once}, over all fields."""
     import ff8_scene as S
     out = collections.defaultdict(collections.Counter)
     for f in F.fields(disc):
@@ -192,7 +192,7 @@ def cast_members(disc):
         listed = G.Figures(disc, f.number).entries
         for e in S.entering(f):
             k = e.get('model')
-            if k is not None and k < len(listed) and listed[k]['shared'] is not None and 'member' in e: out[listed[k]['shared']][e['member']] += 1
+            if k is not None and k < len(listed) and listed[k]['shared'] is not None and 'character' in e: out[listed[k]['shared']][e['character']] += 1
     return out
 
 
@@ -207,8 +207,8 @@ def figures(disc):
     """(kind, name, how to make it) of every figure of battle, field and world."""
     for n in range(144):
         if B.monster(disc, n) is not None: yield 'monster', str(n), (lambda n=n: monster(disc, n))
-    for n in range(B.MEMBERS[0], B.MEMBERS[1] + 1):
-        if B.member(disc, n)[1] is not None: yield 'member', B.WHO.get(n, 'weapon %d' % n), (lambda n=n: member(disc, n))
+    for n in range(B.CHARACTERS[0], B.CHARACTERS[1] + 1):
+        if B.character(disc, n)[1] is not None: yield 'character', B.WHO.get(n, 'weapon %d' % n), (lambda n=n: character(disc, n))
     bodies = {}
     for f in F.fields(disc):
         number = f.number; there = [] if f.empty else people(disc, number, bodies)
@@ -230,19 +230,19 @@ def check(disc):
                 if any(not all(math.isfinite(v) for v in p) for p in o): bad.append('%s %s: motion %d' % (kind, name, k))
         a.memory()
     told = cast_members(disc)
-    if any(who.get(CAST.get(n), 0) < who.most_common(1)[0][1] for n, who in told.items()): bad.append('the scripts give the shared bodies to other members')
-    c['parts of members taken by shared bodies'] = sum(sum(who.values()) for who in told.values()); c['by the body of another'] = sum(sum(who.values()) - who.most_common(1)[0][1] for who in told.values())
+    if any(who.get(CAST.get(n), 0) < who.most_common(1)[0][1] for n, who in told.items()): bad.append('the scripts give the shared bodies to other characters')
+    c['parts of characters taken by shared bodies'] = sum(sum(who.values()) for who in told.values()); c['by the body of another'] = sum(sum(who.values()) - who.most_common(1)[0][1] for who in told.values())
     for name, body, weapon in party(disc):
         c['weapons of the kernel'] += 1
         if weapon is None: c['weapons without a body of their own'] += 1; continue
-        own, its = [[many for many, _at in B.member(disc, n)[1].motions] for n in (body, weapon)]; c['weapons that move with their owner'] += own == its; c['motions of weapons a frame longer'] += sum(y == x + 1 for x, y in zip(own, its))
+        own, its = [[many for many, _at in B.character(disc, n)[1].motions] for n in (body, weapon)]; c['weapons that move with their owner'] += own == its; c['motions of weapons a frame longer'] += sum(y == x + 1 for x, y in zip(own, its))
         if len(own) != len(its) or any(y - x not in (0, 1) for x, y in zip(own, its)): bad.append('%s does not move with its owner' % name)
     return c, bad
 
 
 def find(disc, kind, which):
     if kind == 'monster': return monster(disc, int(which))
-    if kind == 'member': body, _, weapon = which.partition('+'); return armed(disc, int(body), int(weapon)) if weapon else member(disc, int(body))
+    if kind == 'character': body, _, weapon = which.partition('+'); return armed(disc, int(body), int(weapon)) if weapon else character(disc, int(body))
     if kind == 'field': number, i = which.split(':'); return people(disc, int(number))[int(i)][2]()
     if kind == 'walker': return walker(W.Walkers(disc), int(which))
     return Vehicle(W.Thing(W.Own(disc), int(which, 0)))
@@ -257,7 +257,7 @@ def main():
         for name, body, weapon in party(disc): print('%-16s body battle/%d, weapon %s' % (name, body, 'battle/%d' % weapon if weapon else 'none of its own'))
     elif a.list:
         if a.list[0] == 'field': rows = [('field', '%s:%d %s' % (a.list[1], i, name), make) for i, (name, _s, make) in enumerate(people(disc, int(a.list[1]))) if make]
-        else: rows = [r for r in figures(disc) if r[0] in {'battle': ('monster', 'member'), 'world': ('walker', 'thing')}[a.list[0]]]
+        else: rows = [r for r in figures(disc) if r[0] in {'battle': ('monster', 'character'), 'world': ('walker', 'thing')}[a.list[0]]]
         for kind, name, make in rows: m = make().motions(); print('%-8s %-22s %3d motions: %s' % (kind, name, len(m), ' '.join(map(str, m[:24])) + (' ...' if len(m) > 24 else '')))
     if a.draw and a.out:
         actor = find(disc, *a.draw); many = actor.motions()[a.motion]; memory = actor.memory(); root = D.turn(0, int(a.turn * 4096 / 360), 0), (0, 0, 0); shown = [i * many // a.frames for i in range(min(a.frames, many))] or [0]; s = a.size

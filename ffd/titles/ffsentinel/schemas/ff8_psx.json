@@ -8,7 +8,7 @@
    "2": "magic",
    "3": "a cure by magic",
    "4": "mends power x 50",
-   "5": "life: an eighth of the most HP (a quarter by a thing, with the ability)",
+   "5": "life: an eighth of the most HP (a quarter by an item, with the ability)",
    "6": "life: all HP",
    "7": "a blow for a share of the HP",
    "8": "magic for a share of the HP",
@@ -34,7 +34,7 @@
    "29": "a number x power, to the next thousand",
    "32": "mends a share of the most HP",
    "33": "magic by a saved number",
-   "34": "a blow by a count of the member",
+   "34": "a blow by a count of the character",
    "35": "one",
    "36": "a blow past vitality"
   }
@@ -121,7 +121,7 @@
    ""
   ]
  },
- "bits_evidence": "status16 and status32: the bit each spell of the kernel sets (Sleep 1 ... Meltdown 1000000h), Doom and Defend from the commands of that name, invincible from the things Hero and Holy War, curse and petrifying from what Holy Water and Soft take away, ejected from Rapture (these four MEDIUM); elements: Fire 1, Blizzard 2, Thunder 4, Quake 8, Bio 10h, Aero 20h, Water 40h, Holy 80h; junction_statuses: the order 80022370 spreads them in",
+ "bits_evidence": "status16 and status32: the bit each spell of the kernel sets (Sleep 1 ... Meltdown 1000000h), Doom and Defend from the commands of that name, invincible from the items Hero and Holy War, curse and petrifying from what Holy Water and Soft take away, ejected from Rapture (these four MEDIUM); elements: Fire 1, Blizzard 2, Thunder 4, Quake 8, Bio 10h, Aero 20h, Water 40h, Holy 80h; junction_statuses: the order 80022370 spreads them in",
  "tables": {
   "commands": {
    "label": "Commands of battle",
@@ -672,7 +672,7 @@
     },
     {
      "at": 4,
-     "name": "member",
+     "name": "character",
      "type": "u8",
      "note": "who wields it | MEDIUM: from the values"
     },
@@ -704,7 +704,7 @@
      "at": 9,
      "name": "step",
      "type": "u8",
-     "note": "which of the member's weapons | MEDIUM: from the values"
+     "note": "which of the character's weapons | MEDIUM: from the values"
     },
     {
      "at": 10,
@@ -764,8 +764,8 @@
     }
    ]
   },
-  "members": {
-   "label": "Members",
+  "characters": {
+   "label": "Characters",
    "part": 6,
    "record": 36,
    "count": 11,
@@ -858,7 +858,7 @@
    ]
   },
   "items": {
-   "label": "Things used in battle",
+   "label": "Items used in battle",
    "part": 7,
    "record": 24,
    "count": 33,
@@ -969,7 +969,7 @@
    ]
   },
   "other_items": {
-   "label": "Things not used in battle (numbers 33 on)",
+   "label": "Items not used in battle (numbers 33 on)",
    "part": 8,
    "record": 4,
    "count": 166,
@@ -1278,8 +1278,8 @@
     }
    ]
   },
-  "member_abilities": {
-   "label": "Abilities: of a member (3Ah to 4Dh)",
+  "character_abilities": {
+   "label": "Abilities: of a character (3Ah to 4Dh)",
    "part": 14,
    "record": 8,
    "count": 20,
@@ -1308,7 +1308,7 @@
      "at": 5,
      "name": "gives",
      "type": "u24",
-     "note": "bits of the member in battle: 1 Mug, 2 Med Data, 80h to 800h the Bonuses | HIGH: 80022B48, run"
+     "note": "bits of the character in battle: 1 Mug, 2 Med Data, 80h to 800h the Bonuses | HIGH: 80022B48, run"
     }
    ]
   },
@@ -1720,7 +1720,7 @@
      "at": 18,
      "name": "ammunition",
      "type": "u8",
-     "note": "the thing it uses up (101 to 108 in order) | MEDIUM: from the values"
+     "note": "the item it uses up (101 to 108 in order) | MEDIUM: from the values"
     },
     {
      "at": 19,

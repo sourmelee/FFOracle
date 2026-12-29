@@ -153,8 +153,8 @@ def swaps(disc):
 
 WORDS = {0xFF01: 'conditions', 0xFF02: 'progress at least', 0xFF03: 'progress below', 0xFF04: 'then', 0xFF05: 'end', 0xFF06: 'segment', 0xFF07: 'block', 0xFF08: 'leave by way', 0xFF09: 'going',
          0xFF0A: 'if', 0xFF0B: 'do', 0xFF0C: 'or if', 0xFF0D: 'or else', 0xFF0E: 'go on at', 0xFF0F: 'across below', 0xFF10: 'down below', 0xFF11: 'across above', 0xFF12: 'down above',
-         0xFF13: 'thing', 0xFF14: 'thing', 0xFF15: 'number of the place', 0xFF16: 'end of the script', 0xFF17: 'near a thing of kind', 0xFF18: 'state of going, first of vehicle', 0xFF19: 'state of going, second of vehicle',
-         0xFF1A: 'touching kind', 0xFF1B: 'touching kind, not a kept thing', 0xFF1C: 'facing kind', 0xFF1D: 'facing kind, not a kept thing', 0xFF1E: 'never', 0xFF1F: 'text', 0xFF20: 'key pressed',
+         0xFF13: 'object', 0xFF14: 'object', 0xFF15: 'number of the place', 0xFF16: 'end of the script', 0xFF17: 'near an object of kind', 0xFF18: 'state of going, first of vehicle', 0xFF19: 'state of going, second of vehicle',
+         0xFF1A: 'touching kind', 0xFF1B: 'touching kind, not a kept object', 0xFF1C: 'facing kind', 0xFF1D: 'facing kind, not a kept object', 0xFF1E: 'never', 0xFF1F: 'text', 0xFF20: 'key pressed',
          0xFF21: 'came from a doorway', 0xFF22: 'polygon', 0xFF23: 'question', 0xFF24: 'close window', 0xFF25: 'state of going', 0xFF26: 'set the state of going', 0xFF27: 'kept bit', 0xFF28: 'set kept bit',
          0xFF29: 'window answered', 0xFF2A: 'answer', 0xFF2B: 'battle', 0xFF2C: 'window busy', 0xFF2D: 'counter is', 0xFF2E: 'set counter', 0xFF2F: 'chance of 65,536', 0xFF30: 'counter below',
          0xFF31: 'counter above', 0xFF32: 'on a doorway', 0xFF33: 'kind of ground', 0xFF34: 'word at 80082C08', 0xFF35: 'byte at 80082C0F is 4', 0xFF36: 'hold the keys', 0xFF37: 'routine 80021034 of the main program',
@@ -167,7 +167,7 @@ KINDS = {0: 'Squall', 1: 'airship', 2: 'chocobo', 3: 'small chocobo', 4: 'Squall
          0x45: 'coach, green', 0x46: 'engine, old', 0x47: 'coach, old', 0x48: 'goods wagon', 0x49: 'car, yellow', 0x4A: 'car, tan', 0x4B: 'armoured car', 0x4C: 'three blades of a windmill', 0x4D: 'ship in bare test colours', 0x4E: 'ship, blue',
          0x4F: 'Garden, red', 0x50: 'ring of the red Garden', 0x51: 'car, green', 0x52: 'car, brown', 0x53: 'car, blue', 0x54: 'van, green', 0x55: 'car, red', 0x56: 'tracked car, orange', 0x57: 'low car, blue', 0x58: 'white ship',
          0x59: 'tower, dark', 0x5A: 'tower, dark, with see-through faces', 0x5B: 'column of light', 0x5C: 'gate', 0x5D: 'ring of blue flames', 0x5E: 'cactus', 0x5F: 'barrier of stone and beams', 0x60: 'wide ring of blue flames'}   # by what one sees when they are drawn
-SCRIPTS = {7: 'ways into fields', 9: 'things that stand on the world', 11: 'a number for four doorways', 36: 'events'}
+SCRIPTS = {7: 'ways into fields', 9: 'objects that stand on the world', 11: 'a number for four doorways', 36: 'events'}
 CHANCES_AT, DRAW_LISTS_AT, DRAWS_AT, WAY, WAYS = 0x800C4FC8 - 0x80098000, 0x800C5D70 - 0x80098000, 0x8005644B - 0x80010000, 24, 72
 
 

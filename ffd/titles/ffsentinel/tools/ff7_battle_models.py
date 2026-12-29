@@ -17,7 +17,7 @@ import ff7_psx as F
 import psx_3d as D
 from ff7_psx import u16, s16, u32
 
-#: member -> file
+#: character -> file
 MEMBER_FILES = ('CLOUD', 'BARRETT', 'TIFA', 'EARITH', 'RED13', 'YUFI', 'KETCY', 'VINSENT', 'CID')
 #: motions left over from another figure: file, number -> bones
 LEFT_OVER = {('ENEMY012', 14): 6, ('ENEMY012', 15): 6}
@@ -98,10 +98,10 @@ class Body:
     def __init__(self, b, name=''):
         self.name, self.s = name, sections(b); s = self.s; self.bones = skeleton(s[0]); c = self.settings_bytes = s[1]
         self.settings = {'number': u16(c, 0), 'kind': c[2] & 63, 'armed': c[2] >> 7, 'radius': s16(c, 4), 'shadow': struct.unpack_from('<2h', c, 6), 'shadow_at': s16(c, 10), 'heights': struct.unpack_from('<3h', c, 12), 'marks': list(c[0x12:0x22])}
-        self.member = len(s) > 100; self.picture_at = next(i for i in range(len(s) - 1, 1, -1) if s[i][:4] == b'\x10\0\0\0' and s[i][4:8] in (b'\x08\0\0\0', b'\x09\0\0\0'))
+        self.character = len(s) > 100; self.picture_at = next(i for i in range(len(s) - 1, 1, -1) if s[i][:4] == b'\x10\0\0\0' and s[i][4:8] in (b'\x08\0\0\0', b'\x09\0\0\0'))
         self.weapons = [skeleton(x) if len(x) > 11 else [] for x in s[self.picture_at + 1:]]; last = self.picture_at
-        if self.settings['armed'] and not self.member: last -= 1; self.weapons = [skeleton(s[last])]
-        self.motions = s[2:last]; self.second = 52 if self.member else 16
+        if self.settings['armed'] and not self.character: last -= 1; self.weapons = [skeleton(s[last])]
+        self.motions = s[2:last]; self.second = 52 if self.character else 16
 
     def there(self, i): return i < len(self.motions) and len(self.motions[i]) > 8
 
@@ -193,7 +193,7 @@ def check(g):
         x = Body(F.lzs(g.read(n)), n[7:-4]); bodies += 1; bones += len(x.bones); bone_list(x.name, x.s[0], x.bones)
         for i, w in enumerate(x.weapons):
             if not w: continue
-            weapons += 1; bone_list('%s weapon %d' % (x.name, i), x.s[(x.picture_at + 1 if x.member else x.picture_at - 1) + i], w)
+            weapons += 1; bone_list('%s weapon %d' % (x.name, i), x.s[(x.picture_at + 1 if x.character else x.picture_at - 1) + i], w)
         for i, m in enumerate(x.motions):
             if len(m) == 4: continue
             try: f = x.frames(i); moves += 1; frames += len(f)

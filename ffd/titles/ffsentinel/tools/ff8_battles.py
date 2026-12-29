@@ -47,7 +47,7 @@ def near(average, r):
 
 
 def level(code, levels, rs=()):
-    """800A7154 with 800A7080: the level a monster gets. `levels`: those of the members in the fight; `rs`: bytes of chance in the order the game draws them."""
+    """800A7154 with 800A7080: the level a monster gets. `levels`: those of the characters in the fight; `rs`: bytes of chance in the order the game draws them."""
     rs = list(rs); average = div(sum(levels), len(levels))
     if code <= 100: v = code
     elif code == 0xFF: v = near(average, rs.pop(0))

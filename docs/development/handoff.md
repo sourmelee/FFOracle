@@ -269,7 +269,8 @@ several with FFSentinel's `ff9_psx.Game`; `scene(number, state)` keeps the last 
 which battles a field has, gathered from the four discs so that no page has to) are copied from FFSentinel at c28d9ef. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen): `tests/test_ff9_psx.py`, 18 of 18 with the four discs (set `FF9_PSX_DISC`);
 no link of any table leads nowhere; every page opened in the real window with four discs and looked at. Not run: Windows; no real save was at hand. Next for this entry: a table to play cards on, if the owner wants one; the shows of battle when
 their turn comes. It reached `main` a few minutes before another session released 0.70.0 and is part of it.
-Unreleased since: a chocobo's finds on the world (`Ff9Game.buried`, from FFSentinel's `ff9_chocobo.py`) as marks and as the table `buried`; `tests/test_ff9_psx.py` 18 of 18.
+Unreleased since: the **Card Table** (`ffd/titles/card_table.py`; a game joins by a `CardGame` in its package, the capability `cards` in `editions.py` and its family in the view `cards` of `registry.py`; `tests/test_card_table.py`, 8 tests, plays whole games
+of both); *items* and *characters* in place of *things* and *members* in VII, VIII and IX (owner's one naming style; table keys changed with it, see the changelog); a chocobo's finds on the world (`Ff9Game.buried`, from FFSentinel's `ff9_chocobo.py`) as marks and as the table `buried`; `tests/test_ff9_psx.py` 18 of 18.
 
 **Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
 systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`

@@ -1,7 +1,7 @@
 """Data Browser tables of Final Fantasy VII for PlayStation, from FFSentinel's ``ff7_psx.json``.
 
 A record of the game becomes a row whose bits, links and names are put in words; what a field means and which routine reads it
-comes from the schema. A few tables join what lies in several files (who sells a thing, where one meets a battle). No Tk.
+comes from the schema. A few tables join what lies in several files (who sells an item, where one meets a battle). No Tk.
 """
 from __future__ import annotations
 
@@ -15,22 +15,22 @@ from ..schema_tables import Bits, Choice
 
 #: table -> (label, columns); the order of the list in the browser
 TABLES = {
-    "monsters": ("Monsters", ["level", "hp", "mp", "strength", "defence", "magic", "magic_defence", "answers", "attacks", "things", "exp", "ap", "gil"]),
+    "monsters": ("Monsters", ["level", "hp", "mp", "strength", "defence", "magic", "magic_defence", "answers", "attacks", "items", "exp", "ap", "gil"]),
     "battles": ("Battles", ["monsters", "kind", "ground", "met_in", "next_battle", "escape_counter"]),
     "attacks": ("Spells, summons, enemy skills", ["mp", "power", "hit", "elements", "statuses", "damage_rule", "targets", "extra", "special"]),
-    "limits": ("Limits", ["member", "level", "power", "hit", "elements", "statuses", "damage_rule", "targets", "extra"]),
+    "limits": ("Limits", ["character", "level", "power", "hit", "elements", "statuses", "damage_rule", "targets", "extra"]),
     "enemy_attacks": ("Attacks of monsters", ["used_by", "mp", "power", "hit", "elements", "statuses", "damage_rule", "extra"]),
     "commands": ("Commands", ["opens", "targets", "steps"]),
     "items": ("Items", ["price", "sold_in", "power", "elements", "statuses", "damage_rule", "extra", "not_allowed"]),
-    "weapons": ("Weapons", ["members", "attack", "hit", "critical", "slots", "growth", "gains", "elements", "price", "sold_in"]),
+    "weapons": ("Weapons", ["characters", "attack", "hit", "critical", "slots", "growth", "gains", "elements", "price", "sold_in"]),
     "armour": ("Armour", ["defence", "magic_defence", "evade", "magic_evade", "slots", "growth", "gains", "elements", "price", "sold_in"]),
-    "accessories": ("Accessories", ["gains", "special_effect", "elements", "statuses", "members", "price", "sold_in"]),
+    "accessories": ("Accessories", ["gains", "special_effect", "elements", "statuses", "characters", "price", "sold_in"]),
     "materia": ("Materia", ["kind", "does", "ap", "changes", "price", "sold_in"]),
     "materia_effects": ("What Materia change in who wears them", ["gains"]),
     "shops": ("Shops", ["kind", "sells", "opened_by"]),
     "found": ("Found and given in the fields", ["field", "person", "count"]),
-    "members": ("Members", ["level_when_joining", "limits", "kills", "uses", "limit_divisor"]),
-    "levels": ("Levels", ["member", "level", "experience", "hp", "mp", "strength", "vitality", "magic", "spirit", "dexterity", "luck"]),
+    "characters": ("Characters", ["level_when_joining", "limits", "kills", "uses", "limit_divisor"]),
+    "levels": ("Levels", ["character", "level", "experience", "hp", "mp", "strength", "vitality", "magic", "spirit", "dexterity", "luck"]),
     "fields": ("Fields", ["file", "people", "exits", "songs", "battles"]),
     "world_battles": ("Battles on the world map", ["region", "ground", "rate", "battles", "special", "chocobos"]),
     "world_ways": ("Ways from the world into fields", ["first", "second"]),
@@ -39,18 +39,18 @@ TABLES = {
 }
 #: browser table -> table of the schema that gives its fields
 SCHEMA = {"attacks": "attacks", "limits": "attacks", "enemy_attacks": "attacks", "commands": "commands", "items": "items", "weapons": "weapons", "armour": "armour",
-          "accessories": "accessories", "materia": "materia", "materia_effects": "materia_effects", "members": "growth"}
+          "accessories": "accessories", "materia": "materia", "materia_effects": "materia_effects", "characters": "growth"}
 #: what the schema has no words for
 MEANING = {
     ("monsters", "answers"): "what an element or a status does to it | HIGH | 800AE42C, 800AB308", ("monsters", "attacks"): "its attacks, with the motion each has | HIGH",
-    ("monsters", "things"): "what it leaves behind or what can be stolen, with the chance in 63rds | HIGH", ("monsters", "met_in"): "battles with it",
+    ("monsters", "items"): "what it leaves behind or what can be stolen, with the chance in 63rds | HIGH", ("monsters", "met_in"): "battles with it",
     ("battles", "monsters"): "who stands there | HIGH", ("battles", "met_in"): "fields and regions whose lists have it, and fields whose scripts begin it", ("battles", "ground"): "number of the ground and its file | HIGH",
     ("enemy_attacks", "used_by"): "monsters that have it among their attacks", ("commands", "steps"): "numbers of the steps that carry it out | HIGH | 800A1798",
-    ("materia", "does"): "what it does, by its kind and numbers | HIGH | 800197B8", ("limits", "member"): "whose growth record names it", ("limits", "level"): "level of the limit and place in it",
+    ("materia", "does"): "what it does, by its kind and numbers | HIGH | 800197B8", ("limits", "character"): "whose growth record names it", ("limits", "level"): "level of the limit and place in it",
     ("shops", "opened_by"): "fields whose scripts open it | HIGH", ("found", "field"): "field whose script gives it | HIGH", ("found", "person"): "person of the script that gives it",
-    ("levels", "experience"): "needed in all for the level | HIGH | 800156F8", ("levels", "hp"): "the curve; what a member really gets differs by chance | HIGH | 80015AFC",
+    ("levels", "experience"): "needed in all for the level | HIGH | 800156F8", ("levels", "hp"): "the curve; what a character really gets differs by chance | HIGH | 80015AFC",
     ("world_battles", "battles"): "with chances of 64 | HIGH | 800B7C7C", ("world_battles", "special"): "from behind, from the side, from both sides", ("world_battles", "chocobos"): "only with the Chocobo Lure Materia | HIGH",
-    ("shows", "used_by"): "attacks, things and weapons that ask for this program | HIGH | 800D1110", ("races", "points"): "GP when it is not taken | HIGH", ("races", "rare"): "at most one of the three shown | HIGH"}
+    ("shows", "used_by"): "attacks, items and weapons that ask for this program | HIGH | 800D1110", ("races", "points"): "GP when it is not taken | HIGH", ("races", "rare"): "at most one of the three shown | HIGH"}
 KINDS = ("items", "weapons", "armour", "accessories")
 FIRST = {"items": 0, "weapons": 128, "armour": 256, "accessories": 288}
 SLOTS = {0: "", 1: "o", 2: "(o-", 3: "-o)", 5: "O", 6: "(O-", 7: "-O)"}
@@ -104,7 +104,7 @@ class Ff7Tables(DataContext):
             names = self.schema["bitsets"][f["bits"]]
             if f.get("zero"):
                 v = ~v & (1 << len(names)) - 1
-            elif v in NONE and f["bits"] != "members":
+            elif v in NONE and f["bits"] != "characters":
                 return 0
             return Bits(v, [n or f"bit {i}" for i, n in enumerate(names)])
         if f.get("ref") == "extra":
@@ -147,8 +147,8 @@ class Ff7Tables(DataContext):
         return row.name if row else ""
 
     @staticmethod
-    def thing_table(i) -> tuple:
-        """(table, number there) of a number in the one row of all things."""
+    def item_table(i) -> tuple:
+        """(table, number there) of a number in the one row of all items."""
         key = next(k for k in reversed(KINDS) if i >= FIRST[k])
         return key, i - FIRST[key]
 
@@ -171,12 +171,12 @@ class Ff7Tables(DataContext):
             f["manipulated"] = ", ".join(game.attack(a) or str(a) for a in m["manipulated"] if a != 0xFFFF)
             f["cameras"] = [c for c in m["cameras"] if c != 0xFFFF]
             f["motions"] = [n for n in m["motions"] if n != 0xFF]
-            gets = [(t, c) for t, c in zip(m["things"], f.pop("chances")) if t != 0xFFFF]
-            f["things"] = ", ".join(f"{game.thing(t)} {'stolen' if c >= 128 else 'left'} {c & 127}/63" for t, c in gets)
-            f["morphs_into"] = game.thing(m["morphs_into"]) if m["morphs_into"] != 0xFFFF else ""
+            gets = [(t, c) for t, c in zip(m["items"], f.pop("chances")) if t != 0xFFFF]
+            f["items"] = ", ".join(f"{game.item(t)} {'stolen' if c >= 128 else 'left'} {c & 127}/63" for t, c in gets)
+            f["morphs_into"] = game.item(m["morphs_into"]) if m["morphs_into"] != 0xFFFF else ""
             f["met_in"] = met.get(i, [])
             links += [("attack", "enemy_attacks" if a > 255 else "attacks", a) for a in used if a < 128 or a > 255]
-            links += [("thing", *self.thing_table(t)) for t, _c in gets] + ([("morphs into", *self.thing_table(m["morphs_into"]))] if m["morphs_into"] != 0xFFFF else [])
+            links += [("item", *self.item_table(t)) for t, _c in gets] + ([("morphs into", *self.item_table(m["morphs_into"]))] if m["morphs_into"] != 0xFFFF else [])
             links += [("battle", "battles", b) for b in f["met_in"]]
             at = 0x298 + 184 * m["place"]
             out.append(Row(i, m["name"].strip(), body=disc.scenes[m["scene"]][at + 0x20:at + 184], fields=f, links=links))
@@ -245,10 +245,10 @@ class Ff7Tables(DataContext):
             if not label and i not in whose:
                 continue
             m, level = whose.get(i, (None, ""))
-            f = {"member": tool("ff7_psx").MEMBERS[m] if m is not None else "", "level": level, **self._record("attacks", r)}
+            f = {"character": tool("ff7_psx").CHARACTERS[m] if m is not None else "", "level": level, **self._record("attacks", r)}
             help_ = disc.texts("magic_help")
             out.append(Row(i, label, desc=help_[128 + i] if 128 + i < len(help_) else "", body=disc.read(name)[at + 28 * i:at + 28 * i + 28], fields=f,
-                           links=([("member", "members", m)] if m is not None else []) + self._show_link("limits", r)))
+                           links=([("character", "characters", m)] if m is not None else []) + self._show_link("limits", r)))
         return out
 
     def _rows_enemy_attacks(self):
@@ -269,7 +269,7 @@ class Ff7Tables(DataContext):
             out.append(Row(i, disc.names("commands")[i].strip(), desc=(disc.texts("command_help") + [""] * 32)[i], body=disc.row("commands", i), fields={**f, "steps": list(steps[i][4]), "motion": steps[i][1]}))
         return out
 
-    # ------------------------------------------------------------ things
+    # ------------------------------------------------------------ items
     @cached_property
     def _sold(self) -> Dict[tuple, list]:
         """(is Materia, number) -> shops."""
@@ -288,7 +288,7 @@ class Ff7Tables(DataContext):
         return out
 
     def _trade(self, materia, n) -> tuple:
-        """(fields, links) of what every thing has: its price, who sells it, where it is found."""
+        """(fields, links) of what every item has: its price, who sells it, where it is found."""
         shops, found = self._sold.get((materia, n), []), self._given.get((materia, n), [])
         price = self.game.menus.price(materia, n)
         f = {"price": price if price > 2 else "", "sold_in": shops, "found_in": ", ".join(dict.fromkeys(r.fields["field"] for r in found))}
@@ -302,7 +302,7 @@ class Ff7Tables(DataContext):
                 continue
             record = disc.fields(key, i)
             f, links = self._trade(False, FIRST[key] + i)
-            links += self._show_link("things", record) if key == "items" else []
+            links += self._show_link("items", record) if key == "items" else []
             out.append(Row(i, names[i].strip(), desc=helps[i] if i < len(helps) else "", body=disc.row(key, i), fields={**self._record(key, record), **f}, links=links))
         return out
 
@@ -342,16 +342,16 @@ class Ff7Tables(DataContext):
         menus, openers, out = self.game.menus, self.game.menus.openers(), []
         kinds = menus.shop_kinds()
         for i in range(tool("ff7_menus").SHOP_COUNT):
-            kind, things = menus.shop(i)
+            kind, items = menus.shop(i)
             fields = [self.disc.fields_list().index(f) for f in openers.get(i, {})]
             places = ", ".join(self.game.place(n) for n in fields)
-            links = [("sells", "materia", n) if m else ("sells", *self.thing_table(n)) for m, n in things] + [("field", "fields", n) for n in fields]
+            links = [("sells", "materia", n) if m else ("sells", *self.item_table(n)) for m, n in items] + [("field", "fields", n) for n in fields]
             out.append(Row(i, f"{kinds[kind]}" + (f", {places}" if places else ""), links=links,
-                           fields={"kind": kinds[kind], "sells": ", ".join(f"{menus.name(m, n).strip()} {menus.price(m, n)}" for m, n in things), "opened_by": places}))
+                           fields={"kind": kinds[kind], "sells": ", ".join(f"{menus.name(m, n).strip()} {menus.price(m, n)}" for m, n in items), "opened_by": places}))
         return out
 
     def _rows_found(self):
-        """Every command of a field's script that gives a thing, a Materia or money with fixed numbers."""
+        """Every command of a field's script that gives an item, a Materia or money with fixed numbers."""
         out, game = [], self.game
         for number, f in game.fields.items():
             for who, person in enumerate(f.people):
@@ -364,7 +364,7 @@ class Ff7Tables(DataContext):
                         fields = {"field": game.place(number), "field_number": number, "person": person, "person_number": who, "is_materia": c == 0x5B, "at": f"{p:04X}"}
                         if c == 0x58:
                             n = x[1] | x[2] << 8
-                            name, count, link = game.thing(n), x[3], [("thing", *self.thing_table(n))] if n < 320 else []
+                            name, count, link = game.item(n), x[3], [("item", *self.item_table(n))] if n < 320 else []
                         elif c == 0x5B:
                             n = x[2]
                             name, count, link = self.disc.names("materia")[n].strip() if n < 96 else "", 1, [("Materia", "materia", n)] if n < 96 else []
@@ -382,13 +382,13 @@ class Ff7Tables(DataContext):
                 kept[row.fields["field_number"]].append(row)
         return kept.get(number, [])
 
-    # ----------------------------------------------------------- members
-    def _rows_members(self):
+    # ----------------------------------------------------------- characters
+    def _rows_characters(self):
         disc, out = self.disc, []
         for i in range(9):
             r = disc.fields("growth", i)
-            f = {**self._record("members", r), "limits": ", ".join(self.game.attack(n) for n in r["limits"] if n != 0xFF)}
-            out.append(Row(i, tool("ff7_psx").MEMBERS[i], body=disc.row("growth", i), fields=f, links=[("limit", "limits", n - 128) for n in r["limits"] if n != 0xFF]))
+            f = {**self._record("characters", r), "limits": ", ".join(self.game.attack(n) for n in r["limits"] if n != 0xFF)}
+            out.append(Row(i, tool("ff7_psx").CHARACTERS[i], body=disc.row("growth", i), fields=f, links=[("limit", "limits", n - 128) for n in r["limits"] if n != 0xFF]))
         return out
 
     def _rows_levels(self):
@@ -396,8 +396,8 @@ class Ff7Tables(DataContext):
         for m in range(9):
             growth = rules.Growth(self.disc, m)
             for level in range(2, 100):
-                f = {"member": tool("ff7_psx").MEMBERS[m], "level": level, "experience": growth.experience(level), **{k: growth.aim(k, level) for k in ("hp", "mp", "strength", "vitality", "magic", "spirit", "dexterity", "luck")}}
-                out.append(Row(100 * m + level, f"{f['member']} {level}", fields=f, links=[("member", "members", m)]))
+                f = {"character": tool("ff7_psx").CHARACTERS[m], "level": level, "experience": growth.experience(level), **{k: growth.aim(k, level) for k in ("hp", "mp", "strength", "vitality", "magic", "spirit", "dexterity", "luck")}}
+                out.append(Row(100 * m + level, f"{f['character']} {level}", fields=f, links=[("character", "characters", m)]))
         return out
 
     # ------------------------------------------------------------ places
@@ -435,7 +435,7 @@ class Ff7Tables(DataContext):
 
     def _rows_shows(self):
         users, out = self.game.shows.users(), []
-        table = {"magic": "attacks", "summons": "attacks", "enemy skills": "attacks", "things": "items", "weapons": "weapons", "enemies": "enemy_attacks"}
+        table = {"magic": "attacks", "summons": "attacks", "enemy skills": "attacks", "items": "items", "weapons": "weapons", "enemies": "enemy_attacks"}
         for i, name in enumerate(self.game.shows.files):
             mine = users.get(name, [])
             links = [("used by", *(("limits", n - 128) if kind == "limits" and n > 127 else (table.get(kind, "attacks"), n))) for kind, n, _name in mine]

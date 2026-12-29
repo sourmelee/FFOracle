@@ -29,7 +29,7 @@ OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap
        "seed_tests": ("SeeD tests", ["test", "question", "right"]),
        "information": ("Information", ["above", "leads_to"]),
        "dog_tricks": ("Angelo's tricks", ["points"]),
-       "new_game_members": ("A new game: members", ["level", "experience", "hp", "weapon", "spells"]),
+       "new_game_characters": ("A new game: characters", ["level", "experience", "hp", "weapon", "spells"]),
        "new_game_gfs": ("A new game: GFs", ["experience", "with_the_party", "learns"])}
 #: what the columns of the menus' tables mean
 NOTES = {("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the shops", ("item_uses", "sell"): "word x factor x 10 / 20 | HIGH: 801E6ACC", ("item_uses", "buy_with_haggle"): "word x 15 / 2 | HIGH: 801E6ACC",
@@ -41,7 +41,7 @@ NOTES = {("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the sho
          ("card_games", "levels"): "of his other cards | HIGH: 8009F5F0", ("card_games", "looks_ahead"): "row of the table of depths at 80182D63, 0 to 7 | HIGH that it chooses the row", ("card_games", "knows_your_hand"): "even without the rule Open | HIGH: mark 10h",
          ("card_games", "rules"): "those of the region (kept numbers) unless the script fixes them", ("fields", "place"): "the name the menu and the save show: command 133h | HIGH", ("places", "fields"): "fields whose scripts name it (first disc)"}
 #: part of the kernel's abilities -> tables, in the order of their numbers
-ABILITIES = ("junction_abilities", "command_abilities", "percent_abilities", "member_abilities", "party_abilities", "gf_abilities", "menu_abilities")
+ABILITIES = ("junction_abilities", "command_abilities", "percent_abilities", "character_abilities", "party_abilities", "gf_abilities", "menu_abilities")
 MARKS = ("no running", "the music goes on", "a countdown", "no experience", "no results screen", "the monsters strike first", "attacked from behind", "nobody strikes first")
 STAGES = ("start", "its turn", "when hit", "when it dies", "after a blow")
 
@@ -110,8 +110,8 @@ class Ff8Tables(DataContext):
                     continue
                 fields[f["name"]] = v.hex(" ") if isinstance(v, bytes) else (kernel.bits(f["bits"], v) or "-") if f.get("bits") else v
             name = record.get("name")
-            if key == "members":                                      # two whom the player may name have none in the kernel
-                name = name or tool("ff8_actors").MEMBERS[i]
+            if key == "characters":                                      # two whom the player may name have none in the kernel
+                name = name or tool("ff8_actors").CHARACTERS[i]
             elif key == "gfs" and i < len(gfs):                       # the kernel names the attack; the GF's own name stands in the data of a new game
                 name = f"{gfs[i]}: {name}"
             out.append(Row(i + table.get("first", 0), name or f"{key} {i}", desc=record.get("help", "") or "", fields=fields))
@@ -259,13 +259,13 @@ class Ff8Tables(DataContext):
     def _rows_dog_tricks(self):
         return [Row(i, name.replace("{03 40}", "Angelo"), desc=text, fields={"points": points}) for i, (name, text, points) in enumerate(self.game.menus.tricks())]
 
-    def _rows_new_game_members(self):
+    def _rows_new_game_characters(self):
         out, word = [], lambda b, at, n: int.from_bytes(b[at:at + n], "little")
-        for i, b in enumerate(self.game.menus.start()["members"]):
+        for i, b in enumerate(self.game.menus.start()["characters"]):
             spells = ", ".join(f"{b[17 + 2 * k]} {self._magic(b[16 + 2 * k])}" for k in range(32) if b[16 + 2 * k])
             experience = word(b, 4, 4)
-            out.append(Row(i, tool("ff8_actors").MEMBERS[i], fields={"level": min(100, experience // 1000 + 1), "experience": experience, "hp": word(b, 0, 2), "weapon": self.name("weapons", b[9]), "spells": spells or "-"},
-                           links=[("the member", "members", i), (self.name("weapons", b[9]), "weapons", b[9])]))
+            out.append(Row(i, tool("ff8_actors").CHARACTERS[i], fields={"level": min(100, experience // 1000 + 1), "experience": experience, "hp": word(b, 0, 2), "weapon": self.name("weapons", b[9]), "spells": spells or "-"},
+                           links=[("the character", "characters", i), (self.name("weapons", b[9]), "weapons", b[9])]))
         return out
 
     def _rows_new_game_gfs(self):

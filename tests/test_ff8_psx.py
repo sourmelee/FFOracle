@@ -294,8 +294,8 @@ class RetailTests(unittest.TestCase):
         """Names of places, shops, refining, the SeeD tests and Information, from the menus' file and programs."""
         tables = self.game.tables
         counts = {key: len(tables.rows(key)) for key in OWN}
-        self.assertEqual({k: counts[k] for k in ("item_uses", "shops", "weapon_parts", "refining", "places", "cards", "card_games", "seed_tests", "information", "dog_tricks", "new_game_members", "new_game_gfs")},
-                         {"item_uses": 198, "shops": 20, "weapon_parts": 33, "refining": 377, "places": 249, "cards": 110, "card_games": 146, "seed_tests": 300, "information": 425, "dog_tricks": 8, "new_game_members": 8, "new_game_gfs": 16})
+        self.assertEqual({k: counts[k] for k in ("item_uses", "shops", "weapon_parts", "refining", "places", "cards", "card_games", "seed_tests", "information", "dog_tricks", "new_game_characters", "new_game_gfs")},
+                         {"item_uses": 198, "shops": 20, "weapon_parts": 33, "refining": 377, "places": 249, "cards": 110, "card_games": 146, "seed_tests": 300, "information": 425, "dog_tricks": 8, "new_game_characters": 8, "new_game_gfs": 16})
         for key in OWN:                                                                # no link leads nowhere
             for row in tables.rows(key):
                 for name, table, i in row.links:
@@ -313,7 +313,7 @@ class RetailTests(unittest.TestCase):
         self.assertIn(hall, [i for _n, _t, i in tables.row("places", self.game.menus.places_named(self.game.fields[hall])[0]).links])
         lines = [t for e in Ff8EventService(self.game).events(0, hall)["events"] for _o, _r, t, _l in e["scripts"]]
         self.assertTrue(any(t.endswith("B-Garden- Hall") for t in lines))
-        self.assertEqual((tables.row("members", 0).name, tables.row("gfs", 2).name, tables.row("other_items", 33).name), ("Squall", "Ifrit: Hell Fire", "Tent"))
+        self.assertEqual((tables.row("characters", 0).name, tables.row("gfs", 2).name, tables.row("other_items", 33).name), ("Squall", "Ifrit: Hell Fire", "Tent"))
         pictures = {p.key: p for p in self.game.pictures("interface")}
         self.assertEqual((sum(k.startswith("card") for k in pictures), sum(p.group == "Portraits" for p in pictures.values())), (111, 31))
         self.assertEqual((pictures["card105"].name, pictures["gf02"].make().size, pictures["card000"].make().size), ("Zell card", (32, 48), (64, 64)))

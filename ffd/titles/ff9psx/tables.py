@@ -16,7 +16,7 @@ def one_line(text: str) -> str:
 
 
 #: what a row without a name is called
-ONE = {"things": "thing", "effects": "effect", "ability_points": "ability", "bonuses": "bonus", "defences": "defence", "levels": "level", "experience": "level", "worn_at_first": "set", "status_sets": "set", "command_lists": "place",
+ONE = {"items": "item", "effects": "effect", "ability_points": "ability", "bonuses": "bonus", "defences": "defence", "levels": "level", "experience": "level", "worn_at_first": "set", "status_sets": "set", "command_lists": "place",
        "command_sets": "set", "trance_sets": "set", "shops": "shop", "synthesis": "recipe", "statuses": "status", "action_helps": "action"}
 #: tables that are not records of a program -> (label, columns)
 OWN = {"monsters": ("Monsters", ["level", "hp", "mp", "gil", "experience", "leaves", "stolen", "card", "weak", "body"]),
@@ -31,7 +31,7 @@ OWN = {"monsters": ("Monsters", ["level", "hp", "mp", "gil", "experience", "leav
        "ways_of_travel": ("Ways of travel", ["by", "speed", "stopped_by"])}
 KINDS = ("physical", "magic", "flexible", "assault")
 #: what the columns of the tables above mean
-NOTES = {("monsters", "leaves"): "things left behind: always the first; besides it one of the others, 96, 32 and 1 in 256 | HIGH: 800C12CC, run beside the program", ("monsters", "stolen"): "what a theft brings: the last 1 in 256, the third 16, the second 64, else the first | HIGH: rules of battle, run beside the program",
+NOTES = {("monsters", "leaves"): "items left behind: always the first; besides it one of the others, 96, 32 and 1 in 256 | HIGH: 800C12CC, run beside the program", ("monsters", "stolen"): "what a theft brings: the last 1 in 256, the third 16, the second 64, else the first | HIGH: rules of battle, run beside the program",
          ("monsters", "gil"): "gil | HIGH", ("monsters", "card"): "the card it may leave, 32 in 256 | HIGH", ("monsters", "body"): "its body in folder 7 | HIGH",
          ("battles", "groups"): "which monsters stand there, with the chance of each group | HIGH: 800C9600", ("battles", "ground"): "the ground of battle its file asks for | HIGH",
          ("cards", "attack"): "the best it can have; a card found has between half and just below it | HIGH: 800AF3E8 of the game of cards", ("cards", "kind"): "flexible and assault come with luck only | HIGH",
@@ -39,7 +39,7 @@ NOTES = {("monsters", "leaves"): "things left behind: always the first; besides 
          ("card_players", "rarest"): "the last cards of the hand with their chance for each of his five | HIGH: 800AEBB4", ("card_hands", "often"): "twelve places of 20 in 256 | HIGH", ("card_hands", "seldom"): "12, 2, 1 and 1 in 256 | HIGH",
          ("collectors", "from_points"): "10 a different card, 1 or 2 for a flexible or assault card, 5 a different set of arrows | HIGH: 801F2138 of the menu of cards",
          ("world_battles", "used"): "rows 0 to 253 count; from progress 11090 a match among the first hundred is taken 254 rows further down | HIGH: 800BBBA8 of the world's program",
-         ("buried", "holds"): "three things and a last one that may be a card; what one has 99 of is lost | HIGH: the scripts of the world, entry 11", ("buried", "digs_within"): "how near the chocobo must stand, 8,192 a tile | HIGH: entry 5, function 14",
+         ("buried", "holds"): "three items and a last one that may be a card; what one has 99 of is lost | HIGH: the scripts of the world, entry 11", ("buried", "digs_within"): "how near the chocobo must stand, 8,192 a tile | HIGH: entry 5, function 14",
          ("buried", "calls_within"): "how near for it to call | HIGH", ("buried", "asks_for"): "what the chocobo must be able to do, by the menu | HIGH: 801F96F4 of the menu of chocographs",
          ("ways_of_travel", "stopped_by"): "kinds of ground | HIGH: 800CCB70 of the world's program", ("fields", "texts_list"): "a list serves a region of the game | HIGH", ("fields", "battles_by_chance"): "command 3Ch | HIGH"}
 
@@ -99,15 +99,15 @@ class Ff9Tables(DataContext):
 
     # -------------------------------------------------------------- rows
     def _links(self, f, v) -> list:
-        """The rows a value leads to: things, abilities, statuses, commands."""
+        """The rows a value leads to: items, abilities, statuses, commands."""
         out, many = [], v if isinstance(v, tuple) else (v,)
         kind = f.get("list") or ("abilities" if f.get("ability") else None)
         for i in many:
-            if kind == "things":
+            if kind == "items":
                 if i == 255 and f["name"] == "sells":
                     break
                 if i != 255:
-                    out.append((self.game.kernel.thing(i), "things", i))
+                    out.append((self.game.kernel.item(i), "items", i))
             elif kind == "abilities":
                 if i:
                     table, row = ("support", i - 192) if i >= 192 else ("actions", i)
@@ -137,10 +137,10 @@ class Ff9Tables(DataContext):
     def _named(self, key, record, i) -> str:
         """The names of rows that have none of their own but belong to something with a name."""
         kernel = self.game.kernel
-        if key == "ability_points":                                  # 48 rows for each of sixteen sets of members
+        if key == "ability_points":                                  # 48 rows for each of sixteen sets of characters
             return f"{self._set(i // 48)}: {kernel.ability(record['ability']) if record['ability'] else '-'}"
         if key == "synthesis":
-            return kernel.thing(record["makes"])
+            return kernel.item(record["makes"])
         if key == "statuses":
             names = self.schema["bitsets"]["statuses"]
             return names[i] if i < len(names) and names[i] else ""
@@ -151,8 +151,8 @@ class Ff9Tables(DataContext):
         return ""
 
     def _set(self, i) -> str:
-        """A member, or a set of theirs."""
-        return self.game.kernel.member(i)
+        """A character, or a set of theirs."""
+        return self.game.kernel.character(i)
 
     def _monsters_of(self) -> dict:
         """(battle, which of its kinds) -> number of the monster."""
@@ -280,7 +280,7 @@ class Ff9Tables(DataContext):
         out = []
         for i, q in enumerate(self.game.buried):
             fields = {"asks_for": q["needs"], "x": round(q["at"][0] * 8192) if q["at"] else "-", "z": -round(q["at"][1] * 8192) if q["at"] else "-", "digs_within": q["near"] or "-", "calls_within": q["far"] or "-", "holds": q["what"]}
-            out.append(Row(i, q["name"], fields=fields, links=[(self.game.thing(n), *((("cards", n - 512)) if n >= 512 else ("things", n))) for n, _many in q["row"]]))
+            out.append(Row(i, q["name"], fields=fields, links=[(self.game.item(n), *((("cards", n - 512)) if n >= 512 else ("items", n))) for n, _many in q["row"]]))
         return out
 
     def _rows_ways_of_travel(self):

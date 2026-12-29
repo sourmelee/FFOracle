@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shows of spells, summons, limits, enemy attacks and things of Final Fantasy VII for PlayStation: which file belongs to what, and its pictures.
+"""Shows of spells, summons, limits, enemy attacks and items of Final Fantasy VII for PlayStation: which file belongs to what, and its pictures.
 
   python3 -B tools/ff7_shows.py DISC --check
   python3 -B tools/ff7_shows.py DISC --list                        # every file of MAGIC/ and who uses it
@@ -15,8 +15,8 @@ import psx_3d as D
 from ff7_psx import u16, u32
 
 FILES, FILE_COUNT, MORE, MORE_COUNT = 0x800EEBB8, 318, 0x800E8C90, 29
-#: kind of an order -> (list of numbers, how many); the number in it is the "show" of an attack, a thing, or the weapon's number
-LISTS = {'things': (0x800EF5B0, 70), 'magic': (0x800EF63C, 54), 'enemy skills': (0x800EF6A8, 24), 'summons': (0x800EF6D8, 18), 'enemies': (0x800EF6FC, 158), 'limits': (0x800EF838, 80), 'weapons': (0x800EF8D8, 128)}
+#: kind of an order -> (list of numbers, how many); the number in it is the "show" of an attack, an item, or the weapon's number
+LISTS = {'items': (0x800EF5B0, 70), 'magic': (0x800EF63C, 54), 'enemy skills': (0x800EF6A8, 24), 'summons': (0x800EF6D8, 18), 'enemies': (0x800EF6FC, 158), 'limits': (0x800EF838, 80), 'weapons': (0x800EF8D8, 128)}
 
 
 class Shows:
@@ -50,7 +50,7 @@ class Shows:
                 kind = 'magic' if i < 56 else 'summons' if i < 72 else 'enemy skills' if i < 96 else 'limits'; put(kind, g.fields('attacks', i)['show'], kind, i, g.attack_name(i))
             for i in range(72): put('limits', g.limit(i)['show'], 'limits', 128 + i, g.attack_name(128 + i))
             for i, n in enumerate(g.names('items')):
-                if n.strip(): put('things', g.fields('items', i)['show'], 'things', i, n)
+                if n.strip(): put('items', g.fields('items', i)['show'], 'items', i, n)
             for i, n in enumerate(g.names('weapons')): put('weapons', i, 'weapons', i, n)
             seen = set()
             for s in range(256):
@@ -85,7 +85,7 @@ def check(g):
         ok &= bool(good); print('%s %s' % ('ok  ' if good else 'BAD ', text))
     f, m = s.files, s.more; have = {n for n in g.sizes if n.startswith('MAGIC/')}; aux = {n for n in m if n}
     say(len(f) == 318 and None not in f and None not in m and set(f) | aux == have, '%d shows in the list, %d different files; %d more files that a show reads; together all %d of MAGIC/' % (len(f), len(set(f)), len(aux), len(have)))
-    u = s.users(); never = [n[6:] for n in sorted(set(f)) if n not in u]; say(True, '%d files belong to an attack, a thing or a weapon; not found for: %s' % (len(u), ' '.join(never)))
+    u = s.users(); never = [n[6:] for n in sorted(set(f)) if n not in u]; say(True, '%d files belong to an attack, an item or a weapon; not found for: %s' % (len(u), ' '.join(never)))
     n = sum(len(s.pictures(x)) for x in sorted(have)); say(n > 250, '%d pictures' % n); return ok
 
 

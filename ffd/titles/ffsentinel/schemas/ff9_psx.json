@@ -1,7 +1,7 @@
 {
  "edition": "Final Fantasy IX, PlayStation, USA (SLUS-01251, .95, .96, .97)",
  "note": "A place is \"file:address\" for a program (main is SLUS, 0/11 the battle program at 800A7000, 0/51 and on the menus at 801EDF00) or \"file:kind:number\" for a thing of an archive. A text place counts from the address named by \"text\". \"battle\" is the record of kind 10h in every file of folder 5. Made by a generator; notes hold the evidence, \"open\" means not known.",
- "members": [
+ "characters": [
   "Zidane",
   "Vivi",
   "Garnet",
@@ -60,7 +60,7 @@
    "jumping",
    "petrifying"
   ],
-  "members": [
+  "characters": [
    "Beatrix",
    "Blank",
    "Marcus",
@@ -147,13 +147,13 @@
   "command_kinds": {
    "0": "one action",
    "1": "a list of abilities",
-   "2": "things",
-   "3": "things to throw"
+   "2": "items",
+   "3": "items to throw"
   }
  },
  "tables": {
-  "things": {
-   "label": "Things: weapons, armour, items",
+  "items": {
+   "label": "Items: weapons, armour, things to use",
    "place": "main:80069018",
    "record": 18,
    "count": 256,
@@ -181,8 +181,8 @@
      "at": 6,
      "name": "worn_by",
      "type": "u16",
-     "note": "a bit for each member | HIGH: worn sets",
-     "bits": "members"
+     "note": "a bit for each character | HIGH: worn sets",
+     "bits": "characters"
     },
     {
      "at": 8,
@@ -199,7 +199,7 @@
      "at": 10,
      "name": "level",
      "type": "u8",
-     "note": "the best thing is worn first (optimise) [MEDIUM]"
+     "note": "the best item is worn first (optimise) [MEDIUM]"
     },
     {
      "at": 11,
@@ -229,12 +229,12 @@
    ]
   },
   "effects": {
-   "label": "What things do when used (things 224 to 255)",
+   "label": "What items do when used (items 224 to 255)",
    "place": "main:8006B1F4",
    "record": 12,
    "count": 32,
    "first": 224,
-   "names": "things",
+   "names": "items",
    "fields": [
     {
      "at": 0,
@@ -272,7 +272,7 @@
     }
    ]
   },
-  "key_things": {
+  "key_items": {
    "label": "Key items",
    "place": "main:8006B374",
    "record": 8,
@@ -306,7 +306,7 @@
    ]
   },
   "ability_points": {
-   "label": "Abilities each member can learn, with their price in AP",
+   "label": "Abilities each character can learn, with their price in AP",
    "place": "main:8006CB28",
    "record": 2,
    "count": 768,
@@ -365,12 +365,12 @@
    ]
   },
   "defences": {
-   "label": "Defences of worn things (things 88 to 223)",
+   "label": "Defences of worn items (items 88 to 223)",
    "place": "main:8006D328",
    "record": 4,
    "count": 136,
    "first": 88,
-   "names": "things",
+   "names": "items",
    "fields": [
     {
      "at": 0,
@@ -396,7 +396,7 @@
    ]
   },
   "bonuses": {
-   "label": "What a worn thing adds",
+   "label": "What a worn item adds",
    "place": "main:8006D548",
    "record": 12,
    "count": 176,
@@ -465,11 +465,11 @@
    ]
   },
   "base": {
-   "label": "Values each member begins with",
+   "label": "Values each character begins with",
    "place": "main:8006DD88",
    "record": 6,
    "count": 12,
-   "members": true,
+   "characters": true,
    "fields": [
     {
      "at": 0,
@@ -539,11 +539,11 @@
    ]
   },
   "weapons": {
-   "label": "Weapons (things 0 to 87)",
+   "label": "Weapons (items 0 to 87)",
    "place": "main:8006E0E8",
    "record": 12,
    "count": 88,
-   "names": "things",
+   "names": "items",
    "fields": [
     {
      "at": 0,
@@ -603,7 +603,7 @@
    ]
   },
   "worn_at_first": {
-   "label": "What members wear when they join",
+   "label": "What characters wear when they join",
    "place": "main:8006CAD8",
    "record": 5,
    "count": 16,
@@ -613,7 +613,7 @@
      "name": "worn",
      "type": "u8[5]",
      "note": "weapon, head, wrist, body, extra; 255 nothing | HIGH: 800333B0",
-     "list": "things"
+     "list": "items"
     }
    ]
   },
@@ -868,7 +868,7 @@
      "name": "sells",
      "type": "u8[32]",
      "note": "ends with 255; behind it zeros | HIGH: 0/60:801F5D98",
-     "list": "things"
+     "list": "items"
     }
    ]
   },
@@ -887,13 +887,13 @@
      "at": 2,
      "name": "from",
      "type": "u8[2]",
-     "list": "things"
+     "list": "items"
     },
     {
      "at": 4,
      "name": "makes",
      "type": "u8",
-     "list": "things"
+     "list": "items"
     },
     {
      "at": 5,
@@ -1075,13 +1075,13 @@
      "name": "leaves",
      "type": "u8[4]",
      "note": "rare last",
-     "list": "things"
+     "list": "items"
     },
     {
      "at": 24,
      "name": "stolen",
      "type": "u8[4]",
-     "list": "things"
+     "list": "items"
     },
     {
      "at": 28,
@@ -1144,7 +1144,7 @@
      "at": 56,
      "name": "stones",
      "type": "u8",
-     "note": "as of a member; never read"
+     "note": "as of a character; never read"
     },
     {
      "at": 57,

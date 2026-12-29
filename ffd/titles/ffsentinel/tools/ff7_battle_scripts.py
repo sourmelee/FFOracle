@@ -5,8 +5,8 @@
   python3 -B tools/ff7_battle_scripts.py DISC --body CLOUD [--script 20]     # what a figure does, in words
   python3 -B tools/ff7_battle_scripts.py DISC --camera 0 12        # script 12 of camera file 0: three cameras, where each stands and looks
 
-Every figure has 32 scripts (members 74); the number is the motion of a command (ff7_rules.py --commands) or of an attack.
-CAMDAT0, 1 and 2 are for one, two and three members. Commands: data/ff7_battle_commands.json. Evidence: docs/games/ff7-psx-models.md.
+Every figure has 32 scripts (characters 74); the number is the motion of a command (ff7_rules.py --commands) or of an attack.
+CAMDAT0, 1 and 2 are for one, two and three characters. Commands: data/ff7_battle_commands.json. Evidence: docs/games/ff7-psx-models.md.
 """
 import argparse, collections, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -32,7 +32,7 @@ def one_line(text: str) -> str:
 
 
 def name_of(text: str) -> str:
-    """The name of a place without the marks around a member's name."""
+    """The name of a place without the marks around a character's name."""
     return re.sub(r"\{([^}]*)\}", r"\1", one_line(text))
 
 
@@ -81,9 +81,9 @@ class Ff7Game:
         return tool("ff7_sound").Sound(self.disc)
 
     # ------------------------------------------------------------- names
-    def thing(self, i: int) -> str:
+    def item(self, i: int) -> str:
         """Items, weapons, armour and accessories in one row of numbers."""
-        names = self.disc.kept("things named", lambda: [n.strip() for n in self.disc.names("things")])
+        names = self.disc.kept("items named", lambda: [n.strip() for n in self.disc.names("all_items")])
         return names[i] if 0 <= i < len(names) else ""
 
     def monster(self, i: int) -> str:
@@ -178,7 +178,7 @@ class Ff7Game:
                 found["triggers"].append({**self._on_picture(number, middle(t)), **{k: t[k] for k in ("piece", "state", "kind", "sound")}})
             people = self.moment(number, state).people
             for who, e in sorted(people.items()):
-                if "at" in e and ("figure" in e or "member" in e):
+                if "at" in e and ("figure" in e or "character" in e):
                     found["people"].append({**self._on_picture(number, e["at"]), "who": who, "name": f.people[who], "figure": e.get("figure"), "facing": e.get("facing"), "shown": e.get("shown", True)})
             for row in self.tables.found_in(number):
                 who = row.fields["person_number"]
@@ -295,7 +295,7 @@ class Ff7Game:
             return "monsters", f"enemy{row.id:03d}"
         if table == "weapons":
             return "characters", f"weapon{row.id:03d}"
-        if table == "members" and row.id < 9:
+        if table == "characters" and row.id < 9:
             from .pictures import BODIES
             return "characters", f"battle_{list(BODIES)[row.id].lower()}"
         return None

@@ -349,13 +349,13 @@ def regions(script):
 
 
 def gifts(script):
-    """What the entries of a field hand out: [(entry, [('thing', number, how many)] and [('gil', how much)])], in the order of the script; numbers from 100h on are key items, from 200h on cards."""
+    """What the entries of a field hand out: [(entry, [('item', number, how many)] and [('gil', how much)])], in the order of the script; numbers from 100h on are key items, from 200h on cards."""
     out = {}
     for e, _k, a, b in script.functions():
         for c in script.function(a, b):
             if c.op in (0x48, 0xCE) and not any(isinstance(v, list) for v in c.args):
-                q = ('thing', *c.args) if c.op == 0x48 else ('gil', *c.args)
-                if q[0] == 'thing' and q[1] >= 1000: continue                                          # a branch never taken: the makers' tool wrote gil as a thing from 1000 on, the amount comes behind it
+                q = ('item', *c.args) if c.op == 0x48 else ('gil', *c.args)
+                if q[0] == 'item' and q[1] >= 1000: continue                                          # a branch never taken: the makers' tool wrote gil as an item from 1000 on, the amount comes behind it
                 if q not in out.setdefault(e, []): out[e].append(q)
     return [(e, q) for e, q in sorted(out.items()) if q]
 

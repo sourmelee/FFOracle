@@ -24,7 +24,7 @@ import ff9_world as W
 SCRIPTS = 9000, 9003, 9005, 9007, 9008                                                                # the scripts of the world in which one can walk about
 MENU, BASE, NEEDS = 50, 0x801EDF00, 0x801F96F4                                                        # the menu of the chocographs, where it is loaded, its row of abilities asked for
 ABILITIES = 'none', 'shallow water', 'mountains', 'the sea', 'flying'
-CHOSEN, CARD = 0xC6, 0x200                                                                            # the value of the world that says which one is looked for; things from here on are cards
+CHOSEN, CARD = 0xC6, 0x200                                                                            # the value of the world that says which one is looked for; items from here on are cards
 SETS = re.compile(r'^(\S+ \S+ \S+) = (-?\d+)$')
 
 
@@ -48,14 +48,14 @@ def _set(words): return {m.group(1): int(m.group(2)) for m in map(SETS.match, wo
 
 
 def _found(q):
-    """Three things and a last one that may be a card, each with how many: four own bytes, four more behind them."""
+    """Three items and a last one that may be a card, each with how many: four own bytes, four more behind them."""
     first = min((int(k.split()[2], 16) for k in q if k.startswith('own u8')), default=None)
     if first is None or 'own s16 %X' % (first + 3) not in q: return []
     return [(q['own u8 %X' % (first + i)] if i < 3 else q['own s16 %X' % (first + 3)], q['own u8 %X' % (first + 5 + i)]) for i in range(4)]
 
 
 def dug(disc, script=9005):
-    """({number: (x, z, how near for a call, how near to dig, things)}, {crack or bubble: things}) of a script of the world; things: [(number, how many)], none where the bird learns something or a field begins."""
+    """({number: (x, z, how near for a call, how near to dig, items)}, {crack or bubble: items}) of a script of the world; items: [(number, how many)], none where the bird learns something or a field begins."""
     s = S.of(disc, S.WORLD, script); places, holds, more = {}, {}, {}
     for _e, _f, before, ways in _choices(s):
         if before == '<%s>' % S.S['system'][str(CHOSEN)] and len(ways) == 24:
@@ -98,8 +98,8 @@ def draw(disc, out, places):
 def main():
     A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc'); A.add_argument('--check', action='store_true'); A.add_argument('--map'); a = A.parse_args(); d = X.Disc(a.disc)
     if a.check: all_ = [dug(d, n) for n in SCRIPTS]; print([(len(p), len(m), p == all_[0][0], m == all_[0][1]) for p, m in all_]); return
-    t = Q.Tables(d); thing = lambda n: t.thing(n) if n < CARD else 'card: ' + CARDS[n - CARD]; CARDS = [' '.join(q.split()) for q in T.cards(d)]
-    said = lambda row: ', '.join('%d %s' % (k, thing(n)) for n, k in row) or 'no things: the chocobo learns, or a field begins'
+    t = Q.Tables(d); item = lambda n: t.item(n) if n < CARD else 'card: ' + CARDS[n - CARD]; CARDS = [' '.join(q.split()) for q in T.cards(d)]
+    said = lambda row: ', '.join('%d %s' % (k, item(n)) for n, k in row) or 'no items: the chocobo learns, or a field begins'
     p, m = dug(d); w = names(d); where = spots(d)
     for n, (x, z, far, near, row) in p.items(): print('%2d %-20s asks for %-14s at %7d, %7d (within %d; seen within %d): %s' % (n, w[0][n - 1], ABILITIES[w[1][n - 1]], x, z, near, far, said(row)))
     for n, row in m.items(): print('%s %d, tiles %s: %s' % ('crack ' if n < 6 else 'bubble', n, ' '.join('(%d, %d; mark %d)' % q for q in where.get(n, ())), said(row)))

@@ -50,8 +50,8 @@ class WithoutADiscTests(unittest.TestCase):
 
     def test_a_weapon_chooses_body_and_model(self):
         class Disc:
-            rows = {0: {"members": 1 | 1 << 9, "figure": 0x05}, 1: {"members": 1 << 1, "figure": 0x2A}, 2: {"members": 1 << 7, "figure": 0x13}, 3: {"members": 1 << 10, "figure": 0},
-                    4: {"members": 1 << 1, "figure": 0x0B}}
+            rows = {0: {"characters": 1 | 1 << 9, "figure": 0x05}, 1: {"characters": 1 << 1, "figure": 0x2A}, 2: {"characters": 1 << 7, "figure": 0x13}, 3: {"characters": 1 << 10, "figure": 0},
+                    4: {"characters": 1 << 1, "figure": 0x0B}}
 
             def fields(self, _table, i):
                 return self.rows[i]
@@ -246,7 +246,7 @@ class RetailTests(unittest.TestCase):
         ai, tables = Ff7AiService(self.game), self.game.tables
         for slot, name, _empty in ai.scripts(0):
             self.assertTrue(ai.listing(0, slot)[1])
-            if slot < ai.MEMBERS_AT:
+            if slot < ai.CHARACTERS_AT:
                 self.assertEqual(name, tables.row("monsters", slot).name)
 
     def test_pictures_text_and_sound(self):
@@ -256,7 +256,7 @@ class RetailTests(unittest.TestCase):
             self.assertTrue(all(p.name for p in found), kind)
             for p in found[::max(1, count // 12)]:
                 self.assertTrue(p.make().getbbox(), p.key)
-        for table in ("weapons", "members", "monsters"):
+        for table in ("weapons", "characters", "monsters"):
             keys = {p.key for p in self.game.pictures("characters")} | {p.key for p in self.game.pictures("monsters")}
             for row in self.game.tables.rows(table):
                 self.assertIn(self.game.picture_of(table, row)[1], keys)

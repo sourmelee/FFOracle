@@ -26,13 +26,13 @@ LINKS = 128                                                                     
 REFINE = {0: (188, 196), 1: (189, 197), 2: (190, 198), 3: (191, 199), 4: (192, 200)}  # list of the ability (byte 5): its rows and its texts | 801E8840 of menuext.ovl
 FROM_TO = {0: ('item', 'magic'), 1: ('item', 'item'), 2: ('magic', 'magic'), 3: ('item', 'item'), 4: ('card', 'item')}
 TESTS, FIRST_TEST, PAGES, PAGE_TEXTS, CARDS = 30, 96, 127, 128, 48
-#: portraits, 32 by 48 dots in rows of eight, by the order of members and GFs (part 9; part 10 the sixteen GFs) | who is who by the pictures
+#: portraits, 32 by 48 dots in rows of eight, by the order of characters and GFs (part 9; part 10 the sixteen GFs) | who is who by the pictures
 PORTRAITS = {9: ('Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea', 'Laguna', 'Kiros', 'Ward', None, 'Griever', 'Mog', 'Boko', 'Angelo'), 10: None}
 #: what an item does in the menu, by the first byte of its row in `mitem.bin` | the rows and the items' names agree (`--uses`)
-USES = {0: 'gives a member HP', 1: 'raises a fallen member', 3: 'gives a GF HP', 4: 'raises a fallen GF', 6: 'rest: HP and statuses of all', 7: 'for battle', 8: 'bullets', 9: 'a magazine: pages {a} to {b}', 10: 'nothing here',
+USES = {0: 'gives a character HP', 1: 'raises a fallen character', 3: 'gives a GF HP', 4: 'raises a fallen GF', 6: 'rest: HP and statuses of all', 7: 'for battle', 8: 'bullets', 9: 'a magazine: pages {a} to {b}', 10: 'nothing here',
         11: 'renames a GF', 12: 'renames the dog', 13: "renames the chocobo", 14: 'begins battle {ab}', 15: 'calls a GF', 16: 'a GF likes it: {gf}, {b}', 17: 'teaches a GF the ability {ability}', 18: 'makes a GF forget an ability',
         19: 'teaches Blue Magic {a}', 20: 'raises a number for good: +{a}, bits {b}', 21: 'heals the statuses {b}'}
-TARGETS = {1: 'works in the menu', 2: 'on a member', 4: 'on a GF', 8: 'on all', 16: 'on members and GFs', 32: 'also on the fallen', 64: "Quistis's", 128: "a GF's liking"}       # bits of the second byte, but for magazines | MEDIUM: from the rows
+TARGETS = {1: 'works in the menu', 2: 'on a character', 4: 'on a GF', 8: 'on all', 16: 'on characters and GFs', 32: 'also on the fallen', 64: "Quistis's", 128: "a GF's liking"}       # bits of the second byte, but for magazines | MEDIUM: from the rows
 
 
 def texts_of(b, at, words):
@@ -115,7 +115,7 @@ class Menus:
         return [(text.partition(' Card:')[0].partition(':')[0], CARDS + i // 11, i % 11 % 4, i % 11 // 4) for i, (text, *_r) in enumerate(self.refine(4))]
 
     def shops(self):
-        """20 shops of 16: [(item, shown without Familiar)]. The program shows a thing when its mark + 256 with Familiar is above 128 (801E6C3C draws a number of chance and does not use it)."""
+        """20 shops of 16: [(item, shown without Familiar)]. The program shows an item when its mark + 256 with Familiar is above 128 (801E6C3C draws a number of chance and does not use it)."""
         b = self.table('shop.bin', 640); return [[(b[32 * s + 2 * i], b[32 * s + 2 * i + 1] > 128) for i in range(16) if b[32 * s + 2 * i]] for s in range(20)]
 
     def shop_names(self):
@@ -175,9 +175,9 @@ class Menus:
         return out
 
     def start(self):
-        """What a new game begins with (`init.out`, 2,812 bytes, copied to 800773C8): {'gfs': 16 records of 68 bytes with their names, 'members': 8 of 152, 'shops': 20 of 20 (what stands in each shop: 16 marks), 'rest'}."""
+        """What a new game begins with (`init.out`, 2,812 bytes, copied to 800773C8): {'gfs': 16 records of 68 bytes with their names, 'characters': 8 of 152, 'shops': 20 of 20 (what stands in each shop: 16 marks), 'rest'}."""
         b = self.disc.read('root/22'); cut = lambda at, size, many: [b[at + size * i:at + size * i + size] for i in range(many)]
-        return {'gfs': [{'name': X.letters(r[:12], self.words), 'record': r} for r in cut(0, 68, 16)], 'members': cut(1088, 152, 8), 'shops': cut(2304, 20, 20), 'rest': b[2704:]}
+        return {'gfs': [{'name': X.letters(r[:12], self.words), 'record': r} for r in cut(0, 68, 16)], 'characters': cut(1088, 152, 8), 'shops': cut(2304, 20, 20), 'rest': b[2704:]}
 
     def picture(self, n, row=0):
         """(width, height, RGBA) of a picture with one of its rows of colours."""
@@ -252,7 +252,7 @@ def main():
     if a.refine:
         for r in m.refiners(): [print('%-14s %s' % (r['name'], text.replace('\n', ' '))) for text, *_ in m.refine(r['list'])[r['first']:r['last'] + 1]]
     if a.uses:
-        abilities = [r['name'] for part in ('junction_abilities', 'command_abilities', 'percent_abilities', 'member_abilities', 'party_abilities', 'gf_abilities', 'menu_abilities') for r in t.rows(part)]; gfs = [r['name'] for r in m.start()['gfs']]
+        abilities = [r['name'] for part in ('junction_abilities', 'command_abilities', 'percent_abilities', 'character_abilities', 'party_abilities', 'gf_abilities', 'menu_abilities') for r in t.rows(part)]; gfs = [r['name'] for r in m.start()['gfs']]
         for i, u in enumerate(m.uses()): i and print('%3d %-18s %s' % (i, items[i], used(*u, abilities, gfs)))
         for i, u in enumerate(m.magic_uses()): u[0] and print('    %-18s %s' % (magic[i], ', '.join(w for bit, w in TARGETS.items() if u[0] & bit)))
     if a.tests:
@@ -265,8 +265,8 @@ def main():
     if a.start:
         st = m.start(); word = lambda b, at: int.from_bytes(b[at:at + 4], 'little')
         for i, g in enumerate(st['gfs']): r = g['record']; print('GF %2d %-10s experience %6d, HP %5d, %s learns ability %d' % (i, g['name'], word(r, 12), int.from_bytes(r[18:20], 'little'), 'with the party,' if r[17] & 1 else 'not there,', r[64]))
-        for i, r in enumerate(st['members']):
-            held = ', '.join('%d %s' % (r[17 + 2 * k], magic[r[16 + 2 * k]]) for k in range(32) if r[16 + 2 * k]); print('member %d: HP %d, experience %d, weapon %s, spells: %s' % (i, int.from_bytes(r[:2], 'little'), word(r, 4), t.rows('weapons')[r[9]]['name'], held or 'none'))
+        for i, r in enumerate(st['characters']):
+            held = ', '.join('%d %s' % (r[17 + 2 * k], magic[r[16 + 2 * k]]) for k in range(32) if r[16 + 2 * k]); print('character %d: HP %d, experience %d, weapon %s, spells: %s' % (i, int.from_bytes(r[:2], 'little'), word(r, 4), t.rows('weapons')[r[9]]['name'], held or 'none'))
         print('party %s; the lion is called %s' % ([x for x in st['rest'][20:24] if x != 255], X.letters(st['rest'][28:40], m.words)))
     if a.pictures:
         import ff8_background

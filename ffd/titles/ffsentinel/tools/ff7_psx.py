@@ -9,7 +9,7 @@
   python3 -B tools/ff7_psx.py DISC --names items               # every name of a kind
   python3 -B tools/ff7_psx.py DISC --battle 300                # a battle: monsters, places, scripts in words
   python3 -B tools/ff7_psx.py DISC --monster 19                # a monster with its attacks and scripts
-  python3 -B tools/ff7_psx.py DISC --member 0                  # scripts of a member in battle
+  python3 -B tools/ff7_psx.py DISC --character 0                  # scripts of a character in battle
 
 DISC is a .chd of any of the three discs, or a folder with the files of one. Tables: schemas/ff7_psx.json. The three discs hold
 the same files but for films, the program's name, one field picture and, on the third, SNOVA. Evidence: docs/games/ff7-psx.md.
@@ -35,10 +35,10 @@ TEXTS = ('command_help', 'magic_help', 'item_help', 'weapon_help', 'armour_help'
          'weapon_names', 'armour_names', 'accessory_names', 'materia_names', 'key_item_names', 'battle_text', 'summon_attack_names')
 NAMES = {'commands': 'command_names', 'attacks': 'magic_names', 'items': 'item_names', 'weapons': 'weapon_names', 'armour': 'armour_names', 'accessories': 'accessory_names',
          'materia': 'materia_names', 'key_items': 'key_item_names'}
-MEMBERS = ('Cloud', 'Barret', 'Tifa', 'Aeris', 'Red XIII', 'Yuffie', 'Cait Sith', 'Vincent', 'Cid', 'Young Cloud', 'Sephiroth')
+CHARACTERS = ('Cloud', 'Barret', 'Tifa', 'Aeris', 'Red XIII', 'Yuffie', 'Cait Sith', 'Vincent', 'Cid', 'Young Cloud', 'Sephiroth')
 #: codes of a text; letters are the Macintosh character set, moved down by 32
-CODES = {0xE0: '\u2003', 0xE1: '    ', 0xE2: ', ', 0xE3: '."', 0xE4: '\u2026"', 0xE7: '\n', 0xE8: '\f', **{0xEA + i: '{%s}' % n for i, n in enumerate(MEMBERS[:9])},
-         0xF3: '{member 1}', 0xF4: '{member 2}', 0xF5: '{member 3}', 0xF6: '\u25cb', 0xF7: '\u25b3', 0xF8: '\u25a1', 0xF9: '\u00d7'}
+CODES = {0xE0: '\u2003', 0xE1: '    ', 0xE2: ', ', 0xE3: '."', 0xE4: '\u2026"', 0xE7: '\n', 0xE8: '\f', **{0xEA + i: '{%s}' % n for i, n in enumerate(CHARACTERS[:9])},
+         0xF3: '{character 1}', 0xF4: '{character 2}', 0xF5: '{character 3}', 0xF6: '\u25cb', 0xF7: '\u25b3', 0xF8: '\u25a1', 0xF9: '\u00d7'}
 #: codes that a battle text takes a number for (two bytes behind each)
 BATTLE_CODES = {0xEA: '{who}', 0xEB: '{item}', 0xEC: '{number}', 0xED: '{target}', 0xEE: '{attack}', 0xEF: '{special}', 0xF0: '{element}'}
 
@@ -200,7 +200,7 @@ class Game:
     LIMITS = 'MENU/LIMTMENU.MNU', 0x1324, 128             # records like the attacks for the limits, number 128 up
 
     def limit(self, i):
-        """Record of a limit of a member (0 to 127; its name is attack 128 + i)."""
+        """Record of a limit of a character (0 to 127; its name is attack 128 + i)."""
         f, at, _n = self.LIMITS; return self.split(self.read(f)[at + 28 * i:at + 28 * i + 28], self.schema['tables']['attacks']['fields'])
 
     def bits(self, kind, v, zero=False):
@@ -216,9 +216,9 @@ class Game:
         return self.kept('text ' + name, make)
 
     def names(self, kind):
-        if kind == 'members': return list(MEMBERS)
+        if kind == 'characters': return list(CHARACTERS)
         if kind == 'monsters': return [m['name'] if m else '' for m in (self.monster(i) for i in range(self.MONSTERS))]
-        if kind == 'things':                              # one row of numbers for all: items, weapons, armour, accessories
+        if kind == 'all_items':                          # one row of numbers for all: items, weapons, armour, accessories
             return self.names('items') + self.names('weapons') + self.names('armour') + self.names('accessories')
         out = list(self.texts(NAMES[kind]))
         return out
@@ -298,7 +298,7 @@ class Game:
 
     def battle_scripts(self, scene): return self.scripts(self.scenes[scene][0xC80:0xE80], 4)
 
-    def member_scripts(self): return self.scripts(self.kernel[2][0x61C:0xE1C], 12)
+    def character_scripts(self): return self.scripts(self.kernel[2][0x61C:0xE1C], 12)
 
     def script_words(self, raw, scene=None):
         """Lines of a battle script."""
@@ -337,9 +337,9 @@ def check(g):
         for owner in g.monster_scripts(s) + g.battle_scripts(s):
             for _k, (_at, raw) in (owner or {}).items():
                 count += 1; end = ff7_ai.length(raw, ops); bad += end is None or any(raw[end:].strip(b'\xff\0'))
-    for owner in g.member_scripts():
+    for owner in g.character_scripts():
         for _k, (_at, raw) in (owner or {}).items(): count += 1; end = ff7_ai.length(raw, ops); bad += end is None or any(raw[end:].strip(b'\xff\0'))
-    say(not bad, '%d battle scripts of monsters, battles and members end where the next begins; %d kinds of commands (%d do not)' % (count, len(ops), bad))
+    say(not bad, '%d battle scripts of monsters, battles and characters end where the next begins; %d kinds of commands (%d do not)' % (count, len(ops), bad))
     return ok
 
 
@@ -349,7 +349,7 @@ def main():
     for x in ('check', 'files', 'tables'): A.add_argument('--' + x, action='store_true')
     A.add_argument('--file', nargs=2, metavar=('NAME', 'OUT')); A.add_argument('--program', nargs=2, metavar=('NAME', 'OUT'))
     A.add_argument('--table'); A.add_argument('--names')
-    for x in ('row', 'battle', 'monster', 'member'): A.add_argument('--' + x, type=int)
+    for x in ('row', 'battle', 'monster', 'character'): A.add_argument('--' + x, type=int)
     a = A.parse_args(); g = Game(a.disc)
     if a.check: sys.exit(not check(g))
     if a.files:
@@ -371,8 +371,8 @@ def main():
     if a.monster is not None:
         m = g.monster(a.monster); print('\n'.join('%-20s %s' % (k, ([(x, g.attack_name(x, m['scene'])) for x in v if x != 0xFFFF] if k == 'attacks' else v)) for k, v in m.items()))
         for e, (at, raw) in (g.monster_scripts(m['scene'])[m['place']] or {}).items(): print('\n' + ff7_ai.EVENTS[e]); print('\n'.join(g.script_words(raw, m['scene'])))
-    if a.member is not None:
-        for e, (at, raw) in (g.member_scripts()[a.member] or {}).items(): print('\n' + ff7_ai.EVENTS[e]); print('\n'.join(g.script_words(raw)))
+    if a.character is not None:
+        for e, (at, raw) in (g.character_scripts()[a.character] or {}).items(): print('\n' + ff7_ai.EVENTS[e]); print('\n'.join(g.script_words(raw)))
     if a.battle is not None:
         b = g.battle(a.battle)
         for k, v in b.items():
