@@ -82,6 +82,11 @@ class ImagePanel(ttk.Frame):
         else:
             self._render()
 
+    def replace(self, img):
+        """The next picture of something that moves: the place and the zoom stay."""
+        self._img = img
+        self._schedule()
+
     def _resized(self):
         if self._fits and self._img is not None:
             self.fit()

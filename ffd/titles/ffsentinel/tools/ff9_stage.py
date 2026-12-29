@@ -25,6 +25,7 @@ KINDS = {'black magic': {22: 1}, 'white magic': {17: 2, 19: 6}, 'eidolons': {16:
 ALONE = {2: 0, 3: 4, 4: 0, 7: 0, 8: 5, 9: 5, 11: 4, 13: 1}                                                          # commands without a list
 LIBRARY = {'LoadImage': 0x80013350, 'StoreImage': 0x800133B0, 'MoveImage': 0x80013410, 'ClearImage': 0x80013228, 'DrawOTag': 0x80013698, 'DrawPrim': 0x8001363C, 'PutDrawEnv': 0x80013708, 'PutDispEnv': 0x800138D4, 'ClearOTag': 0x800134C8,
            'ClearOTagR': 0x80013590, 'nothing': (0x800130A4, 0x8001300C, 0x80012D28, 0x80012E9C, 0x80012FAC, 0x80015EA8, 0x80016C60, 0x80012CF8, 0x80012D08, 0x80012D18, 0x80022B18, 0x80022B28, 0x80023634, 0x80023580, 0x80021380, 0x800213A0,
+           0x80019194,                                                                                                # the controllers: none
            0x800551F0, 0x80055210, 0x80055DF4, 0x80055E14, 0x800566D0, 0x80056644, 0x8005652C, 0x80056700)}
 #: places of the program | HIGH: read in the battle program, and the battle runs with them
 GAME, BATTLE = 0x8006794C, 2

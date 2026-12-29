@@ -61,6 +61,37 @@ class Background:
             if t['page'] * 128 + (t['u'] + 16) * (1, 2, 4)[t['depth']] // 2 > WIDTH or t['v'] + 16 > 256: self.outside += 1; continue                # another page of the video memory than this picture
         return out
 
+    def stack(self, x, y, states=()):
+        """What lies on one dot of the picture, from the farthest to the nearest: [(depth, mix, (red, green, blue))]; kept, so that a moving layer costs only the dots it touches."""
+        kept = self.__dict__.setdefault('_stacks', {}).setdefault(states, {}); at = kept.get((x, y))
+        if at is not None: return at
+        if None not in kept:
+            cells = kept[None] = {}; now = dict(states)
+            for t in sorted((t for t in self.tiles if t['group'] == 255 or t['state'] == now.get(t['group'], 0)), key=lambda t: -t['z']):
+                if not t['page_word'] & 0x10 or t['page'] * 128 + (t['u'] + 16) * (1, 2, 4)[t['depth']] // 2 > WIDTH: continue
+                for cell in {(t['x'] + i >> 4, t['y'] + j >> 4) for i in (0, 15) for j in (0, 15)}: cells.setdefault(cell, []).append(t)
+        at = kept[x, y] = []; b = self.b
+        for t in kept[None].get((x >> 4, y >> 4), ()):
+            i, j = x - t['x'], y - t['y']
+            if not (0 <= i < 16 and 0 <= j < 16): continue
+            first = 256 * t['colours'] + 16 * (t['colour_word'] & 0x3F); u = t['u'] + i; p = self.dots + t['page'] * 128 + WIDTH * (t['v'] + j); d = t['depth']
+            c = self.colours[first + b[p + u]] if d == 1 else self.colours[first + (b[p + u // 2] >> 4 * (u & 1) & 15)] if d == 0 else b[p + 2 * u] | b[p + 2 * u + 1] << 8
+            if c: at.append((t['z'], t['b13'], ((c & 31) * 33 >> 2, (c >> 5 & 31) * 33 >> 2, (c >> 10 & 31) * 33 >> 2)))
+        return at
+
+    def touched(self, moving, still=None, states=None):
+        """{(x, y): (red, green, blue)}: the dots of the picture that `moving` touches, as `image` would paint them with these dots in its layer; x and y from the middle. `still`: {(x, y): dots of the
+        layer that stay as they are} (the figures)."""
+        states = tuple(sorted((states or {}).items())); found = {}; out = {}
+        for d in moving: found.setdefault(d[1:3], []).append(d)
+        for (x, y), ds in found.items():
+            tiles = self.stack(x, y, states); ds = sorted(ds + (still or {}).get((x, y), []), reverse=True); c = None; k = 0
+            for z, m, rgb in tiles + [(-1 << 30, 9, None)]:
+                while k < len(ds) and ds[k][0] >= z: q = ds[k]; k += 1; c = mixed(q[6], q[3:6], c or (0, 0, 0)) if len(q) > 6 and q[6] < 4 else tuple(q[3:6])
+                if rgb: c = mixed(m, rgb, c) if m < 4 and c else rgb
+            out[x, y] = c
+        return out
+
     def image(self, states=None, layer=None):
         """(width, height, RGBA bytes, left, top): the tiles drawn from the farthest to the nearest. Tiles of a group with a state are drawn only in state `states.get(group, 0)`.
         `layer`: dots of figures as (depth, x, y, red, green, blue), x and y counted from the middle like the tiles; each is drawn when its turn comes, before the tiles that are nearer. A seventh number

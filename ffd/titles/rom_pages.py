@@ -23,6 +23,7 @@ from ..gui_stub import filedialog, tk, ttk
 from ..music.tab import MusicTab
 from ..scripts_view.tab import ScriptToolsTab
 from . import noted
+from .moving_map import MovingMap
 from .pages import TitleExportTab, TitleTextTab
 from .rom_common import KINDS, RomPictures, draw_objects, is_world, map_title
 from .saved_games import as_json, of_game
@@ -342,6 +343,9 @@ class MapTab(_Rom, TabBase):
         self.state_box.pack(side="left", padx=(6, 0))
         self.state_box.bind("<<ComboboxSelected>>", lambda _e: self._restate())
         self.state_bar.pack_forget()
+        self.play_button = ttk.Button(bar, text="Play", width=6, command=self._play)     # for a map whose picture moves (``moving_map``)
+        self.moving = self._turn = None
+        self.bind("<Destroy>", lambda e: self.moving.close() if e.widget is self and self.moving is not None else None)
         self.note = ttk.Label(bar, text="")
         self.note.pack(side="left", padx=12)
 
@@ -387,6 +391,8 @@ class MapTab(_Rom, TabBase):
         body.add(right, weight=2)
 
     def on_data_change(self):
+        self._still()
+        self.play_button.pack_forget()
         self.game, self.current = self._game(), None
         for child in self.layer_bar.winfo_children():
             child.destroy()
@@ -429,9 +435,49 @@ class MapTab(_Rom, TabBase):
             return
         self.current = int(selected[0])
         self._offer_states()
+        self._offer_motion()
         self._describe()
         self._draw()
         self.panel.fit()
+
+    # ------------------------------------------------------------- motion
+    def _offer_motion(self):
+        """*Play* stands there for a map in whose picture something moves."""
+        moves = self.game.map_moves(self.current) if hasattr(self.game, "map_moves") else ""
+        self.play_button.pack_forget()
+        if moves:
+            self.play_button.pack(side="left", padx=(12, 0), before=self.note)
+        self.note.config(text=moves or f"{self.game.version}: {len(self._names)} maps")
+
+    def _play(self):
+        if self.moving is not None:
+            self._draw()                                      # stops, and shows the still picture again
+            return
+        game, objects, kinds = self.game, self._objects(), [kind for kind, var in self.marks.items() if var.get()]
+        tile = game.map_image(self.current)[1]
+        marked = (lambda image: draw_objects(image, objects, tile, kinds)) if kinds else None
+        self.moving = MovingMap(game.map_motion(self.current, self._drawn(), self._state()), marked)
+        self.play_button.config(text="Stop")
+        self._show_next(0)
+
+    def _show_next(self, n):
+        self._turn = None
+        image = self.moving.at(n)
+        if image is not None:
+            self.panel.replace(image)
+        elif self.moving.over:
+            self.note.config(text=self.moving.error or "nothing moves here")
+            self._draw()
+            return
+        self._turn = self.after(1000 // getattr(self.game, "map_rate", 30), self._show_next, n if image is None else n + 1)
+
+    def _still(self):
+        if self._turn is not None:
+            self.after_cancel(self._turn)
+        if self.moving is not None:
+            self.moving.close()
+        self.moving = self._turn = None
+        self.play_button.config(text="Play")
 
     # ------------------------------------------------------------- story
     def _offer_states(self):
@@ -470,10 +516,14 @@ class MapTab(_Rom, TabBase):
             for i, item in enumerate(objects[kind]):
                 tree.insert("", "end", iid=str(i), text=f"{i}  " + ("no place" if item.get("nowhere") else f"{item['x']},{item['y']}"), values=(game.line(kind, item),))
 
+    def _drawn(self):
+        return tuple(name for name, var in self.layers.items() if var.get())
+
     def _draw(self):
         if self.current is None:
             return
-        drawn, state = tuple(name for name, var in self.layers.items() if var.get()), self._state()
+        self._still()
+        drawn, state = self._drawn(), self._state()
         image, tile = self.game.map_image(self.current, drawn, state) if state is not None else self.game.map_image(self.current, drawn) if drawn else self.game.map_image(self.current)
         kinds = [kind for kind, var in self.marks.items() if var.get()]
         if kinds:

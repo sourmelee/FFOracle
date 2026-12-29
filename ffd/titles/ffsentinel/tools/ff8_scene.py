@@ -226,9 +226,9 @@ def placed(field, kept=None, way=None, character=0, anywhere=False):
     return out
 
 
-def scene(disc, number, hidden=False, ground=False, kept=None, way=0, character=0, anywhere=False, more=()):
-    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `more`: further dots (`ff8_particles.Show.dots`). `way`: which of `ways_in` the character of the cast comes by (None: left out)."""
-    f = F.Field(disc, number); bg = B.Background(disc, number); g = G.Figures(disc, number); view = f.views()[0]; dots = {}; drawn = []
+def figures(disc, number, hidden=False, kept=None, way=0, character=0, anywhere=False):
+    """({(x, y): (depth, red, green, blue)}, what was drawn): the figures of a field as `placed` has them, as dots of its picture."""
+    f = F.Field(disc, number); g = G.Figures(disc, number); view = f.views()[0]; dots = {}; drawn = []
     ins = ways_in(disc, number) if way is not None else []
     for e in placed(f, kept, ins[way] if way is not None and 0 <= way < len(ins) else None, character, anywhere):
         if not (hidden or e.get('shown', True)) or not 0 <= e['model'] < len(g.entries): continue
@@ -248,6 +248,12 @@ def scene(disc, number, hidden=False, ground=False, kept=None, way=0, character=
         seen = [f.see(view, (x0 + x * c - y * s, y0 + x * s + y * c, z0 + z)) for x, y, z in body.pose(position, turns)]
         if None in seen: continue
         G.cover(body, [(x, y, d / 4) for x, y, d in seen], pics, dots); drawn.append((entry['name'], e))
+    return dots, drawn
+
+
+def scene(disc, number, hidden=False, ground=False, kept=None, way=0, character=0, anywhere=False, more=()):
+    """(width, height, RGBA, what was drawn): the picture of a field with its figures as `placed` has them. `more`: further dots (`ff8_particles.Show.dots`). `way`: which of `ways_in` the character of the cast comes by (None: left out)."""
+    f = F.Field(disc, number); bg = B.Background(disc, number); view = f.views()[0]; dots, drawn = figures(disc, number, hidden, kept, way, character, anywhere)
     w, h, rgba, left, top = bg.image(layer=[(d, x, y, r, g_, b) for (x, y), (d, r, g_, b) in dots.items()] + list(more))
     if ground:
         rgba = bytearray(rgba)

@@ -284,7 +284,7 @@ of both); *items* and *characters* in place of *things* and *members* in VII, VI
 its own ([how](../architecture/other_games.md#battles-played-by-a-disc)); new `ffd/effects/stage_page.py`, `ffd/titles/ff7psx/shows_tab.py`, five readers from FFSentinel; `ShowPage` got attributes for what differs. Checked on Linux:
 `tests/test_stage_page.py` 7 of 7 (three run a disc), looked at in the window: a limit, magic, a summon, an opponent's attack. Final Fantasy VIII the same day (`ffd/titles/ff8psx/shows_tab.py`): magic, a Guardian Force and an opponent's turn looked at. Final Fantasy IX followed
 (`ffd/titles/ff9psx/shows_tab.py`, `ff9_stage.py`): Fire, Shiva, a blow and a monster's knife looked at; battles whose ground is on a disc that is not loaded are not offered. VII got the limits with reels, slots, dice and
-shapes, and single commands. Not run: Windows. Next: VIII's limits with the player's buttons; then the particles of VIII on the Maps page. Slow part: a picture takes 0.2 to 0.4 seconds; painting in a second process beside the running program would nearly halve that.
+shapes, and single commands. Not run: Windows. Next: VIII's limits with the player's buttons; the particles of VIII fly on the Maps page since the same day (`ffd/titles/moving_map.py`, `Ff8Game.map_motion`, `tests/test_moving_map.py`). Slow part: a picture takes 0.2 to 0.4 seconds; painting in a second process beside the running program would nearly halve that.
 
 **Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
 systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`

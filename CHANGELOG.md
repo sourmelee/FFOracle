@@ -22,6 +22,9 @@ commit as the changelog entry.
 
 - **Final Fantasy VII, two more tables of the main program** in the Data Browser (FFSentinel's schema): the bit of each element a Materia names, and the six
   orders of the magic menu. The module builder writes them and the places of the magic menu as tables, for the rules of Materia.
+- **Maps that move: the particles of Final Fantasy VIII's fields.** *Play* on the Maps page (it stands there for the 141 fields that have flames, smoke, spray, sparkles) lets them fly over the picture, before and behind its tiles
+  and the figures, by the game's own rules and clock (30 rounds a second). The first five seconds are drawn while you watch, in a crowded field slower than the game; then they come again at its pace. Other games can offer the
+  same with `map_moves` and `map_motion` (`ffd/titles/moving_map.py`).
 - **Effect Player for Final Fantasy IX**: black, white and blue magic, the 12 eidolons, everybody's own arts (Skill, Dyne, Dragon, Flair, Elan, Sword Art, Sword Magic, Seiken), single commands, items, Throw, the plain
   attack and the opponents' attacks, shown by the disc's own battle program in the same way as for Final Fantasy VII and VIII, with the lettering above and the numbers. The windows below are left out. A battle is offered
   when one of the loaded discs has both it and its ground: 207 with the first disc alone. FFSentinel's `ff9_stage.py`.

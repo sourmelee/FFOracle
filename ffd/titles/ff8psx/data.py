@@ -280,16 +280,53 @@ class Ff8Game:
 
     def _sparks(self, number: int, state=None) -> list:
         """The particles of a field two seconds after it is first shown, as dots with their depth: of the sources that burn on entering, or, where none does, of those its scripts switch on later."""
-        found, on = self.particles(number, state)
-        views = self.fields[number].views()
-        if found is None or not views:
+        show = self._show(number, state)
+        if show is None:
             return []
+        for _frame in range(60):
+            show.step()
+        return show.dots(self.fields[number].views()[0])
+
+    def _show(self, number: int, state=None):
+        """The particles of a field in flight as it is first shown, or ``None``."""
+        found, on = self.particles(number, state)
+        if found is None or not self.fields[number].views():
+            return None
         on = on or {n & 15: None for _i, what, n in found.switches() if n is not None and what != "off"}
         show = tool("ff8_particles").Show(found, tool("ff8_field").chance(self.disc)[0], on)
         show.before()
-        for _frame in range(60):
+        return show
+
+    map_rate = 30                             # rounds of a field in a second
+
+    def map_moves(self, number: int) -> str:
+        """What moves in the picture of a field: its particles, where it has a sheet of them."""
+        if number == WORLD:
+            return ""
+        if ("moves", number) not in self._objects:
+            found = self.particles(number)[0]
+            self._objects["moves", number] = f"{sum(s.used for s in found.sources)} source(s) of particles" if found is not None and self.fields[number].views() else ""
+        return self._objects["moves", number]
+
+    def map_motion(self, number: int, layers=(), state=None):
+        """The picture of a field, round by round, with its particles in flight from the moment it is first shown: ``layers`` and ``state`` as for ``map_image``."""
+        layers = tuple(name for name in layers if name != "particles")
+        show, view = self._show(number, state), self.fields[number].views()[0]
+        back, still, (left, top) = self._background(number), {}, self.corner(number)
+        image = self.map_image(number, layers, state)[0].convert("RGB")
+        if "figures" in layers:
+            scene = tool("ff8_scene")
+            for at, dot in scene.figures(self.disc, number, kept=scene.at_progress(state) if state else None)[0].items():
+                still[at] = [(dot[0], *at, *dot[1:])]
+        w, h = image.size
+        while True:
             show.step()
-        return show.dots(views[0])
+            out = image.copy()
+            for (x, y), colour in back.touched(show.dots(view), still).items():
+                x, y = x - left, y - top
+                if 0 <= x < w and 0 <= y < h and (image.getpixel((x, y)) != (0, 255, 0) or "floor" not in layers):
+                    out.putpixel((x, y), colour)
+            yield out
 
     def map_image(self, number: int, layers=(), state=None):
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them on entering,
