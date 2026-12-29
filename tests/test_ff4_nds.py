@@ -19,7 +19,7 @@ from ffd.gui_core import editions, registry
 from ffd.titles.ff3nds.data import JAPANESE
 from ffd.titles.ff4nds.battle import Setup
 from ffd.titles.ff4nds.data import KEY, SAVED, game_of
-from ffd.titles.ff4nds.scripts import Ff4NdsAiService
+from ffd.titles.ff4nds.scripts import OF_SCENES, SCENES, SHARED, Ff4NdsAiService, Ff4NdsEventService
 from ffd.titles.ff4nds.tables import CONDITIONS, ELEMENTS, FIRST, KINDS, SHOWN, SIZES, Ff4NdsTables, schema
 from ffd.titles.ffsentinel import tool
 
@@ -196,9 +196,8 @@ class RetailTests(unittest.TestCase):
         self.assertNotEqual(plain.tobytes(), marked.tobytes())
 
     def test_scripts(self):
-        from ffd.titles.ff4nds.scripts import SHARED, Ff4NdsAiService, Ff4NdsEventService
         game, events = self.game, Ff4NdsEventService(self.game)
-        self.assertEqual((len(events.maps()), len(events.events(SHARED, 0)["events"])), (389, 19))
+        self.assertEqual((len(events.maps()), len(events.events(SHARED, 0)["events"])), (465, 19))
         usage = events.usage_index()
         for (kind, n), places in usage.items():
             if kind in game.tables.specs:
@@ -234,11 +233,27 @@ class RetailTests(unittest.TestCase):
         said = [text for _title, text in self.game.rules.mind(211)]
         self.assertEqual(len(said), 6)
         lines = Ff4NdsAiService(self.game).listing(0, 211)[1]
-        self.assertEqual([line.label for line in lines if line.label], ["plan", "instead", "instead", "answer", "answer", "answer"])
+        self.assertEqual([line.label for line in lines if line.label], ["plan", "instead", "instead", "answer", "answer", "answer", "scene"])
         row = tables.row("monster_minds", 211)
         self.assertEqual([link[1] for link in row.links][:3], ["monster_parameter", "monster_plans", "monster_when"])
         for table in ("monster_minds", "monster_plans", "monster_when", "monster_answers"):
             self.assertTrue(all(tables.row(there, n) is not None for r in tables.rows(table) for _label, there, n in r.links), table)
+
+    def test_the_scenes_inside_battles(self):
+        """FFSentinel plays every scene beside the program (ff4_nds_scenes.py --check); here that all of them show, and where they are led to."""
+        game, events = self.game, Ff4NdsEventService(self.game)
+        self.assertEqual((len(game.scenes.scenes), len(game.scenes.of)), (76, 55))
+        self.assertEqual((events.group_label(SCENES), events.map_label(SCENES, 0, 47), events.map_label(SCENES, 0, 0)), ("Scenes inside battles", "scene 47: Odin", "scene 0: run by no battle"))
+        for group, _pack, number in events.maps():
+            if group == SCENES:
+                (event,) = events.events(group, number)["events"]
+                self.assertTrue(all(p.text for p in events.packets(event["scripts"])), number)
+        usage = events.usage_index()
+        self.assertEqual({where[1] for where in usage["monster_parameter", 195] if where[0] == SCENES}, {47})
+        self.assertIn(("op", OF_SCENES + 74), usage)
+        self.assertTrue(all(game.tables.row("monster_parameter", n) is not None for kind, n in usage if kind == "monster_parameter" and n < 1000))
+        said = [line for line in Ff4NdsAiService(game).listing(0, 195)[1] if line.label == "scene"]
+        self.assertEqual([line.text for line in said], ["battle 937 runs scene 47 before a deed (Field events, Scenes inside battles)"])
 
     def test_export(self):
         from ffd.titles.ff4nds import export
@@ -246,6 +261,7 @@ class RetailTests(unittest.TestCase):
             count = export.export(self.game, Path(folder), ["tables", "text", "scripts"], lambda _line: None)
             self.assertEqual(count, len([p for p in Path(folder).rglob("*") if p.is_file()]))
             self.assertTrue((Path(folder) / "text" / "french" / "maps" / "t00_00.csv").is_file())
+            self.assertTrue((Path(folder) / "events" / "battles" / "scene_47.txt").is_file())
 
     def test_the_pictures(self):
         shown = {kind: list(self.game.pictures(kind)) for kind in ("characters", "monsters", "backgrounds", "effects", "interface")}

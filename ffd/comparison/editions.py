@@ -1547,6 +1547,11 @@ class Ff4RemakeSide(RemakeSide):
             return learned_rows(self._new.learned(), self.source.tables.members, self.source.reader.names().get)
         return RomSide.rows(self, table)
 
+    @lru_cache(maxsize=None)
+    def event_maps(self):
+        """The maps' scripts; the scenes inside battles are this game's own."""
+        return {self.names_of_maps[n] if g == 0 else "global": (self.events.map_label(g, p, n), (g, n)) for g, p, n in self.events.maps() if g < 2}
+
     @cached_property
     def _texts(self) -> Dict[str, Dict[int, str]]:
         """List -> number -> text, in English; every map's words together."""

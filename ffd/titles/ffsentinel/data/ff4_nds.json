@@ -520,6 +520,9 @@
     [112, "s32", "y_6", "HIGH", "as x"],
     [116, "s32", "z_6", "HIGH", "as x"],
     [120, "s32", "turn_6", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [124, "s32", "scene_idle", "HIGH", "0211F6E4: the scene of battle_ai.bbd that runs whenever nobody acts, -1 for none"],
+    [128, "s32", "scene_before", "HIGH", "0211F708: the scene before every deed"],
+    [132, "s32", "scene_after", "HIGH", "0211F72C: the scene after every deed"],
     [136, "s16", "unknown_88", "MEDIUM", "bits; 0211 and others ask 2, 4 and 8"],
     [138, "s16", "song", "MEDIUM", "8 in most, 13 with bosses"]
    ]},

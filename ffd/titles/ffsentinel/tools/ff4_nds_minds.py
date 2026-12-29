@@ -28,11 +28,21 @@ ASKS = {0: 'it has fallen', 1: 'it is stone', 2: 'it is a toad', 3: 'it is silen
         32: 'its HP are 10,000 or less', 33: 'its stage is 1', 34: 'only its own kind stands', 35: 'a spell hit it', 36: 'it lost HP or MP', 37: 'no #165 stands', 38: 'its stage is 2',
         39: 'its second stage is 1', 40: 'its HP are 700 or less', 41: 'a blow hit it', 42: 'its HP are 100 or less', 43: 'a member has fallen', 44: 'Reflect lies on it', 45: 'its HP are 40,000 or less',
         46: 'its HP are 1 or less', 47: 'its stage is 0', 48: 'Steal hit it', 49: 'no other of its kind stands', 50: 'Doom lies on every member', 51: 'an element it is weak to hit it',
-        52: 'no Reflect lies on it', 53: 'trick 3034 hit it', 54: 'its HP are 1,000 or less', 55: 'its stage is not 2', 56: 'its HP are at 20 in 100 or less, or at 50 or more', 57: 'its HP are at 40 in 100 or less',
+        52: 'no Reflect lies on it', 53: 'an order was given to it', 54: 'its HP are 1,000 or less', 55: 'its stage is not 2', 56: 'its HP are at 20 in 100 or less, or at 50 or more', 57: 'its HP are at 40 in 100 or less',
         58: 'its second stage is 0', 59: 'its HP are above 20 in 100', 60: 'its HP are at 80 in 100 or less', 61: 'a monster is stone', 62: 'its HP are at 20 in 100 or less'}
 #: 0212D170; # and a number is a monster
 WHOM = {0: '', 1: 'a member', 2: 'one of the monsters', 3: 'one of the monsters', 4: 'all members', 5: 'who did it', 6: 'the other monsters', 7: 'itself', 8: 'the fallen monsters', 9: '#174',
         10: 'everybody', 11: 'all monsters', 12: '#201'}
+#: deeds that the game does not name, most of them the trick of one boss (0211FBF8 finds their routine in the list at 02145D24; read, HIGH). # and a number is a monster
+TRICKS = {60: 'wait', 84: 'explode', 3000: 'drop tentacles until one fewer is left than tenths of its HP', 3001: 'turn into mist', 3002: 'take shape again', 3003: 'swell up (#234 with the same HP)',
+          3004: 'tell the Skulnants to strike', 3005: 'become #171 with full HP', 3006: 'hide in the whirlwind', 3007: 'come out of the whirlwind', 3008: 'join into #179 (battle 929)', 3009: 'fall apart into six dolls (battle 928)',
+          3010: 'a deed of Rydia in the battle with Golbez', 3011: 'nothing that is known', 3012: 'climb into #184 (battle 932)', 3013: 'become #185 with full HP', 3014: 'open its cloak', 3015: 'close its cloak',
+          3016: 'show the skins of who they were', 3017: 'raise its sword', 3018: 'fall', 3019: 'come a step nearer', 3020: 'turn to the next face', 3021: 'turn to the face before', 3022: 'withdraw into its shell',
+          3023: 'lose the water', 3024: 'give way to the next of the four fiends', 3025: 'come out of its shell and gather water', 3026: 'scan for intruders', 3027: 'change the colour of its eyes',
+          3028: 'be weak to another of lightning, ice and fire and absorb all the rest', 3030: 'shake', 3031: 'show its true form (battle 953, full HP)', 3032: 'hatch', 3033: 'count down', 3034: 'give an order',
+          3038: 'let #120 or #118 out, by even chance'}
+#: 3032: what hatches from which egg; 3024: who comes after whom; 3006 and 3007: the monster that takes the place
+HATCHES, AFTER, WIND = {228: 86, 229: 100, 230: 121, 231: 124, 232: 85, 233: 118}, {197: 199, 199: 200, 225: 200, 200: 198, 226: 198}, {175: 176, 200: 226}
 SPELLS = (5, 6, 17, 65, 52)                                                # commands that cast: Black Magic, White Magic, Dualcast, Twincast, Recall
 FALLEN = {0: 9, 1: 3, 2: 4, 3: 5, 5: 7, 6: 8, 7: 10, 8: 0, 9: 1, 10: 2, 11: 11}          # bits 0 to 11 -> the condition
 ELEMENTS = {19: 0x20, 20: 0x10, 21: 8, 22: 0x200, 23: 0x80, 24: 0x100}
@@ -81,7 +91,7 @@ class Minds:
         return self._named(WHOM.get(w, 'whom %d' % w))
 
     def deed_name(self, does):
-        return 'nothing' if does == 0 else self.names.get(does) or 'trick %d' % does
+        return 'nothing' if does == 0 else self.names.get(does) or (self._named(TRICKS[does]) if does in TRICKS else 'trick %d' % does)
 
     def asked(self, bits):
         return self._named(' and '.join(ASKS.get(k, 'question %d' % k) for k in range(64) if bits >> k & 1)) or 'always'

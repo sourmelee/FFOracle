@@ -10,7 +10,7 @@ from ..ff3nds.data import JAPANESE
 from ..ff3nds.export import _pictures
 from ..parts import Part, write_parts
 from .data import Ff4NdsGame
-from .scripts import SHARED, Ff4NdsAiService, Ff4NdsEventService
+from .scripts import SCENES, SHARED, Ff4NdsAiService, Ff4NdsEventService
 
 
 def _text(game):
@@ -27,7 +27,7 @@ def _text(game):
 
 
 def _scripts(game):
-    yield from rom_export.events(Ff4NdsEventService(game), lambda group, n: "global" if group == SHARED else game.plans.names[n])
+    yield from rom_export.events(Ff4NdsEventService(game), lambda group, n: "global" if group == SHARED else f"battles/scene_{n:02}" if group == SCENES else game.plans.names[n])
     yield from rom_export.monster_scripts(Ff4NdsAiService(game))
 
 

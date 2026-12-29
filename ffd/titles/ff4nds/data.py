@@ -46,6 +46,16 @@ class Ff4NdsGame(Ff3NdsGame):
         from .battle import Rules
         return Rules(self)
 
+    @cached_property
+    def scenes(self):
+        """The scenes that run inside battles."""
+        return tool("ff4_nds_scenes").Scenes(self.reader)
+
+    @cached_property
+    def parties(self) -> Dict[int, list]:
+        """Battle -> the numbers of its monsters."""
+        return {number: monsters for number, monsters, _row in self.reader.parties()}
+
     def picture_of(self, table: str, row):
         """(gallery page, key) for the Data Browser: a monster's skin, the largest film of what a spell or an ability starts."""
         if table == "monster_parameter":
