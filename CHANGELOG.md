@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy Dimensions as a game module: the menu's hand and the game's descriptions.** `tools/ffd_module.py` writes `icons/hand.png` (cut from your own interface sheet) and a column `help` for magic, abilities, commands, items
+  and jobs, which FFSeraph's module menu shows; item 0, the game's "nothing", has no name any more and no longer lies in a filled bag.
 - **Effect Player for the six Pixel Remasters**: 2,317 effects in all, of abilities, weapons, items, conditions, scenes and maps, played from the game's own files: particles, solids, ribbons, sprites and clips, with the game's own picture program (written out from its text in the Android
   version and held against it, FFSentinel's `pr_effects.py`, `pr_effect_play.py`, `pr_shader.py`). A monster, a character and a ground of your choice stand in the picture: they flicker, light up, shake, walk and take their poses as the effect tells them. What happens when is listed
   beside it, an ability names its number in the first version, and a show can be saved as an animated PNG or GIF. How the engine moves a particle follows its description, and chance is ours.

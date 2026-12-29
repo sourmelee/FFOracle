@@ -10,11 +10,12 @@ under names of its own, never under the names of the game's files:
     FOLDER/module.json  ffseraph-game.txt  tables.ffmd  README.txt
     FOLDER/tables/NAME.json                 the game's records, a field a column
     FOLDER/maps/NAME.json  NAME.map         FOLDER/tilesets/sheet-N-V.png
-    FOLDER/figures/NAME.png
+    FOLDER/figures/NAME.png                 FOLDER/icons/hand.png
 
 **Tables.** The twelve record tables of ``boot_data.dat`` under the names and with the columns of FFSentinel's schema
 (``schemas/ffd_android_boot_data.json``: every byte of a record is a field): scenarios, magic, abilities, commands, items, jobs, fusions,
-levels, monsters, magic_links, weapon_motions, motions. ``characters`` is ``chara_set.dat`` (what each of the 21 begins a new game with,
+levels, monsters, magic_links, weapon_motions, motions. Magic, abilities, commands, items and jobs have a column ``help``, the game's own
+description, which the menu shows. ``characters`` is ``chara_set.dat`` (what each of the 21 begins a new game with,
 ``GameClass::ReadStartData``); ``figures`` and ``maps`` say what this tool wrote; ``bag`` and ``starting_bag`` are what the provider
 ``items`` reads (a new game's bag is not read yet and left empty).
 
@@ -50,6 +51,10 @@ SCHEMA = "schemas/ffd_android_boot_data.json"
 EDITION = {"game": "ffd", "edition": "android"}
 #: the record tables of boot_data.dat, in the schema's order
 RECORDS = ("scenarios", "magic", "abilities", "commands", "items", "jobs", "fusions", "levels", "monsters", "magic_links", "weapon_motions", "motions")
+#: The tables whose records the game describes in a line or two of ``system_message``, and what FFOracle calls that part of it.
+HELP = {"magic": "Magic", "abilities": "PassiveAbility", "commands": "CommandAbility", "items": "Item", "jobs": "Job"}
+#: The pointing hand with its shadow on the interface's first sheet (x, y, width, height), as FFSeraph cuts it for the game itself.
+HAND = (166, 118, 23, 22)
 KINDS = {"u8": "u8", "s8": "i8", "u16be": "u16", "s16be": "i16", "u32be": "u32", "s32be": "i32", "u16be+u8": "u32"}
 #: what the module names; every provider is a part of FFSeraph's neutral core (FFSentinel data/module_providers.json)
 MODULE = {
@@ -139,6 +144,8 @@ class Game:
             raise FileNotFoundError("boot_data.dat is not among these files: this is not Final Fantasy Dimensions for Android")
         self.schema = ffsentinel.load_json(SCHEMA)
         self.names = self.tables.names
+        from ffd.text.system_message import SystemMessageLookup
+        self.messages = SystemMessageLookup(self.source.get("system_message.msd") or self.source.get("system_message.dat") or b"")
 
     def need(self, name) -> bytes:
         found = self.source.get(name)
@@ -163,7 +170,9 @@ class Game:
     def records(self, name) -> dict:
         """A table of boot_data.dat: ``name`` and ``name_ja`` as the game shows them, then every field of the schema a column."""
         section = next(s for s in self.schema["sections"] if s["name"] == name)
-        columns = {"name": "text", "name_ja": "text"}
+        columns, texts = {"name": "text", "name_ja": "text"}, 2
+        if name in HELP:
+            columns["help"], texts = "text", 3
         for f in section["fields"]:
             for field in (f["name"] if isinstance(f["name"], list) else [f["name"]]):
                 columns[field] = KINDS[f["type"]]
@@ -172,10 +181,12 @@ class Game:
         for number in range(max(found, default=-1) + 1):          # a row's number is its place: a slot without a record stays, empty
             row = found.get(number)
             values = {"name": row.name if row else "", "name_ja": row.jp if row else ""}
-            for field in list(columns)[2:]:
+            if name in HELP:
+                values["help"] = " ".join(self.messages.desc(HELP[name], number).split())
+            for field in list(columns)[texts:]:
                 values[field] = int(row.fields[field]) if row else 0
             rows.append(values)
-        return {"table": name, "source": {**EDITION, "from": f"{name} of boot_data.dat (FFSentinel {SCHEMA}); names: system_message.dat"},
+        return {"table": name, "source": {**EDITION, "from": f"{name} of boot_data.dat (FFSentinel {SCHEMA}); names" + (" and help" if name in HELP else "") + ": system_message.dat"},
                 "columns": columns, "rows": rows}
 
     def characters(self, figures) -> dict:
@@ -326,7 +337,7 @@ def plan() -> str:
     lines = [f"{MODULE['title']} (module {MODULE['id']}, version {MODULE['version']})", "tables of boot_data.dat, a field a column:"]
     for name in RECORDS:
         section = next(s for s in schema["sections"] if s["name"] == name)
-        lines.append(f"  {name}: {sum(len(f['name']) if isinstance(f['name'], list) else 1 for f in section['fields'])} columns, name, name_ja")
+        lines.append(f"  {name}: {sum(len(f['name']) if isinstance(f['name'], list) else 1 for f in section['fields'])} columns, name, name_ja" + (", help" if name in HELP else ""))
     lines += ["  characters: chara_set.dat, what each begins a new game with", "  figures, maps: what this tool wrote",
               "  bag, starting_bag: the bag of the provider items (a new game's bag is not read yet)",
               "maps: the game's own layers and tiles; walls by the game's rule of passing, square by square",
@@ -422,6 +433,15 @@ def build(source, out: Path, maps="start", log=print) -> dict:
     made["characters"] = game.characters(figures)
     for name in RECORDS:
         made[name] = game.records(name)
+    # Item 0 is "nothing" and is written "-" in the game's own lists: no item, so it has no name here and no bag holds it.
+    if made["items"]["rows"] and made["items"]["rows"][0]["name"] == "-":
+        made["items"]["rows"][0].update(name="", name_ja="")
+    # --- the hand of the menu, the game's own in every look
+    sheet = game.picture("sysimg0_0")
+    if sheet is not None and sheet.width >= HAND[0] + HAND[2] and sheet.height >= HAND[1] + HAND[3]:
+        (out / "icons").mkdir(parents=True, exist_ok=True)
+        sheet.crop((HAND[0], HAND[1], HAND[0] + HAND[2], HAND[1] + HAND[3])).save(out / "icons" / "hand.png")
+        counted["the hand"] = 1
     # the bag (provider items): every number of the table items has a place. What a new game puts into it is not read here yet.
     made["bag"] = {"table": "bag", "source": {**EDITION, "from": "the bag holds the numbers of the table items; 99 of one, from play (the routine is not read here)"},
                    "columns": {"table": "text", "first": "u16", "many": "u16", "most": "u8"},

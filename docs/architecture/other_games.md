@@ -390,7 +390,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   record tables come through `ffd.titles.dimensions.tables` (FFSentinel's schema, a field a column), the maps through
   `ffd.field.map_header.load_map_info`, their walls through `ffd.field.chips` by the rule of `CheckMovePass` (flag 2 before flag 1, else the
   chip's four pass bits) [HIGH: FFSeraph's field answers 1,524,860 steps of the 1,192 maps written alike for the game's map and the module's, its tool
-  `seraph_neutral_walls`], the walking figures by `field_anm.dat` entry 1. Its ruleset is named `dimensions`; `ffd` on a card stays
+  `seraph_neutral_walls`], the walking figures by `field_anm.dat` entry 1, the game's descriptions through `ffd.text.system_message` (column `help`), the menu's
+  hand from the interface sheet (`icons/hand.png`). Its ruleset is named `dimensions`; `ffd` on a card stays
   FFSeraph's own core.
 - **`tools/ff7_module.py`** (this repository's own, because it draws with the Record Keeper reader): builds the module `ff7` from the
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their

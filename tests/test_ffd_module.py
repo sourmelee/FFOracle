@@ -47,7 +47,7 @@ class WallsTests(unittest.TestCase):
 
     def test_the_plan_needs_no_file(self):
         said = builder().plan()
-        for word in ("jobs: 83 columns", "ffd-jobs", "party 5 in 2 parties", "begins on map 501 of group 0"):
+        for word in ("jobs: 83 columns, name, name_ja, help", "ffd-jobs", "party 5 in 2 parties", "begins on map 501 of group 0"):
             self.assertIn(word, said)
 
 
@@ -71,6 +71,10 @@ class ModuleTests(unittest.TestCase):
             self.assertEqual((len(who["rows"]), who["rows"][0]["job"], who["rows"][0]["figure"], who["columns"]["right_hand"]), (21, 1, 0, "ref:items"))
             from PIL import Image
             self.assertEqual(Image.open(out / "figures" / "sol.png").size, (3 * 48, 4 * 48))
+            self.assertEqual((Image.open(out / "icons" / "hand.png").size, counted["the hand"]), ((23, 22), 1))
+            items = json.loads((out / "tables" / "items.json").read_text(encoding="utf-8"))["rows"]
+            self.assertEqual((items[0]["name"], items[1]["name"], items[1]["help"]), ("", "Knife", "ATK 7"))    # item 0 is nothing: no item
+            self.assertFalse(any("\n" in r["help"] for r in items))
             with self.assertRaises(FileExistsError):                                # a module is built into a folder of its own
                 b.build(b.open_source(RAW), out, "start", said.append)
 
