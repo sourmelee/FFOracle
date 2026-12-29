@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ff1_module import Famicom, find, judged, run, seen, words
 from ff3_module import twice
 from ff4_module import slug
-import module_pictures
+import module_pictures, module_ways
 
 #: titles of the songs as the player of the PSP version lists them, by their number there, which is also that of Dawn of Souls (docs/games/ff2-psp.md)
 TITLES = dict(enumerate(('Opening Theme', 'Battle Theme 1', 'Revival', 'Reunion', 'The Rebel Army', 'Town', 'Main Theme', 'Castle Pandaemonium', 'The Imperial Army', 'Chocobo Theme', 'Tower of the Magi', 'Escape!',
@@ -139,9 +139,9 @@ class Builder(Famicom):
         marks = {n: self.m.marks(n) for n in range(W)}; does = self.m.lists(0)[3]; taken = set(); rows = []
         for n in range(W + 1):
             here = n == W; x, y = self.entry(n); p = '' if here else self.place(n); h = b'' if here else self.m.header(n)
-            rows.append({'name': '', 'place': p, 'map': 'world' if here else slug('%s %d' % (p or 'unnamed', n), n, taken), 'song': 4 if here else h[15] & 0x3F, 'x': x, 'y': y, 'layout': 0 if here else r.layout_of(n), 'encounters': 0 if here else row('map_group', n)['group'], 'rate': r.b[int(self.first_ten, 16)] if here else row('map_chance', n)['below'],
+            rows.append({'name': '', 'title': 'World Map' if here else p, 'place': p, 'map': 'world' if here else slug('%s %d' % (p or 'unnamed', n), n, taken), 'song': 4 if here else h[15] & 0x3F, 'x': x, 'y': y, 'layout': 0 if here else r.layout_of(n), 'encounters': 0 if here else row('map_group', n)['group'], 'rate': r.b[int(self.first_ten, 16)] if here else row('map_chance', n)['below'],
                          'gil_chests': 0 if here else h[0] >> 7, 'later': self.later('maps', n)})
-        T['maps'] = table('maps', {'name': 'text', 'place': 'text', 'map': 'text', 'later': 'i32'}, rows, 'maps 0 to 255 and, as row 256, the world; map: its file; the game shows no names of places: place is that of Dawn of Souls, by the concordance; x, y: where one enters (00:B000, 00:B100), on the world where a new game has the party (6010); '
+        T['maps'] = table('maps', {'name': 'text', 'title': 'text', 'place': 'text', 'map': 'text', 'later': 'i32'}, rows, 'maps 0 to 255 and, as row 256, the world; map: its file; the game shows no names of places: place and title are that of Dawn of Souls, by the concordance; x, y: where one enters (00:B000, 00:B100), on the world where a new game has the party (6010); '
                                'song: byte 15 of the map\'s sixteen; a battle at a step when the number drawn is below rate (0B:8000; on the world on foot 62B6); encounters: its row (0B:8100; the world\'s in world_zones)')
         P, X, C, E = [], [], [], []
         for n in range(W):
@@ -164,8 +164,9 @@ class Builder(Famicom):
                 a, b = self.world.does(v)
                 if a & 0x80: to, tx, ty = self.world.entrance(b); X.append({'map': W, 'x': x, 'y': y, 'kind': 1, 'to_map': to, 'to_x': tx, 'to_y': ty})
                 elif a & 0x40: E.append({'map': W, 'x': x, 'y': y, 'what': 'special', 'number': b})
+        for x in X: x.update(way=(0, 0, 0, 2, 1)[x['kind']])
         T['people'] = table('people', {'map': 'ref:maps', 'person': 'ref:persons', 'shop': 'i32'}, P, '00:B500, 00:BE00: kind of person, square, stands still, legs (1 never moves them, 2 moves them where it stands); there: in a new game; look: figures/unnamed-LOOK.png (25 shows nothing); shop: the one it keeps')
-        T['exits'] = table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a way, 2 a door whose lock is open, 3 out to the world, 4 back to where one came from (to_map -1); of 3 and 4 only the squares one reaches first')
+        T['exits'] = table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a way, 2 a door whose lock is open, 3 out to the world, 4 back to where one came from (to_map -1); of 3 and 4 only the squares one reaches first; ' + module_ways.SAYS)
         T['chests'] = table('chests', {'map': 'ref:maps', 'battle': 'i32', 'later': 'i32'}, C, '00:8C00; holds 1 an item (value: its number), 2 gil (value; numbers 208 to 223, 0E:8000); battle: the formation that guards it (numbers from 224 on), -1 none')
         T['events'] = table('events', {'map': 'ref:maps', 'what': 'text'}, E, 'scene: the square starts a scene, 7 and more of that number, 3 to 6 under a condition (0F:CF0F); special: squares of the world, 0F:C995')
         # who and what is told

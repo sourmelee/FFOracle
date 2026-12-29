@@ -21,7 +21,7 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
-import module_pictures
+import module_pictures, module_ways
 
 EDITION = {'game': 'ff5', 'edition': 'android'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music', 'sounds')
@@ -95,21 +95,22 @@ class Android:
 
     def stands(self, row_of):
         """What stands on the maps, read from their events: (people, exits, chests, battles) as rows. An exit, a chest and a fight are an event that sets
-        variables of bank 2 and calls the common event 260, 259 or 257."""
+        variables of bank 2 and calls the common event 260, 259 or 257. Event 260 hands them to MAP_CHANGE: map, layer, x, y, direction; 5 is the sound,
+        7 whether the picture goes dark [HIGH: read in the event]."""
         import ff5_maps
         table = ff5_maps.opcode_table(); people, exits, chests, battles = [], [], [], []; groups = (self.c.pair('events', 'android') or {}).get('groups', {})
         for n, info, _layers, _floors, events in self.maps():
             if n % 100000 >= 9999 or n not in row_of: continue
             bank = n // 100000 * 100000
             for e in events:
-                r = e['record']; x, y, w, h = r[2], r[3], max(1, r[4]), max(1, r[5]); sheet, variant = struct.unpack_from('>H', r, 0x2D)[0], r[0x2F]; said = []; last = None; lead = groups.get(str(n * 1000 + e['id']), [-1])[0]
+                r = e['record']; x, y, w, h = r[2], r[3], max(1, r[4]), max(1, r[5]); there = self.there(r); sheet, variant = struct.unpack_from('>H', r, 0x2D)[0], r[0x2F]; said = []; last = None; lead = groups.get(str(n * 1000 + e['id']), [-1])[0]
                 for raw in e['commands']:
                     name, a = ff5_maps.decode_command(raw, table)
                     if name == 'MESSAGE' and a['text'] >= 0: said.append(a['text'])
                     elif name == 'VARIABLE_SET_LIST' and a['bank'] == 2: last = dict(map(tuple, a['pairs']))
                     elif name == 'CALL' and last is not None:
                         here = {'map': row_of[n], 'event': e['id'], 'x': x, 'y': y}; v = lambda k: last.get(k, 0)
-                        if a['event'] == 260: exits.append({**here, 'width': w, 'height': h, 'layer': r[0x30], 'to_number': bank + v(0), 'to_map': row_of.get(bank + v(0), -1), 'to_layer': v(1), 'to_x': v(2), 'to_y': v(3), 'unknown_4': v(4), 'unknown_5': v(5), 'unknown_6': v(6), 'unknown_7': v(7), 'unknown_8': v(8)})
+                        if a['event'] == 260: exits.append({**here, 'wide': w, 'high': h, 'layer': r[0x30], 'start': r[10], 'to_number': bank + v(0), 'to_map': row_of.get(bank + v(0), -1), 'to_layer': v(1), 'to_x': v(2), 'to_y': v(3), 'way': 0, 'facing_to': v(4), 'sound': v(5), 'unknown_6': v(6), 'fades': v(7), 'unknown_8': v(8), 'there': int(there and r[10] in (1, 6, 7, 8)), 'asked': int(r[10] in (1, 8))})
                         elif a['event'] == 259: chests.append({**here, 'holds': v(8), 'count': v(9), 'gil': v(10), 'unknown_11': v(11), 'unknown_12': v(12), 'unknown_13': v(13), 'unknown_14': v(14)})
                         elif a['event'] == 257: battles.append({**here, 'formation': v(0), 'unknown_1': v(1), 'unknown_4': v(4), 'unknown_5': v(5), 'unknown_6': v(6), 'unknown_7': v(7)})
                 if sheet:
@@ -117,6 +118,13 @@ class Android:
                     people.append({'map': row_of[n], 'event': e['id'], 'x': x, 'y': y, 'layer': r[0x30], 'sheet': file + '.png' if os.path.isfile(self.path('fldchr%d_%d.dat' % (sheet, variant))) else '', 'sheet_number': sheet, 'variant': variant,
                                    'start': r[10], 'blocks': r[8] & 1, 'facing': r[0x3B], 'movement': r[0x3A], 'texts': said, 'lead_event': lead})
         return people, exits, chests, battles
+
+    @staticmethod
+    def there(r):
+        """Whether an event stands on its map in a new game: its conditions (CheckEventAppear) with every flag and variable 0, nothing in the bag, the first member alone, no time running."""
+        flags = all(not r[at] or not r[at + 4] for at in (0x0B, 0x10)); value, how = struct.unpack_from('>iB', r, 0x19)
+        holds = not r[0x15] or {0: value == 0, 1: value != 0, 2: 0 > value, 3: 0 < value, 4: 0 >= value, 5: 0 <= value, 8: value != 0}.get(how, False)
+        return flags and holds and not r[0x1E] and (not r[0x21] or struct.unpack_from('>H', r, 0x22)[0] == 0) and not r[0x24]
 
     def songs(self):
         """[(id, loop start, loop end, repeats)] of the music files snd0_ID.dat."""
@@ -196,9 +204,9 @@ class Android:
         for n, info, layers, _floors, events in self.maps():
             place = places[info['place_name']] if 0 <= info['place_name'] < len(places) else ''; off = offsets.get(str(n), [0, 0])
             built = bool(layers) and 0 < info['width'] <= 1024 and 0 < info['height'] <= 1024 and n % 100000 < 9999
-            rows.append({'number': n, 'name': place, 'map': slug('%s %d' % (place or 'unnamed', n), n, taken) if built else '', 'width': info['width'], 'height': info['height'], 'song': info['music'], 'events': len(events),
+            rows.append({'number': n, 'name': place, 'title': place, 'map': slug('%s %d' % (place or 'unnamed', n), n, taken) if built else '', 'width': info['width'], 'height': info['height'], 'song': info['music'], 'events': len(events),
                          'lead': self.lead('maps', n), 'dx': off[0], 'dy': off[1]})
-        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text', 'dx': 'i16', 'dy': 'i16'}, rows, 'the map packs mpk*.dat; number: bank * 100000 + id; name: part 10 of system_message.dat; lead with dx, dy: the cartridge\'s map and the offset of its squares')
+        T['maps'] = self.table('maps', {'name': 'text', 'title': 'text', 'map': 'text', 'dx': 'i16', 'dy': 'i16'}, rows, 'the map packs mpk*.dat; number: bank * 100000 + id; name: part 10 of system_message.dat; lead with dx, dy: the cartridge\'s map and the offset of its squares')
         import msd
         with open(self.path('msg0.dat'), 'rb') as f: recs = msd.read_table(f.read(), 0, 2)[0]
         back = {}
@@ -212,7 +220,7 @@ class Android:
                                 'snd0_ID.dat: an Ogg file behind a head with the loop\'s first and last sample; repeats: bgm_loop.dat; name: the title the game\'s music player shows for it (sound_player of boot_data_ad.dat: title, file)')
         row_of = {row['number']: i for i, row in enumerate(T['maps']['rows'])}; people, exits, chests, battles = self.stands(row_of)
         T['people'] = self.table('people', {'map': 'ref:maps', 'sheet': 'text', 'texts': 'list:ref:texts', 'lead_event': 'i32'}, people, 'the events of the maps that have a figure: where it stands, its sheet in figures/, how it starts (1 = when spoken to), the texts it shows; lead_event: the cartridge\'s event it plays, where the concordance knows one')
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'u32'}, exits, 'events that set the variables of bank 2 and call the common event 260: the map they lead to (to_map: its row, -1 where none is there) and the square of arrival')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'u32'}, exits, 'events that set the variables of bank 2 and call the common event 260: the map they lead to (to_map: its row, -1 where none is there) and the square of arrival; start: how the event starts (1 asked for, 6 stepped on, 7 stood on); there: it stands on its map in a new game and starts by one of these; layer: the one it lies on; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', {'map': 'ref:maps'}, chests, 'events that call the common event 259: holds = the item (0 with gil), count, gil')
         T['map_battles'] = self.table('map_battles', {'map': 'ref:maps', 'formation': 'ref:formations'}, [b for b in battles if 0 <= b['formation'] < len(T['formations']['rows'])], 'events that call the common event 257: the battle they start')
         import ff5_places

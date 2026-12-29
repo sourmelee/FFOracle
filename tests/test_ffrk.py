@@ -191,7 +191,7 @@ class ModuleTests(Kept):
     def test_the_whole_module_of_viii_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder("ff8"), self.folder / "modules" / "ff8", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF8_PSX_DISC"])
-        self.assertIn("32 tables, 1140 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("34 tables, 1154 rows. Nothing wrong found", "\n".join(said))
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["ground.png", "hand.png", "window.png"])
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "junctioned.wav", "refused.wav", "used.wav"])
         who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))

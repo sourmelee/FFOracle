@@ -16,7 +16,7 @@ import argparse, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
-import module_pictures
+import module_pictures, module_ways
 
 EDITION = {'game': 'ff3', 'edition': 'nes-japan'}
 KINDS = ('tables', 'monsters', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
@@ -149,10 +149,10 @@ class Builder:
         for n, h, a, b in rows:
             if not a and n in self.places: a, b = lead_place.get(self.places[n], ('', ''))
             ok = self.built(n)
-            out.append({'name': a, 'name_en': b, 'map': slug('%s %d' % (b or 'unnamed', n), n, taken) if ok else '', 'song': h['song'], 'x': h['x'], 'y': h['y'], 'squares': h['tiles'],
+            out.append({'name': a, 'name_en': b, 'title': b or a, 'map': slug('%s %d' % (b or 'unnamed', n), n, taken) if ok else '', 'song': h['song'], 'x': h['x'], 'y': h['y'], 'squares': h['tiles'],
                         'layout': m.layout_number(n >> 8, n & 255), 'encounters': r.row('map_rows', n)['encounters'], 'rate': r.row('map_rates', n)['of_256'], 'ground': r.row('map_battles', n)['ground'] & 31,
                         'place': self.places.get(n, ''), 'remake': self.remake('maps', n, True)})
-        T['maps'] = self.table('maps', {**two, 'map': 'text', 'place': 'text', 'remake': 'text'}, out,
+        T['maps'] = self.table('maps', {**two, 'title': 'text', 'map': 'text', 'place': 'text', 'remake': 'text'}, out,
                                'the headers of all 512 map numbers; map: its file in maps/ (the maps of the 58 places); name: the place as the game shows it (of the place where the map itself shows none); x, y: where one enters; '
                                'rate: of 256 a step, encounters: its row; place and remake: the place and the map of the 3D remake')
         P, V, X, C = [], [], [], []
@@ -163,13 +163,13 @@ class Builder:
             chests = {(x, y): (chest, what, value, battle) for x, y, _w, chest, what, value, battle in m.holds(G, k)}
             for x, y, _sq, what, number in m.marks(G, k):
                 if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number})
-                elif what in EXITS: X.append({'map': n, 'x': x, 'y': y, 'kind': EXITS.index(what), 'to_map': -1 if number is None else 256 * G + number})
+                elif what in EXITS: to = -1 if number is None else 256 * G + number; X.append({'map': n, 'x': x, 'y': y, 'kind': EXITS.index(what), 'to_map': to, 'to_x': out[to]['x'] if number is not None else 0, 'to_y': out[to]['y'] if number is not None else 0, 'way': (0, 0, 0, 1, 2)[EXITS.index(what)]})
                 elif (x, y) in chests:
                     chest, kind_, value, battle = chests[x, y]
                     C.append({'map': n, 'x': x, 'y': y, 'chest': 256 * G + chest, 'hidden': int(what == 'hidden'), 'holds': 2 if kind_ == 'gil' else 1, 'value': value, 'battle': -1 if battle is None else battle, 'remake': self.remake('chests', 256 * G + chest)})
         T['people'] = self.table('people', {'map': 'ref:maps'}, P, 'the people of each map: person (256 higher in the second group), square, how they look at first, their figure; shop: they keep one')
         T['events'] = self.table('events', {'map': 'ref:maps'}, V, 'squares that begin an event when stepped on: the number of the event, whose conditions choose a scene')
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to the map one came from, 4 out to the world (to_map -1)')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to the map one came from, 4 out to the world (to_map -1); locked doors lead on like the others, for the module has no keys yet; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', {'map': 'ref:maps', 'battle': 'i32', 'remake': 'i32'}, C, 'chests and things hidden in walls and pots; holds 1 an item (value: its number), 2 gil (value); battle: the formation that guards it, -1 none; remake: the flag of its box there')
         T['scenes'] = self.table('scenes', {'commands': 'list:u8', 'numbers': 'list:i16', 'remake': 'text'},
                                  [{'commands': [c for c, _v in s.scene(i)[0] or []], 'numbers': [-1 if v is None else v for _c, v in s.scene(i)[0] or []], 'remake': self.remake('events', i, True)} for i in range(256)],

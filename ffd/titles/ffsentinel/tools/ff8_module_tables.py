@@ -17,7 +17,7 @@ tools/ff8_module.py. Evidence: docs/games/ff8-psx.md, ff8-psx-junction.md, ff8-p
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_module_tables as T7, ff8_junction as J, ff8_menu, ff8_psx as X, ff8_sound, ff8_tables, spu
+import ff7_module_tables as T7, ff8_junction as J, ff8_menu, ff8_psx as X, ff8_sound, ff8_tables, module_ways, spu
 
 GAME = 'Final Fantasy VIII'
 SCHEMA = 'schemas/ff8_psx.json'
@@ -87,13 +87,14 @@ def columns(schema, name):
     return out
 
 
-def names(schema): return [n for n, _s in kernel_tables(schema)] + ['abilities', 'items', *RECORDS, 'new_game', 'bag', 'starting_bag', 'look', 'menu_sounds']
+def names(schema): return [n for n, _s in kernel_tables(schema)] + ['abilities', 'items', *RECORDS, 'new_game', 'bag', 'starting_bag', 'look', 'menu_sounds', *module_ways.RECIPE_COLUMNS]
 
 
 def plan(schema):
     lines = ['%s: %d tables' % (schema['edition'], len(names(schema)))]
     for name in names(schema):
-        if name in ('new_game', 'bag', 'starting_bag', 'look', 'menu_sounds'): cols = {'new_game': {'rest': 'list:u8'}, 'look': LOOK}.get(name) or T7.NEUTRAL[name][0]; label = 'the rest of init.out' if name == 'new_game' else T7.NEUTRAL[name][1]
+        if name in module_ways.RECIPE_COLUMNS: cols = module_ways.RECIPE_COLUMNS[name]; label = {'maps': 'The places of the recipe and what each is called', 'exits': 'The ways between them, by the recipe; ' + module_ways.SAYS}[name]
+        elif name in ('new_game', 'bag', 'starting_bag', 'look', 'menu_sounds'): cols = {'new_game': {'rest': 'list:u8'}, 'look': LOOK}.get(name) or T7.NEUTRAL[name][0]; label = 'the rest of init.out' if name == 'new_game' else T7.NEUTRAL[name][1]
         else: cols = columns(schema, name); label = {'abilities': 'All abilities by the number a GF knows them by; `kind` 0 junction, 1 command, 2 percent, 3 character, 4 party, 5 GF, 6 menu', 'items': 'All items; `use`: what the menu does with one (kind, whom, two numbers)'}.get(name) or (RECORDS[name][1] if name in RECORDS else schema['tables'][NAMED.get(name, name)]['label'])
         lines.append('  %-20s %s%s\n      %s' % (name, label, ' (read by %s)' % READ_BY[name] if name in READ_BY else '', ', '.join('%s %s' % kv for kv in cols.items())))
     return '\n'.join(lines)
@@ -124,7 +125,7 @@ def tables(disc, book=None):
     here = [g['name'] for g in book['gfs']]; fields = layout(schema, 'starting_gfs')[0]; out['starting_gfs'] = _table('starting_gfs', source, columns(schema, 'starting_gfs'), [{'name': g['name'], **cut(g['record'], fields), 'with_party': int(g['name'] in here)} for g in start['gfs']])
     if sorted(here) != sorted(g['name'] for g in start['gfs'] if g['name'] in here): raise ValueError('the recipe names a GF the disc has not')
     out['new_game'] = _table('new_game', source, {'rest': 'list:u8'}, [{'rest': list(start['rest'])}])
-    out.update(bags(source)); return out
+    out.update(bags(source)); out.update(module_ways.of_recipe(book, source)); return out
 
 
 def edition(schema): return schema['edition'].replace(GAME + ', ', '')

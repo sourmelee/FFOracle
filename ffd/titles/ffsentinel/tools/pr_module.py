@@ -11,7 +11,7 @@ import argparse, collections, functools, json, os, re, shutil, subprocess, sys, 
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import pr_game, pr_media, pr_moving, pr_concord  # noqa: E402
-import module_pictures
+import module_pictures, module_ways
 from ff4_module import kind, slug  # noqa: E402
 
 FACINGS = 'WalkB', 'Default', 'WalkL', 'WalkR'  # up, down, left, right
@@ -155,8 +155,9 @@ class Builder:
         floors = [(p, f) for p in g.maps for f in g.floors(p)]; row = {r['map_name']: r for r in reversed(g.table('map').rows)}; taken = set(); maps = []; self.files = {}
         for p, f in floors:
             r = row.get(f, {}); name = self.name('map', r['id']) if r else ''; old = self.old.get(f); self.files[f] = f.lower(); F = g.floor(p, f)
-            maps.append({'name': '' if name.lower() == f.lower() else name, 'map': self.files[f], 'package': p, 'number': r.get('id', 0), 'song': r.get('bgm_id', 0), 'width': F.width, 'height': F.height, 'lead': old[0] if old else -1, 'lead_right': old[1] if old else 0, 'lead_down': old[2] if old else 0})
-        T['maps'] = self.table('maps', maps, "every floor; map: its file in maps/; number: its row in the table map, 0 without one; song: a row of bgm_asset; lead: the map of the first version, whose square (x, y) is (x + lead_right, y + lead_down) here", {'name': 'text', 'lead': 'i16', 'lead_right': 'i16', 'lead_down': 'i16'})
+            name = '' if re.match(r'map_\d', name, re.I) else name; area = self.name('area', r['area_id']) if r.get('area_id') else ''      # a floor without words of its own bears the name of its file
+            maps.append({'name': name, 'title': name if name.startswith(area) else (area + ' ' + name).strip(), 'map': self.files[f], 'package': p, 'number': r.get('id', 0), 'song': r.get('bgm_id', 0), 'width': F.width, 'height': F.height, 'lead': old[0] if old else -1, 'lead_right': old[1] if old else 0, 'lead_down': old[2] if old else 0})
+        T['maps'] = self.table('maps', maps, "every floor; map: its file in maps/; number: its row in the table map, 0 without one; song: a row of bgm_asset; name: what the floor is called, title: with the place it belongs to (the table area); lead: the map of the first version, whose square (x, y) is (x + lead_right, y + lead_down) here", {'name': 'text', 'title': 'text', 'lead': 'i16', 'lead_right': 'i16', 'lead_down': 'i16'})
         place = {f: i for i, (_p, f) in enumerate(floors)}; numbered = {r['id']: place[f] for f, r in row.items() if f in place}; P, X, C, E, A = [], [], [], [], []; asset = {r['id']: (r.get('asset_name') or '').lower() for r in g.table('mapobject').rows}
         for m, (p, f) in enumerate(floors):
             for o in g.floor(p, f).objects:
@@ -166,9 +167,13 @@ class Builder:
                 elif k == CHEST: C.append({**one, 'item': num('content_id'), 'count': num('content_num'), 'flag': num('flag_id'), 'script': num('script_id')})
                 elif k in EVENTS: E.append({**one, **size, 'kind': k, 'script': num('script_id')})
                 elif k == POINT: A.append({**one, 'number': num('object_id'), 'facing': num('direction')})
+        come = {}
+        for a in A: come.setdefault((a['map'], a['number']), a)
+        for x in X:
+            a = come.get((x['to_map'], x['to_point'])); x.update(to_x=a['x'] if a else 0, to_y=a['y'] if a else 0, way=0, facing_to={1: 0, 2: 3, 4: 1, 8: 2}.get(a['facing'], 4) if a else 4, there=int(not x['scene'] and bool(a)))
         about = "; level: the layer it is on (0 Bottom, 1 Ground, 2 Upper); scene: the part of the story's entity file that brings it, empty for what is always there"; ref = {'map': 'ref:maps', 'scene': 'text'}
         T['people'] = self.table('people', P, 'NPC and ShopNPC of each floor; picture: its asset; script: a row of the table script; facing as the game counts it' + about, {**ref, 'figure': 'ref:figures', 'picture': 'text'})
-        T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there' + about, {**ref, 'to_map': 'i32'})
+        T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there, a row of arrivals, whose square and direction (1 north, 2 east, 4 south, 8 west) stand here as to_x, to_y, facing_to; there: 0 for those a part of the story brings; ' + module_ways.SAYS + about, {**ref, 'to_map': 'i32'})
         T['chests'] = self.table('chests', C, 'TreasureBox of each floor; item: a row of items (kind 5 there: gil, count says how much)' + about, ref)
         T['events'] = self.table('events', E, 'what starts a script by itself: 2 an event, 8 a thing that opens, 9 a save point, 28 chance, 30 a switch' + about, ref)
         T['arrivals'] = self.table('arrivals', A, 'PointIn of each floor: number is what to_point of an exit names' + about, ref)

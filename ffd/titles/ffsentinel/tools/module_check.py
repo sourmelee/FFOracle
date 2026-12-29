@@ -147,6 +147,7 @@ def load(folder):
     figures(folder, tables, start)
     look(folder, tables)
     menu_sounds(folder, tables)
+    ways(tables)
     return m, tables
 
 
@@ -304,6 +305,21 @@ def maps(folder):
         need(file[:-4] in out, f'maps/{file} has no written twin maps/{file[:-4]}.json')
         need(packed == {k: v for k, v in out[file[:-4]].items() if k != 'map'}, f'maps/{file} does not say what maps/{file[:-4]}.json says: pack it again')
     return out
+
+
+# ---------------------------------------------------------------------------------------------- the ways between maps
+def ways(tables):
+    """The table `exits`, when it has the column `way` (format.md, "Ways between maps"; the rule: tools/module_ways.py). Without that column nobody walks through it."""
+    import module_ways
+    t = tables.get('exits')
+    if t is None or 'way' not in t['kinds']: return
+    need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), 'the ways of the table exits need the table maps with a column map, the names of the files')
+    for c in module_ways.NEEDED: need(c in t['kinds'], f'exits has no column {c}')
+    for c in (*module_ways.NEEDED, *module_ways.ALLOWED): need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'exits.{c} is a number')
+    many = len(tables['maps']['rows']); within = {'way': (0, 2), 'facing_to': (0, 4), 'wide': (1, 1024), 'high': (1, 1024), 'there': (0, 1), 'asked': (0, 1), 'remembers': (0, 1), 'map': (0, many - 1), 'to_map': (-1, many - 1)}
+    for n, row in enumerate(t['rows']):
+        for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'exits row {n}: {c} is {least} to {most}, not {row.get(c)}')
+        for c in ('x', 'y', 'to_x', 'to_y'): need(abs(row[c]) <= 4096, f'exits row {n}: {c} lies on no map')
 
 
 # ---------------------------------------------------------------------------------------------- figures
@@ -743,8 +759,20 @@ def self_test():
         try: map_read(packed[:n])
         except Wrong: pass
         else: raise AssertionError('a cut-off map passed')
+    doors_of = os.path.join(os.path.dirname(EXAMPLE), 'example-ways'); load(doors_of); wrong_ways = 0
+    with open(os.path.join(doors_of, 'tables', 'exits.json'), encoding='utf-8') as f: ways_ = json.load(f)
+    for column, v in (('way', 3), ('map', 9), ('to_map', 5), ('to_map', -2), ('wide', 0), ('facing_to', 5), ('there', 2), ('x', None), ('to_y', 'gone')):
+        t = copy.deepcopy(ways_)
+        if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
+        else: t['columns'][column] = 'i32'; t['rows'][1][column] = v
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(doors_of, tmp, dirs_exist_ok=True)
+            with open(os.path.join(tmp, 'tables', 'exits.json'), 'w', encoding='utf-8') as f: json.dump(t, f)
+            try: load(tmp)
+            except Wrong: wrong_ways += 1
+            else: raise AssertionError(f'a wrong way passed: {column} {v}')
     print(f'self-test: the example has {len(tables)} tables and {sum(len(t["rows"]) for t in tables.values())} rows, packs into {len(b)} bytes and comes back the same; '
-          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused')
+          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused')
 
 
 def main():

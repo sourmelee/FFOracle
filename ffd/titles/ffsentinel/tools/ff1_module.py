@@ -17,7 +17,7 @@ import argparse, collections, functools, glob, json, os, re, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff3_module import rgba, twice
 from ff4_module import slug, kind
-import module_pictures
+import module_pictures, module_ways
 
 KINDS = ('tables', 'monsters', 'figures', 'backdrops', 'maps', 'music')
 MENUS = ['items', 'magic', 'equipment', 'status', 'order', 'config', 'save', 'cheats']
@@ -265,9 +265,9 @@ class Builder(Famicom):
         marks = {n: self.m.marks(n) for n in range(self.MAPS)}; taken = set(); rows = []; sets = [self.m.tiles(n) for n in range(self.MAPS)]
         for n in range(self.MAPS + 1):
             here = n == self.MAPS; x, y = self.entry(n); p = self.place(self.number(n))
-            rows.append({'name': '', 'place': p, 'map': 'world' if here else slug('%s %d' % (p or 'unnamed', n), n, taken), 'song': 4 if here else r.b[0x3CFC5 + sets[n]] & 0x3F, 'x': x, 'y': y, 'squares': 0 if here else sets[n], 'encounters': 0 if here else 64 + n, 'rate': row('rates', 0 if here else n + 1)['below'],
+            rows.append({'name': '', 'title': p, 'place': p, 'map': 'world' if here else slug('%s %d' % (p or 'unnamed', n), n, taken), 'song': 4 if here else r.b[0x3CFC5 + sets[n]] & 0x3F, 'x': x, 'y': y, 'squares': 0 if here else sets[n], 'encounters': 0 if here else 64 + n, 'rate': row('rates', 0 if here else n + 1)['below'],
                          'later': self.later('maps', self.number(n))})
-        T['maps'] = table('maps', {'name': 'text', 'place': 'text', 'map': 'text', 'later': 'i32'}, rows, 'maps 0 to 60 and, as row 61, the world; map: its file; the game shows no names of places: place is that of Dawn of Souls, by the concordance; x, y: where one enters, on the world where a new game begins (00:B010 and 7); '
+        T['maps'] = table('maps', {'name': 'text', 'title': 'text', 'place': 'text', 'map': 'text', 'later': 'i32'}, rows, 'maps 0 to 60 and, as row 61, the world; map: its file; the game shows no names of places: place and title are that of Dawn of Souls, by the concordance; x, y: where one enters, on the world where a new game begins (00:B010 and 7); '
                                'song 0F:CFC5 by the set of squares; a battle at a step when the number drawn (of 256) is below rate (0B:8C00); encounters: its row, on the world the first of 64')
         P, X, C, E = [], [], [], []; W = self.MAPS
         for n in range(self.MAPS):
@@ -283,8 +283,9 @@ class Builder(Famicom):
         for x, y, what, number in self.world.marks():
             if what == 'caravan': E.append({'map': W, 'x': x, 'y': y, 'what': what, 'number': number}); continue
             to, tx, ty = self.world.entrance(number); X.append({'map': W, 'x': x, 'y': y, 'kind': 3 if what == 'chime' else 0, 'to_map': to, 'to_x': tx, 'to_y': ty, 'in_room': 0})
+        for x in X: x.update(way=(0, 2, 1, 0)[x['kind']], there=int(x['kind'] != 3))
         T['people'] = table('people', {'map': 'ref:maps', 'person': 'ref:persons'}, P, '00:B400, fifteen a map: kind of person, square, in a room, stands still; there: in a new game; look: figures/unnamed-LOOK.png')
-        T['exits'] = table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a way into a map (00:AD00; from the world 00:AC00), 1 out to the world (00:AC60), 2 back to where one came from (to_map -1; only the squares one reaches first: around the towns all land is such), 3 from the world with the chime only')
+        T['exits'] = table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a way into a map (00:AD00; from the world 00:AC00), 1 out to the world (00:AC60), 2 back to where one came from (to_map -1; only the squares one reaches first: around the towns all land is such), 3 from the world with the chime only; ' + module_ways.SAYS)
         T['chests'] = table('chests', {'map': 'ref:maps', 'later': 'i32'}, C, '00:B100; holds 1 an item (value: its number), 2 gil (value)')
         T['events'] = table('events', {'map': 'ref:maps', 'what': 'text', 'number': 'i32'}, E, 'other squares that do something (0F:CDA3): shop (its number), locked (needs the key), battle (a formation), crystal (0 to 3), crown and cube (needed to pass), says (a line, looked at), caravan (a shop)')
         # who and what is told

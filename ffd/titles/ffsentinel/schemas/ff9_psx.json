@@ -844,8 +844,8 @@
   },
   "action_helps": {
    "label": "Help lines of the actions",
-   "place": "0/11:800FD3EC",
-   "record": 2,
+   "place": "0/11:800FB1F0",
+   "record": 4,
    "count": 192,
    "names": "actions",
    "fields": [
@@ -853,7 +853,13 @@
      "at": 0,
      "name": "help",
      "type": "u16",
-     "text": "0/11:800FB4F0"
+     "text": "0/11:800F96E4"
+    },
+    {
+     "at": 2,
+     "name": "size",
+     "type": "u16",
+     "note": "lines of the help in the upper four bits, how wide it is in the lower twelve | HIGH: the lines of all 192, 801F0310 in 0/51 reads the same table there (801F6240, letters 801F4734)"
     }
    ]
   },

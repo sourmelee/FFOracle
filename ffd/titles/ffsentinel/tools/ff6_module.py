@@ -15,7 +15,7 @@ import argparse, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind, plain
-import module_pictures
+import module_pictures, module_ways
 FRONT = '.123'
 #: cell of a character's sheet: pose of the table at C0/CD6C. The walk: of each three the middle one stands [HIGH: looked at]. FIGHTS: the cartridge's own program, run on the bench, waits in C,
 #: walks in 6, 7, 8, strikes with D and then 6, casts and uses with F, falls to 9 and back in its leaps [HIGH]; A, B, E, 10, 11 by sight [MEDIUM]. FIELD by sight
@@ -100,18 +100,18 @@ class Builder:
         taken = set(); rows = []
         for m in range(s.maps):
             place = s.place(m); i = r.map_info(m)
-            rows.append({'name': place, 'map': slug('%s %d' % (place or 'unnamed', m), m, taken) if self.has_map(m) else '', 'song': i['song'], 'lead': self.lead('maps', m)})
-        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text'}, rows, 'the map headers; name: the place as the game writes it; map: its file in maps/, empty for the worlds and maps without a first plane')
+            rows.append({'name': place, 'title': place, 'map': slug('%s %d' % (place or 'unnamed', m), m, taken) if self.has_map(m) else '', 'song': i['song'], 'lead': self.lead('maps', m)})
+        T['maps'] = self.table('maps', {'name': 'text', 'title': 'text', 'map': 'text'}, rows, 'the map headers; name: the place as the game writes it; map: its file in maps/, empty for the worlds and maps without a first plane')
         place = lambda e: -1 if e is None else e - SCRIPTS; P, G, X, C = [], [], [], []
         for m in range(s.maps):
             for n in s.npcs(m): P.append({'map': m, **{k: v for k, v in n.items() if k not in ('raw', 'event')}, 'event': place(n['event'])})
             for t in s.triggers(m): G.append({'map': m, 'x': t['x'], 'y': t['y'], 'event': place(t['event'])})
-            for e in s.exits(m): X.append({'map': m, **{k: v for k, v in e.items() if k != 'map'}, 'to_number': e['map'], 'to_map': e['map'] if e['map'] < s.maps else -1})
+            for e in s.exits(m): X.append({'map': m, **{k: v for k, v in e.items() if k != 'map'}, 'to_number': e['map'], 'to_map': e['map'] if e['map'] < s.maps else -1, 'way': int(e['map'] == 0x1FF), 'remembers': e['sets_way_back'], 'facing_to': (0, 3, 1, 2)[e['facing']]})
             for c in s.chests(m): C.append({'map': m, 'x': c['x'], 'y': c['y'], 'flag': c['flag'], 'holds': ('empty', 'item', 'gil', 'battle').index(c['kind']), 'value': c['value']})
         about = '; event: its place in the script area (the offset from the start of the scripts), -1 where it has none'
         T['people'] = self.table('people', {'map': 'ref:maps', 'event': 'i32'}, P, 'the people of each map (tools/ff6_script.py)' + about)
         T['triggers'] = self.table('triggers', {'map': 'ref:maps', 'event': 'i32'}, G, 'squares that begin an event when stepped on' + about)
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'i32'}, X, 'the exits of each map: square, size, the map and square of arrival (to_number: as the game writes it; to_map: its row, -1 for "the map before")')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'i32'}, X, 'the exits of each map: square, size, the map and square of arrival (to_number: as the game writes it; to_map: its row, -1 for "the map before"); ' + module_ways.SAYS + '; facing_to: facing (0 up, 1 right, 2 down, 3 left) as every module counts it')
         T['chests'] = self.table('chests', {'map': 'ref:maps'}, C, 'the chests of each map; holds: 0 nothing, 1 an item (value: its number), 2 gil (value), 3 a battle (value: its number)')
         T['texts'] = self.table('texts', {'en': 'text'}, [{'en': r.dialogue(i), 'lead': i if i < 3084 else -1} for i in range(r.DIALOGUES)], 'the dialogues as the scripts number them; signs of the game stand as <hex>')
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': '', 'file': 'unnamed-%d.mid' % i, 'lead': i} for i in range(85)], 'the 85 songs under the cartridge\'s numbers; the game writes no titles')
