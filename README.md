@@ -80,7 +80,7 @@ projects contain and how to keep research portable.
 | Extract Mobile melodies and convert them to MIDI | Text & audio → Music → Extract all .mld + MIDI | [MLD and MIDI export](docs/formats/audio.md#export-mld-and-midi) |
 | Extract, convert or package assets | Project → Export; Ports → Choose and convert / Build | [Conversion and packaging](docs/development/ports.md) |
 | Run analysis or reproduce a native-engine result | Advanced → Tool Runner | [ARM oracle](docs/development/arm_oracle.md) · [Mobile JVM oracle](docs/development/jvm_oracle.md) · [Pixel Remaster rules oracle](docs/development/pixel_rules_oracle.md) |
-| Tell a number of one version of Final Fantasy IV in another, or build its game module or Final Fantasy VII's | Advanced → Tool Runner, group *Versions and modules* | [Other games: Final Fantasy IV, its versions matched](docs/architecture/other_games.md#final-fantasy-iv-its-versions-matched-and-its-game-module) |
+| Tell a number of one version of Final Fantasy IV or V in another, or build their game modules or Final Fantasy VII's | Advanced → Tool Runner, group *Versions and modules* | [Other games: Final Fantasy IV, its versions matched](docs/architecture/other_games.md#final-fantasy-iv-its-versions-matched-and-its-game-module) |
 | Implement an engine using recovered behavior | Read specifications and conformance vectors | [Engine contracts](docs/development/README.md#engine-contracts-and-conformance) |
 
 ## Browse the documentation

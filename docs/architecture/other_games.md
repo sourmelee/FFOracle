@@ -414,7 +414,12 @@ numbers of the RPGe cartridge, the PlayStation disc and Advance as numbers of th
 [HIGH]. Android is in it for monsters (all 384, by their values; bosses 33 higher) [HIGH], battles (all 512 one higher, holding the same monsters) [HIGH],
 jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [MEDIUM], and messages (1,633 of 2,038, through Advance's English
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
-hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM]. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
+hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
+
+**Final Fantasy V as a game module** (`ff5_module.py`, FFSentinel's `ff5-module.md`): two modules on Advance's numbers, `ff5-advance` and `ff5-android`. The question which version
+fits FFSeraph better was measured: the numbers from Advance (the cartridge's rows, named columns), the body from Android (its maps are maps of a module as they are, its events are in
+Dimensions' field language, its songs are Ogg, its texts twelve languages) [HIGH for the maps: 578 of 582 written without a change; MEDIUM for events: none converted yet]. Walls are
+read in neither version [open]. Tests: `TestModuleOfV` (needs `FF5_GBA_ROM`, and `FF5_ANDROID_FOLDER` for the second). Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

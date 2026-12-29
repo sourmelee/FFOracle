@@ -278,11 +278,21 @@ TOOLS: List[Tool] = [
                'name single files.'),
     Tool('ffsentinel:ff5-concord', 'Final Fantasy V: its versions matched', 'Versions and modules',
          'Which monster, item, spell, job, battle, shop, map, event, message and song of the RPGe cartridge, '
-         'the PlayStation disc and Advance is which of the Japanese cartridge.',
+         'the PlayStation disc, Advance and Android is which of the Japanese cartridge.',
          'ffd/titles/ffsentinel/tools/ff5_concord.py',
          notes='--summary and --of KIND NUMBER read the stored pairs and need no game file. --check '
                'rebuilds them from your own files: --root is the folder that holds Analysis/ff5/, or '
-               'name single files. Android is not in yet.'),
+               'name single files. Android is in for all ten kinds: its maps lie on the cartridge\'s by the '
+               'tile numbers it keeps (--android, or Analysis/ff5/android/extracted_obb/ffv/raw).'),
+    Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
+         'Tables, maps, pictures and songs of your Final Fantasy V Advance as a module/1 folder for '
+         "FFSeraph's second core; with --look android the same numbers with the maps of your Android "
+         'game, which are maps of a module as they are.',
+         'ffd/titles/ffsentinel/tools/ff5_module.py',
+         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
+               'modules/ff5-advance or modules/ff5-android beside FFSeraph: the module is your game and '
+               'stays on your machine (about 15 seconds, 37 MB). Every square is written free: the walls '
+               'of Final Fantasy V are not read yet in either version.'),
     Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
          'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
          "FFSeraph's second core, under the game's own names; with --look psp the same numbers, "

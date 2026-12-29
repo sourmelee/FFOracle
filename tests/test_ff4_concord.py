@@ -161,7 +161,7 @@ class TestMelodies(unittest.TestCase):
 class TestOffered(unittest.TestCase):
     def test_the_tools_page_reads_their_options(self):
         tools = C.by_key(C.discover())
-        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
             self.assertTrue(tools[key].available(), key)
             spec = I.describe(tools[key].script_path())
             self.assertIn(option, str(spec), key)
@@ -181,6 +181,25 @@ class TestModule(unittest.TestCase):
         import ff4_module
         lines = ff4_module.check(os.environ['FF4_GBA_ROM'], os.environ['FF4_PSP_FOLDER'])
         self.assertEqual(len(lines), 5)
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+
+
+@unittest.skipUnless(os.path.isfile(os.environ.get('FF5_GBA_ROM', '')), 'needs FF5_GBA_ROM')
+class TestModuleOfV(unittest.TestCase):
+    def test_the_advance_look_passes_the_format(self):
+        import ff5_module
+        lines = ff5_module.check(os.environ['FF5_GBA_ROM'])
+        self.assertEqual(len(lines), 6)                                         # the sixth: planes drawn again from the module's sheets
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(os.environ.get('FF5_ANDROID_FOLDER', ''), 'mpkh0.dat')), 'needs FF5_ANDROID_FOLDER with the files of the obb')
+    def test_androids_maps_are_maps_of_a_module(self):
+        import ff5_module
+        lines = ff5_module.check(os.environ['FF5_GBA_ROM'], os.environ['FF5_ANDROID_FOLDER'])
+        self.assertEqual(len(lines), 6)
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 

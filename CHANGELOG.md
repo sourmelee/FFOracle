@@ -53,6 +53,10 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
+- **Final Fantasy V: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `5032acc`, `ff5_module.py`): two modules on Advance's numbers, every table with
+  the row's number in the Japanese cartridge. `ff5-advance`: 14 tables (8,637 rows), 541 maps, 502 monsters, the five in 26 jobs, 53 battle grounds, 72 songs as MIDI.
+  `ff5-android` (`--look android`): the same tables with **578 of Android's 582 maps as they are**: its maps already have the form of a module's map (32-dot chips, sheets of
+  16 x 16, two sheets a map). Both pass the format's checker. Every square is written free: the walls of V are not read yet in either version (see FFSentinel's `ff5-module.md`).
 - **Final Fantasy V, its versions matched** (FFSentinel `5c1c964`, `ff5_concord.py`): Advanced > Tool Runner, *Versions and modules*, tells a monster,
   item, spell, job, battle, shop, map, event, message or song of the Japanese cartridge as its number in the RPGe cartridge, on the PlayStation disc and in
   Advance. All 1,940 events have their script of Advance by the program's own table; dialogues stand 87 (later 90) higher there; the bosses 256 higher.
