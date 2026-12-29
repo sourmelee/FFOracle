@@ -74,6 +74,9 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
+- **Final Fantasy VI: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `1520a94`, `ff6_module.py`): `ff6-advance`, from your Final Fantasy VI Advance:
+  18 tables (11,066 rows; the cartridge's numbers), 410 maps with walls on sheets of their own squares, the people, triggers, exits and chests of every map as tables, 423 monster
+  pictures, faces, walking sheets, 85 songs as MIDI. It passes the format's checker. Walls come from the tile properties (bridges and squares one passes under are not right yet).
 - **Final Fantasy VI, its versions matched** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `40701c0`, `ff6_concord.py`, `ff6_concord.json`): the American cartridge, the
   PlayStation disc and Advance against the Japanese cartridge. Every version keeps the cartridge's numbers; the tool tells how many rows hold the same values (all of them on the
   disc; 331 of 384 monsters and 375 of 576 battles in Advance, which also adds rows). Events are told by their place in the script area: the disc and Advance hold all 48,581

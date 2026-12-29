@@ -302,6 +302,13 @@ TOOLS: List[Tool] = [
                'them from your files (--root with Analysis/ff6 below it, or --snes --usa --psx --gba '
                '--android). Android is read from the ROM inside its archive, taken out as '
                'Analysis/ff6/android/rom.bin with libFF6.so beside it.'),
+    Tool('ffsentinel:ff6-module', 'Final Fantasy VI: build a game module', 'Versions and modules',
+         "Tables, maps with walls, what stands on them, pictures and songs of your Final Fantasy VI Advance "
+         "as a module/1 folder for FFSeraph's second core.",
+         'ffd/titles/ffsentinel/tools/ff6_module.py',
+         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
+               'modules/ff6-advance beside FFSeraph: the module is your game and stays on your machine '
+               '(about 20 seconds, 39 MB). --gba, or Analysis/ff6/gba below --root.'),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
          "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "
          'Android alone: its tables, its maps as they are with walls, pictures, songs as Ogg and twelve '

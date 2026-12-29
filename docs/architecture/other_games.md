@@ -423,6 +423,10 @@ is read from the ROM inside its archive (taken out beside it) as its program cor
 What stands on the maps (people, triggers, exits, chests) is four more kinds: the same on the American cartridge and the disc; Advance keeps every person and chest, changes 116
 triggers and adds its own [HIGH: every record compared]. Tests: `TestFinalFantasyVI`.
 
+**Final Fantasy VI as a game module** (`ff6_module.py`, FFSentinel's `ff6-module.md`): `ff6-advance`, built from Advance alone [HIGH: built, checker passes]. Walls from the tile
+properties [MEDIUM: three witnesses; the bits for height and bridges are not read]. Android's look, scenes, battle grounds and the worlds are open. Test: `TestModuleOfVI` (needs
+`FF6_GBA_ROM`).
+
 **Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is
 built from Android alone, under Android's numbers, with its maps as they are (they are maps of a module already), its pictures, Ogg songs and twelve languages [HIGH: built, checker
 passes]. **Its walls are read**: Android walks on quarters of a square, each chip with four (directions open, kind) pairs; kind 1 is closed [HIGH where, `IsPassMoveEnable`; MEDIUM
