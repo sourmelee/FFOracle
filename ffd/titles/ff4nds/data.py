@@ -1,8 +1,8 @@
 """Final Fantasy IV for Nintendo DS (USA), read from its cartridge.
 
 It runs on the program of Final Fantasy III for Nintendo DS, one version on, so much here is that game's (``ff3nds``). The readers are FFSentinel's; formats and
-evidence are in its ``docs/games/ff4-nds.md``, ``ff4-nds-maps.md``, ``ff4-nds-media.md`` and ``ff4-nds-save.md``. The tables, texts, event scripts, drawn maps,
-walking grounds, 2D pictures, menus, sound, effects, textures and saves are read; the rules of battle, models, spoken lines and films are not. No Tk.
+evidence are in its ``docs/games/ff4-nds.md``, ``ff4-nds-maps.md``, ``ff4-nds-media.md``, ``ff4-nds-rules.md`` and ``ff4-nds-save.md``. The tables, texts, event
+scripts, drawn maps, walking grounds, 2D pictures, menus, sound, effects, textures, rules of battle and saves are read; models, spoken lines and films are not. No Tk.
 """
 from __future__ import annotations
 
@@ -41,9 +41,10 @@ class Ff4NdsGame(Ff3NdsGame):
         from .tables import Ff4NdsTables
         return Ff4NdsTables(self)
 
-    @property
+    @cached_property
     def rules(self):
-        raise AttributeError("the rules of battle are not read yet")
+        from .battle import Rules
+        return Rules(self)
 
     def picture_of(self, table: str, row):
         """(gallery page, key) for the Data Browser: a monster's skin, the largest film of what a spell or an ability starts."""

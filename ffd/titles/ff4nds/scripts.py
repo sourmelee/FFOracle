@@ -57,23 +57,36 @@ class Ff4NdsEventService(Ff3NdsEventService):
 
 
 class Ff4NdsAiService(Ff3NdsAiService):
-    note = "what each monster can use, from the table the battle loads; when it uses what is in battle_ai.bbd, which is not read yet"
+    note = "a plan, others while something is so, and answers to what was just done to it; a \"trick\" is a deed of one boss"
 
     def listing(self, _bank, slot):
-        tables, lines = self.game.tables, []
+        minds, lines = self.game.rules.minds, []
 
         def say(text, label=""):
             lines.append(BscLine(len(lines), "", text, label))
-        row = tables.row("monster_08", slot)
-        if row is None:
-            say("no list of its own", "can use")
+        if slot not in minds.minds:
+            say("no row of its own", "nothing")
             return {"slot": slot}, lines
-        for k in range(1, 11):
-            ability = row.fields[f"ability_{k}"]
-            if int(ability) >= 0:
-                numbers = tables.row("magic_parameter", int(ability))
-                what = ", ".join(f"{name.replace('_', ' ')} {numbers.fields[name]}" for name in ("power", "chance", "element", "condition") if numbers is not None and int(numbers.fields[name]))
-                say(f"{getattr(ability, 'text', '') or ability}" + (f" ({what})" if what else ""), "can use" if not lines else "")
+        plan, instead, answers = minds.minds[slot]
+
+        def steps(number):
+            by_chance, found = minds.plans[number][0], minds.steps(number)
+            if by_chance and len(found) > 1:
+                say("one of these each time, by chance:")
+            for does, whom in found or [(0, 0)]:
+                say(f"    {minds.deed_name(does)}" + (f" at {minds.whom(whom)}" if does and whom else ""))
+        say("in this order, then again from the first:" if not minds.plans[plan][0] and len(minds.steps(plan)) > 1 else "what it does:", "plan")
+        steps(plan)
+        for w in instead:
+            gives, bits = minds.when[w]
+            say(f"while {minds.asked(bits)}:", "instead")
+            steps(gives)
+        for w in answers:
+            gives, bits = minds.when[w]
+            say(f"after a deed, when {minds.asked(bits)}:", "answer")
+            for does, whom, chance in minds.answers[gives]:
+                if does != -1:
+                    say(f"    {minds.deed_name(does)}" + (f" at {minds.whom(whom)}" if whom else "") + (f", {chance} in 100" if chance < 100 else ""))
         return {"slot": slot}, lines
 
 

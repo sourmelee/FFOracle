@@ -24,14 +24,17 @@ commit as the changelog entry.
   - *Maps*: 388 maps, scenes and summons. 248 of them show **the game's own map of the touch screen**, with ways, boxes, figures and areas where they stand in the game; the others are plans of the walking ground.
     To draw on them: the walking ground, the zones of battle, the squares that have to be walked. The notes tell the battles met by chance, the songs, who plays a scene and what comes after it, and what a map gives
     when all of it was walked. Scenes carry the titles of the game's Event Theater.
-  - *Script Tools*: 389 files in the words of FFSentinel's 500 instructions, with links to maps, scenes, battles, things, flags and messages; for each monster what it can use.
+  - *Script Tools*: 389 files in the words of FFSentinel's 500 instructions, with links to maps, scenes, battles, things, flags and messages; for each monster **what it does**: its plan, the plans that take its place while something is so (confused, at a fifth of its HP, alone), and its answers
+    to what was just done to it.
+  - *Battle Calculator*: a member at a level with gear, an ability, a condition, Focus and row against a monster: the blow both ways, a spell, the gauges, Steal and Throw, what is left. The rules gave the same
+    numbers as the cartridge's own routines with the same draws (FFSentinel, `ff4-nds-rules.md`).
   - *Data Browser*: 68 tables, among them monsters, things, spells, conditions, battles, shops, and growth and learning for each member; a monster shows its skin, a spell its largest film.
   - *Text*: 47,022 messages in English, French and Spanish, the party's thoughts by member, and what is still in Japanese.
   - *Gallery*: 308 screens, 36 menus, signs, 1,326 films of effects, 10,185 textures. *Music*: 56 songs as MIDI with their titles, 1,973 recordings as WAV, 1,218 sounds as MIDI.
   - *Saves*: the save of the cartridge or of an emulator (`.sav`, `.dsv`): members, things, monsters, settings, maps walked, flags, and what all games share. They are only read. No real save was at hand; the form
     was proved by the game's own program.
-  - Not there yet: the rules of battle, models, spoken lines, the two films, Compare. `ffd/titles/ff4nds/`; six FFSentinel files are copied (`ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_save.py`,
-    `ff4_nds.json`, `ff4_nds_script.json`).
+  - Not there yet: models, spoken lines, the two films, Compare. `ffd/titles/ff4nds/`; eight FFSentinel files are copied (`ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_minds.py`, `ff4_nds_rules.py`,
+    `ff4_nds_save.py`, `ff4_nds.json`, `ff4_nds_script.json`).
 - **Rules of battle of the Pixel Remasters: FINAL FANTASY VI**, and with it the routines that work out an answer in all six games. Fifteen rules, each run beside the Steam program: one blow, spells, healing,
   elements, Throw, Steal, Tapir, and the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Barrier Change, Zantetsuken, Super Ball and more).
   In the older games also what a word does besides its answer: Dispel, Swap, Regenerate, Black Hole, the 33 summons of the Magic Lamp, whom Meteor and the like meet.

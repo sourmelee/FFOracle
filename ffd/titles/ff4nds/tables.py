@@ -6,6 +6,7 @@ another table shows what it names; a set of bits shows the names of its bits. No
 from __future__ import annotations
 
 from collections import Counter
+from functools import cached_property
 from typing import Dict, List
 
 from ...services.tables import Row, TableSpec
@@ -19,18 +20,20 @@ SIZES = {**SIZES, "s8": 1}
 #: the four tables of things and that of spells and abilities, which share one run of numbers
 THINGS = ("items", "weapons", "armour", "rare_items", "ability")
 #: tables shown first, under plain names; growth and learning follow by member, the others by the names FFSentinel gives them
-FIRST = {"monster_parameter": "Monsters", "monster_08": "Monsters: what each can use", "items": "Things", "weapons": "Weapons", "armour": "Armour", "rare_items": "Key items and keepsakes",
+FIRST = {"monster_parameter": "Monsters", "monster_minds": "What monsters do", "monster_plans": "What monsters do: plans", "monster_when": "What monsters do: when a plan or an answer counts",
+         "monster_answers": "What monsters do: answers", "items": "Things", "weapons": "Weapons", "armour": "Armour", "rare_items": "Key items and keepsakes",
          "ability": "Spells, abilities and commands", "magic_parameter": "Magic: numbers", "condition_parameter": "Conditions", "monster_party_table": "Battles", "shop": "Shops",
          "growth_by_ability": "Growth after level 70, by command", "exp": "Experience by level", "cast_look": "What a spell starts: effect and sound",
          "monster_effect": "What a monster's ability starts: effect and sound", "music_player": "Music player", "theater_data": "Event Theater"}
 SHOWN = {"monster_parameter": ["level", "hp", "attack", "defense", "magic_defense", "weak", "absorbs", "kind", "drop_1", "drop_1_chance", "steal", "gil", "experience"],
          "weapons": ["attack", "hit", "element", "condition", "condition_chance", "hurts", "casts", "price", "who"], "armour": ["defense", "evasion", "magic_defense", "magic_evasion", "halves", "prevents", "price", "who"],
-         "magic_parameter": ["cost", "power", "chance", "element", "condition"], "monster_08": [f"ability_{k}" for k in range(1, 7)], "items": ["kind", "price", "sale"],
+         "magic_parameter": ["cost", "power", "chance", "element", "condition"], "monster_minds": ["plan", *(f"instead_{k}" for k in range(1, 5)), *(f"answers_{k}" for k in range(1, 6))],
+         "monster_plans": ["by_chance", *(f"does_{k}" for k in range(1, 7))], "monster_when": ["gives"], "monster_answers": ["does_1", "whom_1", "chance_1", "does_2", "whom_2", "chance_2"], "items": ["kind", "price", "sale"],
          "monster_party_table": [f"monster_{k}" for k in range(1, 7)], "shop": [f"thing_{k}" for k in range(1, 9)]}
 ELEMENTS = ("element", "attack_element", "absorbs", "halves", "weak")
 KINDS = ("kind", "hurts", "kinds_less")
 #: fields that hold the lower half of a set of conditions; the upper half has the name with _high or _2 behind it
-CONDITIONS = ("attack_condition", "second_condition", "immune", "condition", "prevents", "clears")
+CONDITIONS = ("attack_condition", "second_condition", "immune", "condition", "prevents", "clears", "shut_out")
 #: a field whose number is a row of the table named (``None``: a thing or an ability)
 LINKS = {"ability": "ability", "casts": "ability", "steal": None, "steal_2": None, **{f"drop_{k}": None for k in range(1, 5)}, "monster": "monster_parameter"}
 GROWTH, LEARN = "growth_", "learn_"
@@ -107,6 +110,8 @@ class Ff4NdsTables(Ff3NdsTables):
                 return Bits(value, self.condition_names[:32])
             if name in (f"{low}_high", f"{low}_2"):
                 return Bits(value, self.condition_names[32:])
+        if key in ("monster_minds", "monster_when", "monster_plans", "monster_answers") and name != "monster":
+            return self._of_a_mind(key, name, value, links)
         label, monster = name.replace("_", " "), name == "monster" or name.startswith("monster_") and key == "monster_party_table"
         if monster:
             if value >= 0 and value in self.reader.monster_names():
@@ -125,6 +130,34 @@ class Ff4NdsTables(Ff3NdsTables):
             return Named(value, found[1])
         return value
 
+    @cached_property
+    def _of_plans(self) -> set:
+        """The questions that decide about a plan; the others are asked for an answer."""
+        used = {w for _plan, instead, _answers in self.game.rules.minds.minds.values() for w in instead}
+        return used | {r["number"] for r in self.reader.table("monster_when") if r["number"] < 10000}
+
+    def _of_a_mind(self, key, name, value, links):
+        """A number of the four tables that say what monsters do: what it names, or what it asks."""
+        minds, label = self.game.rules.minds, name.replace("_", " ")
+        if name.startswith("whom_"):
+            return Named(value, minds.whom(value)) if value else value
+        if name.startswith("does_"):
+            found = self.thing(value) if value > 0 else None
+            if found:
+                links.append((label, found[0], value))
+            return Named(value, minds.deed_name(value)) if value >= 0 else value
+        if name in ("asks", "asks_high"):
+            return Named(value, minds.asked(value << (32 if name == "asks_high" else 0))) if value else value
+        there = "monster_plans" if name == "plan" else "monster_when" if name.startswith(("instead_", "answers_")) else "" if name != "gives" else None
+        if there == "" or value < 0:
+            return value
+        if there is None:
+            there = "monster_plans" if self._reading in self._of_plans else "monster_answers"
+        links.append((label, there, value))
+        if there == "monster_when":
+            return Named(value, minds.asked(minds.when[value][1]))
+        return Named(value, minds.plan_text(value)) if there == "monster_plans" else value
+
     def _read(self, key) -> List[Row]:
         reader, texts, monsters = self.reader, self.reader.texts(), self.reader.monster_names()
         table, fields_of = reader.table(key), self._fields(key)
@@ -134,6 +167,7 @@ class Ff4NdsTables(Ff3NdsTables):
         for i, (raw, r) in enumerate(zip(reader.rows(key), table)):
             rid, name, desc = r[own] if by_number else i, "", " ".join(reader.plain(texts.get(r.get("description_message"), "")).split())
             fields, links = {}, []
+            self._reading = rid
             for _place, _kind, field, *_ in fields_of:
                 if field == own and by_number and own == "number":
                     continue
@@ -152,6 +186,10 @@ class Ff4NdsTables(Ff3NdsTables):
                     links.append(("whose", self.thing(rid)[0], rid))
             elif own == "monster":
                 name = monsters.get(r["monster"], "")
+            elif key == "monster_plans":
+                name = self.game.rules.minds.plan_text(rid)
+            elif key == "monster_when":
+                name = self.game.rules.minds.asked(r["asks"] | r["asks_high"] << 32)
             elif key == "exp" or key.startswith(GROWTH) and _by_member(key):
                 name = f"level {i + 1}"
             elif "ability" in fields:

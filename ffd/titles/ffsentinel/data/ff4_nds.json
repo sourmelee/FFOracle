@@ -1,7 +1,7 @@
 {
  "_about": "Final Fantasy IV for Nintendo DS (USA, YF4E): where its tables lie and what is known of their fields. Read by tools/ff4_nds.py. A field is [place, type, name, confidence, evidence]; types s8 u8 u16 s16 u32 s32. Bytes that no field names are printed as they are and stay unknown. Addresses are of the unpacked ARM9 program (below 020DA760) and of overlay 1, the battle, above.",
  "archives": {
-  "monster.chaindata.lz": ["monster_parameter", "monster_01", "monster_02", "monster_03", "monster_look", "monster_effect", "monster_place", "monster_kin", "monster_08", "monster_09", "monster_10", "monster_effect_2"],
+  "monster.chaindata.lz": ["monster_parameter", "monster_01", "monster_02", "monster_03", "monster_look", "monster_effect", "monster_place", "monster_minds", "monster_plans", "monster_when", "monster_answers", "monster_effect_2"],
   "player.chaindata.lz": ["exp", "player_look", "growth_00", "growth_01", "growth_02", "growth_03", "growth_04", "growth_05", "growth_06", "growth_07", "growth_08", "growth_09", "growth_10", "growth_11", "growth_12", "growth_13", "growth_14", "learn_00", "learn_01", "learn_02", "learn_03", "learn_04", "learn_05", "learn_06", "learn_07", "learn_08", "learn_09", "learn_10", "learn_11", "learn_12", "learn_13", "learn_14", "cast_look", "player_33", "party_place", "player_35", "growth_by_ability"],
   "item_parameter.pak.lz": ["items", "weapons", "armour", "rare_items"],
   "battle_parameter.chain.lz": ["battle_00", "battle_01", "battle_02", "battle_03", "battle_04", "battle_05", "battle_06", "battle_07", "battle_08", "battle_09", "battle_10", "battle_11", "battle_12", "battle_13", "battle_14", "battle_15", "battle_16", "battle_17", "battle_18", "battle_19", "battle_20", "battle_21", "battle_22", "battle_23", "battle_24", "battle_25", "battle_26", "battle_27", "battle_28"]
@@ -26,7 +26,7 @@
     [20, "u8", "speed", "HIGH", "as strength"],
     [21, "u8", "intellect", "HIGH", "as strength"],
     [22, "u8", "spirit", "HIGH", "as strength"],
-    [24, "u32", "gauge_least", "HIGH", "020EF1BC: the battle gauge starts at a number drawn between these two, of 4096"],
+    [24, "u32", "gauge_least", "HIGH", "020EF1BC: how fast its gauge fills, a number drawn between these two when the battle starts, in 4096ths of a member of the same speed (020EF43C)"],
     [28, "u32", "gauge_most", "HIGH", "as gauge_least"],
     [32, "s32", "attack", "HIGH", "the record of a blow begins here: 020EF1BC copies 20h to 49h, the form in which 0206C71C puts together what a member strikes with"],
     [36, "s16", "hit", "HIGH", "the place of a weapon's hit (36h) in that record; 95, 105 or 115 but for a few"],
@@ -83,34 +83,58 @@
     [0, "u8", "size_class", "MEDIUM", "the first byte asked for"],
     [1, "u8", "place", "MEDIUM", "the second byte asked for"]
    ]},
-  "monster_kin": {"size": 22, "count": 243, "evidence": "HIGH: 02099384 finds a row by the s16 at 0", "key": 0, "fields": [
-    [0, "s16", "monster", "HIGH", "the key of 02099384"]
+  "monster_minds": {"size": 22, "count": 243, "evidence": "HIGH: 02099384 finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "monster", "HIGH", "the key of 02099384"],
+    [2, "s16", "plan", "HIGH", "0212CA74: the row of monster_plans it goes by"],
+    [4, "s16", "instead_1", "HIGH", "0212DAFC: rows of monster_when; the first that is fulfilled gives the plan, -1 none"],
+    [6, "s16", "instead_2", "HIGH", "0212DAFC: rows of monster_when; the first that is fulfilled gives the plan, -1 none"],
+    [8, "s16", "instead_3", "HIGH", "0212DAFC: rows of monster_when; the first that is fulfilled gives the plan, -1 none"],
+    [10, "s16", "instead_4", "HIGH", "0212DAFC: rows of monster_when; the first that is fulfilled gives the plan, -1 none"],
+    [12, "s16", "answers_1", "HIGH", "0212DB68: rows of monster_when asked after something was done; the first that is fulfilled gives the answer, -1 none"],
+    [14, "s16", "answers_2", "HIGH", "0212DB68: rows of monster_when asked after something was done; the first that is fulfilled gives the answer, -1 none"],
+    [16, "s16", "answers_3", "HIGH", "0212DB68: rows of monster_when asked after something was done; the first that is fulfilled gives the answer, -1 none"],
+    [18, "s16", "answers_4", "HIGH", "0212DB68: rows of monster_when asked after something was done; the first that is fulfilled gives the answer, -1 none"],
+    [20, "s16", "answers_5", "HIGH", "0212DB68: rows of monster_when asked after something was done; the first that is fulfilled gives the answer, -1 none"]
    ]},
-  "monster_08": {"size": 44, "count": 186, "evidence": "MEDIUM: by the pattern of the rows", "key": 0, "fields": [
-    [0, "s16", "monster", "MEDIUM", "0 to 244, those without a line of their own missing"],
-    [4, "s16", "ability_1", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [6, "s16", "with_1", "", ""],
-    [8, "s16", "ability_2", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [10, "s16", "with_2", "", ""],
-    [12, "s16", "ability_3", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [14, "s16", "with_3", "", ""],
-    [16, "s16", "ability_4", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [18, "s16", "with_4", "", ""],
-    [20, "s16", "ability_5", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [22, "s16", "with_5", "", ""],
-    [24, "s16", "ability_6", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [26, "s16", "with_6", "", ""],
-    [28, "s16", "ability_7", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [30, "s16", "with_7", "", ""],
-    [32, "s16", "ability_8", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [34, "s16", "with_8", "", ""],
-    [36, "s16", "ability_9", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [38, "s16", "with_9", "", ""],
-    [40, "s16", "ability_10", "MEDIUM", "an ability or spell the monster can use, -1 none"],
-    [42, "s16", "with_10", "", ""]
+  "monster_plans": {"size": 44, "count": 186, "evidence": "HIGH: 020992DC finds a row by the s16 at 0 and steps by 44", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "0 to 186"],
+    [2, "u8", "by_chance", "HIGH", "0212CA74: 1 draws one of the steps each time, 0 takes them in order"],
+    [4, "s16", "does_1", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [6, "s16", "whom_1", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [8, "s16", "does_2", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [10, "s16", "whom_2", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [12, "s16", "does_3", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [14, "s16", "whom_3", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [16, "s16", "does_4", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [18, "s16", "whom_4", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [20, "s16", "does_5", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [22, "s16", "whom_5", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [24, "s16", "does_6", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [26, "s16", "whom_6", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [28, "s16", "does_7", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [30, "s16", "whom_7", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [32, "s16", "does_8", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [34, "s16", "whom_8", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [36, "s16", "does_9", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [38, "s16", "whom_9", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"],
+    [40, "s16", "does_10", "HIGH", "a spell or an ability; 0 nothing, 3000 to 3038 a trick of one monster, -1 the end"],
+    [42, "s16", "whom_10", "HIGH", "0212D170: 1 a member by chance, 2 one of all monsters, 3 one, 4 all members, 5 who did it, 6 all other monsters, 7 itself, 8 fallen monsters, 9 monsters 174, 10 all, 11 all monsters, 12 monster 201"]
    ]},
-  "monster_09": {"size": 12, "count": 188, "evidence": "MEDIUM: by the pattern of the rows", "fields": []},
-  "monster_10": {"size": 14, "count": 83, "evidence": "MEDIUM: by the pattern of the rows", "fields": []},
+  "monster_when": {"size": 12, "count": 188, "evidence": "HIGH: 02099314 finds a row by the s16 at 0 and steps by 12", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "1 to 97 for plans, 10001 to 10097 for answers; 10059 alone decides about a plan (monster 152)"],
+    [2, "s16", "gives", "HIGH", "a row of monster_plans or of monster_answers"],
+    [4, "u32", "asks", "HIGH", "0212DBD4: 64 questions, all that are set must be fulfilled"],
+    [8, "u32", "asks_high", "HIGH", "the bits from 32 on"]
+   ]},
+  "monster_answers": {"size": 14, "count": 83, "evidence": "HIGH: 0209934C finds a row by the s16 at 0 and steps by 14", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "1 to 83"],
+    [2, "s16", "does_1", "HIGH", "as in monster_plans"],
+    [4, "s16", "whom_1", "HIGH", "as in monster_plans"],
+    [6, "s16", "chance_1", "HIGH", "0212CD68: in a hundred"],
+    [8, "s16", "does_2", "HIGH", ""],
+    [10, "s16", "whom_2", "HIGH", ""],
+    [12, "s16", "chance_2", "HIGH", ""]
+   ]},
   "monster_effect_2": {"size": 72, "count": 2, "evidence": "HIGH: 020994F8 steps by 72 and asks for two numbers, at 0 and at 44h", "fields": [
     [0, "s16", "number", "HIGH", "020994F8"],
     [68, "s16", "monster", "HIGH", "020994F8"]
@@ -360,6 +384,7 @@
     [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
     [4, "u16", "name_message", "HIGH", "babil_item.msd"],
     [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [20, "s16", "casts", "HIGH", "020E7758: the spell that a battle thing casts, 0 when it has a row of its own in magic_parameter"],
     [28, "u32", "price", "HIGH", "as the weapons"],
     [32, "u32", "sale", "HIGH", "as the weapons"]
    ]},
@@ -429,26 +454,32 @@
     [0, "s32", "number", "HIGH", "the key of 020802E8"],
     [4, "s32", "group", "HIGH", "0206BB40 reads it: 0 white magic, 1 black, 2 summons, 3 songs; 4, 5 and 6 others; 9999 none (row 0)"],
     [8, "s32", "name_message", "HIGH", "babil_ability.msd: 3000 + number, spells their own number"],
-    [12, "s32", "description_message", "HIGH", "name + 10,000"]
+    [12, "s32", "description_message", "HIGH", "name + 10,000"],
+    [24, "s16", "wait", "HIGH", "020E7758: how far the second gauge runs, in hundredths, before it is carried out"],
+    [36, "u16", "flags", "MEDIUM", "020ED0C8 asks 100h: what Null Physical keeps off; 02110008 asks 20h and 40h"]
    ]},
   "magic_parameter": {"size": 36, "count": 174, "evidence": "HIGH: 0207FFA8", "file": "magic_parameter.bbd", "key": 0, "fields": [
     [0, "s16", "number", "HIGH", "a spell, or an ability without a name"],
-    [2, "u16", "power", "MEDIUM", "0 where a spell only brings a condition"],
+    [2, "u16", "power", "HIGH", "020ED44C; 0 where a spell only brings a condition"],
     [4, "u8", "group", "HIGH", "0 white, 1 black, 2 summons, 3 songs, 4 things, 5 others"],
     [5, "u8", "cost", "HIGH", "MP"],
-    [6, "u8", "chance", "MEDIUM", "in a hundred"],
+    [6, "u8", "chance", "HIGH", "020ED668: in a hundred, up to 255, with the intellect of the caster and less the spirit of the target"],
     [10, "u16", "sound_bank", "HIGH", "the archive of short sounds: 160 to 165 SEQ_SE_BT_MGW01 to 06 for white magic, 170 to 176 SEQ_SE_BT_MGB for black"],
     [12, "u16", "sound", "HIGH", "which of them; there in 170 of 174 rows"],
-    [22, "u16", "element", "HIGH", "fire 20h in the three fires, holy 100h"],
+    [20, "u8", "way", "HIGH", "020E2174: 0 harms, 1 heals, 2 neither"],
+    [22, "u16", "element", "HIGH", "fire 20h in the three fires, holy 100h; 800h takes MP"],
     [24, "u32", "condition", "HIGH", "the bits of condition_parameter, message 70300 + number: Silence, Stop, Toad and 20 more have the bit of their own name"],
     [28, "u32", "condition_high", "HIGH", "the bits from 32 on"],
-    [32, "u16", "flags_20", "MEDIUM", "who it can be cast at and how; 50h to 7Ah"]
+    [32, "u16", "flags_20", "MEDIUM", "020E1EFC: 2 is sent back by Reflect; 020E21F4: 4 does nothing to who floats; 020ED9D8: 40h the more targets the less for each; the others who it can be cast at"]
    ]},
   "condition_parameter": {"size": 24, "count": 39, "evidence": "HIGH: 02084170", "file": "condition_parameter.bbd", "key": 0, "fields": [
     [0, "s16", "number", "HIGH", "0 to 38"],
     [2, "s16", "lasts", "MEDIUM", "-1 for good"],
+    [4, "u16", "flags", "MEDIUM", "020ED714: 200h asks for the chance of the spell"],
     [8, "u32", "clears", "MEDIUM", "the conditions that end when this one comes, this one with them"],
-    [12, "u32", "clears_2", "MEDIUM", "the bits from 32 on"]
+    [12, "u32", "clears_2", "MEDIUM", "the bits from 32 on"],
+    [16, "u32", "shut_out", "HIGH", "020842B4: it cannot be laid on who has one of these"],
+    [20, "u32", "shut_out_2", "HIGH", "the bits from 32 on"]
    ]},
   "monster_party_table": {"size": 140, "count": 513, "evidence": "HIGH: 0212C5D8 divides by 140; 0212C69C finds a row by the s16 at 0", "file": "monster_party_table.bbd.lz", "key": 0, "fields": [
     [0, "s16", "number", "HIGH", "the key of 0212C69C"],

@@ -6,6 +6,7 @@ import struct
 import tempfile
 import unittest
 import zlib
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -14,7 +15,9 @@ from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.gui_core import editions, registry
 from ffd.titles.ff3nds.data import JAPANESE
+from ffd.titles.ff4nds.battle import Setup
 from ffd.titles.ff4nds.data import KEY, SAVED, game_of
+from ffd.titles.ff4nds.scripts import Ff4NdsAiService
 from ffd.titles.ff4nds.tables import CONDITIONS, ELEMENTS, FIRST, KINDS, SHOWN, SIZES, Ff4NdsTables, schema
 from ffd.titles.ffsentinel import tool
 
@@ -93,7 +96,7 @@ class WithoutACartridgeTests(unittest.TestCase):
         self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch", "title"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
         self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "saved-games": ["Saves"],
-                                 "gallery": ["Characters", "Tilesets", "Backgrounds", "Battle effects", "Interface"], "data": ["Browser"], "text": ["Text"], "music": ["Music"]})
+                                 "gallery": ["Characters", "Tilesets", "Backgrounds", "Battle effects", "Interface"], "data": ["Browser"], "battle": ["Battle Calculator"], "text": ["Text"], "music": ["Music"]})
 
     def test_the_two_packings_of_the_squares(self):
         reader = tool("ff4_nds_save")
@@ -191,7 +194,38 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((where, events.events(group, where)["events"][index]["scripts"][line][1].split()[0]), (self.number["e01_00"], "set_flag"))
         self.assertIn(("scene", self.number["e09_01"]), usage)
         ai = Ff4NdsAiService(game)
-        self.assertEqual((len(ai.scripts(0)), ai.listing(0, 0)[1][0].text), (245, "Attack"))
+        self.assertEqual((len(ai.scripts(0)), ai.listing(0, 0)[1][1].text.strip()), (245, "Attack at a member"))
+
+    def test_the_rules_of_battle(self):
+        """The rules were run beside the program in FFSentinel; here what the page shows of them. The numbers are drawn from a fixed seed."""
+        rules = self.game.rules
+        self.assertEqual((len(rules.choices("who")), len(rules.choices("monster")), rules.choices("monster")[0]), (15, 244, "0 Goblin"))
+        s = Setup(who=1, level=45, right=6006, left=8007, head=8107, body=8210, arms=8306, monster=100)
+        sheet = dict(rules.sheet(s))
+        self.assertEqual((sheet["Attack, hit"], sheet["Defence, evasion"]), ("120, 99", "16, 40"))
+        plain, strong = rules.blow(s), rules.blow(replace(s, ability=167, critical_hp=True))
+        mean = lambda text: int(text.split("mean ")[1].rstrip(")").replace(",", ""))
+        self.assertAlmostEqual(mean(strong[0]) / mean(plain[0]), 2, delta=0.1)                             # Adrenaline at a quarter of the HP
+        self.assertLess(mean(rules.blow(replace(s, monster_condition=21))[0]), mean(plain[0]))             # Protect
+        self.assertIn("HP given", rules.spell(replace(s, spell=4003))[0])
+        self.assertIn("raises", rules.spell(replace(s, spell=4006))[0])
+        self.assertIsNone(rules.spell(s))
+        self.assertIn("20 %", dict(rules.rewards(s))["Leaves"])
+        bow = [c for c in rules.choices("right", 3) if rules.things.get(rules.number(c), {}).get("kind") == 9]
+        self.assertTrue(bow)                                                                                # Rosa may use bows, Cid none
+        self.assertFalse([c for c in rules.choices("right", 11) if rules.things.get(rules.number(c), {}).get("kind") == 9])
+
+    def test_what_monsters_do(self):
+        minds, tables = self.game.rules.minds, self.game.tables
+        self.assertEqual((len(minds.minds), len(minds.plans), len(minds.when), len(minds.answers)), (243, 186, 188, 83))
+        said = [text for _title, text in self.game.rules.mind(211)]
+        self.assertEqual(len(said), 6)
+        lines = Ff4NdsAiService(self.game).listing(0, 211)[1]
+        self.assertEqual([line.label for line in lines if line.label], ["plan", "instead", "instead", "answer", "answer", "answer"])
+        row = tables.row("monster_minds", 211)
+        self.assertEqual([link[1] for link in row.links][:3], ["monster_parameter", "monster_plans", "monster_when"])
+        for table in ("monster_minds", "monster_plans", "monster_when", "monster_answers"):
+            self.assertTrue(all(tables.row(there, n) is not None for r in tables.rows(table) for _label, there, n in r.links), table)
 
     def test_export(self):
         from ffd.titles.ff4nds import export

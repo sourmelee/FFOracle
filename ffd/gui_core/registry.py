@@ -145,7 +145,8 @@ VIEWS = (
 
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
           needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")],
-          ff3nds=[("Battle Sandbox", "titles.ff3nds.sandbox_tab:SandboxTab"), ("Battle Calculator", "titles.ff3nds.calculator:CalculatorTab")]),
+          ff3nds=[("Battle Sandbox", "titles.ff3nds.sandbox_tab:SandboxTab"), ("Battle Calculator", "titles.ff3nds.calculator:CalculatorTab")],
+          ff4nds=[("Battle Calculator", "titles.ff4nds.calculator:CalculatorTab")]),
 
     _view("text", "Text", "Text & audio", ("Text", "titles.dimensions.views:DimensionsTextTab"), needs=("text",),
           ff5=[("Text", "titles.ff5.views:Ff5TextTab")],

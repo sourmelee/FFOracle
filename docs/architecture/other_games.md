@@ -342,18 +342,19 @@ names, so `Ff3PspGame` is an `Ff3NdsGame` with another reader (`ff3_psp.Game`, w
 ## Final Fantasy IV on Nintendo DS: what is there
 
 `ffd/titles/ff4nds/`, edition `ff4-nds`, the American cartridge, known by the code `YF4E` and the name `FF4` in its header. Formats and evidence: FFSentinel's `ff4-nds.md` (files, texts, tables),
-`ff4-nds-maps.md` (scripts, ways, walking ground), `ff4-nds-media.md` (pictures, drawn maps, menus, sound, effects) and `ff4-nds-save.md`. `Ff4NdsGame` is an `Ff3NdsGame` with other readers.
+`ff4-nds-maps.md` (scripts, ways, walking ground), `ff4-nds-media.md` (pictures, drawn maps, menus, sound, effects), `ff4-nds-rules.md` (battle, what monsters do) and `ff4-nds-save.md`. `Ff4NdsGame` is an `Ff3NdsGame` with other readers.
 
 | View | State |
 | --- | --- |
 | Maps | `maps.py`, `Plans` on that of `ff3nds`. `Frame` says how a map's units become dots. A map with a drawing (`NAVIMAP`, 248) shows it four times as large, a world eight times: the drawing lies in the game's own units (`DrawnMaps.marks`: size, and by how much the marks are moved), so everything stands on it by one sum. The rest are plans of the walking ground. Exits are the ways that scripts lay down as boxes; those that no code comes to are left out. Layers: walking ground (edges that stop), battle zones, squares to walk. Drawings show floors at a slant, the ground is seen from above, so edges reach a little higher (seen, not measured) |
-| Script Tools | `scripts.py`: the service of `ff3nds` with other links: ways, scenes (`play_event`, `event_follows`), abilities a script teaches. The monsters' page lists what each can use (`monster_08`, MEDIUM: by the pattern of its rows); the rule that chooses is in `battle_ai.bbd` and is not read |
+| Script Tools | `scripts.py`: the service of `ff3nds` with other links: ways, scenes (`play_event`, `event_follows`), abilities a script teaches. The monsters' page tells what each does: its plan, the plans that take its place while something is so, its answers to what was just done (`ff4_nds_minds`: four tables, HIGH; 50 of 59 questions equal to the program). Deeds 3000 to 3038 are tricks of one boss each and only numbered |
+| Battle Calculator | `battle.py` (no Tk) asks FFSentinel's `ff4_nds_rules` (`member_at`, `monster_at`, `strike`, `cast`, `mend`, `tried`), whose rules gave the program's own numbers for the same draws. `calculator.py` is the page of `ff3nds` with fields of its own (`MEMBER`, `TARGET`, `_worn`, `_groups`). Levels above 70 also gain by the commands a member has set, which is not counted |
 | Data Browser | The 68 tables of FFSentinel's `data/ff4_nds.json`, the main ones first under plain names, then growth and learning by member. Elements, kinds of monster, conditions (two fields of 32 bits) and who may use a thing are shown by the names of their bits |
 | Text | English first, then French and Spanish; the lists of the main menu are the party's thoughts, by member. `text_files` names each file, its language and its folder for Export. A few maps have a second, older file |
 | Gallery | `pictures.py`. *Characters*: the names of the members as they appear. *Backgrounds*: the drawn maps, then every screen that has its tiles; a file without colours takes those of a neighbour in its folder. *Interface*: `Menus.draw`, words and a dotted line round what the program fills, and the cells. *Tilesets*: the textures of the models; a monster's skin is `model` and `skin` of its row |
 | Music | Two archives: songs with the titles of the game's music player, sounds. Where a song plays comes from scripts and battles only |
 | Saves | `saves.py`, read-only, title `ff4-nds-save`, known by the word `BABil`. A line *shared by all* has Whyt's battles and the best results of the small games. Not shown: Whyt's face |
-| Not yet | The rules of battle, models, spoken lines (`.ahx`), two films (`.vx`), Compare with the SNES |
+| Not yet | Models, spoken lines (`.ahx`), two films (`.vx`), Compare with the SNES |
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

@@ -254,8 +254,10 @@ Next: the numbers that go into a rule.
 **Unreleased, 2026-12-29: Final Fantasy IV (Nintendo DS)** (owner, 2026-12-28: "Keep going all the way ... add to FFOracle when possible"; the title after Final Fantasy III for PSP). New: `ffd/titles/ff4nds/`, edition
 `ff4-nds`, family `ff4nds`, the title `ff4-nds-save` with an optional field on the card, `_saved_nds` in `ffd/titles/__init__.py` (whose save a chip of 64 KB is). Copied from FFSentinel at 5699de8: six `ff4_nds` files, and
 `ff3_nds_maps.py`, `ff3_nds_effects.py`, `nds_2d.py`, `nds_textures.py`, which read both cartridges now. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff4_nds` 15 of 15 (set
-`FF4_NDS_CARTRIDGE`), the entries of Final Fantasy III as before; the Maps page looked at as a picture of the window. Not run: Windows; no real save was at hand. Next for this entry: the rules of battle (FFSentinel's bench
-`ff4_nds_rules.Bench` starts the program and a new game already), Compare with the SNES version, then the models, which the owner wants last.
+`FF4_NDS_CARTRIDGE`), the entries of Final Fantasy III as before; the Maps page looked at as a picture of the window. Not run: Windows; no real save was at hand. Then the **Battle Calculator** and what every monster
+does (`battle.py`, `calculator.py`; the page of `ff3nds` lets another game change its fields now), from FFSentinel at e69f4dc: `ff4_nds_rules.py` and `ff4_nds_minds.py` are copied too. The table once shown as
+"what each can use" was read wrongly: its rows are plans, not monsters. Checked the same way: `tests.test_ff4_nds` 17 of 17, `tests.test_ff3_nds` 22 of 22, both pages looked at. Next for this entry: Compare with the SNES
+version, then the models, which the owner wants last.
 
 **0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
 its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the

@@ -1,5 +1,5 @@
 """The pages of Final Fantasy IV for Nintendo DS: the shared ones of ``titles.rom_pages`` with what the entry of Final Fantasy III changes in them.
-Models and the rules of battle are not read yet: there are no pages for monsters, figures or battle."""
+Models are not read yet: there are no pages for monsters and figures. The Battle Calculator is in ``calculator.py``."""
 from __future__ import annotations
 
 from ..ff3nds.views import UNREAD, Numbered, OpensThings

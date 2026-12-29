@@ -23,6 +23,8 @@ TARGET = (("monster", "Monster", "monster", "1 Goblin"), ("spell", "Spell", "spe
 class CalculatorTab(TabBase):
     LABEL = "Battle Calculator"
     REFRESH_ON_OPEN = True
+    #: what a page for another game of this program changes
+    MISSING, HINT, MEMBER, TARGET, NUMBERS, LEADER = MISSING, HINT, MEMBER, TARGET, ("level", "job_level", "targets", "failures"), "job"
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
@@ -30,8 +32,8 @@ class CalculatorTab(TabBase):
         body = ttk.Panedwindow(self, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=8)
         left = ttk.Frame(body)
-        self._group(left, "Member", MEMBER)
-        self._group(left, "Against", TARGET)
+        self._group(left, "Member", self.MEMBER)
+        self._group(left, "Against", self.TARGET)
         body.add(left, weight=1)
         right = ttk.Frame(body)
         self.big = ttk.Label(right, text="", font=("TkDefaultFont", 18, "bold"))
@@ -49,9 +51,9 @@ class CalculatorTab(TabBase):
         self.table.column("#0", width=230, stretch=False)
         self.table.column("value", width=460)
         self.table.pack(side="left", fill="both", expand=True)
-        ttk.Label(right, text=HINT, wraplength=680, justify="left", style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
+        ttk.Label(right, text=self.HINT, wraplength=680, justify="left", style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
         body.add(right, weight=2)
-        self.vars["job"].trace_add("write", lambda *_a: self._gear())
+        self.vars[self.LEADER].trace_add("write", lambda *_a: self._gear())
 
     def _group(self, parent, title, rows):
         frame = ttk.LabelFrame(parent, text=title)
@@ -71,8 +73,11 @@ class CalculatorTab(TabBase):
             self.vars[key].trace_add("write", lambda *_a: self._reckon())
         frame.columnconfigure(1, weight=1)
 
+    def _game(self):
+        return game_of(self.data, KEY)
+
     def on_data_change(self):
-        game = game_of(self.data, KEY)
+        game = self._game()
         self.rules = game.rules if game else None
         if self.rules is not None:
             for what, box in self.boxes.items():
@@ -80,36 +85,48 @@ class CalculatorTab(TabBase):
             self._gear()
         self._reckon()
 
+    def _worn(self, place, slot) -> list:
+        """What the chosen job may hold or wear there."""
+        job = self.rules.number(self.vars["job"].get())
+        return [c for c in self.rules.choices(slot) if c == NONE or self.rules.R.may_wear(self.rules.T, job, place, self.rules.number(c))]
+
     def _gear(self):
-        """Offer what the chosen job may hold and wear, and put away what it may not."""
+        """Offer what may be held and worn, and put away what may not."""
         if self.rules is None:
             return
-        job = self.rules.number(self.vars["job"].get())
         for place, slot in enumerate(("right", "left", "head", "body", "arms")):
-            values = [c for c in self.rules.choices(slot) if c == NONE or self.rules.R.may_wear(self.rules.T, job, place, self.rules.number(c))]
+            values = self._worn(place, slot)
             self.boxes[slot].configure(values=values)
             if self.vars[slot].get() not in values:
                 self.vars[slot].set(NONE)
 
-    def setup(self) -> Setup:
+    def _given(self) -> dict:
         """What the fields say; ``ValueError`` names the field that is no number."""
         given = {}
         for key, var in self.vars.items():
             value = var.get()
             if isinstance(value, bool):
                 given[key] = value
-            elif key in ("level", "job_level", "targets", "failures"):
+            elif key in self.NUMBERS:
                 try:
                     given[key] = int(value or "0")
                 except ValueError:
                     raise ValueError(f"\"{value}\" is not a number ({key.replace('_', ' ')}).") from None
             else:
                 given[key] = self.rules.number(value)
+        return given
+
+    def setup(self) -> Setup:
+        given = self._given()
         if not 1 <= given["level"] <= 99 or not 1 <= given["job_level"] <= 99:
             raise ValueError("Level and job level are 1 to 99.")
         if not 0 <= given["job"] < len(JOBS) or given["monster"] not in self.rules.monsters:
             raise ValueError("Choose a job and a monster.")
         return Setup(**given)
+
+    def _groups(self, s):
+        """The parts of the table below the blow."""
+        return [("The member", self.rules.sheet(s)), ("Chances", self.rules.chances(s)), ("A turn", self.rules.turn(s)), ("What it leaves", self.rules.rewards(s))]
 
     def _reckon(self):
         if not hasattr(self, "table"):
@@ -117,14 +134,13 @@ class CalculatorTab(TabBase):
         self.table.delete(*self.table.get_children())
         if self.rules is None:
             self.big.config(text="-")
-            self.small.config(text=MISSING)
+            self.small.config(text=self.MISSING)
             return
         try:
             s = self.setup()
             head, below, lines = self.rules.blow(s)
             spell = self.rules.spell(s)
-            groups = [("A blow", lines), ("The member", self.rules.sheet(s)), ("Chances", self.rules.chances(s)), ("A turn", self.rules.turn(s)),
-                      ("What it leaves", self.rules.rewards(s))]
+            groups = [("A blow", lines), *self._groups(s)]
             if spell is not None:
                 groups.insert(1, ("The spell", [("What it shows", spell[0]), *spell[1]]))
         except (ValueError, KeyError, OverflowError, ZeroDivisionError) as exc:
