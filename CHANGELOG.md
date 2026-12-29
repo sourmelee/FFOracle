@@ -110,8 +110,9 @@ commit as the changelog entry.
   your Record Keeper dump and your PlayStation disc 1 (USA), by FFSentinel's recipe (`data/ff8_module_recipe.json`, copied unchanged): four places of Dollet under the names of
   the game's own fields (the central square, where it begins; the street of the pub; the bridge; the mountain path) with walls written by hand and joined by the ways those fields have, the walking figures of the eleven
   characters, the game's own tables (the whole kernel, the 116 abilities and 199 items each in one row of numbers, what a new game begins with), the look of its menus (frame, hand and the
-  ground of the windows) and five of its menus' sounds, played by the game's own sound program. 34 tables with 1,154 rows. FFSeraph's rules of levels, GFs, Junction, spells held by number,
-  items and spells outside battle read them. Monsters, battles, shops, cards and texts are not built yet. It builds through `tools/ff7_module.py`, whose `build` now takes which game's tables to write.
+  ground of the windows), what its menus make and trade (the 377 rows of refining, the cards, the 20 shops, what each weapon is made of, the magazines) and five of its menus' sounds, played by the game's
+  own sound program. 39 tables with 1,696 rows. FFSeraph's rules of levels, GFs, Junction, spells held by number, items and spells outside battle, refining, shops and the junk shop read them. Monsters, battles, the card
+  game and texts are not built yet. It builds through `tools/ff7_module.py`, whose `build` now takes which game's tables to write.
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all

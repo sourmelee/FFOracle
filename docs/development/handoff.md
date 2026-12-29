@@ -300,7 +300,7 @@ Evil Forest, joined by the ways the game's own fields have, twelve figures, 29 t
 on Linux). Not in it: battles, Trance, shops, people, texts. With it two faults of FFSentinel's schema of IX were put right: the names of an item's element fields, and the help lines of the actions.
 
 **Unreleased, 2026-12-29: Final Fantasy VIII as a game module** (owner: "in the same spirit as the FFVII module"). `tools/ff8_module.py`, in the Tool Runner beside VII's, builds through `tools/ff7_module.py` with FFSentinel's `ff8_module_tables.py` and recipe: four places of Dollet, joined
-by the ways the game's own fields have (tables `maps` and `exits`), eleven figures, 34 tables, look and sounds. Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, shops, cards, texts.
+by the ways the game's own fields have (tables `maps` and `exits`), eleven figures, 39 tables, look and sounds. From FFSentinel `a95e662` also what the menus make and trade: refining, cards, shops, the junk shop, magazines (`ff8_trade.py`, copied unchanged). Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, the card game, texts.
 
 **Unreleased, 2026-12-29: saved games of modules.** From FFSentinel `9e50b88`: `module_save.py` (Tool Runner `ffsentinel:module-save`) prints what a `*.ffmsave` of FFSeraph's
 module program holds; layout in FFSeraph `src/neutral/save.h`, rules in its `docs/MODULES.md`, rule 6 [HIGH: FFSentinel `tools/verify.py` reads six kept files to the last byte]. For the module

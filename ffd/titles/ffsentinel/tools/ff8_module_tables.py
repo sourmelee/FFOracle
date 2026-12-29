@@ -17,7 +17,7 @@ tools/ff8_module.py. Evidence: docs/games/ff8-psx.md, ff8-psx-junction.md, ff8-p
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_module_tables as T7, ff8_junction as J, ff8_menu, ff8_psx as X, ff8_sound, ff8_tables, module_ways, spu
+import ff7_module_tables as T7, ff8_junction as J, ff8_menu, ff8_psx as X, ff8_sound, ff8_tables, ff8_trade, module_ways, spu
 
 GAME = 'Final Fantasy VIII'
 SCHEMA = 'schemas/ff8_psx.json'
@@ -34,10 +34,18 @@ GF = (('letters', 'u8[12]'), ('experience', 'u32'), ('unread_16', 'u8'), ('there
 RECORDS = {'starting_characters': (CHARACTER, 'The characters as a new game has them (`init.out`); 8 to 10, the three of the dream, are the first with their own weapon'), 'starting_gfs': (GF, 'The sixteen GFs as a new game has them; `with_party`: with the party where this module begins (by the recipe)')}
 #: the bag (read by the provider `items`): the 199 items in one row of numbers, number 0 none, a hundred of one [HIGH: 80021034 stops there; the game has 198 places for the 198 there are]
 BAG = (('items', 0, 199, 100),)
+#: what the menus make and trade (tools/ff8_trade.py): their tables, from the menu programs
+TRADE = {'refining': ({'list': 'u8', 'takes': 'u8', 'need': 'u8', 'makes': 'u8', 'gives': 'u16', 'level': 'u8'}, 'The 377 rows of refining, list after list: 0 item to magic, 1 item to item, 2 magic to magic, 3 medicine, 4 card to item (a card counts from 0); an ability of `kind` 6 names in `values` its list, its first and its last row there; `level`: what a GF that knows the ability must have'),
+         'cards': ({'name': 'text', 'single': 'u8'}, 'The 110 cards by number; `single`: there is only one'),
+         'shops': ({'name': 'text', 'goods': 'list:u8', 'marks': 'list:u8', 'dream': 'u8'}, 'The 20 shops: items, and with each its mark (0: only with the ability Familiar); `dream`: a shop of the dream'),
+         'remodel': ({'gil': 'u32', 'items': 'list:u8', 'counts': 'list:u8'}, 'What a weapon is made of, by its row in `weapons`: those a junk shop makes, the first 28'),
+         'magazines': ({'item': 'ref:items', 'weapons': 'list:u8'}, 'Which weapons a magazine shows; who has seen one there is offered it in a junk shop')}
+#: places in `new_game.rest` that the rules read: the weapons whose making is known (80077E70) and the gil (80077E84)
+DESIGNS_AT, GIL_AT = 24, 44
 LAST_WITH_RECORD, DREAM = 8, (8, 9, 10)
 #: and the pattern its windows are filled with, a picture in icons/ (docs/modules/format.md, `fill`)
 LOOK = dict(T7.LOOK, fill='text')
-READ_BY = {'characters': 'ff8-levels', 'magic': 'ff8-junction, ff8-stocks, ff8-use', 'gfs': 'ff8-gf', 'weapons': 'ff8-weapons', 'commands': 'ff8-junction', 'abilities': 'ff8-gf, ff8-junction', 'items': 'items, ff8-use',
+READ_BY = {'characters': 'ff8-levels', 'magic': 'ff8-junction, ff8-stocks, ff8-use', 'gfs': 'ff8-gf', 'weapons': 'ff8-weapons', 'commands': 'ff8-junction', 'abilities': 'ff8-gf, ff8-junction, ff8-refine', 'items': 'items, ff8-use, ff8-shops', 'refining': 'ff8-refine', 'cards': 'ff8-refine', 'shops': 'ff8-shops', 'remodel': 'ff8-remodel', 'magazines': 'ff8-remodel', 'new_game': 'ff8-shops, ff8-remodel',
            'starting_characters': 'ff8-levels, ff8-weapons, ff8-junction, ff8-stocks, ff8-use', 'starting_gfs': 'ff8-gf'}
 
 
@@ -87,13 +95,14 @@ def columns(schema, name):
     return out
 
 
-def names(schema): return [n for n, _s in kernel_tables(schema)] + ['abilities', 'items', *RECORDS, 'new_game', 'bag', 'starting_bag', 'look', 'menu_sounds', *module_ways.RECIPE_COLUMNS]
+def names(schema): return [n for n, _s in kernel_tables(schema)] + ['abilities', 'items', *RECORDS, 'new_game', 'bag', 'starting_bag', 'look', 'menu_sounds', *TRADE, *module_ways.RECIPE_COLUMNS]
 
 
 def plan(schema):
     lines = ['%s: %d tables' % (schema['edition'], len(names(schema)))]
     for name in names(schema):
         if name in module_ways.RECIPE_COLUMNS: cols = module_ways.RECIPE_COLUMNS[name]; label = {'maps': 'The places of the recipe and what each is called', 'exits': 'The ways between them, by the recipe; ' + module_ways.SAYS}[name]
+        elif name in TRADE: cols, label = TRADE[name]
         elif name in ('new_game', 'bag', 'starting_bag', 'look', 'menu_sounds'): cols = {'new_game': {'rest': 'list:u8'}, 'look': LOOK}.get(name) or T7.NEUTRAL[name][0]; label = 'the rest of init.out' if name == 'new_game' else T7.NEUTRAL[name][1]
         else: cols = columns(schema, name); label = {'abilities': 'All abilities by the number a GF knows them by; `kind` 0 junction, 1 command, 2 percent, 3 character, 4 party, 5 GF, 6 menu', 'items': 'All items; `use`: what the menu does with one (kind, whom, two numbers)'}.get(name) or (RECORDS[name][1] if name in RECORDS else schema['tables'][NAMED.get(name, name)]['label'])
         lines.append('  %-20s %s%s\n      %s' % (name, label, ' (read by %s)' % READ_BY[name] if name in READ_BY else '', ', '.join('%s %s' % kv for kv in cols.items())))
@@ -125,7 +134,18 @@ def tables(disc, book=None):
     here = [g['name'] for g in book['gfs']]; fields = layout(schema, 'starting_gfs')[0]; out['starting_gfs'] = _table('starting_gfs', source, columns(schema, 'starting_gfs'), [{'name': g['name'], **cut(g['record'], fields), 'with_party': int(g['name'] in here)} for g in start['gfs']])
     if sorted(here) != sorted(g['name'] for g in start['gfs'] if g['name'] in here): raise ValueError('the recipe names a GF the disc has not')
     out['new_game'] = _table('new_game', source, {'rest': 'list:u8'}, [{'rest': list(start['rest'])}])
-    out.update(bags(source)); out.update(module_ways.of_recipe(book, source)); return out
+    out.update(trade(menus, source)); out.update(bags(source)); out.update(module_ways.of_recipe(book, source)); return out
+
+
+def trade(menus, source):
+    """The tables of refining, of the cards, the shops and the junk shop."""
+    names = menus.shop_names(); marks = menus.table('shop.bin', 640); shown = ff8_trade.magazines(menus)
+    rows = {'refining': [{'list': k, 'takes': takes, 'need': need, 'makes': makes, 'gives': gives, 'level': level} for k in ff8_trade.KINDS for _text, gives, level, takes, need, makes in menus.refine(k)],
+            'cards': [{'name': c[0], 'single': int(i >= ff8_trade.COMMON)} for i, c in enumerate(menus.cards())],
+            'shops': [{'name': names[k], **{f: [marks[32 * k + 2 * i + at] for i in range(16) if marks[32 * k + 2 * i]] for f, at in (('goods', 0), ('marks', 1))}, 'dream': int(k in ff8_trade.DREAM_SHOPS)} for k in range(ff8_trade.SHOPS)],
+            'remodel': [{'gil': gil, 'items': [i for i, _n in parts], 'counts': [n for _i, n in parts]} for gil, parts in menus.weapons()[:ff8_trade.MAKES]],
+            'magazines': [{'item': i, 'weapons': w} for i, w in shown.items() if w]}
+    return {name: _table(name, source, TRADE[name][0], r) for name, r in rows.items()}
 
 
 def edition(schema): return schema['edition'].replace(GAME + ', ', '')
@@ -243,7 +263,7 @@ def made_up(seed=1):
             rows.append(row)
         out[name] = _table(name, source, columns(schema, name), rows)
     kinds = [(10, 0, 0, 0), (0, 3, 4, 0), (0, 3, 20, 0x40), (0, 0xB, 8, 0), (1, 0x23, 0, 0), (2, 0x2B, 0, 0), (3, 5, 10, 0), (3, 0xD, 20, 0), (4, 0x25, 0, 0), (5, 0x25, 0, 0), (6, 0x37, 0, 0), (6, 0x2B, 0, 0), (16, 3, 3, 100), (16, 0x83, 7, 200), (16, 3, 255, 60),
-             (17, 5, 0x2A, 0), (17, 5, 9, 0), (17, 5, 40, 0), (18, 5, 0, 0), (20, 3, 1, 2), (20, 3, 10, 1), (20, 3, 1, 0x60), (21, 3, 0, 0x10), (12, 0, 0, 0)]
+             (17, 5, 0x2A, 0), (17, 5, 9, 0), (17, 5, 40, 0), (18, 5, 0, 0), (20, 3, 1, 2), (20, 3, 10, 1), (20, 3, 1, 0x60), (21, 3, 0, 0x10), (12, 0, 0, 0), (9, 1, 0, 0)]
     out['items'] = _table('items', source, columns(schema, 'items'), [{'name': 'Made-up item %d' % i if i else '', 'help': 'Of no game.', 'use': list(k), 'price': r.randrange(1000), 'worth': r.randrange(256)} for i, k in enumerate(kinds)])
     gfs = []
     for i in range(16):
@@ -256,6 +276,21 @@ def made_up(seed=1):
         people.append({'hp': r.randrange(50, 9999), 'hp_added': r.randrange(0, 200), 'experience': r.randrange(0, 40000), 'who': i, 'weapon': 3 * i, 'added': [r.randrange(4) for _k in range(6)], 'spells': [v for s in held for v in (s, r.randrange(1, 101))] + [0] * 52, 'commands': [0] * 4,
                        'abilities': [0] * 4, 'gfs': 0, 'unread_90': [0, 0], 'junctions': [0] * 20, 'fondness': [r.randrange(1000, 6001) for _k in range(16)], 'unread_144': [0] * 6, 'statuses': pick(0, 0, 0x10)})
     out['starting_characters'] = _table('starting_characters', source, columns(schema, 'starting_characters'), people)
+    many = len(kinds); thing = lambda: r.randrange(1, many); rows = []; spell = lambda: r.randrange(1, MADE_UP['magic']); cards = 12
+    for k, (a, b) in ff8_trade.KINDS.items():
+        first = len(rows); per = 6; owners = [x for x in abilities if x['kind'] == 6][5 + 3 * k:8 + 3 * k + (k == 4)]              # three abilities a list, the last one more
+        for j, x in enumerate(owners):
+            x['values'] = [k, per * j, per * j + per - 1]
+            for takes in r.sample(range(cards) if a == 'card' else range(1, MADE_UP['magic'] if a == 'magic' else many), per): rows.append({'list': k, 'takes': takes, 'need': pick(1, 1, 2, 5, 10), 'makes': next(x for x in iter(spell if b == 'magic' else thing, 0) if a != b or x != takes), 'gives': pick(1, 5, 20, 30, 100), 'level': pick(1, 1, 1, 60)})
+    menu = [x for x in abilities if x['kind'] == 6]
+    for x, v in zip(menu, (255, 255, 255, 128, 129)): x['values'] = [v, 0, 0]
+    for x in menu[21:]: x['values'] = [255, 0, 0]
+    made = {'refining': rows, 'cards': [{'name': 'Made-up card %d' % i, 'single': int(i >= 8)} for i in range(cards)],
+            'shops': [{'name': 'Made-up shop %d' % i, 'goods': (g := r.sample(range(1, many), 5)), 'marks': [pick(255, 255, 0) for _x in g], 'dream': int(i == 3)} for i in range(4)],
+            'remodel': [{'gil': 100 * r.randrange(1, 20), 'items': (g := r.sample(range(1, many), pick(1, 2, 4))), 'counts': [r.randrange(1, 9) for _x in g]} for _i in range(18)],
+            'magazines': [{'item': many - 1, 'weapons': [1, 4, 7]}]}
+    out.update({name: _table(name, source, TRADE[name][0], x) for name, x in made.items()}); rest = [0] * 108; rest[DESIGNS_AT:DESIGNS_AT + 4] = (0b001001001001001001).to_bytes(4, 'little'); rest[GIL_AT:GIL_AT + 4] = (3000).to_bytes(4, 'little')
+    out['new_game'] = _table('new_game', source, {'rest': 'list:u8'}, [{'rest': rest}])
     out.update(bags(source, (('items', 0, len(kinds), 100),), ((0, 1, 9), (1, 4, 2), (3, 12, 1), (4, 10, 3)))); out['look'], out['menu_sounds'] = made_up_look()[0], made_up_sounds()[0]; return out
 
 

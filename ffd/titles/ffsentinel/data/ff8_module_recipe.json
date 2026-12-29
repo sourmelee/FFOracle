@@ -29,7 +29,10 @@
    "resources": [
     "ff8-stocks",
     "items",
-    "ff8-use"
+    "ff8-use",
+    "ff8-shops",
+    "ff8-refine",
+    "ff8-remodel"
    ],
    "equipment": "ff8-weapons",
    "battle": "ff8-battle",
@@ -40,6 +43,7 @@
     "items",
     "magic",
     "gf",
+    "ability",
     "status",
     "equipment",
     "order",
