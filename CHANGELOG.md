@@ -51,6 +51,10 @@ commit as the changelog entry.
   item, spell, job, battle, shop, map, event, message or song of the Japanese cartridge as its number in the RPGe cartridge, on the PlayStation disc and in
   Advance. All 1,940 events have their script of Advance by the program's own table; dialogues stand 87 (later 90) higher there; the bosses 256 higher.
   Android is not in yet.
+- **Final Fantasy IV modules: maps** (FFSentinel `49577b8`): the builder writes every map in the module's map form (`maps/NAME.json` and `.map`): 495 maps
+  from Advance with a sheet of their squares each, 423 from the PSP disc at 32 dots, with the members' walking figures (table `figures`) and a start on
+  the town of Baron. A map drawn again from the module's own files is the reader's picture dot for dot. Doors, chests, people and a map's second level
+  are not in the map file yet.
 - **Final Fantasy IV, the PSP look** (FFSentinel, `ff4_module.py`): `--look psp` also writes the faces, the members in battle, 230 walking figures, the 22
   grounds of battle and 404 sheets of 32-dot tiles of the PSP disc; both modules have a table `maps`.
 

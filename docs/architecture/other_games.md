@@ -395,6 +395,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].
   **`--look psp`** builds the second module the owner chose, `ff4-psp`: the same tables, 348 pictures of monsters and 153 songs (both sets)
   from the PSP disc, whose own tables lie in an encrypted program and are not read [HIGH, with `FF4_PSP_FOLDER`; Ogg needs `ffmpeg`].
+  Both looks build their **maps** in the module's map form (495 and 423), with walking figures of the members [HIGH: drawn again dot for
+  dot; `ff4_module.py --check` has six lines for Advance now].
 - **`ff4_events.py`** adds the kinds `messages` and `events` to the concordance: the cartridge's messages in WonderSwan Color by their
   letters (1,292 of 1,340), in Advance through the scripts (1,141) and on the PSP disc (1,118; `between` holds all 1,192 pairs of scripts
   and 2,653 of texts of Advance and PSP) [HIGH]; 177 of 235 scenes in Advance's scripts, a script playing several (`groups`) [MEDIUM];

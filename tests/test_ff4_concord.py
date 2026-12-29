@@ -145,7 +145,7 @@ class TestModule(unittest.TestCase):
     def test_the_tables_pass_the_format(self):
         import ff4_module
         lines = ff4_module.check(os.environ['FF4_GBA_ROM'])
-        self.assertEqual(len(lines), 5)
+        self.assertEqual(len(lines), 6)                                         # the sixth: maps drawn again from the module
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
