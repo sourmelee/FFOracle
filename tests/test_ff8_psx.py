@@ -115,7 +115,13 @@ class RetailTests(unittest.TestCase):
     def test_tables(self):
         tables = self.game.tables
         self.assertTrue(tables.available())
-        self.assertEqual(len(tables.specs), 42)
+        self.assertEqual(len(tables.specs), 44)
+        self.assertEqual((tables.row("slot_sets", 15).fields["spell8"], tables.row("slot_sets", 0).fields["spell5"], tables.row("slot_rows", 4).fields["set3"]), ("The End, once", "Fire, 1 to 3 times", 15))
+        self.assertIn("Seifer", tables.row("cards", 108).name)
+        self.assertRegex(tables.row("cards", 108).fields["where_it_is"], "^player 231: B-Garden- Headmaster's Office")
+        self.assertRegex(tables.row("cards", 84).fields["where_it_is"], "^kept back .*card of Ifrit, always left$")
+        self.assertEqual(tables.row("cards", 5).fields["where_it_is"], "-")
+        self.assertEqual({r.fields["region"] for r in tables.rows("card_games") if "Balamb" in r.fields["field"]}, {"Balamb", "Fisherman's Horizon", "-"})
         self.assertEqual((tables.row("finishers", 3).fields["power"], tables.row("finishers", 3).fields["hits"]), (100, 17))
         self.assertEqual([tables.row("duels", 0).fields[f"button{n}"] for n in (1, 2, 3)], ["circle", "cross", "none"])
         self.assertEqual((tables.row("duel_rows", 0).name, tables.row("duel_rows", 0).fields["then1"], tables.row("duel_rows", 24).fields["then1"]), ("Punch Rush", "1: Booya", "-"))

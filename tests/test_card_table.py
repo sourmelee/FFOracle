@@ -115,6 +115,59 @@ class MadeUpGameTests(unittest.TestCase):
         finally:
             shut(root)
 
+    def test_places_with_rules_of_their_own(self):
+        class Far(Highest):
+            places = "Here", "There"
+
+            def __init__(self):
+                self.left = 0
+
+            def place_of(self, player):
+                return player
+
+            def rules_of(self, place):
+                return ({"open"} if place else set()), place
+
+            def asked(self, place):
+                return {"open"}, 1, [f"asked in {place}"]
+
+            def played(self, place):
+                self.left += 1
+                return [f"played in {place}"]
+
+        class Tab(card_table.CardTableTab):
+            PAUSE = 1
+
+            def source(self, data):
+                return data
+
+            def make(self, data):
+                return Far()
+        root, page, errors = window(self, Tab, data=FFData())
+        try:
+            self.assertEqual((page.place.get(), page.rules["open"].get(), page.trade.get()), ("Here", False, "None"))
+            page.players.selection_clear(0)
+            page.players.selection_set(1)
+            page._his_place()
+            self.assertEqual((page.place.get(), page.rules["open"].get(), page.trade.get()), ("There", True, "One"))
+            self.assertEqual(str(page._rows[0].cget("state")), "disabled")
+            page.new(seed=0)
+            self.assertTrue(page.game.open)
+            while page.game.turn is not None:
+                slot = next(i for i, c in enumerate(page.game.held(page.game.turn)) if c is not None)
+                page.lay(slot, *next((x, y) for y in (0, 1) for x in (0, 1) if page.game.cell(x, y) is None))
+            told = page.told.get("1.0", "end")
+            self.assertIn("asked in 1", told)
+            self.assertIn("played in 1", told)
+            page.place.set(page.MINE)
+            page._place_rules()
+            self.assertEqual((page.here(), str(page._rows[0].cget("state"))), (None, "normal"))
+            page.new(seed=0)
+            self.assertNotIn("asked", page.told.get("1.0", "end"))
+            self.assertEqual((page.game.left, errors), (1, []))
+        finally:
+            shut(root)
+
     def test_pictures_of_our_own(self):
         self.assertNotEqual(card_table.paper((30, 40), 0).tobytes(), card_table.paper((30, 40), 1).tobytes())
         image = card_table.back((30, 40))
@@ -195,6 +248,25 @@ class TripleTriadTests(WithDiscs, unittest.TestCase):
             laid, end = self.play(seed * 7, rules, seed, trade=seed % 5)
             self.assertEqual(laid, 9)
             self.assertRegex(end[0], "win|even")
+
+    def test_the_regions_and_their_rules(self):
+        g = self.game
+        g.as_at_first()
+        self.assertEqual([g.rules_of(k)[0] for k in (0, 1, 4)], [{"open"}, {"same"}, {"random", "elemental"}])
+        self.assertEqual(g.rules_of(6), (set(g.keys(255)), 0))
+        self.assertGreater(sum(g.place_of(n) is not None for n in range(len(g.games))), .9 * len(g.games))
+        self.assertTrue(any("Quistis by 30 in 100" in words for words in g.players()))
+        dice = random.Random(3)
+        g.chance_of_scripts = lambda: dice.randrange(256)
+        said = []
+        for n in range(200):                                               # ten games here, ten there: rules spread
+            place = n // 10 % 2
+            rules, _trade, _said = g.asked(place)
+            self.assertLessEqual(g.rules_of(place)[0], rules)
+            said += g.played(place)
+        self.assertIn("Same has spread to Balamb.", said)
+        g.as_at_first()
+        self.assertEqual(g.rules_of(0), ({"open"}, 0))
 
     def test_an_even_game_goes_on_with_sudden_death(self):
         g, r = self.game, self.game.reader

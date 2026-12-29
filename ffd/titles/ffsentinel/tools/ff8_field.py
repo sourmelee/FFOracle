@@ -246,7 +246,9 @@ def bench_chances(disc, n=3000, say=print, seed=8):
 
 
 def fields(disc):
-    schema = json.load(open(SCHEMA)); return [Field(disc, n, schema) for n in range(len([k for k in disc.files if k.startswith('field/')]) // 3)]
+    """Every field of the disc, read once and kept with it: many readers go through them all."""
+    if not hasattr(disc, 'kept_fields'): schema = json.load(open(SCHEMA)); disc.kept_fields = [Field(disc, n, schema) for n in range(len([k for k in disc.files if k.startswith('field/')]) // 3)]
+    return list(disc.kept_fields)
 
 
 def check(disc):

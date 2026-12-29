@@ -2236,11 +2236,193 @@
      "note": "a row of this table that may follow; 255 none | HIGH: 800DE8EC, 800A65B0"
     }
    ]
+  },
+  "slot_rows": {
+   "label": "Slot: which set",
+   "part": 26,
+   "record": 12,
+   "count": 5,
+   "fields": [
+    {
+     "at": 0,
+     "name": "set0",
+     "type": "u8",
+     "note": "the set at column 0: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 1,
+     "name": "set1",
+     "type": "u8",
+     "note": "the set at column 1: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 2,
+     "name": "set2",
+     "type": "u8",
+     "note": "the set at column 2: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 3,
+     "name": "set3",
+     "type": "u8",
+     "note": "the set at column 3: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 4,
+     "name": "set4",
+     "type": "u8",
+     "note": "the set at column 4: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 5,
+     "name": "set5",
+     "type": "u8",
+     "note": "the set at column 5: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 6,
+     "name": "set6",
+     "type": "u8",
+     "note": "the set at column 6: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 7,
+     "name": "set7",
+     "type": "u8",
+     "note": "the set at column 7: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 8,
+     "name": "set8",
+     "type": "u8",
+     "note": "the set at column 8: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 9,
+     "name": "set9",
+     "type": "u8",
+     "note": "the set at column 9: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 10,
+     "name": "set10",
+     "type": "u8",
+     "note": "the set at column 10: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    },
+    {
+     "at": 11,
+     "name": "set11",
+     "type": "u8",
+     "note": "the set at column 11: Selphie's level / 10, a chance of 0 to 4 and the stage of the limit less one, added; past the last column the next row begins | HIGH: 800A9084, run"
+    }
+   ]
+  },
+  "slot_sets": {
+   "label": "Slot: the spells of a set",
+   "part": 27,
+   "record": 16,
+   "count": 16,
+   "fields": [
+    {
+     "at": 0,
+     "name": "spell1",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 1,
+     "name": "times1",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 2,
+     "name": "spell2",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 3,
+     "name": "times2",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 4,
+     "name": "spell3",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 5,
+     "name": "times3",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 6,
+     "name": "spell4",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 7,
+     "name": "times4",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 8,
+     "name": "spell5",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 9,
+     "name": "times5",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 10,
+     "name": "spell6",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 11,
+     "name": "times6",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 12,
+     "name": "spell7",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 13,
+     "name": "times7",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    },
+    {
+     "at": 14,
+     "name": "spell8",
+     "type": "u8",
+     "note": "an eighth of the chance each; row of magic | HIGH: 800A9084, run"
+    },
+    {
+     "at": 15,
+     "name": "times8",
+     "type": "u8",
+     "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
+    }
+   ]
   }
  },
  "open_parts": {
-  "26": "60 bytes, open",
-  "27": "256 bytes, open",
   "29": "60 bytes. 14: the pace of the bars of time, 10 (800A5688, run); 15: 800EE42C [open]; 16 to 23 and 24 to 47: how much each status of the two sets adds to the chance of a limit (800A20AC: poison, blind, silence 30, slow 15, aura 200, doom 45, petrifying and confuse 30); 48 to 55: Duel's time and first row for each of the four stages; 56 to 59: Shot's time (60, 90, 150, 200). The rest open",
   "30": "128 places of the texts in part 55 (80020F84)"
  }

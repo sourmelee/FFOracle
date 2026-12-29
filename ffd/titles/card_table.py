@@ -33,6 +33,27 @@ class CardGame:
     rules: Tuple[tuple, ...] = ()
     #: labels of the ways to take cards; the first is chosen at first
     trades: Tuple[str, ...] = ()
+    #: names of the places that keep rules of their own; none where a title has no such thing
+    places: Tuple[str, ...] = ()
+
+    def place_of(self, player: int) -> Optional[int]:
+        """The place an opponent plays by, None if it is not known."""
+        return None
+
+    def rules_of(self, place: int):
+        """(keys of the rules, trade) a place has now."""
+        raise NotImplementedError
+
+    def asked(self, place: int):
+        """An opponent there is asked for a game: (keys of its rules, trade, what is said). It may change what a place keeps."""
+        return (*self.rules_of(place), [])
+
+    def played(self, place: int) -> List[str]:
+        """A game there is over: what became of the rules."""
+        return []
+
+    def as_at_first(self) -> None:
+        """Every place gets back the rules a new game gives it."""
 
     def players(self) -> List[str]:
         raise NotImplementedError
@@ -128,11 +149,12 @@ def back(size, side: int = OTHER) -> Image.Image:
 class CardTableTab(TabBase):
     LABEL = "Card Table"
     PAUSE = 450                            # milliseconds before the opponent lays
+    MINE = "what I tick"
 
     def __init__(self, parent, data):
         super().__init__(parent, data)
         self.game: Optional[CardGame] = None
-        self._of, self._kept, self._chosen, self._job, self._thought, self._number, self.begun = None, {}, None, None, queue.Queue(), 0, False
+        self._of, self._kept, self._chosen, self._job, self._thought, self._number, self.begun, self._played = None, {}, None, None, queue.Queue(), 0, False, None
         body = ttk.Panedwindow(self, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=8)
         left = ttk.Frame(body)
@@ -146,7 +168,8 @@ class CardTableTab(TabBase):
         self.players.pack(side="left", fill="both", expand=True)
         self.options = ttk.LabelFrame(left, text="Rules")
         self.options.pack(fill="x", pady=(8, 0))
-        self.rules, self.trade = {}, tk.StringVar()
+        self.rules, self.trade, self.place, self._rows = {}, tk.StringVar(), tk.StringVar(), []
+        self.players.bind("<<ListboxSelect>>", lambda _e: self._his_place())
         mine = ttk.LabelFrame(left, text="Your cards")
         mine.pack(fill="x", pady=(8, 0))
         self.mine = [tk.StringVar() for _ in range(5)]
@@ -198,15 +221,28 @@ class CardTableTab(TabBase):
         g = self.game
         self.players.insert("end", *g.players())
         self.players.selection_set(0)
-        self.rules = {}
+        self.rules, self._rows, top = {}, [], 0
+        self.place.set(self.MINE)
+        if g.places:
+            ttk.Label(self.options, text="Rules of").grid(row=0, column=0, sticky="w", padx=6)
+            box = ttk.Combobox(self.options, textvariable=self.place, values=(self.MINE, *g.places), state="readonly", width=20)
+            box.grid(row=0, column=1, sticky="w", padx=6, pady=2)
+            box.bind("<<ComboboxSelected>>", lambda _e: self._place_rules())
+            top = 1
         for i, (key, label, on) in enumerate(g.rules):
             self.rules[key] = tk.BooleanVar(value=on)
-            ttk.Checkbutton(self.options, text=label, variable=self.rules[key]).grid(row=i // 2, column=i % 2, sticky="w", padx=6)
+            self._rows.append(ttk.Checkbutton(self.options, text=label, variable=self.rules[key]))
+            self._rows[-1].grid(row=top + i // 2, column=i % 2, sticky="w", padx=6)
         if g.trades:
-            row = (len(g.rules) + 1) // 2
+            row = top + (len(g.rules) + 1) // 2
             ttk.Label(self.options, text="Who takes cards").grid(row=row, column=0, sticky="w", padx=6)
             self.trade.set(g.trades[0])
-            ttk.Combobox(self.options, textvariable=self.trade, values=g.trades, state="readonly", width=16).grid(row=row, column=1, sticky="w", padx=6, pady=2)
+            self._rows.append(ttk.Combobox(self.options, textvariable=self.trade, values=g.trades, state="readonly", width=16))
+            self._rows[-1].grid(row=row, column=1, sticky="w", padx=6, pady=2)
+        if g.places:
+            ttk.Button(self.options, text="All places as at the beginning", command=self._at_first).grid(row=99, column=0, columnspan=2, sticky="w", padx=6, pady=(2, 4))
+            self.place.set(g.places[0])
+            self._his_place()
         names = [f"{i:3d}  {name}" for i, name in enumerate(g.cards())]
         for box in self.boxes:
             box.configure(values=names)
@@ -223,6 +259,36 @@ class CardTableTab(TabBase):
         chosen = self.players.curselection()
         return chosen[0] if chosen else 0
 
+    # -- places with rules of their own
+    def here(self) -> Optional[int]:
+        """The place whose rules are played by, None when the rules are the ticks."""
+        return self.game.places.index(self.place.get()) if self.game and self.place.get() in self.game.places else None
+
+    def _his_place(self) -> None:
+        """Another opponent: his place, unless the rules are one's own."""
+        if self.here() is not None:
+            there = self.game.place_of(self.player())
+            if there is not None:
+                self.place.set(self.game.places[there])
+            self._place_rules()
+
+    def _place_rules(self) -> None:
+        here = self.here()
+        if here is not None:
+            self._tick(*self.game.rules_of(here))
+        for widget in self._rows:
+            widget.configure(state="disabled" if here is not None else "readonly" if isinstance(widget, ttk.Combobox) else "normal")
+
+    def _tick(self, rules, trade: int) -> None:
+        for key, var in self.rules.items():
+            var.set(key in rules)
+        if self.game.trades:
+            self.trade.set(self.game.trades[trade])
+
+    def _at_first(self) -> None:
+        self.game.as_at_first()
+        self._place_rules()
+
     def some(self) -> None:
         if self.game:
             for var, n, box in zip(self.mine, self.game.some_hand(self.player(), random.Random()), self.boxes):
@@ -234,13 +300,17 @@ class CardTableTab(TabBase):
             return
         self._stop()
         g = self.game
-        mine = [int(v.get().split()[0]) for v in self.mine]
+        mine, here, said = [int(v.get().split()[0]) for v in self.mine], self.here(), []
+        if here is not None:
+            rules, trade, said = g.asked(here)
+            self._tick(rules, trade)
+        self._played = here
         g.begin(self.player(), mine, {k for k, v in self.rules.items() if v.get()}, g.trades.index(self.trade.get()) if g.trades else 0, random.randrange(1 << 30) if seed is None else seed)
         self._chosen, self.begun = None, True
         self.told.configure(state="normal")
         self.told.delete("1.0", "end")
         self.told.configure(state="disabled")
-        self._say(["You begin." if g.turn == YOU else "The opponent begins."])
+        self._say([*said, "You begin." if g.turn == YOU else "The opponent begins."])
         self._paint()
         self._go_on()
 
@@ -254,6 +324,9 @@ class CardTableTab(TabBase):
         self._chosen = None
         if g.turn is None:
             self._say(g.end())
+            if g.turn is None and self._played is not None:              # Sudden Death goes on
+                self._say(g.played(self._played))
+                self._place_rules()
         self._paint()
 
     def _go_on(self) -> None:

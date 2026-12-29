@@ -38,6 +38,7 @@ TABLES = {
     'magic_menu_orders': ('magic_menu_orders', None, None, None),
     'starting_characters': (None, 9, None, None),               # each of the nine as they join
     'new_game_characters': (None, 9, None, None),               # and the nine places of a new game
+    'new_game': (None, 1, None, None),                          # what stands behind them: party, bag, Materia in stock, gil, clocks
 }
 #: tables whose rows are a character's record of a saved game (the schema's save.character), what they are, and where a disc has them.
 #: The menu of names holds the nine as they join (docs/games/ff7-psx-shows.md: 801D02C8 copies a record from MENU/NAMEMENU.MNU at 904Ch
@@ -45,10 +46,42 @@ TABLES = {
 #: places of Cait Sith and Vincent, where young Cloud and Sephiroth stand (`who` 9 and 10) [HIGH: compared on the disc, tools/verify.py].
 RECORDS = {'starting_characters': ('The nine characters as they join: the records of the menu of names', lambda g: g.read('MENU/NAMEMENU.MNU')[0x904C:]),
            'new_game_characters': ('The nine places of a new game: `who` says whose record a place holds', lambda g: bytes(g.kernel[3]))}
+#: The rest of the kernel's fourth part, behind the nine records: the fields of a saved game from `party` to the clocks (the schema's
+#: save, places 1272 to 2960), and two stretches the schema gives no field, kept as they are [HIGH: the part is 2,876 bytes, a saved
+#: game's bytes 84 to 2960; what the two stretches are for is not known].
+REST = 1272, 2960, ({'at': 1275, 'name': 'unread_1275', 'type': 'u8'}, {'at': 2908, 'name': 'unread_2908', 'type': 'u8*32'})
+#: The bag, as a table any game can bring (read by the provider `items`): which tables' rows lie in it, from which number on, how many
+#: numbers, and how many of one the bag holds. VII counts items, weapons, armour and accessories in one row of numbers
+#: (docs/games/ff7-psx.md) [HIGH]; a number of the bag is 9 bits, how many 7 bits, FFFFh nothing (the schema's save.items) [HIGH];
+#: 99 of one is what the game lets a player have [MEDIUM: from play; the routine that adds an item is not read here].
+BAG = ('items', 0, 128, 99), ('weapons', 128, 128, 99), ('armour', 256, 32, 99), ('accessories', 288, 32, 99)
+NEUTRAL = {'bag': ({'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, 'Which tables lie in the bag, and under which numbers', 'items'),
+           'starting_bag': ({'slot': 'u16', 'number': 'u16', 'count': 'u8'}, 'What the bag of a new game holds, place for place (from new_game.items)', 'items')}
+
+
+def bag_of(words):
+    """Rows of `starting_bag` from the words of a saved game's bag."""
+    return [{'slot': i, 'number': w & 511, 'count': w >> 9} for i, w in enumerate(words) if w != 0xFFFF]
+
+
+def bag_words(rows, slots):
+    """And the words back from the rows: what verify.py compares with the disc."""
+    out = [0xFFFF] * slots
+    for r in rows: out[r['slot']] = r['number'] | r['count'] << 9
+    return out
+
+
+def neutral(made, bag=BAG, source=None):
+    """The tables no kernel has in that form, from those it has."""
+    source = source or made['new_game']['source']
+    return {'bag': {'table': 'bag', 'source': source, 'columns': NEUTRAL['bag'][0], 'rows': [dict(zip(('table', 'first', 'many', 'most'), row)) for row in bag]},
+            'starting_bag': {'table': 'starting_bag', 'source': source, 'columns': NEUTRAL['starting_bag'][0], 'rows': bag_of(made['new_game']['rows'][0]['items'])}}
+
+
 #: what reads them; the columns a provider needs are fixed with its code (roadmap M4, M5)
 READ_BY = {'characters': 'ff7-levels, ff7-limits', 'curves': 'ff7-levels', 'growth_steps': 'ff7-levels', 'commands': 'ff7-battle', 'attacks': 'ff7-battle, ff7-materia',
            'items': 'items', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia',
-           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia', 'new_game_characters': 'the party of a new game, not built yet'}
+           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia', 'new_game_characters': 'the party of a new game, not built yet', 'new_game': 'ff7-materia (the stock); the rest waits'}
 
 
 def kind(field):
@@ -61,6 +94,9 @@ def kind(field):
 def layout(schema, name):
     """(what the schema says of the table, its record, its fields). The characters of a new game are records of a saved game."""
     if name in RECORDS: return {'label': RECORDS[name][0], 'count': TABLES[name][1]}, schema['save']['character']['record'], schema['save']['character']['fields']
+    if name == 'new_game':
+        first, end, more = REST; fields = sorted([f for f in schema['save']['fields'] if first <= f['at'] < end] + list(more), key=lambda f: f['at'])
+        return {'label': 'What a new game begins with behind its nine characters: party, bag, Materia in stock, gil, clocks', 'count': 1}, end - first, [dict(f, at=f['at'] - first) for f in fields]
     t = schema['tables'][TABLES[name][0]]; return t, t['record'], t['fields']
 
 
@@ -77,6 +113,8 @@ def plan(schema):
     for name, (of, rows, _n, _h) in TABLES.items():
         t = layout(schema, name)[0]
         lines.append('  %-16s %3d rows  %s (read by %s)\n      %s' % (name, rows or t['count'], t['label'], READ_BY[name], ', '.join('%s %s' % kv for kv in columns(schema, name).items())))
+    lines.append('and %d tables no kernel has in that form, written from those:' % len(NEUTRAL))
+    for name, (cols, label, reader) in NEUTRAL.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in cols.items())))
     return '\n'.join(lines)
 
 
@@ -85,7 +123,7 @@ def tables(g):
     source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'INIT/KERNEL.BIN, the main program and the menu of names of the owner\'s disc, by schemas/ff7_psx.json'}
     out = {}
     for name, (of, rows, names, helps) in TABLES.items():
-        count = rows or g.schema['tables'][of]['count']; held = RECORDS[name][1](g) if name in RECORDS else None
+        count = rows or g.schema['tables'][of]['count']; held = RECORDS[name][1](g) if name in RECORDS else bytes(g.kernel[3])[132 * 9:] if name == 'new_game' else None
         named = g.names(names) if names else None
         told = g.texts(helps) if helps else None
         made = []
@@ -97,6 +135,7 @@ def tables(g):
             else: row.update(g.fields(of, i))
             made.append(row)
         out[name] = {'table': name, 'source': source, 'columns': columns(g.schema, name), 'rows': made}
+    out.update(neutral(out))
     return out
 
 
@@ -117,7 +156,9 @@ def raw(schema, name, t):
 
 #: rows of the made-up tables: few, but number 25 of the accessories and the Materia the rules know by number must be there
 MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24,
-           'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6, 'starting_characters': 3, 'new_game_characters': 3}
+           'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6, 'starting_characters': 3, 'new_game_characters': 3, 'new_game': 1}
+#: the made-up bag: the example's own table of items has three rows
+MADE_UP_BAG = ('items', 0, 3, 99), ('weapons', 128, MADE_UP['weapons'], 99), ('armour', 256, MADE_UP['armour'], 9), ('accessories', 288, MADE_UP['accessories'], 99)
 #: what the rules know a Materia by, whatever a table says: its number -> (kind, kind within it)
 BY_NUMBER = {7: (1, 4), 10: (1, 4), 11: (0, 3), 13: (0, 2), 0x2C: (7, 5)}
 #: the kinds a made-up Materia is drawn from, and what its six values may be: (kind, kind within it, first value, the others)
@@ -182,6 +223,11 @@ def made_up(schema, seed=1):
                 row.update({'who': i, 'level': r.randrange(1, 30), 'weapon': r.randrange(MADE_UP['weapons']), 'armour': r.randrange(MADE_UP['armour']), 'accessory': pick(255, r.randrange(MADE_UP['accessories'])),
                             'sources': [r.randrange(8) for _k in range(6)], 'hp': r.randrange(1, hp + 1), 'hp_own': hp, 'hp_max': hp, 'mp': r.randrange(0, mp + 1), 'mp_own': mp, 'mp_max': mp,
                             'experience': r.randrange(50000), 'weapon_materia': [stone() for _k in range(8)], 'armour_materia': [stone() for _k in range(8)]})
+            elif name == 'new_game':                             # two in the party, a few things in the bag (one place left empty between), three Materia in stock
+                things = [(0, 3), (129, 1), None, (258, 9), (300, 2)]
+                row.update({'party': [0, 1, 255], 'unread_1275': 255, 'items': [0xFFFF if x is None else x[0] | x[1] << 9 for x in things] + [0xFFFF] * (len(row['items']) - len(things)),
+                            'materia': [5, 14 | 700 << 8, 73 | 0xFFFFFF << 8] + [0xFFFFFFFF] * (len(row['materia']) - 3), 'stolen_materia': [0xFFFFFFFF] * len(row['stolen_materia']),
+                            'unread_2908': [255] * 32, 'gil': 1234, 'seconds': 0, 'clock': 0, 'seconds_part': 0, 'clock_part': 0})
             elif name == 'magic_order': row['place'] = 255 if i >= 54 else (i % 4) << 5 | i // 4 if i < 48 else (i - 48) % 4 << 5 | 12 + (i - 48) // 4
             elif name == 'magic_menu_orders': row['rows'] = [[0, 1, 2, 3], [0, 2, 1, 3], [2, 0, 1, 3], [1, 0, 2, 3], [3, 2, 1, 0], [2, 3, 0, 1]][i]
             elif name == 'element_bits': row['bits'] = 1 << (i * 7 % 16)
@@ -191,6 +237,7 @@ def made_up(schema, seed=1):
         for row in out[name]['rows']:
             for column, table in (('weapon', 'weapons'), ('armour', 'armour'), ('accessory', 'accessories')):
                 if row[column] != 255 and row['who'] < 16: out[table]['rows'][row[column]]['characters'] |= 1 << row['who']
+    out.update(neutral(out, MADE_UP_BAG))
     return out
 
 

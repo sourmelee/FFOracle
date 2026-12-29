@@ -22,13 +22,15 @@ class TripleTriad(CardGame):
     name = "Triple Triad"
     note = "Take a card of yours (right), then a free square."
     rules, trades = RULES, ("One", "Diff", "Direct", "All", "None")
+    places = tuple(tool("ff8_card_rules").REGIONS)
 
     def __init__(self, game):
-        self.of, self.reader = game, tool("ff8_cards")
+        self.of, self.reader, self.world = game, tool("ff8_cards"), tool("ff8_card_rules")
+        self.as_at_first()
         self.table = self.reader.cards(game.disc)
         self.tables = self.reader.depths(game.disc), self.reader.minds(game.disc)
         self.named = [" ".join(c[0].split()) for c in game.menus.cards()]
-        self.games = sorted(((n, g) for n, g in self.reader.games(game.disc) if n in game.fields), key=lambda q: game.fields[q[0]].name.startswith("test"))      # the makers' test rooms last
+        self.games = sorted(((n, g) for n, g in self.world.games(game.disc) if n in game.fields), key=lambda q: game.fields[q[0]].name.startswith("test"))      # the makers' test rooms last
         self.faces = {}
         self.board = self.reader.Board(self.table)
         self.hands, self.turn = [[None] * 5, [None] * 5], None
@@ -39,8 +41,48 @@ class TripleTriad(CardGame):
         for n, g in self.games:
             ahead = self.tables[0][(g["depth"] or 0) & 7]
             levels = [k + 1 for k in range(7) if (g["levels"] or 1) >> k & 1]
-            out.append(f"{self.of.place(n)}: levels {', '.join(map(str, levels))}; looks {min(ahead)} to {max(ahead)} turns ahead{', knows your hand' if (g['depth'] or 0) & self.reader.KNOWS else ''}")
+            out.append(f"{self.of.place(n)}: {self.rare(g)}levels {', '.join(map(str, levels))}; looks {min(ahead)} to {max(ahead)} turns ahead{', knows your hand' if (g['depth'] or 0) & self.reader.KNOWS else ''}")
         return out
+
+    def rare(self, g):
+        """His rare card when a new game begins: card 77 + n is with player 200 + n."""
+        n = (g["opponent"] or 0) - self.world.PLACE
+        return f"{self.named[self.reader.FIRST_RARE + n]} by {g['rare']} in 100, " if 0 <= n < 33 and g["rare"] else ""
+
+    # -- the rules of the regions, which spread from one to the next (22 scripts of the fields; ``ff8_card_rules.Rules`` equals them)
+    def as_at_first(self):
+        self.spread = self.world.Rules()
+
+    def chance_of_scripts(self):
+        return random.randrange(256)
+
+    def place_of(self, player):
+        region = self.games[player][1]["region"]
+        return None if region is None else region - 1
+
+    def keys(self, word):
+        return {k for k, bit in BITS.items() if word & bit}
+
+    def rules_of(self, place):
+        return self.keys(self.spread.rules[place]), (self.spread.trade[place] - 1) % 5
+
+    def asked(self, place):
+        was = self.spread.trade[place]
+        word, trade, offer = self.spread.before(place + 1, self.chance_of_scripts)
+        names = lambda w: ", ".join(label for key, label, _on in RULES if w & BITS[key]) or "no special rules"
+        said = [f"Rules of {self.places[place]}: {names(self.spread.rules[place])}."]
+        if offer:
+            said.append(f"The opponent mixes in the rules of {self.places[offer - 1]}, where you played before: {names(word)}. (Press New game again if you would rather not.)")
+        if trade != was:
+            said.append(f"The Queen of Cards is here and brings her own way to take cards: {self.trades[trade - 1]}.")
+        return self.keys(word), (trade - 1) % 5, said
+
+    def played(self, place):
+        said = self.spread.after(place + 1, self.chance_of_scripts)
+        if not said:
+            return []
+        label = next(label for key, label, _on in RULES if BITS[key] == said[1])
+        return [f"{label} has spread to {self.places[place]}." if said[0] == "spread" else f"{label} is abolished in {self.places[place]}."]
 
     def cards(self):
         return self.named
@@ -57,7 +99,7 @@ class TripleTriad(CardGame):
         word = sum(BITS[r] for r in rules)
         if "random" in rules:
             mine = self.dice.sample(range(77), 5)
-        his = self.reader.deal(self.chance, 0, (), 0, self.who["levels"] or 1)
+        his = self.reader.deal(self.chance, self.who["opponent"] or 0, range(self.world.PLACE, self.world.PLACE + 33), self.who["rare"] or 0, self.who["levels"] or 1)
         self.hands = [list(mine), his]
         self.began = [list(mine), list(his)]
         ground = [[self.dice.choice((0, 0, 0, 1 << self.dice.randrange(8))) if word & 128 else 0 for _x in range(3)] for _y in range(3)]

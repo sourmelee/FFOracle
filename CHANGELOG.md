@@ -63,6 +63,8 @@ commit as the changelog entry.
 - **Card Table** (Battle), a new page: play **Triple Triad** (Final Fantasy VIII) and **Tetra Master** (Final Fantasy IX) against the games' own opponents. You choose the opponent, the rules and your five cards; he
   lays what the game's program would lay in his place, slips included: FFSentinel's readers found the same moves as the programs in hundreds of whole games. Each move is told in words. For Triple Triad: Open, Same, Plus,
   Same Wall, Elemental, Random, Sudden Death and the four ways to take cards; for Tetra Master: battles with both throws, and what goes with a beaten card. Nothing is saved.
+  Triple Triad goes by **the region's own rules**: each opponent brings his region (Balamb, Galbadia, Trabia, ...), the rules of the region you played in before are mixed in, and they spread or are abolished after a game, as the
+  game's scripts do it; *what I tick* leaves the choice to you. An opponent may hold the rare cards that are his when a new game begins, and the list says which.
 - **Final Fantasy IV, its versions matched, and its first game module** (FFSentinel `bad653c`, then `f72e546`; `ff4_concord.py`, `song_match.py`, `ff4_module.py`, `module_check.py`,
   copied unchanged). Advanced > Tool Runner has a group **Versions and modules**: *Final Fantasy IV: its versions matched* tells a monster, item, spell,
   character, battle, map or song of one version as a number of every other (Easy Type, USA, PlayStation, WonderSwan Color, Advance, the phones, the DS
@@ -139,8 +141,9 @@ commit as the changelog entry.
   one stride to the side for nearly every hero; the two cells now take the strides `port.side_steps` finds: the frames of `walk` that are not the
   standing pose and, while those are fewer than two, the first frame of `attack`, the same stride with the arm drawn back. No two of the three cells
   of that walk are alike for any of the 143 heroes that turn round. Build the hero's sheet again to get it.
+- **Final Fantasy VIII, Data Browser**: the table of cards says where each of the 33 single cards is (its first holder and where to play him, scripts that give or move it, the monster that leaves it), the games of cards name the region.
 - **Final Fantasy VIII, Data Browser**: the attacks of the kernel say whom the hand is on at first, how often they strike and how the one struck moves; finishing blows show their real powers (48, 38, 44, 100); Duel shows its
-  buttons and has a table of what may follow what; Devour says what it mends or hurts and which value it raises.
+  buttons and has a table of what may follow what; Slot has its sixteen sets of spells and the rows that pick them; Devour says what it mends or hurts and which value it raises.
 - **Final Fantasy VII, Data Browser**: whom an attack, item, weapon or command is aimed at was named one bit off. It says *opponents first*, *several at first*, *several or one*, *one side only*, *only the near row*, *both sides*, *at random* now.
 - Final Fantasy IV modules: the later forms of members (the paladin, the grown Rydia, Golbez) were named after the wrong entries of the game's list.
 - Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).
