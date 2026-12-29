@@ -297,6 +297,32 @@ TOOLS: List[Tool] = [
                'starts from the Pixel Remaster). With the Steam folder of a game and --older, the folder that '
                'holds ff1 to ff6 with the old versions: --check tries every pair again, --changed KIND lists '
                'the numbers that are others now.'),
+    Tool('ffsentinel:ff1-concord', 'Final Fantasy: a number in every version', 'Versions and modules',
+         'Which monster, item, spell, class, battle, shop, map, chest, person, message and song of the cartridges, MSX2, '
+         'WonderSwan Color, PlayStation, Advance, i-mode, 3DS, Android and PSP is which of the Japanese Famicom cartridge.',
+         'ffd/titles/ffsentinel/tools/ff1_concord.py',
+         notes='The cartridges and MSX2 keep every number; everything from the WonderSwan Color on keeps the WonderSwan '
+               'Color\'s. --summary and --of read the stored pairs and need no game file (--of items 28; --of maps 77 '
+               '--from psx-usa); --check rebuilds them from your files: the Japanese cartridge Rev 0A and any others, '
+               'the later ones together with the WonderSwan Color, PSP also with the 3DS version (--root is the folder '
+               'that holds Analysis/ff1/).',
+         sources={'nes': 'title:ff1-nes', 'usa': 'title:ff1-names', 'msx': 'title:ff1-msx', 'msx_english': 'title:ff1-msx-english',
+                  'wsc': 'title:ff1-wsc', 'psx': 'title:ff1-psx', 'gba': 'title:ff1-gba',
+                  'imode': 'title:ff1-imode:N905i|title:ff1-imode:P900i|title:ff1-imode:P900iV|title:ff1-imode:N900iS',
+                  '3ds': 'title:ff1-3ds', 'android': 'title:ff1-android', 'psp': 'title:ff1-psp'}),
+    Tool('ffsentinel:ff2-concord', 'Final Fantasy II: a number in every version', 'Versions and modules',
+         'Which monster, item, spell, member, battle, shop, map, chest, scene or person, message, word to learn and song of the '
+         'American prototype, WonderSwan Color, PlayStation, Advance, i-mode, Android and PSP is which of the Japanese '
+         'Famicom cartridge.',
+         'ffd/titles/ffsentinel/tools/ff2_concord.py',
+         notes='Monsters, things, spells, battles, shops and chests keep their number to the end; maps, events, later lines and '
+               'songs were counted anew. --summary and --of read the stored pairs and need no game file (--of events 15; '
+               '--of events 12 --from psx-usa; a person is 1000 and its kind); --check rebuilds them from your files: the '
+               'Japanese cartridge and any others, the later ones together with the WonderSwan Color, Android and PSP also '
+               'with the Android app (--root is the folder that holds Analysis/ff2/ and Analysis/ff1/).',
+         sources={'nes': 'title:ff2-nes', 'prototype': 'title:ff2-names', 'wsc': 'title:ff2-wsc', 'psx': 'title:ff1-psx',
+                  'gba': 'title:ff1-gba', 'imode': 'title:ff2-imode:P900iV|title:ff2-imode:P901iS',
+                  'android': 'title:ff2-android-data', 'android_app': 'title:ff2-android', 'psp': 'title:ff2-psp'}),
     Tool('ffsentinel:ff3-concord', 'Final Fantasy III: a number in every version', 'Versions and modules',
          'Which monster, item, spell, job, battle, shop, map, chest, song and scene of the fan translation, '
          'the DS game and the PSP disc is which of the Japanese Famicom cartridge.',

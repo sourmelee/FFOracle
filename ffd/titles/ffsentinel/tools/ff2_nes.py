@@ -119,6 +119,11 @@ class Rom:
 
     def price(self, i): p = int(BOOK['values']['prices']['at'], 16) + 2 * i; return self.b[p] | self.b[p + 1] << 8
 
+    def chest(self, i):
+        """('gil', sum) or ('thing', number) of chest ``i``. A map whose first byte has bit 7 gives gil, the price list at the chest's own number (0F:EF4C,
+        0F:EFAD); exactly the twelve maps with chests D0 to DC have the bit."""
+        return ('gil', self.price(i)) if 0xD0 <= i < 0xE0 else ('thing', self.row('chest_things', i)['thing'])
+
     def airship(self, i):
         """(across, down, price) of the place ``i`` (0 to 3) Cid's airship flies to."""
         p = int(BOOK['values']['airship']['at'], 16) + 4 * i; return self.b[p], self.b[p + 1], self.b[p + 2] | self.b[p + 3] << 8

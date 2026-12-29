@@ -116,7 +116,7 @@ class FirstTests(Cartridge, unittest.TestCase):
     KEY, data, export, events, ai = "ff1-gba", data_1, export_1, scripts_1.Ff1GbaEventService, scripts_1.Ff1GbaAiService
     ROWS = {"monsters": 195, "formations": 241, "encounters": 283, "items": 213, "weapons": 64, "armour": 70, "spells": 115, "acts": 69, "classes": 12, "levels": 588, "shops": 51, "inns": 16,
             "chests": 256, "grounds": 12, "map_headers": 212, "dungeons": 4, "hoards": 65}
-    MAPS, LOOK_AT, EVENTS, MEMBERS, TEXTS, SONGS, WAVES = (212, 67), (0, 1, 31, 58, 124, 147, 149, 173, 211), 1821, "classes", 3187, 634, 354
+    MAPS, LOOK_AT, EVENTS, MEMBERS, TEXTS, SONGS, WAVES = (212, 67), (0, 1, 31, 58, 124, 147, 149, 173, 211), 1821, "classes", 3187, 633, 354
     PICTURES = {"characters": 212, "monsters": 195, "tilesets": 84, "backgrounds": 39, "effects": 65}
 
     def test_values(self):

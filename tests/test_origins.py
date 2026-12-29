@@ -175,7 +175,7 @@ class SecondTests(Disc, unittest.TestCase):
     def test_beside_the_wonderswan(self):
         compared, found = self.beside(WSC_2)
         self.assertEqual(found, {"acts": {"only A": 1}, "chests": {"different": 9}, "encounters": {"different": 1}, "map_headers": {"different": 8, "only A": 12},
-                                 "scripts": {"different": 249, "only A": 47, "only B": 63}})
+                                 "scripts": {"different": 270, "only A": 20, "only B": 36}})
         with tempfile.TemporaryDirectory() as folder:
             self.assertGreater(E.write_differences(compared, folder, log=lambda _text: None), 12)
             self.assertNotIn("different script languages", (Path(folder) / "scripts" / "Events_of_the_maps.txt").read_text(encoding="utf-8"))

@@ -72,10 +72,10 @@ MEANING = {
     ("uses", "users"): "the things that do this when used, and the monsters that have it among their acts",
     ("acts", "acts"): "eight acts, drawn with 19, 20, 20, 10, 10, 10, 5 and 6 chances of 100 | HIGH | 0C:A718", ("rewards", "rewards"): "eight rewards, drawn with the same chances as acts | HIGH | 05:AA4F",
     ("shops", "goods"): "four wares and their prices | HIGH | 0E:8EEF", ("shops", "places"): "maps where this person stands",
-    ("chests", "holds"): "HIGH | 0F:EF56", ("chests", "battle"): "chests 224 to 255 bring a battle after the thing | HIGH | 0F:EF64", ("chests", "places"): "maps where a square is this chest",
+    ("chests", "holds"): "a thing, or gil by the chest's own number (208 to 223) | HIGH | 0F:EF56, 0F:EFAD", ("chests", "battle"): "chests 224 to 255 bring a battle after the thing | HIGH | 0F:EF64", ("chests", "places"): "maps where a square is this chest",
     ("party", "of_the_game"): "ten bytes that are the game's, not the member's; only those who begin have them | HIGH that they are read, some of their meaning open", ("party", "byte_74"): "open",
     ("party", "for_the_menu"): "ten bytes the menu shows, as last worked | HIGH", ("party", "as_worked"): "the six numbers with what armour adds, as last worked | HIGH",
-    ("map_headers", "people_set"): "which set of people; bit 7 makes its chests hold gil | MEDIUM", ("map_headers", "way_out"): "where on the world the squares that lead out put the party | HIGH | 0F:CB0D",
+    ("map_headers", "people_set"): "which set of people; bit 7 makes its chests hold gil: set on the twelve maps with chests 208 to 220 and no other | HIGH | 0F:EF4C", ("map_headers", "way_out"): "where on the world the squares that lead out put the party | HIGH | 0F:CB0D",
     ("map_headers", "squares"): "numbers of its chests, doors and ways, in the order they are met | HIGH | 00:9F24", ("map_headers", "song"): "HIGH | 0F:D0C9",
     ("map_headers", "chance"): "a battle at a step in so many of 256 cases | HIGH | 0F:D12A", ("map_headers", "encounters"): "its row of the encounters | HIGH | 0F:CF79", ("map_headers", "ground"): "the ground behind a battle | HIGH | 00:9400",
     ("map_headers", "sealed"): "Dezone and Teleport are refused here: bit 7 of the ground's byte | HIGH | 0F:D134", ("map_headers", "x"): "where the party stands on entering, across | HIGH | 0F:CAD8",
@@ -300,7 +300,8 @@ class Ff2Tables(DataContext):
             for x, price in self.wares(i):
                 sold[x].append((i, price))
         for number in self._chests():
-            chests[rom.row("chest_things", number)["thing"]].append(number)
+            if self.game.chest_gil(number) is None:
+                chests[rom.row("chest_things", number)["thing"]].append(number)
         for row, monsters in self._having("rewards").items():
             for v in dict.fromkeys(rom.row("rewards", row).values()):
                 if v < 0xF0:
@@ -432,13 +433,15 @@ class Ff2Tables(DataContext):
     def _rows_chests(self):
         rows, places = [], self._chests()
         for i in range(256):
-            thing = self.rom.row("chest_things", i)["thing"]
-            if not thing and i not in places:
+            thing, gil = self.rom.row("chest_things", i)["thing"], self.game.chest_gil(i)
+            if gil is None and not thing and i not in places:
                 continue
             fight = i & 31 if i >= 0xE0 else None
-            fields = {"holds": Named(thing, self.game.item(thing) if thing else "nothing"), "battle": Named(fight, self.name("formations", fight)) if fight is not None else "",
+            if gil is not None:                                 # its byte in the list of things is there, but the program does not read it
+                thing = 0
+            fields = {"holds": f"{gil} gil" if gil is not None else Named(thing, self.game.item(thing) if thing else "nothing"), "battle": Named(fight, self.name("formations", fight)) if fight is not None else "",
                       "places": [f"{self.game.map_label(n)} at {x},{y}" for n, x, y in places.get(i, ())] or "no square is this chest"}
-            rows.append(Row(i, self.game.item(thing), body=self._body("chests", i), fields=fields, links=[("thing", "items", thing)] * bool(thing) + [("battle", "formations", fight)] * (fight is not None)
+            rows.append(Row(i, f"{gil} gil" if gil is not None else self.game.item(thing), body=self._body("chests", i), fields=fields, links=[("thing", "items", thing)] * bool(thing) + [("battle", "formations", fight)] * (fight is not None)
                             + [("map", "map_headers", n) for n in dict.fromkeys(n for n, _x, _y in places.get(i, ()))]))
         return rows
 

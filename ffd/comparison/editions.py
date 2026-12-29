@@ -1021,7 +1021,7 @@ class PlayStationSide(WonderSwanSide):
         if self.game == FF1:
             return None
         disc, scripts = self.source.rom, range(541)
-        return tuple({find(i): i for i in numbers if find(i) is not None} for find, numbers in ((disc.wsc_line, range(930)), (disc.wsc_script, [*scripts, *(0x8000 + i for i in range(196))])))
+        return tuple({find(i): i for i in numbers if find(i) is not None} for find, numbers in ((disc.wsc_line, range(930)), (disc.wsc_rewritten, [*scripts, *(0x8000 + i for i in range(196))])))
 
     def line_here(self, number):
         return number if self._back is None else self._back[0].get(number, ("PlayStation", number))

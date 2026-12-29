@@ -326,9 +326,10 @@ class Game(ff2_gba.Rom):
         return out, q + 12 * n
 
     def song_title(self, n):
-        """The title of song ``n`` in the game's own player."""
+        """The title of song ``n`` in the game's own player, whose list begins with the last song, 61."""
         S = BOOK['sound']; k = n - S['first']
         if not self.b or not 0 <= k < S['count']: return ''
+        k = (k + 1) % S['count']
         p = self.u4(int(S['titles'], 16) + 24 * k + 4 * LANGUAGES[self.language][1]); return self.b[p:self.b.index(0, p)].decode('utf-8', 'replace')
 
     # ---- event scripts: places are of the file Script_ein, which the disc has too

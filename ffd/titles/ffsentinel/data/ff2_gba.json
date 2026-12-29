@@ -1149,10 +1149,14 @@
     [
      27,
      56
+    ],
+    [
+     31,
+     60
     ]
    ]
   },
-  "older_note": "[song of the WonderSwan Color and the PlayStation, entry here], found by the melodies: rows of seven intervals that both have, at least 12 in 100 and twice the next best | HIGH for most, MEDIUM below 25 in 100",
+  "older_note": "[song of the WonderSwan Color and the PlayStation, entry here], found by the melodies: rows of seven intervals that both have, at least 12 in 100 and twice the next best | HIGH for most, MEDIUM below 25 in 100. For Final Fantasy II the program has the same list itself: a byte for each song of the WonderSwan Color from 22FE64, 0 where it has none (18, 28 to 30) | HIGH",
   "note": "MP2000, for both games: 0 to 60 songs (0 to 33 of the first game, 34 to 60 of the second), the rest sounds | HIGH"
  },
  "party": {

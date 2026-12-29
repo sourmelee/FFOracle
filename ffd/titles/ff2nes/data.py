@@ -175,8 +175,16 @@ class Ff2Game:
     def map_label(self, number: int) -> str:
         return "World" if number == WORLD else f"{number}  {self.place(number)}".rstrip()
 
+    def chest_gil(self, number: int):
+        """The gil in chest ``number``, None when it holds a thing."""
+        kind, value = self.rom.chest(number)
+        return value if kind == "gil" else None
+
     def chest(self, number: int) -> str:
         """What chest ``number`` (0 to 255) holds."""
+        gil = self.chest_gil(number)
+        if gil is not None:
+            return f"{gil} gil"
         thing = self.item(self.rom.row("chest_things", number)["thing"])
         return f"{thing}, then a battle: {self.tables.name('formations', number & 31)}" if number >= 0xE0 else thing
 

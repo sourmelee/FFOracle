@@ -430,6 +430,12 @@ passes, walked in FFSeraph on Linux with its six provider names added]. Walls by
 (needs `FF3_NES_ROM`). **The builders of IV, V, VI and III write the card FFSeraph reads and maps with squares of 32 dots**; the Tool Runner fills their fields from the Sources page
 (`Tool.sources`, `forms.source_value`) and from the Modules folder of *Your files*.
 
+**Final Fantasy and Final Fantasy II: their versions matched** (`ff1_concord.py`, `ff2_concord.py` with a JSON each, FFSentinel's `ff1-concord.md` and `ff2-concord.md`): the leads are the Japanese Famicom cartridges (the first game's Rev 0A).
+Of the first, the other cartridges and MSX2 keep every number and everything from the WonderSwan Color on keeps the WonderSwan Color's [HIGH]: maps, shops and chests by what they hold, 178 of 182 persons by what they say and do, songs by melody. Of the
+second, monsters, things, spells, battles, shops and chests keep the Famicom's number to the end but for two tomes put in on Android and PSP [HIGH]; maps, scripts, later lines and songs were counted anew: 255 of 257 maps, 206 of 215 persons, 22 of 26 scenes, 25 of 30
+songs. PSP's closed programs are lent the tables of the 3DS (I) and Android (II) versions [MEDIUM]. A later version is rebuilt only together with the WonderSwan Color, through which it is told; `--check` names what it rebuilt. Test: `TestTheFirstTwo` (needs no game file;
+with `FF_ANALYSIS_ROOT` it rebuilds every pair). So I to VI each have one concordance; Compare does not read them yet.
+
 **Final Fantasy III: its versions matched** (`ff3_concord.py`, `ff3_concord.json`, FFSentinel's `ff3-concord.md`): the lead is the Japanese Famicom cartridge. The fan translation keeps every number [HIGH:
 compared row for row]. The 3D remake (DS, PSP) is another game on the same story: battles by the kinds of monsters, shops by place and goods [HIGH], maps by what they hold and by their doors
 [MEDIUM; songs and monsters agree as outside witnesses], chests, songs by melody, scenes by their deeds [MEDIUM]. Messages are not paired. Test: `TestFinalFantasyIII` (needs no game file).

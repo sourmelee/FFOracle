@@ -161,7 +161,7 @@ class TestMelodies(unittest.TestCase):
 class TestOffered(unittest.TestCase):
     def test_the_tools_page_reads_their_options(self):
         tools = C.by_key(C.discover())
-        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:ff3-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff1-concord', 'summary'), ('ffsentinel:ff2-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:ff3-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
             self.assertTrue(tools[key].available(), key)
             spec = I.describe(tools[key].script_path())
             self.assertIn(option, str(spec), key)
@@ -217,6 +217,50 @@ class TestFinalFantasyIII(unittest.TestCase):
         for kind in ('monsters', 'items', 'magic', 'jobs', 'formations', 'shops', 'events'):
             a, b = self.c.pair(kind, 'nds-usa'), self.c.pair(kind, 'psp-usa')
             self.assertEqual(a.get('to', a.get('groups')), b.get('to', b.get('groups')), kind)
+
+
+class TestTheFirstTwo(unittest.TestCase):
+    """Final Fantasy and Final Fantasy II: the stored pairs, no game file; rebuilt from the files where a folder with Analysis/ff1 and Analysis/ff2 is named."""
+    @classmethod
+    def setUpClass(cls):
+        import ff1_concord
+        import ff2_concord
+        cls.one, cls.two = ff1_concord, ff2_concord
+        cls.a, cls.b = ff1_concord.Concord(), ff2_concord.Concord()
+
+    def test_the_cartridges_keep_every_number(self):
+        for c, editions in ((self.a, ('nes-japan-b', 'nes-usa', 'msx-japan')), (self.b, ('nes-prototype',))):
+            for kind, row in c.d['kinds'].items():
+                for edition in editions:
+                    if (kind, edition) != ('songs', 'msx-japan'):
+                        self.assertEqual(c.to(kind, 5, edition), [5], (kind, edition))
+
+    def test_the_first_game(self):
+        c = self.a
+        self.assertEqual(c.to('songs', 19, 'wsc-japan'), [18])                    # a battle won
+        self.assertEqual(c.to('attacks', 3, 'gba-usa'), [68])
+        self.assertEqual(c.pair('maps', 'psp-europe')['equal'], [62, 62])
+        self.assertEqual(c.pair('maps', 'wsc-japan')['witness'], {'fights': [46, 46], 'songs': [67, 67], 'chests': [36, 36]})
+        self.assertEqual(c.pair('events', 'psx-usa')['equal'], [178, 182])
+
+    def test_the_second_game(self):
+        c = self.b
+        self.assertEqual(c.to('items', 172, 'gba-usa'), [172])
+        self.assertEqual(c.to('items', 172, 'psp-europe'), [173])                 # two tomes put in
+        self.assertEqual(sorted(c.to('events', 15, 'psx-usa')), [46, 47])         # the last battle, and the ending
+        self.assertEqual(c.back('events', 32778, 'wsc-japan'), 1010)
+        self.assertEqual(c.pair('chests', 'wsc-japan')['equal'], [234, 234])
+        agree = c.pair('songs', 'gba-usa')['maps_agree']
+        self.assertEqual(agree[0], agree[1])
+
+    @unittest.skipUnless(os.path.isdir(os.path.join(os.environ.get('FF_ANALYSIS_ROOT', ''), 'Analysis', 'ff1')), 'needs FF_ANALYSIS_ROOT, the folder that holds Analysis/ff1 and Analysis/ff2')
+    def test_rebuilt_from_the_files(self):
+        import json
+        for module, game in ((self.one, 'ff1'), (self.two, 'ff2')):
+            files = self.one.wanted(module, game, os.environ['FF_ANALYSIS_ROOT'])
+            old = module.load()
+            self.assertEqual(json.loads(json.dumps(module.build(files, old))), old, game)
+            self.assertIn('wsc-japan', module.BUILT)
 
 
 class TestFinalFantasyVI(unittest.TestCase):

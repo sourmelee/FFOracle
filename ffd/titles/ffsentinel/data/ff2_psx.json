@@ -455,6 +455,74 @@
    ]
   ],
   "scripts_note": "the same for the group field: aligned by the order of their commands, 36, 142, 244 and 471 by the scripts that call them; people n is script 542 + n | HIGH: 514 of 706 pairs do the same command by command, 41 more with other numbers in 53 commands, 151 have commands more or less",
+  "rewritten": [
+   [
+    0,
+    0,
+    146
+   ],
+   [
+    13,
+    13,
+    -1
+   ],
+   [
+    17,
+    17,
+    -1
+   ],
+   [
+    39,
+    39,
+    -1
+   ],
+   [
+    45,
+    45,
+    -1
+   ],
+   [
+    49,
+    53,
+    14
+   ],
+   [
+    54,
+    58,
+    54
+   ],
+   [
+    59,
+    59,
+    46
+   ],
+   [
+    74,
+    74,
+    45
+   ],
+   [
+    75,
+    80,
+    38
+   ],
+   [
+    81,
+    82,
+    25
+   ],
+   [
+    84,
+    84,
+    -16
+   ],
+   [
+    276,
+    276,
+    0
+   ]
+  ],
+  "rewritten_note": "scripts of the group field that were written anew here: 13 by its seven lines, 17, 84 and 276 by the scripts and people that call them, the others by their place in the row and the likeness of their commands (49 to 59 and 74 to 82 moved in blocks that keep their order) | MEDIUM. Without a partner: 3, 166, 267 and 268",
   "values": [
    [
     0,

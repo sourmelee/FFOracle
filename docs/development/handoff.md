@@ -295,6 +295,11 @@ shapes, and single commands. Not run: Windows. VIII's limits stand in a group of
 last image. The discs differ in their films, `tunnel_6` (broken on disc 1) and `SNOVA/` (disc 3): Super Nova stands behind the lists of `ff7_shows.Shows` (`files`, `more`, `missing`) and was run to its end on the bench. `StagedShows.lacks(query)`
 says what a loaded disc has not got before the bench is asked. Validated with the three retail discs on Linux without a window (`ThreeDiscsTests`, two of `RetailTests`), the pages with made-up data; not tried on Windows. Open: the films.
 
+**Unreleased, 2026-12-29: Final Fantasy and Final Fantasy II, their versions matched** (owner: match 1 and 2). From FFSentinel `2fee2dc`: `ff1_concord.py`, `ff2_concord.py` and their JSON files, offered in the Tool Runner (`ffsentinel:ff1-concord`,
+`ffsentinel:ff2-concord`; fields filled from the Sources page). Three mistakes came to light through the pairs and are mended: titles of II's songs on PSP and Android (one too early), chests 208 to 220 of II on the Famicom (gil, not potions;
+`Ff2Game.chest_gil`), and 27 scripts of *Origins* that Compare counted as new (`Disc.wsc_rewritten`). Checked: `tests/test_ff4_concord.py` (class `TestTheFirstTwo`, with `FF_ANALYSIS_ROOT` every pair rebuilt), `test_tools_view.py`, and the
+tests of both games on Famicom, WonderSwan Color, PlayStation and the PSP line with their files. Not run on Windows. Open: Compare does not read the concordances; neither game is a module yet.
+
 **Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
 systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`
 (`ff4_concord.py`, `ff4_module.py`, `module_check.py`, with `song_match.py`, `data/ff4_concord.json`, `data/module_providers.json`) and offered in

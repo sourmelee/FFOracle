@@ -262,7 +262,7 @@ def against(r, f):
             if f.formation(i, o) != r.formation(i, o): out.append(('formations', i, '', 'second numbers' if o else 'numbers', f.formation(i, o), r.formation(i, o)))
         if (x['flags'] >> 3 & 1) != y['no_running']: out.append(('formations', i, '', 'no_running', x['flags'] >> 3 & 1, y['no_running']))
     for i in range(256):
-        v = f.row('chest_things', i)['thing']; k, w = r.chest(i); x = ('gil', f.gil(v & 15)) if v >= 0xF0 else ('thing', v)
+        k, w = r.chest(i); x = f.chest(i)
         if x != (k if k != 'guarded' else 'thing', w): out.append(('chests', i, '', 'what is in it', x, (k, w)))
     for i in range(28):
         x = f.row('shops', i); a = [(x['thing_%d' % k], f.price(x['price_%d' % k])) for k in range(4) if x['thing_%d' % k]]
@@ -283,10 +283,9 @@ def maps_against(r, f):
     import ff2_nes_media
     maps = ff2_nes_media.Maps(f); one = collections.defaultdict(list); out = []; P = r.famicom()
     for k in range(256): one[tuple(map(tuple, maps.squares(k)))].append(k)
-    def famicom(n): v = f.row('chest_things', n)['thing']; return ('gil', f.gil(v & 15)) if v >= 0xF0 else ('thing', v)
     def value(t): return ('gil' if t[0] == 'gil' else 'thing', t[1])
     for K in one.values():
-        M = [m for m, k in P.items() if k in K]; a = collections.Counter(map(famicom, {n for k in K for _, _, w, n in maps.marks(k) if w == 'chest' and n})); b = collections.Counter(value(r.chest(c)) for c in {w[4] for m in M for w in r.ways(m)[0] if w[3] == 0x4B})
+        M = [m for m, k in P.items() if k in K]; a = collections.Counter(map(f.chest, {n for k in K for _, _, w, n in maps.marks(k) if w == 'chest' and n})); b = collections.Counter(value(r.chest(c)) for c in {w[4] for m in M for w in r.ways(m)[0] if w[3] == 0x4B})
         if a or b: out.append((K, M, dict(a - b), dict(b - a)))
     return out
 

@@ -50,13 +50,20 @@ class Walk:
     """The routines as trees. A tree is a list of ('do', effect), ('say', value), ('if', condition, then, else) and ('on', address).
     Values: ('imm', n), ('row', i), ('mem', address), ('who',), ('flag', value), ('and' / 'or' / 'eor', value, value) or None for unknown."""
 
-    def __init__(self, rom): self.rom = rom; self.b = rom.b
+    #: The American prototype has three bytes more in bank 0E from 9695 on: its addresses are given here as those of the Japanese cartridge.
+    FROM, MORE = 0x9695, 3
+    DOWN = 0xF2D8                                              # and its question whether the whole party is down (0F:F308)
 
-    def byte(self, at): return self.b[HOME + at - 0x8000] if at < 0xC000 else self.b[0x3C000 + at - 0xC000]
+    def __init__(self, rom):
+        self.rom = rom; self.b = rom.b; a, b = (HOME + at - 0x8000 + self.MORE for at in RISE[:2])
+        self.moved = self.MORE if zlib.crc32(rom.b[a:b]) == RISE[2] else 0
+
+    def byte(self, at): return self.b[HOME + at - 0x8000 + (self.moved if at >= self.FROM else 0)] if at < 0xC000 else self.b[0x3C000 + at - 0xC000]
+    def word(self, at): v = self.byte(at) | self.byte(at + 1) << 8; return v - self.moved if self.FROM + self.moved <= v < 0xC000 else v
 
     def place(self, kind):
         for at, first, count in PLACES:
-            if first <= kind < first + count: p = at + 2 * (kind - first); return self.byte(p) | self.byte(p + 1) << 8
+            if first <= kind < first + count: return self.word(at + 2 * (kind - first))
         raise IndexError(kind)
 
     def tree(self, at, reg=None, seen=(), steps=0, names=None, ends=()):
@@ -75,7 +82,7 @@ class Walk:
             code = self.byte(at)
             if code not in OPS: out.append(('do', ('other', 'a byte that is no instruction, %02X' % code, at))); return out
             op, mode = OPS[code]; arg = self.byte(at + 1) if SIZE[mode] > 1 else None; nxt = at + SIZE[mode]
-            if mode == ABS: arg |= self.byte(at + 2) << 8
+            if mode == ABS: arg = self.word(at + 1)
             plain = mode in (ZP, ABS); r = op[-1].lower()
             if op == 'RTS': out.append(('say', reg['a'])); return out
             if op == 'JMP' and mode == ABS and 0x8000 <= arg < 0xC000: seen = seen + (at,); at = arg; continue
@@ -89,7 +96,7 @@ class Walk:
             elif op in ('TAX', 'TAY'): reg[r] = reg['a']; reg['z'] = ('value', reg['a'])
             elif op in ('TXA', 'TYA'): reg['a'] = reg[op[1].lower()]; reg['z'] = ('value', reg['a'])
             elif op == 'JSR':
-                what = CALLS.get(arg)
+                what = 'down' if self.moved and arg == self.DOWN else CALLS.get(arg)
                 if what == 'flag': reg['a'] = ('flag', reg['y']); reg['z'] = ('value', reg['a'])
                 elif what in ('appears', 'leaves', 'set', 'cleared'): out.append(('do', (what, reg['y']))); reg['a'] = reg['z'] = None
                 elif what in ('gets', 'gets new', 'takes', 'battle', 'enter', 'learns'): out.append(('do', (what, reg['a']))); reg['a'] = reg['z'] = None; reg['c'] = ('call', what)

@@ -143,6 +143,8 @@ class AndroidTests(Line, unittest.TestCase):
         song = self.game.songs[1]
         self.assertEqual((song["ext"], song["make"]()[:4]), (".ogg", b"OggS"))
         self.assertTrue(all(s["title"] for s in self.game.songs))
+        title = {s["number"]: s["title"] for s in self.game.songs}                               # the player's list begins with song 61
+        self.assertEqual([title[n] for n in (35, 36, 40, 44, 50, 56, 60, 61)], ["Opening Theme", "Battle Theme 1", "Town", "Chocobo Theme", "Victory", "Goodnight", "Finale", "Prelude"])
 
     def test_the_app_alone(self):
         """Its numbers and names; no map to draw, and the labyrinth's chests say where their contents are."""

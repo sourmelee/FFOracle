@@ -1386,7 +1386,7 @@
   "first": 35,
   "count": 27,
   "titles": "28E550",
-  "note": "songs bgm35 to bgm61: 35 is entry 35 of Dawn of Souls, so its list of older numbers holds (sound.older there); six pointers a title, one a language, UTF-8 | HIGH: Altair plays 40, The Rebel Army"
+  "note": "songs bgm35 to bgm61: 35 is entry 35 of Dawn of Souls, so its list of older numbers holds (sound.older there); six pointers a title, one a language, UTF-8. The list of titles begins with song 61, Prelude; song 35 is its second title, Opening Theme | HIGH: by what the Famicom's program plays each tune for (tools/ff2_concord.py): 44 is heard on the chocobo, 36 in battles, 59 against large monsters, 55 when a guest joins, 54 for a story thing, 50 is the first game's Victory; 56, Goodnight, is 6 seconds long and 60, Finale, 248"
  },
  "media": {
   "faces": [

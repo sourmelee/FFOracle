@@ -129,6 +129,9 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((hornet.name, hornet.fields["hp"], hornet.fields["attack"], hornet.fields["rank"]), ("ホーネット", 6, 4, 1))
         self.assertEqual([price for _thing, price in tables.wares(1)], [50, 80, 20, 50])
         self.assertEqual(sum(chance for _act, chance in tables.acts(1)), 100)
+        gil = [tables.row("chests", n).fields["holds"] for n in range(208, 221)]                 # not the potions that stand in the list of things
+        self.assertEqual((gil[0], gil[2], gil[9], self.game.chest(208)), ("1000 gil", "2000 gil", "1 gil", "1000 gil"))
+        self.assertNotIn(208, tables.row("items", 16).fields["in_chests"])
 
     def test_maps(self):
         game = self.game

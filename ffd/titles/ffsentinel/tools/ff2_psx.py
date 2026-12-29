@@ -123,6 +123,11 @@ class Disc(ff2_wsc.Rom):
         """The number here of a script of the WonderSwan Color, from 8000 on those of people; None for one that was left out."""
         return BOOK['scripts']['people'] + (i & 0x7FFF) if i & 0x8000 else next((i + add for a, z, add in BOOK['from_wsc']['scripts'] if a <= i <= z), None)
 
+    @classmethod
+    def wsc_rewritten(cls, i):
+        """The same, with the scripts that were written anew for the disc: found by their place in the row, by what calls them and by their lines."""
+        n = cls.wsc_script(i); return n if n is not None else next((i + add for a, z, add in BOOK['from_wsc']['rewritten'] if a <= i <= z), None)
+
     @staticmethod
     def wsc_value(n):
         """Where the WonderSwan Color keeps value ``n`` of the scripts, None when it has none."""

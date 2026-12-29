@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy and Final Fantasy II: every version matched.** Two more entries in Advanced > Tool Runner, group *Versions and modules*: which monster, item, spell, member, battle, shop, map, chest, person, scene, message and song of
+  one version is which of another. Thirteen versions of the first game (four cartridges, MSX2 in two languages, WonderSwan Color, PlayStation, Advance, i-mode, 3DS, Android, PSP) and nine of the second, told as numbers of the Japanese
+  Famicom cartridges. With this Final Fantasy I to VI all have their versions matched. The fields for the files fill themselves from the Sources page; looking a number up needs no file. FFSentinel `2fee2dc`.
 - **Final Fantasy Dimensions as a game module: the menu's hand and the game's descriptions.** `tools/ffd_module.py` writes `icons/hand.png` (cut from your own interface sheet) and a column `help` for magic, abilities, commands, items
   and jobs, which FFSeraph's module menu shows; item 0, the game's "nothing", has no name any more and no longer lies in a filled bag.
 - **Pixel Remasters: maps that move, and maps as the game shows them.** The Maps page draws water, the sea of a world, far and near grounds and the colour behind everything, which were left out until now, and *Play* moves them:
@@ -179,6 +182,10 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy II (PSP, old Android): every song had the title of the song before it.** The game's own list of titles begins with its last song, *Prelude*; so `bgm44` is the *Chocobo Theme*, not *The Imperial Army*, and `bgm56`, six seconds
+  long, is *Goodnight*. Seen on the Music page and in the Data Browser.
+- **Final Fantasy II (Famicom): chests 208 to 220 hold gil (1 to 2,000), not potions**, on the Maps page, in the Data Browser and in Compare, where all 256 chests now equal those of the WonderSwan Color.
+- Compare, Final Fantasy II on PlayStation: 27 event scripts that were written anew for the disc now stand beside their Japanese ones instead of counting as new.
 - Tool Runner: reading a tool's options leaves the argument parser as it was; the tests that read them no longer break the command-line tests after them.
 - **Heroes of Record Keeper as sheets of Dimensions (Ports): the walk to the side showed the same stride in both of its cells.** Record Keeper draws
   one stride to the side for nearly every hero; the two cells now take the strides `port.side_steps` finds: the frames of `walk` that are not the
