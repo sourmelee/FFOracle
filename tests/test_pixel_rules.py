@@ -204,6 +204,17 @@ class KeptCases(unittest.TestCase):
         out = tool("pr_rules_growth").grow_6({}, case, type("Chance", (), {"seed": lambda self, x: None})())
         self.assertEqual((out["hit points"], out["magic points"]), (60, 7))
 
+    def test_what_an_act_asks(self):
+        """A healing spell hands over its power, its rank and nothing else; the fallen are out of its reach; in FINAL FANTASY V an act that is no word misses."""
+        rules = tool("pr_rules_between")
+        case = {"act": "healing", "away": [], "ability": True, "target conditions": [], "user conditions": [], "races": [], "set": {}, "condition": 0, "overlaps": False, "given": [0, 0]}
+        asks, answer, _hand = rules.between_1({}, case)
+        self.assertEqual([(a, b["baseValue"], b["rank"]) for a, b in asks], [("RecoveryExection", "ability.standard_value", "info.rank")])
+        self.assertEqual(answer[1], rules.HEALING)
+        self.assertEqual(rules.between_1({}, dict(case, away=[5], **{"target conditions": [5]}))[0], [])
+        spell = dict(case, act="spell", set={"ability.attribute_id": 9})
+        self.assertEqual((rules.between_1({}, spell)[1][1], len(rules.between_1({}, dict(spell, races=[5]))[0])), (rules.MISS, 1))      # Dia, on the living and on the undead
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)

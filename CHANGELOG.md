@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Pixel Remasters, rules of battle**: what an act asks and what is made of the answer, in all six games (`pr_rules_between.py`, copied from FFSentinel `0fead29`): whom an act reaches, which routine it asks, from which column
+  each number comes. 105 rules in all, each beside the Steam program without a difference; `tools/pixel_rules_oracle.py replay` runs the kept cases without a game.
 - **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with
   everything they hold; as marks (*Chests*) and as a table that says what the chocobo must be able to do and how near it has to stand. FFSentinel `4abee33`.
 - **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).

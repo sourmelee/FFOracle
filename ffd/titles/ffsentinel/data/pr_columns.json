@@ -824,9 +824,9 @@
   }}
  },
  "functions": {
-  "1": {"does": "gives back, by the rule of healing", "value1": {"kind": "choice", "is": "how", "values": {"1": "by the rule", "2": "as much as its power says"}}, "value2": {"kind": "list:Last.Defaine.ParameterType", "is": "HP, MP or uses of magic (20)"}, "value3": {"kind": "number", "is": "1 to 3", "sure": "OPEN"}},
+  "1": {"does": "gives back, by the rule of healing", "value1": {"kind": "choice", "is": "how", "values": {"1": "by the rule", "2": "as much as its power says"}}, "value2": {"kind": "list:Last.Defaine.ParameterType", "is": "HP, MP or uses of magic (20)"}, "value3": {"kind": "number", "is": "rank: the rule of healing of FF1 reads it, 1 Cure, 2 Cura, 3 Curaga"}},
   "2": {"does": "a blow, by the rule of blows", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "4", "sure": "OPEN"}},
-  "3": {"does": "damage by the rule of magic", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "chance to hit to begin with: 5 or 30", "sure": "OPEN"}},
+  "3": {"does": "damage by the rule of magic", "value1": {"kind": "choice", "is": "HP or MP", "values": {"1": "HP", "2": "MP"}}, "value2": {"kind": "number", "is": "chance to hit to begin with, 5 or 30: handed to the rule of magic, which reads it in FF4 and FF6"}},
   "4": {"does": "raises a value for ever", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "by how much"}},
   "5": {"does": "raises a value for ever, drawn", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "from"}, "value3": {"kind": "number", "is": "up to"}},
   "6": {"does": "raises a value for this battle", "value1": {"kind": "row:parameter", "is": "value"}, "value2": {"kind": "number", "is": "by how much"}},

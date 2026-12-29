@@ -6,7 +6,7 @@ The Pixel Remaster twin of the [ARM oracle](arm_oracle.md): the rules of battle 
 functions, and each is run beside the routine of the user's own Steam program (`GameAssembly.dll`, x64) on cases drawn by chance. Both must
 give the same answer **and ask for the same chance in the same order**. The rules, the bench and the evidence are FFSentinel's
 (`docs/games/pr-rules.md` there says every rule in words); `tools/ffsentinel_sync.py` copies `pr_program.py`, `pr_oracle.py`, `pr_rules.py`, `pr_rules_ff5.py`,
-`pr_rules_ff6.py`, `pr_rules_ff6_words.py`, `pr_rules_words.py`, `pr_rules_numbers.py`, `pr_rules_turns.py`, `pr_rules_growth.py` and `data/pr_rule_vectors.json` into `ffd/titles/ffsentinel/`. FFOracle adds a launcher and tests, no rule of its own.
+`pr_rules_ff6.py`, `pr_rules_ff6_words.py`, `pr_rules_words.py`, `pr_rules_numbers.py`, `pr_rules_turns.py`, `pr_rules_growth.py`, `pr_rules_between.py` and `data/pr_rule_vectors.json` into `ffd/titles/ffsentinel/`. FFOracle adds a launcher and tests, no rule of its own.
 
 ```
 python tools/pixel_rules_oracle.py replay                      # every rule against the kept cases: no game, no emulator
@@ -21,16 +21,16 @@ that holds the Steam folders).
 
 ## What is covered (HIGH: each rule by a run against the program)
 
-| Game | Rules | Left |
-|---|---|---|
-| FINAL FANTASY | an attack with a weapon (with the condition a monster's blow adds), the damage of a spell, healing, a condition laid by a spell, the spells told by a word, what Dispel takes away: six rules | the calculator between |
-| FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings, the damage of a spell (with Earthquake, Cyclone and Tsunami against the flags of a monster), healing, a spell that lays a condition, the spells and weapons told by a word (Esuna 16, Dispel, Swap, Ultima, the ripper knife, the healing staff), what Dispel takes away and what Swap does: nine rules | the calculator between |
-| FINAL FANTASY III | an attack with weapons (weapons, bow and arrow, harp, fists, a monster; elements, rows, Barrage, Jump, Bladeblitz, Guard), the conditions that weapons add, a number as conditions leave it, healing, the damage of a spell, whether a spell lays its condition, Steal, Throw, whether a monster's blow lays its condition, the abilities told by a word: all ten | the calculator between |
-| FINAL FANTASY IV | an attack with weapons (elements, species, critical hits, rows, Jump, Aim, Darkness, the conditions that weapons lay), the damage of a spell and healing (with summons and spells for two), whether a spell lays its condition, whether a monster's blow does, Steal, Throw, the moves told by a word, which spell two cast together, Regenerate and Black Hole: nine rules | the calculator between |
-| FINAL FANTASY V | the 50 formulas (attack, defense, chance, dodge, multiplier) with the line of each of the 112 words, one action on one target, what weapons, conditions, equipment and abilities make of the numbers (magic on a blade, Two-Handed, Barehanded, Goblin Punch ...), what a word does besides its damage (38 effects), four small questions, the Magic Lamp, whom an act meets: seven rules | the calculator between |
-| FINAL FANTASY VI | one blow (Ultima Weapon, Valiant Knife, dice, Trance, Sketch, critical hits paid with MP), what it asks about weapon and relics, the damage of a spell, healing, whether a spell lays its condition, what elements make of the damage, Throw, Steal, Tapir; the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Flare Star, Dragon, Barrier Change, Rippler, Zantetsuken, Super Ball ...): what they do first, their answers, what they leave behind; spells for levels, what kills the undead, Tentacle: fifteen rules | the calculator between |
+| Game | Rules |
+|---|---|
+| FINAL FANTASY | an attack with a weapon (with the condition a monster's blow adds), the damage of a spell, healing, a condition laid by a spell, the spells told by a word, what Dispel takes away: six rules |
+| FINAL FANTASY II | an attack with a weapon, the conditions that a blow adds, the attack that a hand brings, the damage of a spell (with Earthquake, Cyclone and Tsunami against the flags of a monster), healing, a spell that lays a condition, the spells and weapons told by a word (Esuna 16, Dispel, Swap, Ultima, the ripper knife, the healing staff), what Dispel takes away and what Swap does: nine rules |
+| FINAL FANTASY III | an attack with weapons (weapons, bow and arrow, harp, fists, a monster; elements, rows, Barrage, Jump, Bladeblitz, Guard), the conditions that weapons add, a number as conditions leave it, healing, the damage of a spell, whether a spell lays its condition, Steal, Throw, whether a monster's blow lays its condition, the abilities told by a word: all ten |
+| FINAL FANTASY IV | an attack with weapons (elements, species, critical hits, rows, Jump, Aim, Darkness, the conditions that weapons lay), the damage of a spell and healing (with summons and spells for two), whether a spell lays its condition, whether a monster's blow does, Steal, Throw, the moves told by a word, which spell two cast together, Regenerate and Black Hole: nine rules |
+| FINAL FANTASY V | the 50 formulas (attack, defense, chance, dodge, multiplier) with the line of each of the 112 words, one action on one target, what weapons, conditions, equipment and abilities make of the numbers (magic on a blade, Two-Handed, Barehanded, Goblin Punch ...), what a word does besides its damage (38 effects), four small questions, the Magic Lamp, whom an act meets: seven rules |
+| FINAL FANTASY VI | one blow (Ultima Weapon, Valiant Knife, dice, Trance, Sketch, critical hits paid with MP), what it asks about weapon and relics, the damage of a spell, healing, whether a spell lays its condition, what elements make of the damage, Throw, Steal, Tapir; the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Flare Star, Dragon, Barrier Change, Rippler, Zantetsuken, Super Ball ...): what they do first, their answers, what they leave behind; spells for levels, what kills the undead, Tentacle: fifteen rules |
 
-Beside these, in every game (FFSentinel `594f845`):
+Beside these, in every game (FFSentinel `0fead29`):
 
 - **The numbers that go in** (`pr_rules_numbers.py`): what a member brings of its own (`ParameterProvider`: attack, blows, chance to hit, evasion, bare hands, the Brave Blade and the Chicken Knife, an imp's
   things), and the frame that adds up what is born, grown, worn and lent, with the game's limits (`PlayerCharacterParameter`).
@@ -38,8 +38,11 @@ Beside these, in every game (FFSentinel `594f845`):
   wait between choosing and doing.
 - **How a member grows** (`pr_rules_growth.py`): what a level brings (all but FF2), and in FF2 what one learns by doing. The seed of a level's chance is the thousandth of the second in which the game
   works out what the fight brought.
+- **What an act asks** (`pr_rules_between.py`, the game's `CalcControllerProvider`): whether an act reaches its target at all, which routine it asks, from which column every number comes, and what is made of the
+  answer. On the bench every number carries the name of its place, so the rule answers with names, not with sums. FINAL FANTASY V answers every act but a word, a condition and a fixed answer with a miss: there
+  all acts are words.
 
-99 rules in all. Left: the calculator that hands the numbers over. The Android programs are ARM and are not run; that their rules are the same is not tested.
+105 rules in all, and with them every routine of battle that works out a number. Not written out: who leads (`IsLeader`), several conditions laid at once. The Android programs are ARM and are not run; that their rules are the same is not tested.
 
 ## How the bench works
 

@@ -131,7 +131,7 @@ def practice_2(K, name, m, draw):
         for log in m['logs']:
             kinds = [SHIELD if log[k] == 'shield' else WEAPONS.get(log[k], FISTS) for k in ('right', 'left')]
             if kinds == [SHIELD, SHIELD]: add(FISTS)                      # behind two shields the bare hands learn, besides one shield
-            hit = kinds[0] if log['hit'] == 'right' else kinds[1] if log['hit'] == 'left' else 0      # a result that names no hand (the target lay there already) counts for swords
+            hit = kinds[0] if log['hit'] == 'right' else kinds[1] if log['hit'] == 'left' else 0      # a result that names no hand (whoever struck has fallen meanwhile) counts for swords
             if hit == FISTS and SHIELD not in kinds and kinds != [FISTS, FISTS]: continue                          # the bare hand beside a weapon learns nothing
             add(hit)
             if hit != SHIELD and SHIELD in kinds: add(SHIELD)             # a shield learns with every act of the weapon beside it
