@@ -332,7 +332,7 @@ class Scene:
         w.rule('Last.Systems.ResistanceUtility::GetResistance', lambda w, _: w.pointer({number(5, k): 1 for k in m['worn resists']}) if w.arg(1) & 0xFF == 1 else 0); w.rule(D + 'PlayerCharacterParameter::MenuResistanceCondtionList', lambda w, _: w.pointer({number(5, k): 1 for k in m['resists conditions']})); I = 'Last.Systems.%s::Set'
         for k in ('ICalcResult', 'CalcResult'):
             for x in ('SpCalcType', 'IsSpecies', 'IsProgCritical', 'IsDefend', 'IsNotReverseUndeadDamage'): w.rule(I % k + x, 0)
-            w.rule(I % k + 'SubStatus', lambda w, _: s.deeds.__setitem__('sub', [signed(w.arg(1)), signed(w.arg(4 if w.arg(2) == w.arg(0) else 2))]) or 0); w.rule(I % k + 'MissType', lambda w, _: s.deeds.__setitem__('miss kind', signed(w.arg(1))) or 0)
+            w.rule(I % k + 'SubStatus', lambda w, _: s.deeds.__setitem__('sub', [signed(w.arg(1)), signed(w.arg(2))]) or 0); w.rule(I % k + 'MissType', lambda w, _: s.deeds.__setitem__('miss kind', signed(w.arg(1))) or 0)
         type(w).own(w, s.cls + '::.ctor'); w.call(w.P.address(w.P.find(s.cls + '::.ctor')[0]), s.me, 0)
 
     def sixth(s):
@@ -433,7 +433,7 @@ class Scene:
         return answer
 
     def answered(s, w, _name):
-        o = 3 if w.arg(2) == w.arg(0) else 1; there = w.arg(o + 3); s.answer = [s.say(w.arg(1)), s.say(w.arg(o + 1)), s.say(w.arg(o + 2)), (s.names.get(there) or [s.say(int(x), 'object') for x in w.items(there)] or None) if there else None]; s.over = bool(w.arg(o + 4) & 0xFF)
+        there = w.arg(4); s.answer = [s.say(w.arg(1)), s.say(w.arg(2)), s.say(w.arg(3)), (s.names.get(there) or [s.say(int(x), 'object') for x in w.items(there)] or None) if there else None]; s.over = bool(w.arg(5) & 0xFF)
         if s.n == 5 and s.over: s.deeds['may pass the limit'] = True
         return 0
 

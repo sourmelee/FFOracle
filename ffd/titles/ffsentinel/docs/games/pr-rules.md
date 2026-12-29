@@ -14,6 +14,9 @@ What the first cartridges do the same way and what another way: [pr-rules-old.md
 
 Steam only: the test runs x64 code. The Android programs are ARM and are not run; that their rules are the same is not tested.
 
+**After a change to `tools/pr_oracle.py` run the bench on all six games** (some twenty-five minutes, two games at a time). `replay` checks the rules alone and never touches the emulator: on 2026-12-29 a change for the
+sixteen newest rules had broken the bench for older ones, which replay could not show. All 121 passed again on that day with the bench as it stands.
+
 ## State
 
 | Game | Where the rules are | Code | Rules written and tested |

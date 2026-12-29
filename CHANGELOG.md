@@ -189,6 +189,7 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Pixel Remasters, Rules of Battle against the program**: the bench (Unicorn, `pr_rules.py GAME_FOLDER`) stopped at older rules after the newest sixteen were added; all 121 pass again. The rules themselves were not touched.
 - **Game modules of the cartridges:** in Final Fantasy III whoever walked up looked down and the other way round; in Final Fantasy VI, and to the side in IV (Advance), a figure stood in the middle of a stride; the maps of Final Fantasy VI and V (Advance)
   were built of two planes only and now have every plane in the game's order, with the third plane, light and see-through colours: equal to the picture the game's own settings give (V all 506 maps, VI 99.998 % of the dots of 410 maps).
 - **Final Fantasy II (PSP, old Android): every song had the title of the song before it.** The game's own list of titles begins with its last song, *Prelude*; so `bgm44` is the *Chocobo Theme*, not *The Imperial Army*, and `bgm56`, six seconds

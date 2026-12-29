@@ -52,7 +52,7 @@ class World:
             if kind == 'class' and P.kind(i)[0] in (0x11, 0x12): at = CLASSES + P.kind(i)[1] * PAGE
             else: self.tags[at] = (kind, i)
             uc.mem_write(va, struct.pack('<Q', at))
-        self.top = HEAP; self.things = {}; self.touched = set(); self.rules = {}; self.asks = []; self.patterns = []; self.native = []; self.depth = 0; self.asked = []; self.chance = None
+        self.top = HEAP; self.things = {}; self.touched = set(); self.rules = {}; self.asks = []; self.patterns = []; self.native = []; self.depth = 0; self.asked = []; self.chance = None; self.aside = 0
         self.allowed = []; self._starts = None; self.debug = False; self.trap = None; self.now = (0, 0); self.init = set(); self.steps = 0
         for name in own: self.own(name)
         uc.hook_add(UC_HOOK_BLOCK, self._block); uc.hook_add(UC_HOOK_MEM_UNMAPPED, self._missing)
@@ -205,13 +205,13 @@ class World:
 
     def arg(self, k):
         """The k-th whole-number argument of the call that was stopped (0 = rcx)."""
-        return self.reg(('rcx', 'rdx', 'r8', 'r9')[k]) if k < 4 else self.u64(self.reg('rsp') + 0x28 + 8 * (k - 4))
+        return self.reg(('rcx', 'rdx', 'r8', 'r9')[k]) if k < 4 else self.u64(self.reg('rsp') + 0x28 + 8 * (k - 4 + self.aside))
 
     def real(self, k): return struct.unpack('<f', struct.pack('<I', self.reg('xmm%d' % k) & 0xFFFFFFFF))[0]
 
     def call(self, va, *args, floats=None, real=False):
         """Run the code at an address with whole-number arguments (and reals by position in ``floats``); the answer is rax, or xmm0 as a real."""
-        uc = self.uc; saved = uc.context_save(); now, trap, target = self.now, self.trap, getattr(self, 'target', []); self.depth += 1; ret = STUBS + 0x8000 + 16 * self.depth
+        uc = self.uc; saved = uc.context_save(); now, trap, target, aside = self.now, self.trap, getattr(self, 'target', []), self.aside; self.aside = 0; self.depth += 1; ret = STUBS + 0x8000 + 16 * self.depth
         try:
             sp = (self.reg('rsp') if self.depth > 1 else STACK + STACK_SIZE - 0x1000) - 0x200; sp &= ~15; sp -= 8 * max(len(args) - 4, 0) + 0x28; sp &= ~15; sp -= 8
             self.write(sp, struct.pack('<Q', ret))
@@ -241,7 +241,7 @@ class World:
                 self.reg('rsp', sp + 8); pc = back; self.now = (0, 0)
             return self.real(0) if real else self.reg('rax')
         finally:
-            self.depth -= 1; uc.context_restore(saved); self.now, self.trap, self.target = now, trap, target
+            self.depth -= 1; uc.context_restore(saved); self.now, self.trap, self.target, self.aside = now, trap, target, aside
 
     def let(self, at, end=None):
         """Let the code at an address run: a whole function of the program's table, or a leaf up to the next start that is known."""
@@ -434,7 +434,7 @@ class World:
             for x in its[1:]: v = signed(w.invoke(f, v, int(x)))
             return v
         def last(w, name):
-            if 'items' in getattr(w.things.get(w.arg(0)), 'facts', {}): return (list(w.items(w.arg(0))) or [0])[-1]
+            if w.arg(0) in w.things: return (list(w.items(w.arg(0))) or [0])[-1]
             got = list(w.items(w.arg(1)))[-1:]; w.write(w.arg(0), struct.pack('<qQ', got[0][0], int(got[0][1])) if got else bytes(16)); return w.arg(0)      # a pair, written where the first argument points
         self.rules['System.Linq.Enumerable::Aggregate'] = gathered; self.rules['System.Linq.Enumerable::LastOrDefault'] = last
         self.rules['System.Func`2::Invoke'] = lambda w, name: w.invoke(w.arg(0), w.arg(1))
@@ -509,7 +509,11 @@ class World:
         th = self.things.get(self.arg(0)); known = self.P.names.index.get(kind)
         if th is None and known is not None and self.P.names.types[known][8] & 0x20 and self.arg(2) in self.things and self.arg(0) < self.P.names.types[known][17]:      # the same through the helper
             name = self.P.method_name(self.P.names.types[known][10] + self.arg(0))
-            if name in self.rules: [self.reg(r, v) for r, v in zip(('rcx', 'rdx', 'r8', 'r9'), [self.arg(k) for k in (2, 3, 4, 5)])]; self.target = []; return self.give(self.rules[name], name) or 0
+            if name in self.rules:
+                for r, v in zip(('rcx', 'rdx', 'r8', 'r9'), [self.arg(k) for k in (2, 3, 4, 5)]): self.reg(r, v)
+                self.target = []; self.aside = 2                         # number and interface came first: what lies on the stack is two further on
+                try: return self.give(self.rules[name], name) or 0
+                finally: self.aside = 0
         if th is not None and known is not None and self.P.names.types[known][8] & 0x20:              # a question of an interface of the game: by its name, which a rule has to answer
             row = self.P.names.types[known]; name = self.P.method_name(row[10] + self.arg(2)) if self.arg(2) < row[17] else None
             if name in self.rules:
