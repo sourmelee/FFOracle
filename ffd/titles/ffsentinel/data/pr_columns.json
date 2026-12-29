@@ -612,7 +612,7 @@
     "battle_bgm_asset_id": {"kind": "row:bgm_asset", "is": "song"},
     "appearance_production": {"kind": "number", "is": "how they appear", "sure": "OPEN"},
     "script_name": {"kind": "row:script", "is": "script of the battle", "sure": "NAME"},
-    "battle_pattern#": {"kind": "flag", "is": "which line-ups can come: from the front, behind, both sides", "sure": "OPEN"},
+    "battle_pattern#": {"kind": "flag", "is": "which beginnings can come: 1 plain, 2 from behind, 3 a pincer, 4 the party on both sides, 5 the party strikes first, 6 the monsters strike first (weights in game_constant_int)", "sure": "HIGH"},
     "not_escape": {"kind": "list:MonsterPartyNotEscapeType", "is": "who cannot run"},
     "battle_flag_group_id": {"kind": "group:battle_flag_group", "is": "rules of this battle"},
     "get_value": {"kind": "number", "is": "magic AP it gives (FF6)"},

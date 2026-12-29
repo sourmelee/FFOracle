@@ -783,6 +783,7 @@ class Read(dict):
     """The game's own numbers, with a note of which were looked at."""
     def __init__(self, *a): super().__init__(*a); self.seen = set()
     def __getitem__(self, k): self.seen.add(k); return super().__getitem__(k)
+    def get(self, k, other=None): return self[k] if k in self else other
 
 
 def limits(K, tops):
@@ -794,11 +795,12 @@ def limits(K, tops):
 def world(folder, own):
     """A world for the routines of one game: its own numbers, its lists, chance from us, and the makers' notes kept as they are written."""
     import pr_game, pr_oracle
-    w = pr_oracle.World(folder, own=own); w.words(); w.lists(); w.own = w.K = {r['key_name']: r['value1'] for r in pr_game.Game(folder).table('game_constant_int').rows}
+    w = pr_oracle.World(folder, own=own); w.words(); w.lists(); rows = pr_game.Game(folder).table('game_constant_int').rows; w.own = w.K = {**{r['key_name']: r['value1'] for r in rows}, **{r['key_name'] + '/2': r['value2'] for r in rows if r['value2']}}      # a limit has up to three numbers: the second bears its number
     note = w.patterns[0][1]
     for n in w.P.where:
         if re.search(r'::(Log|PrintBattleLog)$', n): w.rule(n, note)
-    w.rule('Last.Systems.GameConstantIntUtility::GetValue1ByKey', lambda w, n: w.K[w.said(w.arg(0))])
+    w.rule('Last.Systems.GameConstantIntUtility::GetValue1ByKey', lambda w, n: w.K.get(w.said(w.arg(0)), 0))          # a limit that the game does not name is nought
+    w.rule('Last.Systems.GameConstantIntUtility::GetValue2ByKey', lambda w, n: w.K.get(w.said(w.arg(0)) + '/2', 0))
     w.rule('Last.Battle.BattlePlugManager::Instance', lambda w, n: w.plug)
     w.rule('UnityEngine.Random::Range', lambda w, n: w.chance.real(w.real(0), w.real(1)) if w.P.parameters(w.target[0])[0][1] == 'float' else w.chance(w.arg(0) & 0xFFFFFFFF, w.arg(1) & 0xFFFFFFFF))
     return w
@@ -1487,9 +1489,10 @@ RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<
              ('the damage of a spell', 'Last.Battle.CalcExecuteFF1::MagicExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_magic, ff1_magic_case, ff1_magic_run, lambda K, c, d: ff1_magic(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', 'Last.Battle.CalcExecuteFF1::PhysicalExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_attack, ff1_attack_case, ff1_attack_run, lambda K, c, d: ff1_attack(limits(K, c[3]), *c[:3], d))]}
 
-import pr_rules_ff5, pr_rules_ff6, pr_rules_words                         # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
+import pr_rules_ff5, pr_rules_ff6, pr_rules_numbers, pr_rules_turns, pr_rules_words       # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
 RULES[5], RULES[6] = pr_rules_ff5.RULES, pr_rules_ff6.RULES
-for _n, _more in pr_rules_words.RULES.items(): RULES[_n] = RULES[_n] + _more
+for _part in (pr_rules_words, pr_rules_numbers, pr_rules_turns):
+    for _n, _more in _part.RULES.items(): RULES[_n] = RULES[_n] + _more
 
 
 def number(folder):

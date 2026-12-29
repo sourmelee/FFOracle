@@ -150,6 +150,41 @@ class KeptCases(unittest.TestCase):
         case = {"born": {1: 1, 2: 3}, "now": {1: 3, 2: 3, 3: 0}, "marks": [{"kind": 20, "elements": {1: 3}, "conditions": {}}, {"kind": 21, "elements": {4: 1}, "conditions": {}}]}
         self.assertEqual(tool("pr_rules_words").dispel_1({}, case), [("ends", 20), ("element", 1, 1), ("element", 2, 0), ("conditions", 7)])
 
+    def test_brave_blade_and_chicken_knife_of_final_fantasy_v(self):
+        rule = tool("pr_rules_numbers").member_5
+        member = {"hands": {1: {"empty": False, "id": 37, "attack": 150}, 2: None}, "fled": 0, "brave": 0, "relief": 0, "top": 255, "standard": 150, "contents": []}
+        self.assertEqual([rule({}, "attack", dict(member, brave=fled, relief=relief)) for fled, relief in ((0, 0), (40, 0), (40, 50), (200, 0), (0, 500))], [150, 110, 120, 0, 150])
+        knife = {"hands": {1: {"empty": False, "id": 14, "attack": 0}, 2: None}}
+        self.assertEqual([rule({}, "attack", dict(member, **knife, fled=fled)) for fled in (0, 100, 300)], [0, 50, 127])
+
+    def test_an_imp_of_final_fantasy_vi_is_at_home_in_its_own_things_alone(self):
+        rule = tool("pr_rules_numbers").member_6
+        hand = lambda number, attack: {"empty": False, "id": number, "attack": attack, "accuracy": 0, "critical": 0}
+        member = {"hands": {1: hand(38, 253), 2: hand(5, 100)}, "arm": 1, "born": {}, "armor": [], "relics": []}
+        self.assertEqual([rule({}, "weapons", dict(member, imp=imp)) for imp in (True, False)], [254, 101])
+
+    def test_the_attack_of_final_fantasy_vi_may_pass_its_limit(self):
+        numbers = tool("pr_rules_numbers")
+        parts = {"born": 0, "grown": 0, "job": 0, "now": 0, "worn": 0, "brought": 50, "arms": 250, "skill": 0, "both": 1, "raw": True}
+        self.assertEqual([numbers.sums(n)({"MAX_ATTACK": 255}, "attack", parts) for n in (4, 6)], [255, 300])
+
+    def test_the_order_of_a_turn(self):
+        """Agility and a number from 0 to 40; whoever defends first; what goes above the limit of monsters in a row is lost."""
+        rule = tool("pr_rules_turns").turn
+        acts = [{"monster": True, "agility": 50, "kind": 1}, {"monster": True, "agility": 40, "kind": 1}, {"monster": False, "agility": 10, "kind": 1}, {"monster": False, "agility": 1, "kind": 5}]
+        draws = iter([0, 0, 25, 0])
+        self.assertEqual(rule({"ENEMY_CONTINUOUS_ACT_TIMES_LIMIT_2": 2}, acts, 2, 0, 0, lambda a, b: next(draws)), ([3, 0, 1, 2], 0))
+        self.assertEqual(rule({"ENEMY_CONTINUOUS_ACT_TIMES_LIMIT_2": 1}, acts, 2, 0, 0, lambda a, b: 0), ([3, 0, 2], 0))
+        song = [dict(acts[0]), dict(acts[2], kind=11)]
+        self.assertEqual(rule({"ENEMY_CONTINUOUS_ACT_TIMES_LIMIT_1": 1}, song, 1, 0, 0, lambda a, b: 0, True)[0], [1, 0])
+
+    def test_the_gauge_of_final_fantasy_iv(self):
+        limits = {"ATP_COEFFICIENT": 32, "ENEMY_ATP_COEFFICIENT": 1, "MAX_HIGH_SPEED": 100, "MAX_LOW_SPEED": 50}
+        figure = {"agility": 32, "weight": 0, "monster": False, "boss": False, "speeds": [], "pace": 1.0, "time": 1.0}
+        rule = tool("pr_rules_turns").gauge(4)
+        self.assertEqual(rule(limits, figure), 60.0)                                         # 30 x (32 / 32 + 1) in a second
+        self.assertAlmostEqual(rule(limits, dict(figure, speeds=[-10] * 9)), 30.0)           # Slow stops at a half
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)

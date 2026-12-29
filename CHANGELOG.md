@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- Pixel Remasters: 37 more rules of battle beside the Steam programs (93 in all, `tools/pixel_rules_oracle.py`): the numbers that go into a rule (attack, blows, chance to hit, evasion and defense from what a
+  member is and wears, and where the sums stop) and who acts when (how a fight begins, running, the order of a turn in FINAL FANTASY I to III, the gauge in IV to VI), with 40 kept cases each.
 - **Final Fantasy IV (Nintendo DS)**, edition `ff4-nds`, read from the American cartridge (`.nds`, code YF4E), with a Patch field. The game runs on the program of Final Fantasy III for Nintendo DS, one version on.
   - *Maps*: 388 maps, scenes and summons. 248 of them show **the game's own map of the touch screen**, with ways, boxes, figures and areas where they stand in the game; the others are plans of the walking ground.
     To draw on them: the walking ground, the zones of battle, the squares that have to be walked. The notes tell the battles met by chance, the songs, who plays a scene and what comes after it, and what a map gives
