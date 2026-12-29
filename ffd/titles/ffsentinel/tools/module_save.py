@@ -16,6 +16,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 NEEDED = 'GAME', 'META', 'CARD', 'SPOT', 'RULE', 'CHAR', 'GAMS'
 FACING = 'up', 'down', 'left', 'right'
+NEWEST = {'JOBS': 2}  # chunks with more than one version; JOBS 2 has what is set in cells (docs/modules/ffd.md)
 
 
 class Reader:
@@ -80,11 +81,12 @@ def read(b):
             v.update({'gil': r.u32(), 'chance': r.u32(), 'order of spells': r.i32()})
         elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND'):
             version = r.u16()
-            if version != 1: raise ValueError(f'{name} is version {version}')
+            if not 1 <= version <= NEWEST.get(name, 1): raise ValueError(f'{name} is version {version}')
             if name == 'STON': v = {'characters': [stones(r) for _ in range(r.u32())], 'stock': stones(r)}
             elif name == 'JOBS':
                 v = {'to choose from': r.flags(), 'characters': [
-                    {'job': r.i32(), 'points': r.i32(), 'jobs': [(r.i32(), r.i32(), r.i32()) for _ in range(r.u32())], 'abilities': r.flags(), 'spells': r.flags()} for _ in range(r.u32())]}
+                    {'job': r.i32(), 'points': r.i32(), 'jobs': [(r.i32(), r.i32(), r.i32()) for _ in range(r.u32())], 'abilities': r.flags(), 'spells': r.flags(),
+                     'cells': r.row() if version > 1 else []} for _ in range(r.u32())]}
             elif name == 'HELD':
                 v = [{'held': [(r.i32(), r.i32()) for _ in range(r.u32())], 'junctions': r.row(), 'commands': r.row(), 'abilities': r.row()} for _ in range(r.u32())]
             elif name == 'GRDN':
@@ -112,11 +114,13 @@ def lines(s, names=None):
     yield f"stands on {at['map'] or 'no map'} {at['x']},{at['y']}, looks {FACING[at['facing']]}" + (f" ({s['CARD']['place']})" if s['CARD']['place'] else '') + f"; {len(at['behind'])} squares to come back to"
     game, rule = s['GAMS'], s['RULE']
     yield f"gil {game['gil']}, {len(game['bag'])} kinds in the bag, {sum(game['known'])} of {len(s['CHAR'])} characters met"
+    jobs = s['JOBS']['characters'] if 'JOBS' in s else []
     for who in game['party']:
         if who < 0: yield '  -'; continue
         c = s['CHAR'][who]
         yield (f"  {names('characters', who)}: level {c['level']}, experience {c['experience']}, HP {c['hp']}, MP {c['mp']}; " +
-               ', '.join(f'{n} {v}' for n, v in zip(rule['values'], c['own'])) + '; wears ' + ', '.join(f'{n} {v if v >= 0 else "-"}' for n, v in zip(rule['places'], c['worn'])))
+               ', '.join(f'{n} {v}' for n, v in zip(rule['values'], c['own'])) + '; wears ' + ', '.join(f'{n} {v if v >= 0 else "-"}' for n, v in zip(rule['places'], c['worn'])) +
+               (f"; job {jobs[who]['job']}, cells {' '.join(map(str, jobs[who]['cells']))}" if jobs and jobs[who]['cells'] else ''))
     more = [n if not isinstance(s[n], str) else f'{n} ({s[n]})' for n in s if n not in NEEDED]
     if more: yield 'also: ' + ', '.join(more)
 

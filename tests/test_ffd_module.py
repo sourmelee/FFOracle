@@ -66,6 +66,13 @@ class VectorsTests(unittest.TestCase):
             counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
         self.assertEqual(counted, {"gains": 180, "may": 60, "worth": 120, "slots": 60, "innate": 30, "selects": 60, "mastered": 27, "level": 72, "adds": 16})
 
+    def test_the_answers_about_cells_as_lines(self):
+        counted = {}
+        for said in vectors().cells_of_program():
+            self.assertRegex(said, r"^program [a-z]+( -?\d+)* =( -?\d+)*$")
+            counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
+        self.assertEqual(counted, {"sets": 10, "joins": 20, "releases": 18, "fits": 4, "above": 24, "lists": 38, "sorts": 12, "covers": 8})
+
 
 @unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
 class ModuleTests(unittest.TestCase):

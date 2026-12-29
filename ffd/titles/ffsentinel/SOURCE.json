@@ -285,7 +285,7 @@
   "tools/module_check.py": "6472a8e4e28cae0e06ba7c34c20bb341d74f52fab8135083fb21de2d5faa8087",
   "tools/module_ways.py": "cff451e8b723a78f3bf3ae6d91b5d491e54f3b0748ca67fdc795bab6662bad1b",
   "tools/module_pictures.py": "b6b0f50394a670ae67508121b7181748769fae687c899e2fe6809d3845976bd6",
-  "data/module_providers.json": "80d6cb0535fde336f6283b6e21d70608497c5fcdbd59aff442b11b885d2307d2",
+  "data/module_providers.json": "46ac8af67beeeff909c8da0847663da5e0e427982d4cb4b712c68fde60c62280",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "8f1407343e976decfc76054240a1acf623244d085de6c44d621c035c9e37d8f7",
   "data/ff5_concord.json": "6604da335bb1b2246f19b0f195cb12928f0a0460281ff5460fdb937ad0f2f9e7",
@@ -326,7 +326,7 @@
   "data/ff9_module_recipe.json": "264e0eee1e29f097fe0972bd57e6d2a4b949bbeb2cd748910b2f10edc3181b74",
   "tools/ff9_module_tables.py": "4411fb73bd44e7185ddf391213c3b44d50ac79e67011bfba66713c42d8f7ce5c",
   "tools/ff9_use.py": "650c1125512f2df2646c313ec761fe21d2b9ae2a9b9039e9e3542757af00a5be",
-  "tools/module_save.py": "b36bb2fc38da182b35ecb32999d06ef3affe150295462a3d01741df5ec45bb63"
+  "tools/module_save.py": "834a257420a7d3701e6134a0cbcb7532056f900209ead55a6841817d9c3c55e6"
  },
  "later": {
   "tools/ff8_slot.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
@@ -374,7 +374,7 @@
   "data/ff9_fields.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
   "tools/module_check.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/module_ways.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
-  "data/module_providers.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "data/module_providers.json": "bce0cc33ccbf683994c844a6d4efffec1b8fd27d",
   "data/ff7_module_recipe.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/ff7_module_tables.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/spu.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
@@ -384,7 +384,7 @@
   "tools/ff9_module_tables.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/ff9_use.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
   "tools/pr_module.py": "f46c10fe7c7d6b6c54928ab79a120fac9a89aaa7",
-  "tools/module_save.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/module_save.py": "bce0cc33ccbf683994c844a6d4efffec1b8fd27d",
   "tools/module_pictures.py": "9e50b88c44662e51cb52c0010bf98b6058db4181"
  }
 }
