@@ -66,7 +66,8 @@ commit as the changelog entry.
   with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): characters, curves of growth, commands, attacks, items, weapons,
   armour, accessories, Materia with the order of the magic menu, and the characters' records: each of the nine as they join (from the disc's menu of names) and the nine places
   of a new game (from the kernel, with young Cloud and Sephiroth where Cait Sith and Vincent come later), the rest of what a new game begins with (party, bag, Materia in
-  stock, gil), and the bag as a table of its own (which tables lie in it under which numbers; what a new game's bag holds); 20 tables with 798 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
+  stock, gil), the bag as a table of its own (which tables lie in it under which numbers; what a new game's bag holds), **and the game's own look of the menus**: the table `look` with
+  the four colours of a window (from the main program), and in `icons/` the window's frame and the pointing hand, cut from the disc's sheet of the window where FFSentinel's recipe says; 21 tables with 799 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
   belongs outside every repository.
 - **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits (Tifa's reels, Cait Sith's slots and dice and Vincent's shapes included), items, commands such as Steal and Throw, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
   light, windows and numbers, painted as the console paints them. You choose who acts, at whom it is aimed and in which battle; HP lost, files read and sounds asked for are listed with their picture. Shows can be saved as

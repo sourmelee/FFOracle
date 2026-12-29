@@ -15,7 +15,7 @@ attack, 255 in all 128 records of the disc [HIGH: read]; `raw` writes it back as
 places of the magic menu, and from the main program the bits of the elements and the six orders of that menu.
 Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the disc.
 """
-import argparse, json, os, random, sys
+import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff7_psx as F
 
@@ -55,8 +55,91 @@ REST = 1272, 2960, ({'at': 1275, 'name': 'unread_1275', 'type': 'u8'}, {'at': 29
 #: (docs/games/ff7-psx.md) [HIGH]; a number of the bag is 9 bits, how many 7 bits, FFFFh nothing (the schema's save.items) [HIGH];
 #: 99 of one is what the game lets a player have [MEDIUM: from play; the routine that adds an item is not read here].
 BAG = ('items', 0, 128, 99), ('weapons', 128, 128, 99), ('armour', 256, 32, 99), ('accessories', 288, 32, 99)
-NEUTRAL = {'bag': ({'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, 'Which tables lie in the bag, and under which numbers', 'items'),
+NEUTRAL = {'look': (None, 'A game\'s own look of the menus: the window\'s colours, its frame and the hand in icons/, the inks', 'the provider of the slot look'), 'bag': ({'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, 'Which tables lie in the bag, and under which numbers', 'items'),
            'starting_bag': ({'slot': 'u16', 'number': 'u16', 'count': 'u8'}, 'What the bag of a new game holds, place for place (from new_game.items)', 'items')}
+
+
+#: A game's own look of the menus, as a table any game can bring (read by the provider of the slot `look`): one row. The window is
+#: filled from four colours at its corners and framed by the picture `frame` in icons/: a square of `corner`, 1 and `corner` dots, whose
+#: corners are drawn as they are and whose middle lines are drawn along the edges; the filling begins `inset` dots inside. `hand` is the
+#: picture that points at the chosen line. The inks are for plain words, headings, words that are less important, and the shadow
+#: under every letter (`ink_shadow` is empty when the look has none).
+LOOK = {'name': 'text', 'frame': 'text', 'corner': 'u8', 'inset': 'u8', 'corners': 'list:u8', 'hand': 'text', 'ink': 'list:u8', 'ink_heading': 'list:u8', 'ink_dim': 'list:u8',
+        'ink_shadow': 'list:u8'}
+
+
+def png(wide, high, rgba):
+    """A picture as the bytes of a PNG file."""
+    import zlib
+    part = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    rows = b''.join(b'\0' + bytes(rgba[4 * wide * y:4 * wide * (y + 1)]) for y in range(high))
+    return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', wide, high, 8, 6, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows, 9)) + part(b'IEND', b'')
+
+
+def write_icons(folder, pictures):
+    """icons/NAME.png for each picture (wide, high, RGBA)."""
+    os.makedirs(os.path.join(folder, 'icons'), exist_ok=True)
+    for name, (wide, high, rgba) in pictures.items():
+        with open(os.path.join(folder, 'icons', name + '.png'), 'wb') as f: f.write(png(wide, high, rgba))
+
+
+def window_sheets(g):
+    """INIT/WINDOW.BIN: gzip parts, each behind six bytes that begin with its length (docs/games/ff7-psx-menus.md). The first is the sheet
+    of the window, the marks and the digits, the second the letters; both are pictures with lists of 16 colours."""
+    import zlib
+    b = g.read('INIT/WINDOW.BIN'); p = 0; out = []
+    while p + 6 < len(b) and int.from_bytes(b[p:p + 2], 'little'): n = int.from_bytes(b[p:p + 2], 'little'); out.append(zlib.decompress(b[p + 6:p + 6 + n], 31)); p += 6 + n
+    def sheet(t):
+        at = 8; n = int.from_bytes(t[at:at + 4], 'little'); _x, _y, w, h = struct.unpack_from('<4H', t, at + 4); colours = struct.unpack_from('<%dH' % (w * h), t, at + 12)
+        at += n; _x, _y, w, h = struct.unpack_from('<4H', t, at + 4); d = t[at + 12:at + 12 + 2 * w * h]
+        return [colours[i:i + 16] for i in range(0, len(colours), 16)], 4 * w, h, bytes(v >> s & 15 for v in d for s in (0, 4))
+    return [sheet(t) for t in out[:2]]
+
+
+def _rgb(v): return tuple((v >> s & 31) * 255 // 31 for s in (0, 5, 10))    # 5 bits a colour, as the PlayStation holds them
+
+
+def look(g, book):
+    """(the table `look`, {name: (wide, high, RGBA)}) for VII from the owner's disc, as the recipe's part `look` says: the frame's pieces and
+    the hand cut from the window's sheet (where they lie was found by eye [MEDIUM]; the frame's three lines are grey, light and dark,
+    downwards and to the right on every side, with the sheet's first list of colours), the four colours of a window from the main program (80049208: the blue every new
+    game shows; found by its values, the routine that reads them is not read [MEDIUM]; which corner each is, from play [MEDIUM]), and
+    the inks from the lists of colours of the letters [HIGH: docs/games/ff7-psx-menus.md]."""
+    (colours, wide, _high, dots), (inks, _w, _h, _d) = window_sheets(g)
+    def cut(x, y, w, h, c):
+        out = bytearray()
+        for j in range(y, y + h):
+            for i in range(x, x + w): v = dots[j * wide + i]; out += bytes((*_rgb(colours[c][v]), 255)) if v else b'\0\0\0\0'
+        return w, h, out
+    f = book['frame']; n = f['corner']; side = 2 * n + 1; frame = bytearray(4 * side * side)
+    def lay(piece, x, y):
+        w, h, rgba = cut(*f['pieces'][piece], f['colours'])
+        for j in range(h): frame[4 * ((y + j) * side + x):4 * ((y + j) * side + x + w)] = rgba[4 * j * w:4 * (j + 1) * w]
+    for piece, x, y in (('top_left', 0, 0), ('top', n, 0), ('top_right', n + 1, 0), ('left', 0, n), ('right', n + 1, n), ('bottom_left', 0, n + 1), ('bottom', n, n + 1), ('bottom_right', n + 1, n + 1)): lay(piece, x, y)
+    h = book['hand']; at = int(book['corners']['address'], 16) - 0x80010000
+    ink = lambda which: list(_rgb(inks[2 * book[which]['letters']][book[which]['colour']]))            # every second list of the letters' colours is empty
+    row = {'name': book['name'], 'frame': f['icon'], 'corner': n, 'inset': f['inset'], 'corners': list(g.main[at:at + 12]), 'hand': h['icon'],
+           'ink': ink('ink'), 'ink_heading': ink('ink_heading'), 'ink_dim': ink('ink_dim'), 'ink_shadow': ink('ink_shadow')}
+    source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'INIT/WINDOW.BIN and the main program of the owner\'s disc, by data/ff7_module_recipe.json'}
+    return {'table': 'look', 'source': source, 'columns': dict(LOOK), 'rows': [row]}, {f['icon']: (side, side, bytes(frame)), h['icon']: cut(*h['piece'], h['colours'])}
+
+
+def made_up_look():
+    """A look of no game: a frame of two lines with cut corners, a pointer of three dots more a row, a window from green to violet."""
+    n = 3; side = 2 * n + 1; frame = bytearray(4 * side * side)
+    for y in range(side):
+        for x in range(side):
+            edge = min(x, y, side - 1 - x, side - 1 - y); far = (x in (0, side - 1)) + (y in (0, side - 1))
+            if far == 2 or edge > 1: continue
+            frame[4 * (y * side + x):4 * (y * side + x) + 4] = bytes((240, 240, 200, 255) if edge == 0 else (90, 80, 60, 255))
+    hand = bytearray(4 * 8 * 7)
+    for y in range(7):
+        for x in range(8):
+            if x <= 2 * (3 - abs(y - 3)) + 1: hand[4 * (y * 8 + x):4 * (y * 8 + x) + 4] = bytes((250, 220, 90, 255))
+    row = {'name': 'Example look', 'frame': 'frame', 'corner': n, 'inset': 2, 'corners': [20, 90, 60, 40, 30, 110, 10, 40, 30, 50, 10, 70], 'hand': 'pointer',
+           'ink': [240, 240, 220], 'ink_heading': [250, 200, 90], 'ink_dim': [150, 160, 150], 'ink_shadow': []}
+    source = {'game': 'example', 'edition': 'made up for this page', 'from': 'made up by tools/ff7_module_tables.py'}
+    return {'table': 'look', 'source': source, 'columns': dict(LOOK), 'rows': [row]}, {'frame': (side, side, bytes(frame)), 'pointer': (8, 7, bytes(hand))}
 
 
 def bag_of(words):
@@ -114,7 +197,7 @@ def plan(schema):
         t = layout(schema, name)[0]
         lines.append('  %-16s %3d rows  %s (read by %s)\n      %s' % (name, rows or t['count'], t['label'], READ_BY[name], ', '.join('%s %s' % kv for kv in columns(schema, name).items())))
     lines.append('and %d tables no kernel has in that form, written from those:' % len(NEUTRAL))
-    for name, (cols, label, reader) in NEUTRAL.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in cols.items())))
+    for name, (cols, label, reader) in NEUTRAL.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in (cols or LOOK).items())))
     return '\n'.join(lines)
 
 
@@ -237,7 +320,7 @@ def made_up(schema, seed=1):
         for row in out[name]['rows']:
             for column, table in (('weapon', 'weapons'), ('armour', 'armour'), ('accessory', 'accessories')):
                 if row[column] != 255 and row['who'] < 16: out[table]['rows'][row[column]]['characters'] |= 1 << row['who']
-    out.update(neutral(out, MADE_UP_BAG))
+    out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]
     return out
 
 

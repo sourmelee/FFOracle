@@ -145,6 +145,7 @@ def load(folder):
         need(len(start['party']) <= rules['party']['active'] + rules['party']['reserve'], 'start.party has more characters than the party holds')
         if 'map' in start: need(start['map'] in all_maps, f'start.map: there is no map {start["map"]!r} in maps/')
     figures(folder, tables, start)
+    look(folder, tables)
     return m, tables
 
 
@@ -293,6 +294,31 @@ def png_size(path):
     with open(path, 'rb') as f: head = f.read(24)
     need(len(head) == 24 and head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR', f'{os.path.basename(path)} is not a PNG')
     return struct.unpack('>II', head[16:24])
+
+
+#: the table `look`: a game's own look of the menus, its pictures in icons/NAME.png (format.md)
+LOOK_COLUMNS = {'name': ('text',), 'frame': ('text',), 'corner': ('u8',), 'inset': ('u8',), 'corners': ('list', 'u8'), 'hand': ('text',), 'ink': ('list', 'u8'),
+                'ink_heading': ('list', 'u8'), 'ink_dim': ('list', 'u8'), 'ink_shadow': ('list', 'u8')}
+
+
+def look(folder, tables):
+    """The table `look` against the pictures in icons/."""
+    t = tables.get('look')
+    if t is None: return
+    for column, kind in LOOK_COLUMNS.items(): need(t['kinds'].get(column) == kind, f'table look: column {column} must be {":".join(kind)}')
+    need(len(t['rows']) == 1, 'table look: a module has one look, one row')
+    row = t['rows'][0]
+    for column in ('frame', 'hand'):
+        name = row[column]
+        need(FILE.match(name + '.png') and not FFD_NAMES.match(name + '.png'), f'table look: {name!r} is not a name of a module')
+        need(os.path.isfile(os.path.join(folder, 'icons', name + '.png')), f'table look: icons/{name}.png is not there')
+    side = 2 * row['corner'] + 1
+    need(row['corner'] >= 1 and png_size(os.path.join(folder, 'icons', row['frame'] + '.png')) == (side, side),
+         f'icons/{row["frame"]}.png must be {side} x {side}: a corner of {row["corner"]}, one line of each edge, a corner')
+    need(row['inset'] <= row['corner'], 'table look: the filling begins inside the corner')
+    need(len(row['corners']) == 12, 'table look: corners are four colours of red, green and blue: top left, top right, bottom left, bottom right')
+    for column in ('ink', 'ink_heading', 'ink_dim'): need(len(row[column]) == 3, f'table look: {column} is red, green and blue')
+    need(len(row['ink_shadow']) in (0, 3), 'table look: ink_shadow is red, green and blue, or empty')
 
 
 def figures(folder, tables, start):
@@ -531,6 +557,17 @@ def self_test():
         with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
     for edit in (figure_row(cell_h=40), figure_row(cell_w=30), figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), figure_row(foot_y=49),
                  figure_row(name='nobody'), figure_row(name='fldchr13_0'), nobody, lambda folder: os.remove(os.path.join(folder, 'figures', 'walker.png'))):
+        tried(edit=edit)
+    # --- a look: its pictures must be there, the frame of the size its corner says, the colours whole
+    def look_row(**change):
+        def edit(folder):
+            path = os.path.join(folder, 'tables', 'look.json')
+            with open(path, encoding='utf-8') as f: t = json.load(f)
+            t['rows'][0].update(change)
+            with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+        return edit
+    for edit in (look_row(corner=2), look_row(inset=4), look_row(corners=[1, 2, 3]), look_row(ink=[1, 2]), look_row(ink_shadow=[1]), look_row(hand='nothing'), look_row(frame='fldchr13_0'),
+                 lambda folder: os.remove(os.path.join(folder, 'icons', 'frame.png'))):
         tried(edit=edit)
     # --- what a provider reads: a table of the ruleset's that is gone, a column that is gone, a column of another kind
     def table_edit(name, change):

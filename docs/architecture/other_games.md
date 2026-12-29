@@ -400,7 +400,7 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   module's rules read (FFSentinel's `data/module_providers.json` lists the columns; `module_check.py` refuses a module without them),
   each a table of the kernel or of the main program under the name and with the columns of FFSentinel's schema (`ff7_module_tables.py`,
   copied unchanged), and two tables of characters' records, each of the nine as they join (the disc's menu of names) and the nine places of a
-  new game (the kernel), the rest of what a new game begins with, and the bag as a table of its own: 20 tables with 798 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
+  new game (the kernel), the rest of what a new game begins with, the bag as a table of its own, and the game's own look of the menus (the table `look`; the window's frame and the hand in `icons/`): 21 tables with 799 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
   `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
   figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with

@@ -148,7 +148,13 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> lis
     listed, sources = {"figures": "tables/figures.json"}, list(module["sources"])
     from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
     writer = ffsentinel.tool("ff7_module_tables")
-    made = tables if tables is not None else writer.tables(ffsentinel.tool("ff7_psx").Game(str(disc)))
+    if tables is not None:                                   # made-up tables bring a made-up look
+        made, icons = tables, writer.made_up_look()[1] if "look" in tables else {}
+    else:                                                    # the game's own look: the window's colours, its frame and the hand from the disc
+        g = ffsentinel.tool("ff7_psx").Game(str(disc))
+        made = writer.tables(g)
+        made["look"], icons = writer.look(g, book["look"])
+    writer.write_icons(str(out), icons)
     who = made["characters"]
     for n, c in enumerate(book["characters"]):
         if n >= len(who["rows"]) or who["rows"][n]["name"] != c["name"]:

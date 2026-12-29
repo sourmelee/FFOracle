@@ -262,5 +262,100 @@
   },
   "poses_about": "Each cell lists poses of the hero's theatre figure (then of the figure in battle) as [move, frame], the first that is there. step n is the n-th stride of the walk to the side: every frame of walk that is not the standing pose, each once, and while that is fewer than two, the first frame of attack, which is the same stride with the arm drawn back (FFOracle ffd/titles/ffrk/port.py, side_steps). Record Keeper draws one stride to the side for 141 of its 143 heroes that turn round [HIGH: counted on the dump 2026-12-29]; with it in both cells, or with the standing pose in one, the walk shows a pose twice (owner, 2026-12-29).",
   "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
+ },
+ "look": {
+  "about": "Final Fantasy VII's own look of the menus, cut from the owner's disc. Where the pieces lie on the window's sheet (INIT/WINDOW.BIN, first part) was found by eye [MEDIUM]: a whole small frame stands at 0,232 and its lower edge at 16,228; each piece is x, y, wide, high.",
+  "name": "Final Fantasy VII",
+  "frame": {
+   "icon": "window",
+   "colours": 0,
+   "corner": 4,
+   "inset": 3,
+   "pieces": {
+    "top_left": [
+     0,
+     232,
+     4,
+     4
+    ],
+    "top": [
+     5,
+     232,
+     1,
+     4
+    ],
+    "top_right": [
+     12,
+     232,
+     4,
+     4
+    ],
+    "left": [
+     0,
+     236,
+     4,
+     1
+    ],
+    "right": [
+     12,
+     236,
+     4,
+     1
+    ],
+    "bottom_left": [
+     16,
+     228,
+     4,
+     4
+    ],
+    "bottom": [
+     22,
+     228,
+     1,
+     4
+    ],
+    "bottom_right": [
+     28,
+     228,
+     4,
+     4
+    ]
+   }
+  },
+  "hand": {
+   "icon": "hand",
+   "colours": 1,
+   "piece": [
+    224,
+    8,
+    24,
+    16
+   ]
+  },
+  "corners": {
+   "address": "0x80049208",
+   "order": [
+    "top left",
+    "top right",
+    "bottom left",
+    "bottom right"
+   ]
+  },
+  "ink": {
+   "letters": 7,
+   "colour": 3
+  },
+  "ink_heading": {
+   "letters": 5,
+   "colour": 3
+  },
+  "ink_dim": {
+   "letters": 0,
+   "colour": 3
+  },
+  "ink_shadow": {
+   "letters": 7,
+   "colour": 1
+  }
  }
 }
