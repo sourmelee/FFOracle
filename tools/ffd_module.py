@@ -16,7 +16,7 @@ under names of its own, never under the names of the game's files:
 (``schemas/ffd_android_boot_data.json``: every byte of a record is a field): scenarios, magic, abilities, commands, items, jobs, fusions,
 levels, monsters, magic_links, weapon_motions, motions. Magic, abilities, commands, items and jobs have a column ``help``, the game's own
 description, which the menu shows. ``characters`` is ``chara_set.dat`` (what each of the 21 begins a new game with,
-``GameClass::ReadStartData``); ``figures`` and ``maps`` say what this tool wrote; ``bag`` and ``starting_bag`` are what the provider
+``GameClass::ReadStartData``); ``figures``, ``outfits`` (who looks how in which job) and ``maps`` say what this tool wrote; ``bag`` and ``starting_bag`` are what the provider
 ``items`` reads (a new game's bag is not read yet and left empty).
 
 **Maps** are the game's own (``FieldClass::LoadMapInfo``, ``ffd.field.map_header``): the layers with tiles in their order, those up to the
@@ -28,7 +28,8 @@ map's overhead threshold under the figures. A tile word of the game (sheet slot 
 layer), counters, squares that hurt or hide, layers that wrap (those maps are not written).
 
 **Figures.** A party member's field sheet holds 48 x 48 cells; ``field_anm.dat`` (entry 1) says which cells a walk shows and for how long.
-The module's sheet is four rows (up, down, left, right; the game draws right as left mirrored) of three cells: standing, stride, stride.
+The module's sheets are the game's own, which every other module follows. A member in a job has one more: the walk is their own, the battle
+the job's; the table ``outfits`` names it.
 
 Read-only on the inputs. The module is your game: write it outside every repository, such as ``modules/ffd`` beside FFSeraph.
 """
@@ -204,22 +205,22 @@ class Game:
             abilities, spells = learned[r["id"]] if r["id"] < len(learned) else ([], [])
             right, left, head, body, accessory = (r["equipment"] + [0] * 5)[:5]
             rows.append({"name": english.get(r["id"], ""), "name_ja": r["name"], "job": r["job"], "level": r["level"],
-                         "strength": r["attrs"][0], "speed": r["attrs"][1], "vitality": r["attrs"][2], "intellect": r["attrs"][3],
-                         "mind": r["attrs"][4], "unknown_9": r["attrs"][5], "unknown_10": r["attrs"][6], "left_handed": r["hand"],
+                         **dict(zip(("hp", "mp", "strength", "speed", "vitality", "intellect", "mind"), r["attrs"])), "left_handed": r["hand"],
                          "right_hand": right, "left_hand": left, "head": head, "body": body, "accessory": accessory,
                          "equipment_lock": r["equip_lock"], "slot_abilities": list(r["abilities"]), "learned_abilities": list(abilities),
                          "learned_spells": list(spells), "sheet": r["f186"], "sheet_variant": r["f187"], "unknown_0": r["f173"],
-                         "unknown_1": r["f174"], "unknown_37": r["f188"], "unknown_38": r["f189"], "unknown_39": r["f190"],
-                         "unknown_40": r["f191"], "figure": figures.get((r["f186"], r["f187"]))})
-        columns = {"name": "text", "name_ja": "text", "job": "ref:jobs", "level": "u8", "strength": "u8", "speed": "u8", "vitality": "u8",
-                   "intellect": "u8", "mind": "u8", "unknown_9": "u8", "unknown_10": "u8", "left_handed": "u8", "right_hand": "ref:items",
+                         "side_mask": r["f174"], "unknown_37": r["f188"], "unknown_38": r["f189"], "unknown_39": r["f190"],
+                         "job_system": r["f191"], "figure": figures.get((r["f186"], r["f187"]))})
+        columns = {"name": "text", "name_ja": "text", "job": "ref:jobs", "level": "u8", "hp": "u8", "mp": "u8", "strength": "u8", "speed": "u8",
+                   "vitality": "u8", "intellect": "u8", "mind": "u8", "left_handed": "u8", "right_hand": "ref:items",
                    "left_hand": "ref:items", "head": "ref:items", "body": "ref:items", "accessory": "ref:items", "equipment_lock": "u8",
                    "slot_abilities": "list:u16", "learned_abilities": "list:u16", "learned_spells": "list:u16", "sheet": "u8",
-                   "sheet_variant": "u8", "unknown_0": "u8", "unknown_1": "u8", "unknown_37": "u8", "unknown_38": "u8", "unknown_39": "u8",
-                   "unknown_40": "u8", "figure": "ref:figures"}
+                   "sheet_variant": "u8", "unknown_0": "u8", "side_mask": "u8", "unknown_37": "u8", "unknown_38": "u8", "unknown_39": "u8",
+                   "job_system": "u8", "figure": "ref:figures"}
         return {"table": "characters", "columns": columns, "rows": rows, "source": {
-            **EDITION, "from": "chara_set.dat: what each character begins a new game with (GameClass::ReadStartData); the five values are "
-                               "the bytes of the file, the game works a character's values out from level and job; name: FFOracle's list"}}
+            **EDITION, "from": "chara_set.dat: what each character begins a new game with (GameClass::ReadStartData); hp to mind: what is "
+                               "added to what level and job give (docs/formats/job_progression.md, 8.1); side_mask: 1 Light, 2 Dark; job_system, bit 0: "
+                               "can change jobs; name: FFOracle's list"}}
 
     # ------------------------------------------------------------------ figures
     def walk(self) -> dict:
@@ -353,7 +354,7 @@ def plan() -> str:
     for name in RECORDS:
         section = next(s for s in schema["sections"] if s["name"] == name)
         lines.append(f"  {name}: {sum(len(f['name']) if isinstance(f['name'], list) else 1 for f in section['fields'])} columns, name, name_ja" + (", help" if name in HELP else ""))
-    lines += ["  characters: chara_set.dat, what each begins a new game with", "  figures, maps: what this tool wrote",
+    lines += ["  characters: chara_set.dat, what each begins a new game with", "  figures, outfits, maps: what this tool wrote",
               "  bag, starting_bag: the bag of the provider items (a new game's bag is not read yet)",
               "maps: the game's own layers and tiles; walls by the game's rule of passing, square by square",
               "figures: the characters' own sheets as they are, and each of the eight in each job (NAME-JOB: the own walk, the job's battle)",
@@ -423,7 +424,7 @@ def build(source, out: Path, maps="start", log=print) -> dict:
                      "columns": {"number": "u32", "group": "u8", "id": "u16", "name": "text", "map": "text", "width": "u16", "height": "u16", "song": "u8",
                                  "battle_song": "u8", "encounters": "u8", "battle_background": "u8", "battle_background_variant": "u8"}, "rows": rows}}
     # --- who walks
-    walk, figures, figure_rows, raw = game.walk(), {}, [], game.need("chara_set.dat")
+    walk, figures, figure_rows, outfits, raw = game.walk(), {}, [], [], game.need("chara_set.dat")
     from ffd.characters.parser import parse_chara_set_android
     from ffd.constants import CHARA_TABLE
     english, taken = {number: name for number, _ja, name, *_ in CHARA_TABLE}, set()
@@ -453,8 +454,15 @@ def build(source, out: Path, maps="start", log=print) -> dict:
             if dressed is not None:
                 dressed.save(out / "figures" / f"{name}-{called}.png")
                 counted["members in a job"] += 1
+                outfits.append({"character": r["id"], "job": number, "figure": f"{name}-{called}"})
     made["figures"] = {"table": "figures", "source": {**EDITION, "from": "the characters' own sheets fldchrN_V as they are; walk: field_anm.dat, entry 1"},
                        "columns": {"name": "text", "walk": "list:u8", "ticks": "u8"}, "rows": figure_rows}
+    own = len(figure_rows)
+    for row in outfits:                                                     # their rows come after the characters' own
+        figure_rows.append({"name": row["figure"], "walk": walk["walk"], "ticks": walk["ticks"]})
+        row["figure"] = len(figure_rows) - 1
+    made["outfits"] = {"table": "outfits", "source": {**EDITION, "from": "who looks how in which job: the sheet of the job's record (model, model_kind) in the member's colours; without a row a member keeps their own"},
+                       "columns": {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, "rows": outfits}
     made["characters"] = game.characters(figures)
     for name in RECORDS:
         made[name] = game.records(name)
@@ -475,7 +483,7 @@ def build(source, out: Path, maps="start", log=print) -> dict:
                             "columns": {"slot": "u16", "number": "u16", "count": "u8"}, "rows": []}
     for name, table in made.items():
         (out / "tables" / f"{name}.json").write_text(json.dumps(table, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
-    counted["tables"], counted["rows"], counted["figures"] = len(made), sum(len(t["rows"]) for t in made.values()), len(figure_rows)
+    counted["tables"], counted["rows"], counted["figures"] = len(made), sum(len(t["rows"]) for t in made.values()), own
     who = made["characters"]["rows"]
     for row in MODULE["start"]["party"]:
         if row >= len(who) or who[row]["figure"] is None:

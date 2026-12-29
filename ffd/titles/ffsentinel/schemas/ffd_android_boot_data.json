@@ -784,12 +784,13 @@
      "type": "u8",
      "rt": "0x1a0c8",
      "name": [
-      "detail_12",
+      "start_job_cap",
       "detail_13"
      ],
      "count": 2,
-     "meaning": "no reader found",
-     "confidence": "LOW"
+     "meaning": "new game: how far every member may master each job (3); of the second no reader was found",
+     "confidence": "HIGH",
+     "cite": "InitGameData writes it to the 20 caps of every member (FFOracle docs/formats/job_progression.md, 2.3)"
     },
     {
      "at": 35,

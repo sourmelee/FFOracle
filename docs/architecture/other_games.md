@@ -393,6 +393,11 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   `seraph_neutral_walls`], the members' sheets as the game has them (walk by `field_anm.dat` entry 1) and 101 more of a member in a job, the game's descriptions through `ffd.text.system_message` (column `help`), the menu's
   hand from the interface sheet (`icons/hand.png`). Its ruleset is named `dimensions`; `ffd` on a card stays
   FFSeraph's own core.
+  The table `outfits` says which of the 101 sheets a member wears in a job; a member's seven own numbers are the bytes `ReadStartData` puts at
+  +0x3c to +0x4c (`docs/formats/job_progression.md`, 8) [HIGH: FFSeraph's new-game values equal the sealed core's for all 21 characters].
+- **`tools/ffd_module_vectors.py`**: `--program OUT` writes `tests/fixtures/job_oracle_vectors.json` (the original program's answers) as lines of numbers for
+  FFSeraph's `seraph_neutral_ffd_tests`; `MODULE --out OUT` asks `ffd.jobs.progression` about a module's own tables; `--example FOLDER --like MODULE` writes a
+  small module with made-up tables and names (its map and pictures lent by FFSentinel's example).
 - **`tools/ff7_module.py`** (this repository's own, because it draws with the Record Keeper reader): builds the module `ff7` from the
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their
   sheets of tiles and hand-written walls, the nine heroes' sheets (through `ffd/titles/ffrk/port.py`, which makes Dimensions' own layout; a hero who cannot turn round gets the battle figure for the walk), the tables `figures` and

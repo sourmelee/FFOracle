@@ -27,7 +27,7 @@ is used only for *corroboration* inside FFOracle (`corpus-attack`, `corpus-statu
 | file | schema id | what one record is | replay |
 |---|---|---|---|
 | `bsc_vm_vectors.json` | `fforacle.bsc.vm/1` | one battle-script instruction executed by the original VM: program bytes, actor/battle state, the state afterwards | `ffd.bsc.vm` (see `tests/test_bsc.py`) |
-| `job_oracle_vectors.json` | `fforacle.jobs.progression/1` | one AP / job-level / ability-list call | `tests/test_job_progression.py` |
+| `job_oracle_vectors.json` | `fforacle.jobs.progression/1` | one AP / job-level / ability-list call | `tests/test_job_progression.py`; as lines of numbers for FFSeraph's game modules `tools/ffd_module_vectors.py --program` |
 | `battle_oracle_vectors.json` | `fforacle.battle.routines/1` | one resolution routine (65 families): `state` (battle + actors + tables), `args`, `expect` (return value, RNG draws used, changed BattleClass scalars, changed actor bytes, hook order) — plus `equip` (SetMemberEquipStatus) and `loaders` (body → struct byte maps) | `ffd.battle.vectors.replay` / `replay_equip` |
 | `command_oracle_vectors.json` | `fforacle.battle.command_menu/1` | one command-menu / Memorandom / Memory-pool call | `ffd.battle.vectors.replay_game` |
 | `shop_oracle_vectors.json` | `fforacle.shops/1` | one money / bag / shop-screen call | `ffd.shops.vectors.replay` |

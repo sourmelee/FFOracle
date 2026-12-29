@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``).
+
+    python tools/ffd_module_vectors.py --program OUT                      the original program's own answers
+    python tools/ffd_module_vectors.py MODULE [--out OUT] [--cases 300] [--seed 7]
+    python tools/ffd_module_vectors.py --example FOLDER --like MODULE     a small module with made-up tables of the same names
+
+**--program** rewrites ``tests/fixtures/job_oracle_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up
+tables; ``tools/job_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
+(``ffd.jobs.progression``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
+your built ``modules/ffd`` on your machine. ``--like`` lends the example its map, sheet of tiles and figure.
+
+A line is a case: who is asked, the question, what goes in, ``=``, what must come out. A list stands as its length and its members.
+
+    program gains FLAGS (COST KIND WHAT)*20 LEVEL MOST POINTS MORE [KNOWN*] [ABILITY*] [SPELL*] = ROSE LEVEL POINTS [KIND WHAT ...] [ABILITY*] [SPELL*]
+        KNOWN: abilities the whole party has learned, which count as known
+    program may FLAGS (COST KIND WHAT)*20 LEVEL MOST = 0 or 1
+    program worth HP MP STAT SHARE*7 JOBLEVEL OWN*7 = VALUE*7
+    program slots NUMBER SLOTS FLAGS (COST KIND WHAT)*20 LEVEL = SLOTS
+    program innate INNATE*6 [FAMILY STEP FLAGS ...] [LEARNED*] = [ABILITY*]
+    program selects [COST FAMILY STEP COMMAND RANKS FLAGS ...] [MASK*] [LEARNED*] [CANDIDATE*] = [CHOSEN*] OPENS*20 [COMMAND*]
+    program mastered SIDE [FLAGS SIDE LEVEL ...] = 0 or 1
+    program level [TOTAL*] EXPERIENCE = INDEX              program adds [TOTAL*] EXPERIENCE MORE = EXPERIENCE
+
+    ffd-levels start C = LEVEL EXPERIENCE OWN*7            ffd-levels experience C LEVEL = E      ffd-levels level C E = LEVEL
+    ffd-levels gain C EXPERIENCE MORE = EXPERIENCE LEVEL ROSE
+    ffd-jobs start C = JOB MOST CHANGES [ABILITY*] [SPELL*]
+    ffd-jobs offers C [KNOWN JOB*] = [JOB*]                ffd-jobs lessons J = (COST KIND WHAT)*20, nothing without levels
+    ffd-jobs worth C LEVEL JOB JOBLEVEL ADDED*7 = VALUE*7 SLOTS
+    ffd-jobs gain C JOB LEVEL MOST POINTS MORE [ABILITY*] [SPELL*] = LEVEL POINTS LEVELS [KIND WHAT ...] [ABILITY*] [SPELL*]
+    ffd-jobs takes C JOB JOBLEVEL*20 [KNOWN JOB*] [ABILITY*] [SPELL*] = [ABILITY*] [SPELL*]
+    ffd-jobs can C JOB [ABILITY*] [SPELL*] = [INNATE*] [COMMAND*]
+Values: hp, mp, strength, speed, vitality, intellect, mind.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from ffd.jobs import progression as P  # noqa: E402
+
+CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
+PROGRAM = ROOT / "tests" / "fixtures" / "job_oracle_vectors.json"
+OWN = ("hp", "mp", "strength", "speed", "vitality", "intellect", "mind")
+SHARES = ("hp_pct", "mp_pct", "str_pct", "spd_pct", "vit_pct", "int_pct", "mnd_pct")
+HELD = P.MEMBER_JOB_SLOTS
+
+
+def row(values) -> list:
+    values = list(values)
+    return [len(values), *values]
+
+
+def pairs(values) -> list:
+    values = [x for pair in values for x in pair]
+    return [len(values), *values]
+
+
+def line(who, question, given, answer) -> str:
+    return f"{who} {question} {' '.join(str(int(x)) for x in given)} = {' '.join(str(int(x)) for x in answer)}".rstrip()
+
+
+# ---------------------------------------------------------------- the program
+def lessons(job) -> list:
+    return [x for entry in job[6] for x in entry]
+
+
+def from_program() -> list[str]:
+    out = []
+    for c in json.loads(PROGRAM.read_text(encoding="utf-8"))["cases"]:
+        fn = c["fn"]
+        if fn in ("AddAp", "IsMemberAddApEnable", "SetJobStatus"):
+            m = c["member"]
+            number = m["job"]
+            job, level = c["jobs"][number], m["lv"][number]
+        if fn == "AddAp":
+            after = c["after"]
+            out.append(line("program", "gains", [job[8], *lessons(job), level, m["cap"][number], m["ap"][number], c["ap"], *row(c["shared"]), *row(m["ab"]), *row(m["mg"])],
+                            [c["ret"], after["lv"][number], after["ap"][number], *pairs(c["learned"]), *row(after["ab"]), *row(after["mg"])]))
+        elif fn == "IsMemberAddApEnable":
+            out.append(line("program", "may", [job[8], *lessons(job), level, m["cap"][number]], [c["ret"]]))
+        elif fn == "SetJobStatus":
+            hp, mp, stat, _exp = c["rows"][c["level_index"]]
+            b = {int(k, 16): v for k, v in c["bonus"].items()}
+            own = [b[0x3C] + b[0x40], b[0x3E] + b[0x42], *(b[k] for k in range(0x44, 0x4E, 2))]
+            for at, answer in ((level if job[8] & 1 else 0, c["final"]), (0, c["plain"])):
+                out.append(line("program", "worth", [hp, mp, stat, *job[2], at, *own], answer))
+            out.append(line("program", "slots", [number, job[4], job[8], *lessons(job), level], [c["capacity"]]))
+            out.append(line("program", "level", [*row(r[3] for r in c["rows"]), c["exp"]], [c["level_index"]]))
+        elif fn == "InitMemberAbilitySlot":
+            job = c["jobs"][c["member"]["job"]]
+            out.append(line("program", "innate", [*job[5], *row(x for d in c["defs"] for x in (d[1], d[2], d[5])), *row(sorted({*c["shared"], *c["member"]["ab"]}))], row(c["innate"])))
+        elif fn == "Passives":
+            known = {c["magic"][s][0] for s in c["known_magic"]}
+            asked = [1, *c["innate"], *c["slots"][:c["capacity"]], *c["item_abilities"],
+                     *(u for u, d in enumerate(c["defs"]) if d[5] & 1 and d[3] and any(c["cmds"][d[3]] >> (k & 31) & 1 for k in known))]
+            out.append(line("program", "selects", [*row(x for d in c["defs"] for x in d), *row(c["cmds"]), *row(c["learned"]), *row(asked)],
+                            [*row(c["selected"]), *c["levels"], *row(c["commands"])]))
+        elif fn == "IsJobAllMaster" and c["member"]["sys"]:
+            out.append(line("program", "mastered", [c["member"]["side"], *row(x for j, level in zip(c["jobs"], c["member"]["lv"]) for x in (j[8], j[0], level))], [c["ret"]]))
+        elif fn in ("AddExp", "LevelUp") and 0 <= c["slot"] < (9 if fn == "AddExp" else 8):
+            who = P.party_member_index(c["party"], c["side"], c["slot"])
+            if who == -1:
+                continue
+            exp, level = c["members"][str(who)]
+            if fn == "AddExp":
+                out.append(line("program", "adds", [*row(c["thresholds"]), exp, c["gained"]], [c["exp_after"][str(who)]]))
+            elif who < 24:
+                level -= 256 if level & 128 else 0
+                index = P.level_of_exp(c["thresholds"], exp)
+                assert int(index > level) == c["ret"]                       # the program's answer: it rose
+                out.append(line("program", "level", [*row(c["thresholds"]), exp], [index]))
+    return out
+
+
+# ------------------------------------------------------- the reference on a module
+class Module:
+    def __init__(self, folder: Path):
+        rows = lambda name: json.loads((folder / "tables" / f"{name}.json").read_text(encoding="utf-8"))["rows"]
+        self.people, self.levels, self.magic = rows("characters"), rows("levels"), rows("magic")
+        self.totals = [r["exp"] for r in self.levels]
+        self.jobs = [P.JobRecord(i, "", r["side_mask"], (0, 0, 0, 0), 0, tuple(r[k] for k in SHARES), 0, r["base_slots"], tuple(r[f"innate_{k}"] for k in range(1, 7)),
+                                 tuple(P.LearnEntry(r[f"ap_{k}"], r[f"learn_kind_{k}"], r[f"learn_{k}"]) for k in range(1, 21)), r["menu_order"], r["job_flags"])
+                     for i, r in enumerate(rows("jobs"))]
+        self.abilities = [P.AbilityDef(i, "", r["cost"], 0, 0, 0, r["category"], r["priority"], r["command"], r["rank"], 0, 0, 0, r["flags130"], (0, 0), (0, 0), 0, 0)
+                          for i, r in enumerate(rows("abilities"))]
+        self.commands = [P.CommandDef(i, "", 0, 0, 0, 0, 0, 0, 0, 0, r["category_mask"], 0, 0, 0, 0, 0, 0) for i, r in enumerate(rows("commands"))]
+        self.links = [(r["magic"], r["known_with"]) for r in rows("magic_links")]
+        self.most = rows("scenarios")[0]["start_job_cap"]
+
+    def knows(self, learned, spell) -> bool:
+        """IsMagicLearn without the party's shared spells: learned, or through a spell it goes with."""
+        if not 0 <= spell < 256:
+            return False
+        if spell in learned:
+            return True
+        return spell < len(self.magic) and 1 <= self.magic[spell]["school"] <= 13 and any(self.knows(learned, w) for s, w in self.links if s == spell)
+
+    def member(self, job, levels=(), most=(), points=0, abilities=(), spells=()):
+        m = P.MemberProgress(job=job, abilities=set(abilities), magic=set(spells))
+        m.job_levels, m.job_caps = list(levels) or [0] * HELD, list(most) or [self.most] * HELD
+        if job < HELD:
+            m.job_ap[job] = points
+        return m
+
+    def worth(self, level, job, job_level, own):
+        r = self.levels[level - 1]
+        J = self.jobs[job]
+        final, _plain = P.job_status_values(r["hp"], r["mp"], r["stat"], J.growth, job_level if J.ap_enabled else 0, bonus_hp=own[0], bonus_mp=own[1], bonus_stats=own[2:])
+        m = self.member(job, [job_level if k == job else 0 for k in range(HELD)]) if job < HELD else None
+        return [*final, P.slot_capacity(J, m) if m else J.base_slots]
+
+    def taught(self, levels, known, abilities, spells):
+        """SetJobStatus(m, true): what the levels of the jobs known have taught is given again."""
+        abilities, spells = set(abilities), set(spells)
+        for j in range(min(HELD, len(self.jobs))):
+            if j in known and self.jobs[j].ap_enabled:
+                for e in self.jobs[j].learn[:levels[j]]:
+                    if e.kind == P.LEARN_ABILITY and 0 <= e.ident < 128:
+                        abilities.add(e.ident)
+                    elif e.kind == P.LEARN_MAGIC and 0 <= e.ident < 256 and not self.knows(spells, e.ident):
+                        spells.add(e.ident)
+        return sorted(abilities), sorted(spells)
+
+    def can(self, job, abilities, spells):
+        J = self.jobs[job]
+        schools = {self.magic[s]["school"] for s in range(min(256, len(self.magic))) if self.knows(spells, s)}
+        chosen = P.collect_passives(J, self.abilities, self.commands, abilities, (), 0, (), schools)
+        return P.innate_abilities(J, self.abilities, abilities), P.battle_commands(chosen, self.abilities)
+
+
+def from_module(m: Module, cases: int, seed: int) -> list[str]:
+    r, out, many = random.Random(seed), [], range(len(m.people))
+    top = len(m.totals)
+    held = [j for j in range(min(HELD, len(m.jobs)))]
+    some = lambda n, chance=.25: sorted(i for i in range(n) if r.random() < chance)
+    for c in many:
+        p = m.people[c]
+        level = max(1, min(p["level"], top))
+        out.append(line("ffd-levels", "start", [c], [level, m.totals[level - 1], *(p[k] for k in OWN)]))
+        out.append(line("ffd-jobs", "start", [c], [p["job"], m.most, p["job_system"] & 1, *row(sorted({a for a in p["learned_abilities"] if a < 128})), *row(sorted({s for s in p["learned_spells"] if s < 256}))]))
+    for level in range(1, top + 1):
+        out.append(line("ffd-levels", "experience", [0, level], [m.totals[level] if level < top else 0]))
+    for e in sorted({0, 1, m.totals[-1] + 5, *(t + d for t in m.totals for d in (-1, 0, 1) if t + d >= 0)}):
+        out.append(line("ffd-levels", "level", [0, e], [P.level_of_exp(m.totals, e) + 1]))
+    for _ in range(cases):
+        level = r.randint(1, top)
+        e = r.randint(m.totals[level - 1], m.totals[level] - 1 if level < top else m.totals[-1])
+        more = r.choice((0, 1, r.randrange(500), r.randrange(m.totals[-1]), 0x7FFFFFFF - e))
+        after = P.add_exp(m.totals, e, more)
+        now = max(level, P.level_of_exp(m.totals, after) + 1)
+        out.append(line("ffd-levels", "gain", [r.choice(many), e, more], [after, now, now - level]))
+    for j, J in enumerate(m.jobs):
+        out.append(line("ffd-jobs", "lessons", [j], [x for e in J.learn for x in (e.threshold, e.kind, e.ident)] if J.ap_enabled else []))
+    for _ in range(cases):
+        c, known = r.choice(many), some(len(held), .7)
+        p = m.people[c]
+        out.append(line("ffd-jobs", "offers", [c, *row(known)], row(P.job_menu(m.jobs, sum(1 << j for j in known), p["side_mask"]) if p["job_system"] & 1 else [])))
+    for _ in range(cases * 2):
+        c, level, job = r.choice(many), r.randint(1, top), r.randrange(len(m.jobs))
+        at = r.randint(0, 20) if job < HELD else 0
+        added = [r.choice((0, 0, r.randrange(60))) for _ in OWN]
+        out.append(line("ffd-jobs", "worth", [c, level, job, at, *added], m.worth(level, job, at, [m.people[c][k] + a for k, a in zip(OWN, added)])))
+    for _ in range(cases * 2):
+        job = r.choice([j for j in held if m.jobs[j].ap_enabled] or held)
+        level = r.randint(0, 20)
+        most = max(level, r.choice((3, 20, r.randint(0, 20))))
+        cost = m.jobs[job].learn[min(level, 19)].threshold
+        points = r.randrange(max(1, cost))
+        more = r.choice((r.randrange(20), r.randrange(1000), max(0, cost - points)))
+        abilities, spells = some(128), some(min(256, len(m.magic)))
+        who = m.member(job, [level if k == job else 0 for k in range(HELD)], [most if k == job else 0 for k in range(HELD)], points, abilities, spells)
+        given = [r.choice(many), job, level, most, points, more, *row(abilities), *row(spells)]
+        got = P.add_ap(m.jobs, who, more, is_magic_learned=lambda mm, s: m.knows(mm.magic, s)) if P.is_member_add_ap_enable(m.jobs[job], who) else P.AddApResult(False, [], 0, [])
+        out.append(line("ffd-jobs", "gain", given, [who.job_levels[job], who.job_ap[job], got.levels_gained, *pairs(got.learned), *row(sorted(who.abilities)), *row(sorted(who.magic))]))
+    for _ in range(cases // 2):
+        c, job = r.choice(many), r.choice(held)
+        levels, known, abilities, spells = [r.choice((0, r.randint(0, 20))) for _ in range(HELD)], some(len(held), .6), some(128, .1), some(min(256, len(m.magic)), .1)
+        after = m.taught(levels, known, abilities, spells)
+        out.append(line("ffd-jobs", "takes", [c, job, *levels, *row(known), *row(abilities), *row(spells)], [*row(after[0]), *row(after[1])]))
+    for _ in range(cases):
+        c, job, abilities, spells = r.choice(many), r.randrange(len(m.jobs)), some(min(128, len(m.abilities))), some(min(256, len(m.magic)), r.choice((0, .02, .2)))
+        innate, commands = m.can(job, abilities, spells)
+        out.append(line("ffd-jobs", "can", [c, job, *row(abilities), *row(spells)], [*row(innate), *row(commands)]))
+    return out
+
+
+# --------------------------------------------------------------- made-up tables
+def example(folder: Path, like: Path) -> None:
+    """A small module of the same tables: every number by chance from a fixed beginning, every name made up."""
+    r = random.Random(20261229)
+    for part in ("maps", "tilesets", "figures", "tables"):
+        (folder / part).mkdir(parents=True, exist_ok=True)
+    for name in ("maps/room.json", "tilesets/room-1.png", "figures/walker.png"):
+        shutil.copyfile(like / name, folder / name)
+    from PIL import Image
+    red, green, blue, alpha = Image.open(like / "figures" / "walker.png").convert("RGBA").split()
+    Image.merge("RGBA", (blue, red, green, alpha)).save(folder / "figures" / "walker-fighter.png")
+    source = {"game": "example", "edition": "made up for this page", "from": "made up by tools/ffd_module_vectors.py of FFOracle"}
+    tables = {}
+
+    def table(name, columns, rows):
+        tables[name] = {"table": name, "source": source, "columns": columns, "rows": rows}
+
+    n, spells, commands = 44, 60, 12
+    abilities = [{"name": f"Ability {i}" if i else "", "help": f"What ability {i} does.", "cost": r.randint(1, 3), "category": r.choice((0, 0, r.randint(1, 5))), "priority": r.randint(0, 5),
+                  "command": r.choice((0, 0, r.randrange(1, commands))), "rank": r.choice((1, 3, 7, 15)), "flags130": r.choice((0, 0, 0, 0, 1, 4, 12))} for i in range(n)]
+    abilities[1].update(name="Attack", category=0, command=1, flags130=0)
+    table("abilities", {"name": "text", "help": "text", "cost": "u8", "category": "u8", "priority": "u8", "command": "u8", "rank": "i16", "flags130": "u8"}, abilities)
+    table("commands", {"name": "text", "category_mask": "u32"}, [{"name": ("", "Attack", "Items", "Defend", "Change")[i] if i < 5 else f"Command {i}", "category_mask": 0 if i < 5 else r.getrandbits(6) << 1} for i in range(commands)])
+    table("magic", {"name": "text", "help": "text", "school": "u8"}, [{"name": f"Spell {i}", "help": "", "school": r.choice((1, 2, 3, 5, 12, 16))} for i in range(spells)])
+    school = [s["school"] for s in tables["magic"]["rows"]]
+    table("magic_links", {"magic": "u16", "known_with": "u16"}, [{"magic": s, "known_with": r.randrange(s)} for s in r.sample([s for s in range(10, spells) if school[s] <= 13], 6)])
+    table("scenarios", {"name": "text", "start_job_cap": "u8"}, [{"name": "The room", "start_job_cap": 3}, {"name": "", "start_job_cap": 20}])
+    totals, hp, mp, stat, levels = 0, 35, 12, 18, []
+    for i in range(99):
+        levels.append({"name": f"Level {i + 1}", "hp": hp, "mp": mp, "stat": stat, "exp": totals})
+        totals += 30 + i * i * r.randint(2, 9)
+        hp, mp, stat = hp + r.randint(3, 90), mp + r.randint(1, 9), min(255, stat + r.randint(0, 2))
+    table("levels", {"name": "text", "hp": "i16", "mp": "i16", "stat": "u8", "exp": "i32"}, levels)
+    called = ("Nobody's", "Without a job", "Fighter", "Reader", "Runner", "Healer", "Singer", "Digger", "Miller", "Baker", "Smith", "Rider", "Guard", "Weaver", "Painter", "Sailor", "Hunter", "Clerk", "Cooper", "Guest", "Guest", "Guest")
+    jobs = []
+    for i, name in enumerate(called):
+        has = 2 <= i <= 18
+        J = {"name": name, "help": f"{name}: made up.", "side_mask": 3 if i < 9 else r.choice((1, 2)) if has else 0, "base_slots": 4 if i == 1 else r.choice((0, 2, 2)), "menu_order": r.choice((i, i, i, 5)), "job_flags": 3 if has else 2}
+        J.update({k: r.randint(30, 160) for k in SHARES})
+        J.update({f"innate_{k}": r.randrange(2, n) if has and k < 3 else 0 for k in range(1, 7)})
+        for k in range(1, 21):
+            kind = r.choice((0, 1, 1, 2, 2, 2, 3)) if has else 0
+            J[f"ap_{k}"] = 5 * k + r.randrange(20) if has else 0
+            J[f"learn_kind_{k}"] = kind
+            J[f"learn_{k}"] = {0: 0, 1: r.randrange(2, n), 2: r.randrange(spells), 3: r.choice((1, 1, 2))}[kind]
+        jobs.append(J)
+    jobs[1].update({f"innate_{k}": 0 for k in range(1, 7)}, menu_order=0)
+    jobs[2].update(hp_pct=140, str_pct=130, mp_pct=30)                              # the tests ask for this one by name
+    table("jobs", {"name": "text", "help": "text", "side_mask": "u8", **{k: "u8" for k in SHARES}, "base_slots": "u8", **{f"innate_{k}": "u8" for k in range(1, 7)},
+                   **{f"ap_{k}": "i16" for k in range(1, 21)}, **{f"learn_kind_{k}": "u8" for k in range(1, 21)}, **{f"learn_{k}": "i16" for k in range(1, 21)}, "menu_order": "u8", "job_flags": "u8"}, jobs)
+    people = []
+    for i, name in enumerate(("Ann", "Ben", "Cid's aunt", "Dora", "Emil", "A guest")):
+        guest = i == 5
+        people.append({"name": name, "job": 20 if guest else 1, "level": (1, 5, 12, 40, 99, 30)[i], **{k: r.randrange(0, 25) if a < 2 else r.randrange(0, 7) for a, k in enumerate(OWN)}, "side_mask": 0 if guest else 1 + i % 2, "job_system": 2 if guest else 1,
+                       "learned_abilities": sorted(r.sample(range(2, n), 3)), "learned_spells": sorted(r.sample(range(spells), r.randrange(0, 6))), "figure": 0})
+    table("characters", {"name": "text", "job": "ref:jobs", "level": "u8", **{k: "u8" for k in OWN}, "side_mask": "u8", "job_system": "u8", "learned_abilities": "list:u16", "learned_spells": "list:u16", "figure": "ref:figures"}, people)
+    table("items", {"name": "text", "help": "text", "price": "u32"}, [{"name": "", "help": "", "price": 0}, {"name": "Tea", "help": "Warm.", "price": 5}])
+    table("bag", {"table": "text", "first": "u16", "many": "u16", "most": "u8"}, [{"table": "items", "first": 0, "many": 2, "most": 99}])
+    table("starting_bag", {"slot": "u16", "number": "u16", "count": "u8"}, [])
+    table("figures", {"name": "text", "walk": "list:u8", "ticks": "u8"}, [{"name": "walker", "walk": [1, 0, 2, 0], "ticks": 4}, {"name": "walker-fighter", "walk": [1, 0, 2, 0], "ticks": 4}])
+    table("outfits", {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, [{"character": 0, "job": 2, "figure": 1}, {"character": 1, "job": 2, "figure": 1}])
+    for name, made in tables.items():
+        (folder / "tables" / f"{name}.json").write_text(json.dumps(made, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    manifest = {"format": "module/1", "id": "example-jobs", "title": "Example with jobs", "author": "FFOracle", "version": "1", "saves": 1, "local": False,
+                "sources": [{"game": "example", "edition": "made up for this page"}],
+                "ruleset": {"name": "example", "party": {"active": 4, "reserve": 0, "parties": 1}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs"], "resources": ["mp", "items"],
+                            "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["jobs", "status", "order", "config", "cheats"], "look": "ffseraph"},
+                "cheats": {"everything": True, "party": True}, "tables": {name: f"tables/{name}.json" for name in tables}, "start": {"party": [0, 1, 2], "map": "room"}}
+    (folder / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
+    done = subprocess.run([sys.executable, "-B", str(CHECKER), str(folder), "--pack-maps", "--pack", str(folder / "tables.ffmd"), "--card", str(folder / "ffseraph-game.txt")], capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(done.stdout + done.stderr)
+    print(done.stdout.strip().splitlines()[-1])
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("module", nargs="?", type=Path)
+    p.add_argument("--out", type=Path)
+    p.add_argument("--cases", type=int, default=300)
+    p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--program", type=Path, metavar="OUT")
+    p.add_argument("--example", type=Path, metavar="FOLDER")
+    p.add_argument("--like", type=Path, metavar="MODULE")
+    a = p.parse_args(argv)
+    if a.program:
+        said = from_program()
+        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
+        print(f"{a.program}: {len(said)} cases")
+    if a.example:
+        if not a.like:
+            p.error("--example needs --like: a module that lends map, tiles and figure")
+        example(a.example, a.like)
+    if a.module:
+        said = from_module(Module(a.module), a.cases, a.seed)
+        text = f"# {a.cases} cases a rule, seed {a.seed}, by FFOracle's reference (ffd/jobs/progression.py); written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n"
+        if a.out:
+            a.out.write_text(text, encoding="utf-8", newline="\n")
+            print(f"{a.out}: {len(said)} cases")
+        else:
+            sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

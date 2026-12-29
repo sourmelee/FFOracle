@@ -382,6 +382,11 @@ def figures(folder, tables, start):
             need(png_size(path) in (FIGURE_SHEET, tuple(2 * v for v in FIGURE_SHEET)), 'figures/%s.png is %d x %d: a sheet of a character is %d x %d (or twice that both ways), laid out as Dimensions lays its own (format.md)' % (name, *png_size(path), *FIGURE_SHEET))
             need(row['walk'] and all(v < FIGURE_WALK for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names the columns 0 stands, 1 step, 2 other step, and ticks is at least 1')
         need(not {'cell_w', 'cell_h', 'foot_x', 'foot_y'} & set(t['kinds']), 'table figures: the columns cell_w, cell_h, foot_x and foot_y are from the first sheets of four rows; build the module again')
+    worn = tables.get('outfits')
+    if worn is not None:                                        # who looks how in which job
+        need(worn['kinds'].get('character') == ('ref', 'characters') and worn['kinds'].get('figure') == ('ref', 'figures') and worn['kinds'].get('job', ('',))[0] == 'ref', 'table outfits: the columns character (ref:characters), job (a ref to the table of the jobs) and figure (ref:figures)')
+        need(all(None not in (r['character'], r['job'], r['figure']) for r in worn['rows']), 'table outfits: a row names a character, a job and a figure')
+        need(len({(r['character'], r['job']) for r in worn['rows']}) == len(worn['rows']), 'table outfits: somebody has two figures for one job')
     if start is not None and 'map' in start:                    # somebody must walk on it
         who = tables.get('characters')
         need(t is not None and who is not None and who['kinds'].get('figure') == ('ref', 'figures'), 'a module that begins on a map needs the tables figures and characters, with a column characters.figure (ref:figures)')
@@ -658,6 +663,13 @@ def self_test():
         t['columns']['defence'] = 'u16'
     tried(lambda c: c['tables'].pop('curves'))
     for edit in (table_edit('weapons', without('attack')), table_edit('characters', without('exp_curve')), table_edit('armour', another_kind)): tried(edit=edit)
+    # --- who looks how in which job
+    def worn(*rows, job=('ref', 'jobs')): return {'outfits': {'kinds': {'character': ('ref', 'characters'), 'job': job, 'figure': ('ref', 'figures')}, 'rows': [dict(zip(('character', 'job', 'figure'), r)) for r in rows]}}
+    figures(EXAMPLE, worn((0, 1, 0), (0, 2, 0)), None)
+    for bad in (worn((0, 1, 0), (0, 1, 0)), worn((0, None, 0)), worn((0, 1, 0), job=('u8',))):
+        try: figures(EXAMPLE, bad, None)
+        except Wrong: wrongs += 1
+        else: raise AssertionError('a wrong table outfits was taken')
     # --- maps: the example's room, wrong ones, and damage to the packed form
     with open(os.path.join(EXAMPLE, 'maps', 'room.json'), encoding='utf-8') as f: room = json.load(f)
     packed = map_pack(map_written('room', room, EXAMPLE))

@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy Dimensions as a game module: levels and jobs.** `tools/ffd_module.py` names a character's own seven numbers as they are (HP, MP, strength, speed, vitality, intellect, mind; they were one or two columns off),
+  the side a character belongs to and whether they have jobs, writes the table `outfits` (who looks how in which job: 101 rows) and the level a new game lets every job be mastered to (3, `start_job_cap`). New `tools/ffd_module_vectors.py`:
+  test cases for FFSeraph's providers `ffd-levels` and `ffd-jobs`, the original program's own answers and the reference's on any module, and a small made-up module with jobs. **Build the module `ffd` again** for test programs from this day on.
 - **Game modules: every character has a sheet laid out as Final Fantasy Dimensions' own.** All module builders of Advanced > Tool Runner (Final Fantasy III to VI, the six Pixel Remasters, VII, Dimensions) write `figures/NAME.png` as 256 x 512 dots
   with the walk (down, up, left; standing, a step, the other step) and the battle's poses on one sheet, in Dimensions' places and with its walk of stride, standing, other stride, standing; further poses of a game stand in the rows Dimensions leaves
   empty. Who does not fit a cell (most of Final Fantasy VI's Pixel Remaster) has the same sheet twice as large in both directions. A member in a job has a sheet beside it (Final Fantasy V, its Pixel Remaster and Dimensions: 101 sheets).

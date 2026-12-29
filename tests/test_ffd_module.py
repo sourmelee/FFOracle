@@ -51,6 +51,22 @@ class WallsTests(unittest.TestCase):
             self.assertIn(word, said)
 
 
+def vectors():
+    spec = importlib.util.spec_from_file_location("fforacle_ffd_module_vectors", ROOT / "tools" / "ffd_module_vectors.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class VectorsTests(unittest.TestCase):
+    def test_the_programs_answers_as_lines(self):
+        counted = {}
+        for said in vectors().from_program():
+            self.assertRegex(said, r"^program [a-z]+( -?\d+)* =( -?\d+)+$")
+            counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
+        self.assertEqual(counted, {"gains": 180, "may": 60, "worth": 120, "slots": 60, "innate": 30, "selects": 60, "mastered": 27, "level": 72, "adds": 16})
+
+
 @unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
 class ModuleTests(unittest.TestCase):
     def test_the_module_with_its_first_map(self):
@@ -58,7 +74,7 @@ class ModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "modules" / "ffd"
             counted = b.build(b.open_source(RAW), out, "start", said.append)
-            self.assertRegex("\n".join(said), r"17 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
+            self.assertRegex("\n".join(said), r"18 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
             for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "start.map=lux-501"):
@@ -69,6 +85,10 @@ class ModuleTests(unittest.TestCase):
             self.assertEqual(room["walls"][5], "#...0...#....0#.....#")              # a table: no side open
             who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
             self.assertEqual((len(who["rows"]), who["rows"][0]["job"], who["rows"][0]["figure"], who["columns"]["right_hand"]), (21, 1, 0, "ref:items"))
+            self.assertEqual([who["rows"][0][k] for k in ("level", "hp", "mp", "strength", "speed", "vitality", "intellect", "mind", "side_mask", "job_system")], [3, 20, 5, 3, 3, 2, 0, 0, 1, 1])
+            worn = json.loads((out / "tables" / "outfits.json").read_text(encoding="utf-8"))["rows"]
+            named = json.loads((out / "tables" / "figures.json").read_text(encoding="utf-8"))["rows"]
+            self.assertEqual((len(worn), len(named), worn[0]["character"], worn[0]["job"], named[worn[0]["figure"]]["name"]), (101, 122, 0, 2, "sol-warrior"))
             from PIL import Image
             sheet, job = (Image.open(out / "figures" / name).convert("RGBA") for name in ("sol.png", "sol-warrior.png"))
             self.assertEqual((sheet.size, job.size), ((256, 512), (256, 512)))                      # the game's own sheet as it is
@@ -79,6 +99,11 @@ class ModuleTests(unittest.TestCase):
             items = json.loads((out / "tables" / "items.json").read_text(encoding="utf-8"))["rows"]
             self.assertEqual((items[0]["name"], items[1]["name"], items[1]["help"]), ("", "Knife", "ATK 7"))    # item 0 is nothing: no item
             self.assertFalse(any("\n" in r["help"] for r in items))
+            caps = {r["start_job_cap"] for r in json.loads((out / "tables" / "scenarios.json").read_text(encoding="utf-8"))["rows"]}
+            self.assertEqual(caps, {3})                                              # how far a new game lets a job be mastered; the highest level there is is 20
+            v = vectors()
+            asked = v.from_module(v.Module(out), 5, 7)
+            self.assertIn("ffd-jobs start 0 = 1 3 1", [" ".join(line.split()[:7]) for line in asked])
             with self.assertRaises(FileExistsError):                                # a module is built into a folder of its own
                 b.build(b.open_source(RAW), out, "start", said.append)
 
