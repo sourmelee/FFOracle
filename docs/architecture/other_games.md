@@ -385,6 +385,11 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   49 of 51 for Advance, 47 for the remake) [HIGH]. The characters of Advance come out as `Ff4AdvanceSide.MEMBERS`, the list this
   repository carried by hand [HIGH, `tests/test_ff4_concord.py`]. **The Compare view does not use the concordance yet**: its sides keep
   their own pairs; songs, battles and the remake's maps one by one would come from here.
+- **`tools/ff7_module.py`** (this repository's own, because it draws with the Record Keeper reader): builds the module `ff7` from the
+  owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their
+  sheets of tiles and hand-written walls, the walking figures (four rows, the row to the right mirrored), the tables `figures` and
+  `characters`, then checked and packed by `module_check.py` [HIGH: the first map and both figures built on the dump 2026-12-29 and
+  walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. The game's own tables from the disc are not in yet [open].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
   figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with
   `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].

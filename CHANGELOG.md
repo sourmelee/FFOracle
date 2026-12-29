@@ -20,6 +20,11 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
+  FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
+  names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all
+  under the game's own names and checked by `module_check.py`. `--plan` prints the recipe without any file. So far the bridge before the No.1 Reactor
+  with Cloud and Barret; the game's own tables are not built yet. The module is your game and belongs outside every repository.
 - **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
   light, windows and numbers, painted as the console paints them. You choose who acts, at whom it is aimed and in which battle; HP lost, files read and sounds asked for are listed with their picture. Shows can be saved as
   animated PNG or GIF. The program runs in a process of its own on FFSentinel's bench of the PlayStation (`r3000.py`, `gte.py`, `psx_gpu.py`, `psx_console.py`, `ff7_stage.py`, copied unchanged). Tests: `tests/test_stage_page.py`.
@@ -62,6 +67,10 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Heroes of Record Keeper as sheets of Dimensions (Ports): the walk to the side showed the same stride in both of its cells.** Record Keeper draws
+  one stride to the side for nearly every hero; the two cells now take the strides `port.side_steps` finds: the frames of `walk` that are not the
+  standing pose and, while those are fewer than two, the first frame of `attack`, the same stride with the arm drawn back. No two of the three cells
+  of that walk are alike for any of the 143 heroes that turn round. Build the hero's sheet again to get it.
 - **Final Fantasy VII, Data Browser**: whom an attack, item, weapon or command is aimed at was named one bit off. It says *opponents first*, *several at first*, *several or one*, *one side only*, *only the near row*, *both sides*, *at random* now.
 - Final Fantasy IV modules: the later forms of members (the paladin, the grown Rydia, Golbez) were named after the wrong entries of the game's list.
 - Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).

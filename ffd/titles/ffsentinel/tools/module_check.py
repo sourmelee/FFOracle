@@ -3,6 +3,9 @@
 
   python3 -B tools/module_check.py MODULE_FOLDER                 check: manifest, ruleset, tables, references, sources
   python3 -B tools/module_check.py MODULE_FOLDER --pack OUT.ffmd write the packed tables, read them back and compare
+  python3 -B tools/module_check.py MODULE_FOLDER --card OUT.txt  write the card FFSeraph reads (ffseraph-game.txt)
+  python3 -B tools/module_check.py MODULE_FOLDER --pack-maps     write maps/NAME.map beside every maps/NAME.json
+  python3 -B tools/module_check.py --read-map FILE.map           read a packed map; every byte must be accounted for
   python3 -B tools/module_check.py --read FILE.ffmd              read packed tables; every byte must belong to exactly one part
   python3 -B tools/module_check.py --self-test                   the example of docs/modules/example and made-up wrong ones
 
@@ -23,6 +26,9 @@ PROVIDERS = os.path.join(HERE, '..', 'data', 'module_providers.json')
 EXAMPLE = os.path.join(HERE, '..', 'docs', 'modules', 'example')
 FORMAT = 'module/1'
 MAGIC, VERSION = b'FFMD', 1
+MAP_MAGIC, MAP_VERSION = b'FFMP', 1
+FACINGS = ['up', 'down', 'left', 'right']                   # the field's own order of directions
+WALLS = '.#'                                                # a square of a map: free, blocked
 #: whole numbers: name -> (struct letter, bytes, least, most)
 NUMBERS = {'u8': ('B', 1, 0, 255), 'i8': ('b', 1, -128, 127), 'u16': ('H', 2, 0, 65535), 'i16': ('h', 2, -32768, 32767),
            'u32': ('I', 4, 0, 2 ** 32 - 1), 'i32': ('i', 4, -2 ** 31, 2 ** 31 - 1)}
@@ -66,8 +72,10 @@ def load(folder):
     need(os.path.isfile(path), 'there is no module.json')
     with open(path, encoding='utf-8') as f: m = json.load(f)
     need(m.get('format') == FORMAT, f'format must be {FORMAT}')
-    need(isinstance(m.get('id'), str) and ID.match(m['id']), 'id: small letters, digits and hyphens, 2 to 63')
+    need(isinstance(m.get('id'), str) and ID.match(m['id']) and len(m['id']) <= 57, 'id: small letters, digits and hyphens, 2 to 57')
     for key in ('title', 'version'): need(isinstance(m.get(key), str) and m[key].strip(), f'{key} is missing')
+    for key in ('title', 'version', 'author'):                # they stand on one line of the card and in every save
+        need(isinstance(m.get(key, ''), str) and len(m.get(key, '').encode('utf-8')) <= 200 and not any(c in m.get(key, '') for c in '\r\n\0'), f'{key}: one line of at most 200 bytes')
     need(isinstance(m.get('saves'), int) and m['saves'] >= 1, 'saves: a whole number from 1')
     need(isinstance(m.get('local'), bool), 'local: true (made from the owner\'s files, never given on) or false')
     sources = m.get('sources')
@@ -79,6 +87,7 @@ def load(folder):
     book = providers()
     rules = m.get('ruleset')
     need(isinstance(rules, dict) and isinstance(rules.get('name'), str) and ID.match(rules['name']), 'ruleset.name is missing')
+    need(rules['name'] != 'ffd', 'ruleset.name: ffd is the name of Final Fantasy Dimensions\' own rules')
     wanted = []                                             # tables the providers ask for
     chosen_all = []                                         # (slot, name, what the format says about it)
     for slot, about in book['slots'].items():
@@ -120,13 +129,35 @@ def load(folder):
                 for v in (row[column] if kind[0] == 'list' else [row[column]]):
                     need(v is None or 0 <= v < many, f'{name} row {n}, {column}: there is no row {v} in {target}')
     files(folder, m, book)
+    all_maps = maps(folder)
     start = m.get('start')
     if start is not None:
-        need(isinstance(start, dict) and isinstance(start.get('party'), list), 'start.party: the members a new game begins with')
-        if 'members' in tables:
-            for v in start['party']: need(isinstance(v, int) and 0 <= v < len(tables['members']['rows']), f'start.party: there is no member {v}')
-        need(len(start['party']) <= rules['party']['active'] + rules['party']['reserve'], 'start.party has more members than the party holds')
+        need(isinstance(start, dict) and isinstance(start.get('party'), list), 'start.party: the characters a new game begins with')
+        if 'characters' in tables:
+            for v in start['party']: need(isinstance(v, int) and 0 <= v < len(tables['characters']['rows']), f'start.party: there is no character {v}')
+        need(len(start['party']) <= rules['party']['active'] + rules['party']['reserve'], 'start.party has more characters than the party holds')
+        if 'map' in start: need(start['map'] in all_maps, f'start.map: there is no map {start["map"]!r} in maps/')
+    figures(folder, tables, start)
     return m, tables
+
+
+def card(m):
+    """The card FFSeraph reads, from a checked manifest: the game's card of the library with the lines of a module.
+
+    The id on the card is 'module-' and the module's id: it names the save folder and the saves. Slots stand in the order of the
+    format, the providers of a slot in the order of the manifest (the order of the menu's pages)."""
+    book = providers(); r = m['ruleset']
+    lines = ['FFSeraph game card 1', f'id=module-{m["id"]}', f'saves={m["saves"]}', f'title={m["title"]}', f'author={m.get("author", "")}',
+             f'version={m["version"]}', 'base=ffd', f'ruleset={r["name"]}', f'content={FORMAT}', f'module={m["id"]}', f'local={int(m["local"])}']
+    for slot, about in book['slots'].items():
+        chosen = r.get(slot)
+        if chosen is None: continue
+        if about['kind'] == 'party': lines.append('party=%d %d %d' % (chosen['active'], chosen['reserve'], chosen['parties']))
+        else: lines += [f'slot.{slot}={name}' for name in (chosen if isinstance(chosen, list) else [chosen])]
+    lines += [f'cheat={name}' for name in book['cheats'] if m.get('cheats', {}).get(name)]
+    if m.get('start') is not None: lines.append('start.party=' + ' '.join(str(v) for v in m['start']['party']))
+    if (m.get('start') or {}).get('map'): lines.append('start.map=' + m['start']['map'])
+    return '\n'.join(lines) + '\n'
 
 
 def doors(chosen):
@@ -152,6 +183,132 @@ def files(folder, m, book):
                 need(FILE.match(name), f'{entry}/{name}: small letters, digits, _ and -, and one ending')
                 need(not FFD_NAMES.match(name), f'{entry}/{name} has the form of a file of Final Fantasy Dimensions; a module names its files itself')
         else: need(entry in book['files'], f'{entry} does not belong at the top of a module (' + ', '.join(book['files']) + ')')
+
+
+# ---------------------------------------------------------------------------------------------- a map
+def map_written(name, m, folder=None):
+    """A map as written (maps/NAME.json), checked. With the module's folder, its sheets must be there (tilesets/SHEET.png)."""
+    need(isinstance(m, dict) and m.get('map') == name, f'map {name}: its file names another map')
+    size = m.get('size')
+    need(isinstance(size, list) and len(size) == 2 and all(type(v) is int and 1 <= v <= 1024 for v in size), f'map {name}: size is [width, height], each 1 to 1024')
+    w, h = size
+    need(m.get('dots') in (16, 32), f'map {name}: dots (the side of a square) is 16 or 32')
+    sheets = m.get('sheets')
+    need(isinstance(sheets, list) and 1 <= len(sheets) <= 255 and len(set(sheets)) == len(sheets) and all(isinstance(v, str) and FILE.match(v + '.png') for v in sheets),
+         f'map {name}: sheets are 1 to 255 names of tilesets/NAME.png, each once')
+    if folder is not None:
+        for sheet in sheets: need(os.path.isfile(os.path.join(folder, 'tilesets', sheet + '.png')), f'map {name}: tilesets/{sheet}.png is not there')
+    layers = m.get('layers')
+    need(isinstance(layers, list) and 1 <= len(layers) <= 8, f'map {name}: 1 to 8 layers')
+    under = [bool(isinstance(l, dict) and l.get('under')) for l in layers]
+    need(under[0] and under == sorted(under, reverse=True), f'map {name}: the layers under the figures come first, and there is at least one')
+    for n, l in enumerate(layers):
+        need(isinstance(l, dict) and type(l.get('under')) is bool, f'map {name} layer {n}: under is true or false')
+        rows = l.get('tiles')
+        need(isinstance(rows, list) and len(rows) == h and all(isinstance(r, list) and len(r) == w for r in rows), f'map {name} layer {n}: tiles are {h} rows of {w}')
+        for y, row in enumerate(rows):
+            for x, v in enumerate(row):
+                need(type(v) is int and 0 <= v < 65536 and (v >> 8) < len(sheets), f'map {name} layer {n}, square {x},{y}: {v!r} is not a tile of its sheets (sheet * 256 + tile, 0 for nothing)')
+    walls = m.get('walls')
+    need(isinstance(walls, list) and len(walls) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(WALLS) for r in walls),
+         f'map {name}: walls are {h} lines of {w} signs, "." free and "#" blocked')
+    start = m.get('start')
+    need(isinstance(start, dict) and type(start.get('x')) is int and type(start.get('y')) is int and start.get('facing') in FACINGS, f'map {name}: start has x, y and facing (' + ', '.join(FACINGS) + ')')
+    need(0 <= start['x'] < w and 0 <= start['y'] < h and walls[start['y']][start['x']] == '.', f'map {name}: the start must lie on a free square of the map')
+    need(not set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'}, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'})))
+    return m
+
+
+def map_pack(m):
+    """A checked map as packed (maps/NAME.map): one part after the other, each filled up to a multiple of 4 with zeros."""
+    pad = lambda b: bytes(b) + b'\0' * (-len(b) % 4)
+    w, h = m['size']; under = sum(1 for l in m['layers'] if l['under'])
+    body = struct.pack('<HHHBBBBHHH', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], 0)
+    body += pad(b''.join(s.encode('ascii') + b'\0' for s in m['sheets']))
+    for l in m['layers']: body += pad(struct.pack(f'<{w * h}H', *[v for row in l['tiles'] for v in row]))
+    body += pad(bytes(WALLS.index(c) for row in m['walls'] for c in row))
+    return MAP_MAGIC + struct.pack('<HHI', MAP_VERSION, 0, 12 + len(body)) + body
+
+
+def map_read(b):
+    """A packed map as written (without its name). Every byte is read, and what fills a part up must be zero."""
+    need(len(b) >= 28 and b[:4] == MAP_MAGIC, 'this is not a packed map of a module')
+    version, zero, size = struct.unpack_from('<HHI', b, 4)
+    need(version == MAP_VERSION and zero == 0, f'version {version} is not read here')
+    need(size == len(b) and size % 4 == 0, 'the size in the header does not fit the file')
+    w, h, dots, layers, under, sheets, facing, x, y, zero = struct.unpack_from('<HHHBBBBHHH', b, 12)
+    need(1 <= w <= 1024 and 1 <= h <= 1024 and dots in (16, 32) and 1 <= layers <= 8 and 1 <= under <= layers and sheets >= 1 and facing < 4 and zero == 0, 'the head of the map is not one this format knows')
+    at = 28; names = []
+    for _ in range(sheets):
+        end = b.find(b'\0', at); need(end > at, 'the name of a sheet is cut off or empty')
+        try: name = b[at:end].decode('ascii')
+        except UnicodeDecodeError: raise Wrong('the name of a sheet is not plain letters') from None
+        need(FILE.match(name + '.png') and name not in names, 'the name of a sheet is not a name of a module, or is there twice'); names.append(name); at = end + 1
+
+    def filled(at):
+        end = at + (-at % 4); need(end <= len(b) and not any(b[at:end]), 'what fills a part up is not zero'); return end
+    at = filled(at); cells = w * h; out_layers = []
+    for n in range(layers):
+        need(at + 2 * cells <= len(b), 'a layer is cut off')
+        words = struct.unpack_from(f'<{cells}H', b, at); at = filled(at + 2 * cells)
+        need(all((v >> 8) < sheets for v in words), 'a tile names a sheet the map has not')
+        out_layers.append({'under': n < under, 'tiles': [list(words[r * w:(r + 1) * w]) for r in range(h)]})
+    need(at + cells <= len(b), 'the walls are cut off')
+    marks = b[at:at + cells]; at = filled(at + cells)
+    need(all(v < len(WALLS) for v in marks), 'a square has a mark this format does not know')
+    need(at == len(b), 'bytes after the last part')
+    need(x < w and y < h and marks[y * w + x] == 0, 'the start does not lie on a free square of the map')
+    return {'size': [w, h], 'dots': dots, 'sheets': names, 'layers': out_layers, 'walls': [''.join(WALLS[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)],
+            'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
+
+
+def maps(folder):
+    """{name: map} of the maps a module has as written, each checked against the module's sheets."""
+    out = {}; where = os.path.join(folder, 'maps')
+    for file in sorted(os.listdir(where)) if os.path.isdir(where) else []:
+        if not file.endswith('.json'): continue
+        with open(os.path.join(where, file), encoding='utf-8') as f: out[file[:-5]] = map_written(file[:-5], json.load(f), folder)
+    for file in sorted(os.listdir(where)) if os.path.isdir(where) else []:    # a packed map says what its written twin says
+        if not file.endswith('.map'): continue
+        with open(os.path.join(where, file), 'rb') as f: packed = map_read(f.read())
+        need(file[:-4] in out, f'maps/{file} has no written twin maps/{file[:-4]}.json')
+        need(packed == {k: v for k, v in out[file[:-4]].items() if k != 'map'}, f'maps/{file} does not say what maps/{file[:-4]}.json says: pack it again')
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- figures
+#: the table `figures`: a walking figure of the field, its sheet in figures/NAME.png (format.md)
+FIGURE_COLUMNS = {'name': ('text',), 'cell_w': ('u16',), 'cell_h': ('u16',), 'foot_x': ('u16',), 'foot_y': ('u16',), 'walk': ('list', 'u8'), 'ticks': ('u8',)}
+
+
+def png_size(path):
+    """(width, height) of a PNG from its head."""
+    with open(path, 'rb') as f: head = f.read(24)
+    need(len(head) == 24 and head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR', f'{os.path.basename(path)} is not a PNG')
+    return struct.unpack('>II', head[16:24])
+
+
+def figures(folder, tables, start):
+    """The table `figures` against the sheets in figures/, and who walks at the start of a module that names a map."""
+    t = tables.get('figures')
+    if t is not None:
+        for column, kind in FIGURE_COLUMNS.items():
+            need(t['kinds'].get(column) == kind, f'table figures: column {column} must be {":".join(kind)}')
+        need(len({row['name'] for row in t['rows']}) == len(t['rows']), 'table figures: a name is there twice')
+        for n, row in enumerate(t['rows']):
+            name = row['name']
+            need(FILE.match(name + '.png') and not FFD_NAMES.match(name + '.png'), f'table figures row {n}: {name!r} is not a name of a module')
+            path = os.path.join(folder, 'figures', name + '.png')
+            need(os.path.isfile(path), f'table figures row {n}: figures/{name}.png is not there')
+            w, h = png_size(path)
+            need(row['cell_w'] >= 1 and row['cell_h'] >= 1 and w % row['cell_w'] == 0 and h == 4 * row['cell_h'],
+                 f'figures/{name}.png is {w} x {h}: its sheet must be whole cells of {row["cell_w"]} x {row["cell_h"]} in four rows (up, down, left, right)')
+            need(row['foot_x'] <= row['cell_w'] and row['foot_y'] <= row['cell_h'], f'table figures row {n}: the foot lies outside the cell')
+            need(row['walk'] and all(v < w // row['cell_w'] for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names columns of the sheet, and ticks is at least 1')
+    if start is not None and 'map' in start:                    # somebody must walk on it
+        who = tables.get('characters')
+        need(t is not None and who is not None and who['kinds'].get('figure') == ('ref', 'figures'), 'a module that begins on a map needs the tables figures and characters, with a column characters.figure (ref:figures)')
+        need(start['party'] and who['rows'][start['party'][0]]['figure'] is not None, 'the first character of start.party has no figure to walk with')
 
 
 def table(name, t, known):
@@ -244,7 +401,8 @@ def read(b):
 
     def text(at):
         need(at < pool_size, 'a text lies outside the texts'); end = b.index(b'\0', pool_at + at)
-        return b[pool_at + at:end].decode('utf-8')
+        try: return b[pool_at + at:end].decode('utf-8')
+        except UnicodeDecodeError: raise Wrong('a text is not UTF-8') from None
     need(pool_size >= 4 and b[pool_at] == 0 and b[size - 1] == 0, 'the texts must begin with the empty text and end with a zero')
     part(24, 16 * many)
     names, raw = [], []
@@ -259,7 +417,8 @@ def read(b):
             cname, k, inner, target, first, second, count = struct.unpack_from('<IBBHIII', b, at + 20 * c)
             need(k < len(KINDS) and inner < len(KINDS), 'unknown kind of column')
             kind = (KINDS[k],)
-            if kind[0] == 'list': kind += (KINDS[inner],)
+            if kind[0] == 'list': need(KINDS[inner] in NUMBERS or KINDS[inner] == 'ref', 'a list holds numbers or refs'); kind += (KINDS[inner],)
+            else: need(inner == 0, 'a column that is no list names a kind of elements')
             if kind[-1] == 'ref': need(target < many, 'a ref leads to no table'); kind += (names[target],)
             else: need(target == NOBODY, 'a column that is no ref names a table')
 
@@ -275,6 +434,12 @@ def read(b):
             else: need(count == rows and second == 0, 'a column has another length'); values = numbers(kind, first, rows)
             cname = text(cname); need(cname not in kinds, 'a column is there twice'); kinds[cname] = kind; data[cname] = values
         out[name] = {'kinds': kinds, 'rows': [{c: data[c][r] for c in kinds} for r in range(rows)]}
+    for name, t in out.items():                             # a ref names a row that is there
+        for column, kind in t['kinds'].items():
+            if kind[-2:-1] != ('ref',): continue
+            many_rows = len(out[kind[-1]]['rows'])
+            for row in t['rows']:
+                for v in (row[column] if kind[0] == 'list' else [row[column]]): need(v is None or v < many_rows, 'a ref names a row that is not there')
     taken.sort(); end = 0
     for a, z in taken:
         need(a == end, f'bytes {end:X}h to {a:X}h belong to nothing' if a > end else f'two parts share byte {a:X}h'); end = z
@@ -298,21 +463,22 @@ def self_test():
         except (struct.error, ValueError, UnicodeDecodeError, IndexError) as e: raise AssertionError(f'damage at {at} was not handled: {e!r}')
     wrongs = 0
     with open(os.path.join(EXAMPLE, 'module.json'), encoding='utf-8') as f: card = json.load(f)
-    with open(os.path.join(EXAMPLE, card['tables']['things']), encoding='utf-8') as f: things = json.load(f)
+    with open(os.path.join(EXAMPLE, card['tables']['items']), encoding='utf-8') as f: items = json.load(f)
 
-    def tried(change_card=None, change_things=None, add=None):
+    def tried(change_card=None, change_items=None, add=None, edit=None):
         nonlocal wrongs
         folder = tempfile.mkdtemp()
         try:
             shutil.copytree(EXAMPLE, folder, dirs_exist_ok=True)
-            c, t = copy.deepcopy(card), copy.deepcopy(things)
+            c, t = copy.deepcopy(card), copy.deepcopy(items)
             if change_card: change_card(c)
-            if change_things: change_things(t)
+            if change_items: change_items(t)
             with open(os.path.join(folder, 'module.json'), 'w', encoding='utf-8') as f: json.dump(c, f)
-            with open(os.path.join(folder, card['tables']['things']), 'w', encoding='utf-8') as f: json.dump(t, f)
+            with open(os.path.join(folder, card['tables']['items']), 'w', encoding='utf-8') as f: json.dump(t, f)
             if add:
                 os.makedirs(os.path.dirname(os.path.join(folder, add)), exist_ok=True)
                 with open(os.path.join(folder, add), 'wb') as f: f.write(b'made up')
+            if edit: edit(folder)
             try: load(folder)
             except Wrong: wrongs += 1
             else: raise AssertionError('a wrong module passed')
@@ -324,32 +490,84 @@ def self_test():
     tried(lambda c: c['ruleset'].update(unknown_slot='x'))
     tried(lambda c: c['cheats'].update(godmode=True))
     tried(lambda c: c['start'].update(party=[99]))
-    tried(lambda c: c['tables'].pop('things'))
+    tried(lambda c: c['tables'].pop('items'))
     tried(lambda c: c['ruleset'].update(equipment='ff8-weapons'))      # Materia without sockets, and two scales
-    tried(lambda c: c['ruleset'].update(resources=['things']))          # nothing offers MP
+    tried(lambda c: c['ruleset'].update(resources=['items']))           # nothing offers MP
     tried(lambda c: c['ruleset'].update(turns='ff8-atb'))               # two scales
     tried(lambda c: c['ruleset'].update(menus=['junction', 'save']))    # a page whose system is not in the ruleset
     tried(None, lambda t: t['rows'][0].update(price=-1))
     tried(None, lambda t: t['rows'][0].pop('name'))
     tried(None, lambda t: t['source'].update(edition='another'))
     tried(None, lambda t: t['columns'].update(price='float'))
-    for name in ('figures/fldchr13_0.png', 'tilesets/mc80_0.png', 'maps/mpk0_0.dat', 'figures/Cloud.png', 'figures/two words.png', 'pictures/cloud.png', 'cloud.png'):
+    for name in ('figures/fldchr13_0.png', 'tilesets/mc80_0.png', 'maps/mpk0_0.dat', 'figures/Cloud.png', 'figures/two words.png', 'pictures/cloud.png', 'cloud.png', 'maps/nmkin_1.map'):
         tried(add=name)                                     # names of Dimensions' files, other letters, a folder or place a module has not
-    for name in ('figures/cloud.png', 'tilesets/md1stin-1.png', 'maps/nmkin_1.map', 'monsters/guard-scorpion.png'):
+    for name in ('figures/cloud.png', 'tilesets/md1stin-1.png', 'music/bombing-mission.ogg', 'monsters/guard-scorpion.png'):
         folder = tempfile.mkdtemp()
         try:
             shutil.copytree(EXAMPLE, folder, dirs_exist_ok=True); os.makedirs(os.path.dirname(os.path.join(folder, name)), exist_ok=True)
             with open(os.path.join(folder, name), 'wb') as f: f.write(b'made up')
             load(folder)                                    # the module's own names pass
         finally: shutil.rmtree(folder)
+    # --- figures: a sheet that is not whole cells in four rows, a walk past the sheet, nobody to walk
+    def figure_row(**change):
+        def edit(folder):
+            path = os.path.join(folder, 'tables', 'figures.json')
+            with open(path, encoding='utf-8') as f: t = json.load(f)
+            t['rows'][0].update(change)
+            with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+        return edit
+
+    def nobody(folder):
+        path = os.path.join(folder, 'tables', 'characters.json')
+        with open(path, encoding='utf-8') as f: t = json.load(f)
+        t['rows'][0]['figure'] = None
+        with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+    for edit in (figure_row(cell_h=40), figure_row(cell_w=30), figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), figure_row(foot_y=49),
+                 figure_row(name='nobody'), figure_row(name='fldchr13_0'), nobody, lambda folder: os.remove(os.path.join(folder, 'figures', 'walker.png'))):
+        tried(edit=edit)
+    # --- maps: the example's room, wrong ones, and damage to the packed form
+    with open(os.path.join(EXAMPLE, 'maps', 'room.json'), encoding='utf-8') as f: room = json.load(f)
+    packed = map_pack(map_written('room', room, EXAMPLE))
+    assert map_read(packed) == {k: v for k, v in room.items() if k != 'map'}, 'the room does not come back as written'
+    with open(os.path.join(EXAMPLE, 'maps', 'room.map'), 'rb') as f: assert f.read() == packed, 'maps/room.map of the example is not the packed room.json'
+    wrong_maps = 0
+
+    def tried_map(change):
+        nonlocal wrong_maps
+        m = copy.deepcopy(room); change(m)
+        try: map_written('room', m, EXAMPLE)
+        except Wrong: wrong_maps += 1
+        else: raise AssertionError('a wrong map passed')
+    tried_map(lambda m: m['start'].update(x=0))                              # the start on a wall
+    tried_map(lambda m: m['start'].update(facing='north'))
+    tried_map(lambda m: m['layers'][0]['tiles'][2].__setitem__(2, 256))      # a tile of a sheet the map has not
+    tried_map(lambda m: m['layers'][0]['tiles'].pop())                       # a row short
+    tried_map(lambda m: m['walls'].__setitem__(1, '#..?...#'))               # a sign that is not known
+    tried_map(lambda m: m['layers'].reverse())                               # over the figures before under them
+    tried_map(lambda m: m.update(sheets=['room-9']))                         # a sheet that is not in tilesets/
+    tried_map(lambda m: m.update(sheets=['mc80_0']))                         # a name of Dimensions
+    tried_map(lambda m: m.update(dots=24))
+    tried_map(lambda m: m.update(weather='rain'))
+    for at in range(len(packed)):
+        for flip in (0x01, 0x80, 0xFF):
+            bad = bytearray(packed); bad[at] ^= flip
+            try: map_read(bytes(bad))
+            except Wrong: pass
+    for n in range(len(packed)):
+        try: map_read(packed[:n])
+        except Wrong: pass
+        else: raise AssertionError('a cut-off map passed')
     print(f'self-test: the example has {len(tables)} tables and {sum(len(t["rows"]) for t in tables.values())} rows, packs into {len(b)} bytes and comes back the same; '
-          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault')
+          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('module', nargs='?', help='folder of a module')
     p.add_argument('--pack', metavar='OUT', help='write the packed tables')
+    p.add_argument('--card', metavar='OUT', help='write the card FFSeraph reads')
+    p.add_argument('--pack-maps', action='store_true', help='write maps/NAME.map beside every maps/NAME.json')
+    p.add_argument('--read-map', metavar='FILE', help='read a packed map')
     p.add_argument('--read', metavar='FILE', help='read packed tables')
     p.add_argument('--self-test', action='store_true')
     a = p.parse_args()
@@ -358,14 +576,29 @@ def main():
         elif a.read:
             with open(a.read, 'rb') as f: tables = read(f.read())
             for name, t in tables.items(): print(f'{name}: {len(t["rows"])} rows, columns ' + ', '.join(f'{c} {":".join(k)}' for c, k in t['kinds'].items()))
+        elif a.read_map:
+            with open(a.read_map, 'rb') as f: m = map_read(f.read())
+            print(f'{m["size"][0]} x {m["size"][1]} squares of {m["dots"]} dots, sheets ' + ', '.join(m['sheets']) + f', {len(m["layers"])} layers ({sum(l["under"] for l in m["layers"])} under the figures), '
+                  f'{sum(r.count("#") for r in m["walls"])} squares blocked, start {m["start"]["x"]},{m["start"]["y"]} facing {m["start"]["facing"]}')
         elif a.module:
+            if a.pack_maps:                                 # first, so that the check below sees twins that agree
+                where = os.path.join(a.module, 'maps')
+                for file in sorted(os.listdir(where)) if os.path.isdir(where) else []:
+                    if not file.endswith('.json'): continue
+                    with open(os.path.join(where, file), encoding='utf-8') as f: one = map_written(file[:-5], json.load(f), a.module)
+                    b = map_pack(one); need(map_read(b) == {k: v for k, v in one.items() if k != 'map'}, f'the packed map {file[:-5]} does not come back as written')
+                    with open(os.path.join(where, file[:-5] + '.map'), 'wb') as f: f.write(b)
+                    print(f'maps/{file[:-5]}.map: {len(b)} bytes, read back and equal')
             m, tables = load(a.module)
             print(f'{m["title"]} ({m["id"]}), ruleset {m["ruleset"]["name"]}: {len(tables)} tables, {sum(len(t["rows"]) for t in tables.values())} rows. Nothing wrong found.')
             if a.pack:
                 b = pack(tables); need(same(tables, read(b)), 'the packed tables do not come back as written')
                 with open(a.pack, 'wb') as f: f.write(b)
                 print(f'{a.pack}: {len(b)} bytes, read back and equal')
-        else: p.error('give a module folder, --read FILE or --self-test')
+            if a.card:
+                with open(a.card, 'w', encoding='utf-8', newline='\n') as f: f.write(card(m))
+                print(f'{a.card}: the card')
+        else: p.error('give a module folder, --read FILE, --read-map FILE or --self-test')
     except Wrong as e:
         print(f'Wrong: {e}', file=sys.stderr); return 1
     return 0

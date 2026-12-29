@@ -1,0 +1,266 @@
+{
+ "about": "What is fixed for the module ff7 (Final Fantasy VII) so that any builder makes the same files: FFOracle's tools/ff7_module.py reads this. Names, numbers of the Record Keeper dump and walls written by hand; no picture, word or table of a game.",
+ "module": {
+  "id": "ff7",
+  "title": "Final Fantasy VII",
+  "version": "0.1 walk test",
+  "saves": 1,
+  "sources": [
+   {
+    "game": "Final Fantasy VII",
+    "edition": "Record Keeper"
+   }
+  ],
+  "ruleset": {
+   "name": "ff7",
+   "party": {
+    "active": 3,
+    "reserve": 6,
+    "parties": 1
+   },
+   "turns": "ff7-atb",
+   "growth": [
+    "ff7-levels"
+   ],
+   "abilities": [
+    "ff7-materia"
+   ],
+   "resources": [
+    "mp",
+    "items"
+   ],
+   "equipment": "ff7-equipment",
+   "battle": "ff7-battle",
+   "limits": "ff7-limits",
+   "monsters": "ff7-ai",
+   "menus": [
+    "items",
+    "magic",
+    "materia",
+    "equipment",
+    "status",
+    "order",
+    "limit",
+    "config",
+    "save",
+    "cheats"
+   ],
+   "look": "ff7-look"
+  },
+  "cheats": {
+   "everything": true,
+   "party": true
+  },
+  "start": {
+   "party": [
+    0,
+    1
+   ],
+   "map": "nrthmk"
+  }
+ },
+ "maps": [
+  {
+   "name": "nrthmk",
+   "place": "The bridge before the No.1 Reactor",
+   "from": {
+    "dump": "Record Keeper",
+    "map": 107002
+   },
+   "label": "MEDIUM",
+   "why": "By eye, both pictures side by side (2026-12-29): a cross-walk, a catwalk from its middle up to a door with yellow and black stripes. The game's field nrthmk drawn by tools/ff7_scene.py; md1_1, md1_2 and nmkin_1 look otherwise",
+   "sheets": [
+    "nrthmk-1",
+    "nrthmk-2"
+   ],
+   "start": {
+    "x": 9,
+    "y": 16,
+    "facing": "up"
+   },
+   "walls_by": "hand: the cross-walk (rows 15 and 16, columns 3 to 14) and the catwalk to the door (columns 8 and 9, rows 5 to 15); the owner walked the same squares in the first test",
+   "walls": [
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "########..########",
+    "###............###",
+    "###............###",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################",
+    "##################"
+   ]
+  }
+ ],
+ "characters": [
+  {
+   "name": "Cloud",
+   "figure": "cloud"
+  },
+  {
+   "name": "Barret",
+   "figure": "barret"
+  }
+ ],
+ "figures": [
+  {
+   "name": "cloud",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107001
+   }
+  },
+  {
+   "name": "barret",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107002
+   }
+  }
+ ],
+ "figure_sheet": {
+  "cell": [
+   48,
+   48
+  ],
+  "foot": [
+   24,
+   48
+  ],
+  "scale": 2,
+  "rows": [
+   "up",
+   "down",
+   "left",
+   "right"
+  ],
+  "columns": [
+   "stand",
+   "stride",
+   "other stride"
+  ],
+  "walk": [
+   1,
+   0,
+   2,
+   0
+  ],
+  "ticks": 3,
+  "poses": {
+   "up": [
+    [
+     [
+      "back",
+      0
+     ]
+    ],
+    [
+     [
+      "back_walk",
+      0
+     ]
+    ],
+    [
+     [
+      "back_walk",
+      2
+     ],
+     [
+      "back_walk",
+      1
+     ]
+    ]
+   ],
+   "down": [
+    [
+     [
+      "front",
+      0
+     ]
+    ],
+    [
+     [
+      "front_walk",
+      0
+     ]
+    ],
+    [
+     [
+      "front_walk",
+      2
+     ],
+     [
+      "front_walk",
+      1
+     ]
+    ]
+   ],
+   "left": [
+    [
+     [
+      "stop",
+      0
+     ],
+     [
+      "idle",
+      0
+     ]
+    ],
+    [
+     [
+      "step",
+      0
+     ],
+     [
+      "walk",
+      1
+     ],
+     [
+      "walk",
+      0
+     ]
+    ],
+    [
+     [
+      "step",
+      1
+     ],
+     [
+      "walk",
+      1
+     ],
+     [
+      "walk",
+      0
+     ]
+    ]
+   ],
+   "right": "left, mirrored"
+  },
+  "poses_about": "Each cell lists poses of the hero's theatre figure (then of the figure in battle) as [move, frame], the first that is there. step n is the n-th stride of the walk to the side: every frame of walk that is not the standing pose, each once, and while that is fewer than two, the first frame of attack, which is the same stride with the arm drawn back (FFOracle ffd/titles/ffrk/port.py, side_steps). Record Keeper draws one stride to the side for 141 of its 143 heroes that turn round [HIGH: counted on the dump 2026-12-29]; with it in both cells, or with the standing pose in one, the walk shows a pose twice (owner, 2026-12-29).",
+  "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
+ }
+}

@@ -8,6 +8,11 @@ way of every other character port: twice the size, onto the places the Android a
 * ``field``: a member's own sheet with the walk in four directions, ``fldchr13_0`` to ``fldchr20_0``. It needs the hero's theatre figure, which turns
   its face and its back; most heroes have one, those of *Dimensions II* do not.
 
+**The walk to the side.** A sheet of Dimensions has two cells for it and shows stride, standing, other stride, standing
+(``field_anm.dat``: frames 7, 6, 8, 6). Record Keeper draws one stride for nearly every hero; its own walk is the standing pose and that stride
+in turn. So the cells take the *strides* (``side_steps``): every frame of ``walk`` that is not the standing pose, each once, and while that is
+fewer than two, the first frame of ``attack``, which is the same stride with the arm drawn back. No two of the three cells are alike then.
+
 A port item keeps numbers and the place of the user's files, never a picture.
 """
 from __future__ import annotations
@@ -22,6 +27,8 @@ from .drawing import M, layers_picture
 
 SLOT, PACK = "Record Keeper", "figure"
 CELL = (24, 24)
+#: not a move of a figure: (STEP, n) is the n-th stride of its walk to the side, as ``side_steps`` finds them
+STEP = "step"
 #: sheet -> cell (column, row) -> (move, frame) in the order of preference. The names of the cells are those of the mapping specs.
 BATTLE = {
     (0, 0): (("idle", 0),), (1, 0): (("ready", 0), ("defense", 0)), (2, 0): (("attack", 0),), (3, 0): (("attack", 1), ("attack", 0)),
@@ -33,7 +40,7 @@ BATTLE = {
 FIELD = {
     (0, 0): (("front", 0),), (1, 0): (("front_walk", 0),), (2, 0): (("front_walk", 2), ("front_walk", 1)), (3, 0): (("squat", 0),), (4, 0): (("front_hands_up", 1), ("front", 0)),
     (0, 1): (("back", 0),), (1, 1): (("back_walk", 0),), (2, 1): (("back_walk", 2), ("back_walk", 1)), (3, 1): (("front_hands_up", 0), ("front", 0)),
-    (0, 2): (("stop", 0), ("idle", 0)), (1, 2): (("walk", 1), ("walk", 0)), (2, 2): (("walk", 1), ("walk", 0)), (3, 2): (("sad", 0), ("front", 0)),
+    (0, 2): (("stop", 0), ("idle", 0)), (1, 2): ((STEP, 0), ("walk", 1), ("walk", 0)), (2, 2): ((STEP, 1), ("walk", 1), ("walk", 0)), (3, 2): (("sad", 0), ("front", 0)),
     (0, 3): (("idle", 0),), (1, 3): (("ready", 0), ("idle", 0)), (2, 3): (("attack", 0), ("idle", 0)), (3, 3): (("attack", 1), ("idle", 0)), (4, 3): (("fatal", 0), ("squat", 0), ("idle", 0)),
     (0, 4): (("damage", 0), ("idle", 0)), (1, 4): (("chant_wait", 0), ("idle", 0)), (2, 4): (("chant_wait", 1), ("chant_wait", 0), ("idle", 0)), (3, 4): (("attack_2", 0), ("chant_end", 0), ("idle", 0)),
     (4, 4): (("hands_up", 1), ("hands_up", 0), ("idle", 0)), (0, 5): (("dead", 0), ("squat", 0)), (2, 5): (("attack_2", 1), ("attack", 1), ("idle", 0)),
@@ -73,20 +80,50 @@ def _turns(game, file) -> bool:
     return all(name in moves and moves[name]["frames"] for name in ("front", "front_walk", "back", "back_walk"))
 
 
+def _picture(game, figures, name, index) -> Optional[Image.Image]:
+    """The whole picture of a pose from the first of the figures that has it, or None."""
+    for file in figures:
+        frames = M.figure(game.store, file).moves.get(name, {}).get("frames") or ()
+        if index < len(frames) and frames[index][1]:
+            image = layers_picture(game.store, frames[index][1]).image()
+            if image.getchannel("A").getbbox():
+                return image
+    return None
+
+
 def _pose(game, figures, wanted) -> Tuple[Optional[Image.Image], int, str]:
     """(picture without its clear border, left edge in the cell, what it is) of the first wanted pose that one of the figures has."""
     for name, index in wanted:
-        for file in figures:
-            frames = M.figure(game.store, file).moves.get(name, {}).get("frames") or ()
-            if index < len(frames) and frames[index][1]:
-                image = layers_picture(game.store, frames[index][1]).image()
-                box = image.getchannel("A").getbbox()
-                if box:
-                    left = box[0] + (CELL[0] - image.width) // 2        # the figure's own middle stays in the middle of the cell ...
-                    spare = CELL[0] - (box[2] - box[0])
-                    left = max(0, min(left, spare)) if spare >= 0 else spare // 2       # ... unless it would lose dots there
-                    return image.crop(box), left, f"{name} {index}"
+        image = _picture(game, figures, name, index)
+        if image is not None:
+            box = image.getchannel("A").getbbox()
+            left = box[0] + (CELL[0] - image.width) // 2        # the figure's own middle stays in the middle of the cell ...
+            spare = CELL[0] - (box[2] - box[0])
+            left = max(0, min(left, spare)) if spare >= 0 else spare // 2       # ... unless it would lose dots there
+            return image.crop(box), left, f"{name} {index}"
     return None, 0, ""
+
+
+def side_steps(game: FfrkGame, figures: List[str]) -> List[Tuple[str, int]]:
+    """The strides of a walk to the side as (move, frame): none of them the standing pose and no two alike. They are the frames of ``walk``
+    in their order and, while those are fewer than two, the first frame of ``attack`` (the same stride with the arm drawn back)."""
+    seen = [p for p in (_picture(game, figures, "stop", 0), _picture(game, figures, "idle", 0)) if p is not None]
+    frames = max((len(M.figure(game.store, file).moves.get("walk", {}).get("frames") or ()) for file in figures), default=0)
+    out: List[Tuple[str, int]] = []
+    for name, index in [("walk", i) for i in range(frames)] + [("attack", 0)]:
+        if name == "attack" and len(out) >= 2:
+            break
+        picture = _picture(game, figures, name, index)
+        if picture is not None and not any(picture.size == p.size and picture.tobytes() == p.tobytes() for p in seen):
+            seen.append(picture)
+            out.append((name, index))
+    return out
+
+
+def poses(game: FfrkGame, figures: List[str], kind: str) -> Dict[Tuple[int, int], tuple]:
+    """cell -> its poses in the order of preference, with the strides of the walk to the side put in for these figures."""
+    steps = side_steps(game, figures)
+    return {cell: tuple(steps[i] if name == STEP else (name, i) for name, i in wanted if name != STEP or i < len(steps)) for cell, wanted in SHEETS[kind][0].items()}
 
 
 def _any(game, figures) -> tuple:
@@ -96,12 +133,17 @@ def _any(game, figures) -> tuple:
 
 def sheet(game: FfrkGame, number: int, kind: str) -> Tuple[Image.Image, List[str]]:
     """The poses of a hero laid out like a sheet of the phone, one dot for one, and what there is to say about it."""
+    return layout(game, figures_of(game, number, kind), kind)
+
+
+def figures_of(game: FfrkGame, number: int, kind: str) -> List[str]:
+    """The files a sheet of this kind takes a hero's poses from, the first that has a pose giving it."""
     source = sources(game).get(int(number))
     if source is None:
         raise LookupError(f"Record Keeper has no hero {number}")
     if kind == "field" and not turns(game, source):
         raise LookupError(f"hero {number} has no figure that turns round, so there is no walk in four directions")
-    return layout(game, [f for f in ((source.theatre, source.figure) if kind == "field" else (source.figure,)) if f], kind)
+    return [f for f in ((source.theatre, source.figure) if kind == "field" else (source.figure,)) if f]
 
 
 def layout(game: FfrkGame, figures: List[str], kind: str) -> Tuple[Image.Image, List[str]]:
@@ -109,7 +151,10 @@ def layout(game: FfrkGame, figures: List[str], kind: str) -> Tuple[Image.Image, 
     cells, columns, rows, _spec = SHEETS[kind]
     out, notes, cut, lost = Image.new("RGBA", (columns * CELL[0], rows * CELL[1])), [], [], 0
     last = _any(game, figures)
-    for (column, row), wanted in cells.items():
+    strides = max((index + 1 for wanted in cells.values() for name, index in wanted if name == STEP), default=0)
+    if len(side_steps(game, figures)) < strides:
+        notes.append("only one stride to the side is drawn: both cells of that walk show it")
+    for (column, row), wanted in poses(game, figures, kind).items():
         image, across, used = _pose(game, figures, (*wanted, ("idle", 0), *last))
         if image is None:
             notes.append(f"no pose for cell {column},{row}")

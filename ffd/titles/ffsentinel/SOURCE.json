@@ -271,7 +271,7 @@
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
   "data/ff4_concord.json": "6bf6ae42e3909fdf71186afb80decca5aa5df83f931b989539b2e4d76b569173",
   "tools/ff4_module.py": "e3f5406b1e71a6dfd667205987a335e068d8b5b5cc97c77ea16d7049e2ffff7c",
-  "tools/module_check.py": "6fbc877ed519f148d129fc0116457f90e5b0a541a2d77f67504a152b04106dae",
+  "tools/module_check.py": "f6fdf99ee772a0a3454bd2bbadeaed1faba8d9da23c3d4e0d2a01c2fc8f6d0d6",
   "data/module_providers.json": "ab282ffc7d4b87337677da7e1bca9fdf609c96b6858a0221808716fc11c541e4",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "bfa90f834e293b3ba63853994bc3a849a4c473220c0a6c02bc01a09576824a52",
@@ -280,7 +280,8 @@
   "tools/r3000.py": "f72c80140cb14b5ed2d1fb22d59b3a0cd5b8ff90ef9beb7a4f9c1ea9c9a86dcd",
   "tools/psx_gpu.py": "b4dfcca306ee5f403283a65b12c01da4bdc347da30377dfef6c2137da8d083bf",
   "tools/psx_console.py": "3a26a6dfc269687a56360841de170972537e7595790e9a8d7298b1fcc34c36fb",
-  "tools/ff7_stage.py": "09906b4048e237e61cdec1e7f0718ae4e25babf5385a0052088a5fc1355af7f4"
+  "tools/ff7_stage.py": "09906b4048e237e61cdec1e7f0718ae4e25babf5385a0052088a5fc1355af7f4",
+  "data/ff7_module_recipe.json": "3cdb2b28727a0e29aa600ace6f6f1afb0cb4a35732ff048d83f49199d34a3643"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -410,7 +411,7 @@
   "tools/song_match.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
   "data/ff4_concord.json": "5c3f22046de29428bb2b7f266873561bef8f7260",
   "tools/ff4_module.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
-  "tools/module_check.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
+  "tools/module_check.py": "71ffd005e2ad340a10d216cb4990b36f5b3bd19d",
   "data/module_providers.json": "f72e5463e420b77b7714c97b8497f87b0b442b52",
   "tools/ff4_events.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
   "tools/ff5_concord.py": "5c1c964c22b9f16495d664e46286e3a6eea21046",
@@ -425,6 +426,7 @@
   "tools/r3000.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
   "tools/psx_gpu.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
   "tools/psx_console.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
-  "tools/ff7_stage.py": "d55b957df4ada53da5e2463e39eecbef6dee228f"
+  "tools/ff7_stage.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
+  "data/ff7_module_recipe.json": "71ffd005e2ad340a10d216cb4990b36f5b3bd19d"
  }
 }

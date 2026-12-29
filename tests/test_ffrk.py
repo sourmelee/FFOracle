@@ -36,14 +36,14 @@ def colour(move, index):
     return 40 + at * 5, 255 - at * 5, 90 + at % 3 * 60, 255
 
 
-def figure(folder, moves):
-    """{file: bytes} of a figure of 16 x 24 dots; the one that lies is 24 x 12."""
+def figure(folder, moves, like=None):
+    """{file: bytes} of a figure of 16 x 24 dots; the one that lies is 24 x 12. ``like``: (move, frame) -> the pose it is drawn as."""
     sheet, parts, action, x = Image.new("RGBA", (16 * sum(moves.values()) + 24, 24)), {}, {}, 0
     for move, count in moves.items():
         frames = []
         for i in range(count):
             wide, high = (24, 12) if move == "dead" else (16, 24)
-            sheet.paste(colour(move, i), (x, 0, x + wide, high))
+            sheet.paste(colour(*(like or {}).get((move, i), (move, i))), (x, 0, x + wide, high))
             parts[f"{move}_{i}.png"] = {"frame": {"x": x, "y": 0, "w": wide, "h": high}, "rotated": False, "sourceSize": {"w": 48, "h": 48},
                                         "spriteSourceSize": {"x": (48 - wide) // 2, "y": 36 - high, "w": wide, "h": high}}
             frames.append({"duration": 3, "layer": [{"image": f"./{folder}img.png", "uv": f"{move}_{i}.png", "offset": [0, 0]}]})
@@ -165,6 +165,43 @@ class SourceTests(Kept):
                     self.assertTrue(number.isdigit() and 0 < len(name) < 70, (group, number))
 
 
+class ModuleTests(Kept):
+    def test_a_module_is_built_from_a_recipe(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("ff7_module", Path(port.__file__).resolve().parents[3] / "tools" / "ff7_module.py")
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        self.assertIn("maps/nrthmk.map", builder.plan(builder.recipe()))                      # the recipe itself needs no file
+        content, _squares, drawn = maps()
+        game = data.FfrkGame(data.open_files(self.write("maps", content)))
+        series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)
+        sheets = len(next(t for t in tiles.build(game, series)[0] if any(q.number == 104001 for q in t.maps)).sheets)
+        book = json.loads(json.dumps(builder.recipe()))
+        book["maps"] = [{"name": "room", "place": "a made-up room", "from": {"dump": "Record Keeper", "map": 104001}, "label": "LOW",
+                         "sheets": [f"room-{n + 1}" for n in range(sheets)], "start": {"x": 0, "y": 0, "facing": "down"},
+                         "walls": ["." * len(drawn[104001][0])] * len(drawn[104001])}]
+        book["figures"], book["characters"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}], [{"name": "Somebody", "figure": "walker"}]
+        book["module"]["start"] = {"party": [0], "map": "room"}
+        out = self.folder / "modules" / "ff7"
+        said = []
+        self.assertEqual(builder.build(game, book, out, said.append), [])
+        self.assertIn("Nothing wrong found", "\n".join(said))
+        for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.json", "maps/room.map", "tilesets/room-1.png", "figures/walker.png"):
+            self.assertTrue((out / name).is_file(), name)
+        self.assertIn("start.map=room", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
+        figure = Image.open(out / "figures" / "walker.png").convert("RGBA")
+        self.assertEqual(figure.size, (3 * 48, 4 * 48))                                           # three cells in four rows, twice the dump's size
+        cell = lambda column, row: figure.crop((column * 48, row * 48, column * 48 + 48, row * 48 + 48))
+        for row in range(4):
+            self.assertEqual(len({cell(column, row).tobytes() for column in range(3)}), 3, row)     # no pose twice in a walk
+        for column in range(3):
+            self.assertEqual(cell(column, 3).tobytes(), cell(column, 2).transpose(Image.FLIP_LEFT_RIGHT).tobytes())
+        with self.assertRaises(FileExistsError):
+            builder.build(game, book, out, said.append)
+        with self.assertRaises(ValueError):
+            builder.build(game, book, self.folder / "modules" / "other", said.append)
+
+
 class PortTests(Kept):
     def test_battle_sheet(self):
         game = self.game()
@@ -184,10 +221,40 @@ class PortTests(Kept):
             frames = [places.get(i, {"x": 0, "y": 0, "w": 0, "h": 0}) for i in range(max(used) + 1)]
             spec["android_target"]["output_size"], spec["extra_frames"] = [420, 420], []
             out = convert_mobile_sheet_to_android(sheet, {"frames": frames}, spec)
+            first = port.poses(game, port.figures_of(game, 107001, kind), kind)
             for i, entry in used.items():
-                wanted = cells[entry["mobile_col"], entry["mobile_row"]][0]
+                wanted = first[entry["mobile_col"], entry["mobile_row"]][0]
                 x = places[i]["x"] + 24 + entry.get("x_offset", 0)
                 self.assertEqual(out.getpixel((x, places[i]["y"] + 40)), colour(*wanted), (kind, i, wanted))
+
+    def test_the_walk_to_the_side_shows_no_pose_twice(self):
+        # as the game draws it: the walk is the standing pose and one stride in turn
+        as_drawn = {("walk", 0): ("idle", 0), ("stop", 0): ("idle", 0)}
+        cells = lambda sheet: [sheet.getpixel((column * 24 + 12, 2 * 24 + 20)) for column in range(3)]
+        content = files()
+        pictures, whole = figure(FIGURE, ALL_ROUND, as_drawn)
+        content.update(pictures)
+        content[FIGURE + "107001.sajson"] = whole
+        game = data.FfrkGame(data.open_files(self.write("drawn", content)))
+        self.assertEqual(port.side_steps(game, port.figures_of(game, 107001, "field")), [("walk", 1), ("attack", 0)])
+        sheet, notes = port.sheet(game, 107001, "field")
+        self.assertEqual(cells(sheet), [colour("idle", 0), colour("walk", 1), colour("attack", 0)])     # standing, the stride, the same stride with the arm back
+        self.assertFalse([n for n in notes if "stride" in n])
+        # a figure whose walk has two strides of its own keeps them
+        game = self.game()
+        self.assertEqual(port.side_steps(game, port.figures_of(game, 107001, "field")), [("walk", 0), ("walk", 1)])
+        self.assertEqual(cells(port.sheet(game, 107001, "field")[0]), [colour("stop", 0), colour("walk", 0), colour("walk", 1)])
+        # one stride and nothing else to take: both cells show it, and the notes say so
+        bare = {move: count for move, count in ALL_ROUND.items() if move != "attack"}
+        content = {"js/battle.js": b""}
+        for folder, name, moves in ((HERO, "base.sajson", {m: c for m, c in MOVES.items() if m != "attack"}), (FIGURE, "107001.sajson", bare)):
+            pictures, moved = figure(folder, moves, as_drawn)
+            content.update(pictures)
+            content[folder + name] = moved
+        game = data.FfrkGame(data.open_files(self.write("bare", content)))
+        sheet, notes = port.sheet(game, 107001, "field")
+        self.assertEqual(cells(sheet), [colour("idle", 0), colour("walk", 1), colour("walk", 1)])
+        self.assertTrue([n for n in notes if "only one stride" in n], notes)
 
     def test_only_who_turns_round_walks_everywhere(self):
         content = files()
