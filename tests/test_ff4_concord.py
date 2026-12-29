@@ -1,0 +1,106 @@
+"""Final Fantasy IV's versions matched (FFSentinel's ff4_concord) and the recipe of its game module, as FFOracle ships and offers them.
+
+The stored pairs are numbers only, so most of this needs no game file. With FF4_GBA_ROM set the module's tables are built and checked.
+"""
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY = os.path.dirname(HERE)
+sys.path.insert(0, PY)
+TOOLS = os.path.join(PY, 'ffd', 'titles', 'ffsentinel', 'tools')
+sys.path.insert(0, TOOLS)
+
+import ff4_concord  # noqa: E402
+import song_match  # noqa: E402
+from ffd.tools_view import catalog as C  # noqa: E402
+from ffd.tools_view import introspect as I  # noqa: E402
+
+
+class TestPairs(unittest.TestCase):
+    def setUp(self):
+        self.c = ff4_concord.Concord()
+
+    def test_every_kind_and_version_is_there(self):
+        d = self.c.d
+        self.assertEqual(tuple(d['kinds']), ff4_concord.KINDS)
+        self.assertEqual(d['lead'], 'snes-japan')
+        for kind in d['kinds'].values():
+            for name, pair in kind['editions'].items():
+                self.assertIn(name, ff4_concord.EDITIONS)
+                self.assertIn(pair['confidence'], ('HIGH', 'MEDIUM', 'LOW'))
+                self.assertEqual(len(pair['equal']), 2)
+
+    def test_same_numbers(self):
+        self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])
+        self.assertEqual(self.c.back('monsters', 5, 'wsc-japan'), 5)
+        self.assertIsNone(self.c.back('monsters', 240, 'gba-usa'))          # one of the monsters Advance added
+        self.assertEqual(self.c.to('items', 0, 'gba-usa'), [0])
+        self.assertIsNone(self.c.back('items', 256, 'gba-usa'))
+
+    def test_songs_by_melody(self):
+        first_battle = self.c.across('songs', 39)
+        self.assertEqual((first_battle['gba-usa'], first_battle['wsc-japan'], first_battle['nds-usa'], first_battle['psx-usa']), ([158], [158], [8], [39]))
+        self.assertEqual(self.c.back('songs', 158, 'gba-usa'), 39)
+        self.assertEqual(self.c.across('songs', 8, 'nds-usa')['gba-usa'], [158])
+
+    def test_characters_are_those_of_the_editions_view(self):
+        from ffd.comparison.editions import Ff4AdvanceSide
+        for there, here in enumerate(Ff4AdvanceSide.MEMBERS):
+            if here is not None:
+                self.assertEqual(self.c.to('characters', here, 'gba-usa'), [there])
+
+    def test_maps_through_other_files(self):
+        self.assertEqual(self.c.to('maps', 36, 'gba-usa'), [5])
+        self.assertEqual(self.c.to('maps', 36, 'wsc-japan'), [5])
+        self.assertEqual(self.c.back('maps', 5, 'gba-usa'), 36)
+        self.assertTrue(self.c.to('maps', 36, 'nds-usa'))
+
+    def test_every_pair_comes_back(self):
+        d = self.c.d
+        for kind in ff4_concord.KINDS:
+            for name, pair in d['kinds'][kind]['editions'].items():
+                if 'file' in pair:
+                    continue
+                for n in range(d['kinds'][kind]['rows']):
+                    for there in self.c.to(kind, n, name):
+                        self.assertEqual(self.c.back(kind, there, name), n, (kind, name, n))
+
+
+class TestMelodies(unittest.TestCase):
+    @staticmethod
+    def midi(notes):
+        track = b''.join(bytes((0, 0x90, n, 100, 10, 0x80, n, 0)) for n in notes) + b'\x00\xff\x2f\x00'
+        return b'MThd' + (6).to_bytes(4, 'big') + bytes((0, 1, 0, 1, 0, 48)) + b'MTrk' + len(track).to_bytes(4, 'big') + track
+
+    def test_a_melody_is_found_in_another_key(self):
+        tune = [60, 62, 64, 65, 67, 69, 71, 72, 71, 67, 64, 60, 62, 65, 69, 72, 74, 76, 72, 69, 65, 62, 59, 55, 57, 60, 64, 67]
+        other = [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60, 67, 65, 64, 62, 67, 65, 64, 62, 60, 72, 71, 69, 67, 65, 64]
+        a, up, b = (song_match.song(self.midi(x)) for x in (tune, [n + 5 for n in tune], other))
+        self.assertEqual(song_match.alike(a, up), 1.0)
+        self.assertLess(song_match.alike(a, b), 0.2)
+        self.assertEqual(song_match.marry({'tune': a, 'other': b}, {'x': b, 'y': up}), {'tune': ('y', 1.0, 1.0), 'other': ('x', 1.0, 1.0)})
+
+
+class TestOffered(unittest.TestCase):
+    def test_the_tools_page_reads_their_options(self):
+        tools = C.by_key(C.discover())
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+            self.assertTrue(tools[key].available(), key)
+            spec = I.describe(tools[key].script_path())
+            self.assertIn(option, str(spec), key)
+
+
+@unittest.skipUnless(os.environ.get('FF4_GBA_ROM') and os.path.isfile(os.environ.get('FF4_GBA_ROM', '')), 'needs FF4_GBA_ROM')
+class TestModule(unittest.TestCase):
+    def test_the_tables_pass_the_format(self):
+        import ff4_module
+        lines = ff4_module.check(os.environ['FF4_GBA_ROM'])
+        self.assertEqual(len(lines), 5)
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+
+if __name__ == '__main__':
+    unittest.main()

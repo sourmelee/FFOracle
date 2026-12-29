@@ -271,6 +271,15 @@ no link of any table leads nowhere; every page opened in the real window with fo
 their turn comes. It reached `main` a few minutes before another session released 0.70.0 and is part of it.
 Unreleased since: a chocobo's finds on the world (`Ff9Game.buried`, from FFSentinel's `ff9_chocobo.py`) as marks and as the table `buried`; `tests/test_ff9_psx.py` 18 of 18.
 
+**Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
+systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`
+(`ff4_concord.py`, `ff4_module.py`, `module_check.py`, with `song_match.py`, `data/ff4_concord.json`, `data/module_providers.json`) and offered in
+Advanced > Tool Runner, group *Versions and modules* (`ffd/tools_view/catalog.py`); `tests/test_ff4_concord.py` (9 tests; the module's tables with
+`FF4_GBA_ROM`). Checked: that file and `tests/test_tools_view.py` pass; the Tool Runner was looked at as a picture of the window on Linux; the tools ran
+from the copy against the files of every version but the PSP disc. Not run on Windows. Limits: the Compare view does not read the concordance yet;
+events and scenes are not paired; the module has no maps, scenes or texts and FFSeraph reads no module so far. Next: pair the event scripts, the remake's
+maps one by one and its boss battles in FFSentinel, then let Compare use the pairs and show a built module in the Data Browser.
+
 **0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
 Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of
 the whole suite with the files this workspace had (the cartridges and discs of Final Fantasy III and IV; not those of Dimensions, I, II, V to VIII or the Pixel Remasters): 2,213 tests, 305 skipped for a missing file.

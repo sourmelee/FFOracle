@@ -21,7 +21,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from .deps import ARM, JVM
 from .settings import PY_DIR, python_exe
 
-GROUPS = ('Bake & packaging', 'Analyzers', 'Oracles (ARM)', 'Oracle (Mobile JVM)', 'Verification',
+GROUPS = ('Bake & packaging', 'Analyzers', 'Oracles (ARM)', 'Oracle (Mobile JVM)', 'Verification', 'Versions and modules',
           'Other tools')
 
 EXCLUDED = {'arm_harness', 'ai_gen', 'regenerate_cpk_to_mc', 'seed_mc_overrides_from_engine',
@@ -268,6 +268,25 @@ TOOLS: List[Tool] = [
          notes='--part picks the checks (comma-separated); --export FILE writes the synthetic '
                'cases as conformance vectors (tests/fixtures/mobile_screen_vectors.json). Reads '
                'your Chapter3 scratchpad (--sp).'),
+    # ---- versions of a game beside each other, and game modules (FFSentinel's tools, copied unchanged) --
+    Tool('ffsentinel:ff4-concord', 'Final Fantasy IV: its versions matched', 'Versions and modules',
+         'Which monster, item, spell, character, battle, map and song of one version is which of another, '
+         'told as numbers of the Japanese cartridge; songs by their melodies.',
+         'ffd/titles/ffsentinel/tools/ff4_concord.py',
+         notes='--summary and --of KIND NUMBER read the stored pairs and need no game file. --check '
+               'rebuilds them from your own files: --root is the folder that holds Analysis/ff4/, or '
+               'name single files.'),
+    Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
+         'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
+         "FFSeraph's second core, under the game's own names.",
+         'ffd/titles/ffsentinel/tools/ff4_module.py',
+         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
+               'modules/ff4 beside FFSeraph: the module is your game and stays on your machine. '
+               'Maps, scenes and texts are not built yet.'),
+    Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
+         'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
+         'ffd/titles/ffsentinel/tools/module_check.py',
+         notes='Give the folder of a module. --pack OUT writes tables.ffmd; --read FILE reads one back.'),
     # ---- verification --------------------------------------------------------------------
     Tool('tools/mutation_check.py', 'Mutation check', 'Verification',
          'Mutates the battle reference models and checks the ARM vectors catch every mutant.',

@@ -38,7 +38,8 @@ IN_SCOPE = ([f'tools/{n}_oracle.py' for n in ARM_ORACLES]
                'tools/boot_data_analyze.py',
                'tools/bsc_disasm.py', 'tools/job_progression.py', 'tools/battle_census.py',
                'ffd.shops.parser', 'ffd.animation.sheet_anim', 'ffd_obb_extractor.py',
-               'toolkit:bake-ffsmith', 'toolkit:pack-obb'])
+               'toolkit:bake-ffsmith', 'toolkit:pack-obb',
+               'ffsentinel:ff4-concord', 'ffsentinel:ff4-module', 'ffsentinel:module-check'])
 
 
 class TestCatalog(unittest.TestCase):

@@ -358,6 +358,24 @@ names, so `Ff3PspGame` is an `Ff3NdsGame` with another reader (`ff3_psp.Game`, w
 | Compare | `Ff4RemakeSide`. The cartridge, the PlayStation disc and the Advance version are laid beside it by `Ff4In3dNumbers`, which says their tables under the numbers and field names of the remake (`Side.beside` puts it in their place when the other side is the remake). The pairs are FFSentinel's `data/ff4_editions.json`; its page `ff4-editions.md` says how sure they are and what was found. Chests, shops, chance battles and members by level come from the cartridge's own maps and growth, so the Advance version has no such rows (its chests and shops stand in other tables). Not laid side by side: the numbers of a blow, the power of a spell, what monsters leave |
 | Not yet | Models, spoken lines (`.ahx`), two films (`.vx`) |
 
+## Final Fantasy IV: its versions matched, and its game module
+
+Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffsentinel/tools/` and offered in Advanced > Tool Runner under
+**Versions and modules** (`ffd/tools_view/catalog.py`). Evidence: FFSentinel's `ff4-concord.md` and `ff4-module.md`. Snapshot: 2026-12-29.
+
+- **`ff4_concord.py`** with `data/ff4_concord.json`: monsters, items, spells, characters, battles, maps and songs of every version as numbers
+  of the Japanese cartridge. `Concord().to(kind, number, version)`, `.back(...)` and `.across(...)` read the stored pairs without any game
+  file [HIGH: rebuilt from the files in FFSentinel, 50 pairs]. Songs are paired by `song_match.py` (steps between the notes of a track;
+  49 of 51 for Advance, 47 for the remake) [HIGH]. The characters of Advance come out as `Ff4AdvanceSide.MEMBERS`, the list this
+  repository carried by hand [HIGH, `tests/test_ff4_concord.py`]. **The Compare view does not use the concordance yet**: its sides keep
+  their own pairs; songs, battles and the remake's maps one by one would come from here.
+- **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
+  figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with
+  `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].
+- **`module_check.py`** with `data/module_providers.json`: the format `module/1` (FFSentinel `docs/modules/format.md`).
+
+The built module is the user's game and stays out of every repository: the builder refuses a folder inside one.
+
 ## Final Fantasy IV on the WonderSwan Color: what is there
 
 `ffd/titles/ff4wsc/`, edition `ff4-wsc`, one cartridge (Japan), known by its check sum. Formats and evidence: FFSentinel's `ff4-wsc.md`.

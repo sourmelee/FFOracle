@@ -20,11 +20,22 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy IV, its versions matched, and its first game module** (FFSentinel `bad653c`, `ff4_concord.py`, `song_match.py`, `ff4_module.py`, `module_check.py`,
+  copied unchanged). Advanced > Tool Runner has a group **Versions and modules**: *Final Fantasy IV: its versions matched* tells a monster, item, spell,
+  character, battle, map or song of one version as a number of every other (Easy Type, USA, PlayStation, WonderSwan Color, Advance, the phones, the DS
+  remake; the lead is the Japanese cartridge), songs found by their melodies; *Final Fantasy IV: build a game module* writes tables, pictures and songs of
+  your Advance cartridge as a `module/1` folder for FFSeraph's second core, under the game's own names, each row with its number in the lead version;
+  *Check a game module* runs the format's checker and packs the tables. The stored pairs are numbers only and need no game file. The module is built on
+  your machine from your own file and belongs in no repository. Maps, scenes and texts are not built yet. Tests: `tests/test_ff4_concord.py`.
 - **Pixel Remasters, rules of battle**: what an act asks and what is made of the answer, in all six games (`pr_rules_between.py`, copied from FFSentinel `0fead29`): whom an act reaches, which routine it asks, from which column
   each number comes. 105 rules in all, each beside the Steam program without a difference; `tools/pixel_rules_oracle.py replay` runs the kept cases without a game.
 - **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with
   everything they hold; as marks (*Chests*) and as a table that says what the chocobo must be able to do and how near it has to stand. FFSentinel `4abee33`.
 - **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).
+
+### Fixed
+
+- Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).
 
 ## [0.70.0] - 2026-12-29
 

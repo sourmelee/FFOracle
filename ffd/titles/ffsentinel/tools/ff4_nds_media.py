@@ -284,7 +284,7 @@ def main():
         if a.midi:
             for number, name, title in s.songs():
                 if a.only.lower() in (name + title).lower():
-                    with open(os.path.join(a.midi, '%02d_%s.mid' % (number, name)), 'wb') as f: f.write(nds_sound.midi(s.archives['BGM'].sequence(number), title=title or name))
+                    with open(os.path.join(a.midi, '%02d_%s.mid' % (number, name)), 'wb') as f: f.write(nds_sound.midi(s.archives['BGM'].sequence(number)[0], title=title or name))
         else:
             for kind, x in s.archives.items():
                 for i in x.there('waves'):
