@@ -97,7 +97,7 @@ def advance(lead, g, kinds):
     return {k: [n for (x, ok), n in same.items() if x == k and ok][0:1] + [sum(n for (x, _ok), n in same.items() if x == k)] for k in sorted({x for x, _ in same})}
 
 
-def android(lead, folder, kinds, g=None):
+def android(lead, folder, kinds, g=None, cartridge=None):
     """Android against the cartridge: its tables are new records in another order, so rows are found by what they hold. Monsters by level, HP, MP, experience
     and gil; jobs by their four changes of stats; items by their Japanese names; messages through Advance, whose English words Android shows page by page."""
     import re, boot_schema, msd
@@ -155,6 +155,35 @@ def android(lead, folder, kinds, g=None):
                                                     'by': "through Advance: Android shows Advance's English words, a window a record and without the speaker's name; the first record whose letters are a window of the text, where half its windows or more are found. `equal` of the messages that reach Advance; `more`: all records there", 'confidence': 'MEDIUM'}
 
 
+    # maps, events, shops and songs: tools/ff5_places.py lays Android's maps on the cartridge's
+    if cartridge:
+        import ff5_places as places
+        L = places.Lead(cartridge); T = places.There(folder); pairs, _found = places.maps(L, T); yes, no, silent = places.witnesses(L, T, pairs)
+        kinds['maps']['editions']['android'] = {
+            'from': {str(places.number(k)): p['map'] for k, p in sorted(pairs.items())}, 'offsets': {str(places.number(k)): [p['dx'], p['dy']] for k, p in sorted(pairs.items()) if p['by'] != 'world'},
+            'equal': [len(pairs), len(T.maps)], 'how': dict(Counter(p['by'] for p in pairs.values())), 'neighbours': [yes, no, silent], 'confidence': 'HIGH',
+            'chests': places.chests(L, T, pairs, kinds['items']['editions']['android']['to']),
+            'by': "a map there is bank * 100000 + its id. Android keeps the cartridge's tile numbers as chip numbers, which gives the tilemap and the offset (`offsets`: add them to a square of Android to have "
+                  "the cartridge's); among the maps of one tilemap, what stands on the squares decides; others are reached through an exit of a paired neighbour, the worlds through such exits alone. "
+                  '`equal` of the maps there; `how`: maps by each way; `neighbours`: paired maps for which the exits of other pairs name the same map, another one, or none speak; `chests`: a witness that used neither: Android chests on the square of a cartridge chest, and how many hold the partner item or the same gil'}
+        said = kinds['messages']['editions'].get('android', {}).get('to', [])
+        groups, _how, m = places.events(L, T, pairs, said)
+        kinds['events']['editions']['android'] = {
+            'groups': {str(a): v for a, v in sorted(groups.items())}, 'equal': [m['reached'], m['do_something']], 'reached_by': m['reached_by'], 'same_words': [m['same_words'], m['words_on_both']], 'confidence': 'MEDIUM',
+            'by': "an event there is its map's number * 1000 + its id. Three threads: the events of the cartridge's person or trigger on the same square of the paired map; the Android events that show most of an "
+                  "event's own words; events called in the same order by two partners. `equal`: events of the cartridge reached, of those that do something; `reached_by`: by each thread; "
+                  '`same_words`: of the squares where both sides show words, how many show the same'}
+        to, sets = places.shops([lead.row('shops', i) for i in range(64)], T, kinds['items']['editions']['android']['to'], kinds['magic']['editions']['android']['to'])
+        kinds['shops']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), 64], 'more': sets, 'confidence': 'MEDIUM',
+                                                 'by': 'Android has no table of shops: an event opens one with its wares. The event (map * 1000 + id) that first sells the same wares, counted through the pairs of items and of magic; `more`: the different sets of wares sold there'}
+        votes = places.songs(L, T, pairs, groups); to = [None] * SONGS; agreed = 0
+        for a, v in votes.items():
+            (b, n), *rest = v.most_common(2)
+            if a < SONGS and n >= 2 and (not rest or n >= 2 * rest[0][1]): to[a] = b; agreed += n
+        kinds['songs']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), SONGS], 'named': len(votes), 'votes': agreed, 'confidence': 'MEDIUM',
+                                                 'by': 'the song of a paired map and the songs that paired events start, in their order: a partner named twice or more and twice as often as any other; `named`: songs of the cartridge that maps and events name at all; `votes`: namings behind the pairs'}
+
+
 def songs(lead_media, there, numbers):
     """How many songs under the same number share half a melody (tools/song_match.py)."""
     import song_match
@@ -202,7 +231,7 @@ def build(files, old=None):
             numbers = ff5_psx.Disc(files[name]).song_numbers()
             kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [sum(x is not None for x in numbers), SONGS], 'by': "the program's own list gives each of the 72 numbers of the cartridge a song of the disc or a piece of a recording (tools/ff5_psx.py)", 'confidence': 'HIGH'}
         else: kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [SONGS, SONGS], 'by': 'the same cartridge', 'confidence': 'HIGH'}
-    if 'android' in files: android(lead, files['android'], kinds, g)
+    if 'android' in files: android(lead, files['android'], kinds, g, files[LEAD])
     whole = {'lead': LEAD, 'kinds': kinds}; c = Concord(whole)
     for k in KINDS:
         for name, p in kinds[k]['editions'].items():

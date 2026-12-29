@@ -119,6 +119,18 @@ class TestFinalFantasyV(unittest.TestCase):
         self.assertEqual(self.c.to('magic', 18, 'android'), [19])
         self.assertEqual(self.c.pair('magic', 'android')['same_cost'], 182)
 
+    def test_android_maps_lie_on_the_cartridges(self):
+        p = self.c.pair('maps', 'android')
+        self.assertEqual(p['equal'], [449, 582])
+        self.assertEqual(self.c.back('maps', 100300, 'android'), 225)           # a town of the second world
+        self.assertEqual(p['offsets']['100300'], [5, 17])                       # a square of Android + this = the cartridge's square
+        self.assertIn(100306, self.c.to('maps', 225, 'android'))                # Android cut a house out of the town's map
+        self.assertEqual(p['neighbours'][0], 387)                               # exits of other pairs lead to the same map
+        self.assertEqual((p['chests']['same_item'], p['chests']['items']), (176, 177))
+        self.assertEqual(self.c.pair('events', 'android')['equal'], [590, 1928])
+        self.assertEqual(self.c.pair('shops', 'android')['equal'], [56, 64])
+        self.assertEqual(self.c.pair('songs', 'android')['equal'], [29, 72])
+
     def test_bosses_stand_higher_in_advance(self):
         self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])
         self.assertEqual(self.c.to('monsters', 300, 'gba-usa'), [556])

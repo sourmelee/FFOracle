@@ -412,7 +412,8 @@ The built module is the user's game and stays out of every repository: the build
 numbers of the RPGe cartridge, the PlayStation disc and Advance as numbers of the Japanese cartridge; events by the program's own table
 [HIGH]. Android is in it for monsters (all 384, by their values; bosses 33 higher) [HIGH], battles (all 512 one higher, holding the same monsters) [HIGH],
 jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [MEDIUM], and messages (1,633 of 2,038, through Advance's English
-words) [MEDIUM]; its shops, maps, events and songs are open. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
+words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
+hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM]. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

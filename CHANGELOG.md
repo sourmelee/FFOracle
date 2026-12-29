@@ -56,7 +56,10 @@ commit as the changelog entry.
   Android is not in yet.
   **Android** is in since FFSentinel `a4e53ef`: its tables are new records in another order, so rows are found by what they hold: all 384 monsters by level, HP, MP,
   experience and gil (the bosses stand 33 higher there); all 512 battles, one number higher, then hold the same monsters; the 22 jobs; 215 of 256 items and 202 of 256
-  spells by their Japanese name (182 cost the same MP); 1,633 of 2,038 messages through Advance's English words. Open for Android: shops, maps, events, songs.
+  spells by their Japanese name (182 cost the same MP); 1,633 of 2,038 messages through Advance's English words.
+  **Its maps, events, shops and songs** (FFSentinel `f9d845b`, `ff5_places.py`): Android keeps the cartridge's tile numbers as its chip numbers, which lays 449 of its 582 maps on a
+  cartridge map with an offset each (witnesses: the exits of other pairs name the same map for 387; 176 of 177 chests on the same square hold the partner item); 590 of the
+  cartridge's 1,928 events, 56 of 64 shops, 29 of 72 songs. Open: 133 maps, the wordless events, 43 songs.
 - **Final Fantasy IV modules: maps** (FFSentinel `49577b8`): the builder writes every map in the module's map form (`maps/NAME.json` and `.map`): 495 maps
   from Advance with a sheet of their squares each, 423 from the PSP disc at 32 dots, with the members' walking figures (table `figures`) and a start on
   the town of Baron. A map drawn again from the module's own files is the reader's picture dot for dot. Doors, chests, people and a map's second level
