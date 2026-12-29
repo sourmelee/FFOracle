@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import pr_game, pr_media, pr_moving, pr_concord  # noqa: E402
 from ff4_module import kind, slug  # noqa: E402
 
+FACINGS = 'WalkB', 'Default', 'WalkL', 'WalkR'  # up, down, left, right
 KINDS = ('tables', 'maps', 'figures', 'monsters', 'faces', 'icons', 'music')
 RES = 'Assets/GameAssets/Serial/Res/'
 GAMES = {1: 'FINAL FANTASY', 2: 'FINAL FANTASY II', 3: 'FINAL FANTASY III', 4: 'FINAL FANTASY IV', 5: 'FINAL FANTASY V', 6: 'FINAL FANTASY VI'}
@@ -49,6 +50,22 @@ def whole(rows): return [r.ljust(64, b'\0') for r in rows] + [bytes(64)] * (16 -
 
 
 def doubled(rows): return [r for row in rows for r in (b''.join(row[i:i + 4] * 2 for i in range(0, len(row), 4)),) * 2]
+
+
+def strides(acts, name, second):
+    """The frames of a walk, each once: the one that stands, a step, with ``second`` the step with the other foot; and whether each is mirrored."""
+    act = acts[name]; f = act['frames']; stands = f[-1]; steps = [next((x for x in f if x['sprite_name'] != stands['sprite_name']), f[0])]
+    if second: steps.append(next((x for x in acts[name + '-S']['frames'] if x['sprite_name'] != stands['sprite_name']), steps[0]))
+    return [(x, bool(x['flip']) != bool(act['is_reverse'])) for x in (stands, *steps)]
+
+
+def walks_told(builder):
+    """How the walks of all figures are told: [figures, right from the pictures of left, of these one mirrored, with a second act, of these sharing just the last pose]."""
+    builder.walkers(); n = [0] * 5
+    for _p, a in builder.walks.values():
+        names = {k: [f['sprite_name'] for f in x['frames']] for k, x in a.items()}; same = names['WalkL'] == names['WalkR']; second = all(k + '-S' in a for k in FACINGS)
+        for i, yes in enumerate((True, same, same and a['WalkL']['is_reverse'] != a['WalkR']['is_reverse'], second, second and all(set(names[k]) & set(names[k + '-S']) == {names[k][-1]} for k in FACINGS))): n[i] += yes
+    return n
 
 
 class Builder:
@@ -104,7 +121,7 @@ class Builder:
         T['bag'] = self.table('bag', [{'table': 'items', 'first': 0, 'many': len(items), 'most': 99}], 'every row of items has a place by its own number, 99 of one (from play)', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'})
         T['starting_bag'] = self.table('starting_bag', [], "a new game's bag is not read: no row is written, which does not say that the bag is empty", {'slot': 'u16', 'number': 'u16', 'count': 'u8'})
         self.figure_names = sorted(self.walkers(), key=lambda a: (a not in [c[2] for c in self.characters()], a)); at = {a: i for i, a in enumerate(self.figure_names)}
-        T['figures'] = self.table('figures', [{'name': self.file(a), **self.cells[a]} for a in self.figure_names], 'the walking figures (Res/Chara/Map): standing and the two steps of WalkB, Default, WalkL, WalkR of anim_info.json, each dot doubled', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'})
+        T['figures'] = self.table('figures', [{'name': self.file(a), **self.cells[a]} for a in self.figure_names], 'the walking figures (Res/Chara/Map): standing and the steps of WalkB, Default, WalkL, WalkR (and their -S) of anim_info.json; right is left mirrored, each dot doubled', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'})
         who = []
         for i, name, asset, job in self.characters(): who.append({'name': name, 'face': slug(name, i, taken) + '.png' if self.face(asset) else '', 'figure': at.get(asset), 'status': i, 'job_row': job, 'lead': self.pairs['characters'].get(i, -1)})
         T['characters'] = self.table('characters', who, 'who can be in the party: rows of character_status, one of each; status: its row there, job_row: its row in job', {'figure': 'ref:figures'})
@@ -144,10 +161,11 @@ class Builder:
         self.cells = {}; self.walks = {}
         for p in self.g.under(RES + 'Chara/Map/', '/anim_info.json'):
             asset = p.split('/')[-2].lower(); a = {x['name']: x for x in self.g.data(p)['animation']}
-            if not {'Default', 'WalkB', 'WalkL', 'WalkR'} <= set(a) or any(len(a[k]['frames']) < 2 for k in ('Default', 'WalkB', 'WalkL', 'WalkR')): continue
+            if not set(FACINGS) <= set(a) or any(len(a[k]['frames']) < 2 for k in FACINGS): continue
             s = self.sizes(p)
             if not s: continue
-            w, h = s; self.walks[asset] = p, a; self.cells[asset] = {'cell_w': 2 * w, 'cell_h': 2 * h, 'foot_x': w, 'foot_y': 2 * h, 'walk': [1, 0], 'ticks': max(1, round(30 * a['Default']['play_speed'] / 2))}
+            w, h = s; self.walks[asset] = p, a; second = all(k + '-S' in a for k in FACINGS)
+            self.cells[asset] = {'cell_w': 2 * w, 'cell_h': 2 * h, 'foot_x': w, 'foot_y': 2 * h, 'walk': [1, 0, 2, 0] if second else [1, 0], 'ticks': max(1, round(30 * a['Default']['play_speed'] / 2))}
         return tuple(self.cells)
 
     def sizes(self, p):
@@ -156,17 +174,19 @@ class Builder:
         r = [s['m_Rect'] for n, (s, _d) in pr_media.pieces(b).items() if re.match(r'(?i)(default|walk)', n)]; return (max(round(x['width']) for x in r), max(round(x['height']) for x in r)) if r else None
 
     def walker(self, asset):
-        """The sheet of a figure: rows up, down, left, right; columns: stands, steps."""
+        """The sheet of a figure: rows up, down, left, right; columns: stands, steps, in FF6 steps with the other foot (``-S``).
+
+        An act ends in the pose that stands, and ``is_reverse`` mirrors it: right is the left walk mirrored."""
         p, a = self.walks[asset]; have = self.shown('Chara/Map/' + p.split('/')[-2]); c = self.cells[asset]; w, h = c['cell_w'] // 2, c['cell_h'] // 2; out = []
-        for k in ('WalkB', 'Default', 'WalkL', 'WalkR'):
+        for k in FACINGS:
             poses = []
-            for f in sorted(a[k]['frames'][:2], key=lambda f: f['sprite_name'][-2:]):
-                q = have[f['sprite_name'].lower()]; rows = [b''.join(r[i:i + 4] for i in range(len(r) - 4, -1, -4)) if f['flip'] else r for r in q.rows]; left = (w - q.width) // 2; rows = [bytes(4 * w)] * (h - q.height) + [bytes(4 * left) + r + bytes(4 * (w - left - q.width)) for r in rows]
+            for f, mirrored in strides(a, k, len(c['walk']) > 2):
+                q = have[f['sprite_name'].lower()]; rows = [b''.join(r[i:i + 4] for i in range(len(r) - 4, -1, -4)) if mirrored else r for r in q.rows]; left = (w - q.width) // 2; rows = [bytes(4 * w)] * (h - q.height) + [bytes(4 * left) + r + bytes(4 * (w - left - q.width)) for r in rows]
                 right, up = round(f['offsetx']), round(f['offsety'])
                 if up: rows = rows[up:] + [bytes(4 * w)] * up if up > 0 else [bytes(4 * w)] * -up + rows[:up]
                 if right: rows = [bytes(4 * right) + r[:-4 * right] if right > 0 else r[-4 * right:] + bytes(-4 * right) for r in rows]
                 poses.append(rows)
-            out += [x + y for x, y in zip(*poses)]
+            out += [b''.join(r) for r in zip(*poses)]
         return pr_media.Picture(doubled(out))
 
     def face(self, asset):
@@ -258,7 +278,9 @@ class Builder:
     def write(self, out, only=KINDS, songs=None, floors=None):
         import module_check
         made = collections.Counter(); d = lambda *p: os.path.join(out, *p); os.makedirs(out, exist_ok=True); T = self.tables(); g = self.g
-        def keep(folder, name, data): os.makedirs(d(folder), exist_ok=True); open(d(folder, name), 'wb').write(data); made[folder] += 1
+        def keep(folder, name, data):
+            os.makedirs(d(folder), exist_ok=True); made[folder] += 1
+            with open(d(folder, name), 'wb') as f: f.write(data)
         if 'maps' in only:
             os.makedirs(d('maps'), exist_ok=True); os.makedirs(d('tilesets'), exist_ok=True)
             for row in T['maps']['rows']:
