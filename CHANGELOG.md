@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-29
+
 ### Added
 
 - **Final Fantasy IX (PlayStation)**: a new entry, read from your own discs (`.chd`, USA), one to four of them; any disc opens the game, and all four show it whole. FFSentinel `c28d9ef`.

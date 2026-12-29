@@ -269,6 +269,13 @@ which battles a field has, gathered from the four discs so that no page has to) 
 no link of any table leads nowhere; every page opened in the real window with four discs and looked at. Not run: Windows; no real save was at hand. Next for this entry: a table to play cards on, if the owner wants one; the shows of battle when
 their turn comes. **The number 0.70.0 is not agreed yet: ask.**
 
+**0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
+Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of
+the whole suite with the files this workspace had (the cartridges and discs of Final Fantasy III and IV; not those of Dimensions, I, II, V to VIII or the Pixel Remasters): 2,213 tests, 305 skipped for a missing file.
+Twelve did not pass and none of them is about the code: nine files import a neighbour and must be run from `tests/` (run so, they pass; one wants `pytest`, which was not installed), and three tests of Dimensions
+need its program or archive. So the entries whose files were missing were not tested again for this version; their code did not change. Nothing was run on Windows. Chrono Trigger is read in FFSentinel and, by the
+owner's word, not added here for now.
+
 **0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
 its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the
 particles move on the Maps page once the spell animations bring a player.
