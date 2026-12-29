@@ -186,6 +186,29 @@ class TestModule(unittest.TestCase):
 
 
 
+class TestFinalFantasyVI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import ff6_concord
+        cls.c = ff6_concord.Concord()
+
+    def test_every_version_keeps_the_cartridges_numbers(self):
+        for kind in ('monsters', 'items', 'magic', 'espers', 'characters', 'formations', 'shops', 'maps', 'messages', 'songs'):
+            for edition in ('snes-usa', 'psx-usa', 'gba-usa'):
+                self.assertEqual(self.c.to(kind, 5, edition), [5], (kind, edition))
+        self.assertEqual(self.c.pair('monsters', 'psx-usa')['equal'], [384, 384])
+        self.assertEqual(self.c.pair('monsters', 'gba-usa')['equal'], [331, 384])   # the same monsters, changed values
+        self.assertEqual(self.c.pair('monsters', 'gba-usa')['more'], 39)
+
+    def test_scripts_are_the_same_bytes_or_ten_bytes_further(self):
+        self.assertEqual(self.c.pair('events', 'psx-usa')['equal'], [48581, 48581])
+        self.assertEqual(self.c.pair('events', 'gba-usa')['equal'], [48581, 48581])
+        usa = self.c.pair('events', 'snes-usa')
+        self.assertEqual(usa['distances'], [0, 10])
+        self.assertEqual(len(usa['places']), 1761)
+        self.assertEqual(usa['equal'], [48148, 48581])
+
+
 @unittest.skipUnless(os.path.isfile(os.environ.get('FF5_GBA_ROM', '')), 'needs FF5_GBA_ROM')
 class TestModuleOfV(unittest.TestCase):
     def test_the_advance_look_passes_the_format(self):

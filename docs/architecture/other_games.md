@@ -417,6 +417,10 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**Final Fantasy VI: its versions matched** (`ff6_concord.py`, `ff6_concord.json`, FFSentinel's `ff6-concord.md`): every version keeps the Japanese cartridge's numbers [HIGH: every row
+compared]; an event is told by its place in the script area, which the PlayStation disc and Advance keep and the American cartridge moves by ten bytes after the 58th start. Android
+is open (its archive is too large to bring over). Tests: `TestFinalFantasyVI`.
+
 **Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is
 built from Android alone, under Android's numbers, with its maps as they are (they are maps of a module already), its pictures, Ogg songs and twelve languages [HIGH: built, checker
 passes]. **Its walls are read**: Android walks on quarters of a square, each chip with four (directions open, kind) pairs; kind 1 is closed [HIGH where, `IsPassMoveEnable`; MEDIUM
