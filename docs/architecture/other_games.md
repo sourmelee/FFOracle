@@ -382,6 +382,10 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
 
 The built module is the user's game and stays out of every repository: the builder refuses a folder inside one.
 
+**Final Fantasy V** has the same kind of concordance (`ff5_concord.py`, `data/ff5_concord.json`, FFSentinel's `ff5-concord.md`): ten kinds of
+numbers of the RPGe cartridge, the PlayStation disc and Advance as numbers of the Japanese cartridge; events by the program's own table
+[HIGH]. Android, which this repository reads best, is not in it yet [open]. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
+
 ## Final Fantasy IV on the WonderSwan Color: what is there
 
 `ffd/titles/ff4wsc/`, edition `ff4-wsc`, one cartridge (Japan), known by its check sum. Formats and evidence: FFSentinel's `ff4-wsc.md`.

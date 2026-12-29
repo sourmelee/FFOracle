@@ -63,6 +63,7 @@ FILES += ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/p
 FILES += ("tools/pr_program.py", "tools/pr_oracle.py", "tools/pr_rules.py", "tools/pr_rules_ff5.py", "tools/pr_rules_ff6.py", "tools/pr_rules_ff6_words.py", "tools/pr_rules_words.py", "tools/pr_rules_numbers.py", "tools/pr_rules_turns.py", "tools/pr_rules_growth.py", "tools/pr_rules_between.py", "data/pr_rule_vectors.json")   # the rules of battle of the Pixel Remasters and their test against the program
 FILES += ("tools/nds.py", "tools/ff3_nds.py", "tools/ff3_nds_rules.py", "tools/ff3_nds_maps.py", "tools/ff3_nds_menus.py", "tools/ff3_nds_effects.py", "tools/ff3_nds_save.py", "tools/ff3_editions.py", "data/ff3_editions.json", "tools/nds_2d.py", "tools/nds_sound.py", "tools/nds_textures.py", "tools/ff3_psp.py", "tools/ff3_psp_media.py", "data/ff3_psp.json", "data/ff3_nds.json", "data/ff3_nds_script.json")
 FILES += ("tools/ff4_concord.py", "tools/song_match.py", "data/ff4_concord.json", "tools/ff4_module.py", "tools/module_check.py", "data/module_providers.json", "tools/ff4_events.py")
+FILES += ("tools/ff5_concord.py", "data/ff5_concord.json")
 
 
 def content(path: Path) -> bytes:

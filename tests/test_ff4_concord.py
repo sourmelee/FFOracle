@@ -86,6 +86,36 @@ class TestPairs(unittest.TestCase):
         self.assertEqual(self.c.to('shops', 0, 'gba-usa'), [5])
 
 
+class TestFinalFantasyV(unittest.TestCase):
+    """The same for Final Fantasy V (FFSentinel's ff5_concord): the stored pairs, no game file."""
+    def setUp(self):
+        import ff5_concord
+        self.m = ff5_concord
+        self.c = ff5_concord.Concord()
+
+    def test_kinds(self):
+        self.assertEqual(tuple(self.c.d['kinds']), self.m.KINDS)
+        self.assertEqual(self.c.d['lead'], 'snes-japan')
+
+    def test_events_by_the_programs_table(self):
+        self.assertEqual(self.c.to('events', 20, 'gba-usa'), [135])
+        self.assertEqual(self.c.back('events', 135, 'gba-usa'), 20)
+        pair = self.c.pair('events', 'gba-usa')
+        self.assertEqual(pair['calls'], [1678, 1678])
+        self.assertEqual(len(set(pair['to'])), 1940)
+
+    def test_bosses_stand_higher_in_advance(self):
+        self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])
+        self.assertEqual(self.c.to('monsters', 300, 'gba-usa'), [556])
+        self.assertEqual(self.c.to('monsters', 300, 'psx-usa'), [300])
+
+    def test_messages_in_runs(self):
+        self.assertEqual(self.c.to('messages', 100, 'gba-usa'), [187])
+        self.assertEqual(self.c.to('messages', 2100, 'gba-usa'), [2190])
+        self.assertEqual(self.c.to('messages', 2000, 'gba-usa'), [])           # between the runs: not known
+        self.assertEqual(self.c.to('songs', 5, 'gba-usa'), [5])
+
+
 class TestMelodies(unittest.TestCase):
     @staticmethod
     def midi(notes):

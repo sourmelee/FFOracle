@@ -39,6 +39,10 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
+- **Final Fantasy V, its versions matched** (FFSentinel `5c1c964`, `ff5_concord.py`): Advanced > Tool Runner, *Versions and modules*, tells a monster,
+  item, spell, job, battle, shop, map, event, message or song of the Japanese cartridge as its number in the RPGe cartridge, on the PlayStation disc and in
+  Advance. All 1,940 events have their script of Advance by the program's own table; dialogues stand 87 (later 90) higher there; the bosses 256 higher.
+  Android is not in yet.
 - **Final Fantasy IV, the PSP look** (FFSentinel, `ff4_module.py`): `--look psp` also writes the faces, the members in battle, 230 walking figures, the 22
   grounds of battle and 404 sheets of 32-dot tiles of the PSP disc; both modules have a table `maps`.
 

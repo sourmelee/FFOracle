@@ -276,6 +276,13 @@ TOOLS: List[Tool] = [
          notes='--summary and --of KIND NUMBER read the stored pairs and need no game file. --check '
                'rebuilds them from your own files: --root is the folder that holds Analysis/ff4/, or '
                'name single files.'),
+    Tool('ffsentinel:ff5-concord', 'Final Fantasy V: its versions matched', 'Versions and modules',
+         'Which monster, item, spell, job, battle, shop, map, event, message and song of the RPGe cartridge, '
+         'the PlayStation disc and Advance is which of the Japanese cartridge.',
+         'ffd/titles/ffsentinel/tools/ff5_concord.py',
+         notes='--summary and --of KIND NUMBER read the stored pairs and need no game file. --check '
+               'rebuilds them from your own files: --root is the folder that holds Analysis/ff5/, or '
+               'name single files. Android is not in yet.'),
     Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
          'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
          "FFSeraph's second core, under the game's own names; with --look psp the same numbers, "
