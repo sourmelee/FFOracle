@@ -11,7 +11,8 @@ is reckoned, renamed or left out, so a rule of FFSeraph reads what the game's ow
 owner's game and stays on his machine. Maps, figures and the manifest are written by FFOracle's tools/ff7_module.py, which calls this
 (--disc). Because no field is left out, `raw` gives a table of the kernel back byte for byte from a table of the module: that is how
 the reference rules run on a module (tools/module_vectors.py), made up or real. One byte has no field in the schema: the fourth of an
-attack, 255 in all 128 records of the disc [HIGH: read]; `raw` writes it back as that.
+attack, 255 in all 128 records of the disc [HIGH: read]; `raw` writes it back as that. Three tables are there for Materia alone: the
+places of the magic menu, and from the main program the bits of the elements and the six orders of that menu.
 Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the disc.
 """
 import argparse, json, os, random, sys
@@ -32,10 +33,14 @@ TABLES = {
     'accessories': ('accessories', None, 'accessories', 'accessory_help'),
     'materia': ('materia', None, 'materia', 'materia_help'),
     'materia_effects': ('materia_effects', None, None, None),
+    'magic_order': ('magic_order', None, None, None),          # 56 places; the last two are empty, the routine reads 54
+    'element_bits': ('element_bits', None, None, None),
+    'magic_menu_orders': ('magic_menu_orders', None, None, None),
 }
 #: what reads them; the columns a provider needs are fixed with its code (roadmap M4, M5)
 READ_BY = {'characters': 'ff7-levels, ff7-limits', 'curves': 'ff7-levels', 'growth_steps': 'ff7-levels', 'commands': 'ff7-battle', 'attacks': 'ff7-battle, ff7-materia',
-           'items': 'items', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia'}
+           'items': 'items', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia',
+           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia'}
 
 
 def kind(field):
@@ -96,7 +101,16 @@ def raw(schema, name, t):
 
 
 #: rows of the made-up tables: few, but number 25 of the accessories and the Materia the rules know by number must be there
-MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24}
+MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24,
+           'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6}
+#: what the rules know a Materia by, whatever a table says: its number -> (kind, kind within it)
+BY_NUMBER = {7: (1, 4), 10: (1, 4), 11: (0, 3), 13: (0, 2), 0x2C: (7, 5)}
+#: the kinds a made-up Materia is drawn from, and what its six values may be: (kind, kind within it, first value, the others)
+KINDS = [(0, 0, (0x62, 0x0C, 5), 'any'), (0, 2, range(12), 'levels'), (0, 3, (0,), 'any'), (0, 4, range(12), 'levels'), (1, 4, range(5), 'levels'), (1, 2, range(5), 'levels'), (2, 1, range(0x18, 0x1C), 'commands'),
+         (3, 3, (0x15, 0x16, 0x17), 'any'), (4, 3, (0,), 'any'), (5, 2, (0x51, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F, 0x63), 'levels'), (6, 1, (5, 6, 8, 9, 10, 11, 12, 0x14), 'second'),
+         (7, 5, (0,), 'any'), (8, 0, (0,), 'any'), (9, 1, range(56), 'spells'), (10, 0, (0,), 'any'), (11, 3, range(0x38, 0x48), 'any'), (12, 0, (0,), 'any'), (15, 15, (255,), 'none')]
+#: how often each of them is drawn: magic, summons and support Materia most, as in a game
+OFTEN = [2, 4, 1, 2, 3, 1, 2, 3, 1, 14, 8, 0, 1, 20, 1, 8, 1, 3]
 
 
 def made_up(schema, seed=1):
@@ -124,6 +138,20 @@ def made_up(schema, seed=1):
         elif kind[0][0] == 's': v = [r.randrange(-(top + 1) // 2, (top + 1) // 2) for _k in range(many)]
         else: v = [r.randrange(0, top + 1) for _k in range(many)]
         return v if kind[2] else v[0]
+    def materia(i):
+        """A Materia whose kind and values fit together, so that every part of the rule is met."""
+        kind, within, first, rest = KINDS[r.choices(range(len(KINDS)), OFTEN)[0]]
+        if i in BY_NUMBER: kind, within, first, rest = next(k for k in KINDS if k[:2] == BY_NUMBER[i])
+        elif 20 <= i < 20 + len(KINDS): kind, within, first, rest = KINDS[i - 20]            # every kind is there at least once
+        levels = 1 if rest == 'none' else r.randrange(1, 6); ap = sorted(r.randrange(1, 600) for _k in range(levels - 1)) + [0xFFFF] * (5 - levels)
+        v = [r.choice(list(first))]
+        if rest == 'levels': v += [r.randrange(1, 101) if k < levels else 255 for k in range(5)]
+        elif rest == 'commands': v += [r.randrange(0x18, 0x1C) if k < levels else 255 for k in range(5)]
+        elif rest == 'second': v += [pick(7, 0x11, 255, 255)] + [255] * 4
+        elif rest == 'spells': v = [r.randrange(56) if k < levels and r.random() < .85 else 255 for k in range(6)]
+        elif rest == 'none': v = [255] * 6
+        else: v += [r.randrange(256) for _k in range(5)]
+        return {'ap': ap[:4], 'equip_effect': pick(255, r.randrange(23)), 'statuses': [r.randrange(256) for _k in range(3)], 'element': pick(255, r.randrange(16)), 'kind': within << 4 | kind, 'values': v}
     out = {}
     for name, (of, _rows, names, helps) in TABLES.items():
         made = []
@@ -132,6 +160,10 @@ def made_up(schema, seed=1):
             if names: row['name'] = 'Made-up %s %d' % (name, i)
             if helps: row['help'] = 'Of no game.'
             row.update((f['name'], one(name, f, i)) for f in schema['tables'][of]['fields'])
+            if name == 'materia': row.update(materia(i))
+            elif name == 'magic_order': row['place'] = 255 if i >= 54 else (i % 4) << 5 | i // 4 if i < 48 else (i - 48) % 4 << 5 | 12 + (i - 48) // 4
+            elif name == 'magic_menu_orders': row['rows'] = [[0, 1, 2, 3], [0, 2, 1, 3], [2, 0, 1, 3], [1, 0, 2, 3], [3, 2, 1, 0], [2, 3, 0, 1]][i]
+            elif name == 'element_bits': row['bits'] = 1 << (i * 7 % 16)
             made.append(row)
         out[name] = {'table': name, 'source': source, 'columns': columns(schema, name), 'rows': made}
     return out

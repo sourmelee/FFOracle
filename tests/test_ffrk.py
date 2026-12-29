@@ -179,9 +179,9 @@ class ModuleTests(Kept):
     def test_the_whole_module_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder(), self.folder / "modules" / "ff7", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF7_PSX_DISC"])
-        self.assertIn("12 tables, 678 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("15 tables, 772 rows. Nothing wrong found", "\n".join(said))
         manifest = json.loads((out / "module.json").read_text(encoding="utf-8"))
-        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (12, 2))
+        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (15, 2))
         who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
         self.assertEqual((len(who["rows"]), [row["figure"] for row in who["rows"]][:3], who["columns"]["figure"]), (9, [0, 1, None], "ref:figures"))
 

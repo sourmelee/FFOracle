@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy VII, two more tables of the main program** in the Data Browser (FFSentinel's schema): the bit of each element a Materia names, and the six
+  orders of the magic menu. The module builder writes them and the places of the magic menu as tables, for the rules of Materia.
 - **Effect Player for Final Fantasy VIII**: magic, the 16 Guardian Forces, items, blue magic, commands of abilities, the plain attack and the opponents' attacks of 1,014 battles, shown by the disc's own battle program in
   the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Not there yet: the limits that want the player's buttons (Renzokuken, Duel, Shot, Slot, Combine). FFSentinel's `ff8_stage.py`.
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
@@ -29,7 +31,7 @@ commit as the changelog entry.
   with Cloud and Barret. **`--disc`** (your PlayStation disc, USA) gives the game's own tables, which the rules the module names read (levels and equipment so far; a module is
   refused without them), each a table of the kernel under the name and
   with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): characters, curves of growth, commands, attacks, items, weapons,
-  armour, accessories, Materia; 12 tables with 678 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
+  armour, accessories, Materia with the order of the magic menu; 15 tables with 772 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
   belongs outside every repository.
 - **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
   light, windows and numbers, painted as the console paints them. You choose who acts, at whom it is aimed and in which battle; HP lost, files read and sounds asked for are listed with their picture. Shows can be saved as

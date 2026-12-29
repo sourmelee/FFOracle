@@ -1000,6 +1000,40 @@
     }
    ],
    "read_at": "80019978"
+  },
+  "element_bits": {
+   "label": "The bit of each element, by the number a Materia names it with",
+   "where": {
+    "address": "0x800491B0"
+   },
+   "record": 2,
+   "count": 32,
+   "fields": [
+    {
+     "at": 0,
+     "name": "bits",
+     "type": "u16",
+     "note": "what Elemental gives the weapon or the armour (tools/ff7_materia.py, pairs)"
+    }
+   ],
+   "read_at": "80017E68"
+  },
+  "magic_menu_orders": {
+   "label": "The six orders of the magic menu a player can choose",
+   "where": {
+    "address": "0x8001029C"
+   },
+   "record": 4,
+   "count": 6,
+   "fields": [
+    {
+     "at": 0,
+     "name": "rows",
+     "type": "u8*4",
+     "note": "which block of the menu each of the four groups of spells goes to (the group is the upper bits of magic_order.place); what follows the six is no order: numbers above 3"
+    }
+   ],
+   "read_at": "8001C0EC"
   }
  },
  "scene": {
