@@ -270,7 +270,7 @@
   "tools/ff4_concord.py": "f778bb92b6d2def8ad01c2f0f6dbaa12a9b2b5820352dd2d25f057c7647e88bd",
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
   "data/ff4_concord.json": "382fc5c93e3a6c10db02f34ed96ef645c5d8128ebb5d1590707c78518427b0c4",
-  "tools/ff4_module.py": "2a66a3c103813225aaef93378a08325682b87d1a0c280a0c4301086913a0ecac",
+  "tools/ff4_module.py": "effae900280b82fd124b660987a465bdced3c4dcb54ee67bb891f46c2514d876",
   "tools/module_check.py": "6fbc877ed519f148d129fc0116457f90e5b0a541a2d77f67504a152b04106dae",
   "data/module_providers.json": "ab282ffc7d4b87337677da7e1bca9fdf609c96b6858a0221808716fc11c541e4",
   "tools/ff4_events.py": "1cf107ccedc5bc19d68e72284aeb7e0f7114d039ccebc6c1fb5e84dde4648245"
@@ -402,7 +402,7 @@
   "tools/ff4_concord.py": "f6422c3d88715534ab8c9a378b215ded9f41cc6c",
   "tools/song_match.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
   "data/ff4_concord.json": "f6422c3d88715534ab8c9a378b215ded9f41cc6c",
-  "tools/ff4_module.py": "f6422c3d88715534ab8c9a378b215ded9f41cc6c",
+  "tools/ff4_module.py": "9761ff715b6ed9d49f8a2c40e147045d23e8494e",
   "tools/module_check.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
   "data/module_providers.json": "f72e5463e420b77b7714c97b8497f87b0b442b52",
   "tools/ff4_events.py": "f6422c3d88715534ab8c9a378b215ded9f41cc6c"

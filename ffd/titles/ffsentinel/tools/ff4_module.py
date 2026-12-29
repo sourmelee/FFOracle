@@ -24,7 +24,7 @@ import argparse, glob, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 EDITION = {'game': 'ff4', 'edition': 'gba-usa'}
-KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'music')
+KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'music')
 #: module table: (tables of data/ff4_gba.json whose rows are laid side by side, kind of name, kind of the concordance)
 PLAIN = {'monsters': (('monsters', 'monster_drops', 'monster_elements'), 'monsters', 'monsters'),
          'items': (('items', 'equipment_effects'), 'items', 'items'),
@@ -34,6 +34,9 @@ PLAIN = {'monsters': (('monsters', 'monster_drops', 'monster_elements'), 'monste
 RULESET = {'name': 'ff4', 'party': {'active': 5, 'reserve': 9, 'parties': 1}, 'turns': 'ff4-atb', 'growth': ['ff4-levels'], 'abilities': ['ff4-magic'],
            'resources': ['mp', 'items'], 'equipment': 'ff4-equipment', 'battle': 'ff4-battle', 'monsters': 'ff4-ai',
            'menus': ['items', 'magic', 'equipment', 'status', 'order', 'config', 'save', 'cheats'], 'look': 'ffseraph'}
+#: rows of Advance's members that the game's list of names does not reach: (the row whose name it bears, our word for the form). Row 12 starts at level 1 with
+#: 600 HP and is row 9 of the cartridge, the paladin; row 13 starts with the values of row 3; row 14 (level 50, 2,943 HP) is row 13 of the cartridge and bears the 13th name.
+FORMS = {12: (0, 'paladin'), 13: (3, 'grown'), 14: (12, '')}
 LEVEL = ('unknown_0', 'unknown_1', 'unknown_2', 'unknown_3', 'exp', 'strength', 'agility', 'vitality', 'wisdom', 'will')
 PLAN = """The recipe of the modules `ff4-advance` and `ff4-psp` (source of every table but the PSP's songs: Final Fantasy IV Advance, USA; rows keep the game's numbers)
 
@@ -48,6 +51,7 @@ tables/                 written as JSON and packed into tables.ffmd
   spells_learned        character, list, level, spell
   formations            the row of formations; monsters, x, y, kind and last word of each monster as lists; lead
   shops                 kind, items
+  maps                  name (the place), map (the name its file will bear); lead
   songs                 name, file; lead (the song of the cartridge with the same melody)
   texts                 en; lead (the message of the cartridge, in the one row of numbers of tools/ff4_events.py); the row is the number scripts use
 monsters/NAME.png       pictures 0 to 282 by the monster's name; changed forms, summons and parts as unnamed-NUMBER
@@ -59,7 +63,9 @@ music/NAME.mid          songs by their title in the game's own list, else by the
 `ff4-psp` (--look psp): the same tables; monsters/NAME.png from the PSP disc's pictures of the same number; songs: name, file, file_old (the
 Super Famicom style, where the disc has it), number (the song of Advance), lead, loop_first, loop_last; music/NAME.ogg and NAME-sfc.ogg;
 texts: en, fr, ja from the disc's text that the same command of the same script shows, psp (its number there, or -1 and Advance's English).
-Its faces, figures, grounds of battle, maps and texts are not built yet.
+faces/NAME.png (one face), figures/NAME-battle.png (the sheet of the member in battle), figures/unnamed-N.png (the walking figure N of
+Advance's people: the disc's fChara_N+1), backdrops/unnamed-N.png, tilesets/NAME.png (the sheets of tiles under the disc's own names); maps:
+map is the disc's own name of the map, place the file that holds its tiles. The maps themselves are not built yet.
 
 Column names are those of data/ff4_gba.json; a field without a name there is unknown_N. Not built yet: maps/, tilesets/, scenes/, texts/,
 effects/, icons/, sounds/, the card ffseraph-game.txt; songs as Ogg.
@@ -114,10 +120,15 @@ class Builder:
             if k not in kinds: kinds[k] = kind([row[k] for row in rows])
         return {'table': name, 'source': self.source(where), 'columns': kinds, 'rows': rows}
 
+    def title(self, what, i):
+        """The game's name of a row; a member's later form bears the name of the member."""
+        return self.r.name(what, FORMS[i][0] if what == 'members' and i in FORMS else i) or ''
+
     def named(self, what, count):
         """{row: file name} of a kind of thing, once."""
         if what not in self.names:
-            taken = set(); self.names[what] = [slug(self.r.name(what, i), i, taken) for i in range(count)]
+            taken = set(); form = lambda i: ' ' + FORMS[i][1] if what == 'members' and i in FORMS else ''
+            self.names[what] = [slug(self.title(what, i) + form(i), i, taken) for i in range(count)]
         return self.names[what]
 
     def tables(self):
@@ -126,7 +137,7 @@ class Builder:
             n = min(r.count(p) for p in parts); rows = []; files = self.named(names, n) if names else None
             for i in range(n):
                 row = {}
-                if names: row['name'] = r.name(names, i) or ''
+                if names: row['name'] = self.title(names, i)
                 if name == 'monsters': row['picture'] = files[i] + '.png' if not self.psp or 'data/menu/monster/ms_%03d.lzs' % i in self.psp.files else ''
                 if name == 'characters': row['face'] = files[i] + '.png'; row['fighter'] = files[i] + '-battle.png'
                 if name == 'equipment': row['item'] = i
@@ -150,6 +161,14 @@ class Builder:
         T['formations'] = self.table('formations', {'monsters': 'list:ref:monsters', 'x': 'list:u8', 'y': 'list:u8', 'kind': 'list:u16', 'last': 'list:u16'}, rows, 'formations, formation_monsters')
         rows = [dict(zip(('kind', 'items'), r.shop(i))) for i in range(r.count('shops'))]
         T['shops'] = self.table('shops', {'items': 'list:ref:items'}, rows, 'shops')
+        scenes = {int(k): v for k, v in self.scenes().items()}; taken = set(); rows = []
+        for m in range(r.count('maps')):
+            place = r.place(m); own = scenes.get(m, '').split('/')[-1] if self.psp else ''
+            row = {'name': place, 'map': slug(own, m, taken) if own else slug('%s %d' % (place or 'unnamed', m), m, taken), 'lead': self.lead('maps', m)}
+            if self.psp: row['place'] = scenes.get(m, '').split('/')[0]
+            rows.append(row)
+        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text', 'place': 'text'} if self.psp else {'name': 'text', 'map': 'text'}, rows,
+                               'the maps of Advance; name: the place as the game writes it; map: the name its file will bear' + ('; place: the file of the PSP disc that holds its tiles and figures (data/ff4_psp.json)' if self.psp else ''))
         between = self.c.d.get('between', {}).get('gba-usa>psp-usa', {}).get('texts', {}); rows = []
         if self.psp: import ff4_psp; words = ff4_psp.Texts(self.psp)
         for i in range(r.d['text']['count']):
@@ -169,6 +188,11 @@ class Builder:
             T['songs']['source'] = {'game': 'ff4', 'edition': 'psp-usa', 'from': T['songs']['source']['from']}
         else: T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': n, 'file': f + '.mid', 'number': i, 'lead': self.lead('songs', i)} for i, n, f in self.songs()], 'the songs from 151 on, song_names')
         return T
+
+    def scenes(self):
+        """{map of Advance: 'file of the disc/name of the map there'} (data/ff4_psp.json)."""
+        import ff4_concord
+        return ff4_concord.other('data/ff4_psp.json#scenes')
 
     def songs_psp(self):
         """[(the makers' name, title, file name, in the old style too, song of Advance or -1, lead or -1, loop)] of the PSP disc's songs."""
@@ -225,7 +249,41 @@ class Builder:
                         else:
                             with open(target + '.at3', 'wb') as h: h.write(b)
                         made['music'] += 1
-            only = [k for k in only if k == 'tables']                        # faces, figures and grounds of battle of the PSP disc: not built yet
+            people = self.named('members', r.count('members'))
+            def inner(path, pattern):
+                u = self.psp.file(path)
+                for n, _kind, at, size in ff4_psp.contents(u):
+                    m = re.match(pattern, n)
+                    if m: yield int(m.group(1)), P.tim2(u[at:at + size])
+            def put(kind, name, pic, keyed=False):
+                dots = pic.rgba()
+                if keyed and all(dots[k] == 255 for k in range(3, len(dots), 4)):   # a sheet on one flat colour (its first dot): that colour is made clear
+                    key = bytes(dots[:4]); dots = b''.join(b'\0\0\0\0' if dots[k:k + 4] == key else dots[k:k + 4] for k in range(0, len(dots), 4))
+                with open(os.path.join(folder(kind), name + '.png'), 'wb') as f: f.write(P.png(pic.w, pic.h, dots))
+                made[kind] = made.get(kind, 0) + 1
+            if 'faces' in only:                                               # face_4_NN: NN is the row of Advance's members (the first fifteen looked at); the rest belong to the Interlude
+                for i, pic in inner('data/menu/menu_common_4.lzs', r'face_4_(\d+)\.tm2$'): put('faces', people[i] if i < len(people) else 'unnamed-%d' % i, pic)
+            if 'figures' in only:
+                for i, pic in inner('data/battle/BattleFF4Char.lzs', r'bchara_4_(\d+)\.tm2$'): put('figures', (people[i] if i < len(people) else 'unnamed-%d' % i) + '-battle', pic, True)
+            if 'backdrops' in only:                                           # bb_NN: the ground of battle NN of Advance (four of the 22 looked at beside each other)
+                for i in range(1, 23):
+                    for _n, pic in inner('data/battle/bg/bb_%02d.lzs' % i, r'bb_(\d+)\.tm2$'): put('backdrops', 'unnamed-%d' % i, pic)
+            if 'figures' in only or 'tilesets' in only:                       # the files of the places: sheets of tiles under the game's names, walking figures fChara_N
+                seen = {}; again = 0
+                for path in sorted(p for p in self.psp.files if p.startswith('data/CN_') and p.endswith('.lzs')):
+                    walkers = path.endswith('_char.lzs')
+                    if not ('figures' if walkers else 'tilesets') in only: continue
+                    u = self.psp.file(path)
+                    for n, _kind, at, size in ff4_psp.contents(u) or ():
+                        if not n.lower().endswith('.tm2'): continue
+                        b = u[at:at + size]; m = re.match(r'fChara_(\d+)\.tm2$', n)
+                        if walkers and not m: continue
+                        name = 'unnamed-%d' % (int(m.group(1)) - 1) if walkers else slug(n[:-4], 0, set())        # fChara_N is figure N - 1 of Advance's people
+                        if name in seen:
+                            again += seen[name] != hash(b); continue
+                        seen[name] = hash(b); put('figures' if walkers else 'tilesets', name, P.tim2(b))
+                made['same name, other picture'] = again
+            only = [k for k in only if k == 'tables']
         if 'monsters' in only:
             names = self.named('monsters', r.count('monsters')); taken = set(names)
             for i in range(r.count('pictures')): M.save(folder('monsters'), (names[i] if i < len(names) else slug('', i, taken)) + '.png', *r.monster(i))
@@ -260,12 +318,12 @@ def check(rom, psp=None):
         b = Builder(rom, psp); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables',)); m, tables = module_check.load(out)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
-        lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'songs', 'texts')}
+        lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'texts')}
         names = b.named('monsters', 283)
     return [('the checker of the format finds nothing wrong with the module', True, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'songs': 95 if psp else 69, 'texts': 6287}, T),
-            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'songs': 44 if psp else 49, 'texts': 1136}, lead),
+            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287}, T),
+            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1136}, lead),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))]
 
 

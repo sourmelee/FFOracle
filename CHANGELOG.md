@@ -38,6 +38,12 @@ commit as the changelog entry.
   Japanese cartridge is told as its text in WonderSwan Color (found by its letters, 1,292 of 1,340), in Advance (through the scripts, 1,141) and on
   the PSP disc (1,118, the same number in English, French and Japanese); 93 scenes of the cartridge name the scripts of Advance and PSP that play
   them. Both modules now carry a table `texts`; the PSP one has the three languages.
+- **Final Fantasy IV, the PSP look** (FFSentinel, `ff4_module.py`): `--look psp` also writes the faces, the members in battle, 230 walking figures, the 22
+  grounds of battle and 404 sheets of 32-dot tiles of the PSP disc; both modules have a table `maps`.
+
+### Fixed
+
+- Final Fantasy IV modules: the later forms of members (the paladin, the grown Rydia, Golbez) were named after the wrong entries of the game's list.
 - **Pixel Remasters, rules of battle**: what an act asks and what is made of the answer, in all six games (`pr_rules_between.py`, copied from FFSentinel `0fead29`): whom an act reaches, which routine it asks, from which column
   each number comes. 105 rules in all, each beside the Steam program without a difference; `tools/pixel_rules_oracle.py replay` runs the kept cases without a game.
 - **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with
@@ -48,9 +54,6 @@ commit as the changelog entry.
 
 - **Final Fantasy VII, VIII and IX**: the names of our own are the same everywhere: *items* and *characters* in tables, columns, scripts, notes and picture groups, where it said *things* and *members* before. Tables renamed: `members` is
   `characters` (VII, VIII), `member_abilities` is `character_abilities` and `new_game_members` is `new_game_characters` (VIII), `things` is `items` and `key_things` is `key_items` (IX). Exported files carry the new names.
-
-### Fixed
-
 - Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).
 
 ## [0.70.0] - 2026-12-29
