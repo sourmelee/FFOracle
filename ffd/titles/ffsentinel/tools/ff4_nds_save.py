@@ -91,7 +91,7 @@ PLACE = {name: (at, size) for at, size, name, *_ in BODY}
 FIELDS = ((0x00, 'B', 'level'), (0x01, 'B', 'byte_01'), (0x04, 'i', 'experience'), (0x08, 'B', 'hp_level'), (0x0A, 'H', 'hp_own'), (0x0C, 'i', 'hp'), (0x10, 'i', 'hp_most'),
           (0x14, 'i', 'mp'), (0x18, 'i', 'mp_most'), (0x1C, 'Q', 'conditions'), (0x180, 'i', 'auto_command'), (0x1BC, 'H', 'mp_own'))
 GEAR = ('right hand', 'left hand', 'head', 'body', 'arms')
-STATS = ('strength', 'speed', 'stamina', 'intellect', 'spirit')
+STATS = ('strength', 'stamina', 'speed', 'intellect', 'spirit')                      # 0206AA50 takes them from the growth table, where speed stands before stamina
 #: spells known: (offset, places) and u32 count behind: 02068DD8; the class decides which numbers a list takes (0206B880)
 SPELLS = (('white', 0x30, 40), ('black', 0x84, 40), ('summons', 0xD8, 32), ('songs', 0x11C, 16), ('ninjutsu', 0x140, 16))
 #: abilities known: (first number, offset, bytes), bits (02067EBC, 02068174)
@@ -297,7 +297,7 @@ class Names:
         if not rom: return
         import ff4_nds
         import ff4_nds_maps
-        g = ff4_nds.Game(rom)
+        g = self.game = ff4_nds.Game(rom)
         maps = ff4_nds_maps.Maps(g)
         self.things = {k: ' '.join(g.plain(v).split()) for k, v in g.names().items()}
         self.monsters = g.monster_names()
@@ -529,6 +529,7 @@ def check(rom, rounds=6):
     ok('a new game made by the program itself reads: Cecil alone, level 10, with Darkness; Yang with Kick; Rosa with Cure; no gil, no thing, no flag',
        [(m['who'], m['level'], m['place']) for m in g.shown()] == [(0, 10, 1)] and [g.member(i)['level'] for i in (0, 2, 6, 3)] == [10, 10, 10, 1]
        and words(0)[:2] == ['Attack', 'Darkness'] and 'Kick' in words(10) and names.thing(g.member(3)['spells']['white'][0]).endswith('Cure')
+       and all(g.member(i)['stats'] == {k: names.game.table('growth_%02d' % i)[9 if i in (0, 2, 6) else 0][k] for k in STATS} for i in range(WHO))
        and not g.number('gil') and not g.things() and not g.flags(0) and g.settings()['battle mode'] == 'Wait', 'HP %d, %d experience' % (g.member(0)['hp_most'], g.member(0)['experience']))
     return lines
 
