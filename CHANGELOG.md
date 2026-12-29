@@ -22,6 +22,9 @@ commit as the changelog entry.
 
 - **Final Fantasy VII, two more tables of the main program** in the Data Browser (FFSentinel's schema): the bit of each element a Materia names, and the six
   orders of the magic menu. The module builder writes them and the places of the magic menu as tables, for the rules of Materia.
+- **Effect Player for Final Fantasy IX**: black, white and blue magic, the 12 eidolons, everybody's own arts (Skill, Dyne, Dragon, Flair, Elan, Sword Art, Sword Magic, Seiken), single commands, items, Throw, the plain
+  attack and the opponents' attacks, shown by the disc's own battle program in the same way as for Final Fantasy VII and VIII, with the lettering above and the numbers. The windows below are left out. A battle is offered
+  when one of the loaded discs has both it and its ground: 207 with the first disc alone. FFSentinel's `ff9_stage.py`.
 - **Pixel Remasters beside the first versions of their games** (FFSentinel `67a9ebe`, `pr_concord.py` with `data/pr_concord.json`, copied unchanged): what every number of the six games was on the Famicom or the
   Super Famicom. The Data Browser has a column `first_version` for monsters, items, magic, jobs, characters, shops, songs, fights and where they wait; the notes on a map name its old map and how far it moved; a line of the
   story carries the number of the old message behind its key; Script Tools names the old events that say the lines of a scene. The pairs are numbers only and need no cartridge. *Pixel Remasters: numbers of the first versions*
@@ -45,7 +48,7 @@ commit as the changelog entry.
   with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): characters, curves of growth, commands, attacks, items, weapons,
   armour, accessories, Materia with the order of the magic menu; 15 tables with 772 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
   belongs outside every repository.
-- **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
+- **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits (Tifa's reels, Cait Sith's slots and dice and Vincent's shapes included), items, commands such as Steal and Throw, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
   light, windows and numbers, painted as the console paints them. You choose who acts, at whom it is aimed and in which battle; HP lost, files read and sounds asked for are listed with their picture. Shows can be saved as
   animated PNG or GIF. The program runs in a process of its own on FFSentinel's bench of the PlayStation (`r3000.py`, `gte.py`, `psx_gpu.py`, `psx_console.py`, `ff7_stage.py`, copied unchanged). Tests: `tests/test_stage_page.py`.
 - **Card Table** (Battle), a new page: play **Triple Triad** (Final Fantasy VIII) and **Tetra Master** (Final Fantasy IX) against the games' own opponents. You choose the opponent, the rules and your five cards; he

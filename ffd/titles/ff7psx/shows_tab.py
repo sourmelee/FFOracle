@@ -47,10 +47,12 @@ class Ff7Shows(StagedShows):
         for group, (kind, first) in ALL.items():
             out[group] = [Entry(group, n, name, self._order(kind, n, disc.fields("attacks", first + n)["targets"] & (0xFB if kind == "magic" else 0xFF)))
                           for n, name in stage.names(disc, kind).items() if name]      # magic: several only with the Materia All
-        owner = {n - 128: c for c in range(9) for n in disc.fields("growth", c)["limits"] if n != 255}
+        owner = stage.owners(disc)
         out["Limits"] = [Entry("Limits", n, f"{name} ({self.members[owner[n]]})", self._order("limits", n, disc.limit(n)["targets"], owner[n]))
                          for n, name in stage.names(disc, "limits").items() if name and n in owner]
         out["Items"] = [Entry("Items", n, name, self._order("items", n, disc.fields("items", n)["targets"])) for n, name in stage.names(disc, "items").items()]
+        out["Commands"] = [      # FFh: the command itself says nothing
+            Entry("Commands", n, name, self._order("commands", n, 2 if disc.fields("commands", n)["targets"] == 255 else disc.fields("commands", n)["targets"])) for n, name in stage.names(disc, "commands").items()]
         out["Attack"] = [Entry("Attack", 0, "Attack with the weapon", Order("attack", 0))]
         return out
 

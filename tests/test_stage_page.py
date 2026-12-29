@@ -1,4 +1,4 @@
-"""The Effect Player of the disc games. The first tests use a made-up bench and need no file; the last ones run the battle programs of your own discs (``FF7_PSX_DISC``, ``FF8_PSX_DISC``)."""
+"""The Effect Player of the disc games. The first tests use a made-up bench and need no file; the last ones run the battle programs of your own discs (``FF7_PSX_DISC``, ``FF8_PSX_DISC``, ``FF9_PSX_DISC``)."""
 import gc
 import json
 import os
@@ -16,7 +16,7 @@ from ffd.effects import stage_page
 from ffd.effects.shows import Entry
 from ffd.files_io import sources
 
-FF7, FF8 = os.environ.get("FF7_PSX_DISC"), os.environ.get("FF8_PSX_DISC")
+FF7, FF8, FF9 = (os.environ.get(f"FF{n}_PSX_DISC") for n in (7, 8, 9))
 
 
 class MadeUp:
@@ -150,6 +150,28 @@ class PageTests(unittest.TestCase):
 
 
 class RetailTests(unittest.TestCase):
+    @unittest.skipUnless(FF9, "set FF9_PSX_DISC to the first disc of Final Fantasy IX (.chd, USA)")
+    def test_final_fantasy_ix(self):
+        from ffd.titles.ff9psx.shows_tab import ShowTab
+        data = FFData()
+        sources.add_all(data, [FF9])
+        root, tab = page(self, ShowTab, data)
+        tab.on_data_change()
+        self.addCleanup(tab.shows.close)
+        groups = tab._all_groups()
+        self.assertEqual({k: len(v) for k, v in groups.items()},
+                         {"Black magic": 24, "White magic": 24, "Eidolons": 12, "Blue magic": 24, "Skill": 8, "Dyne": 8, "Dragon": 8, "Flair": 8, "Elan": 8, "Sword Art": 12, "Sword Magic": 13,
+                          "Seiken": 4, "Commands": 8, "Items": 31, "Throw": 88, "Attack": 1, "Opponents' attacks": 4})
+        magic = {e.number: e for e in groups["Black magic"]}
+        self.assertEqual(magic[25].name, "Fire (Vivi)")
+        aim = {e.name: (e.show.opponents, e.show.several) for k in ("White magic", "Black magic", "Eidolons") for e in groups[k]}
+        self.assertEqual([aim[n] for n in ("Cure (Garnet)", "Fire (Vivi)", "Meteor (Vivi)", "Shiva (Garnet)")], [(False, False), (True, False), (True, True), (True, True)])
+        tab._open(groups["Attack"][0])
+        until(root, lambda: tab.reel.done, 110)
+        self.assertEqual((tab.reel.error, tab.reel.count), ("", 54))
+        self.assertTrue(any("Goblin (4) loses" in words for _n, _who, words in tab.reel.steps))
+        self.assertEqual(tab.reel.query["party"], [0, 1, 2, 3])
+
     @unittest.skipUnless(FF8, "set FF8_PSX_DISC to a disc of Final Fantasy VIII (.chd, USA)")
     def test_final_fantasy_viii(self):
         from ffd.titles.ff8psx.shows_tab import ShowTab
@@ -177,7 +199,7 @@ class RetailTests(unittest.TestCase):
         tab.on_data_change()
         self.addCleanup(tab.shows.close)
         groups = tab._all_groups()
-        self.assertEqual({k: len(v) for k, v in groups.items()}, {"Magic": 54, "Summons": 16, "Enemy skills": 24, "Limits": 55, "Items": 105, "Attack": 1, "Opponents' attacks": 4})
+        self.assertEqual({k: len(v) for k, v in groups.items()}, {"Magic": 54, "Summons": 16, "Enemy skills": 24, "Limits": 61, "Items": 105, "Commands": 13, "Attack": 1, "Opponents' attacks": 4})
         tab._open(groups["Attack"][0])
         until(root, lambda: tab.reel.done, 110)
         reel = tab.reel

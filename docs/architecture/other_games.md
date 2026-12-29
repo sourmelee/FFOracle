@@ -96,16 +96,16 @@ HIGH for what happens (it is the game's own program), MEDIUM for its exact lengt
 
 ## Battles played by a disc
 
-The shows of the PlayStation games are programs too, and they lean on the whole battle: figures, camera, light. So the Effect Player of **Final Fantasy VII and VIII** runs the disc's battle program itself, from the first picture of a
+The shows of the PlayStation games are programs too, and they lean on the whole battle: figures, camera, light. So the Effect Player of **Final Fantasy VII, VIII and IX** runs the disc's battle program itself, from the first picture of a
 battle on, and gives it an order.
 
 - `ffsentinel/tools/r3000.py` (processor), `gte.py` (geometry unit), `psx_gpu.py` (picture chip) and `psx_console.py` (the console's own routines, the makers' library) are the bench, standard library only;
-  `ff7_stage.py` and `ff8_stage.py` set up a battle and carry out orders. Evidence and addresses: FFSentinel's `docs/games/ff7-psx-shows.md` and `ff8-psx-shows.md`.
+  `ff7_stage.py`, `ff8_stage.py` and `ff9_stage.py` set up a battle and carry out orders. Evidence and addresses: FFSentinel's `docs/games/ff7-psx-shows.md`, `ff8-psx-shows.md` and `ff9-psx-shows.md`.
 - `ffd/effects/stage_page.py` is the page and what games share: `Bench` runs `<stage>.py DISC --serve` in a process of its own (JSON lines in, `psx_console.RECORD`s out), so the window stays quick and leaving the page or
   loading another disc ends it; a new order ends the show before it. `StagedReel` keeps the pictures packed (about 40 kB each).
 - A game joins with a class of `StagedShows` (who can act, the battles, what each can do and at whom), a small `StagePage`, the capability `effects` in `editions.py` and its family in `WITH_STAGE` of `registry.py`.
-  See `ffd/titles/ff7psx/shows_tab.py` and `ff8psx/shows_tab.py`.
-- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP, so that no show ends the battle; the bars stand still, so that nobody else acts. The menu is not painted. Sounds are listed, not heard.
+  See `ffd/titles/ff7psx/shows_tab.py`, `ff8psx/shows_tab.py` and `ff9psx/shows_tab.py`; the last hands all loaded discs to the bench (`discs`), because battles and their grounds are spread over them.
+- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP (30,000 in Final Fantasy IX, whose HP are two bytes), so that no show ends the battle; the bars stand still, so that nobody else acts. The menu is not painted. Sounds are listed, not heard.
 
 HIGH for what is seen: it is the game's own program, and the HP lost are those of its rules. The order of mixing and the edges of polygons follow the public description of the chip; its dithering is left out. A picture takes
 0.2 to 0.4 seconds to make on a slow machine, the first show 10 to 15 seconds more.

@@ -7,7 +7,7 @@ disc, its figures, its camera and the shows of `MAGIC/`, and the pictures are pa
   python3 -B tools/ff7_stage.py DISC --sweep summons                         # runs all of a kind without pictures; says how long each lasts and what it reads
   python3 -B tools/ff7_stage.py DISC --check
 
-Kinds: magic, summons, enemy skills, limits, items, attack, enemies (number of the attack; the user is an opponent, 4 to 9). Evidence: docs/games/ff7-psx-shows.md.
+Kinds: magic, summons, enemy skills, limits, items, attack, commands (Steal and the like), enemies (number of the attack; the user is an opponent, 4 to 9). Evidence: docs/games/ff7-psx-shows.md.
 DIR must stay outside Git. A picture takes about 0.4 seconds, a moment without one 0.1.
 """
 import argparse, os, struct, sys, time
@@ -16,7 +16,10 @@ import ff7_psx as F
 from psx_console import Console, Pause, Refused, png, serve
 
 #: kind -> (command of the order, first number of it among the attacks, how many)
-KINDS = {'magic': (2, 0, 54), 'summons': (3, 56, 16), 'enemy skills': (13, 72, 24), 'limits': (20, 128, 72), 'items': (4, 0, 105), 'attack': (1, 0, 1), 'enemies': (32, 0, 1024)}
+KINDS = {'magic': (2, 0, 54), 'summons': (3, 56, 16), 'enemy skills': (13, 72, 24), 'limits': (20, 128, 72), 'items': (4, 0, 105), 'attack': (1, 0, 1), 'commands': (None, 5, 23), 'enemies': (32, 0, 1024)}
+COMMANDS = 5, 6, 7, 8, 9, 10, 11, 17, 19, 24, 25, 26, 27                  # those that show something of their own
+#: what the slots of Cait Sith stop at: limit -> three pictures (list at 800E7BA4; 1 1 1, his "Slots" here, calls a summon by chance) | HIGH: 800A9C24
+SLOTS = {60: (0, 0, 0), 61: (0, 0, 1), 58: (2, 2, 2), 59: (3, 3, 3), 57: (4, 4, 4), 56: (5, 5, 5), 44: (1, 1, 1)}
 LIBRARY = {'LoadImage': 0x80044000, 'StoreImage': 0x80044064, 'MoveImage': 0x800440C8, 'ClearImage': 0x80043F6C, 'DrawOTag': 0x8004433C, 'PutDrawEnv': 0x800443B0, 'PutDispEnv': 0x800444AC, 'ClearOTag': 0x8004418C,
            'ClearOTagR': 0x80044244, 'nothing': (0x80043DD8, 0x80043938, 0x80043D3C, 0x80043CE0, 0x80043C14, 0x8002DF88, 0x80042AF0, 0x80042B00)}
 
@@ -32,6 +35,7 @@ class Stage(Console):
         H[0x80034B44] = self._poll; H[0x80015CA0] = self._unzip; H[0x8003CEDC] = self._vsync; H[0x800D8A88] = self._flip; H[0x8002DA7C] = self._sound; H[0x800429E0] = self._failed; H[0x800155A4] = self._failed
         H[0x8001C808] = lambda m: self.pad; H[0x800484A8] = H[0x80048540] = lambda m: 0
         m.write(0x80048D84, g.read('INIT/YAMADA.BIN')); m.call(0x800148B4); m.call(0x80014934)                      # the kernel, and a new game's characters
+        for who in {6, 7} & set(party): m.write(0x8009C738 + 0x84 * who, g.read('MENU/NAMEMENU.MNU')[0x904C + 0x84 * who:][:0x84])      # in their places a new game keeps young Cloud and Sephiroth; the menu of names gives them their own when they join
         m.write(0x8009CBDC, bytes((tuple(party) + (255, 255, 255))[:3])); m.call(0x800260DC); m.call(0x80026090)    # the party: its values, faces and limits
         H[0x800484A8] = lambda m: 0xFFFFFFFF                                                                         # the list of the menu's pictures is never free: no menu
         m._put(0x800707BC, 2, battle); m._put(0x800707BE, 2, 0); self._begun = False
@@ -108,11 +112,16 @@ class Stage(Console):
             if hardy: self.m.write(a + 0x2C, struct.pack('<2I', *((9999, 9999) if i < 3 else (500000, 500000))))
 
     def teach(self, user, limit):
-        """Puts the limits of the level that has ``limit`` into the user's list (8009D8F8: three numbers, 8009D900: their records), as the program of the limit menu does (801D11A8)."""
+        """Puts the limits of the level that has ``limit`` into the user's list (8009D8F8: three numbers, 8009D900: their records), as the program of the limit menu does (801D11A8), and
+        what the player's button would have stopped: Tifa's reels (80163778, seven: 0 miss, 1 hit, 2 "Yeah!") and those of the slots (80163774, three)."""
+        m = self.m; reels = SLOTS.get(limit); limit = 44 if reels else limit
         own = [n - 128 if n != 255 else 127 for n in self.g.fields('growth', self.party[user])['limits']]
         if limit not in own: raise ValueError('%s does not know this limit' % F.CHARACTERS[self.party[user]])
-        f, at, _n = self.g.LIMITS; b = self.g.read(f); a = 0x8009D8F8 + 0x440 * user; first = own.index(limit) // 3 * 3
-        for i, n in enumerate(own[first:first + 3]): self.m.write(a + i, bytes([n])); self.m.write(a + 8 + 28 * i, b[at + 28 * n:at + 28 * n + 28])
+        f, at, _n = self.g.LIMITS; b = self.g.read(f); a = 0x8009D8F8 + 0x440 * user; k = own.index(limit); first = 0 if self.party[user] == 2 else k // 3 * 3
+        for i, n in enumerate(own[first:first + 3]): m.write(a + i, bytes([n])); m.write(a + 8 + 28 * i, b[at + 28 * n:at + 28 * n + 28])
+        if self.party[user] == 2:                                                                                    # 800A8E84, case 13h: a move for each reel, of the limits learnt; the order is always the first of them, whose motion brings the program of them all
+            m._put(m._get(0x800F5E60 + 0x34 * user, 4) + 0x22, 2, 1 | 1 << k); m.write(0x80163778, bytes((1, int(k > 0), 0, 0, 0, 0, 0))); limit = own[0]
+        m.write(0x80163774, bytes(reels or (0xFF, 0xFF, 0xFF))); return limit
 
     def order(self, user, command, number, targets): self.inside(0x800A3E98, user, 2, command, number, sum(1 << t for t in targets))
     def busy(self): """Orders wait or are being carried out."""; m = self.m; return self.reading is not None or m.b[m.at(0x800F6934)] != 255 or any(m.b[m.at(0x8015190A) + 0xB9C * i] == 0 for i in range(10)) or bool(m._get(0x80162080, 2))
@@ -140,9 +149,15 @@ def names(g, kind, battle=300):
     """{number: name} of what can be ordered; the attacks of opponents are those of the battle."""
     _c, first, n = KINDS[kind]
     if kind == 'attack': return {0: 'Attack'}
+    if kind == 'commands': return {i: g.names('commands')[i].strip() for i in COMMANDS}
     if kind == 'items': return {i: g.names('items')[i].strip() for i in range(n) if g.names('items')[i].strip()}
     if kind == 'enemies': return {i: name for i, (name, _r) in g.attacks_of(battle // 4).items()}
     a = g.names('attacks'); return {i: a[first + i].strip() for i in range(n) if first + i < len(a)}
+
+
+def owners(g):
+    """{limit: character} of the limits that can be shown."""
+    out = {n - 128: c for c in range(9) for n in g.fields('growth', c)['limits'] if n != 255}; out.update(dict.fromkeys(SLOTS, 6)); return out
 
 
 def opponents(g, battle):
@@ -159,8 +174,10 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
     stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True
     at = targets if targets is not None else [4]
     if kind == 'enemies': number = [F.u16(stage.g.scenes[stage.battle // 4], 0x840 + 2 * i) for i in range(32)].index(number)      # the order wants the place among the scene's 32 attacks (800B11B4)
-    if kind == 'limits': stage.teach(user, number)
-    for f in stage.show(user, KINDS[kind][0], number, at, limit):
+    if kind == 'limits': number = stage.teach(user, number)
+    command = KINDS[kind][0]
+    if command is None: command, number = number, 129 if number == 8 else 0         # Throw: a Mythril Saber (only weapons without the mark 8 in `not_allowed` can be thrown)
+    for f in stage.show(user, command, number, at, limit):
         yield f, stage
         stage.blind = not (painted and painted(f + 1))
 
@@ -180,7 +197,7 @@ def main():
         t = time.time(); f = 0
         try:
             if a.sweep == 'limits':                                                                           # its owner must stand there
-                c = next((c for c in range(9) if n + 128 in g.fields('growth', c)['limits']), None)
+                c = owners(g).get(n)
                 if c is None: continue
                 if c not in s.party: s = Stage(g, a.battle, [c] + [x for x in (0, 1, 3) if x != c][:2]); k = s.state()
                 a.user = s.party.index(c)

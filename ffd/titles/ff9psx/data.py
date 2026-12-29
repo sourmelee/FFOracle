@@ -49,7 +49,7 @@ class Ff9Game:
 
     def __init__(self, paths, version: str = "USA"):
         paths = [str(paths)] if isinstance(paths, (str, Path)) else [str(p) for p in paths]
-        self.path, self.disc = paths[0], tool("ff9_psx").Game(paths)
+        self.path, self.paths, self.disc = paths[0], paths, tool("ff9_psx").Game(paths)
         self.discs = tuple(sorted(self.disc.discs))
         self.version = f"PlayStation, {version}, disc{'s' * (len(self.discs) > 1)} {', '.join(map(str, self.discs))}"
         self._images, self._objects, self._scripts = {}, {}, OrderedDict()

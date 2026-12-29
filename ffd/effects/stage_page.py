@@ -37,15 +37,15 @@ class Order:
 class Bench:
     """The process that runs a game's battle program; one show at a time, a new one ends the one before."""
 
-    def __init__(self, stage: str, disc: str):
-        self.stage, self.disc, self.process, self.number = stage, disc, None, 0
+    def __init__(self, stage: str, discs: Sequence[str]):
+        self.stage, self.discs, self.process, self.number = stage, list(discs), None, 0
         self.lock = threading.Lock()
 
     def ask(self, query: dict) -> int:
         with self.lock:
             if self.process is None or self.process.poll() is not None:
                 from ..titles.ffsentinel import ROOT
-                self.process = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools" / f"{self.stage}.py"), self.disc, "--serve"],
+                self.process = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools" / f"{self.stage}.py"), *self.discs, "--serve"],
                                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **HIDDEN)
             self.number += 1
             self.process.stdin.write((json.dumps({"id": self.number, **query}) + "\n").encode())
@@ -83,8 +83,13 @@ class StagedShows:
 
     def __init__(self, game):
         self.game = game
-        self.bench = Bench(self.STAGE, game.path)
+        self.bench = Bench(self.STAGE, self.discs)
         self.busy = threading.Lock()
+
+    @property
+    def discs(self) -> Sequence[str]:
+        """The files that the bench needs."""
+        return [self.game.path]
 
     @cached_property
     def members(self) -> List[str]:

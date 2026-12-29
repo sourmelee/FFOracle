@@ -69,7 +69,7 @@ WITH_SAVES = ("ff3nds", "ff4nds", "ff1msx", "ff1imode", "ff2imode", *REMASTERS)
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose own battle program runs on the bench of a console, figures and camera included
-WITH_STAGE = ("ff7psx", "ff8psx")
+WITH_STAGE = ("ff7psx", "ff8psx", "ff9psx")
 #: those whose effects are not read yet
 WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", "ff9psx")
 #: those whose tables lie in a program that is not read, so they have no Data Browser

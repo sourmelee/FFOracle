@@ -142,7 +142,7 @@ EDITIONS = (
             "the first disc of Final Fantasy VII (.chd, USA)", "ff7psx"),
     Edition("ff8-psx", FF8, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation", "cards", "effects"}, lambda data: any(k.split(":")[0] == "ff8-psx" for k in data.titles),
             "a disc of Final Fantasy VIII (.chd, USA), or all four", "ff8psx"),
-    Edition("ff9-psx", FF9, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation", "cards"}, lambda data: any(k.split(":")[0] == "ff9-psx" for k in data.titles),
+    Edition("ff9-psx", FF9, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation", "cards", "effects"}, lambda data: any(k.split(":")[0] == "ff9-psx" for k in data.titles),
             "a disc of Final Fantasy IX (.chd, USA), or all four", "ff9psx"),
     Edition("ffrk-android", RECORD_KEEPER, "Android (global)", "Android", _ROM - {"compare"} | {"animation", "battle", "ports"}, lambda data: "ffrk-android" in data.titles,
             "the data folder of Final Fantasy Record Keeper for Android", "ffrk"),
