@@ -65,6 +65,7 @@ FILES += ("tools/pr_program.py", "tools/pr_oracle.py", "tools/pr_rules.py", "too
 FILES += ("tools/nds.py", "tools/ff3_nds.py", "tools/ff3_nds_rules.py", "tools/ff3_nds_maps.py", "tools/ff3_nds_menus.py", "tools/ff3_nds_effects.py", "tools/ff3_nds_save.py", "tools/ff3_editions.py", "data/ff3_editions.json", "tools/nds_2d.py", "tools/nds_sound.py", "tools/nds_textures.py", "tools/ff3_psp.py", "tools/ff3_psp_media.py", "data/ff3_psp.json", "data/ff3_nds.json", "data/ff3_nds_script.json")
 FILES += ("tools/ff4_concord.py", "tools/song_match.py", "data/ff4_concord.json", "tools/ff4_module.py", "tools/module_check.py", "data/module_providers.json", "tools/ff4_events.py")
 FILES += ("tools/ff5_concord.py", "data/ff5_concord.json", "tools/ff5_places.py", "tools/ff5_module.py", "tools/ff5_android_module.py")
+FILES += ("tools/ff6_concord.py", "data/ff6_concord.json")
 FILES += ("data/ff7_module_recipe.json", "tools/ff7_module_tables.py")
 FILES += ("docs/games/pr-rules.md", "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json")
 

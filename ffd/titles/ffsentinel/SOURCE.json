@@ -294,7 +294,9 @@
   "tools/pr_concord.py": "334970b84fb8838fd8485bad76d516e1f96d6db1693cdb8922de76d70e3fd380",
   "data/pr_save.json": "ab460ee116eef9ded4fbc5d3f79be13ffd44de61ac9c6e0caea1690a28317002",
   "data/pr_concord.json": "9147af92896e436721aad0ceab4bf9d008b45440d2952beae8541d8833b8e35f",
-  "tools/ff9_stage.py": "c69542cb8d4c46353e0d13a6c8554b054a62ef628bd9eab315ed9aec19e9456a"
+  "tools/ff9_stage.py": "c69542cb8d4c46353e0d13a6c8554b054a62ef628bd9eab315ed9aec19e9456a",
+  "tools/ff6_concord.py": "8ff48af9a7e5ca9b3d0799a38c793288da7c3f0301c96e43d93bc05d888c4ca2",
+  "data/ff6_concord.json": "6157bf623fa914d8c9261a842ecb85908e5a9e5800654d8737991ebdece85331"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -453,6 +455,8 @@
   "tools/pr_concord.py": "7e8c33a4191d99ac05c8d1e2c2e0efb79a80d6f3",
   "data/pr_save.json": "7e8c33a4191d99ac05c8d1e2c2e0efb79a80d6f3",
   "data/pr_concord.json": "7e8c33a4191d99ac05c8d1e2c2e0efb79a80d6f3",
-  "tools/ff9_stage.py": "7a3a41f4f3d6e339456ab305ce927f756e840447"
+  "tools/ff9_stage.py": "7a3a41f4f3d6e339456ab305ce927f756e840447",
+  "tools/ff6_concord.py": "40701c0cc35974533357508f547d6eb1140cabd5",
+  "data/ff6_concord.json": "40701c0cc35974533357508f547d6eb1140cabd5"
  }
 }
