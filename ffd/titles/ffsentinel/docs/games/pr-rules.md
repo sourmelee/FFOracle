@@ -922,7 +922,7 @@ agility, magic, intelligence, spirit; L level, J level of the job; divisions rou
 
 | | Attack | Blows | Chance to hit | Evasion, dodges | Defense and magic |
 |---|---|---|---|---|---|
-| **FF1** | S/2 + worn, 1 more for Monk, Master, Black Mage and Black Wizard. Bare hands: Monk S×0.5 + V×0.75, Master S×0.5 + V | accuracy/32 + 1, at most 8; Monk and Master with bare hands twice that, at most 16 | born + grown + A | born + grown + A − weight | Monk and Master with nothing on: body V/8, head V×3/8 (Master V/2), hands V/8. Critical in a hundred = L for their bare hands |
+| **FF1** | S/2 + worn, 1 more for Monk, Master, Black Mage and Black Wizard. Bare hands: Monk S×0.5 + V×0.75, Master S×0.5 + V | accuracy/32 + 1, at most 8; Monk and Master with bare hands twice that, at most 16 | born + grown + A | born + grown + A − weight | Monk and Master with nothing on: body V×3/8 (Master V/2), head V/8, hands V/8. Critical in a hundred = L for their bare hands |
 | **FF2** | two things held: S/4 for the good hand and S/8 for the other, also when one is a shield, + the weapons; one weapon alone S/2 in the good hand, else S/4, + worn; bare hands S/2 + 8 × level of the fist; shields alone half of that | level of the skill of the hand that counts | S + the weapon of that hand, not the sum | A − weight + level of the skill × evasion, each piece by its own skill; dodges and guards: points/100 + born + grown | magic defense (V + M)/2 |
 | **FF3** | worn + (J − 1)/4 + S/4. Bare hands: Monk + (L − 1)×1.5 + 2, Black Belt (J + S)×1.5 | 1 + (skill − 1)/7 + J/14 + A/7 − weight/6; hammers and staves have a line of their own | worn + 80 + A/10 − (weight/6)/2, at most 95 | A/4 | defense V/2, magic evasion (I + P)/2 |
 | **FF4** | S/4 + L/4 + worn. Monk always 2L + S/4 + 2; Ninja with two weapons L/2 + S/2 + worn; bow with arrows bow/2 + arrows + S/4, only one of the two S/4 + L/4 + 1 | 1 + S/8 + A/16 | the weapon's + L/4 (two weapons: half their sum; the bow's when there are arrows; 50 for bare hands) | 10 for each bare part; dodges A/8, and L/16 more with a shield | defense V/2, magic evasion (I + P)/8, guards A/32 + (I + P)/32 |
@@ -1082,6 +1082,24 @@ FF1 and FF2 answer throw and steal with a miss, FF1 also the questions of a base
 - FF2: whether Minwu casts (`isAttackMinwu`, a rule of its own for Ultima) is read from a field that nothing fills, so it is never so.
 - FF3: a thing used as a spell hands over its own number (`item.id`) where the kind of ability belongs.
 - FF4: the flag for Yang's bangles asks for content 1, which is Gil: never so. An act with a word done with a thing in hand hands over no word.
+
+### From names to numbers
+
+[`tools/pr_calc.py`](../../tools/pr_calc.py) puts the pieces together: a character with a level, a job and what he wears, a monster, a spell, all by name, and out come the damage from least to most, how often it strikes
+and what it lays. The numbers come from the tables of your own game, the rules from this page; no emulator is needed.
+
+    python3 -B tools/pr_calc.py GAME_FOLDER --who Bartz --level 20 --job Knight --right Broadsword --left "Iron Shield" --foe Goblin --spell Fire
+    python3 -B tools/pr_calc.py GAME_FOLDER --people | --foes | --weapons | --armor | --spells          # what can be named
+
+- **What a piece gives** (HIGH, asked of all six programs: `pr_rules_numbers.gives`): `OwnedCharacterData::UpdateEquipParameter` adds up every piece, a shield like any other. Attack, accuracy and critical rate count on
+  weapons only, defense, magic defense and magic evasion on armor only; weight, evasion, hindrance and the six gifts on both.
+- **So a shield in FF5 is tried twice**: once in the target's evasion, once for the hands by themselves (step 4 of the action). An Iron Shield (20) lets 64 of 100 blows through, not 80. HIGH for both sums, each by itself; the
+  fight as a whole was not run.
+- **Elements and kinds of foe** (HIGH, the columns that the routines ask for): the striker's own come from `weak_attribute` and `effective_species` of the weapons. The weapon in the blow is looked up by `weak_attribute` in FF1,
+  FF3 and FF4, by `attribute_id` in FF2, by `attribute_group_id` in FF5 and FF6 (FF3 has both).
+- **FF5's lines** are read out of the program without running it (`pr_rules_ff5.lines`); the weapon's word and three numbers stand in the game's `battle_extra_data.json`.
+- **The level** is reckoned from the character's own start by the rule of levels, with the mean where chance is in it. FF2 has none: there the skill counts.
+- Not reckoned: who leads the party, relics and abilities that change a blow, FF2 to FF4 and FF6 weapons and spells with a word of their own, what an FF5 word does besides its damage.
 
 Not written out: who leads (`IsLeader`: FF4 to FF6, the member in the middle of the party, the first monster), several conditions at once (`GetAddConditionStatus` with a list: each is asked by itself, one that hits is enough).
 

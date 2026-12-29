@@ -8,7 +8,7 @@ happens. The formulas are the functions of ``FORMULAS``; the lines are read from
     python3 -B tools/pr_rules_ff5.py GAME_FOLDER              # the words of this game with their formulas, read from the program
     python3 -B tools/pr_rules.py GAME_FOLDER                  # the rules beside the program (docs/games/pr-rules.md)
 """
-import os, random, struct, sys
+import os, random, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -772,6 +772,24 @@ RULES = [
      tuple(CALC + 'ClacExecuteFF5' + n for n in ('::CheckMagicSwordForAddCondition', '::IsStopCondition', '::GolemCalc', '::GetWeakCategori', '/<>c__DisplayClass33*')), question, question_case, question_run, lambda K, c, d: question(K, c[0], c[1], d)),
     ('one action on one target', CALC + 'ClacExecuteFF5::MainExecution', (CALC + 'ClacExecuteFF5::MainExecution', CALC + 'ClacExecuteFF5/<>c::*', CALC + 'ClacExecuteFF5/<>c__DisplayClass26*'), action, action_case, action_run, lambda K, c, d: action(K, c[0], d)),
 ]
+
+
+def lines(P):
+    """{word: [names of its formulas and effects]} read out of the program without running it (P: pr_program.Program): the texts that CalcMaster lays into its lists, in their order. Each is looked at twice, once for its kind and once to lay it down."""
+    at, end = P.extent(P.address(P.find(CALC + 'CalcMaster::.cctor')[0])); code = P.b[P.off(at):P.off(at) + end - at]; out = {}; held = []; key = False
+    for m in re.finditer(rb'[\x48\x4c]\x8b[\x05\x0d\x15\x1d\x25\x2d\x35\x3d]', code):             # a slot of the program is loaded
+        k = m.start(); found = P.slot(at + k + 7 + struct.unpack_from('<i', code, k + 3)[0])
+        if not found: continue
+        what, x = found
+        if what == 'instance' and x.endswith('::Add'): key = True
+        elif what == 'class' and x == 'string[]': held = []
+        elif what == 'text' and key:                                      # what follows Add is the word
+            if held:
+                if held[::2] != held[1::2]: raise ValueError('%s: its list is not laid down as expected' % x)
+                out[x] = held[::2]
+            held = []; key = False
+        elif what == 'text': held.append(x)
+    return out
 
 
 def main():

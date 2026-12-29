@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Pixel Remasters: Battle Calculator**, for all six games: a character (or class or job), a level, what is worn, a monster and a spell by name; out come the damage of an ordinary attack both ways, what the spell does,
+  how often each strikes and what it lays, the numbers of both sides, what the monster leaves and its number in the first version (FFSentinel's `pr_calc.py` over the rules that were run beside the Steam programs). The
+  character's own strength and the rest can be typed in, for one who took other levels or espers.
 - **Final Fantasy VII, two more tables of the main program** in the Data Browser (FFSentinel's schema): the bit of each element a Materia names, and the six
   orders of the magic menu. The module builder writes them and the places of the magic menu as tables, for the rules of Materia.
 - **Maps that move: the particles of Final Fantasy VIII's fields.** *Play* on the Maps page (it stands there for the 141 fields that have flames, smoke, spray, sparkles) lets them fly over the picture, before and behind its tiles

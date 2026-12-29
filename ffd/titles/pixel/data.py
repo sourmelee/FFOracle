@@ -82,6 +82,11 @@ class PixelGame:
 
     # -------------------------------------------------- sound, saves, rules
     @cached_property
+    def battle(self):
+        from .battle import Rules
+        return Rules(self)
+
+    @cached_property
     def sounds(self):
         from .sound import Sounds
         return Sounds(self)

@@ -231,7 +231,7 @@ class RetailTests(unittest.TestCase):
             for title, routine, cases, differ, first, share in rules.test(str(folder), 200):
                 with self.subTest(game=number, rule=title):
                     self.assertEqual(differ, 0, first)
-                    self.assertGreater(share, 0.15 if title == "Tapir" else 0.3)       # the rest is error handling, or another rule of the same routine; Tapir's is mostly left over from the fourth game
+                    self.assertGreater(share, {"Tapir": 0.15, "what a member gains with a level": 0.25}.get(title, 0.3))       # the rest is error handling, or another rule of the same routine; Tapir's is mostly left over from the fourth game, and III's gain of a level also hands out abilities (not written out)
 
 
 
@@ -297,6 +297,24 @@ class PageTests(unittest.TestCase):
             page._case(-1)
             self.assertEqual(page.number, len(page.rule.kept) - 1)
             self.assertTrue(page.answers.get_children())
+        finally:
+            root.destroy()
+
+
+    def test_the_calculator_has_its_fields(self):
+        import tkinter as tk
+        from ffd.data.ffdata import FFData
+        from ffd.titles.pixel import views
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        try:
+            for n in range(1, 7):
+                page = getattr(views, f"Pr{n}CalculatorTab")(root, FFData())
+                page.on_data_change()
+                self.assertIn("Load the Steam folder", page.small.cget("text"))
+                self.assertEqual(("level" in page.vars, "job" in page.vars, "relic" in page.vars), (n != 2, n in (1, 3, 5), n == 6))
         finally:
             root.destroy()
 

@@ -719,7 +719,8 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media`, `pr_
 | The first versions | `older.py`: what a number was on the Famicom or Super Famicom, for ten kinds of rows, 2,041 floors, 10,155 lines and 1,066 scenes, by FFSentinel's `data/pr_concord.json` (numbers only; its `docs/games/pr-concord.md` tells how each kind was matched and how surely) |
 | Compare | Steam beside Android: rows by number, texts by key, scripts line by line (a line's place in its script and the places it jumps to do not count), pictures and floors dot by dot. Beside an older version of the same game, records are matched by name, as between any two unlike editions; the tables have other names there, so mostly texts and pictures meet (not tried with real files) |
 | Rules of Battle | The 105 rules, 13 to 24 a game: each in words and to try on the forty cases that the Steam program answered too, or on cases of your own. Needs no game file. See [the rules oracle](../development/pixel_rules_oracle.md) |
-| Not yet | How battle effects move, a calculator that takes members, weapons and monsters by name, a stepper for scripts |
+| Battle Calculator | Character, level, gear, monster and spell by name (`battle.py`, `calculator.py`; FFSentinel's `pr_calc.py`). Not reckoned: who leads the party, relics and abilities that change a blow, conditions, weapons and spells with a word of their own (V's words are, but for their effects) |
+| Not yet | How battle effects move, a stepper for scripts |
 
 Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
 A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.

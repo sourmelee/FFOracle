@@ -60,3 +60,8 @@ are shown by `--tell` from your files and are never kept.
 
 **Battle > Rules of Battle** of each Pixel Remaster (`ffd/titles/pixel/rules.py`, `rules_tab.py`) lists its 13 to 24 rules in five groups. *In words* shows the section of FFSentinel's `docs/games/pr-rules.md` (copied unchanged)
 and what goes into the function and comes out; *Try it* shows the forty kept cases, each with the program's own answer. Any value can be changed; the rule is then asked 2,000 times with chance from fixed seeds. It needs no game file.
+
+**Battle > Battle Calculator** (`battle.py`, `calculator.py`) joins the same functions with the tables of the loaded game, through FFSentinel's `pr_calc.py`: a character, gear, a monster and a spell are chosen by name, and
+an ordinary attack both ways and the spell are tried 1,000 times with draws from a fixed seed. One result was reckoned by hand and is kept as a test: Bartz as a level 20 Knight with a Broadsword against a Goblin does
+135 to 144, (15 to 16) x (20 x 51 / 128 + 2). HIGH for each rule alone; MEDIUM for the joining, which has not been compared with a battle on the screen. Not reckoned: who leads the party, relics and abilities that change
+a blow, conditions, weapons and spells with a word of their own (V's words are, but for their effects).

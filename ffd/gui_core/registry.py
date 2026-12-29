@@ -150,7 +150,7 @@ VIEWS = (
           needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")],
           ff3nds=[("Battle Sandbox", "titles.ff3nds.sandbox_tab:SandboxTab"), ("Battle Calculator", "titles.ff3nds.calculator:CalculatorTab")],
           ff4nds=[("Battle Calculator", "titles.ff4nds.calculator:CalculatorTab")],
-          **{family: [("Rules of Battle", ROMS[family] + "RulesTab")] for family in REMASTERS}),
+          **{family: [("Battle Calculator", ROMS[family] + "CalculatorTab"), ("Rules of Battle", ROMS[family] + "RulesTab")] for family in REMASTERS}),
     _view("cards", "Card Table", "Battle", needs=("cards",),
           ff8psx=[("Card Table", "titles.ff8psx.card_game:CardTab")], ff9psx=[("Card Table", "titles.ff9psx.card_game:CardTab")]),
 

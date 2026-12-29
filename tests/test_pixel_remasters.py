@@ -187,7 +187,7 @@ class EntryTests(unittest.TestCase):
             family, offered = f"ff{n}pr", editions.BY_KEY[pixel.STEAM[n]].capabilities
             labels = [page.label for view in registry.VIEWS if view.needs <= offered for page in view.other.get(family, ())]
             self.assertEqual(labels, ["Extract", "Saves", "Maps", "Scripts", "Characters", "Monsters", "Tilesets", "Backgrounds", "Battle effects", "Interface", "Browser",
-                                      "Rules of Battle", "Text", "Music"])
+                                      "Battle Calculator", "Rules of Battle", "Text", "Music"])
             for view in registry.VIEWS:
                 for page in view.other.get(family, ()):
                     self.assertEqual((page.cls.EDITION, page.cls.GAME.title), (pixel.STEAM[n], pixel.TITLES[n]))
@@ -195,7 +195,7 @@ class EntryTests(unittest.TestCase):
     def test_the_readers_are_copied_whole(self):
         recorded = load_json("SOURCE.json")["files"]
         for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json",
-                     "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "docs/games/pr-rules.md"):
+                     "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "docs/games/pr-rules.md", "tools/pr_calc.py"):
             self.assertIn(name, recorded)
 
     def test_tables_without_a_game(self):
@@ -570,6 +570,30 @@ class RetailTests(unittest.TestCase):
                     continue
                 self.assertGreater(wave.open(io.BytesIO(data)).getnframes(), 0, (n, sample["name"]))
                 break
+
+    def test_the_calculator(self):
+        from ffd.titles.pixel.battle import Setup
+        for n, game in self.games.items():
+            rules = game.battle
+            pick = lambda what, word, job=0: next((rules.number(c) for c in rules.choices(what, job) if word in c), 0)
+            job = {1: 1, 3: 2, 5: 4}.get(n, 0)
+            who = rules.person(job) if n in (1, 3) else rules.number(rules.choices("who")[0])
+            arms = rules.choices("right", rules.job_of(who, job))
+            self.assertGreater(len(arms), 3, n)                                  # a dark knight has three swords
+            self.assertLess(len(arms), len(rules.choices("right")) + (n == 2), n)
+            s = Setup(who=who, job=job, level=30, monster=pick("monster", "Goblin") or 1, right=rules.number(arms[3]), spell=rules.number(rules.choices("spell")[4]))
+            head, below, lines = rules.blow(s, 60)
+            self.assertIn("HP", below)
+            self.assertEqual(lines[0][0], "Strikes")
+            self.assertTrue(all(isinstance(v, str) for _k, v in rules.sheet(s) + rules.beast(s) + rules.struck(s, 20) + rules.spell(s, 20)[1]), n)
+            strong = Setup(**{**vars(s), "strength": 99})
+            self.assertEqual(dict(rules.sheet(strong))["Strength"][:2], "99")
+            self.assertEqual(rules.clash(s.right, 0), "")
+        five = self.games[5].battle
+        find = lambda what, word: next(five.number(c) for c in five.choices(what) if c.split(" ", 1)[-1] == word)
+        knight = Setup(who=find("who", "Bartz"), job=find("job", "Knight"), level=20, monster=find("monster", "Goblin"), right=find("right", "Broadsword"))
+        self.assertTrue(five.blow(knight)[0].startswith("135 to 144"))          # by hand: (15 to 16) x (20 x 51 / 128 + 2)
+        self.assertIn("both hands", five.clash(find("right", "Silver Harp"), find("right", "Broadsword")))
 
     @unittest.skipUnless(ANDROID, "set FFPR_ANDROID to a folder with unpacked Android packages of the Pixel Remasters")
     def test_steam_beside_android(self):

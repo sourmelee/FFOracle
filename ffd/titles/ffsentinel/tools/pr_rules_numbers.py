@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pr_rules_ff5 import signed, start
 
 PROVIDER = {n: 'Serial.FF%d.Management.ParameterProvider' % (4 if n == 2 else n) for n in range(1, 7)}
-RIGHT, LEFT, HEAD, BODY, HANDS = 1, 2, 3, 4, 5                            # places for equipment
+RIGHT, LEFT, BODY, HEAD, HANDS = 1, 2, 3, 4, 5                            # places for equipment
 MONK, MASTER, WARRIORS = 3, 9, (3, 6, 9, 12)                              # FF1's jobs: Monk, Master; Monk, Black Mage and what they become
 MONK_3, BLACK_BELT, HAMMER, STAFF = 4, 10, 9, 10                          # FF3's jobs and kinds of weapon
 NINJA, MONK_4, BOW, ARROW, CLAWS = 5, 11, 12, 13, 18                      # FF4's jobs and kinds of weapon
@@ -36,7 +36,7 @@ def member_1(K, name, m):
     if name == 'defense':                                                 # a Monk or Master is hard where he wears nothing
         if not fists: return 0
         bare = lambda place: not m['wears'].get(place)
-        return sum(int(m['vitality'] * f) for place, f in ((BODY, .125), (HEAD, .375 if m['job'] == MONK else .5), (HANDS, .125)) if bare(place))
+        return sum(int(m['vitality'] * f) for place, f in ((HEAD, .125), (BODY, .375 if m['job'] == MONK else .5), (HANDS, .125)) if bare(place))
     if name == 'blows':
         n = cut(m['accuracy'], 32) + 1
         return min(n * 2, 16) if fists and not m['weapons'].get(RIGHT) else min(n, 8)
@@ -111,7 +111,7 @@ def member_3(K, name, m):
 
 
 def member_4(K, name, m):
-    """FINAL FANTASY IV. m: job, level, strength, agility, vitality, intelligence, spirit, worn attack, worn accuracy, critical (born, added), hands {place: None (empty) or {weapon: category or None (a shield), attack, accuracy}}, wears {HEAD, BODY, HANDS: has something}.
+    """FINAL FANTASY IV. m: job, level, strength, agility, vitality, intelligence, spirit, worn attack, worn accuracy, critical (born, added), hands {place: None (empty) or {weapon: category or None (a shield), attack, accuracy}}, wears {BODY, HEAD, HANDS: has something}.
 
     'accuracy' gives (accuracy, what then stands as the accuracy of the pieces worn)."""
     L, S, A = m['level'], m['strength'], m['agility']; held = [h for h in (m['hands'][RIGHT], m['hands'][LEFT]) if h]; arms = [h for h in held if h['weapon'] is not None]; kinds = [h['weapon'] for h in arms]; bow, arrow = BOW in kinds, ARROW in kinds
@@ -129,7 +129,7 @@ def member_4(K, name, m):
     if name == 'blows': return 1 + cut(S, 8) + cut(A, 16)
     if name == 'dodges': return cut(A, 8) + (cut(L, 16) if len(held) > len(arms) else 0)             # with a shield the level counts too
     if name == 'guards': return cut(A, 32) + cut(m['intelligence'] + m['spirit'], 32)
-    if name == 'evasion': return sum(10 for place in (HEAD, BODY, HANDS) if not m['wears'][place])   # ten for each part of the body that wears nothing
+    if name == 'evasion': return sum(10 for place in (BODY, HEAD, HANDS) if not m['wears'][place])   # ten for each part of the body that wears nothing
     if name == 'magic evasion': return cut(m['intelligence'] + m['spirit'], 8)
     if name == 'defense': return cut(m['vitality'], 2)
     return sum(m['critical'])
@@ -286,7 +286,7 @@ ASKS_1 = {'attack': 'GetOffensivePower', 'defense': 'GetDefensePower', 'blows': 
 def member_1_case(seed):
     r = random.Random(seed); some = lambda: r.random() < .5; names = list(ASKS_1)
     m = {'job': r.choice((1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 9, 10, 12)), 'level': r.randint(1, 99), 'strength': r.randint(0, 99), 'agility': r.randint(0, 99), 'vitality': r.randint(0, 99), 'weight': r.randint(0, 120), 'worn attack': r.randint(0, 120), 'accuracy': r.randint(0, 255), 'born accuracy': r.randint(0, 255), 'added accuracy': r.randint(0, 9),
-         'evasion': (r.randint(0, 60), r.randint(0, 9)), 'magic evasion': (r.randint(0, 200), r.randint(0, 9)), 'added agility': r.randint(0, 9), 'magic defense': r.randint(0, 200), 'weapons': {RIGHT: some(), LEFT: r.random() < .2}, 'wears': {k: some() for k in (HEAD, BODY, HANDS)}}
+         'evasion': (r.randint(0, 60), r.randint(0, 9)), 'magic evasion': (r.randint(0, 200), r.randint(0, 9)), 'added agility': r.randint(0, 9), 'magic defense': r.randint(0, 200), 'weapons': {RIGHT: some(), LEFT: r.random() < .2}, 'wears': {k: some() for k in (BODY, HEAD, HANDS)}}
     return names[seed % len(names)], m, {}
 
 
@@ -306,6 +306,26 @@ def ask(w, owner, name, d, *more):
     at = w.P.address(w.P.find(owner + '::' + name)[0])
     if w.P.extent(at) is None: w.let(at)                                  # so short that it stands in no table of functions
     return signed(w.call(at, w.new(owner), d, *more, 0))
+
+
+GIVES = {'weapon': dict(MaxHpUp=2, MaxMpUp=3, Strength=4, Vitality=5, Agility=6, Weight=7, Intelligence=8, Spirit=9, Magic=14, AccuracyRate=16, EvasionRate=17, AbilityDisturbedRate=18, CriticalRate=19),
+         'armor': dict(MaxHpUp=2, MaxMpUp=3, Strength=4, Vitality=5, Agility=6, Weight=7, Intelligence=8, Spirit=9, Defense=11, AbilityDefense=12, AbilityEvasionRate=13, Magic=14, EvasionRate=17, AbilityDisturbedRate=18)}
+"""What a piece gives to whoever wears it: column of the table -> Last.Defaine.ParameterType. `OwnedCharacterData::UpdateEquipParameter` adds this up over every piece worn, a shield like any other; the weapon's attack goes by `Weapon::ConfirmAttack`."""
+
+
+def gives(w):
+    """GIVES as the program has it: `ParameterUtility::GetValue(Weapon or Armor, kind of number)` is asked for each kind with a piece whose columns all differ (w: a world of pr_rules.world)."""
+    out = {}
+    for i in w.P.find('Last.Systems.ParameterUtility::GetValue'):
+        kind = w.P.parameters(i)[0][1].split('.')[-1]
+        if kind not in ('Weapon', 'Armor'): continue
+        start(w, ({}, {}), None); at = w.P.address(i); w.let(at, at + 0x130); w.rule('Last.Data.Master.Weapon::ConfirmAttack', 0); got = {}
+        columns = {k: n for n, k in enumerate(('Attack', 'AccuracyRate', 'EvasionRate', 'Strength', 'Vitality', 'Agility', 'Intelligence', 'Spirit', 'Magic', 'Weight', 'CriticalRate', 'AbilityDisturbedRate', 'Defense', 'AbilityDefense', 'AbilityEvasionRate', 'MaxHpUp', 'MaxMpUp'), 101)}
+        for t in range(1, 32):
+            v = signed(w.call(at, w.new('Last.Data.Master.' + kind, **columns), t, 0))
+            if v: got[next(k for k, n in columns.items() if n == v)] = t
+        out[kind.lower()] = got
+    return out
 
 
 def member_1_run(w, case, chance):
@@ -360,7 +380,7 @@ ASKS_4 = {'attack': 'GetOffensivePower', 'accuracy': 'GetAccuracyRate', 'blows':
 def member_4_case(seed):
     r = random.Random(seed); names = [*ASKS_4, 'attack', 'attack', 'accuracy', 'accuracy']; n = lambda a, b: r.randint(a, b)
     def hand(): return r.choice((None, None, dict(weapon=None, attack=0, accuracy=0), *[dict(weapon=r.choice((1, 4, 6, 12, 12, 13, 13, 18, 18)), attack=n(0, 200), accuracy=n(0, 99))] * 6))
-    return names[seed % len(names)], {'job': r.choice((1, 2, 5, 5, 11, 11, 14)), 'level': n(1, 99), 'strength': n(0, 99), 'agility': n(0, 99), 'vitality': n(0, 99), 'intelligence': n(0, 99), 'spirit': n(0, 99), 'worn attack': n(0, 200), 'worn accuracy': n(0, 99), 'critical': (n(0, 9), n(0, 9)), 'hands': {RIGHT: hand(), LEFT: hand()}, 'wears': {k: r.random() < .5 for k in (HEAD, BODY, HANDS)}}, {}
+    return names[seed % len(names)], {'job': r.choice((1, 2, 5, 5, 11, 11, 14)), 'level': n(1, 99), 'strength': n(0, 99), 'agility': n(0, 99), 'vitality': n(0, 99), 'intelligence': n(0, 99), 'spirit': n(0, 99), 'worn attack': n(0, 200), 'worn accuracy': n(0, 99), 'critical': (n(0, 9), n(0, 9)), 'hands': {RIGHT: hand(), LEFT: hand()}, 'wears': {k: r.random() < .5 for k in (BODY, HEAD, HANDS)}}, {}
 
 
 def member_4_run(w, case, chance):
