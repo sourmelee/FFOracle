@@ -46,6 +46,17 @@ commit as the changelog entry.
 - **Effect Player for Final Fantasy VIII**: magic, the 16 Guardian Forces, items, blue magic, commands of abilities, the plain attack and the opponents' attacks of 1,014 battles, shown by the disc's own battle program in
   the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Its 37 **limits** let you choose
   what chance and the player's buttons decide in the game: Renzokuken and its four finishing blows, the ten blows of Duel, the eight sorts of ammunition, Slot's own spells, Combine, the guests' limits. FFSentinel's `ff8_stage.py`.
+- **Final Fantasy Dimensions: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ffd_module.py`): writes the module
+  `ffd` for FFSeraph's second core from your Android game (`main.obb` or a folder of its files), beside FFSeraph's own rules of the game, which
+  stay as they are. Seventeen tables: the twelve record tables of `boot_data.dat` a field a column under FFSentinel's schema, `characters`
+  (`chara_set.dat`: what each of the 21 begins a new game with), `figures`, `maps`, and the bag. The maps are the game's own layers and tiles;
+  their **walls are worked out square by square by the game's rule of passing** (`ffd.field.chips`, `ffd.field.map_header`): blocked, open
+  whatever the sides say, or the sides of a square that are open, which the format `module/1` can say since FFSentinel `ea337f8`. Walking
+  figures are cut as `field_anm.dat` says (four rows of standing and two strides). `--plan` needs no file; `--maps start` (the house of Lux the
+  module begins in), `all`, or names. What the format cannot say yet (a second level, counters, squares that hurt or hide; maps that wrap are
+  not written) is counted and reported, never guessed. On the files of the first scenario FFSeraph's field answers 33,796 steps of 21 maps
+  alike for the game's map and the module's. Tests: `tests/test_ffd_module.py` (the rule of the walls on a made-up map; the whole module
+  with the game's files).
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all

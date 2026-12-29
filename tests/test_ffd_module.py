@@ -1,0 +1,79 @@
+"""tools/ffd_module.py: Final Fantasy Dimensions as a game module of FFSeraph.
+
+The rule of the walls is tested on a made-up map; the whole module needs the game's files (``Android/raw_obb`` beside the
+repository, or ``$FFD_RAW_OBB``) and is skipped without them."""
+import importlib.util
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = os.environ.get("FFD_RAW_OBB") or str(ROOT.parent / "Android" / "raw_obb")
+HAVE = all(os.path.isfile(os.path.join(RAW, name)) for name in ("boot_data.dat", "chara_set.dat", "capk.dat", "field_anm.dat", "mpkh0.dat", "mc19_0.dat", "fldchr13_0.dat"))
+
+
+def builder():
+    spec = importlib.util.spec_from_file_location("fforacle_ffd_module", ROOT / "tools" / "ffd_module.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class WallsTests(unittest.TestCase):
+    def test_the_signs_of_a_made_up_map(self):
+        from ffd.field import chips as C
+        b = builder()
+        # one layer of 4 x 2 squares; chips 1 to 4 of the first sheet: all sides, no side, three sides, blocked by its flags
+        world = C.ChipWorld(4, 2, [C.Layer(tiles=True, plane=True, tile=[1, 2, 3, 4, 1, 1, 1, 0], flags_plane=bytes([0, 0, 0, 0, 1, 2, 3, 0]))])
+        for chip, (sides, flags) in {0: (15, 0), 1: (15, 0), 2: (0, 0), 3: (0xE, 0), 4: (15, 1)}.items():
+            world.records[0][chip][1], world.records[0][chip][2] = sides, flags
+        walls, counted = b.walls_of(world, 0)
+        # the plane's effects 1, 2 and 3 are the flags 1 (blocked), 2 (open) and 8 (lifts to layer 1, which the format cannot say yet)
+        self.assertEqual(walls, [".0e#", "#+.."])
+        self.assertEqual((counted["free"], counted["blocked"], counted["some sides open"], counted["open whatever the sides say"], counted["not said: lifts to layer 1"]), (3, 2, 2, 1, 1))
+
+    def test_open_comes_before_blocked(self):
+        from ffd.field import chips as C
+        b = builder()
+        world = C.ChipWorld(1, 1, [C.Layer(tiles=True, tile=[1])])
+        world.records[0][1][1], world.records[0][1][2] = 0, 3                     # both flags: CheckMovePass asks for flag 2 first
+        self.assertEqual(b.walls_of(world, 0)[0], ["+"])
+
+    def test_names(self):
+        b, taken = builder(), set()
+        self.assertEqual([b.slug("Lux", 501, taken), b.slug("", 9, taken), b.slug("Mt. Liene: South Base", 2400, taken)], ["lux-501", "unnamed-9", "mt-liene-south-base-2400"])
+
+    def test_the_plan_needs_no_file(self):
+        said = builder().plan()
+        for word in ("jobs: 83 columns", "ffd-jobs", "party 5 in 2 parties", "begins on map 501 of group 0"):
+            self.assertIn(word, said)
+
+
+@unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
+class ModuleTests(unittest.TestCase):
+    def test_the_module_with_its_first_map(self):
+        b, said = builder(), []
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "modules" / "ffd"
+            counted = b.build(b.open_source(RAW), out, "start", said.append)
+            self.assertIn("17 tables, 2408 rows. Nothing wrong found", "\n".join(said))
+            self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
+            card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
+            for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "start.map=lux-501"):
+                self.assertIn(line, card)
+            room = json.loads((out / "maps" / "lux-501.json").read_text(encoding="utf-8"))
+            self.assertEqual((room["size"], room["sheets"], [l["under"] for l in room["layers"]], room["start"]),
+                             ([21, 14], ["sheet-19-0", "sheet-20-0"], [True, False], {"x": 6, "y": 10, "facing": "up"}))
+            self.assertEqual(room["walls"][5], "#...0...#....0#.....#")              # a table: no side open
+            who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
+            self.assertEqual((len(who["rows"]), who["rows"][0]["job"], who["rows"][0]["figure"], who["columns"]["right_hand"]), (21, 1, 0, "ref:items"))
+            from PIL import Image
+            self.assertEqual(Image.open(out / "figures" / "sol.png").size, (3 * 48, 4 * 48))
+            with self.assertRaises(FileExistsError):                                # a module is built into a folder of its own
+                b.build(b.open_source(RAW), out, "start", said.append)
+
+
+if __name__ == "__main__":
+    unittest.main()

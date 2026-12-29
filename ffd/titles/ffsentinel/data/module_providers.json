@@ -15,7 +15,9 @@
     "junction": "What is junctioned to a member",
     "gf": "Guardian Forces, their levels and what they learn",
     "actions": "How an action is worked out and what it does",
-    "limit": "A limit gauge and what it releases"
+    "limit": "A limit gauge and what it releases",
+    "jobs": "A character's job, the levels of its jobs and what a job gives",
+    "abilities": "Abilities set in a character's slots, each with what it adds"
   },
   "slots": {
     "party": {"kind": "party", "required": true, "many": false, "providers": {}},
@@ -24,18 +26,23 @@
       "ff4-atb": {"about": "Final Fantasy IV: bars of time, speed against the slowest; the wait of a spell", "state": "planned; rules read (SNES), equal to the program on the bench for the DS remake", "offers": ["time"], "needs": [], "scale": "ff4", "tables": []},
       "ff5-atb": {"about": "Final Fantasy V: bars of time filled by agility; Haste, Slow and Stop", "state": "planned; rules read (SNES, compared with Advance)", "offers": ["time"], "needs": [], "scale": "ff5", "tables": []},
       "ff6-atb": {"about": "Final Fantasy VI: bars of time filled by speed; Haste, Slow and Stop", "state": "planned; rules read (SNES, Advance)", "offers": ["time"], "needs": [], "scale": "ff6", "tables": []},
+      "ffd-atb": {"about": "Final Fantasy Dimensions: bars of time filled by speed; the wait of a command and of a spell", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["time"], "needs": [], "scale": "ffd", "tables": []},
       "ff8-atb": {"about": "Final Fantasy VIII: bars of time", "state": "planned; what a full bar does is not read yet", "offers": ["time"], "needs": [], "scale": "ff8", "tables": []}}},
     "growth": {"kind": "provider", "required": true, "many": true, "providers": {
       "ff7-levels": {"about": "Final Fantasy VII: experience, levels, the curves of each member", "state": "built 2026-12-29: equal to tools/ff7_rules.py (Growth) on the vectors", "offers": ["levels"], "needs": [], "scale": "ff7", "tables": ["characters", "curves", "growth_steps", "starting_characters"], "columns": {"starting_characters": {"level": "u8", "strength": "u8", "vitality": "u8", "magic": "u8", "spirit": "u8", "dexterity": "u8", "luck": "u8", "sources": "list:u8", "hp": "u16", "hp_own": "u16", "mp": "u16", "mp_own": "u16", "experience": "u32"}, "characters": {"strength_curve": "u8", "vitality_curve": "u8", "magic_curve": "u8", "spirit_curve": "u8", "dexterity_curve": "u8", "luck_curve": "u8", "hp_curve": "u8", "mp_curve": "u8", "exp_curve": "u8"}, "curves": {"steps": "list:u8"}, "growth_steps": {"gain": "list:u8"}}},
       "ff4-levels": {"about": "Final Fantasy IV: experience and the gains of each level, spells learned by level", "state": "planned; tables read in every version", "offers": ["levels"], "needs": [], "scale": "ff4", "tables": []},
       "ff5-levels": {"about": "Final Fantasy V: experience, HP and MP by level; the levels of a job and what each teaches", "state": "planned; tables read in every version", "offers": ["levels"], "needs": [], "scale": "ff5", "tables": []},
       "ff6-levels": {"about": "Final Fantasy VI: experience, HP and MP by level; what an Esper adds at a level", "state": "planned; tables read in every version", "offers": ["levels"], "needs": [], "scale": "ff6", "tables": []},
+      "ffd-levels": {"about": "Final Fantasy Dimensions: experience and levels; HP, MP and the one base value a level gives", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["levels"], "needs": [], "scale": "ffd", "tables": []},
       "ff8-levels": {"about": "Final Fantasy VIII: 1,000 experience a level, monsters by the party's level", "state": "planned", "offers": ["levels"], "needs": [], "scale": "ff8", "tables": []}}},
     "abilities": {"kind": "provider", "required": false, "many": true, "providers": {
       "ff7-materia": {"about": "Final Fantasy VII: Materia in the slots of weapon and armour, AP, pairs", "state": "built 2026-12-29: equal to tools/ff7_materia.py (work_out, gain_ap) on the vectors", "offers": ["materia", "spells", "commands"], "needs": ["sockets", "mp"], "scale": "ff7", "tables": ["materia", "materia_effects", "attacks", "magic_order", "element_bits", "magic_menu_orders", "starting_characters", "new_game"], "columns": {"new_game": {"materia": "list:u32"}, "starting_characters": {"weapon_materia": "list:u32", "armour_materia": "list:u32"}, "materia": {"ap": "list:u16", "equip_effect": "u8", "element": "u8", "kind": "u8", "statuses": "list:u8", "values": "list:u8"}, "materia_effects": {"gains": "list:i16"}, "attacks": {"mp": "u16", "targets": "u8"}, "magic_order": {"place": "u8"}, "element_bits": {"bits": "u16"}, "magic_menu_orders": {"rows": "list:u8"}}},
       "ff4-magic": {"about": "Final Fantasy IV: the fixed commands of each character and the spell lists they learn", "state": "planned; tables read", "offers": ["spells", "commands"], "needs": ["levels", "mp"], "scale": "ff4", "tables": []},
       "ff5-jobs": {"about": "Final Fantasy V: jobs, their commands and what a learnt ability adds; spells bought and found", "state": "planned; tables read", "offers": ["spells", "commands"], "needs": ["levels", "mp"], "scale": "ff5", "tables": []},
       "ff6-espers": {"about": "Final Fantasy VI: magic learnt from Espers and relics, the commands of each member", "state": "planned; tables read", "offers": ["spells", "commands"], "needs": ["levels", "mp"], "scale": "ff6", "tables": []},
+      "ffd-jobs": {"about": "Final Fantasy Dimensions: a character's job, its hundredths of HP, MP and the five values, job levels by AP and what each level teaches, the commands of a job", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["jobs", "commands"], "needs": ["levels"], "scale": "ffd", "tables": []},
+      "ffd-abilities": {"about": "Final Fantasy Dimensions: abilities set in a character's slots, what each costs and adds; fusion abilities learnt from two of them", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["abilities"], "needs": ["jobs"], "scale": "ffd", "tables": []},
+      "ffd-magic": {"about": "Final Fantasy Dimensions: spells bought and learnt, which job may cast which school and level, spells that count as known", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["spells"], "needs": ["jobs", "mp"], "scale": "ffd", "tables": []},
       "ff8-junction": {"about": "Final Fantasy VIII: magic junctioned to values, elements and statuses", "state": "planned; rules equal to the game on the bench", "offers": ["junction", "commands"], "needs": ["stocks", "gf"], "scale": "ff8", "tables": []},
       "ff8-gf": {"about": "Final Fantasy VIII: GFs, their levels, AP and abilities", "state": "planned", "offers": ["gf"], "needs": [], "scale": "ff8", "tables": []}}},
     "resources": {"kind": "provider", "required": true, "many": true, "providers": {
@@ -47,12 +54,14 @@
       "ff4-equipment": {"about": "Final Fantasy IV: two hands, head, body, arms; who may wear what", "state": "planned; tables read", "offers": ["equipment"], "needs": [], "scale": "ff4", "tables": []},
       "ff5-equipment": {"about": "Final Fantasy V: two hands, head, body, accessory; what each job may wear", "state": "planned; tables read", "offers": ["equipment"], "needs": [], "scale": "ff5", "tables": []},
       "ff6-equipment": {"about": "Final Fantasy VI: two hands, head, body and two relics; who may wear what", "state": "planned; tables read", "offers": ["equipment"], "needs": [], "scale": "ff6", "tables": []},
+      "ffd-equipment": {"about": "Final Fantasy Dimensions: two hands, head, body, accessory; what a job may wear, the hand a character holds a weapon in", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["equipment"], "needs": ["jobs"], "scale": "ffd", "tables": []},
       "ff8-weapons": {"about": "Final Fantasy VIII: one weapon a member, remodelled", "state": "planned", "offers": ["equipment"], "needs": [], "scale": "ff8", "tables": []}}},
     "battle": {"kind": "provider", "required": true, "many": false, "providers": {
       "ff7-battle": {"about": "Final Fantasy VII: how a blow, a spell and a status are worked out", "state": "planned; rules read", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff7", "tables": []},
       "ff4-battle": {"about": "Final Fantasy IV: how a blow, a spell and a status are worked out", "state": "planned; rules read (SNES), equal to the program on the bench for the DS remake", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff4", "tables": []},
       "ff5-battle": {"about": "Final Fantasy V: the attack types and their parameters, how a blow, a spell and a status are worked out", "state": "planned; rules read (SNES, compared with Advance)", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff5", "tables": []},
       "ff6-battle": {"about": "Final Fantasy VI: how a blow, a spell and a status are worked out", "state": "planned; rules read (SNES, Advance)", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff6", "tables": []},
+      "ffd-battle": {"about": "Final Fantasy Dimensions: how a blow, a spell, an item and a status are worked out; rewards of a battle", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ffd", "tables": []},
       "ff8-battle": {"about": "Final Fantasy VIII: the same for that game, with Draw", "state": "planned; rules equal to the game on the bench", "offers": ["actions"], "needs": ["time", "stocks", "items", "equipment", "levels"], "scale": "ff8", "tables": []}}},
     "limits": {"kind": "provider", "required": false, "many": false, "providers": {
       "ff7-limits": {"about": "Final Fantasy VII: the limit gauge and its levels", "state": "planned", "offers": ["limit"], "needs": ["actions"], "scale": "ff7", "tables": []},
@@ -62,6 +71,7 @@
       "ff4-ai": {"about": "Final Fantasy IV: the monsters' scripts, conditions and lists of moves", "state": "planned; the language is read in every version", "offers": [], "needs": ["actions"], "scale": "ff4", "tables": []},
       "ff5-ai": {"about": "Final Fantasy V: the monsters' scripts, conditions and lists of moves", "state": "planned; the language is read (SNES, Advance)", "offers": [], "needs": ["actions"], "scale": "ff5", "tables": []},
       "ff6-ai": {"about": "Final Fantasy VI: the monsters' scripts", "state": "planned; the language is read (SNES, Advance)", "offers": [], "needs": ["actions"], "scale": "ff6", "tables": []},
+      "ffd-ai": {"about": "Final Fantasy Dimensions: the battle scripts of monsters and actions (bsc)", "state": "planned; proven inside FFSeraph's sealed core, to be written again for the neutral core and compared with FFOracle's vectors", "offers": [], "needs": ["actions"], "scale": "ffd", "tables": []},
       "ff8-ai": {"about": "Final Fantasy VIII: the monsters' scripts, 51 commands", "state": "planned; the language is read", "offers": [], "needs": ["actions", "levels"], "scale": "ff8", "tables": []}}},
     "menus": {"kind": "provider", "required": true, "many": true, "providers": {
       "items": {"about": "The bag", "state": "planned", "offers": [], "needs": ["items"], "scale": "any", "tables": []},
@@ -69,6 +79,8 @@
       "materia": {"about": "Final Fantasy VII: arrange Materia", "state": "planned", "offers": [], "needs": ["materia"], "scale": "any", "tables": []},
       "junction": {"about": "Final Fantasy VIII: junction GFs and magic", "state": "planned", "offers": [], "needs": ["junction"], "scale": "any", "tables": []},
       "gf": {"about": "Final Fantasy VIII: GFs and what they learn", "state": "planned", "offers": [], "needs": ["gf"], "scale": "any", "tables": []},
+      "jobs": {"about": "Change a character's job; the levels of its jobs", "state": "planned", "offers": [], "needs": ["jobs"], "scale": "any", "tables": []},
+      "abilities": {"about": "Set abilities in a character's slots", "state": "planned", "offers": [], "needs": ["abilities"], "scale": "any", "tables": []},
       "equipment": {"about": "What a member wears", "state": "planned", "offers": [], "needs": ["equipment"], "scale": "any", "tables": []},
       "status": {"about": "A member's values", "state": "planned", "offers": [], "needs": [], "scale": "any", "tables": []},
       "order": {"about": "Who is in the party and in which row", "state": "planned", "offers": [], "needs": [], "scale": "any", "tables": []},

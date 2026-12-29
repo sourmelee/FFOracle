@@ -28,7 +28,10 @@ FORMAT = 'module/1'
 MAGIC, VERSION = b'FFMD', 1
 MAP_MAGIC, MAP_VERSION = b'FFMP', 1
 FACINGS = ['up', 'down', 'left', 'right']                   # the field's own order of directions
-WALLS = '.#'                                                # a square of a map: free, blocked
+#: a square of a map, as its sign and as its byte in a packed map: free, blocked, open whatever the sides say, or open on some of its four sides only
+#: (a hex digit 0 to e: 1 up, 2 down, 4 left, 8 right, the field's own order of directions; all four open is '.')
+WALLS = {'.': 0, '#': 1, '+': 2, **{'%x' % v: 16 + v for v in range(15)}}
+SIGNS = {v: k for k, v in WALLS.items()}
 #: whole numbers: name -> (struct letter, bytes, least, most)
 NUMBERS = {'u8': ('B', 1, 0, 255), 'i8': ('b', 1, -128, 127), 'u16': ('H', 2, 0, 65535), 'i16': ('h', 2, -32768, 32767),
            'u32': ('I', 4, 0, 2 ** 32 - 1), 'i32': ('i', 4, -2 ** 31, 2 ** 31 - 1)}
@@ -215,10 +218,10 @@ def map_written(name, m, folder=None):
                 need(type(v) is int and 0 <= v < 65536 and (v >> 8) < len(sheets), f'map {name} layer {n}, square {x},{y}: {v!r} is not a tile of its sheets (sheet * 256 + tile, 0 for nothing)')
     walls = m.get('walls')
     need(isinstance(walls, list) and len(walls) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(WALLS) for r in walls),
-         f'map {name}: walls are {h} lines of {w} signs, "." free and "#" blocked')
+         f'map {name}: walls are {h} lines of {w} signs: "." free, "#" blocked, "+" open whatever the sides say, 0 to e the sides that are open (1 up, 2 down, 4 left, 8 right)')
     start = m.get('start')
     need(isinstance(start, dict) and type(start.get('x')) is int and type(start.get('y')) is int and start.get('facing') in FACINGS, f'map {name}: start has x, y and facing (' + ', '.join(FACINGS) + ')')
-    need(0 <= start['x'] < w and 0 <= start['y'] < h and walls[start['y']][start['x']] == '.', f'map {name}: the start must lie on a free square of the map')
+    need(0 <= start['x'] < w and 0 <= start['y'] < h and walls[start['y']][start['x']] != '#', f'map {name}: the start must lie on a free square of the map')
     need(not set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'}, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'})))
     return m
 
@@ -230,7 +233,7 @@ def map_pack(m):
     body = struct.pack('<HHHBBBBHHH', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], 0)
     body += pad(b''.join(s.encode('ascii') + b'\0' for s in m['sheets']))
     for l in m['layers']: body += pad(struct.pack(f'<{w * h}H', *[v for row in l['tiles'] for v in row]))
-    body += pad(bytes(WALLS.index(c) for row in m['walls'] for c in row))
+    body += pad(bytes(WALLS[c] for row in m['walls'] for c in row))
     return MAP_MAGIC + struct.pack('<HHI', MAP_VERSION, 0, 12 + len(body)) + body
 
 
@@ -259,10 +262,10 @@ def map_read(b):
         out_layers.append({'under': n < under, 'tiles': [list(words[r * w:(r + 1) * w]) for r in range(h)]})
     need(at + cells <= len(b), 'the walls are cut off')
     marks = b[at:at + cells]; at = filled(at + cells)
-    need(all(v < len(WALLS) for v in marks), 'a square has a mark this format does not know')
+    need(all(v in SIGNS for v in marks), 'a square has a mark this format does not know')
     need(at == len(b), 'bytes after the last part')
-    need(x < w and y < h and marks[y * w + x] == 0, 'the start does not lie on a free square of the map')
-    return {'size': [w, h], 'dots': dots, 'sheets': names, 'layers': out_layers, 'walls': [''.join(WALLS[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)],
+    need(x < w and y < h and marks[y * w + x] != 1, 'the start does not lie on a free square of the map')
+    return {'size': [w, h], 'dots': dots, 'sheets': names, 'layers': out_layers, 'walls': [''.join(SIGNS[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)],
             'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
 
 
@@ -566,6 +569,15 @@ def self_test():
     tried_map(lambda m: m['layers'][0]['tiles'][2].__setitem__(2, 256))      # a tile of a sheet the map has not
     tried_map(lambda m: m['layers'][0]['tiles'].pop())                       # a row short
     tried_map(lambda m: m['walls'].__setitem__(1, '#..?...#'))               # a sign that is not known
+    tried_map(lambda m: m['walls'].__setitem__(1, '#..f...#'))               # all four sides open is written "."
+    sided = copy.deepcopy(room); sided['walls'][1] = sided['walls'][1][:2] + 'e+0' + sided['walls'][1][5:]      # sides, open whatever the sides say, no side open
+    map_written('room', sided, EXAMPLE); again = map_read(map_pack(sided))
+    assert again['walls'] == sided['walls'] and len(map_pack(sided)) == len(packed), 'a map with sides does not come back the same'
+    for mark in (3, 15, 31, 255):                                            # bytes of a packed map that are no sign
+        bad = bytearray(map_pack(sided)); bad[bad.rindex(bytes([WALLS['+']]))] = mark
+        try: map_read(bytes(bad))
+        except Wrong: wrong_maps += 1
+        else: raise AssertionError('a mark that is no sign passed')
     tried_map(lambda m: m['layers'].reverse())                               # over the figures before under them
     tried_map(lambda m: m.update(sheets=['room-9']))                         # a sheet that is not in tilesets/
     tried_map(lambda m: m.update(sheets=['mc80_0']))                         # a name of Dimensions
