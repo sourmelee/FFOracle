@@ -27,6 +27,7 @@ OWN = {"monsters": ("Monsters", ["level", "hp", "mp", "gil", "experience", "leav
        "card_hands": ("Hands of card players", ["often", "seldom"]),
        "collectors": ("Collector's titles", ["from_points"]),
        "world_battles": ("Battles on the world map", ["zone", "ground", "mist", "battles", "used"]),
+       "buried": ("Chocobo's finds on the world", ["asks_for", "x", "z", "digs_within", "calls_within", "holds"]),
        "ways_of_travel": ("Ways of travel", ["by", "speed", "stopped_by"])}
 KINDS = ("physical", "magic", "flexible", "assault")
 #: what the columns of the tables above mean
@@ -38,6 +39,8 @@ NOTES = {("monsters", "leaves"): "things left behind: always the first; besides 
          ("card_players", "rarest"): "the last cards of the hand with their chance for each of his five | HIGH: 800AEBB4", ("card_hands", "often"): "twelve places of 20 in 256 | HIGH", ("card_hands", "seldom"): "12, 2, 1 and 1 in 256 | HIGH",
          ("collectors", "from_points"): "10 a different card, 1 or 2 for a flexible or assault card, 5 a different set of arrows | HIGH: 801F2138 of the menu of cards",
          ("world_battles", "used"): "rows 0 to 253 count; from progress 11090 a match among the first hundred is taken 254 rows further down | HIGH: 800BBBA8 of the world's program",
+         ("buried", "holds"): "three things and a last one that may be a card; what one has 99 of is lost | HIGH: the scripts of the world, entry 11", ("buried", "digs_within"): "how near the chocobo must stand, 8,192 a tile | HIGH: entry 5, function 14",
+         ("buried", "calls_within"): "how near for it to call | HIGH", ("buried", "asks_for"): "what the chocobo must be able to do, by the menu | HIGH: 801F96F4 of the menu of chocographs",
          ("ways_of_travel", "stopped_by"): "kinds of ground | HIGH: 800CCB70 of the world's program", ("fields", "texts_list"): "a list serves a region of the game | HIGH", ("fields", "battles_by_chance"): "command 3Ch | HIGH"}
 
 
@@ -271,6 +274,13 @@ class Ff9Tables(DataContext):
             fields = {"zone": zone, "ground": ground, "mist": "yes" if mist else "no", "battles": ", ".join(f"{b} {self.who(b)} ({c} in 256)" for b, c in zip(four, shares)),
                       "used": "from progress 11090" if i >= 254 else "always" if i >= 100 else "before progress 11090"}
             out.append(Row(i, f"zone {zone}, ground {ground}{', mist' if mist else ''}", fields=fields, links=[(f"battle {b}", "battles", b) for b in dict.fromkeys(four) if b in self.game.battles]))
+        return out
+
+    def _rows_buried(self):
+        out = []
+        for i, q in enumerate(self.game.buried):
+            fields = {"asks_for": q["needs"], "x": round(q["at"][0] * 8192) if q["at"] else "-", "z": -round(q["at"][1] * 8192) if q["at"] else "-", "digs_within": q["near"] or "-", "calls_within": q["far"] or "-", "holds": q["what"]}
+            out.append(Row(i, q["name"], fields=fields, links=[(self.game.thing(n), *((("cards", n - 512)) if n >= 512 else ("things", n))) for n, _many in q["row"]]))
         return out
 
     def _rows_ways_of_travel(self):

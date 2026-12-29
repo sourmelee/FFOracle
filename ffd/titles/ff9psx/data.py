@@ -229,7 +229,27 @@ class Ff9Game:
             if field in self.fields:
                 exit_["map"] = field
             found["exits"].append(exit_)
+        for row in self.buried:                                  # what a chocobo digs up there
+            there = [row["at"]] if row["at"] else [spots.get(m) for m in row["marks"] if spots.get(m)] or [(m[0] + .5, m[1] + .5) for m in row["marks"]]
+            x, y = (sum(p[i] for p in there) / len(there) for i in (0, 1))
+            found["chests"].append({"x": round(x * LAND / SQUARE - .5, 1), "y": round(y * LAND / SQUARE - .5, 1), "entry": 0, "what": f"{row['name']}: {row['what']}"})
         return found
+
+    @cached_property
+    def buried(self) -> List[dict]:
+        """What a chocobo digs up on the world: 24 chocographs at a point of the map, five cracks and four bubbles on a marked spot; ``at`` in tiles, ``marks`` as the world knows its spots."""
+        reader, out = tool("ff9_chocobo"), []
+        places, more = reader.dug(self.disc)
+        names, needs = reader.names(self.disc)
+        said = lambda row, empty: ", ".join(f"{self.thing(n)}{f' x {many}' if many != 1 else ''}" for n, many in row) or empty
+        for n, (x, z, far, near, row) in places.items():
+            out.append({"name": f"Chocograph {n}, {names[n - 1]}", "needs": reader.ABILITIES[needs[n - 1]], "at": (x / 8192, -z / 8192), "marks": (), "far": far, "near": near, "row": row, "what": said(row, "the chocobo learns")})
+        spots = reader.spots(self.disc)
+        for n, row in more.items():
+            crack = n < 6
+            out.append({"name": f"{'Crack' if crack else 'Bubbles'} {n if crack else n - 6}", "needs": "mountains, a Dead Pepper" if crack else "the sea, a Dead Pepper", "at": None, "marks": spots[n], "far": None, "near": None, "row": row,
+                        "what": said(row, {1: "Mognet Central", 4: "Chocobo's Paradise"}.get(n, "nothing"))})
+        return out
 
     def map_image(self, number: int, layers=(), state=None):
         """(image, dots a square). ``layers``: names of ``map_layers`` to draw into the picture: the figures where their scripts put them, among the layers by depth, and the

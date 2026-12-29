@@ -140,6 +140,7 @@ class Script:
         if c.op in (1, 2, 3): return '%s to %X' % (name, c.to[0])
         if c.op in (6, 0x0B, 0x0D): return '%s: %s; else %X' % (name, ', '.join('%d: %X' % q for q in c.args[0]), c.args[1])
         if c.op == 0x29: return 'corners ' + ' '.join('%d,%d' % q for q in c.args)
+        if c.op == 0xC4 and not isinstance(c.args[0], list): v = c.args[1]; return 'world: %s = %s' % (S['world'].get(str(c.args[0]), c.args[0]), self.said(v) if isinstance(v, list) else v)
         out = []
         for (kind, label), v in zip(spec, c.args):
             if isinstance(v, list): s = '{%s}' % self.said(v)

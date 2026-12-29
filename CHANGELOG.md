@@ -18,6 +18,12 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with
+  everything they hold; as marks (*Chests*) and as a table that says what the chocobo must be able to do and how near it has to stand. FFSentinel `4abee33`.
+- **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).
+
 ## [0.70.0] - 2026-12-29
 
 ### Added

@@ -110,7 +110,7 @@ class RetailTests(unittest.TestCase):
         tables = self.game.tables
         self.assertTrue(tables.available())
         counts = {key: len(tables.rows(key)) for key in tables.specs}
-        self.assertEqual({key: counts[key] for key in OWN}, {"monsters": 121, "battles": 337, "fields": 222, "cards": 100, "card_players": 128, "card_hands": 64, "collectors": 32, "world_battles": 355, "ways_of_travel": 11})
+        self.assertEqual({key: counts[key] for key in OWN}, {"monsters": 121, "battles": 337, "fields": 222, "cards": 100, "card_players": 128, "card_hands": 64, "collectors": 32, "world_battles": 355, "buried": 33, "ways_of_travel": 11})
         self.assertEqual((counts["things"], counts["actions"], counts["support"], counts["synthesis"]), (256, 192, 64, 64))
         for key in tables.specs:                                                    # every row has a name, and no link leads nowhere
             for row in tables.rows(key):
@@ -166,6 +166,11 @@ class RetailTests(unittest.TestCase):
         for item in found["exits"]:
             self.assertRegex(game.line("exits", item), r"^place \d+: ")
             self.assertIn(item.get("map", WORLD), game.map_numbers)
+        dug = {game.line("chests", item): (item["x"], item["y"]) for item in found["chests"]}
+        self.assertEqual(len(dug), 33)
+        first = "Chocograph 1, Streamside: Elixir x 2, Hi-Potion x 3, Ether x 4, Germinas Boots x 2"
+        self.assertEqual(dug[first], (39.8, 38.5))
+        self.assertTrue(all(0 < x < 60 and 0 < y < 50 for x, y in dug.values()))
         notes = "\n".join(game.notes(WORLD))
         self.assertIn("ground 0, mist: Python, Goblin (battle 358, 168); Mu (battle 362, 88)", notes)
 

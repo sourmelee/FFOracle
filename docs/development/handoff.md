@@ -263,11 +263,12 @@ pages of the SNES and PlayStation versions show now). Checked the same way with 
 (`SCENES` in `scripts.py`, `Ff4NdsGame.scenes`), from FFSentinel at e177aa6 (`ff4_nds_scenes.py`, `ff4_nds_scenes.json`): `tests.test_ff4_nds` 21 of 21. Then things, commands and time
 (`_thing`, `commands`, `time` in `battle.py`; 32 more tables), from FFSentinel at 80f92a7 (`ff4_nds_deeds.py`): `tests.test_ff4_nds` 21 of 21. Next for this entry: the models, which the owner wants last.
 
-**Unreleased, 2026-12-29: Final Fantasy IX for PlayStation** (owner: start it now, before what is left of Final Fantasy VIII). New: `ffd/titles/ff9psx/`, edition `ff9-psx`, four fields for its discs. `Ff9Game` opens one path or
+**Part of 0.70.0, 2026-12-29: Final Fantasy IX for PlayStation** (owner: start it now, before what is left of Final Fantasy VIII). New: `ffd/titles/ff9psx/`, edition `ff9-psx`, four fields for its discs. `Ff9Game` opens one path or
 several with FFSentinel's `ff9_psx.Game`; `scene(number, state)` keeps the last fields that were run, `objects` and `map_image` take from it. Fifteen readers, two schemas and `ff9_fields.json` (numbers only: which list of texts, which songs and
 which battles a field has, gathered from the four discs so that no page has to) are copied from FFSentinel at c28d9ef. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen): `tests/test_ff9_psx.py`, 18 of 18 with the four discs (set `FF9_PSX_DISC`);
 no link of any table leads nowhere; every page opened in the real window with four discs and looked at. Not run: Windows; no real save was at hand. Next for this entry: a table to play cards on, if the owner wants one; the shows of battle when
-their turn comes. **The number 0.70.0 is not agreed yet: ask.**
+their turn comes. It reached `main` a few minutes before another session released 0.70.0 and is part of it.
+Unreleased since: a chocobo's finds on the world (`Ff9Game.buried`, from FFSentinel's `ff9_chocobo.py`) as marks and as the table `buried`; `tests/test_ff9_psx.py` 18 of 18.
 
 **0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
 Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of
