@@ -18,6 +18,21 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy IV (Nintendo DS)**, edition `ff4-nds`, read from the American cartridge (`.nds`, code YF4E), with a Patch field. The game runs on the program of Final Fantasy III for Nintendo DS, one version on.
+  - *Maps*: 388 maps, scenes and summons. 248 of them show **the game's own map of the touch screen**, with ways, boxes, figures and areas where they stand in the game; the others are plans of the walking ground.
+    To draw on them: the walking ground, the zones of battle, the squares that have to be walked. The notes tell the battles met by chance, the songs, who plays a scene and what comes after it, and what a map gives
+    when all of it was walked. Scenes carry the titles of the game's Event Theater.
+  - *Script Tools*: 389 files in the words of FFSentinel's 500 instructions, with links to maps, scenes, battles, things, flags and messages; for each monster what it can use.
+  - *Data Browser*: 68 tables, among them monsters, things, spells, conditions, battles, shops, and growth and learning for each member; a monster shows its skin, a spell its largest film.
+  - *Text*: 47,022 messages in English, French and Spanish, the party's thoughts by member, and what is still in Japanese.
+  - *Gallery*: 308 screens, 36 menus, signs, 1,326 films of effects, 10,185 textures. *Music*: 56 songs as MIDI with their titles, 1,973 recordings as WAV, 1,218 sounds as MIDI.
+  - *Saves*: the save of the cartridge or of an emulator (`.sav`, `.dsv`): members, things, monsters, settings, maps walked, flags, and what all games share. They are only read. No real save was at hand; the form
+    was proved by the game's own program.
+  - Not there yet: the rules of battle, models, spoken lines, the two films, Compare. `ffd/titles/ff4nds/`; six FFSentinel files are copied (`ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_save.py`,
+    `ff4_nds.json`, `ff4_nds_script.json`).
+
 ## [0.69.0] - 2026-12-29
 
 ### Added

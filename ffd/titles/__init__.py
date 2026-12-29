@@ -249,8 +249,10 @@ def open_image(path) -> Optional[TitleImage]:
         return _ff1_program(path, size, head)
     if head[0x0C:0x10] == b"AFFE" and head[:4] == b"FF3\0" and size >= 0x4000000:
         return TitleImage("ff3-nds", path, {path.name: size}, "USA")                             # Final Fantasy III for Nintendo DS
-    if 0x10000 <= size < 0x11000 and _saved_ff3_nds(path):
-        return TitleImage("ff3-nds-save", path, {path.name: size}, "saved game")                 # the chip of that cartridge, alone or with an emulator's bytes behind
+    if head[0x0C:0x10] == b"YF4E" and head[:4] == b"FF4\0" and size >= 0x4000000:
+        return TitleImage("ff4-nds", path, {path.name: size}, "USA")                             # Final Fantasy IV for Nintendo DS
+    if 0x10000 <= size < 0x11000 and _saved_nds(path):
+        return TitleImage(_saved_nds(path), path, {path.name: size}, "saved game")              # the chip of one of the two, alone or with an emulator's bytes behind
     if head[0xAC:0xB0] == b"BFFE" and size >= 0x1000000:
         return TitleImage("ff1-gba", path, {path.name: size}, "USA")                             # both games of Dawn of Souls
     if head[0xAC:0xB0] == b"BZ4E" and size >= 0x800000:
@@ -321,10 +323,12 @@ def _nes(path, size) -> Optional[TitleImage]:
     return None
 
 
-def _saved_ff3_nds(path) -> bool:
+def _saved_nds(path) -> Optional[str]:
+    """Whose saved games a chip of 64 KB holds, by the word in the head of a game."""
     data = Path(path).read_bytes()
     data = data[500:] if data[:4] == b"ARDS" else data
-    return any(data[at + 7:at + 14] == b"EUReKa\0" for at in (0, 0x3B10, 0x7620, 0xB130))
+    return next((key for key, word, places in (("ff3-nds-save", b"EUReKa\0", (0, 0x3B10, 0x7620, 0xB130)), ("ff4-nds-save", b"BABil", (0, 0x3DC0, 0x7B80, 0xB940, 0xF730)))
+                 if any(data[at + 7:at + 7 + len(word)] == word for at in places)), None)
 
 
 def _msx(path, size) -> Optional[TitleImage]:

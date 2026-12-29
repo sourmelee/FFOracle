@@ -160,6 +160,9 @@ CARDS = (
     _cartridge("ff4-wsc", (".wsc",), "Japanese release for the WonderSwan Color."),
     _title("ff4-psx", "Disc", (".chd",), "Final Fantasy IV disc of Final Fantasy Chronicles, American release."),
     _title("ff4-psp", "Disc", (".chd",), "Final Fantasy IV: The Complete Collection, American release. One disc for both of its entries; a folder with its PAC0.BIN and PAC1.BIN works too.", True),
+    _cartridge("ff4-nds", (".nds",), "The American release (code YF4E). Its models are not read yet: the maps are those of the touch screen, and plans where there is none. "
+                                     "With a hack in the Patch field (BPS or UPS; an IPS reaches only the first 16 MB) the patched copy is what is read.",
+               Field("title", "ff4-nds-save", "Saved games", (".sav", ".dsv"), "The save of the cartridge or of an emulator, for the Saves page. It is only read.", optional=True)),
     _phone("ff4-phone", (("S", "S!-appli, complete"), *((str(i), f"i-mode, chapter {i}") for i in range(4))), 3, (
         Field("title", "ff4-lines", "Japanese cartridge", (".sfc", ".smc"), "Its lines stand in for the dialogue of chapters 1 and 2, which nobody dumped.", optional=True),
         Field("title", "ff4-names", "American cartridge", (".sfc", ".smc"), "English names beside the Japanese ones, also for The After Years.", optional=True))),

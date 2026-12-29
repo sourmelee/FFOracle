@@ -10,7 +10,8 @@ Forms (HIGH: the console maker's, known from its library; checked here on every 
   NCGR/NCBR 'CHAR': u16 high, u16 wide in tiles (FFFFh: a run), u32 depth 3 = 16 colours, 4 = 256; u32 mapping of cells;
     u32 1 = dots line by line (NCBR), 0 = tiles; u32 bytes, u32 18h. 'CPOS': the place in the picture it was cut from.
   NCLR 'PLTT': u32 depth, u32, u32 bytes (0 when 'PCMP' lists the sixteens that are there), u32 10h; colours of 15 bits.
-  NSCR 'SCRN': u16 wide, u16 high in dots, u16 colours, u16 kind (0 text), u32 bytes; u16 a square: tile, 400h, 800h turned over, sixteen.
+  NSCR 'SCRN': u16 wide, u16 high in dots, u16 colours, u16 kind (0 text), u32 bytes; u16 a square: tile, 400h, 800h turned over, sixteen;
+    filled up with zero bytes to a bound of four.
   NCER 'CEBK': u16 cells, u16 1 = with bounds; places; cells of objects of 6 bytes. NANR 'ABNK': sequences of frames. 'LABL', 'UEXT'.
   NFTR 'FINF', 'CGLP' glyphs, 'CWDH' widths, 'CMAP' which letter is which glyph.
 Read-only on its input.
@@ -91,9 +92,9 @@ class Screen:
     def __init__(self, d):
         (name, b), = sections(d, b'RCSN')
         w, h, self.colours, self.kind, size = struct.unpack_from('<4HI', b, 0)
-        if 12 + size != len(b) or self.kind or w % 8 or h % 8 or size != w * h // 32: raise ValueError('SCRN')
+        if len(b) - 12 - size not in (0, 2) or any(b[12 + size:]) or self.kind or w % 8 or h % 8 or size != w * h // 32: raise ValueError('SCRN')
         self.wide, self.high = w // 8, h // 8
-        raw = struct.unpack('<%dH' % (size // 2), b[12:])
+        raw = struct.unpack_from('<%dH' % (size // 2), b, 12)
         if self.wide > 32 or self.high > 32:                   # blocks of 32 x 32, one after the other
             rows = [[0] * self.wide for _ in range(self.high)]
             k = 0
@@ -306,13 +307,13 @@ class Pictures:
         self.rom = rom if isinstance(rom, nds.Rom) else nds.Rom(rom)
         self.names = collections.defaultdict(dict)
         for n in self.rom.ids:
-            base, _, ending = n.rpartition('.')
+            base, _, ending = (n[:-3] if n.endswith('.lz') else n).rpartition('.')
             if ending in KINDS: self.names[base][ending] = n
         self._kept = {}
 
     def read(self, path):
         if path not in self._kept:
-            d, ending = self.rom.file(path), path.rpartition('.')[2]
+            d, ending = self.rom.get(path), (path[:-3] if path.endswith('.lz') else path).rpartition('.')[2]
             self._kept[path] = {'NCGR': Tiles, 'NCBR': Tiles, 'NCLR': Colours, 'NSCR': Screen, 'NCER': Cells, 'NANR': Moves, 'NFTR': Font}[ending](d)
         return self._kept[path]
 

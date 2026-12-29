@@ -1,0 +1,543 @@
+{
+ "_about": "Final Fantasy IV for Nintendo DS (USA, YF4E): where its tables lie and what is known of their fields. Read by tools/ff4_nds.py. A field is [place, type, name, confidence, evidence]; types s8 u8 u16 s16 u32 s32. Bytes that no field names are printed as they are and stay unknown. Addresses are of the unpacked ARM9 program (below 020DA760) and of overlay 1, the battle, above.",
+ "archives": {
+  "monster.chaindata.lz": ["monster_parameter", "monster_01", "monster_02", "monster_03", "monster_look", "monster_effect", "monster_place", "monster_kin", "monster_08", "monster_09", "monster_10", "monster_effect_2"],
+  "player.chaindata.lz": ["exp", "player_look", "growth_00", "growth_01", "growth_02", "growth_03", "growth_04", "growth_05", "growth_06", "growth_07", "growth_08", "growth_09", "growth_10", "growth_11", "growth_12", "growth_13", "growth_14", "learn_00", "learn_01", "learn_02", "learn_03", "learn_04", "learn_05", "learn_06", "learn_07", "learn_08", "learn_09", "learn_10", "learn_11", "learn_12", "learn_13", "learn_14", "cast_look", "player_33", "party_place", "player_35", "growth_by_ability"],
+  "item_parameter.pak.lz": ["items", "weapons", "armour", "rare_items"],
+  "battle_parameter.chain.lz": ["battle_00", "battle_01", "battle_02", "battle_03", "battle_04", "battle_05", "battle_06", "battle_07", "battle_08", "battle_09", "battle_10", "battle_11", "battle_12", "battle_13", "battle_14", "battle_15", "battle_16", "battle_17", "battle_18", "battle_19", "battle_20", "battle_21", "battle_22", "battle_23", "battle_24", "battle_25", "battle_26", "battle_27", "battle_28"]
+ },
+ "characters": ["Cecil, dark knight", "Cecil, paladin", "Kain", "Rosa", "Rydia, child", "Rydia", "Tellah", "Porom", "Palom", "Edward", "Yang", "Cid", "Edge", "Fusoya", "Golbez"],
+ "elements": {"1": "healing", "2": "poison", "4": "drain", "8": "lightning", "16": "ice", "32": "fire", "64": "water", "128": "earth", "256": "holy", "512": "wind", "1024": "dark"},
+ "kinds": {"1": "human", "2": "beast", "4": "bird", "8": "fish", "16": "plant", "32": "giant", "64": "dragon", "128": "demon", "256": "undead", "512": "spirit", "1024": "reptile", "2048": "mage", "4096": "slime", "8192": "machine"},
+ "condition_messages": 70300,
+ "conditions": {"10": "near death (Tornado)", "11": "turning to stone", "26": "Life's Anthem", "27": "Hastemarch", "28": "Hero's Rime", "29": "weakened by Cry"},
+ "tables": {
+  "monster_parameter": {"size": 152, "count": 245, "evidence": "HIGH: 02098FD4 divides the part's length by 152; 0209943C finds a row by the s16 at 8; the last row is cut by the zero bytes at its end", "key": 8, "fields": [
+    [0, "u16", "name_message", "HIGH", "messages of babil_battle.msd from 1001 on; the bestiary prints it (0213F1AC)"],
+    [4, "s16", "model", "HIGH", "the first number of the file OBJ/MONSTER/m%03d_%02d; -1 in eleven rows: the mist, the arms of Baigan, two Rubicantes, the empty row, the makers in person"],
+    [6, "s16", "skin", "HIGH", "which texture its model wears: OBJ/MONSTER/m023_00_01.ntxp for 1, m023_00.ntxp for 0"],
+    [8, "s16", "number", "HIGH", "the key of 0209943C"],
+    [10, "u8", "level", "HIGH", "the bestiary's window 13 (0213F620); 0212C510 takes the mean of a party"],
+    [11, "u8", "size_class", "MEDIUM", "1 to 3; the chance to hit grows with it: 95, 105, 115"],
+    [12, "u32", "hp", "HIGH", "as FF3; Goblin 30, Zeromus 150,000"],
+    [16, "u8", "mp", "MEDIUM", "above 0 in monsters that cast; what 0209884C reads from it is not followed"],
+    [18, "u8", "strength", "HIGH", "020EF1BC copies five bytes to the battler in the order of a member's five"],
+    [19, "u8", "stamina", "HIGH", "as strength"],
+    [20, "u8", "speed", "HIGH", "as strength"],
+    [21, "u8", "intellect", "HIGH", "as strength"],
+    [22, "u8", "spirit", "HIGH", "as strength"],
+    [24, "u32", "gauge_least", "HIGH", "020EF1BC: the battle gauge starts at a number drawn between these two, of 4096"],
+    [28, "u32", "gauge_most", "HIGH", "as gauge_least"],
+    [32, "s32", "attack", "HIGH", "the record of a blow begins here: 020EF1BC copies 20h to 49h, the form in which 0206C71C puts together what a member strikes with"],
+    [36, "s16", "hit", "HIGH", "the place of a weapon's hit (36h) in that record; 95, 105 or 115 but for a few"],
+    [38, "u16", "attack_element", "HIGH", "the place of a weapon's element (52h)"],
+    [40, "s32", "part_front", "MEDIUM", "of 4096; the place where a weapon without reach puts 800h: the part that a blow keeps from the back row. 4096 in every row"],
+    [44, "s32", "part_other", "MEDIUM", "of 4096; 3072 in every row seen, 4096 for members"],
+    [48, "u32", "attack_condition", "HIGH", "the place of a weapon's condition (24h): Zombie poison, Barbariccia sleep"],
+    [52, "u32", "attack_condition_high", "HIGH", "the bits from 32 on"],
+    [56, "u16", "attack_condition_chance", "HIGH", "the place of a weapon's chance (56h)"],
+    [60, "u32", "second_condition", "HIGH", "as attack_condition: the record has room for two hands"],
+    [64, "u32", "second_condition_high", "HIGH", ""],
+    [68, "u16", "second_condition_chance", "HIGH", ""],
+    [72, "u16", "kind", "HIGH", "the last word of the record. What the monster is, by the bits of kinds: dragons 40h, undead 100h; the weapon that hurts a kind has the same bit"],
+    [76, "s32", "defense", "HIGH", "the record of defence begins here: 020EF1BC copies 4Ch to 61h, the form that 0206CBB0 makes of what a member wears"],
+    [80, "s32", "evasion", "HIGH", "the place of armour's evasion (3Ah)"],
+    [84, "u16", "absorbs", "HIGH", "the place where 0206CACC puts the elements of armour when a Cursed Ring turns them: Alligator water, Gray Bomb fire"],
+    [86, "u16", "halves", "HIGH", "the place of armour's elements (52h) without the ring: Alligator fire, birds earth, Skeleton dark, ice and lightning"],
+    [88, "u32", "immune", "HIGH", "the place of what armour prevents (24h): conditions that do not take"],
+    [92, "u32", "immune_high", "HIGH", "the bits from 32 on"],
+    [96, "u16", "kinds_less", "HIGH", "the place of armour's kinds (4Eh)"],
+    [100, "u16", "weak", "HIGH", "elements that hurt more: undead fire and holy, birds wind, Cagnazzo ice"],
+    [102, "s16", "magic_defense", "HIGH", "020EF1BC copies 64h to 69h, the form that 0206CD08 makes of what a member wears"],
+    [104, "s16", "magic_evasion", "HIGH", "as magic_defense"],
+    [108, "s16", "drop_1", "HIGH", "0213F620 prints the four things of 6Ch, 70h, 74h, 78h in the bestiary; -1 none"],
+    [110, "u16", "drop_1_chance", "HIGH", "of 4096: 819, 492, 205, 16 in most"],
+    [112, "s16", "drop_2", "HIGH", "as drop_1"],
+    [114, "u16", "drop_2_chance", "HIGH", "as drop_1"],
+    [116, "s16", "drop_3", "HIGH", "as drop_1"],
+    [118, "u16", "drop_3_chance", "HIGH", "as drop_1"],
+    [120, "s16", "drop_4", "HIGH", "as drop_1"],
+    [122, "u16", "drop_4_chance", "HIGH", "as drop_1"],
+    [124, "s16", "steal", "MEDIUM", "a thing, with 40, 50 or 60 behind it"],
+    [126, "u16", "steal_chance", "MEDIUM", "as steal"],
+    [128, "s16", "steal_2", "MEDIUM", "-1 in all rows seen"],
+    [130, "u16", "steal_2_chance", "MEDIUM", "as steal_2"],
+    [136, "s32", "gil", "HIGH", "the bestiary's window 17; half of a party's sum is what fleeing can cost (0211B3B4)"],
+    [140, "s32", "experience", "HIGH", "the bestiary's window 16"],
+    [144, "u8", "program", "HIGH", "020F12AC makes a battler of one of fifteen programs from it: 0 in most, others for bosses of parts"]
+   ]},
+  "monster_01": {"size": 18, "count": 22, "evidence": "MEDIUM: the program divides by 10, the rows repeat every 18", "fields": []},
+  "monster_02": {"size": 28, "count": 244, "evidence": "HIGH: 02099474 multiplies by 28", "fields": []},
+  "monster_03": {"size": 16, "count": 65, "evidence": "MEDIUM: by the pattern of the rows", "fields": []},
+  "monster_look": {"size": 84, "count": 244, "evidence": "HIGH: 020994B0 finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "monster", "HIGH", "the key of 020994B0"]
+   ]},
+  "monster_effect": {"size": 68, "count": 65, "evidence": "MEDIUM: 020994F8 steps by 72 in the last part; this one repeats every 68", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "an ability"],
+    [8, "u16", "effect", "HIGH", "the file of EFFECT"],
+    [10, "u16", "show", "HIGH", "which of its shows"],
+    [52, "s16", "sound_bank", "HIGH", "the archive of short sounds"],
+    [54, "s16", "sound", "HIGH", ""]
+   ]},
+  "monster_place": {"size": 28, "count": 36, "evidence": "HIGH: 020993BC finds a row by two bytes, the size class and the place", "fields": [
+    [0, "u8", "size_class", "MEDIUM", "the first byte asked for"],
+    [1, "u8", "place", "MEDIUM", "the second byte asked for"]
+   ]},
+  "monster_kin": {"size": 22, "count": 243, "evidence": "HIGH: 02099384 finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "monster", "HIGH", "the key of 02099384"]
+   ]},
+  "monster_08": {"size": 44, "count": 186, "evidence": "MEDIUM: by the pattern of the rows", "key": 0, "fields": [
+    [0, "s16", "monster", "MEDIUM", "0 to 244, those without a line of their own missing"],
+    [4, "s16", "ability_1", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [6, "s16", "with_1", "", ""],
+    [8, "s16", "ability_2", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [10, "s16", "with_2", "", ""],
+    [12, "s16", "ability_3", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [14, "s16", "with_3", "", ""],
+    [16, "s16", "ability_4", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [18, "s16", "with_4", "", ""],
+    [20, "s16", "ability_5", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [22, "s16", "with_5", "", ""],
+    [24, "s16", "ability_6", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [26, "s16", "with_6", "", ""],
+    [28, "s16", "ability_7", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [30, "s16", "with_7", "", ""],
+    [32, "s16", "ability_8", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [34, "s16", "with_8", "", ""],
+    [36, "s16", "ability_9", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [38, "s16", "with_9", "", ""],
+    [40, "s16", "ability_10", "MEDIUM", "an ability or spell the monster can use, -1 none"],
+    [42, "s16", "with_10", "", ""]
+   ]},
+  "monster_09": {"size": 12, "count": 188, "evidence": "MEDIUM: by the pattern of the rows", "fields": []},
+  "monster_10": {"size": 14, "count": 83, "evidence": "MEDIUM: by the pattern of the rows", "fields": []},
+  "monster_effect_2": {"size": 72, "count": 2, "evidence": "HIGH: 020994F8 steps by 72 and asks for two numbers, at 0 and at 44h", "fields": [
+    [0, "s16", "number", "HIGH", "020994F8"],
+    [68, "s16", "monster", "HIGH", "020994F8"]
+   ]},
+  "exp": {"size": 4, "count": 99, "evidence": "HIGH: 0206ED6C, 0206F270", "fields": [
+    [0, "u32", "experience", "HIGH", "needed in all for the level of the row, from 1"]
+   ]},
+  "player_look": {"size": 20, "count": 63, "evidence": "HIGH: 0206ED6C divides by 20; 0206F08C finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "the key of 0206F08C"]
+   ]},
+  "growth_00": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_01": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_02": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_03": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_04": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_05": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_06": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_07": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_08": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_09": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_10": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_11": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_12": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_13": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "growth_14": {"size": 12, "count": 99, "evidence": "HIGH: 0206ED50 returns row level - 1 of 12 bytes", "fields": [
+    [0, "u16", "hp_least", "MEDIUM", "the smaller of the two in every row"],
+    [2, "u16", "hp_most", "MEDIUM", "the larger"],
+    [4, "s16", "mp", "HIGH", "0206AA50 puts it into the member, at most 999"],
+    [6, "u8", "strength", "HIGH", "0206AA50 puts the five into the member, at most 99; messages 50420 to 50424 name them in this order"],
+    [7, "u8", "speed", "HIGH", "as strength"],
+    [8, "u8", "stamina", "HIGH", "as strength"],
+    [9, "u8", "intellect", "HIGH", "as strength"],
+    [10, "u8", "spirit", "HIGH", "as strength"]
+   ]},
+  "learn_00": {"size": 4, "count": 13, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_01": {"size": 4, "count": 23, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_02": {"size": 4, "count": 13, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_03": {"size": 4, "count": 39, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_04": {"size": 4, "count": 33, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_05": {"size": 4, "count": 45, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_06": {"size": 4, "count": 28, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_07": {"size": 4, "count": 39, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_08": {"size": 4, "count": 39, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_09": {"size": 4, "count": 15, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_10": {"size": 4, "count": 15, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_11": {"size": 4, "count": 14, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_12": {"size": 4, "count": 22, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_13": {"size": 4, "count": 63, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "learn_14": {"size": 4, "count": 37, "evidence": "HIGH: 0206ED6C divides by 4", "fields": [
+    [0, "u16", "level", "HIGH", "spells stand at the levels at which they are learned"],
+    [2, "u16", "ability", "HIGH", "a spell, or a number of ability; numbers below 1000 open the group of what follows"]
+   ]},
+  "cast_look": {"size": 32, "count": 123, "evidence": "HIGH: 0206ED6C divides by 32, 0206F0D8 finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "a spell or an ability"],
+    [10, "u16", "effect", "HIGH", "the file of EFFECT, e%03d; there in all 123 rows"],
+    [12, "u16", "show", "HIGH", "which of its shows"],
+    [22, "u16", "sound_bank", "HIGH", "as in magic_parameter; there in all 123 rows"],
+    [24, "u16", "sound", "HIGH", ""]
+   ]},
+  "player_33": {"size": 8, "count": 50, "evidence": "MEDIUM: rows counted by the first number, 0 to 49", "key": 0, "fields": [
+    [0, "s16", "number", "MEDIUM", ""]
+   ]},
+  "party_place": {"size": 108, "count": 12, "evidence": "HIGH: 0206ED6C divides by 108", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", ""]
+   ]},
+  "player_35": {"size": 48, "count": 23, "evidence": "HIGH: 0206EFFC multiplies by 48", "fields": []},
+  "growth_by_ability": {"size": 10, "count": 52, "evidence": "HIGH: 0206ED6C divides by 10; 0206EFB0 finds a row by the s16 at 0", "key": 0, "fields": [
+    [0, "s16", "ability", "HIGH", "the key of 0206EFB0"],
+    [2, "s8", "hp", "MEDIUM", "the first of seven numbers that 0206BB40 adds up over the seven commands a member has set; how it is used is not read"],
+    [3, "s8", "mp", "HIGH", "0206BD18: from level 71 on each level adds the sum over the set commands"],
+    [4, "s8", "strength", "HIGH", "as mp"],
+    [5, "s8", "stamina", "HIGH", "as mp"],
+    [6, "s8", "speed", "HIGH", "as mp"],
+    [7, "s8", "intellect", "HIGH", "as mp"],
+    [8, "s8", "spirit", "HIGH", "as mp"]
+   ]},
+  "items": {"size": 48, "count": 60, "evidence": "HIGH: 0207E4C0 divides by 48", "key": 2, "fields": [
+    [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
+    [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
+    [4, "u16", "name_message", "HIGH", "babil_item.msd"],
+    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [28, "u32", "price", "HIGH", "as the weapons"],
+    [32, "u32", "sale", "HIGH", "as the weapons"]
+   ]},
+  "weapons": {"size": 88, "count": 97, "evidence": "HIGH: 0207E4C0 divides by 88", "key": 2, "fields": [
+    [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
+    [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
+    [4, "u16", "name_message", "HIGH", "babil_item.msd"],
+    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [10, "s16", "picture", "MEDIUM", "0 to 107 in order, shields go on where weapons end"],
+    [20, "s16", "casts", "HIGH", "the spell a weapon casts when it is used: Icebrand Blizzard, Defender Protect; -1 none"],
+    [24, "u16", "casts_with", "MEDIUM", "bits of who it is cast at, as byte 1Eh of a spell"],
+    [28, "u32", "price", "HIGH", "0 in things that no shop has; as FF3"],
+    [32, "u32", "sale", "HIGH", "half the price where there is one"],
+    [36, "u32", "condition", "HIGH", "conditions a blow can bring; equal to the condition named in all 20 descriptions with \"May inflict\""],
+    [40, "u32", "condition_high", "HIGH", "the bits from 32 on"],
+    [44, "u16", "who", "HIGH", "a bit for each of the fifteen characters, in the order of characters: bows by bits 3, whips by bit 5, claws by bit 10, harps by bit 9, the dark blades by bits 0 and 14"],
+    [48, "u16", "slot", "HIGH", "1 a hand, 2 the other hand (arrows, shields), 3 either, 0 none (things to throw); 4 head, 8 body, 16 arms"],
+    [52, "s16", "attack", "HIGH", "0207E93C; equals the number behind \"Attack:\" in all 72 descriptions that have one"],
+    [54, "s16", "hit", "HIGH", "0207E98C"],
+    [56, "s16", "defense", "HIGH", "0207E9E0; equals the number behind \"Defense:\""],
+    [58, "s16", "evasion", "HIGH", "0207EA7C"],
+    [60, "s16", "magic_defense", "HIGH", "0207EAE0; equals the number behind \"Magic Defense:\" in all 44 descriptions"],
+    [62, "s16", "magic_evasion", "HIGH", "0207EB74"],
+    [68, "s16", "strength", "HIGH", "0206CF44 adds five numbers to the member's five, in the order of messages 20302 to 20306"],
+    [70, "s16", "stamina", "HIGH", "as strength"],
+    [72, "s16", "speed", "HIGH", "as strength"],
+    [74, "s16", "intellect", "HIGH", "as strength; rods have it"],
+    [76, "s16", "spirit", "HIGH", "as strength; staves have it"],
+    [78, "u16", "hurts", "HIGH", "kinds hurt more: Wyvern Lance dragons, Mage Masher mages, Ogrekiller giants"],
+    [82, "u16", "element", "HIGH", "equal to the element named in all descriptions; 4 is the draining of Blood Sword"],
+    [84, "u16", "reach", "MEDIUM", "bit 1 in bows, harps, whips and things to throw: 0206C71C gives a blow with it no half from the back row"],
+    [86, "u16", "condition_chance", "MEDIUM", "30, 10 for Stoneblade; travels with the condition (0206C71C)"]
+   ]},
+  "armour": {"size": 84, "count": 84, "evidence": "HIGH: 0207E4C0 divides by 84", "key": 2, "fields": [
+    [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
+    [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
+    [4, "u16", "name_message", "HIGH", "babil_item.msd"],
+    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [10, "s16", "picture", "MEDIUM", "shields only"],
+    [28, "u32", "price", "HIGH", "0 in things that no shop has; as FF3"],
+    [32, "u32", "sale", "HIGH", "half the price where there is one"],
+    [36, "u32", "prevents", "HIGH", "0206CACC: conditions, for shields and helmets and the like of the kinds that 0206CA78 names; Onion Shield all of them, as it says"],
+    [40, "u32", "prevents_high", "HIGH", "the bits from 32 on"],
+    [44, "u16", "who", "HIGH", "a bit for each of the fifteen characters, in the order of characters: bows by bits 3, whips by bit 5, claws by bit 10, harps by bit 9, the dark blades by bits 0 and 14"],
+    [48, "u16", "slot", "HIGH", "1 a hand, 2 the other hand (arrows, shields), 3 either, 0 none (things to throw); 4 head, 8 body, 16 arms"],
+    [52, "s16", "attack", "HIGH", "0207E93C; equals the number behind \"Attack:\" in all 72 descriptions that have one"],
+    [54, "s16", "hit", "HIGH", "0207E98C"],
+    [56, "s16", "defense", "HIGH", "0207E9E0; equals the number behind \"Defense:\""],
+    [58, "s16", "evasion", "HIGH", "0207EA7C"],
+    [60, "s16", "magic_defense", "HIGH", "0207EAE0; equals the number behind \"Magic Defense:\" in all 44 descriptions"],
+    [62, "s16", "magic_evasion", "HIGH", "0207EB74"],
+    [68, "s16", "strength", "HIGH", "0206CF44 adds five numbers to the member's five, in the order of messages 20302 to 20306"],
+    [70, "s16", "stamina", "HIGH", "as strength"],
+    [72, "s16", "speed", "HIGH", "as strength"],
+    [74, "s16", "intellect", "HIGH", "as strength; rods have it"],
+    [76, "s16", "spirit", "HIGH", "as strength; staves have it"],
+    [78, "u16", "kinds_less", "HIGH", "0206CACC: kinds whose blows hurt less: undead for Crystal Shield, Onion Shield, Crystal Gloves"],
+    [82, "u16", "halves", "HIGH", "equal to the elements named in all 26 descriptions with \"Halves\"; 0206CACC makes it absorb when a thing worn has bit 2 (Cursed Ring)"]
+   ]},
+  "rare_items": {"size": 32, "count": 62, "evidence": "HIGH: 0207E4C0 divides by 32", "key": 2, "fields": [
+    [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
+    [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
+    [4, "u16", "name_message", "HIGH", "babil_item.msd"],
+    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"]
+   ]},
+  "ability": {"size": 44, "count": 321, "evidence": "HIGH: 020801CC, 020802E8 finds a row by the s16 at 0", "file": "ability.bbd", "key": 0, "fields": [
+    [0, "s32", "number", "HIGH", "the key of 020802E8"],
+    [4, "s32", "group", "HIGH", "0206BB40 reads it: 0 white magic, 1 black, 2 summons, 3 songs; 4, 5 and 6 others; 9999 none (row 0)"],
+    [8, "s32", "name_message", "HIGH", "babil_ability.msd: 3000 + number, spells their own number"],
+    [12, "s32", "description_message", "HIGH", "name + 10,000"]
+   ]},
+  "magic_parameter": {"size": 36, "count": 174, "evidence": "HIGH: 0207FFA8", "file": "magic_parameter.bbd", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "a spell, or an ability without a name"],
+    [2, "u16", "power", "MEDIUM", "0 where a spell only brings a condition"],
+    [4, "u8", "group", "HIGH", "0 white, 1 black, 2 summons, 3 songs, 4 things, 5 others"],
+    [5, "u8", "cost", "HIGH", "MP"],
+    [6, "u8", "chance", "MEDIUM", "in a hundred"],
+    [10, "u16", "sound_bank", "HIGH", "the archive of short sounds: 160 to 165 SEQ_SE_BT_MGW01 to 06 for white magic, 170 to 176 SEQ_SE_BT_MGB for black"],
+    [12, "u16", "sound", "HIGH", "which of them; there in 170 of 174 rows"],
+    [22, "u16", "element", "HIGH", "fire 20h in the three fires, holy 100h"],
+    [24, "u32", "condition", "HIGH", "the bits of condition_parameter, message 70300 + number: Silence, Stop, Toad and 20 more have the bit of their own name"],
+    [28, "u32", "condition_high", "HIGH", "the bits from 32 on"],
+    [32, "u16", "flags_20", "MEDIUM", "who it can be cast at and how; 50h to 7Ah"]
+   ]},
+  "condition_parameter": {"size": 24, "count": 39, "evidence": "HIGH: 02084170", "file": "condition_parameter.bbd", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "0 to 38"],
+    [2, "s16", "lasts", "MEDIUM", "-1 for good"],
+    [8, "u32", "clears", "MEDIUM", "the conditions that end when this one comes, this one with them"],
+    [12, "u32", "clears_2", "MEDIUM", "the bits from 32 on"]
+   ]},
+  "monster_party_table": {"size": 140, "count": 513, "evidence": "HIGH: 0212C5D8 divides by 140; 0212C69C finds a row by the s16 at 0", "file": "monster_party_table.bbd.lz", "key": 0, "fields": [
+    [0, "s16", "number", "HIGH", "the key of 0212C69C"],
+    [2, "s16", "ground", "MEDIUM", "1 with Octomammoth"],
+    [4, "s16", "monster_1", "HIGH", "020F170C: -1 for none"],
+    [6, "s16", "hidden_1", "MEDIUM", "020F170C keeps it at the battler"],
+    [8, "s32", "x_1", "HIGH", "020F170C, in 4096ths"],
+    [12, "s32", "y_1", "HIGH", "as x"],
+    [16, "s32", "z_1", "HIGH", "as x"],
+    [20, "s32", "turn_1", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [24, "s16", "monster_2", "HIGH", "020F170C: -1 for none"],
+    [26, "s16", "hidden_2", "MEDIUM", "020F170C keeps it at the battler"],
+    [28, "s32", "x_2", "HIGH", "020F170C, in 4096ths"],
+    [32, "s32", "y_2", "HIGH", "as x"],
+    [36, "s32", "z_2", "HIGH", "as x"],
+    [40, "s32", "turn_2", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [44, "s16", "monster_3", "HIGH", "020F170C: -1 for none"],
+    [46, "s16", "hidden_3", "MEDIUM", "020F170C keeps it at the battler"],
+    [48, "s32", "x_3", "HIGH", "020F170C, in 4096ths"],
+    [52, "s32", "y_3", "HIGH", "as x"],
+    [56, "s32", "z_3", "HIGH", "as x"],
+    [60, "s32", "turn_3", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [64, "s16", "monster_4", "HIGH", "020F170C: -1 for none"],
+    [66, "s16", "hidden_4", "MEDIUM", "020F170C keeps it at the battler"],
+    [68, "s32", "x_4", "HIGH", "020F170C, in 4096ths"],
+    [72, "s32", "y_4", "HIGH", "as x"],
+    [76, "s32", "z_4", "HIGH", "as x"],
+    [80, "s32", "turn_4", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [84, "s16", "monster_5", "HIGH", "020F170C: -1 for none"],
+    [86, "s16", "hidden_5", "MEDIUM", "020F170C keeps it at the battler"],
+    [88, "s32", "x_5", "HIGH", "020F170C, in 4096ths"],
+    [92, "s32", "y_5", "HIGH", "as x"],
+    [96, "s32", "z_5", "HIGH", "as x"],
+    [100, "s32", "turn_5", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [104, "s16", "monster_6", "HIGH", "020F170C: -1 for none"],
+    [106, "s16", "hidden_6", "MEDIUM", "020F170C keeps it at the battler"],
+    [108, "s32", "x_6", "HIGH", "020F170C, in 4096ths"],
+    [112, "s32", "y_6", "HIGH", "as x"],
+    [116, "s32", "z_6", "HIGH", "as x"],
+    [120, "s32", "turn_6", "HIGH", "as x, in degrees: 020F170C makes it 182 to a degree"],
+    [136, "s16", "unknown_88", "MEDIUM", "bits; 0211 and others ask 2, 4 and 8"],
+    [138, "s16", "song", "MEDIUM", "8 in most, 13 with bosses"]
+   ]},
+  "monster_refer": {"size": 32, "count": 200, "evidence": "HIGH: 02141768", "file": "monster_refer.bbd.lz", "key": 0, "fields": [
+    [0, "s16", "monster", "HIGH", "0213F284 lists the bestiary by it"],
+    [8, "s32", "turn", "HIGH", "0213EB68, in degrees"],
+    [12, "s32", "x", "HIGH", "0213EB68"],
+    [16, "s32", "y", "HIGH", "0213EB68"],
+    [20, "s32", "z", "HIGH", "0213EB68"],
+    [28, "u16", "flags", "MEDIUM", "bit 1: the level is not told (0213F620)"]
+   ]},
+  "music_player": {"size": 12, "count": 54, "evidence": "MEDIUM: by the pattern of the rows", "file": "music_player.bbd", "fields": [
+    [0, "s16", "song", "HIGH", "the sequence of the archive of songs"],
+    [2, "u16", "flag", "MEDIUM", "601 and on in the order of the rows; no script names them"],
+    [4, "u32", "title_message", "HIGH", "babil_music.msd; the words about it stand 2000 higher"],
+    [8, "u16", "seconds", "MEDIUM", "130 for The Prelude"]
+   ]},
+  "theater_data": {"size": 8, "count": 36, "evidence": "MEDIUM: 020E5058 of overlay 3", "file": "theater_data.bbd", "fields": [
+    [0, "u8", "event", "HIGH", "with the next byte the scene: 9 and 1 are e09_01"],
+    [1, "u8", "part", "HIGH", ""],
+    [2, "u16", "flag", "HIGH", "of bank 0; the scene sets it when it was seen"],
+    [4, "u32", "title_message", "HIGH", "babil_theater.msd, whose numbers are those of babil_music.msd too"]
+   ]},
+  "savepoint": {"size": 16, "count": 49, "evidence": "MEDIUM: by the pattern of the rows", "file": "MENU/babil_savepoint.bbd", "fields": []},
+  "shop": {"size": 124, "count": 43, "evidence": "HIGH: overlay 8, 0210A420", "file": "MENU/babil_shop.bbd", "text": [0, 32, "title"], "fields": [
+    [32, "s32", "title_message", "MEDIUM", "babil_menu.msd"],
+    [36, "s32", "greeting_message", "MEDIUM", "as title_message"],
+    [60, "s32", "thing_1", "HIGH", "a thing, 0 for none"],
+    [64, "s32", "thing_2", "HIGH", "a thing, 0 for none"],
+    [68, "s32", "thing_3", "HIGH", "a thing, 0 for none"],
+    [72, "s32", "thing_4", "HIGH", "a thing, 0 for none"],
+    [76, "s32", "thing_5", "HIGH", "a thing, 0 for none"],
+    [80, "s32", "thing_6", "HIGH", "a thing, 0 for none"],
+    [84, "s32", "thing_7", "HIGH", "a thing, 0 for none"],
+    [88, "s32", "thing_8", "HIGH", "a thing, 0 for none"],
+    [92, "s32", "thing_9", "HIGH", "a thing, 0 for none"],
+    [96, "s32", "thing_10", "HIGH", "a thing, 0 for none"],
+    [100, "s32", "thing_11", "HIGH", "a thing, 0 for none"],
+    [104, "s32", "thing_12", "HIGH", "a thing, 0 for none"],
+    [108, "s32", "thing_13", "HIGH", "a thing, 0 for none"],
+    [112, "s32", "thing_14", "HIGH", "a thing, 0 for none"],
+    [116, "s32", "thing_15", "HIGH", "a thing, 0 for none"],
+    [120, "s32", "thing_16", "HIGH", "a thing, 0 for none"]
+   ]},
+  "speculation": {"size": 132, "count": 106, "evidence": "MEDIUM: overlay 8, 02135148; by the pattern of the rows", "file": "MENU/babil_speculation.bbd", "fields": []},
+  "present_cain": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_cain.bbd", "fields": []},
+  "present_cecil": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_cecil.bbd", "fields": []},
+  "present_edge": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_edge.bbd", "fields": []},
+  "present_rosa": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_rosa.bbd", "fields": []},
+  "present_rydia": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_rydia.bbd", "fields": []}
+ }
+}

@@ -54,9 +54,11 @@ STATES = {1: 'KO', 2: 'stone', 3: 'toad', 4: 'silence', 5: 'small', 6: 'blind', 
 
 
 class Script:
-    """One .script file: entries [(number, start, body, end)], code [(place, number, words)], labels {hash: place}."""
+    """One .script file: entries [(number, start, body, end)], code [(place, number, words)], labels {hash: place}. `jumps`: which words of an instruction
+    are places, for another game with the same form."""
 
-    def __init__(self, d, ops):
+    def __init__(self, d, ops, jumps=None):
+        self.jumps = JUMPS if jumps is None else jumps
         if d[:4] != b'MHCS' or d[4:6] != b'\1\0': raise ValueError('not a script')
         self.ops, table = ops, struct.unpack_from('<I', d, 8)[0]
         self.number, n = struct.unpack_from('<2H', d, 12)
@@ -66,7 +68,7 @@ class Script:
             if table - p < 4 and not any(d[p:table]): break    # up to the 4-byte bound of the labels
             q = p + 2
             op = struct.unpack_from('<H', d, p)[0]
-            if op not in ops or op < 5: raise ValueError('instruction %d at %d' % (op, p))
+            if op not in ops or op < 5 and not ops[op].get('idle'): raise ValueError('instruction %d at %d' % (op, p))
             words = []
             for c in ops[op]['reads']:
                 if c == 's':
@@ -91,7 +93,7 @@ class Script:
             while k is not None and k < len(self.code) and self.code[k][0] not in seen:
                 p, op, words = self.code[k]
                 seen.add(p)
-                todo += [words[i] for i in JUMPS.get(op, ())]
+                todo += [words[i] for i in self.jumps.get(op, ())]
                 if op in CALLS and words[CALLS[op]] != 2: todo.append(self.labels[words[CALLS[op] + 1] & 0xFFFFFFFF])
                 if op in ENDS: break
                 k += 1
@@ -160,6 +162,8 @@ def parameters(parts):
 
 
 class Maps:
+    JUMPS = JUMPS                                              # another game with the same form has its own (ff4_nds_maps.py)
+
     def __init__(self, game):
         self.game = game if isinstance(game, F.Game) else F.Game(game)
         self.rom = self.game.rom
@@ -204,9 +208,12 @@ class Maps:
     def worlds(self, world):
         return F.archive(self.rom.get('MAP/FIELD/F%02d/f%02d.pak' % (world, world)))
 
+    def profile(self, world):
+        return self.rom.get('MAP/FIELD/F%02d/f%02d.stgprf' % (world, world))
+
     def world(self, world):
         """(columns, rows, what fills a square: 0 its own files, 1 and 2 the open sea) from the .stgprf of a world map: 28 bytes, then a byte a square, column by column."""
-        d = self.rom.get('MAP/FIELD/F%02d/f%02d.stgprf' % (world, world))
+        d = self.profile(world)
         cols, rows = d[14], d[15]
         if len(d) != 28 + rows * cols: raise ValueError('world %d' % world)
         return cols, rows, d[28:]
@@ -214,7 +221,7 @@ class Maps:
     def middle(self, name):
         """Where the middle of a square lies in the coordinates of its world: (x, z). f01_63 is column 6, row 3; a square is 216 by 192
         units, and the one whose column and row stand at 2 and 3 of the .stgprf has 0, 0. The ground of a square laps 24 over its neighbours."""
-        d = self.rom.get('MAP/FIELD/F%s/f%s.stgprf' % (name[1:3], name[1:3]))
+        d = self.profile(int(name[1:3]))
         wide, high = struct.unpack_from('<2i', d, 20)
         return (int(name[4], 16) - d[2]) * wide / 4096, (int(name[5], 16) - d[3]) * high / 4096
 
@@ -268,7 +275,7 @@ class Maps:
         o, out = self.ops[op], []
         for key, v in zip(o['words'], words):
             i = len(out)
-            if i in JUMPS.get(op, ()): out.append('%s=%s' % (key, marks.get(v, v)))
+            if i in self.JUMPS.get(op, ()): out.append('%s=%s' % (key, marks.get(v, v)))
             elif op in CALLS and i == CALLS[op] + 1: out.append('global_%d' % self.shared(v) if words[CALLS[op]] == 2 else marks[self.label(name, 0, v)])
             elif key in ('member', 'fallen') and v in MEMBERS: out.append(MEMBERS[v])
             elif key == 'guest' and v - 16393 in GUESTS: out.append(GUESTS[v - 16393])
@@ -296,7 +303,7 @@ class Maps:
     def marks(self, name):
         """{place: name} of what jumps and calls of a file go to: L1, L2 ... and part_1 or global_1 ... for the labels."""
         s, marks = self.script(name), {}
-        targets = {words[i] for _, op, words in s.code for i in JUMPS.get(op, ())}
+        targets = {words[i] for _, op, words in s.code for i in self.JUMPS.get(op, ())}
         for k, p in enumerate(sorted(targets)): marks[p] = 'L%d' % (k + 1)
         places = sorted(s.labels.values())                                  # two labels can name one place: it takes the first's number, as shared() has it
         marks.update({p: ('global_%d' if name == 'global' else 'part_%d') % (places.index(p) + 1) for p in places})
@@ -424,8 +431,8 @@ class Maps:
         names, g = self.names(), self.game
         count = sum(len(self.script(n).code) for n in names + ['global'])
         ok('357 scripts read to their last byte', len(names) == 356, '%d instructions' % count)
-        lost = [(n, p) for n in names + ['global'] for p, op, w in self.script(n).code for i in JUMPS.get(op, ()) if w[i] not in self.script(n).places]
-        ok('every jump lands on an instruction', not lost, str(lost[:3]) if lost else '%d jumps' % sum(len(JUMPS.get(op, ())) for n in names for _, op, _ in self.script(n).code))
+        lost = [(n, p) for n in names + ['global'] for p, op, w in self.script(n).code for i in self.JUMPS.get(op, ()) if w[i] not in self.script(n).places]
+        ok('every jump lands on an instruction', not lost, str(lost[:3]) if lost else '%d jumps' % sum(len(self.JUMPS.get(op, ())) for n in names for _, op, _ in self.script(n).code))
         calls = [(n, w[CALLS[op]], w[CALLS[op] + 1] & 0xFFFFFFFF) for n in names + ['global'] for _, op, w in self.script(n).code if op in CALLS]
         ok('every call finds its label', all(h in self.script('global' if k == 2 else n).labels for n, k, h in calls), '%d calls' % len(calls))
         ok('every label and every stage of a script is an instruction', all(p in self.script(n).places for n in names + ['global'] for p in self.script(n).labels.values())

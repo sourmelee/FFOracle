@@ -127,6 +127,7 @@ class File:
                 for v in head:                                       # NMDP, NCAP, NAMP: +1Ch to +33h the places of the files inside; each says its own size
                     n = a + v
                     inside = [n + w for w in struct.unpack_from('<6I', d, n + 0x1C) if w and re.match(rb'B[A-Z][A-Z]0\xff\xfe', d[n + w:n + w + 6])]
+                    if not inside: continue                          # a head without files (FF4 for DS, e646)
                     self.spans.append((n, min(inside)))
                     for q in inside: self.spans.append((q, q + u32(d, q + 8))); p.blocks.append((d[q:q + 4].decode('latin-1'), q, u32(d, q + 8)))
         self.spans = sorted(set(self.spans))

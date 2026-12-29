@@ -42,6 +42,29 @@ def lz10(b):
     return bytes(out[:n]), p
 
 
+def unpacked(d):
+    """A program or an overlay that its makers packed: read and written from the back to the front, so that it unpacks over itself. The last eight
+    bytes: how many bytes at the end are packed (three bytes), how many of those are this foot (one), by how much the whole grows (a word). A set bit
+    is a pair of bytes read backwards: length - 3 in four bits, distance - 3 in twelve. Returns the bytes; the front that is not packed stays."""
+    foot, grows = struct.unpack_from('<2I', d, len(d) - 8); packed, foot = foot & 0xFFFFFF, foot >> 24
+    if not grows: return bytes(d)
+    if not 8 <= foot <= 11 or not foot <= packed <= len(d): raise ValueError('no foot of a packed program')
+    out = bytearray(d) + bytes(grows); p, q, stop = len(d) - foot, len(out), len(d) - packed
+    while p > stop:
+        p -= 1; flags = out[p]
+        for k in range(8):
+            if p <= stop: break
+            if flags & 0x80 >> k:
+                p -= 2; v = out[p + 1] << 8 | out[p]
+                far, n = (v & 0xFFF) + 3, (v >> 12) + 3
+                if q - 1 + far >= len(out) or q - n < stop: raise ValueError('reaches behind the end')
+                for _ in range(n): q -= 1; out[q] = out[q + far]
+            else: p -= 1; q -= 1; out[q] = out[p]
+        if q < p: raise ValueError('overtakes what is still to be read')
+    if q != p: raise ValueError('ends %d bytes early' % (q - p))
+    return bytes(out)
+
+
 class Rom:
     def __init__(self, path):
         if isinstance(path, str):
@@ -84,6 +107,13 @@ class Rom:
         d = self.file(name)
         return lz10(d)[0] if name.endswith('.lz') and d else d
 
+    def overlay(self, n):
+        """The bytes of an ARM9 overlay, unpacked when bit 24 of its flags says that it is packed (the low 24 bits: its packed size)."""
+        number, _at, size, _clear, _a, _e, file, flags = self.overlays[n]; d = self.file(file)
+        if flags & 1 << 24: d = unpacked(d[:flags & 0xFFFFFF])
+        if len(d) != size: raise ValueError('overlay %d has %d bytes, not %d' % (number, len(d), size))
+        return d
+
     def program9(self):
         """The ARM9 program as (address, bytes) parts: the main part and the parts its own list copies elsewhere at start-up.
         The list is found through the word behind the mark DEC00621h that follows the program (HIGH: the entries tile the end of the program)."""
@@ -93,7 +123,7 @@ class Rom:
         if struct.unpack_from('<I', tail, 0)[0] != 0xDEC00621: return [(ram, d)], None
         params = struct.unpack_from('<I', tail, 4)[0]
         list_a, list_e, data_a, bss_a, bss_e, packed = struct.unpack_from('<6I', d, params)
-        if packed: return [(ram, d)], ('packed', packed)
+        if packed: d = unpacked(d[:packed - ram])
         parts, p = [(ram, d[:data_a - ram])], data_a - ram
         for i in range(list_a - ram, list_e - ram, 12):
             at, n, clear = struct.unpack_from('<3I', d, i)
@@ -146,7 +176,7 @@ def main():
         print('ARM7 place %X entry %X at %X bytes %X' % r.arm7)
         parts, more = r.program9()
         for at, d in parts: print('  part at %08X, %X bytes' % (at, len(d)))
-        if more and more[0] != 'packed': print('  cleared memory %08X to %08X' % more[:2])
+        if more: print('  cleared memory %08X to %08X' % more[:2])
         for o in r.overlays: print('overlay %d at %08X, %X bytes + %X cleared, file %d, flags %X' % (o[0], o[1], o[2], o[3], o[6], o[7]))
     if a.list:
         for i, (s, e) in enumerate(r.files):
@@ -161,7 +191,7 @@ def main():
             open(p, 'wb').write(d)
             if name.endswith('.lz') and d: open(p[:-3], 'wb').write(lz10(d)[0])
         for o in r.overlays:
-            open(os.path.join(a.out, 'overlay9_%d.bin' % o[0]), 'wb').write(r.file(o[6]))
+            open(os.path.join(a.out, 'overlay9_%d.bin' % o[0]), 'wb').write(r.overlay(o[0]))
         for k, (at, d) in enumerate(r.program9()[0]):
             open(os.path.join(a.out, 'arm9_%08X.bin' % at), 'wb').write(d)
 

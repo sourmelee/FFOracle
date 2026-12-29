@@ -105,6 +105,8 @@ EDITIONS = (
             "the Final Fantasy IV disc of Final Fantasy Chronicles (.chd, USA)", "ff4psx"),
     Edition("ff4-psp", FF4, "PSP (Complete Collection)", "PSP", frozenset({"export", "maps", "scripts", "gallery", "text", "audio"}),
             lambda data: "ff4-psp" in data.titles, "the disc of Final Fantasy IV: The Complete Collection for PSP (.chd, USA)", "ff4psp"),
+    Edition("ff4-nds", FF4, "Nintendo DS", "Nintendo DS", _NDS - {"battle", "compare"}, lambda data: "ff4-nds" in data.titles,
+            "the cartridge of Final Fantasy IV for Nintendo DS (.nds, USA)", "ff4nds"),
     Edition("ff4-phone", FF4, "Phones (S!-appli, i-mode)", "Phone", _ROM, lambda data: any(k.startswith("ff4-phone:") for k in data.titles),
             "the .jar of the S!-appli version of Final Fantasy IV, or i-mode scratchpads (.sp)", "ff4phone"),
     Edition("ff4ay-phone", FF4, "The After Years, phones", "Phone", _ROM, lambda data: any(k.startswith("ff4ay-phone:") for k in data.titles),

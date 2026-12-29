@@ -246,6 +246,12 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
+**Unreleased, 2026-12-29: Final Fantasy IV (Nintendo DS)** (owner, 2026-12-28: "Keep going all the way ... add to FFOracle when possible"; the title after Final Fantasy III for PSP). New: `ffd/titles/ff4nds/`, edition
+`ff4-nds`, family `ff4nds`, the title `ff4-nds-save` with an optional field on the card, `_saved_nds` in `ffd/titles/__init__.py` (whose save a chip of 64 KB is). Copied from FFSentinel at 5699de8: six `ff4_nds` files, and
+`ff3_nds_maps.py`, `ff3_nds_effects.py`, `nds_2d.py`, `nds_textures.py`, which read both cartridges now. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff4_nds` 15 of 15 (set
+`FF4_NDS_CARTRIDGE`), the entries of Final Fantasy III as before; the Maps page looked at as a picture of the window. Not run: Windows; no real save was at hand. Next for this entry: the rules of battle (FFSentinel's bench
+`ff4_nds_rules.Bench` starts the program and a new game already), Compare with the SNES version, then the models, which the owner wants last.
+
 **0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
 its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the
 particles move on the Maps page once the spell animations bring a player.

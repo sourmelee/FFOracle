@@ -126,9 +126,7 @@ def every(rom, only=''):
     """(file, block) of a cartridge."""
     for n in sorted(rom.ids):
         if only and only not in n: continue
-        d = rom.file(n)
-        if n.endswith('.lz') and d: d = nds.lz10(d)[0]
-        for t in blocks(d): yield n, t
+        for t in blocks(rom.get(n)): yield n, t
 
 
 def check(rom):
