@@ -28,7 +28,8 @@
    "resources": [
     "mp",
     "items",
-    "ff7-use"
+    "ff7-use",
+    "ff7-shops"
    ],
    "equipment": "ff7-equipment",
    "battle": "ff7-battle",

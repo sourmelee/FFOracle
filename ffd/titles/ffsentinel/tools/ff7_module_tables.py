@@ -12,12 +12,15 @@ owner's game and stays on his machine. Maps, figures and the manifest are writte
 (--disc). Because no field is left out, `raw` gives a table of the kernel back byte for byte from a table of the module: that is how
 the reference rules run on a module (tools/module_vectors.py), made up or real. One byte has no field in the schema: the fourth of an
 attack, 255 in all 128 records of the disc [HIGH: read]; `raw` writes it back as that. Three tables are there for Materia alone: the
-places of the magic menu, and from the main program the bits of the elements and the six orders of that menu.
+places of the magic menu, and from the main program the bits of the elements and the six orders of that menu. What lies outside the
+kernel stands in tables of its own (MORE): the limit breaks and the shops from the menu's programs, monsters, their attacks and scripts
+and the battles from BATTLE/SCENE.BIN. A scene repeats a monster and an attack wherever they are used; every copy is the same, a script
+too once the bytes behind its end are left off [HIGH: compared, 352 monsters, 760 attacks, 341 monsters with scripts], so one table holds each once.
 Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the disc.
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_psx as F, ff7_sound, spu
+import ff7_ai, ff7_field, ff7_menus, ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -39,6 +42,7 @@ TABLES = {
     'starting_characters': (None, 9, None, None),               # each of the nine as they join
     'new_game_characters': (None, 9, None, None),               # and the nine places of a new game
     'new_game': (None, 1, None, None),                          # what stands behind them: party, bag, Materia in stock, gil, clocks
+    'random_table': ('random_table', None, None, None),        # the 256 numbers every throw of the game is one of
 }
 #: tables whose rows are a character's record of a saved game (the schema's save.character), what they are, and where a disc has them.
 #: The menu of names holds the nine as they join (docs/games/ff7-psx-shows.md: 801D02C8 copies a record from MENU/NAMEMENU.MNU at 904Ch
@@ -191,10 +195,72 @@ def neutral(made, bag=BAG, source=None):
             'starting_bag': {'table': 'starting_bag', 'source': source, 'columns': NEUTRAL['starting_bag'][0], 'rows': bag_of(made['new_game']['rows'][0]['items'])}}
 
 
+# -- what lies outside the kernel ------------------------------------------------------------------------------
+def _fields(schema, table): return {f['name']: kind(f) for f in schema['tables'][table]['fields']}
+
+
+def _scene(schema, part): return {f['name']: kind(f) for f in schema['scene'][part]['fields']}
+
+
+#: the parts of a place of a battle, each a list with one entry for each monster that stands there
+PLACES = {'monsters': 'list:u16', 'x': 'list:i16', 'y': 'list:i16', 'z': 'list:i16', 'rows': 'list:u16', 'cover': 'list:u16', 'place_flags': 'list:u32'}
+SCRIPT = {'event': 'u8', 'code': 'list:u8'}
+#: table -> (its columns from the schema, what it is, who reads it)
+MORE = {
+    'limits': (lambda s: {'name': 'text', 'help': 'text', **_fields(s, 'attacks')}, 'The limit breaks: records like the attacks (LIMTMENU.MNU); `characters.limits` names them, 128 up', 'ff7-battle; ff7-limits names them'),
+    'shops': (lambda s: {'name': 'text', 'place': 'text', 'kind': 'u8', 'stones': 'list:u8', 'goods': 'list:u16'},
+              'The shops (SHOPMENU.MNU): what each sells, a number of the bag or, where `stones` says 1, a Materia; `place` is the place whose script opens it, empty when none does', 'ff7-shops'),
+    'prices': (lambda s: {'price': 'u32'}, 'What a thing costs, row for row by its number in the bag (SHOPMENU.MNU)', 'ff7-shops'),
+    'materia_prices': (lambda s: {'price': 'u32'}, 'What a Materia costs (SHOPMENU.MNU)', 'ff7-shops'),
+    'monsters': (lambda s: {'name': 'text', **_scene(s, 'monsters')}, 'The monsters, by number; a number no battle uses has no name', 'ff7-battle'),
+    'monster_attacks': (lambda s: {'number': 'u16', 'name': 'text', **_fields(s, 'attacks')}, 'The attacks of monsters that the kernel has not got (numbers from 256 on)', 'ff7-battle'),
+    'monster_scripts': (lambda s: {'monster': 'u16', **SCRIPT}, 'What a monster does: a script for each event that has one (tools/ff7_ai.py), up to its end', 'ff7-ai'),
+    'battles': (lambda s: {**{n: k for n, k in _scene(s, 'setups').items() if n != 'unread_6'}, **PLACES}, 'The 1,024 battles: their setup, and the monsters with their places', 'ff7-battle'),
+    'battle_scripts': (lambda s: {'battle': 'u16', **SCRIPT}, 'Scripts of a battle itself', 'ff7-ai'),
+    'character_scripts': (lambda s: {'character': 'u8', **SCRIPT}, 'Scripts of the characters and of what they carry (kernel, part 2, from 61Ch)', 'ff7-ai'),
+}
+FIRST_OWN = 256                                                                # attacks below are the kernel's, also where a scene repeats them
+
+
+def _code(raw):
+    """A script up to its last end: what stands behind it belongs to nobody."""
+    at, _command, rest = ff7_ai.steps(raw)[-1]; return list(raw[:at + 1 + len(rest)])
+
+
+def more(g):
+    """{name: rows} of the tables of MORE from a disc."""
+    out = {n: [] for n in MORE}; names, help = g.names('attacks'), g.texts('magic_help')
+    out['limits'] = [{'name': names[128 + i].strip(), 'help': help[128 + i], **g.limit(i)} for i in range(128)]
+    fields = ff7_field.Game.__new__(ff7_field.Game); fields.__dict__ = g.__dict__; menus = ff7_menus.Menus(fields); kinds = menus.shop_kinds()
+    try: opened = menus.openers()
+    except FileNotFoundError: opened = {}                                      # a folder of files without the list of their places on the disc: the shops stay without a place's name
+    for i in range(ff7_menus.SHOP_COUNT):
+        k, goods = menus.shop(i); out['shops'].append({'name': kinds[k], 'place': next(iter(opened.get(i, {'': ''}).values())), 'kind': k, 'stones': [int(stone) for stone, _n in goods], 'goods': [n for _stone, n in goods]})
+    out['prices'] = [{'price': menus.price(False, i)} for i in range(320)]; out['materia_prices'] = [{'price': menus.price(True, i)} for i in range(96)]
+    parts = [f['name'] for f in g.schema['scene']['monsters']['fields']]; found = {}; attacks = {}
+    for s in range(len(g.scenes)):
+        for n, (name, record) in g.attacks_of(s).items():
+            if n >= FIRST_OWN: attacks[n] = {'number': n, 'name': name, **record}
+        for m, scripts in zip(g.part(s, 'enemies')['monsters'], g.monster_scripts(s)):
+            if m != 0xFFFF and scripts and m not in found: found[m] = [{'monster': m, 'event': e, 'code': _code(raw)} for e, (_at, raw) in sorted(scripts.items())]
+        for k, scripts in enumerate(g.battle_scripts(s)):
+            for e, (_at, raw) in sorted((scripts or {}).items()): out['battle_scripts'].append({'battle': 4 * s + k, 'event': e, 'code': _code(raw)})
+    everybody = [g.monster(i) for i in range(g.MONSTERS)]; empty = {f['name']: [0] * int(f['type'].partition('*')[2]) if '*' in f['type'] else 0 for f in g.schema['scene']['monsters']['fields']}
+    while not everybody[-1]: everybody.pop()
+    out['monsters'] = [{'name': m['name'], **{p: m[p] for p in parts}} if m else {'name': '', **empty} for m in everybody]
+    out['monster_attacks'] = [attacks[n] for n in sorted(attacks)]; out['monster_scripts'] = [row for m in sorted(found) for row in found[m]]
+    for i in range(g.BATTLES):
+        b = g.battle(i); there = b['places']
+        out['battles'].append({**{n: v for n, v in b['setup'].items() if n != 'unread_6'}, 'monsters': [p['monster'] for p in there], **{c: [p['position'][a] for p in there] for a, c in enumerate('xyz')},
+                               'rows': [p['row'] for p in there], 'cover': [p['cover'] for p in there], 'place_flags': [p['flags'] for p in there]})
+    out['character_scripts'] = [{'character': who, 'event': e, 'code': _code(raw)} for who, scripts in enumerate(g.character_scripts()) for e, (_at, raw) in sorted((scripts or {}).items())]
+    return out
+
+
 #: what reads them; the columns a provider needs are fixed with its code (roadmap M4, M5)
 READ_BY = {'characters': 'ff7-levels, ff7-limits', 'curves': 'ff7-levels', 'growth_steps': 'ff7-levels', 'commands': 'ff7-battle', 'attacks': 'ff7-battle, ff7-materia',
            'items': 'items, ff7-use', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia',
-           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia, ff7-use', 'new_game_characters': 'the party of a new game, not built yet', 'new_game': 'ff7-materia (the stock); the rest waits'}
+           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'random_table': 'ff7-battle', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia, ff7-use', 'new_game_characters': 'the party of a new game, not built yet', 'new_game': 'ff7-materia (the stock), ff7-shops (gil); the rest waits'}
 
 
 def kind(field):
@@ -226,6 +292,8 @@ def plan(schema):
     for name, (of, rows, _n, _h) in TABLES.items():
         t = layout(schema, name)[0]
         lines.append('  %-16s %3d rows  %s (read by %s)\n      %s' % (name, rows or t['count'], t['label'], READ_BY[name], ', '.join('%s %s' % kv for kv in columns(schema, name).items())))
+    lines.append('%d tables from outside the kernel:' % len(MORE))
+    for name, (cols, label, reader) in MORE.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in cols(schema).items())))
     lines.append('and %d tables no kernel has in that form, written from those:' % len(NEUTRAL))
     for name, (cols, label, reader) in NEUTRAL.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in (cols or LOOK).items())))
     return '\n'.join(lines)
@@ -248,7 +316,8 @@ def tables(g):
             else: row.update(g.fields(of, i))
             made.append(row)
         out[name] = {'table': name, 'source': source, 'columns': columns(g.schema, name), 'rows': made}
-    out.update(neutral(out))
+    out.update(neutral(out)); outside = dict(source, **{'from': 'the programs of the menu and BATTLE/SCENE.BIN of the owner\'s disc, by schemas/ff7_psx.json'})
+    out.update((n, {'table': n, 'source': outside, 'columns': MORE[n][0](g.schema), 'rows': rows}) for n, rows in more(g).items())
     return out
 
 
@@ -269,7 +338,7 @@ def raw(schema, name, t):
 
 #: rows of the made-up tables: few, but number 25 of the accessories and the Materia the rules know by number must be there
 MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24,
-           'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6, 'starting_characters': 3, 'new_game_characters': 3, 'new_game': 1}
+           'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6, 'starting_characters': 3, 'new_game_characters': 3, 'new_game': 1, 'random_table': 256}
 #: the made-up bag: the example's own table of items has three rows
 MADE_UP_BAG = ('items', 0, 3, 99), ('weapons', 128, MADE_UP['weapons'], 99), ('armour', 256, MADE_UP['armour'], 9), ('accessories', 288, MADE_UP['accessories'], 99)
 #: what the rules know a Materia by, whatever a table says: its number -> (kind, kind within it)
@@ -350,8 +419,31 @@ def made_up(schema, seed=1):
         for row in out[name]['rows']:
             for column, table in (('weapon', 'weapons'), ('armour', 'armour'), ('accessory', 'accessories')):
                 if row[column] != 255 and row['who'] < 16: out[table]['rows'][row[column]]['characters'] |= 1 << row['who']
-    out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]; out['menu_sounds'] = made_up_sounds()[0]
+    made_up_limits(out, random.Random('%d limits' % seed)); out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]; out['menu_sounds'] = made_up_sounds()[0]
+    for name, rows in made_up_more(schema, out, random.Random('%d more' % seed)).items(): out[name] = {'table': name, 'source': source, 'columns': MORE[name][0](schema), 'rows': rows}
     return out
+
+
+def made_up_limits(out, r):
+    """The columns of the limits in the tables of the characters, so that they mean something: two or three breaks a level, one in the last, numbers a test reaches."""
+    for row in out['characters']['rows']:
+        there = [1, 1, r.randrange(2)] * 3 + [1, 0, 0]; row['limits'] = [128 + r.randrange(MADE_UP_LIMITS) if x else 255 for x in there]; row['kills'] = sorted(r.randrange(1, 300) for _k in range(2))
+        row['uses'] = [r.randrange(1, 12) if there[3 * (k // 2) + 1 + k % 2] else 0xFFFF for k in range(6)]; row['limit_divisor'] = [r.randrange(40, 400) for _k in range(4)]
+    for name in RECORDS:
+        for row in out[name]['rows']: row.update({'limit_level': 1, 'limit_gauge': r.randrange(256), 'limits': 1, 'kills': r.randrange(40), 'uses': [r.randrange(4), 0, 0]})
+
+
+MADE_UP_LIMITS, MADE_UP_SHOPS = 12, 5
+
+
+def made_up_more(schema, out, r):
+    """Rows for the tables of MORE the providers with a vector read."""
+    attack = lambda i: {f['name']: r.randrange(1 << min(8, int(f['type'][1:]))) for f in schema['tables']['attacks']['fields']}
+    things = [row['first'] + k for row in out['bag']['rows'] for k in range(row['many'])]; shops = []
+    for i in range(MADE_UP_SHOPS):
+        stones = [int(r.random() < .3) for _k in range(r.randrange(2, 7))]; shops.append({'name': 'Made-up shop %d' % i, 'place': '' if i == 3 else 'Nowhere %d' % i, 'kind': i, 'stones': stones, 'goods': [r.randrange(MADE_UP['materia']) if x else r.choice(things) for x in stones]})
+    return {'limits': [{'name': 'Made-up limit %d' % i, 'help': 'Of no game.', **attack(i)} for i in range(MADE_UP_LIMITS)], 'shops': shops,
+            'prices': [{'price': r.choice([0, 1, 2, r.randrange(3, 3000), r.randrange(3, 30000)])} for _k in range(max(things) + 1)], 'materia_prices': [{'price': r.choice([1, r.randrange(2, 20000)])} for _k in range(MADE_UP['materia'])]}
 
 
 def write(folder, made):
