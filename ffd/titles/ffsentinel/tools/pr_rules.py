@@ -1487,8 +1487,9 @@ RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<
              ('the damage of a spell', 'Last.Battle.CalcExecuteFF1::MagicExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_magic, ff1_magic_case, ff1_magic_run, lambda K, c, d: ff1_magic(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', 'Last.Battle.CalcExecuteFF1::PhysicalExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_attack, ff1_attack_case, ff1_attack_run, lambda K, c, d: ff1_attack(limits(K, c[3]), *c[:3], d))]}
 
-import pr_rules_ff5, pr_rules_ff6                                         # the fifth and the sixth game's rules have files of their own
+import pr_rules_ff5, pr_rules_ff6, pr_rules_words                         # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
 RULES[5], RULES[6] = pr_rules_ff5.RULES, pr_rules_ff6.RULES
+for _n, _more in pr_rules_words.RULES.items(): RULES[_n] = RULES[_n] + _more
 
 
 def number(folder):
@@ -1505,7 +1506,7 @@ def test(folder, cases=300, tell=None, only=''):
     for title, routine, own, _rule, case, run, model in RULES.get(number(folder), []):
         if only not in title: continue
         w = world(folder, own); differ = 0; first = None; ran = set(); size = 0
-        for e in {w.P.extent(at) or (at, at) for n in ([routine] if isinstance(routine, str) else routine) for k in ([n] if '*' not in n else [x for x in w.P.where if x.startswith(n.split('*')[0]) and x.endswith(n.split('*')[1])]) for at in [w.P.address(w.P.find(k)[0])] if at}:
+        for e in {w.P.extent(at) or (at, at) for n in ([routine] if isinstance(routine, str) else routine) for k in ([n] if '*' not in n else [x for x in w.P.where if x.startswith(n.split('*')[0]) and x.endswith(n.split('*')[1])]) for at in [max(map(w.P.address, w.P.find(k)), key=lambda at: (lambda e: e[1] - e[0] if e else 0)(w.P.extent(at)))] if at}:         # of several with one name the longest
             size += e[1] - e[0]; w.uc.hook_add(__import__('unicorn').UC_HOOK_BLOCK, lambda uc, at, size, data: ran.update(range(at, at + size)), begin=e[0], end=max(e[0], e[1] - 1))
         for seed in range(cases) if tell is None else [tell]:
             c = case(seed); a, b = Chance(seed), Chance(seed); theirs = run(w, c, a); ours = model(w.own, c, b)

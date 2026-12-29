@@ -169,6 +169,7 @@ class World:
             n = th.facts['live']; raw = self.read(at + 0x20, n * th.facts['width'])
             return [signed(v) for v in struct.unpack('<%di' % n, raw)] if th.facts['width'] == 4 else [self.things.get(v, v) for v in struct.unpack('<%dQ' % n, raw)]
         if th is not None and th.facts.get('width') == 16 and 'pairs' in th.facts: return list(th.facts['pairs'].items())      # as it stands now: the program may have added to it
+        if th is not None and th.facts.get('pairs') and all(isinstance(x, int) for p in th.facts['pairs'].items() for x in p): return [(k & 0xFFFFFFFF) | (x & 0xFFFFFFFF) << 32 for k, x in th.facts['pairs'].items()]      # the same for pairs of two numbers
         if th is not None and 'items' in th.facts: return th.facts['items']
         raise Stop('%x is no list of ours' % at)
 
@@ -416,7 +417,7 @@ class World:
             its = list(w.items(w.arg(0))); f = w.arg(1); v = int(its[0])
             for x in its[1:]: v = signed(w.invoke(f, v, int(x)))
             return v
-        self.rules['System.Linq.Enumerable::Aggregate'] = gathered
+        self.rules['System.Linq.Enumerable::Aggregate'] = gathered; self.rules['System.Linq.Enumerable::LastOrDefault'] = lambda w, name: (list(w.items(w.arg(0))) or [0])[-1]
         self.rules['System.Func`2::Invoke'] = lambda w, name: w.invoke(w.arg(0), w.arg(1))
         self.rules['System.Collections.Generic.Dictionary`2::get_Values'] = lambda w, name: w.list(list(pairs(w).values()), 4 if all(isinstance(v, int) for v in pairs(w).values()) else 8)
         def filled(w, name):                                            # an array whose content stands in the source: from the block that the makers' tool put aside

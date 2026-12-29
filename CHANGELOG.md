@@ -34,7 +34,8 @@ commit as the changelog entry.
     `ff4_nds.json`, `ff4_nds_script.json`).
 - **Rules of battle of the Pixel Remasters: FINAL FANTASY VI**, and with it the routines that work out an answer in all six games. Fifteen rules, each run beside the Steam program: one blow, spells, healing,
   elements, Throw, Steal, Tapir, and the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Barrier Change, Zantetsuken, Super Ball and more).
-  `python tools/pixel_rules_oracle.py replay` checks all fifty rules without a game ([guide](docs/development/pixel_rules_oracle.md)).
+  In the older games also what a word does besides its answer: Dispel, Swap, Regenerate, Black Hole, the 33 summons of the Magic Lamp, whom Meteor and the like meet.
+  `python tools/pixel_rules_oracle.py replay` checks all fifty-six rules without a game ([guide](docs/development/pixel_rules_oracle.md)).
 
 ## [0.69.0] - 2026-12-29
 

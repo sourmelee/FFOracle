@@ -141,6 +141,15 @@ class KeptCases(unittest.TestCase):
         self.assertEqual([rule({}, "LEVEL_RANDOM_HOLY", 48, gil) for gil in (12346, 12345, 12340)], [True, False, False])
         self.assertTrue(rule({}, "LEVEL5", 45, 1))
 
+    def test_the_magic_lamp_of_final_fantasy_v_ends_with_egg_chop(self):
+        rule = tool("pr_rules_words").lamp
+        self.assertEqual([rule({}, 23, used) for used in (0, 13, 31, 32, 99)], [(654, 1), (640, 14), (640, 32), (576, 33), (576, 100)])
+        self.assertIsNone(rule({}, 22, 0))
+
+    def test_dispel_of_final_fantasy_leaves_the_weakness_one_is_born_with(self):
+        case = {"born": {1: 1, 2: 3}, "now": {1: 3, 2: 3, 3: 0}, "marks": [{"kind": 20, "elements": {1: 3}, "conditions": {}}, {"kind": 21, "elements": {4: 1}, "conditions": {}}]}
+        self.assertEqual(tool("pr_rules_words").dispel_1({}, case), [("ends", 20), ("element", 1, 1), ("element", 2, 0), ("conditions", 7)])
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)
