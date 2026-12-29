@@ -100,7 +100,9 @@ The old command `python ffd_toolkit.py` still works.
     (`python ffd/titles/ffsentinel/tools/ffrk_cache.py FOLDER --pack FILE.zip`). Cookies and sign-in files in the folder are never opened. The Japanese app (`.apk`, version 11.9.0) adds 13 songs and 60 sounds.
 19. For a **Pixel Remaster** (Final Fantasy to Final Fantasy VI) choose **Folder…** in its field and pick the folder Steam installed the game in, such as `steamapps/common/FINAL FANTASY IV PR`; the game's `.exe` in that
     folder works too. Each game stands under its own title, as the edition *Pixel Remaster (Steam)* beside the older versions. Nothing in the folder is changed, and the game need not run. The second field takes an unpacked
-    package of the Android version (the folder with `AndroidManifest.xml` and `assets`): it has no pages of its own and stands beside the Steam version in **Data → Compare**. Sound, saves and battle effects are not read yet.
+    package of the Android version (the folder with `AndroidManifest.xml` and `assets`): it has no pages of its own and stands beside the Steam version in **Data → Compare**. The third field takes a saved
+    game (`.sav`) or the folder that holds them, for the page **Saves**; under Windows they usually lie in *Documents*, *My Games*, in a folder with the game's name. Where a row, a map, a song or a line of the story has a counterpart in the
+    first version of the game, its number there stands beside it (`first_version` in the Data Browser). Battle effects are shown as pictures; how they move is not read yet.
 19. **Patches.** Every cartridge has an optional **Patch** field: an `.ips`, `.bps` or `.ups` file, or a `.zip` that holds one. Load the cartridge
    first, then the patch. FFOracle lays the patch over a copy in memory and reads that copy until you remove the patch; your cartridge file and the
    patch are never changed. A BPS or UPS patch made for another release is refused with a message that says so. A hack that moves the game's tables

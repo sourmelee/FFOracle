@@ -15,7 +15,9 @@ from typing import Dict, List, Optional
 from PIL import Image
 
 from ..ffsentinel import tool
-from . import ANDROID, NUMBER_OF, STEAM, TITLES
+from . import ANDROID, NUMBER_OF, SAVED, STEAM, TITLES
+from .fast import install
+from .older import SURE
 
 LABELS = {**dict.fromkeys(STEAM.values(), "Pixel Remaster (Steam)"), **dict.fromkeys(ANDROID.values(), "Pixel Remaster (Android)")}
 #: lists of texts in the order of the Text page; other lists follow under their own names
@@ -34,13 +36,12 @@ class PixelGame:
     world_scale = "full"
     chest_table = "content"
     kept = 6                               # map pictures in memory
-    songs: List[dict] = []                 # sound is not read yet
-    samples: List[dict] = []
-    saves: List[dict] = []
+    saved: str = ""                        # a saved game, or a folder of them, that stands beside the game
 
     def __init__(self, folder, key: str, files=None):
         """``files``: a game of the reader that is made already, for tests; else ``folder`` is read."""
         self.reader, self.media = tool("pr_game"), tool("pr_media")
+        install()
         self.key, self.path, self.files = key, str(folder), files or self.reader.Game(str(folder))
         self.number, self.title, self.platform = self.files.number, TITLES[self.files.number], self.files.platform
         self.languages = self.reader.LANGS
@@ -69,6 +70,39 @@ class PixelGame:
     def tables(self):
         from .tables import PixelTables
         return PixelTables(self)
+
+    @cached_property
+    def older(self):
+        """The numbers of the first version of this game; ``None`` for a game that has no pairs."""
+        from .older import Older
+        try:
+            return Older(self)
+        except KeyError:
+            return None
+
+    # -------------------------------------------------- sound, saves, rules
+    @cached_property
+    def sounds(self):
+        from .sound import Sounds
+        return Sounds(self)
+
+    @property
+    def songs(self) -> List[dict]:
+        return self.sounds.songs
+
+    @property
+    def samples(self) -> List[dict]:
+        return self.sounds.samples
+
+    @property
+    def saves(self) -> list:
+        from .saves import saves
+        return saves(self)
+
+    @property
+    def saves_note(self) -> str:
+        from .saves import NOTE
+        return NOTE
 
     # -------------------------------------------------------------- maps
     @cached_property
@@ -195,6 +229,7 @@ class PixelGame:
     def notes(self, number: int) -> List[str]:
         G, F, row = self.files, self.floor(number), self.row(number)
         out = [f"package {self.floors[number][0]}", f"{F.width} x {F.height} squares of {F.tile} dots, layers " + ", ".join(l.name.split("/")[-1] for l in F.layers)]
+        out += self.older.map_notes(self.floors[number][1]) if self.older else []
         if not row:
             return out + ["The table map has no row for this floor."]
         song = G.rows("bgm_asset").get(row.get("bgm_id"), {}).get("asset_name")
@@ -243,7 +278,9 @@ class PixelGame:
             lists = [G.lists(lang) for lang in self.languages]
             keys = list(dict.fromkeys(k for found in lists for k in found.get(name, ())))
             who = [found.get("story_cha", {}) if name == "story_mes" else {} for found in lists]
-            return [[f"[{k}] " + (f"{w[k]}: " if w.get(k) else "") + found.get(name, {}).get(k, "") if found.get(name, {}).get(k) else "" for found, w in zip(lists, who)] for k in keys]
+            said = self.older.lines if name == "story_mes" and self.older else {}
+            mark = {k: f", old message {said[k][0]}" + ("" if said[k][1] == "H" else f", {SURE[said[k][1]]}") for k in keys if k in said}
+            return [[f"[{k}{mark.get(k, '')}] " + (f"{w[k]}: " if w.get(k) else "") + found.get(name, {}).get(k, "") if found.get(name, {}).get(k) else "" for found, w in zip(lists, who)] for k in keys]
         return {LISTS.get(name, name): (lambda n=name: make(n)) for name in order}
 
     # ---------------------------------------------------------- pictures
@@ -272,4 +309,6 @@ def game_of(data, key: str) -> Optional[PixelGame]:
         return None
     if getattr(files, "game", None) is None:
         files.game = PixelGame(files.path, key)
+    beside = data.titles.get(SAVED[NUMBER_OF[key]]) if key == STEAM[NUMBER_OF[key]] else None
+    files.game.saved = str(beside.path) if beside else ""
     return files.game

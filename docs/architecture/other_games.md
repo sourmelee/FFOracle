@@ -687,7 +687,7 @@ script language. The file is a **folder**: the one Steam installed (`FINAL FANTA
 (`ff1-pr-android` to `ff6-pr-android`) takes an unpacked package of the Android version, known by its manifest; it has no pages and is the other side on the Compare page. Accepted decisions (owner, 2026-12-25): one entry per
 game, Steam is the reference, Android the launch version; all six are taken forward together.
 
-The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game` and `pr_media` (standard library), copied by `tools/ffsentinel_sync.py`; the meanings come from its `data/pr_commands.json` (232 script commands),
+The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media`, `pr_textures`, `pr_sound`, `pr_save` and `pr_concord` (standard library), copied by `tools/ffsentinel_sync.py`; the meanings come from its `data/pr_commands.json` (232 script commands),
 `data/pr_syscalls.json` (the 1,020 routines behind `SysCall`) and `data/pr_columns.json` (943 columns, 78 functions of battle). FFOracle adds no reading of its own. HIGH unless a row says otherwise; evidence: FFSentinel's `docs/games/pr-engine.md`, `pr-scripts.md`, `pr-tables.md`.
 
 | View | State |
@@ -698,15 +698,21 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game` and `pr_media` (s
 | Characters | Figures of maps by the makers' letter (party, people, vehicles; B and E are theirs, not explained), of battle, faces, weapons, shields: a sheet of all poses each, cut as the game cuts them |
 | Monsters | Every picture with the names of the monsters that use it |
 | Tilesets | The sheets of squares that floors name. Other pictures in a map's folder are shown as stored and say so (MEDIUM: which way up they belong is not checked) |
-| Backgrounds | Grounds of battle, and the far and near grounds of maps. 7 of V and 2 of VI are stored packed and left out |
-| Text | Four lists (what is said with who says it, system, other) in twelve languages, each line behind its key |
+| Backgrounds | Grounds of battle, and the far and near grounds of maps |
+| Battle effects | The 1,010 to 1,078 pictures that effects are put together from. How an effect moves is not read |
+| Interface | Every other picture, under the folder it lies in: windows, icons, buttons in twelve languages, small maps, skies, the gallery of paintings (734 to 1,506). Together the pages show every picture file once |
+| Text | Four lists (what is said with who says it, system, other) in twelve languages, each line behind its key; behind the key of a line of the story the number of the old message it was |
+| Music | 54 to 180 songs and more than a thousand sounds (`.mab`, `.sab`, HCA inside) as WAV with the place where they start again; titles from the game's sound player, places from maps and fights. The two tables that reading HCA needs come from the game's own sound library. Four to eight seconds a minute of music |
+| Saves | A `.sav` or a folder of them (`ff1-pr-save` to `ff6-pr-save`, optional): slots, the library, settings. The six games share the lock, whose two words are read from the Steam program each time, and the names of the files, so a folder above the file names the game, or the field that was chosen. Tried with files of our own making only (MEDIUM for what a real one holds beyond the program's own list of fields) |
+| The first versions | `older.py`: what a number was on the Famicom or Super Famicom, for ten kinds of rows, 2,041 floors, 10,155 lines and 1,066 scenes, by FFSentinel's `data/pr_concord.json` (numbers only; its `docs/games/pr-concord.md` tells how each kind was matched and how surely) |
 | Compare | Steam beside Android: rows by number, texts by key, scripts line by line (a line's place in its script and the places it jumps to do not count), pictures and floors dot by dot. Beside an older version of the same game, records are matched by name, as between any two unlike editions; the tables have other names there, so mostly texts and pictures meet (not tried with real files) |
-| Not yet | Music and sounds (`.mab`, `.sab` with HCA inside), battle effects and large windows (stored as DXT, BC7 or ETC), saves, the rules of battle, a stepper for scripts |
+| Rules of Battle | The 105 rules, 13 to 24 a game: each in words and to try on the forty cases that the Steam program answered too, or on cases of your own. Needs no game file. See [the rules oracle](../development/pixel_rules_oracle.md) |
+| Not yet | How battle effects move, a calculator that takes members, weapons and monsters by name, a stepper for scripts |
 
 Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
 A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.
 
-**Rules of battle (after 0.65.0, 2026-12-29):** the rules are written out and tested against the Steam programs; the routines that work out an answer are done in all six games (six, nine, ten, nine, seven and fifteen rules, with what a word does besides its answer; the fifth game has 50 formulas and 38 effects, the sixth 29 words of its own). They are not in the window yet: see [the rules oracle](../development/pixel_rules_oracle.md).
+**Rules of battle (after 0.65.0, 2026-12-29):** the rules are written out and tested against the Steam programs; the routines that work out an answer are done in all six games (six, nine, ten, nine, seven and fifteen rules, with what a word does besides its answer; the fifth game has 50 formulas and 38 effects, the sixth 29 words of its own). They are in the window as **Battle > Rules of Battle**: see [the rules oracle](../development/pixel_rules_oracle.md).
 
 ## Final Fantasy Record Keeper: what is there
 

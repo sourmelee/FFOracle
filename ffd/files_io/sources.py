@@ -81,7 +81,8 @@ def _remaster(n):
         Field("title", f"ff{n}-pr", "Steam folder", (".exe",), "The folder Steam installed the game in (steamapps/common), or the .exe in it: tables, texts in twelve languages, maps, "
                                                                "scripts and pictures. Nothing in it is changed.", folder=True),
         Field("title", f"ff{n}-pr-android", "Android package", (".xml",), "An unpacked package of the Android version (the folder with AndroidManifest.xml and assets, or that file): "
-                                                                          "stands beside the Steam version on the Compare page.", folder=True, optional=True)))
+                                                                          "stands beside the Steam version on the Compare page.", folder=True, optional=True),
+        Field("title", f"ff{n}-pr-save", "Saved games", (".sav",), "A saved game, or the folder that holds them, for the Saves page. They are only read.", folder=True, optional=True)))
 
 
 def _dawn(edition, what):
@@ -350,6 +351,11 @@ def _place(data, path, field: Field, chosen: Optional[Field]) -> Field:
         return field
     if chosen is not None and chosen.kind == "title" and chosen != field and fits(chosen.key, open_title(path)):
         return chosen
+    if field.key.endswith("-pr-save") and not open_title(path).sure and (chosen is None or chosen.kind != "title"):
+        with_it = [k for k in data.titles if ("title", f"{k}-save") in BY_KEY and k.endswith("-pr")]
+        if len(with_it) != 1:
+            raise ValueError("This is a saved game of a Pixel Remaster, but not of which one: no folder above it names the game. Choose it in the Saved games field of its game.")
+        return BY_KEY["title", f"{with_it[0]}-save"]
     there = data.titles.get(field.key)
     if chosen is None and field.key in LENDS and there is not None:
         beside, english = LENDS[field.key]

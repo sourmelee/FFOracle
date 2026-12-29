@@ -56,4 +56,7 @@ are shown by `--tell` from your files and are never kept.
 
 - Steam only. A share of each routine never runs in the test (its error handling); the share that ran is printed.
 - A rule says what its routine does with what it is handed; where those numbers come from is the open part above.
-- Not yet in the window: a page for the rules comes with the second merge of the Pixel Remasters.
+## In the window
+
+**Battle > Rules of Battle** of each Pixel Remaster (`ffd/titles/pixel/rules.py`, `rules_tab.py`) lists its 13 to 24 rules in five groups. *In words* shows the section of FFSentinel's `docs/games/pr-rules.md` (copied unchanged)
+and what goes into the function and comes out; *Try it* shows the forty kept cases, each with the program's own answer. Any value can be changed; the rule is then asked 2,000 times with chance from fixed seeds. It needs no game file.

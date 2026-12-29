@@ -212,6 +212,8 @@ def fits(key: str, title) -> bool:
         return title.key == "ff1-msx" and title.version.startswith("English")
     if key in getattr(title, "also", ()):
         return True
+    if key.endswith("-pr-save"):                            # the six Pixel Remasters write the same kind of file
+        return title.key.endswith("-pr-save")
     if key.startswith(("ff8-psx", "ff9-psx")):                         # four discs, each with its own field
         return title.key == key
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
@@ -385,8 +387,8 @@ def noted(data, key: str, game):
 def open_title(path):
     """The files of a folder or OBB, or a cartridge or disc image, when it is a known title, else ``None``."""
     from .ffrk.data import open_files
-    from .pixel import open_folder
-    remaster = open_folder(path)                            # a Pixel Remaster: its Steam folder, or an unpacked Android package
+    from .pixel import open_folder, open_saved
+    remaster = open_folder(path) or open_saved(path)                            # a Pixel Remaster: its Steam folder, or an unpacked Android package
     if remaster is not None:
         return remaster
     kept = open_files(path)                                 # Record Keeper: a folder or archive of 98,580 files, or its app

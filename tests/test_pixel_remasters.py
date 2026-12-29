@@ -174,26 +174,28 @@ class EntryTests(unittest.TestCase):
             self.assertEqual((edition.game, edition.family), (pixel.TITLES[n], f"ff{n}pr"))
             self.assertIn(edition, editions.editions_of(pixel.TITLES[n]))
             self.assertGreater(len(editions.editions_of(pixel.TITLES[n])), 1)
-            self.assertNotIn("audio", edition.capabilities)                    # sound is not read yet
+            self.assertLessEqual({"audio", "saved-games", "battle"}, edition.capabilities)
         self.assertEqual(editions.games()[1:7], [pixel.TITLES[n] for n in pixel.NUMBERS])
 
     def test_each_has_a_card_with_both_folders(self):
         for n in pixel.NUMBERS:
             card = next(c for c in sources.CARDS if c.edition == pixel.STEAM[n])
-            self.assertEqual([(f.key, f.folder, f.optional) for f in card.fields], [(pixel.STEAM[n], True, False), (pixel.ANDROID[n], True, True)])
+            self.assertEqual([(f.key, f.folder, f.optional) for f in card.fields], [(pixel.STEAM[n], True, False), (pixel.ANDROID[n], True, True), (pixel.SAVED[n], True, True)])
 
     def test_each_has_its_pages(self):
         for n in pixel.NUMBERS:
             family, offered = f"ff{n}pr", editions.BY_KEY[pixel.STEAM[n]].capabilities
             labels = [page.label for view in registry.VIEWS if view.needs <= offered for page in view.other.get(family, ())]
-            self.assertEqual(labels, ["Extract", "Maps", "Scripts", "Characters", "Monsters", "Tilesets", "Backgrounds", "Browser", "Text"])
+            self.assertEqual(labels, ["Extract", "Saves", "Maps", "Scripts", "Characters", "Monsters", "Tilesets", "Backgrounds", "Battle effects", "Interface", "Browser",
+                                      "Rules of Battle", "Text", "Music"])
             for view in registry.VIEWS:
                 for page in view.other.get(family, ()):
                     self.assertEqual((page.cls.EDITION, page.cls.GAME.title), (pixel.STEAM[n], pixel.TITLES[n]))
 
     def test_the_readers_are_copied_whole(self):
         recorded = load_json("SOURCE.json")["files"]
-        for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json"):
+        for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json",
+                     "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "docs/games/pr-rules.md"):
             self.assertIn(name, recorded)
 
     def test_tables_without_a_game(self):
@@ -266,7 +268,7 @@ class MadeGameTests(unittest.TestCase):
     def test_a_script_in_words_with_its_links(self):
         events = self.events
         event = events.events(MAPS, 7)["events"][0]
-        self.assertEqual(event["summary"], "sc_e_0001: 5 commands")
+        self.assertEqual(event["summary"], "sc_e_0001: 5 commands, old event 16")
         packets = events.packets(event["scripts"])
         self.assertEqual([p.text for p in packets][:3], ["Main:", "0000  Nop: nothing", '0001  Msg: says a line | "Guard: Welcome."'])
         self.assertEqual(packets[3].links, [("content 3 Tonic", "content", 3)])
@@ -308,6 +310,166 @@ class MadeGameTests(unittest.TestCase):
             titles = {}
         self.assertIsNone(game_of(Data, "ff4-pr"))
         self.assertIsNone(game_of(Data, "ff4-snes"))
+
+
+class OlderTests(unittest.TestCase):
+    """The numbers of the first versions, as FFSentinel's pairs give them. Only numbers stand there, so no cartridge is needed."""
+
+    def test_rows_carry_their_old_number(self):
+        game = made_game()
+        self.assertEqual((game.older.machine, [game.older.row("monster", n) for n in (1, 2)]), ("Super Famicom", [0, 1]))
+        self.assertEqual([r.fields["first_version"] for r in game.tables.rows("monster")][:2], [0, 1])
+        self.assertIn("pr_concord", game.tables.meaning("monster", "first_version"))
+        self.assertNotIn("first_version", game.tables.rows("script")[0].fields)
+        self.assertEqual(game.older.row("map", 1), None)
+
+    def test_a_floor_names_its_old_map(self):
+        older = made_game().older
+        floor, (old, right, down, grade) = next((f, p) for f, p in older._maps.items() if p[1] > 0 and p[2] < 0)
+        self.assertEqual(older.map_notes(floor), [f"Super Famicom: map {old}, moved {right} right and {-down} up ({ {'H': 'HIGH', 'M': 'MEDIUM', 'L': 'LOW'}[grade]})"])
+        self.assertEqual(older.map_notes("Map_0"), [])
+        self.assertTrue(older.map_notes("Map_10010")[0].startswith("Super Famicom: world 0"))
+
+    def test_scenes_and_texts(self):
+        game = made_game()
+        self.assertEqual(game.older.lines, {})                                  # a build with other lines keeps its texts without old numbers
+        self.assertEqual((game.older.scene("sc_dummy"), game.older.scene("sc_e_9999")), ([], []))
+        number, old = next(iter(game.older.book["scenes"]["of"].items()))
+        self.assertEqual(game.older.scene(f"sc_e_{int(number):04d}_2"), old)
+
+    def test_each_game_has_pairs(self):
+        for n in pixel.NUMBERS:
+            older = made_game(number=n).older
+            self.assertGreater(len(older._maps), 60, n)
+            self.assertTrue(all(older.knows(t) for t in ("monster", "ability", "content", "weapon", "bgm_asset", "product_group")), n)
+
+
+class SavedTests(unittest.TestCase):
+    """A saved game of our own making, shut with two words of our own."""
+    WORDS = {"Password": "one word of ours", "Salt": "and another of ours", "IterationCount": 10}
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+        self.S = tool("pr_save")
+        self.game = made_game()
+        before = self.S.constants
+        self.S.constants = lambda _names, *_kind: dict(self.WORDS)
+        self.addCleanup(setattr, self.S, "constants", before)
+
+    def shut(self, value, form):
+        """A value in the form the game writes it: texts of JSON inside texts of JSON."""
+        S = self.S
+        if form.startswith("[["):
+            return [self.shut(x, form[2:-2]) for x in value]
+        if value in ("", None) or form in ("int", "bool"):
+            return value
+        if form.startswith("["):
+            return json.dumps({"target": [self.shut(x, form[1:-1]) for x in value]})
+        if form.startswith("{"):
+            return json.dumps({"keys": list(value), "values": [self.shut(x, form[1:-1].partition(":")[2]) for x in value.values()]})
+        return json.dumps(self.inside(value, form))
+
+    def inside(self, value, name):
+        fields = self.S.CLASSES[name]["fields"]
+        return {k: self.shut(v, fields[k]["holds"]) if "holds" in fields.get(k, {}) else v for k, v in value.items()}
+
+    def blank(self, name):
+        out = {}
+        for key, field in self.S.CLASSES[name]["fields"].items():
+            form = field.get("holds", "")
+            if 4 in field.get("games", (4,)):
+                out[key] = [] if form.startswith("[") else {} if form.startswith("{") else self.blank(form) if form else "" if key in ("name", "currentArea", "currentLocation", "timeStamp", "pictureData") else 0
+        return out
+
+    def write(self, folder, name, value, kind):
+        path = folder / self.S.file_name(name)
+        path.write_bytes(self.S.pack(json.dumps(self.inside(value, kind)), self.S.lock(None)))
+        return path
+
+    def slot(self):
+        slot, member = self.blank("slot"), self.blank("character")
+        member.update(id=4, name="Nobody", currentExp=55, equipmentList={"1": {"contentId": 3, "count": 1}})
+        member["parameter"].update(currentHP=30, addtionalPower=2)
+        slot.update(id=3, playTime=3725.0)
+        slot["userData"].update(ownedCharacterList=[member], corpsList=[{"id": 2, "characterId": 4}], owendGil=1234, currentArea="MSG_A_2", normalOwnedItemList=[{"contentId": 3, "count": 7}], steps=99)
+        slot["mapData"]["mapId"] = 7
+        slot["dataStorage"].update(scenario=[5, 0, 1], **{"global": [0, 9]})
+        return slot
+
+    def test_a_folder_of_them_is_read(self):
+        home = self.folder / "FINAL FANTASY IV PR" / "Steam" / "1"
+        home.mkdir(parents=True)
+        self.write(home, "slot3.sav", self.slot(), "slot")
+        self.write(home, "PictureBook.sav", {"scenarioFlags": [1], "monsterDefeats": {"2": 3}, "totalSubjugationCount": 3}, "book")
+        (home / "other.txt").write_text("not a save")
+        title = open_title(home)
+        self.assertEqual((title.key, title.sure, len(title)), ("ff4-pr-save", True, 2))
+        self.game.saved = str(home)
+        slot, book = self.game.saves
+        self.assertEqual((slot.name, slot.summary, book.name), ("slot 3", "Old Keep, 1,234 gil, 1:02:05", "the library"))
+        parts = {p.label: p for p in slot.parts}
+        members = {row[0]: row[1] for row in parts["Members"].rows}
+        self.assertEqual((parts["Members"].columns[1], members["in the party"], members["HP"], members["worn, slot 1"], members["added power"]), ("Nobody", "place 2", 30, "Tonic", 2))
+        self.assertEqual(parts["Items"].rows, (("", "Tonic", 3, 7),))
+        self.assertEqual(parts["Flags"].rows, (("scenario", 0), ("scenario", 2), ("scenario", 64)))
+        self.assertEqual(parts["Variables"].rows, (("global", 1, 9),))
+        self.assertIn(("map", "7 Old Keep: 1F (Map_20011_1)"), parts["The game"].rows)
+        self.assertEqual({p.label: p for p in book.parts}["Monsters"].rows, (("Ogre", 2, 3),))
+
+    def test_it_finds_its_field(self):
+        named, bare = self.folder / "FINAL FANTASY VI PR", self.folder / "copies"
+        for folder in (named, bare):
+            folder.mkdir()
+            self.write(folder, "slot3.sav", self.slot(), "slot").rename(folder / "mine.sav")
+        self.assertEqual(sources.recognise(named / "mine.sav").key, "ff6-pr-save")
+        data = FFData()
+        with self.assertRaisesRegex(ValueError, "Saved games field"):
+            sources.add(data, bare / "mine.sav")
+        self.assertEqual(sources.add(data, bare / "mine.sav", sources.BY_KEY["title", "ff2-pr-save"]).key, "ff2-pr-save")
+        self.assertEqual(str(data.titles["ff2-pr-save"].path), str(bare / "mine.sav"))
+        self.assertFalse(editions.BY_KEY["ff2-pr"].loaded(data))
+
+    def test_what_is_no_save_is_left_alone(self):
+        for name, content in (("a.sav", b"\0" * 8192), ("b.sav", b"too short"), ("c.txt", b"A" * 64)):
+            (self.folder / name).write_bytes(content)
+            self.assertIsNone(pixel.open_saved(self.folder / name), name)
+        self.assertIsNone(pixel.open_saved(self.folder))
+        self.game.saved = str(self.write(self.folder, "slot3.sav", self.slot(), "slot"))
+        self.WORDS = {**self.WORDS, "Salt": "of another program"}
+        self.assertIn("cannot be opened", self.game.saves[0].summary)
+
+
+class SoundTests(unittest.TestCase):
+    def test_songs_say_where_they_are_heard(self):
+        change = {DATA + "Master/map.csv": table(("id", "map_name", "map_title", "area_id", "script_id", "bgm_id", "monster_set_id"), (1, "Map_10010", "", 1, 0, 9, 0), (7, "Map_20011_1", "MSG_T_1", 2, 0, 9, 0)),
+                  DATA + "Master/monster_party.csv": table(("id", "battle_bgm_asset_id"), (1, 9), (2, 9))}
+        self.assertEqual(dict(made_game(change=change).sounds.places), {9: ["The World", "Old Keep: 1F", "2 fights"]})
+        self.assertEqual((made_game().songs, made_game().samples), ([], []))
+
+
+class PictureTests(unittest.TestCase):
+    def test_pillow_gives_what_the_reader_gives(self):
+        import random
+        PixelGame("", "ff1-pr", made_game(number=1).files)                      # a game brings the fast way with it
+        textures = tool("pr_textures")
+        self.assertTrue(callable(textures.rgba.slow))
+        draw = random.Random(5)
+        for form in (10, 12, 25):
+            data = bytes(draw.randrange(256) for _ in range(textures.SIZES[form] * 4 * 3 + 7))        # 14 by 10 dots, and something behind them
+            self.assertEqual(textures.rgba(form, 14, 10, data), textures.rgba.slow(form, 14, 10, data), form)
+        with self.assertRaises(ValueError):
+            textures.rgba(10, 64, 64, b"short")
+
+    def test_every_picture_has_one_page(self):
+        base = "Assets/GameAssets/"
+        paths = ("Common/Res/Effects/Textures/Sprites/spark.png", "Common/Res/Battle/HitSprite/hit.png", "Common/UI/Icons/content/sword.png", "Serial/Res/Gallery/gl_1/gallery_000.png",
+                 "Serial/Res/Chara/Face/face.png", "Serial/Res/Battle/Background/field.png", "Serial/Res/Map/Map_20011/sheet.png")
+        game = made_game(change={base + p: "" for p in paths})
+        found = {kind: [(p.key, p.group) for p in game.pictures(kind)] for kind in ("effects", "interface")}
+        self.assertEqual(found["effects"], [("battle_hitsprite_hit", "Battle/HitSprite"), ("effects_spark", "Effects")])
+        self.assertEqual(found["interface"], [("ui_icons_content_sword", "UI/Icons"), ("gallery_gl_1_gallery_000", "Gallery")])
 
 
 class CompareTests(unittest.TestCase):
@@ -374,12 +536,40 @@ class RetailTests(unittest.TestCase):
                 self.assertEqual(image.size, (floor.width * square, floor.height * square), (n, number))
                 self.assertEqual(set(game.objects(number)), {"exits", "triggers", "people", "chests"})
                 self.assertTrue(game.notes(number))
-            for kind in ("characters", "monsters", "tilesets", "backgrounds"):
+            for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects", "interface"):
                 found = list(game.pictures(kind))
                 self.assertEqual(len({p.key for p in found}), len(found), (n, kind))
                 for picture in found[::max(1, len(found) // 12)]:
-                    self.assertGreater(min(picture.make().size), 0, (n, picture.key))
+                    try:
+                        self.assertGreater(min(picture.make().size), 0, (n, picture.key))
+                    except FileNotFoundError:                                   # the folder may hold a part of the game
+                        self.assertIn(kind, ("effects", "interface"))
             self.assertTrue(all(len(record) == 12 for make in game.texts().values() for record in make()), n)
+
+    def test_the_first_versions_stand_beside(self):
+        for n, game in self.games.items():
+            for table, least in (("monster", 128), ("ability", 59), ("content", 103), ("bgm_asset", 25), ("product_group", 28)):
+                self.assertGreaterEqual(sum(r.fields["first_version"] != "" for r in game.tables.rows(table)), least, (n, table))
+            noted = sum(any(line.startswith(game.older.machine) for line in game.older.map_notes(floor)) for _package, floor in game.floors.values())
+            self.assertGreater(noted, len(game.floors) // 3, n)
+            self.assertGreater(len(game.older.lines), 200, n)
+
+    def test_songs_and_sounds(self):
+        import io
+        import wave
+        for n, game in self.games.items():
+            songs = game.songs
+            self.assertGreater(len(songs), 50, n)
+            self.assertGreater(sum(bool(s["title"]) for s in songs), 20, n)
+            self.assertGreater(sum(s["note"] != "" for s in songs), 24, n)
+            self.assertEqual(len({s["name"] for s in songs}), len(songs), n)
+            for sample in game.samples:                                         # the first one whose file is there: a folder may hold a part of the game
+                try:
+                    data = sample["make"]()
+                except FileNotFoundError:
+                    continue
+                self.assertGreater(wave.open(io.BytesIO(data)).getnframes(), 0, (n, sample["name"]))
+                break
 
     @unittest.skipUnless(ANDROID, "set FFPR_ANDROID to a folder with unpacked Android packages of the Pixel Remasters")
     def test_steam_beside_android(self):

@@ -15,6 +15,8 @@ TITLES = {n: "Final Fantasy" + (f" {ROMAN[n]}" if n > 1 else "") for n in NUMBER
 STEAM = {n: f"ff{n}-pr" for n in NUMBERS}
 ANDROID = {n: f"ff{n}-pr-android" for n in NUMBERS}
 NUMBER_OF = {key: n for keys in (STEAM, ANDROID) for n, key in keys.items()}
+#: the field for its saved games
+SAVED = {n: f"ff{n}-pr-save" for n in NUMBERS}
 #: the folder Steam gives a game, without what follows the title
 STEAM_DATA = {("FINAL FANTASY" + (f" {ROMAN[n]}" if n > 1 else "") + "_Data").lower(): n for n in NUMBERS}
 PACKAGE = re.compile(rb"android_googleplay\.FFPR([2-6]?)")
@@ -42,6 +44,26 @@ def open_folder(path):
     except OSError:
         return None
     return TitleImage(key, path, files, platform) if len(files) > 1 else None
+
+
+def open_saved(path):
+    """A saved game of a Pixel Remaster, or a folder of them, as a ``TitleImage``; ``None`` for anything else. All six games write the same kind of
+    file under the same names: ``sure`` says whether a folder above it names the game."""
+    from .. import TitleImage
+    from .saves import files, number_of
+    path = Path(path)
+    if path.is_file() and path.suffix.lower() != ".sav" and not re.fullmatch(r"[A-Za-z0-9+=]{44}", path.name):
+        return None
+    try:
+        found = files(path)
+    except OSError:
+        return None
+    if not found:
+        return None
+    number = number_of(path)
+    title = TitleImage(SAVED[number or 1], path, {p.name: p.stat().st_size for p in found}, "saved game")
+    title.sure = number is not None
+    return title
 
 
 def _steam(folder: Path) -> Optional[tuple]:

@@ -284,6 +284,14 @@ TOOLS: List[Tool] = [
                'rebuilds them from your own files: --root is the folder that holds Analysis/ff5/, or '
                'name single files. Android is in for all ten kinds: its maps lie on the cartridge\'s by the '
                'tile numbers it keeps (--android, or Analysis/ff5/android/extracted_obb/ffv/raw).'),
+    Tool('ffsentinel:pr-concord', 'Pixel Remasters: numbers of the first versions', 'Versions and modules',
+         'Which monster, item, spell, shop, song, map and scene of a Pixel Remaster is which of the first '
+         'version of its game (Famicom for I to III, Super Famicom for IV to VI), and what changed.',
+         'ffd/titles/ffsentinel/tools/pr_concord.py',
+         notes='--summary and --of GAME KIND NUMBER read the stored pairs and need no game file (--back '
+               'starts from the Pixel Remaster). With the Steam folder of a game and --older, the folder that '
+               'holds ff1 to ff6 with the old versions: --check tries every pair again, --changed KIND lists '
+               'the numbers that are others now.'),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
          "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "
          'Android alone: its tables, its maps as they are with walls, pictures, songs as Ogg and twelve '

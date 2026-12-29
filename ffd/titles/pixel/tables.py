@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 from ...services.tables import DataContext, Row, TableSpec
 from ..ffsentinel import load_json
 from ..rom_common import Named
+from .older import COLUMN, MEANING
 
 #: tables shown first; the others follow by name
 FIRST = ("monster", "monster_party", "monster_set", "item", "weapon", "armor", "ability", "content", "character_status", "job", "command", "condition",
@@ -67,6 +68,8 @@ class PixelTables(DataContext):
     # ----------------------------------------------------- documentation
     def meaning(self, key, name) -> str:
         entry = self.files.column(key, name) if self.files else None
+        if name == COLUMN:
+            return MEANING
         if entry is None:
             return "the number of the row" if name in ("id", "ID") else ""
         kind = self.files.kind(entry)
@@ -108,6 +111,7 @@ class PixelTables(DataContext):
         table = G.table(key)
         entries = {c: G.column(key, c) for c in table.columns}
         kinds = {c: G.kind(e) for c, e in entries.items() if e}
+        older = self.game.older if self.game.older and self.game.older.knows(key) else None
         out = []
         for i, r in enumerate(table.rows):
             rid = r["id"] if isinstance(r.get("id"), int) else i + 1
@@ -128,5 +132,8 @@ class PixelTables(DataContext):
                     links.append((c.replace("_", " "), THINGS[r["type_id"]], v))
                 elif what == "group" and to in self.specs:
                     links += [(f"{c.replace('_', ' ')}: member", to, m["id"]) for m in G.group(to).get(v, ())[:12] if isinstance(m.get("id"), int)]
+            if older:
+                old = older.row(key, r.get("id"))
+                fields[COLUMN] = "" if old is None else old
             out.append(Row(rid, plain(G.title(key, r.get("id"))), plain(G.title(key, r.get("id"), "ja")), G.text(r.get("mes_id_description")).replace("\\n", " "), b"", fields, links))
         return out

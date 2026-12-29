@@ -22,6 +22,18 @@ commit as the changelog entry.
 
 - **Final Fantasy VII, two more tables of the main program** in the Data Browser (FFSentinel's schema): the bit of each element a Materia names, and the six
   orders of the magic menu. The module builder writes them and the places of the magic menu as tables, for the rules of Materia.
+- **Pixel Remasters beside the first versions of their games** (FFSentinel `67a9ebe`, `pr_concord.py` with `data/pr_concord.json`, copied unchanged): what every number of the six games was on the Famicom or the
+  Super Famicom. The Data Browser has a column `first_version` for monsters, items, magic, jobs, characters, shops, songs, fights and where they wait; the notes on a map name its old map and how far it moved; a line of the
+  story carries the number of the old message behind its key; Script Tools names the old events that say the lines of a scene. The pairs are numbers only and need no cartridge. *Pixel Remasters: numbers of the first versions*
+  in Advanced > Tool Runner tells any number of either side.
+- **Pixel Remasters: songs and sounds** in Music (FFSentinel's `pr_sound.py`): 54 to 180 songs and more than a thousand sounds a game as WAV, the place where a song starts again kept, with the titles of the game's own
+  sound player, where each is heard and its number in the first version.
+- **Pixel Remasters: Rules of Battle**, a new page under Battle for each of the six games: its 13 to 24 rules in words (FFSentinel's page, copied unchanged) and a place to try them, on forty cases that the Steam program
+  answered too or on numbers of your own, with the damage from least to most and how often it is a hit, a critical blow or a miss. No game file is needed.
+- **Pixel Remasters: Saves.** A third field on the card takes a saved game (`.sav`) or the folder that holds them: party, items, vehicles, flags, variables, the library, and every field with what it is (FFSentinel's
+  `pr_save.py`). They are only read. The six games write the same kind of file; the folder above it, or the field you choose, says which game it is. Tried with files of our own making, not yet with a player's.
+- **Pixel Remasters: Battle effects and Interface** in the Gallery: the thousand pictures the effects are put together from, and every window, icon, small map, sky and painting that no other page shows. Pillow unpacks
+  the packed ones; FFSentinel's reader gives the same dots.
 - **Effect Player for Final Fantasy VIII**: magic, the 16 Guardian Forces, items, blue magic, commands of abilities, the plain attack and the opponents' attacks of 1,014 battles, shown by the disc's own battle program in
   the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Not there yet: the limits that want the player's buttons (Renzokuken, Duel, Shot, Slot, Combine). FFSentinel's `ff8_stage.py`.
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for

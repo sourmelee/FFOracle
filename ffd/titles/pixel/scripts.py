@@ -113,11 +113,16 @@ class PixelEventService:
             for i, path in enumerate(self._paths(group, number)):
                 steps = self.steps(path)
                 made.append({"event_id": i, "type": 0, "boot": 0, "chara_img": 0, "chara_var": 0, "flags": (), "scripts": [(-1, b"", text, links) for _head, text, links in steps],
-                             "summary": f"{os.path.basename(path)[:-5]}: {sum(not head for head, _t, _l in steps)} commands"})
+                             "summary": f"{os.path.basename(path)[:-5]}: {sum(not head for head, _t, _l in steps)} commands" + self._older(os.path.basename(path)[:-5])})
             if len(self._kept) > 40:
                 self._kept = {k: v for k, v in self._kept.items() if isinstance(k, str)}
             self._kept[group, number] = made
         return {"events": self._kept[group, number]}
+
+    def _older(self, name) -> str:
+        """The events of the first version that say the same lines."""
+        old = self.game.older.scene(name) if self.game.older else []
+        return f", old event{'s' if len(old) > 1 else ''} " + ", ".join(map(str, old[:6])) + (" and others" if len(old) > 6 else "") if old else ""
 
     # ------------------------------------------------------------- links
     def _label(self, kind, n) -> str:

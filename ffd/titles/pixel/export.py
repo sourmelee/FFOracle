@@ -1,4 +1,4 @@
-"""Exports a Pixel Remaster to a folder: tables, text, scripts, pictures, maps. Sound is not read yet."""
+"""Exports a Pixel Remaster to a folder: tables, text, scripts, pictures, maps, songs and sounds, saved games."""
 from __future__ import annotations
 
 import os
@@ -40,14 +40,32 @@ def _pictures(game):
             make().save(path)
         except ValueError:                 # stored in a form that is not read yet
             pass
-    for kind in ("characters", "monsters", "tilesets", "backgrounds"):
+    for kind in ("characters", "monsters", "tilesets", "backgrounds", "effects", "interface"):
         for p in game.pictures(kind):
             yield f"pictures/{kind}/{p.key}.png", lambda path, make=p.make: save(path, make)
 
 
+def _music(game):
+    for song in game.songs:
+        yield f"music/{song['name']}.wav", lambda p, make=song["make"]: p.write_bytes(make())
+
+
+def _sounds(game):
+    for sample in game.samples:
+        yield f"sounds/{sample['name'].split()[-1]}.wav", lambda p, make=sample["make"]: p.write_bytes(make())
+
+
+def _saves(game):
+    from ..saved_games import as_json
+    saved = game.saves
+    if saved:
+        yield "saves.json", lambda p: p.write_text(as_json(saved), encoding="utf-8")
+
+
 PARTS = {"tables": Part("Data tables (JSON and CSV)", True, rom_export.tables), "text": Part("Text in twelve languages (CSV)", True, _text),
          "scripts": Part("Scripts of floors, battles and monsters (text)", True, _scripts), "pictures": Part("Pictures (PNG)", True, _pictures),
-         "maps": Part("Maps (PNG) and the things on them (JSON)", False, _maps)}
+         "maps": Part("Maps (PNG) and the things on them (JSON)", False, _maps),
+         "music": Part("Songs (WAV)", False, _music), "sounds": Part("Sounds (WAV)", False, _sounds), "saves": Part("Saved games (JSON)", True, _saves)}
 
 
 def export(game: PixelGame, folder: Path, parts: Iterable[str], log=print, stopped=lambda: False) -> int:

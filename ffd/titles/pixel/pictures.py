@@ -1,7 +1,7 @@
 """Pictures of a Pixel Remaster for the gallery: figures of maps and battles, weapons, monsters, sheets of squares, grounds of battle.
 
-The bundles are opened when a picture is first drawn. A figure is a sheet of its poses as the game cuts them; what a bundle stores in a packed form
-(most battle effects and large windows) is not read yet and is left out. No Tk.
+The bundles are opened when a picture is first drawn. A figure is a sheet of its poses as the game cuts them. Pictures that a bundle stores packed (effects,
+large windows) are unpacked by FFSentinel's ``pr_textures.py``; one form, used by Android alone, is not read. No Tk.
 """
 from __future__ import annotations
 
@@ -30,14 +30,16 @@ def _folders(game: PixelGame, start: str) -> dict:
     return {folder: sorted(paths) for folder, paths in sorted(found.items())}
 
 
-def _sprites(game: PixelGame, path: str) -> dict:
-    """Name -> picture of every sprite in the bundle of ``path``."""
-    return game.media.sprites(game.files.home(path))
+def _sprites(game: PixelGame, path: str, names=None) -> dict:
+    """Name -> picture of the sprites in the bundle of ``path``: all, or those with these names, in small letters."""
+    bundle = game.files.home(path)
+    return game.media.sprites(bundle, None if names is None else {n for n in game.media.pieces(bundle) if n.lower() in names})
 
 
 def _one(game: PixelGame, path: str) -> Image.Image:
     """The sprite that a picture file became, by its name."""
-    found, name = _sprites(game, path), os.path.basename(path)[:-4]
+    name = os.path.basename(path)[:-4]
+    found = _sprites(game, path, {name.lower()})
     hit = found.get(name) or next((p for n, p in found.items() if n.lower() == name.lower()), None)
     if hit is None:
         raise ValueError(f"{name} is stored in a form that is not read yet")
@@ -46,9 +48,9 @@ def _one(game: PixelGame, path: str) -> Image.Image:
 
 def _sheet(game: PixelGame, paths: list) -> Image.Image:
     """The poses of a figure side by side, in the order of their names; each in a cell as large as the largest."""
-    found = _sprites(game, paths[0])
     names = {os.path.basename(p)[:-4].lower() for p in paths}
-    poses = [rgba(p) for n, p in sorted(found.items()) if n.lower() in names] or [rgba(p) for _n, p in sorted(found.items())]
+    found = _sprites(game, paths[0], names)
+    poses = [rgba(p) for n, p in sorted(found.items()) if n.lower() in names] or [rgba(p) for _n, p in sorted(_sprites(game, paths[0]).items())]
     if not poses:
         raise ValueError("stored in a form that is not read yet")
     w, h = max(p.width for p in poses), max(p.height for p in poses)
@@ -142,12 +144,44 @@ def backgrounds(game: PixelGame):
                 yield Picture(key if start.startswith("Battle") else f"{os.path.basename(folder)}_{key}".lower(), "", group, lambda p=path: _one(game, p))
 
 
-def effects(_game: PixelGame):
-    """Battle effects are stored packed (DXT, BC7, ETC) and are not read yet."""
-    return iter(())
+def _any(game: PixelGame, path: str) -> Image.Image:
+    """The sprite of a picture file, or the picture as it is stored where no sprite was cut from it."""
+    try:
+        return _one(game, path)
+    except ValueError:
+        return _stored(game, path, False)
 
 
-KINDS = {"characters": characters, "monsters": monsters, "tilesets": tilesets, "backgrounds": backgrounds, "effects": effects, "interface": effects}
+#: where the pictures of battle effects lie, below ``Assets/GameAssets``
+EFFECTS = ("Common/Res/Effects/", "Serial/Res/Effects/", "Common/Res/Battle/", "Serial/Res/Battle/Effect")
+#: what the other kinds show
+SHOWN = tuple(("Serial/Res/" + s).lower() for s in ("Chara/Map/", "Chara/Battle/", "Chara/Face/", "Battle/BattleWeapon/", "Battle/battle_shield/", "Battle/Monster/", "Battle/Background/",
+                                                    "Map/Map_Far/", "Map/Map_Near/"))
+
+
+def _others(game: PixelGame, of_battle: bool):
+    """Every picture that no other kind shows, under the folder it lies in."""
+    root, effect = "assets/gameassets/", tuple(s.lower() for s in EFFECTS)
+    for key, path in sorted(game.files.paths.items()):
+        at = key.removeprefix(root)
+        if not key.endswith(".png") or at == key or at.startswith(SHOWN) or re.match(r"serial/res/map/map_\d+/", at) or at.startswith(effect) != of_battle:
+            continue
+        folder, name = os.path.split(path[len(root):-4])
+        folder = re.sub(r"^(Common|Serial)/|\bRes/|/Textures|/Sprites$", "", folder)
+        yield Picture(f"{folder}_{name}".replace("/", "_").lower(), "", "/".join(folder.split("/")[:1 if folder.startswith("Gallery") else 2]), lambda p=path: _any(game, p))
+
+
+def effects(game: PixelGame):
+    """The pictures that battle effects are put together from; how they move is not read."""
+    return _others(game, True)
+
+
+def interface(game: PixelGame):
+    """Windows, icons, buttons, small maps, the gallery of paintings, skies of the worlds and all else that no other page shows."""
+    return _others(game, False)
+
+
+KINDS = {"characters": characters, "monsters": monsters, "tilesets": tilesets, "backgrounds": backgrounds, "effects": effects, "interface": interface}
 
 
 def pictures(game: PixelGame, kind: str):

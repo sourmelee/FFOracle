@@ -10,20 +10,21 @@ One dot of the game is one dot of the PNG. Not drawn: water that moves, far grou
 import argparse, collections, math, os, struct, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import pr_bundle, pr_game  # noqa: E402
+import pr_bundle, pr_game, pr_textures  # noqa: E402
 from pr_game import LAYERS  # noqa: E402
 
-FORMATS = {1: 'Alpha8', 3: 'RGB24', 4: 'RGBA32', 5: 'ARGB32', 10: 'DXT1', 12: 'DXT5', 25: 'BC7', 34: 'ETC', 47: 'ETC2 with alpha', 64: 'ETC with alpha, crunched'}
+FORMATS = {1: 'Alpha8', 3: 'RGB24', 4: 'RGBA32', 5: 'ARGB32', **pr_textures.NAMES}
 FLIP_X, FLIP_Y, TURN = 0x80000000, 0x40000000, 0x20000000
 
 
-class Packed(ValueError): """A picture in a form that is not read yet."""
+class Packed(ValueError): """A picture in a form that is not read (crunched)."""
 
 
 def lines(width, height, form, data):
     """The rows of a picture as the maker sees them, uppermost first, four bytes a dot."""
     if form == 4: raw, n = data, 4 * width
     elif form == 3: raw = bytearray(4 * width * height); raw[0::4], raw[1::4], raw[2::4], raw[3::4] = data[0::3], data[1::3], data[2::3], b'\xff' * (width * height); raw = bytes(raw); n = 4 * width
+    elif form in pr_textures.BLOCKS: raw = pr_textures.rgba(form, width, height, data); n = 4 * width
     else: raise Packed('pictures stored as %s are not read' % FORMATS.get(form, form))
     if len(raw) != n * height: raise ValueError('%d bytes for %d by %d' % (len(raw), width, height))
     return [raw[n * y:n * (y + 1)] for y in range(height - 1, -1, -1)]
@@ -121,23 +122,38 @@ def inside(s):
     return out
 
 
-def sprites(b):
-    """{name: Picture} of a bundle: its sprites as the game cuts them, out of an atlas where they lie in one; without sprites its pictures. What is stored in a form that is not read is left out."""
-    out = {}; kept = {}; atlas = {}
+def pieces(b):
+    """{name: (sprite, how it lies in its picture)} of a bundle, read once; some bundles have two of one name: the second is called name~2."""
+    if not hasattr(b, 'pieces'):
+        out = {}; atlas = {repr(key): v for i, k in b.objects.items() if k == 687078895 for key, v in b.read(i)['m_RenderDataMap']}
+        for i, k in b.objects.items():
+            if k != 213: continue
+            s = b.read(i); name = s['m_Name']; n = 2
+            while name in out: name = '%s~%d' % (s['m_Name'], n); n += 1
+            out[name] = s, atlas.get(repr(s['m_RenderDataKey'])) or s['m_RD']
+        b.pieces = out
+    return b.pieces
 
-    def sheet(i):
-        if i not in kept: _n, w, h, form, data = b.picture(i); kept[i] = lines(w, h, form, data)
-        return kept[i]
 
-    for i, k in b.objects.items():
-        if k == 687078895:
-            for key, v in b.read(i)['m_RenderDataMap']: atlas[repr(key)] = v
-    for i, k in b.objects.items():
-        if k != 213: continue
-        s = b.read(i); d = atlas.get(repr(s['m_RenderDataKey'])) or s['m_RD']; r, whole, at = d['textureRect'], s['m_Rect'], d['textureRectOffset']
+def sheet(b, i):
+    """The dots of a picture of a bundle, row by row; the last four stay with it."""
+    if not hasattr(b, 'sheets'): b.sheets = {}
+    if i not in b.sheets:
+        _n, w, h, form, data = b.picture(i); rows = lines(w, h, form, data)
+        if len(b.sheets) > 3: del b.sheets[next(iter(b.sheets))]
+        b.sheets[i] = rows
+    return b.sheets[i]
+
+
+def sprites(b, only=None):
+    """{name: Picture} of a bundle: its sprites as the game cuts them (or those whose names are in ``only``), out of an atlas where they lie in one; without sprites its pictures. What is stored in a form that is not read is left out."""
+    out = {}
+    for name, (s, d) in pieces(b).items():
+        if only is not None and name not in only: continue
+        r, whole, at = d['textureRect'], s['m_Rect'], d['textureRectOffset']
         turned = d['settingsRaw'] >> 2 & 15                                       # 1 mirrored, 2 upside down, 3 both; 4 (a quarter turn) does not occur
         if d['texture']['m_FileID'] or turned > 3: raise ValueError('sprite %s: turned by a quarter, or its picture lies elsewhere' % s['m_Name'])
-        try: rows = sheet(d['texture']['m_PathID'])
+        try: rows = sheet(b, d['texture']['m_PathID'])
         except Packed: continue
         x, y = math.floor(r['x'] + .01), math.floor(r['y'] + .01); w, h = math.ceil(r['x'] + r['width'] - .01) - x, math.ceil(r['y'] + r['height'] - .01) - y; W, H = round(whole['width']), round(whole['height']); left, low = math.floor(at['x'] + .01), math.floor(at['y'] + .01); cut = [x_[4 * x:4 * (x + w)] for x_ in rows[len(rows) - y - h:len(rows) - y]]; empty = bytes(4 * W)
         if turned & 1: cut = [b''.join(c[i:i + 4] for i in range(4 * w - 4, -1, -4)) for c in cut]
@@ -150,13 +166,11 @@ def sprites(b):
                 new = bytearray(4 * W)
                 for a, z in keep.get(H - 1 - k, ()): new[4 * a:4 * z] = row[4 * a:4 * z]
                 rows[k] = bytes(new)
-        name = s['m_Name']; n = 2
-        while name in out: name = '%s~%d' % (s['m_Name'], n); n += 1                # some bundles have two of one name
         out[name] = Picture(rows)
-    if not out:
+    if not out and not pieces(b):
         for i, k in b.objects.items():
             if k == 28:
-                try: rows = sheet(i)
+                try: rows = sheet(b, i)
                 except Packed: continue
                 if rows: out[b.read(i)['m_Name']] = Picture(rows)
     return out

@@ -1,0 +1,442 @@
+{
+ "note": "What stands in a saved game of the Pixel Remasters: for each class that is written its fields in the order of the program. holds: the text in this field is JSON once more, of another class here; [x] a list ({\"target\": [...]}), {a:b} pairs ({\"keys\": [...], \"values\": [...]}). games: only in these. sure: NAME by the field's name alone, LOW a guess. Page: docs/games/pr-saves.md.",
+ "files": {
+  "slot": "slot{n}.sav",
+  "slots": "system_slot.sav",
+  "book": "PictureBook.sav",
+  "system": "System.sav"
+ },
+ "classes": {
+  "slot": {
+   "class": "Last.Management.SaveSlotData",
+   "is": "a saved game",
+   "fields": {
+    "id": {"is": "number of the slot: 1 to 20, 21 the game's own (auto), 22 the one that waits (quick save)"},
+    "pictureData": {"is": "the picture beside the slot: a PNG in base64"},
+    "userData": {"is": "party, things, counts", "holds": "user"},
+    "configData": {"is": "settings of this game", "holds": "config"},
+    "dataStorage": {"is": "flags and variables of the scripts", "holds": "storage"},
+    "mapData": {"is": "where the party stands", "holds": "map"},
+    "timeStamp": {"is": "when it was saved, as text"},
+    "playTime": {"is": "seconds played"},
+    "clearFlag": {"is": "1: saved after the end", "kind": "flag"},
+    "isCompleteFlag": {"is": "1: everything reached (GetCompleteFlag)", "kind": "flag"}
+   }
+  },
+  "user": {
+   "class": "Last.Data.User.UserSaveData",
+   "is": "party, things, counts",
+   "fields": {
+    "corpsList": {
+     "is": "who stands where in the party",
+     "holds": "[member]"
+    },
+    "corpsSlots": {
+     "is": "the same for each of several parties",
+     "holds": "{int:[member]}"
+    },
+    "ownedCharacterList": {
+     "is": "all who ever joined, with what they are and wear",
+     "holds": "[character]"
+    },
+    "releasedJobs": {
+     "is": "jobs that can be chosen",
+     "holds": "[int]",
+     "kind": "row:job"
+    },
+    "owendGil": {"is": "gil"},
+    "playTime": {"is": "seconds played"},
+    "normalOwnedItemList": {
+     "is": "things",
+     "holds": "[item]"
+    },
+    "importantOwendItemList": {
+     "is": "key items",
+     "holds": "[item]"
+    },
+    "normalOwnedItemSortIdList": {
+     "is": "order of the things in the menu, by content",
+     "holds": "[int]",
+     "kind": "row:content"
+    },
+    "currentArea": {"is": "name of the region: a line of the texts", "kind": "line"},
+    "currentLocation": {"is": "name of the place: a line of the texts", "kind": "line"},
+    "ownedTransportationList": {
+     "is": "ships, birds and what else carries the party",
+     "holds": "[transport]"
+    },
+    "owendCrystalFlags": {
+     "is": "crystals won, one after the other",
+     "holds": "[bool]"
+    },
+    "config": {"is": "settings once more, inside this part: empty where the settings are not written along", "sure": "LOW"},
+    "configData": {"is": "settings once more", "sure": "LOW"},
+    "warehouseItemList": {
+     "is": "things put into store",
+     "holds": "[item]"
+    },
+    "ownedKeyWaordList": {
+     "is": "FF2: words learned",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "ownedMagicList": {
+     "is": "magic owned",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "learnedAbilityList": {
+     "is": "abilities learned",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "escapeCount": {"is": "fights run away from"},
+    "battleCount": {"is": "fights"},
+    "corpsSlotIndex": {"is": "which of several parties is in use"},
+    "openChestCount": {"is": "chests opened"},
+    "ownedMagicStoneList": {
+     "is": "FF6: magicite owned",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "steps": {"is": "steps walked"},
+    "saveCompleteCount": {"is": "times saved", "sure": "NAME"},
+    "monstersKilledCount": {"is": "monsters defeated"},
+    "totalGil": {"is": "gil ever earned"},
+    "cheatSettingsData": {"is": "the boosts of the menu", "holds": "boosts"},
+    "isOpenedGameBoosterWindow": {"is": "the boosts were looked at", "kind": "flag"},
+    "winCount": {"is": "fights won", "games": [5]},
+    "wonderWandIndex": {"is": "Wonder Wand: which spell is next", "games": [5]},
+    "braveBladeReliefCount": {"is": "Brave Blade: escapes that were let pass", "games": [5], "sure": "NAME"},
+    "braveBladeEscapeCount": {"is": "Brave Blade: escapes that count", "games": [5]},
+    "isTakeOverBraveBladeEscapeCount": {"is": "Brave Blade: the count was carried over from an older save", "kind": "flag", "games": [5], "sure": "NAME"}
+   }
+  },
+  "member": {
+   "class": "Last.Data.User.CorpsSaveData",
+   "is": "a place in the party",
+   "fields": {
+    "id": {"is": "the place"},
+    "characterId": {"is": "who: id of a character of this save"}
+   }
+  },
+  "character": {
+   "class": "Last.Data.User.OwnedCharacterSaveData",
+   "is": "a character",
+   "fields": {
+    "id": {"is": "number of the character"},
+    "characterStatusId": {"is": "who it is", "kind": "row:character_status"},
+    "isEnableCorps": {"is": "can be put into the party", "kind": "flag"},
+    "jobId": {"is": "job", "kind": "row:job"},
+    "name": {"is": "name"},
+    "currentExp": {"is": "experience"},
+    "parameter": {"is": "HP, MP, what was added to the numbers, conditions", "holds": "numbers"},
+    "commandList": {
+     "is": "commands in the fight",
+     "holds": "[int]",
+     "kind": "row:command"
+    },
+    "abilityList": {
+     "is": "abilities and magic",
+     "holds": "[ability]"
+    },
+    "abilitySlotDataList": {
+     "is": "FF1, FF3: magic by its level",
+     "holds": "[circle]"
+    },
+    "jobList": {
+     "is": "jobs with their levels",
+     "holds": "[job]"
+    },
+    "equipmentList": {"is": "what is worn, by slot: 1 and 2 hands, then head, body and the rest", "holds": "{int:item}"},
+    "additionOrderOwnedAbilityIds": {
+     "is": "abilities in the order in which they came",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "sortOrderOwnedAbilityIds": {
+     "is": "abilities in the order of the menu",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "abilityDictionary": {
+     "is": "abilities by command",
+     "holds": "{int:[ability]}",
+     "kind": "row:command"
+    },
+    "skillLevelTargets": {"is": "FF2: experience of weapon skills, shield, evasion, magic evasion, arms", "holds": "{int:int}", "kind": "list:Last.Defaine.SkillLevelTarget"},
+    "learningAbilitys": {
+     "is": "abilities being learned",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "equipmentAbilitys": {
+     "is": "abilities put on",
+     "holds": "[int]",
+     "sure": "NAME"
+    },
+    "numberOfButtles": {"is": "fights taken part in", "sure": "NAME"},
+    "ownedMonsterId": {"is": "monster caught", "sure": "NAME"},
+    "magicStoneId": {"is": "FF6: magicite worn", "sure": "NAME"},
+    "magicLearningValue": {"is": "FF6: magic points earned while learning", "sure": "NAME"}
+   }
+  },
+  "numbers": {
+   "class": "Last.Data.User.PlayerCharacterParameterSaveData",
+   "is": "the numbers of a character",
+   "fields": {
+    "currentHP": {"is": "HP now"},
+    "currentMP": {"is": "MP now"},
+    "currentMpCountList": {"is": "FF1, FF3: how often magic of each level can still be cast", "holds": "{int:int}"},
+    "addtionalMaxMpCountList": {"is": "FF1, FF3: added to how often, by level", "holds": "{int:int}"},
+    "addtionalLevel": {"is": "added to the level"},
+    "addtionalMaxHp": {"is": "added to the highest HP: what levels and use brought"},
+    "addtionalMaxMp": {"is": "added to the highest MP: what levels and use brought"},
+    "addtionalPower": {"is": "added to strength"},
+    "addtionalVitality": {"is": "added to vitality"},
+    "addtionalAgility": {"is": "added to agility"},
+    "addionalWeight": {"is": "added to weight"},
+    "addtionalIntelligence": {"is": "added to intelligence"},
+    "addtionalSpirit": {"is": "added to spirit"},
+    "addtionalAttack": {"is": "added to attack"},
+    "addtionalDefense": {"is": "added to defense"},
+    "addtionalAbilityDefense": {"is": "added to magic defense"},
+    "addtionalAbilityEvasionRate": {"is": "added to the chance to evade magic"},
+    "addtionalMagic": {"is": "added to magic"},
+    "addtionalLuck": {"is": "added to luck"},
+    "addtionalAccuracyRate": {"is": "added to the chance to hit"},
+    "addtionalEvasionRate": {"is": "added to the chance to evade"},
+    "addtionalAbilityDisturbedRate": {"is": "added to how much armor disturbs magic"},
+    "addtionalCriticalRate": {"is": "added to the chance of a critical hit"},
+    "addtionalDamageDirmeter": {"is": "added to damage"},
+    "addtionalAbilityDefenseRate": {"is": "added to the share that magic defense takes away"},
+    "addtionalAccuracyCount": {"is": "added to the number of blows"},
+    "addtionalEvasionCount": {"is": "added to how often it evades"},
+    "addtionalDefenseCount": {"is": "added to how often it defends"},
+    "addtionalMagicDefenseCount": {"is": "added to how often it defends against magic"},
+    "currentConditionList": {
+     "is": "conditions",
+     "holds": "[int]",
+     "kind": "row:condition"
+    }
+   }
+  },
+  "ability": {
+   "class": "Last.Data.User.OwnedAbilitySaveData",
+   "is": "an ability or a spell",
+   "fields": {
+    "abilityId": {"is": "which", "kind": "row:ability"},
+    "contentId": {"is": "the same as a thing of the lists", "kind": "row:content"},
+    "skillLevel": {"is": "how far it is learned; FF2: experience of the spell", "sure": "NAME"}
+   }
+  },
+  "circle": {
+   "class": "Last.Data.User.OwnedAbilitySlotSaveData",
+   "is": "the magic of one level",
+   "fields": {
+    "level": {"is": "level"},
+    "slotInfo": {"is": "spell in each place", "holds": "{int:ability}"}
+   }
+  },
+  "item": {
+   "class": "Last.Data.User.OwnedItemSaveData",
+   "is": "a thing",
+   "fields": {
+    "contentId": {"is": "which", "kind": "row:content"},
+    "count": {"is": "how many"}
+   }
+  },
+  "job": {
+   "class": "Last.Data.User.OwnedJobSaveData",
+   "is": "a job",
+   "fields": {
+    "id": {"is": "which", "kind": "row:job"},
+    "level": {"is": "level"},
+    "currentProficiency": {"is": "points towards the next level"}
+   }
+  },
+  "transport": {
+   "class": "Last.Data.User.SaveTransportationData",
+   "is": "a ship or bird",
+   "fields": {
+    "id": {"is": "which", "kind": "row:transportation"},
+    "mapId": {"is": "on which map", "kind": "row:map"},
+    "enable": {"is": "there for the party", "kind": "flag"},
+    "timeStampTicks": {"is": "when it was last left, in ticks", "sure": "NAME"},
+    "position": {"is": "x, y, z"},
+    "direction": {"is": "looks to"}
+   }
+  },
+  "boosts": {
+   "class": "Last.Data.CheatSettingsData",
+   "is": "the boosts of the menu",
+   "fields": {
+    "isEnableEncount": {"is": "fights on the way", "kind": "flag"},
+    "expRate": {"is": "times experience"},
+    "gilRate": {"is": "times gil"},
+    "learningProficiencyRate": {"is": "FF2: times weapon skill", "sure": "NAME"},
+    "isHpIncreaseByFightCount": {"is": "FF2: HP grow by the number of fights", "kind": "flag"},
+    "abpRate": {"is": "times ABP"},
+    "magicProficiencyRate": {"is": "FF2: times spell skill", "sure": "NAME"},
+    "parameterUpRate": {"is": "FF2: times growth of the numbers", "sure": "NAME"},
+    "magicLearningProficiencyRate": {"is": "FF6: times magic points", "sure": "NAME"},
+    "jobProficiencyRate": {"is": "times job experience", "games": [3]}
+   }
+  },
+  "config": {
+   "class": "ConfigSaveData",
+   "is": "settings of this game",
+   "fields": {
+    "buttonType": {"is": "touch: kind of buttons"},
+    "battleModeIndex": {"is": "fight: wait or active"},
+    "battleSpeedIndex": {"is": "speed of the fight"},
+    "battleMessageSpeedIndex": {"is": "speed of the messages in the fight"},
+    "isCursorMemory": {"is": "the cursor remembers", "kind": "flag"},
+    "isKeepAutoBattle": {"is": "auto-battle stays on", "kind": "flag"},
+    "messageSpeed": {"is": "speed of the messages"},
+    "isLeftActionIcon": {"is": "touch: action on the left", "kind": "flag"},
+    "isLeftVirtualPad": {"is": "touch: pad on the left", "kind": "flag"},
+    "isLeftMenuCommand": {"is": "touch: menu on the left", "kind": "flag"},
+    "isLeftBattleCommand": {"is": "touch: commands on the left", "kind": "flag"},
+    "gamePadKeyConfigDictionary": {"is": "marked, but Unity does not write such a list: never there"},
+    "reequipIndex": {"is": "after a change of job: put on again how"},
+    "analogModeIndex": {"is": "analog stick"},
+    "isAutoDash": {"is": "dash by itself"}
+   }
+  },
+  "storage": {
+   "class": "Last.Interpreter.DataStorage/Records",
+   "is": "flags and variables of the scripts",
+   "fields": {
+    "scenario": {"is": "scenario flags: flag n is bit n % 32 of number n / 32"},
+    "treasure": {"is": "chests opened, the same way"},
+    "global": {"is": "variables that stay"},
+    "area": {"is": "variables of the region"},
+    "map": {"is": "variables of the map"},
+    "selected": {"is": "last answer to a question"},
+    "itemSelected": {"is": "last thing handed over"},
+    "transportation": {"is": "flags of ships and birds, the same way"}
+   }
+  },
+  "map": {
+   "class": "Last.Map.SaveMapData",
+   "is": "where the party stands",
+   "fields": {
+    "mapId": {"is": "map", "kind": "row:map"},
+    "pointIn": {"is": "entrance used"},
+    "transportationId": {"is": "aboard which", "kind": "row:transportation"},
+    "carryingHoverShip": {"is": "the airship carries the hovercraft", "kind": "flag"},
+    "playerEntity": {"is": "the leader on the map", "holds": "place"},
+    "companionEntity": {"is": "who walks along", "holds": "companion"},
+    "gpsData": {"is": "the small map", "holds": "gps"},
+    "moveCount": {"is": "steps since the last fight", "sure": "NAME"},
+    "subtractSteps": {"is": "steps taken off", "sure": "NAME"},
+    "telepoCacheData": {"is": "ways back for Teleport: map-entrance, one after the other with / between"},
+    "playableCharacterCorpsId": {"is": "who leads: place in the party"},
+    "timerData": {"is": "a clock that runs", "holds": "timer"},
+    "encountEnable": {"is": "fights on the way", "kind": "flag"},
+    "minimapEnable": {"is": "small map shown", "kind": "flag"},
+    "viewType": {"is": "0 as always, 1 seen from above", "games": [3, 5, 6]},
+    "currentSelectedPartyId": {"is": "which party is led", "games": [6]},
+    "otherPartyDataList": {
+     "is": "where the other parties stand",
+     "holds": "[[party]]",
+     "games": [6]
+    },
+    "partyPlayableCharacterCorpsId": {"is": "who leads each party", "games": [6]},
+    "fieldDefenseNpcEntityIDList": {"is": "defense on the map: who still stands", "games": [6], "sure": "NAME"},
+    "beastFieldEncountExchangeFlags": {"is": "Veldt: which groups of monsters were met, bit by bit", "games": [6], "sure": "NAME"},
+    "beastFieldEncountSeekGroupId": {"is": "Veldt: where the search goes on", "games": [6], "sure": "NAME"},
+    "rtsData": {"is": "defense on the map: who stands where", "games": [6], "sure": "NAME"}
+   }
+  },
+  "party": {
+   "class": "Last.Map.SaveMapPartyData",
+   "is": "where another party stands",
+   "fields": {
+    "mapId": {"is": "map", "kind": "row:map", "games": [6]},
+    "pointIn": {"is": "entrance used", "games": [6]},
+    "playerEntity": {"is": "its leader on the map", "holds": "place", "games": [6]},
+    "playableCharacterCorpsId": {"is": "who leads", "games": [6]}
+   }
+  },
+  "place": {
+   "class": "Last.Map.SaveEntityData",
+   "is": "a place on the map",
+   "fields": {
+    "position": {"is": "x, y, z"},
+    "direction": {"is": "looks to"}
+   }
+  },
+  "companion": {
+   "class": "Last.Map.SaveCompanionEntityData",
+   "is": "who walks along",
+   "fields": {
+    "position": {"is": "x, y, z"},
+    "direction": {"is": "looks to"},
+    "fieldCharacterAssetId": {"is": "figure"},
+    "scriptId": {"is": "script"},
+    "conditionTypeList": {"is": "conditions", "sure": "NAME"}
+   }
+  },
+  "gps": {
+   "class": "Last.Map.SaveGpsData",
+   "is": "the small map",
+   "fields": {
+    "mapId": {"is": "map", "kind": "row:map"},
+    "areaId": {"is": "region"},
+    "gpsId": {"is": "point", "sure": "NAME"},
+    "width": {"is": "width", "sure": "NAME"},
+    "height": {"is": "height", "sure": "NAME"},
+    "transportationId": {"is": "aboard which", "kind": "row:transportation", "games": [3, 4, 6]}
+   }
+  },
+  "timer": {
+   "class": "Last.Map.SaveTimerData",
+   "is": "a clock that runs",
+   "fields": {
+    "requiredSeconds": {"is": "seconds in all"},
+    "elapsedSeconds": {"is": "seconds gone"},
+    "updateStateList": {"is": "when it runs: on the map, in a fight and so on"},
+    "scriptNameList": {"is": "scripts at its end"},
+    "isDisplayUI": {"is": "shown", "kind": "flag"}
+   }
+  },
+  "book": {
+   "class": "Last.Systems.Save.PictureBookSaveData",
+   "is": "the library, for all saved games together",
+   "fields": {
+    "scenarioFlags": {
+     "is": "scenario flags that open its pages",
+     "holds": "[int]"
+    },
+    "monsterDefeats": {"is": "how often each monster was defeated", "holds": "{int:int}", "kind": "row:monster"},
+    "totalSubjugationCount": {"is": "monsters defeated in all"}
+   }
+  },
+  "system": {
+   "class": "SystemSaveData",
+   "is": "settings of the program, for all saved games together",
+   "fields": {
+    "language": {"is": "language", "kind": "list:Last.Data.Parameters.Language"},
+    "fontType": {"is": "letters: new or old", "kind": "list:Last.Management.FontManager/FontType"},
+    "gamePadKeySettings": {"is": "buttons of the pad"},
+    "keyboardKeySettings": {"is": "keys"},
+    "mouseKeySettings": {"is": "buttons of the mouse"},
+    "screenMode": {"is": "window or whole screen"},
+    "resolutionWidth": {"is": "width"},
+    "resolutionHight": {"is": "height"},
+    "isLeftActionIcon": {"is": "touch: action on the left"},
+    "isLeftVirtualPad": {"is": "touch: pad on the left"},
+    "isLeftMenuCommand": {"is": "touch: menu on the left"},
+    "isLeftBattleCommand": {"is": "touch: commands on the left"},
+    "isAnalogMode": {"is": "analog stick", "kind": "flag"},
+    "brightness": {"is": "brightness"},
+    "masterVolume": {"is": "loudness"},
+    "bgmVolume": {"is": "songs"},
+    "seVolume": {"is": "sounds"},
+    "bgmType": {"is": "songs: new or as they were"}
+   }
+  }
+ }
+}

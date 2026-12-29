@@ -63,15 +63,15 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
 #: the six Pixel Remasters, one engine
 REMASTERS = tuple(f"ff{n}pr" for n in range(1, 7))
 #: those whose menus are pictures of their own
-WITH_INTERFACE = ("ff3nds", "ff3psp", "ff4nds", "ff7psx", "ff8psx", "ff9psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+WITH_INTERFACE = ("ff3nds", "ff3psp", "ff4nds", "ff7psx", "ff8psx", "ff9psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone", *REMASTERS)
 #: those whose files may hold saved games
-WITH_SAVES = ("ff3nds", "ff4nds", "ff1msx", "ff1imode", "ff2imode")
+WITH_SAVES = ("ff3nds", "ff4nds", "ff1msx", "ff1imode", "ff2imode", *REMASTERS)
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose own battle program runs on the bench of a console, figures and camera included
 WITH_STAGE = ("ff7psx", "ff8psx")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", "ff9psx", *REMASTERS)
+WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", "ff9psx")
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
 
@@ -149,7 +149,8 @@ VIEWS = (
     _view("battle", "Battle Sandbox", "Battle", ("Battle Sandbox", "sandbox.tab:BattleSandboxTab"),
           needs=("battle",), ffrk=[("Battle Calculator", "titles.ffrk.calculator:CalculatorTab")],
           ff3nds=[("Battle Sandbox", "titles.ff3nds.sandbox_tab:SandboxTab"), ("Battle Calculator", "titles.ff3nds.calculator:CalculatorTab")],
-          ff4nds=[("Battle Calculator", "titles.ff4nds.calculator:CalculatorTab")]),
+          ff4nds=[("Battle Calculator", "titles.ff4nds.calculator:CalculatorTab")],
+          **{family: [("Rules of Battle", ROMS[family] + "RulesTab")] for family in REMASTERS}),
     _view("cards", "Card Table", "Battle", needs=("cards",),
           ff8psx=[("Card Table", "titles.ff8psx.card_game:CardTab")], ff9psx=[("Card Table", "titles.ff9psx.card_game:CardTab")]),
 

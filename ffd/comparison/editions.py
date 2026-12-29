@@ -1284,7 +1284,7 @@ class PixelSide(RomSide):
     """A Pixel Remaster. The Steam and the Android version of a game number their rows, floors and scripts alike and know a text by the same key."""
     numbers = event_code = event_operands = "pixel"
     shared_code = False
-    KEY = re.compile(r"^\[([^\]]*)\] ")
+    KEY = re.compile(r"^\[([^\],]*)[^\]]*\] ")       # behind the key may stand the number of the old message
 
     def __init__(self, *args):
         super().__init__(*args)

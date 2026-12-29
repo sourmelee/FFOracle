@@ -234,5 +234,72 @@ class RetailTests(unittest.TestCase):
                     self.assertGreater(share, 0.15 if title == "Tapir" else 0.3)       # the rest is error handling, or another rule of the same routine; Tapir's is mostly left over from the fourth game
 
 
+
+class PageTests(unittest.TestCase):
+    """The page Rules of Battle: every rule in words, and to try."""
+
+    def test_every_rule_is_told_and_answers(self):
+        from ffd.titles.pixel import rules as page
+        told = 0
+        for n in range(1, 7):
+            found = page.rules(n)
+            self.assertEqual(len(found), len(tool("pr_rules").RULES[n]))
+            self.assertEqual([page.GROUPS.index(r.group) for r in found], sorted(page.GROUPS.index(r.group) for r in found))
+            for rule in found:
+                self.assertGreater(len(rule.words), 100, (n, rule.title))
+                case = rule.case(1)
+                self.assertEqual(len(rule.inputs), len(case) - 1, (n, rule.title))
+                self.assertTrue(page.rows(case[0], (0,)))
+                spread = rule.spread(case, 20)
+                self.assertIn(sum(spread.values()), (1, 20))
+                page.in_short(rule, spread)
+                told += 1
+        self.assertEqual(told, 105)
+
+    def test_a_case_can_be_changed(self):
+        from ffd.titles.pixel import rules as page
+        rule = page.rules(1)[0]
+        self.assertEqual((rule.title, rule.inputs), ("one attack with a weapon", ("user", "target", "weapon")))
+        case = page.changed(page.changed(rule.case(0), (0, "attack"), 10), (1, "defense"), 500)
+        self.assertEqual((case[0]["attack"], case[1]["defense"], rule.case(0)[0]["attack"]), (10, 500, rule.case(0)[0]["attack"]))
+        for path, value in ((0, "critical"), 0), ((0, "multiplier"), 1), ((0, "speed"), 1), ((0, "accuracy"), 255), ((1, "evasion"), 0), ((0, "conditions"), []), ((1, "conditions"), []):
+            case = page.changed(case, path, value)
+        self.assertRegex(page.in_short(rule, rule.spread(case, 200)), r"^1 to 20, 1\.\d in the mean; a hit 99")            # a critical blow (1 in 201) goes through any armour
+        drawn = rule.answer(case)[1]
+        self.assertEqual([d[:2] for d in drawn[:2]], [(0, 201), (0, 11)])
+
+    def test_what_is_typed(self):
+        from ffd.titles.pixel.rules import changed, plain, rows, typed
+        self.assertEqual([typed("12", 3), typed("1.5", 3), typed("[1, 2]", []), typed("sword", "axe"), typed("1", False), typed("None", 4)], [12, 1.5, [1, 2], "sword", True, None])
+        for text, before in (("sword", 3), ("3", []), ("4", {}), ("[1]", "axe")):
+            with self.assertRaises(ValueError):
+                typed(text, before)
+        self.assertEqual(rows({"a": 1, "b": {"c": [2, 3]}, "d": [{"e": 4}], "f": {}}), [(("a",), 1), (("b", "c"), [2, 3]), (("d", 0, "e"), 4), (("f",), {})])
+        self.assertEqual(changed(({"a": (1, 2)}, 3), (0, "a"), (5, 6)), ({"a": (5, 6)}, 3))
+        self.assertEqual(plain("A **bold** [link](x.md) and\nmore `code`.\n\n1. One\n   goes on\n2. Two"), "A bold link and more code.\n\n1. One goes on\n2. Two")
+
+    def test_the_page_opens(self):
+        import tkinter as tk
+        from ffd.data.ffdata import FFData
+        from ffd.titles.pixel import views
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        try:
+            page = views.Pr2RulesTab(root, FFData())
+            page.on_data_change()
+            root.update()
+            self.assertEqual(page.rule.title, "one attack with a weapon")
+            self.assertIn("the program answered", page.which.cget("text"))
+            page.change((0, "attack") if "attack" in page.case[0] else (0, "speed"), "7")
+            self.assertIn("changed", page.which.cget("text"))
+            page._case(-1)
+            self.assertEqual(page.number, len(page.rule.kept) - 1)
+            self.assertTrue(page.answers.get_children())
+        finally:
+            root.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
