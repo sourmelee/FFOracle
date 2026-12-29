@@ -28,6 +28,8 @@ def map_title(game, number: int) -> str:
 
 def draw_objects(image, objects, tile, kinds):
     """A copy of ``image`` with a numbered box for each object; numbers follow the lists of the page."""
+    if hasattr(image, "overlay"):                  # a picture that is painted only where it is looked at
+        return image.overlay(lambda clear: draw_objects(clear, objects, tile, kinds))
     out = image.copy()
     draw = ImageDraw.Draw(out)
     for kind in kinds:

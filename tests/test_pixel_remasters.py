@@ -186,7 +186,7 @@ class EntryTests(unittest.TestCase):
         for n in pixel.NUMBERS:
             family, offered = f"ff{n}pr", editions.BY_KEY[pixel.STEAM[n]].capabilities
             labels = [page.label for view in registry.VIEWS if view.needs <= offered for page in view.other.get(family, ())]
-            self.assertEqual(labels, ["Extract", "Saves", "Maps", "Scripts", "Characters", "Monsters", "Tilesets", "Backgrounds", "Battle effects", "Interface", "Browser",
+            self.assertEqual(labels, ["Extract", "Saves", "Maps", "Scripts", "Characters", "Monsters", "Tilesets", "Backgrounds", "Battle effects", "Interface", "Effect Player", "Browser",
                                       "Battle Calculator", "Rules of Battle", "Text", "Music"])
             for view in registry.VIEWS:
                 for page in view.other.get(family, ()):

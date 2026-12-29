@@ -22,6 +22,10 @@ commit as the changelog entry.
 
 - **Final Fantasy Dimensions as a game module: the menu's hand and the game's descriptions.** `tools/ffd_module.py` writes `icons/hand.png` (cut from your own interface sheet) and a column `help` for magic, abilities, commands, items
   and jobs, which FFSeraph's module menu shows; item 0, the game's "nothing", has no name any more and no longer lies in a filled bag.
+- **Pixel Remasters: maps that move, and maps as the game shows them.** The Maps page draws water, the sea of a world, far and near grounds and the colour behind everything, which were left out until now, and *Play* moves them:
+  squares that change by the clock, colours that run (V, VI), water with its glints and falls, waves and rivers of the worlds, clouds and skies. Both picture programs of the game (water, sea) were written out and held against
+  their text in all six Android versions without a difference (FFSentinel `3a32d70`, `pr_moving.py`; a page of its own with the evidence). Doors and chests wait for their script and stand still. Worlds are painted only where you
+  look, some five pictures a second; floors under water are made while you watch, slower than the game, and then come again at its pace. A floor is shown as with the camera over its middle, which decides where a far ground lies.
 - **Effect Player for the six Pixel Remasters**: 2,317 effects in all, of abilities, weapons, items, conditions, scenes and maps, played from the game's own files: particles, solids, ribbons, sprites and clips, with the game's own picture program (written out from its text in the Android
   version and held against it, FFSentinel's `pr_effects.py`, `pr_effect_play.py`, `pr_shader.py`). A monster, a character and a ground of your choice stand in the picture: they flicker, light up, shake, walk and take their poses as the effect tells them. What happens when is listed
   beside it, an ability names its number in the first version, and a show can be saved as an animated PNG or GIF. How the engine moves a particle follows its description, and chance is ours.

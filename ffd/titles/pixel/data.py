@@ -10,6 +10,7 @@ import math
 import os
 from collections import Counter
 from functools import cached_property
+from itertools import count
 from typing import Dict, List, Optional
 
 from PIL import Image
@@ -45,7 +46,7 @@ class PixelGame:
         self.key, self.path, self.files = key, str(folder), files or self.reader.Game(str(folder))
         self.number, self.title, self.platform = self.files.number, TITLES[self.files.number], self.files.platform
         self.languages = self.reader.LANGS
-        self._images, self._objects, self._floors_read = {}, {}, {}
+        self._images, self._objects, self._floors_read, self._living = {}, {}, {}, {}
 
     # ----------------------------------------------------------- the build
     @cached_property
@@ -203,10 +204,16 @@ class PixelGame:
         return self._objects[number]
 
     def map_image(self, number: int):
-        """(image, dots a square): the layers of squares from the lowest up, a dot of the game a dot here. Water that moves, far grounds and
-        squares that move are not drawn (the first picture of a moving square is)."""
+        """(image, dots a square): a floor as the game shows it on entering, a dot of the game a dot here: squares, water, the sea of a world, far and near grounds, over the
+        colour behind everything. Without the game's file of picture programs, which hold numbers of the water, the squares alone."""
         if number not in self._images:
-            F = self.floor(number)
+            F, living = self.floor(number), self.living(number)
+            if living is not None and living.width * living.height > self.whole * 256:
+                from .moving import View
+                return View(living, 0.0, {}), F.tile                           # a world takes seconds to paint: only what is looked at
+            if living is not None:
+                self._keep(number, (Image.fromarray(living.paint(0.0)), F.tile))
+                return self._images[number]
             sheet, size = self.media.Sheet(self.files, self.floors[number][0], F.sheets), F.tile
             image, tiles = Image.new("RGBA", (F.width * size, F.height * size)), {}
             for layer in F.layers:
@@ -226,10 +233,53 @@ class PixelGame:
                 if layer.opacity != 1:
                     drawn.putalpha(drawn.getchannel("A").point(lambda a, o=layer.opacity: round(a * o)))
                 image = Image.alpha_composite(image, drawn)
-            if len(self._images) >= self.kept:
-                self._images.pop(next(iter(self._images)))
-            self._images[number] = (image, size)
+            self._keep(number, (image, size))
         return self._images[number]
+
+    def _keep(self, number, found):
+        if len(self._images) >= self.kept:
+            self._images.pop(next(iter(self._images)))
+        self._images[number] = found
+
+    # ------------------------------------------------- maps that move
+    map_rate = 15                          # pictures a second of a map at play
+    whole = 8192                           # squares up to which every picture of a floor at play is made whole; of larger ones, only what is looked at
+    memory = 300_000_000                   # bytes that such pictures may take
+
+    def living(self, number: int):
+        """A floor that can be painted at any moment, or ``None`` where the game's files do not suffice."""
+        if number not in self._living:
+            from .moving import LivingFloor
+            try:
+                found = LivingFloor(tool("pr_moving").Moving(self.files, *self.floors[number]))
+            except (FileNotFoundError, KeyError, StopIteration, ValueError):
+                found = None
+            if len(self._living) >= 3:
+                self._living.pop(next(iter(self._living)))
+            self._living[number] = found
+        return self._living[number]
+
+    def map_moves(self, number: int) -> str:
+        """What moves on a floor without a script, in words."""
+        living = self.living(number)
+        if living is None:
+            return ""
+        found = living.living.moves()
+        found["the sea"] = found.pop("sea of a world", 0)
+        words = [f"{found[k]} {label}" for k, label in (("squares that change", "squares that change"), ("squares with colours that run", "with colours that run"), ("squares of water", "squares of water"),
+                                                        ("grounds that run", "far or near ground(s)")) if found.get(k)] + ["the sea"] * found["the sea"]
+        return "moves: " + ", ".join(words) if words else ""
+
+    def map_motion(self, number: int, layers=(), state=None):
+        """The pictures of a floor, one after the other. A large one is painted only where the page looks at it."""
+        from .moving import View
+        living, marks = self.living(number), {}
+        dots = living.width * living.height
+        if dots > self.whole * 256:
+            for k in count():
+                yield View(living, k / self.map_rate, marks)
+        for k in range(max(2, min(100, self.memory // (3 * dots)))):
+            yield Image.fromarray(living.paint(k / self.map_rate))
 
     def notes(self, number: int) -> List[str]:
         G, F, row = self.files, self.floor(number), self.row(number)

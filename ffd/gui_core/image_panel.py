@@ -113,8 +113,9 @@ class ImagePanel(ttk.Frame):
         y1 = min(height,y0+(math.ceil(vh/z)+2)*n)
         if x1 <= x0 or y1 <= y0:
             return
-        display = self._img.crop((x0,y0,x1,y1))
-        if n != 1:                                         # every n-th pixel
+        painted = hasattr(self._img, "seen")               # a picture that is painted only where it is looked at
+        display = self._img.seen((x0,y0,x1,y1),n) if painted else self._img.crop((x0,y0,x1,y1))
+        if n != 1 and not painted:                         # every n-th pixel
             display = display.crop((0,0,math.ceil(display.width/n)*n,math.ceil(display.height/n)*n)).resize(
                 (math.ceil(display.width/n),math.ceil(display.height/n)),Image.Resampling.NEAREST)
         elif z != 1:

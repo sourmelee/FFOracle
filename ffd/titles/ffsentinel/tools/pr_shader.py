@@ -16,8 +16,8 @@ GLES3 = 9
 
 def shaders(folder):
     """{name: shader} of the bundle that holds the game's own picture programs."""
-    path = next(iter(glob.glob(os.path.join(glob.escape(folder), 'assets', 'assetpack', 'shaders_assets_all*'))), None)
-    if path is None: raise FileNotFoundError('no shaders_assets_all in ' + folder)
+    path = next(iter(glob.glob(os.path.join(glob.escape(folder), 'assets', 'assetpack', 'shaders_assets_all*')) + glob.glob(os.path.join(glob.escape(folder), '*', 'StreamingAssets', 'aa', 'StandaloneWindows64', 'shaders_assets_all*'))), None)
+    if path is None: raise FileNotFoundError('no shaders_assets_all in ' + str(folder))
     b = pr_bundle.Bundle(path); out = {}
     for i, kind in b.objects.items():
         if kind == 48: v = b.read(i); out[v['m_ParsedForm']['m_Name']] = v
@@ -85,8 +85,8 @@ def most(a, b): return b if a != a else a if b != b else max(a, b)
 def vec(n): return lambda *a: (lambda q: V(q * n if len(q) == 1 else q[:n]))(row(*a))
 
 
-TOOLS = {'V': V, 'Num': Num, 'pick': pick, 'vec2': vec(2), 'vec3': vec(3), 'vec4': vec(4), 'ivec2': lambda *a: V(int(x) for x in vec(2)(*a)), 'float': lambda x: Num(float(x)), 'int': int, 'fract': each(lambda x: x - math.floor(x)), 'floor': each(lambda x: float(math.floor(x))), 'trunc': each(lambda x: float(math.trunc(x))), 'abs': each(abs),
-         'min': each(least), 'max': each(most), 'clamp': each(lambda x, a, b: least(most(x, a), b)), 'sqrt': each(math.sqrt), 'dot': lambda a, b: Num(sum(x * y for x, y in zip(a, b))), 'exp2': each(lambda x: 2 ** x), 'log2': each(math.log2)}
+TOOLS = {'V': V, 'Num': Num, 'pick': pick, 'vec2': vec(2), 'vec3': vec(3), 'vec4': vec(4), 'ivec2': lambda *a: V(int(x) for x in vec(2)(*a)), 'float': lambda x: Num(float(x)), 'int': int, 'fract': each(lambda x: x - math.floor(x)), 'floor': each(lambda x: float(math.floor(x))), 'ceil': each(lambda x: float(math.ceil(x))), 'trunc': each(lambda x: float(math.trunc(x))), 'abs': each(abs),
+         'min': each(least), 'max': each(most), 'clamp': each(lambda x, a, b: least(most(x, a), b)), 'sqrt': each(math.sqrt), 'sin': each(math.sin), 'cos': each(math.cos), 'dot': lambda a, b: Num(sum(x * y for x, y in zip(a, b))), 'exp2': each(lambda x: 2 ** x), 'log2': each(math.log2)}
 
 
 def machine(text):
@@ -103,25 +103,25 @@ def machine(text):
         x = x.replace('&&', ' and ').replace('||', ' or '); x = re.sub(r'!!\((.*)\)', r'bool(\1)', x); x = re.sub(r'texture\((\w+), ', r'look("\1", ', x)
         while '?' in x:
             m = re.search(r'([^=?(]+|\([^()]*\))\s*\?\s*([^:]+)\s*:\s*(.+)$', x); x = x[:m.start()] + '((%s) if (%s) else (%s))' % (m.group(2), m.group(1), m.group(3))
-        x = re.sub(r'\b((?:u_xlat|vs_|_|SV_)\w*)\.([xyzw]{1,4})\b', r'pick(e["\1"],"\2")', x); x = re.sub(r'(look\("\w+", (?:[^()]|\([^()]*\))*\))\.([xyzw]{1,4})\b', r'pick(\1,"\2")', x); return re.sub(r'(?<!["\w])((?:u_xlat|vs_|_|SV_)\w*)\b(?!")', r'e["\1"]', x)
+        x = re.sub(r'\b((?:u_xlat|vs_|_|SV_|g_|phase)\w*)\.([xyzw]{1,4})\b', r'pick(e["\1"],"\2")', x); x = re.sub(r'(look\("\w+", (?:[^()]|\([^()]*\))*\))\.([xyzw]{1,4})\b', r'pick(\1,"\2")', x); return re.sub(r'(?<!["\w])((?:u_xlat|vs_|_|SV_|g_|phase)\w*)\b(?!")', r'e["\1"]', x)
     code = ['def run(e, look):']
     for x in lines:
         m = re.match(r'if\((\w+)\)\{discard;\}', x)
         if m: code.append(' if e["%s"]: return None' % m.group(1)); continue
         m = re.match(r'(\w+)(?:\.([xyzw]+))? = (.*);$', x)
         if not m: raise ValueError('not understood: ' + x)
-        name, bits, right = m.groups(); code.append(' store(e, "%s", "%s", %s)' % (name, bits, spoken(right)) if bits else ' e["%s"] = %s' % (name, spoken(right)))
+        name, bits, right = m.groups(); wide.setdefault(name, 4); code.append(' store(e, "%s", "%s", %s)' % (name, bits, spoken(right)) if bits else ' e["%s"] = %s' % (name, spoken(right)))
     code.append(' return e["SV_Target0"]'); space = {**TOOLS, 'store': store}; exec('\n'.join(code), space)
-    def go(n, c, look, uv, tint, clock):
-        e = {k: V((0.0,) * w) if w > 1 else Num(0) for k, w in wide.items()}; e['vs_TEXCOORD0'], e['vs_COLOR0'], e['_Time'], e['SV_Target0'] = V(uv), V(tint), V((clock / 20, clock, 2 * clock, 3 * clock)), V((0.0,) * 4)
+    def go(n, c, look, uv, tint, clock, more=None):
+        e = {k: V((0.0,) * w) if w > 1 else Num(0) for k, w in wide.items()}; e['vs_TEXCOORD0'], e['vs_COLOR0'], e['SV_Target0'] = V(uv), V(tint), V((0.0,) * 4); e['_Time'] = e['g_Time'] = V((clock / 20, clock, 2 * clock, 3 * clock)); e.update({k: V(v) for k, v in (more or {}).items()})
         for k, kind in kinds.items():
-            if kind != 'sampler2D' and k != '_Time': e[k] = V(c[k]) if kind == 'vec4' else int(n[k]) if kind == 'int' else Num(n[k])
+            if kind != 'sampler2D' and k not in e: e[k] = V(c[k]) if kind == 'vec4' else int(n[k]) if kind == 'int' else Num(n[k])
         return space['run'](e, lambda name, at: V(look(name, *at)))
     return go
 
 
 NUMBERS = ('_TileX _TileY _BaseOffsetX _BaseOffsetY _BaseScrollX _BaseScrollY _MTileX _MTileY _MOffsetX _MOffsetY _MaskScrollX _MaskScrollY _NTileX _NTileY _NOffsetX _NOffsetY _NoiseScale _NoiseScrollX _NoiseScrollY _Emission _AEmission _AlphaEdgeMin _AlphaEdgeMax '
-           '_CutOffThreshold _Edge _DissolveOffset _ElapsedSec').split()
+           '_CutOffThreshold _Edge _DissolveOffset _ElapsedSec _Rspeed _GradientTexSpeed _GradientTexBlend').split()
 
 
 def check(folder, tries=200, seed=1):
@@ -130,14 +130,15 @@ def check(folder, tries=200, seed=1):
     r = random.Random(seed); count = dots = bad = 0; seen = set(); worst = 0.0
     def look(name, u, v): a = math.sin(12.9898 * u + 78.233 * v + len(name)); return tuple(abs(math.sin(a * k)) for k in (1.3, 2.1, 3.7, 4.9))
     for keys, text in variants(shaders(folder)['Last/LastEffectMaster']):
-        run = machine(text); count += 1; seen |= keys
+        run = machine(text); count += 1; seen |= keys; flips = '_FlipX' in text
         for _ in range(tries):
             n = {k: r.uniform(-1, 1.5) for k in NUMBERS}; n['_Edge'], n['_CutOffThreshold'] = r.uniform(.1, 1), r.uniform(0, .5); n['_AlphaEdgeMax'] = n['_AlphaEdgeMin'] + r.uniform(.1, 1); n['_AEmission'], n['_Emission'] = r.uniform(0, 1), r.uniform(0, 1)
-            n.update(_BuiltInTime=r.randint(0, 1), _PixelScale=r.choice((8, 16, 32)), _ColorReductionLevel=r.randint(2, 9), _AlphaReductionLevel=r.randint(2, 9)); c = {k: tuple(r.random() for _ in range(4)) for k in ('_GradientWhiteColor', '_GradientBlackColor', '_AlphaEdgeColor')}
+            n.update(_BuiltInTime=r.randint(0, 1), _PixelScale=r.choice((8, 16, 32)), _ColorReductionLevel=r.randint(2, 9), _AlphaReductionLevel=r.randint(2, 9), _FlipX=float(r.randint(0, 1) if flips else 0)); c = {k: tuple(r.random() for _ in range(4)) for k in ('_GradientWhiteColor', '_GradientBlackColor', '_AlphaEdgeColor', '_GradientTexBase')}
             uv, tint, clock = (r.random(), r.random()), tuple(r.uniform(.02, 1) for _ in range(4)), r.uniform(0, 5); a, b = run(n, c, look, uv, tint, clock), P.dot(keys, n, c, look, uv, tint, clock); dots += 1
+            if a is not None and any(x != x for x in a): continue                              # nothing divided by nothing, in the very middle of a ring
             if (a is None) != (b is None): bad += 1; continue
             if a is None: continue
-            d = max(abs(x - y) for x, y in zip(a, b)); worst = max(worst, d if d == d else 9); bad += not d < 1e-3
+            d = max(abs(x - y) for x, y in zip(a, b)); worst = max(worst, d); bad += not d < 1e-3
     return count, dots, bad, worst, sorted(seen)
 
 

@@ -68,6 +68,8 @@ def dots(k, n, c, tex, u, v, tint, clock):
     r, g, b, a = tint
     fract = lambda x: x - math.floor(x)
     now = clock if n.get("_BuiltInTime", 1) else n.get("_ElapsedSec", 0)
+    if n.get("_FlipX"):                       # FF6 alone
+        u = u + (1 - 2 * u) * n["_FlipX"]
     if "PIXELATE_ON" in k:
         s = int(n["_PixelScale"])
         u, v = np.floor(s * u) / s, np.floor(s * v) / s
@@ -83,7 +85,7 @@ def dots(k, n, c, tex, u, v, tint, clock):
     if "SCROLL_ON" in k:
         bu, bv = bu + fract(now * n["_BaseScrollX"]), bv + fract(now * n["_BaseScrollY"])
     p = take(tex.get("_MainTex"), bu * n["_TileX"], bv * n["_TileY"])
-    al = p[:, :3].mean(1) if "BASE_TO_ALPHA_ON" in k else p[:, 3]
+    al = p[:, :3].mean(1) if "BASE_TO_ALPHA_ON" in k else np.ones_like(p[:, 3]) if "GRADIENT_TEX_ON" in k else p[:, 3]
     if "MASK_ON" in k:
         mu, mv = mu + n["_MOffsetX"], mv + n["_MOffsetY"]
         if "MASK_SCROLL_ON" in k:
@@ -97,6 +99,7 @@ def dots(k, n, c, tex, u, v, tint, clock):
         al = np.clip(al - (1 - a), 0, 1)
     else:
         al = al * a
+    full = al                                 # the edge is found before the steps
     if "ALPHA_REDUCTION_ON" in k:
         s = int(n["_AlphaReductionLevel"])
         al = np.floor(al * s) / s
@@ -105,9 +108,14 @@ def dots(k, n, c, tex, u, v, tint, clock):
     if "GRDIENT_ON" in k:
         dark, light = (np.array(c[q][:3], np.float32) for q in ("_GradientBlackColor", "_GradientWhiteColor"))
         x = dark + (light - dark) * p[:, :1]
+    if "GRADIENT_TEX_ON" in k:
+        q, base = take(tex.get("_GradientTex"), p[:, 0] + n["_GradientTexSpeed"] * now / 20, np.full(len(p), .5))[:, :3], np.array(c["_GradientTexBase"][:3], np.float32)
+        x = base + n["_GradientTexBlend"] * (q - base)
+    if "RAMP_ON" in k:
+        x = take(tex.get("_RampTex"), p[:, 0] + n.get("_Rspeed", 0) * now / 20, np.full(len(p), .5))[:, :3]
     if "ALPHA_EDGE_ON" in k:
         s = n["_AlphaEdgeMax"] - n["_AlphaEdgeMin"]
-        s = _smooth((al - n["_AlphaEdgeMin"]) / s) if s else np.zeros_like(al)
+        s = _smooth((full - n["_AlphaEdgeMin"]) / s) if s else np.zeros_like(al)
         e = np.array(c["_AlphaEdgeColor"][:3], np.float32)
         x = e + (x - e) * s[:, None]
     x = x * (1 + n["_Emission"]) * (np.stack([r, g, b], 1) if isinstance(r, np.ndarray) else np.array([r, g, b], np.float32))

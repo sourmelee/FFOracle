@@ -648,6 +648,7 @@ def smooth(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
 def dot(k, n, c, tex, uv, tint, clock):
     """What the game's picture program (Last/LastEffectMaster) makes of one dot: (r, g, b, alpha), or None where it draws nothing. ``k`` the words that are switched on, ``n`` numbers, ``c`` colours, ``tex(name, u, v)`` a dot of a picture."""
     u, v = uv; r, g, b, a = tint; now = clock if n.get('_BuiltInTime', 1) else n.get('_ElapsedSec', 0)
+    if n.get('_FlipX'): u += (1 - 2 * u) * n['_FlipX']                                 # FF6 alone
     if 'PIXELATE_ON' in k: s = int(n['_PixelScale']); u, v = math.floor(s * u) / s, math.floor(s * v) / s
     if 'NOISE_ON' in k:
         x = tex('_NoiseTex', (u + n['_NOffsetX']) * n['_NTileX'] + fract(now * n['_NoiseScrollX']), (v + n['_NOffsetX']) * n['_NTileY'] + fract(now * n['_NoiseScrollY'])); s = n['_NoiseScale'] * ((1 - a) if 'SCALE_WITH_ALPHA_ON' in k else 1); u += (x[0] - .5) * s; v += (x[1] - .5) * s
@@ -655,7 +656,7 @@ def dot(k, n, c, tex, uv, tint, clock):
     if 'POLAR_ON' in k: x, y = 2 * (u - .5), 2 * (v - .5); u, v = math.atan2(y, x) * .159154937 + .5, math.sqrt(x * x + y * y)
     bu, bv = u + n['_BaseOffsetX'], v + n['_BaseOffsetY']
     if 'SCROLL_ON' in k: bu += fract(now * n['_BaseScrollX']); bv += fract(now * n['_BaseScrollY'])
-    p = tex('_MainTex', bu * n['_TileX'], bv * n['_TileY']); al = (p[0] + p[1] + p[2]) / 3 if 'BASE_TO_ALPHA_ON' in k else p[3]
+    p = tex('_MainTex', bu * n['_TileX'], bv * n['_TileY']); al = (p[0] + p[1] + p[2]) / 3 if 'BASE_TO_ALPHA_ON' in k else 1.0 if 'GRADIENT_TEX_ON' in k else p[3]
     if 'MASK_ON' in k:
         mu += n['_MOffsetX']; mv += n['_MOffsetY']
         if 'MASK_SCROLL_ON' in k: mu += fract(now * n['_MaskScrollX']); mv += fract(now * n['_MaskScrollY'])
@@ -664,11 +665,14 @@ def dot(k, n, c, tex, uv, tint, clock):
     if 'DISSOLVE_ON' in k: al = smooth((al - (1 - a)) / (a * n['_Edge']) if a * n['_Edge'] else 0.0) * n['_DissolveOffset']
     elif 'SUBTRACT_ON' in k: al = min(1.0, max(0.0, al - (1 - a)))
     else: al *= a
+    full = al                                                                      # the edge is found before the steps
     if 'ALPHA_REDUCTION_ON' in k: s = int(n['_AlphaReductionLevel']); al = math.floor(al * s) / s
     if 'CUTOFF_ON' in k and al < n['_CutOffThreshold']: return None
     x, y, z = p[:3]
     if 'GRDIENT_ON' in k: d, l = c['_GradientBlackColor'], c['_GradientWhiteColor']; x, y, z = (d[i] + (l[i] - d[i]) * p[0] for i in range(3))
-    if 'ALPHA_EDGE_ON' in k: s = n['_AlphaEdgeMax'] - n['_AlphaEdgeMin']; s = smooth((al - n['_AlphaEdgeMin']) / s) if s else 0.0; e = c['_AlphaEdgeColor']; x, y, z = e[0] + (x - e[0]) * s, e[1] + (y - e[1]) * s, e[2] + (z - e[2]) * s
+    if 'GRADIENT_TEX_ON' in k: q, base, s = tex('_GradientTex', p[0] + n['_GradientTexSpeed'] * now / 20, .5), c['_GradientTexBase'], n['_GradientTexBlend']; x, y, z = (base[i] + s * (q[i] - base[i]) for i in range(3))
+    if 'RAMP_ON' in k: x, y, z = tex('_RampTex', p[0] + n.get('_Rspeed', 0) * now / 20, .5)[:3]
+    if 'ALPHA_EDGE_ON' in k: s = n['_AlphaEdgeMax'] - n['_AlphaEdgeMin']; s = smooth((full - n['_AlphaEdgeMin']) / s) if s else 0.0; e = c['_AlphaEdgeColor']; x, y, z = e[0] + (x - e[0]) * s, e[1] + (y - e[1]) * s, e[2] + (z - e[2]) * s
     e = 1 + n['_Emission']; x, y, z = x * e * r, y * e * g, z * e * b
     if 'COLOR_REDUCTION_ON' in k: s = int(n['_ColorReductionLevel']); x, y, z = (math.floor(i * s) / s for i in (x, y, z))
     if 'PREMULTIPLYALPHA_ON' in k: x *= al; y *= al; z *= al

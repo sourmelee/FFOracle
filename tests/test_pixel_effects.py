@@ -16,16 +16,16 @@ from ffd.titles.pixel import effects
 
 STEAM = os.environ.get("FFPR_STEAM", "")
 WORDS = ("PIXELATE_ON", "NOISE_ON", "SCALE_WITH_ALPHA_ON", "POLAR_ON", "SCROLL_ON", "BASE_TO_ALPHA_ON", "MASK_ON", "MASK_SCROLL_ON", "DISSOLVE_ON", "SUBTRACT_ON", "ALPHA_REDUCTION_ON", "CUTOFF_ON",
-         "GRDIENT_ON", "ALPHA_EDGE_ON", "COLOR_REDUCTION_ON", "PREMULTIPLYALPHA_ON")
+         "GRDIENT_ON", "ALPHA_EDGE_ON", "COLOR_REDUCTION_ON", "PREMULTIPLYALPHA_ON", "GRADIENT_TEX_ON", "RAMP_ON")
 
 
 def material(r, mix=(5, 1), keys=None):
     """A made-up material with every number the picture program asks for."""
     n = {k: r.uniform(-1, 1.5) for k in tool("pr_shader").NUMBERS}
     n.update(_Edge=r.uniform(.1, 1), _CutOffThreshold=r.uniform(0, .5), _AEmission=r.random(), _Emission=r.random(), _BuiltInTime=1.0, _PixelScale=float(r.choice((8, 16))), _ColorReductionLevel=float(r.randint(2, 9)),
-             _AlphaReductionLevel=float(r.randint(2, 9)), _Src=float(mix[0]), _Dst=float(mix[1]), _AlphaMask=float(r.choice((14, 15))))
+             _AlphaReductionLevel=float(r.randint(2, 9)), _Src=float(mix[0]), _Dst=float(mix[1]), _AlphaMask=float(r.choice((14, 15))), _FlipX=float(r.random() < .3))
     n["_AlphaEdgeMax"] = n["_AlphaEdgeMin"] + r.uniform(.1, 1)
-    c = {k: tuple(r.random() for _ in range(4)) for k in ("_GradientWhiteColor", "_GradientBlackColor", "_AlphaEdgeColor")}
+    c = {k: tuple(r.random() for _ in range(4)) for k in ("_GradientWhiteColor", "_GradientBlackColor", "_AlphaEdgeColor", "_GradientTexBase")}
     return tool("pr_effects").Paint("made", frozenset(k for k in WORDS if r.random() < .3) if keys is None else frozenset(keys), n, c, {}, 0, -1)
 
 
@@ -38,7 +38,7 @@ class PaintTests(unittest.TestCase):
     def test_the_picture_program_on_many_dots(self):
         r, play = random.Random(4), tool("pr_effect_play")
         for turn in range(60):
-            q, pictures = material(r), {name: picture(r, r.random() < .5) for name in ("_MainTex", "_MaskTex", "_NoiseTex")}
+            q, pictures = material(r), {name: picture(r, r.random() < .5) for name in ("_MainTex", "_MaskTex", "_NoiseTex", "_GradientTex", "_RampTex")}
             u, v = (np.array([r.random() for _ in range(25)]) for _ in range(2))
             tint, clock = tuple(r.uniform(.05, 1) for _ in range(4)), r.uniform(0, 3)
             colour, alpha, drawn = effects.dots(q.keys, q.n, q.c, pictures, u, v, tint, clock)

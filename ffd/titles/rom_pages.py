@@ -469,7 +469,8 @@ class MapTab(_Rom, TabBase):
             self.note.config(text=self.moving.error or "nothing moves here")
             self._draw()
             return
-        self._turn = self.after(1000 // getattr(self.game, "map_rate", 30), self._show_next, n if image is None else n + 1)
+        pause = max(1000 // getattr(self.game, "map_rate", 30), int(1500 * getattr(image, "took", 0)))      # a picture painted as it is shown must leave time for the window
+        self._turn = self.after(pause, self._show_next, n if image is None else n + 1)
 
     def _still(self):
         if self._turn is not None:
