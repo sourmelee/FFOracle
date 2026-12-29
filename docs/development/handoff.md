@@ -302,6 +302,9 @@ on Linux). Not in it: battles, Trance, shops, people, texts. With it two faults 
 **Unreleased, 2026-12-29: Final Fantasy VIII as a game module** (owner: "in the same spirit as the FFVII module"). `tools/ff8_module.py`, in the Tool Runner beside VII's, builds through `tools/ff7_module.py` with FFSentinel's `ff8_module_tables.py` and recipe: four places of Dollet, joined
 by the ways the game's own fields have (tables `maps` and `exits`), eleven figures, 34 tables, look and sounds. Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, shops, cards, texts.
 
+**Unreleased, 2026-12-29: doors in the game modules** (owner: yes). From FFSentinel `f46c10f`: `module_ways.py` (Tool Runner `ffsentinel:module-ways`), the shared columns of `exits` in the builders of I, II, III, V (Android), VI and the Pixel Remasters. Checked: `test_tools_view`, `test_ff4_concord` (58 tests, 11 skipped without the owner's files; `TestModulesOfIAndII` with them).
+Open: the modules of IV and of V (Advance) have no exits; the worlds of III and VI; a map's second level of walls.
+
 **Unreleased, 2026-12-29: Final Fantasy and Final Fantasy II as game modules** (owner: yes). From FFSentinel `8af515a`: `ff1_module.py`, `ff2_module.py`, offered in the Tool Runner (`ffsentinel:ff1-module`, `ffsentinel:ff2-module`; fields filled from the
 Sources page). Checked: `tests/test_ff4_concord.py` (class `TestModulesOfIAndII`, with `FF_ANALYSIS_ROOT`: every table and map built and checked), `test_tools_view.py`; both modules walked in FFSeraph (branch `modules`, `ffb6e74`) on Linux. Not run on Windows.
 Next: scenes and rounding maps once the module format has them.

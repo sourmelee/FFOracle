@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Game modules have doors.** The module builders of Final Fantasy I, II, III (Famicom), V (Android), VI (Advance) and the six Pixel Remasters write their exits with the columns every module shares, so FFSeraph's test program walks through doors,
+  up stairs and out of towns, and says what a place is called. In V and VI Pixel Remaster a town is left by a script that asks which world it is: those ways are read out of the scripts. New in Advanced > Tool Runner: *Where the doors of a game module lead*,
+  which says how many maps one reaches. **Build a module again** to give it its doors. FFSentinel `f46c10f`.
 - **Final Fantasy Dimensions as a game module: levels and jobs.** `tools/ffd_module.py` names a character's own seven numbers as they are (HP, MP, strength, speed, vitality, intellect, mind; they were one or two columns off),
   the side a character belongs to and whether they have jobs, writes the table `outfits` (who looks how in which job: 101 rows) and the level a new game lets every job be mastered to (3, `start_job_cap`). New `tools/ffd_module_vectors.py`:
   test cases for FFSeraph's providers `ffd-levels` and `ffd-jobs`, the original program's own answers and the reference's on any module, and a small made-up module with jobs. **Build the module `ffd` again** for test programs from this day on.

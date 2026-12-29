@@ -441,6 +441,8 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**Doors of the game modules** (2026-12-29; `module_ways.py`, FFSentinel's `docs/modules/format.md`, "Ways between maps"; Tool Runner, *Where the doors of a game module lead*): the table `exits` of a module says in the same columns for every game which square leads where, what leads back and what is not there in a new game. Written by the builders of I, II, III (Famicom), V (Android), VI (Advance) and the Pixel Remasters; the modules of IV and of V (Advance) have no exits yet [HIGH: FFSeraph stands where the reference stands on routes of up to 20,000 steps in all eleven].
+
 **Final Fantasy and Final Fantasy II as game modules** (`ff1_module.py`, `ff2_module.py`, FFSentinel's `ff1-module.md` and `ff2-module.md`): `ff1-famicom` and `ff2-famicom`, built from the Famicom cartridges, a column `later` with the number of the
 later versions [HIGH: built, the format's checker passes, maps redrawn dot for dot, both walked in FFSeraph on Linux; not run on Windows]. Both have their world as a map. Walls by what a square does; witnesses not used for them: 681 of 682 and 1,209 of 1,211
 exits, 241 of 241 and 234 of 235 chests can be reached. Fields filled from the Sources page: the Japanese and the American cartridge and *Dawn of Souls*. Tests: `TestModulesOfIAndII` (with `FF_ANALYSIS_ROOT`). `ff1-pixel` and `ff2-pixel` are the same games from

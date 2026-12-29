@@ -67,7 +67,8 @@ def of_recipe(book, source):
 
 
 class Land:
-    """A map: its walls by the mark of every square, as packed."""
+    """A map: its walls by the mark of every square, as packed. `through`: walls stop nobody (the cheat of FFSeraph's window, G)."""
+    through = False
     def __init__(self, m):
         import module_check
         self.w, self.h = m['size']; self.marks = [[module_check.WALLS[c] for c in row] for row in m['walls']]; self.start = (m['start']['x'], m['start']['y'], module_check.FACINGS.index(m['start']['facing']))
@@ -79,6 +80,7 @@ class Land:
         """Whether one may step from x, y in the direction d: the field's own rule (CheckMovePass)."""
         i, j = x + STEPS[d][0], y + STEPS[d][1]
         if not self.inside(i, j): return False
+        if self.through: return True
         a, b = self.marks[y][x], self.marks[j][i]
         if b in (1, 2): return b == 2
         side = lambda v: v - 16 if v >= 16 else 15
@@ -202,11 +204,11 @@ class Ways:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('module', nargs='?'); ap.add_argument('--route', type=int, metavar='STEPS'); ap.add_argument('--out', metavar='FILE'); ap.add_argument('--rule', action='store_true'); ap.add_argument('--closed', action='store_true', help='name the ways that lead out of the module, and the maps one does not reach')
+    ap.add_argument('module', nargs='?'); ap.add_argument('--route', type=int, metavar='STEPS'); ap.add_argument('--out', metavar='FILE'); ap.add_argument('--rule', action='store_true'); ap.add_argument('--through', action='store_true', help='with walls that stop nobody'); ap.add_argument('--closed', action='store_true', help='name the ways that lead out of the module, and the maps one does not reach')
     a = ap.parse_args()
     if a.rule: print(RULE); return 0
     if not a.module: ap.error('the folder of a module is needed')
-    w = Ways(a.module)
+    Land.through = a.through; w = Ways(a.module)
     if a.route:
         lines = ['%d %d %d %d %d %d' % (what, row, x, y, facing, len(behind)) for what, (row, x, y, facing, behind) in w.route(a.route)]; text = ''.join(s + '\n' for s in lines)
         if a.out:
@@ -214,7 +216,7 @@ def main():
         else: sys.stdout.write(text)
         return 0
     seen, taken, closed, moved = w.atlas(); have = [i for i, r in enumerate(w.maps) if w.land(i)]
-    print('%s: from %s one reaches %d of %d maps on foot, by %d ways; %d ways one comes to lead out of the module; %d squares of arrival were blocked and moved' % (a.module, w.start, len(seen), len(have), len(taken), len(closed), len(moved)))
+    print('%s: from %s one reaches %d of %d maps %s, by %d ways; %d ways one comes to lead out of the module; %d squares of arrival were blocked and moved' % (a.module, w.start, len(seen), len(have), 'through walls' if a.through else 'on foot', len(taken), len(closed), len(moved)))
     if a.closed:
         for n in sorted(closed): e = w.exits[n]; print('  leads out: %s %d,%d -> %s' % (w.maps[e['map']]['map'], e['x'], e['y'], 'back, and nobody knows where to' if e['way'] == 1 else 'row %d' % e['to_map']))
         print('  not reached: ' + ' '.join(w.maps[i]['map'] for i in have if i not in seen))

@@ -88,6 +88,32 @@ def walks_told(builder):
     return n
 
 
+#: commands of a script that change nothing one sees of the way itself: sounds, songs, fades, flags, the places Teleport knows
+ASIDE = {'Nop', 'RemoveTelepoCache', 'AddTelepoCache', 'PlaySE', 'StopSE', 'PlayEnvSe', 'StopEnvSe', 'PlayBGM', 'StopBGM', 'FadeOut', 'FadeIn', 'ColorFade', 'Wait', 'SetFlag', 'ResetFlag'}
+
+
+def leads(g, script):
+    """(map, point, whether the places before are forgotten) when a script, run with no flag set, does nothing but lead to another map; else None."""
+    if not hasattr(g, '_ways_by_script'): g._ways_by_script = {}, {os.path.basename(p)[:-5].lower(): p for p in g.scripts()}
+    known, paths = g._ways_by_script
+    if script in known: return known[script]
+    known[script] = None; path = paths.get((g.rows('script').get(script, {}).get('script_name') or '').lower()); at = steps = forgets = 0
+    if not path: return None
+    try: commands = g.script(path).commands
+    except pr_game.NoScript: return None
+    while at < len(commands) and steps < 1000:
+        c = commands[at]; steps += 1; at += 1
+        if c.name == 'Branch':                                                # a flag or variable, 0 in a new game, beside a number or another one
+            v = c.whole[1] if len(c.words) < 3 or c.words[2] in ('', 'imm') else 0; how = {'\uff1d': v == 0, '=': v == 0, '\u2260': v != 0}.get(c.words[1])
+            if how is None: return None
+            if how: at = c.whole[2]
+        elif c.name == 'Jump': at = c.whole[0]
+        elif c.name == 'ChangeMap': known[script] = None if c.words and c.words[0] else (c.whole[0], c.whole[1], forgets); break      # with a script to go on with: a scene (III: the airship over the edge of the continent)
+        elif c.name not in ASIDE: break
+        elif c.name == 'RemoveTelepoCache': forgets = 1
+    return known[script]
+
+
 class Builder:
     def __init__(self, folder, languages=('en',)):
         self.cut = {}; self.g = pr_game.Game(folder); self.n = self.g.number; self.id = 'ff%d-pixel' % self.n; self.languages = languages; self.edition = 'pixel-remaster-' + ('steam' if self.g.platform.lower().startswith(('steam', 'windows')) else 'android')
@@ -167,13 +193,16 @@ class Builder:
                 elif k == CHEST: C.append({**one, 'item': num('content_id'), 'count': num('content_num'), 'flag': num('flag_id'), 'script': num('script_id')})
                 elif k in EVENTS: E.append({**one, **size, 'kind': k, 'script': num('script_id')})
                 elif k == POINT: A.append({**one, 'number': num('object_id'), 'facing': num('direction')})
+        for e in E:                                                          # towns of V and VI are left by a script that asks which world it is
+            to = leads(g, e['script']) if e['kind'] == 2 and not e['scene'] else None
+            if to: X.append({**{k: v for k, v in e.items() if k not in ('kind', 'script')}, 'to_map': numbered.get(to[0], -1), 'to_number': to[0], 'to_point': to[1], 'script': e['script'], 'forgets': to[2]})
         come = {}
         for a in A: come.setdefault((a['map'], a['number']), a)
         for x in X:
-            a = come.get((x['to_map'], x['to_point'])); x.update(to_x=a['x'] if a else 0, to_y=a['y'] if a else 0, way=0, facing_to={1: 0, 2: 3, 4: 1, 8: 2}.get(a['facing'], 4) if a else 4, there=int(not x['scene'] and bool(a)))
+            a = come.get((x['to_map'], x['to_point'])); x.update(to_x=a['x'] if a else 0, to_y=a['y'] if a else 0, way=2 * x.pop('forgets', 0), script=x.get('script', 0), facing_to={1: 0, 2: 3, 4: 1, 8: 2}.get(a['facing'], 4) if a else 4, there=int(not x['scene'] and bool(a)))
         about = "; level: the layer it is on (0 Bottom, 1 Ground, 2 Upper); scene: the part of the story's entity file that brings it, empty for what is always there"; ref = {'map': 'ref:maps', 'scene': 'text'}
         T['people'] = self.table('people', P, 'NPC and ShopNPC of each floor; picture: its asset; script: a row of the table script; facing as the game counts it' + about, {**ref, 'figure': 'ref:figures', 'picture': 'text'})
-        T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there, a row of arrivals, whose square and direction (1 north, 2 east, 4 south, 8 west) stand here as to_x, to_y, facing_to; there: 0 for those a part of the story brings; ' + module_ways.SAYS + about, {**ref, 'to_map': 'i32'})
+        T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; behind them the events whose script, with no flag set, does nothing but lead to another map (script: a row of the table script, else 0); to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there, a row of arrivals, whose square and direction (1 north, 2 east, 4 south, 8 west) stand here as to_x, to_y, facing_to; there: 0 for those a part of the story brings; ' + module_ways.SAYS + about, {**ref, 'to_map': 'i32'})
         T['chests'] = self.table('chests', C, 'TreasureBox of each floor; item: a row of items (kind 5 there: gil, count says how much)' + about, ref)
         T['events'] = self.table('events', E, 'what starts a script by itself: 2 an event, 8 a thing that opens, 9 a save point, 28 chance, 30 a switch' + about, ref)
         T['arrivals'] = self.table('arrivals', A, 'PointIn of each floor: number is what to_point of an exit names' + about, ref)

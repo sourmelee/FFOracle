@@ -331,8 +331,7 @@ TOOLS: List[Tool] = [
                'the folder that holds your modules (the module is written into ff1-pixel to ff6-pixel there), --out '
                'names the module\'s folder itself. Either lies outside every repository: the module is your game '
                'and stays on your machine (8 to 46 seconds, 25 to 110 MB without songs; songs take ffmpeg and '
-               'several minutes: --only leaves them out, --songs 5 builds five). FFSeraph walks III to VI now, I and '
-               'II once its list of rules has their twelve lines.' + RUN,
+               'several minutes: --only leaves them out, --songs 5 builds five). One walks from map to map in it.' + RUN,
          sources={'game': 'title:ff1-pr|title:ff2-pr|title:ff3-pr|title:ff4-pr|title:ff5-pr|title:ff6-pr'}),
     Tool('ffsentinel:ff3-concord', 'Final Fantasy III: a number in every version', 'Versions and modules',
          'Which monster, item, spell, job, battle, shop, map, chest, song and scene of the fan translation, '
@@ -472,6 +471,12 @@ TOOLS: List[Tool] = [
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',
          notes='Give the folder of a module. --pack OUT writes tables.ffmd; --read FILE reads one back.'),
+    Tool('ffsentinel:module-ways', 'Where the doors of a game module lead', 'Versions and modules',
+         'How many of its maps one reaches from where a module begins, by the ways of its table exits, and which ways lead out of it.',
+         'ffd/titles/ffsentinel/tools/module_ways.py',
+         notes='Give the folder of a module. --through: with walls that stop nobody, as the key G of FFSeraph\'s test program; '
+               '--closed names the ways that lead out of the module and the maps one does not reach; --rule prints the rule in words; '
+               '--route 5000 writes a walk that FFSeraph\'s own test follows step for step.'),
     # ---- verification --------------------------------------------------------------------
     Tool('tools/mutation_check.py', 'Mutation check', 'Verification',
          'Mutates the battle reference models and checks the ARM vectors catch every mutant.',
