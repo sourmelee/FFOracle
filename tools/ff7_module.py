@@ -11,11 +11,13 @@ dump and writes the module under the game's own names:
     FOLDER/module.json  ffseraph-game.txt  tables.ffmd
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/characters.json  figures.json
+    FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav
 
 That is what walking needs. The game's own tables come from ``--disc`` (a disc image of the PlayStation game, USA, or its folder of
 files), as FFSentinel's ``ff7_module_tables.py`` reads them from the kernel: characters, curves of growth, commands, attacks, items,
-weapons, armour, accessories and Materia, each column a field of the schema. The rules the module names read them (levels and equipment
-so far), so a module is not whole without them. Monsters, battles, shops and texts are not built yet.
+weapons, armour, accessories and Materia, each column a field of the schema; the look of its menus
+(the window's frame and colours, the hand) and their sounds, which the game's own sound program plays on FFSentinel's bench. The rules the module names read them (levels, equipment,
+Materia, the bag, what items and spells do outside battle), so a module is not whole without them. Monsters, battles, shops and texts are not built yet.
 The module is your game: write it outside every repository, such as ``modules/ff7`` beside FFSeraph. Nothing of Final Fantasy Dimensions
 is read or written. PATH is the app's data folder or an archive of it, as the window's Sources take it.
 """
@@ -148,13 +150,16 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> lis
     listed, sources = {"figures": "tables/figures.json"}, list(module["sources"])
     from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
     writer = ffsentinel.tool("ff7_module_tables")
-    if tables is not None:                                   # made-up tables bring a made-up look
+    if tables is not None:                                   # made-up tables bring a made-up look and sounds
         made, icons = tables, writer.made_up_look()[1] if "look" in tables else {}
+        heard = writer.made_up_sounds()[1] if "menu_sounds" in tables else {}
     else:                                                    # the game's own look: the window's colours, its frame and the hand from the disc
         g = ffsentinel.tool("ff7_psx").Game(str(disc))
         made = writer.tables(g)
         made["look"], icons = writer.look(g, book["look"])
+        made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
     writer.write_icons(str(out), icons)
+    writer.write_sounds(str(out), heard)
     who = made["characters"]
     for n, c in enumerate(book["characters"]):
         if n >= len(who["rows"]) or who["rows"][n]["name"] != c["name"]:

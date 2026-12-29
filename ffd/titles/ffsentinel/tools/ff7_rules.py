@@ -30,7 +30,8 @@ class Growth:
         self.gains = [g.fields('growth_steps', i)['gain'] for i in range(3)]
 
     def pair(self, curve, level):
-        p = self.at + 16 * curve + 2 * column(level); return self.b[p], self.b[p + 1] - 256 * (self.b[p + 1] > 127)
+        """Past level 100 (who joins a party of 99s may be brought to 101) the game reads on into the next curve; where a module's table ends, its own last pair stands for that."""
+        p = self.at + 16 * curve + 2 * column(level); p -= 2 * (p + 1 >= len(self.b)); return self.b[p], self.b[p + 1] - 256 * (self.b[p + 1] > 127)
 
     def experience(self, level):
         """All the experience a character needs to leave ``level`` (801B1320): the sum of c * i * i / 10, c from the column of this level."""

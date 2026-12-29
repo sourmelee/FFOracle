@@ -17,7 +17,7 @@ Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the d
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_psx as F
+import ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -53,9 +53,10 @@ REST = 1272, 2960, ({'at': 1275, 'name': 'unread_1275', 'type': 'u8'}, {'at': 29
 #: The bag, as a table any game can bring (read by the provider `items`): which tables' rows lie in it, from which number on, how many
 #: numbers, and how many of one the bag holds. VII counts items, weapons, armour and accessories in one row of numbers
 #: (docs/games/ff7-psx.md) [HIGH]; a number of the bag is 9 bits, how many 7 bits, FFFFh nothing (the schema's save.items) [HIGH];
-#: 99 of one is what the game lets a player have [MEDIUM: from play; the routine that adds an item is not read here].
+#: 99 of one is where the routine that adds to the bag stops (80025380) [HIGH].
 BAG = ('items', 0, 128, 99), ('weapons', 128, 128, 99), ('armour', 256, 32, 99), ('accessories', 288, 32, 99)
-NEUTRAL = {'look': (None, 'A game\'s own look of the menus: the window\'s colours, its frame and the hand in icons/, the inks', 'the provider of the slot look'), 'bag': ({'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, 'Which tables lie in the bag, and under which numbers', 'items'),
+NEUTRAL = {'menu_sounds': ({'event': 'text', 'sound': 'text'}, 'The sounds of the menu: what happens, and which file of sounds/ is heard', 'the provider of the slot look'),
+           'look': (None, 'A game\'s own look of the menus: the window\'s colours, its frame and the hand in icons/, the inks', 'the provider of the slot look'), 'bag': ({'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, 'Which tables lie in the bag, and under which numbers', 'items'),
            'starting_bag': ({'slot': 'u16', 'number': 'u16', 'count': 'u8'}, 'What the bag of a new game holds, place for place (from new_game.items)', 'items')}
 
 
@@ -124,6 +125,35 @@ def look(g, book):
     return {'table': 'look', 'source': source, 'columns': dict(LOOK), 'rows': [row]}, {f['icon']: (side, side, bytes(frame)), h['icon']: cut(*h['piece'], h['colours'])}
 
 
+#: what a menu can say happened: the hand moved, something was chosen, it cannot be, a page back, something was used, something was worn
+EVENTS = 'move', 'ok', 'refused', 'back', 'used', 'worn'
+
+
+def _menu_sounds(rows, source): return {'table': 'menu_sounds', 'source': source, 'columns': dict(NEUTRAL['menu_sounds'][0]), 'rows': [{'event': e, 'sound': s} for e, s in rows]}
+
+
+def menu_sounds(g, book):
+    """(the table `menu_sounds`, {name: WAV bytes}) as the recipe's part `menu_sounds` says: the sounds the menu's programs ask for by number
+    (tools/ff7_use.py --sounds) [HIGH], each played by the game's own sound program on the bench into the chip (tools/ff7_sound.py, Driver).
+    The chip's echo is left out: `used` and `worn` ask for it, so they end drier than in the game."""
+    source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'SOUND/EFFECT.ALL, INSTR.ALL and INSTR.DAT of the owner\'s disc, played by the game\'s own sound program'}
+    return _menu_sounds([(e, book[e]['sound']) for e in EVENTS if e in book], source), {name: spu.wav(ff7_sound.Driver(g).effect(n)) for name, n in {book[e]['sound']: book[e]['number'] for e in EVENTS if e in book}.items()}
+
+
+def made_up_sounds():
+    """Sounds of no game: short square tones, so many beats and so many dots of a wave a beat."""
+    def tone(*waves): return spu.wav([(v, v) for wide in waves for i in range(900) for v in [(1 if i // wide % 2 else -1) * (900 - i) * 4]], 22050)
+    return _menu_sounds([('move', 'cursor'), ('ok', 'cursor'), ('refused', 'refused'), ('back', 'back'), ('used', 'used'), ('worn', 'used')],
+                        {'game': 'example', 'edition': 'made up for this page', 'from': 'made up by tools/ff7_module_tables.py'}), {'cursor': tone(12), 'refused': tone(80, 80), 'back': tone(24), 'used': tone(20, 14, 9)}
+
+
+def write_sounds(folder, sounds):
+    """sounds/NAME.wav for each sound."""
+    os.makedirs(os.path.join(folder, 'sounds'), exist_ok=True)
+    for name, data in sounds.items():
+        with open(os.path.join(folder, 'sounds', name + '.wav'), 'wb') as f: f.write(data)
+
+
 def made_up_look():
     """A look of no game: a frame of two lines with cut corners, a pointer of three dots more a row, a window from green to violet."""
     n = 3; side = 2 * n + 1; frame = bytearray(4 * side * side)
@@ -163,8 +193,8 @@ def neutral(made, bag=BAG, source=None):
 
 #: what reads them; the columns a provider needs are fixed with its code (roadmap M4, M5)
 READ_BY = {'characters': 'ff7-levels, ff7-limits', 'curves': 'ff7-levels', 'growth_steps': 'ff7-levels', 'commands': 'ff7-battle', 'attacks': 'ff7-battle, ff7-materia',
-           'items': 'items', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia',
-           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia', 'new_game_characters': 'the party of a new game, not built yet', 'new_game': 'ff7-materia (the stock); the rest waits'}
+           'items': 'items, ff7-use', 'weapons': 'ff7-equipment', 'armour': 'ff7-equipment', 'accessories': 'ff7-equipment', 'materia': 'ff7-materia', 'materia_effects': 'ff7-materia',
+           'magic_order': 'ff7-materia', 'element_bits': 'ff7-materia', 'magic_menu_orders': 'ff7-materia', 'starting_characters': 'ff7-levels, ff7-equipment, ff7-materia, ff7-use', 'new_game_characters': 'the party of a new game, not built yet', 'new_game': 'ff7-materia (the stock); the rest waits'}
 
 
 def kind(field):
@@ -320,7 +350,7 @@ def made_up(schema, seed=1):
         for row in out[name]['rows']:
             for column, table in (('weapon', 'weapons'), ('armour', 'armour'), ('accessory', 'accessories')):
                 if row[column] != 255 and row['who'] < 16: out[table]['rows'][row[column]]['characters'] |= 1 << row['who']
-    out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]
+    out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]; out['menu_sounds'] = made_up_sounds()[0]
     return out
 
 

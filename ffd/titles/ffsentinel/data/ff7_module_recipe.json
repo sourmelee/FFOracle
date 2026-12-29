@@ -27,7 +27,8 @@
    ],
    "resources": [
     "mp",
-    "items"
+    "items",
+    "ff7-use"
    ],
    "equipment": "ff7-equipment",
    "battle": "ff7-battle",
@@ -357,5 +358,14 @@
    "letters": 7,
    "colour": 1
   }
+ },
+ "menu_sounds": {
+  "about": "Which sound the menu's programs ask for by number when something happens (tools/ff7_use.py --sounds) [HIGH], and the file of sounds/ it becomes. Each is played by the game's own sound program (tools/ff7_sound.py, Driver); the chip's echo, which 263 and 447 ask for, is left out.",
+  "move": {"sound": "cursor", "number": 1},
+  "ok": {"sound": "cursor", "number": 1},
+  "refused": {"sound": "refused", "number": 3},
+  "back": {"sound": "back", "number": 4},
+  "used": {"sound": "used", "number": 263},
+  "worn": {"sound": "worn", "number": 447}
  }
 }

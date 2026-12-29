@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ff7_psx as F
 from ff1_psx_sound import wave, wav
 from ff7_psx import u16, u32
+import r3000, spu
 LANGUAGE = json.load(open(os.path.join(os.path.dirname(HERE), 'data', 'ff7_song_commands.json'), encoding='utf-8')); COMMANDS = {int(k, 16): (v['size'], v['words']) for k, v in LANGUAGE['commands'].items()}; LENGTHS = LANGUAGE['lengths']
 SIGNED = {0xA4: 1, 0xC0: 0, 0xC1: 0, 0xD8: 0, 0xD9: 0, 0xDC: 0}
 CLOCK = 33868800 / 8 / 0x43D1                            # how often a second the program looks: root counter 2 (8002988C)
@@ -235,6 +236,26 @@ class Sound:
                     q = b.find(b'AKAO', q + 4)
             return dict(sorted(out.items(), key=lambda e: e[0]))
         return self.g.kept('songs', find_all)
+
+
+class Driver:
+    """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py): what comes out is what its commands, envelopes,
+    slides and times make, not a description of them. Without the chip's echo."""
+    STEP = 44100 * 0x43D1 / 4233600                                             # samples between two steps of the program: root counter 2 counts 43D1h eighths of the clock
+
+    def __init__(self, g):
+        self.m = m = r3000.Machine(); m.load(0x80010000, g.main); m.r[28] = 0x80062D44; self.chip = spu.Spu(); m.io = self.chip.io; b = g.read('SOUND/INSTR.ALL')
+        self.chip.load(u32(b, 0), b[16:16 + u32(b, 4)]); m.write(0x80075F28, g.read('SOUND/INSTR.DAT')); m.write(0x80089580, g.read('SOUND/EFFECT.ALL'))      # as 8002988C leaves them
+        gp = m.at(0x80062D44); m.w[gp + 0x230 >> 2] = 0x80089580; m.w[gp + 0x240 >> 2] = 0x8008A580; m.call(0x800294BC)
+
+    def effect(self, number, longest=6.0):
+        """[(left, right)] at 44,100 a second of a sound, from its first sample to its last that is heard."""
+        m, chip = self.m, self.chip; m.h[m.at(0x8009A000) >> 1] = 0x30; m.w[m.at(0x8009A004) >> 2] = m.w[m.at(0x8009A008) >> 2] = number; m.call(0x8002DA7C); out = []; due = 0.0; begun = chip.begun
+        while len(out) < longest * 44100:
+            m.call(0x800308D4); due += self.STEP; n = int(due); due -= n; out += chip.run(n)
+            if chip.begun > begun and all(v.env.phase == 'off' for v in chip.voices) and len(out) > 44100 * .2: break
+        heard = [i for i, p in enumerate(out) if abs(p[0]) > 8 or abs(p[1]) > 8]
+        return out[heard[0]:heard[-1] + 1] if heard else []
 
 
 def check(g):

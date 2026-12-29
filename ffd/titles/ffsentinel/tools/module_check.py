@@ -146,6 +146,7 @@ def load(folder):
         if 'map' in start: need(start['map'] in all_maps, f'start.map: there is no map {start["map"]!r} in maps/')
     figures(folder, tables, start)
     look(folder, tables)
+    menu_sounds(folder, tables)
     return m, tables
 
 
@@ -319,6 +320,28 @@ def look(folder, tables):
     need(len(row['corners']) == 12, 'table look: corners are four colours of red, green and blue: top left, top right, bottom left, bottom right')
     for column in ('ink', 'ink_heading', 'ink_dim'): need(len(row[column]) == 3, f'table look: {column} is red, green and blue')
     need(len(row['ink_shadow']) in (0, 3), 'table look: ink_shadow is red, green and blue, or empty')
+
+
+#: what a menu can say happened (format.md, the table `menu_sounds`)
+EVENTS = 'move', 'ok', 'refused', 'back', 'used', 'worn'
+
+
+def menu_sounds(folder, tables):
+    """The table `menu_sounds` against the files in sounds/: plain WAV of 16 bits, one or two channels, as FFSeraph plays them."""
+    t = tables.get('menu_sounds')
+    if t is None: return
+    for column in ('event', 'sound'): need(t['kinds'].get(column) == ('text',), f'table menu_sounds: column {column} must be text')
+    told = [r['event'] for r in t['rows']]
+    for event in told: need(event in EVENTS, f'table menu_sounds: {event!r} is nothing a menu says ({", ".join(EVENTS)})')
+    need(len(set(told)) == len(told), 'table menu_sounds: an event has one sound')
+    for name in sorted({r['sound'] for r in t['rows']}):
+        need(FILE.match(name + '.wav') and not FFD_NAMES.match(name + '.wav'), f'table menu_sounds: {name!r} is not a name of a module')
+        path = os.path.join(folder, 'sounds', name + '.wav'); need(os.path.isfile(path), f'table menu_sounds: sounds/{name}.wav is not there')
+        with open(path, 'rb') as f: b = f.read()
+        need(len(b) > 44 and b[:4] == b'RIFF' and b[8:16] == b'WAVEfmt ' and struct.unpack_from('<I', b, 4)[0] == len(b) - 8, f'sounds/{name}.wav is not a WAV file')
+        kind, channels, rate, _bytes, step, bits = struct.unpack_from('<HHIIHH', b, 20)
+        need(struct.unpack_from('<I', b, 16)[0] == 16 and b[36:40] == b'data' and struct.unpack_from('<I', b, 40)[0] == len(b) - 44, f'sounds/{name}.wav: one part that says how it is written, one of samples, nothing else')
+        need(kind == 1 and bits == 16 and channels in (1, 2) and step == 2 * channels and 8000 <= rate <= 48000 and (len(b) - 44) % step == 0, f'sounds/{name}.wav must be plain samples of 16 bits, one or two channels, 8,000 to 48,000 a second')
 
 
 def figures(folder, tables, start):
@@ -568,6 +591,25 @@ def self_test():
         return edit
     for edit in (look_row(corner=2), look_row(inset=4), look_row(corners=[1, 2, 3]), look_row(ink=[1, 2]), look_row(ink_shadow=[1]), look_row(hand='nothing'), look_row(frame='fldchr13_0'),
                  lambda folder: os.remove(os.path.join(folder, 'icons', 'frame.png'))):
+        tried(edit=edit)
+    # --- the menu's sounds: known events, one each, files that are there and are plain WAV
+    def sound_row(k, **change):
+        def edit(folder):
+            path = os.path.join(folder, 'tables', 'menu_sounds.json')
+            with open(path, encoding='utf-8') as f: t = json.load(f)
+            t['rows'][k].update(change)
+            with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+        return edit
+
+    def sound_file(change):
+        def edit(folder):
+            path = os.path.join(folder, 'sounds', 'back.wav')
+            with open(path, 'rb') as f: b = bytearray(f.read())
+            with open(path, 'wb') as f: f.write(change(b))
+        return edit
+    def with_byte(at, v): return lambda b: b[:at] + bytes([v]) + b[at + 1:]
+    for edit in (sound_row(0, event='thunder'), sound_row(1, event='move'), sound_row(3, sound='nothing'), sound_row(3, sound='../back'), lambda folder: os.remove(os.path.join(folder, 'sounds', 'used.wav')),
+                 sound_file(lambda b: b[:-2]), sound_file(with_byte(34, 8)), sound_file(with_byte(20, 2)), sound_file(with_byte(22, 3)), sound_file(lambda b: b'')):
         tried(edit=edit)
     # --- what a provider reads: a table of the ruleset's that is gone, a column that is gone, a column of another kind
     def table_edit(name, change):
