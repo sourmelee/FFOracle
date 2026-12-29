@@ -15,6 +15,13 @@ import argparse, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind, plain
+import module_pictures
+FRONT = '.123'
+#: cell of a character's sheet: pose of the table at C0/CD6C. The walk: of each three the middle one stands [HIGH: looked at]. FIGHTS: the cartridge's own program, run on the bench, waits in C,
+#: walks in 6, 7, 8, strikes with D and then 6, casts and uses with F, falls to 9 and back in its leaps [HIGH]; A, B, E, 10, 11 by sight [MEDIUM]. FIELD by sight
+WALK = {'down': 1, 'down step': 0, 'down other step': 2, 'up': 4, 'up step': 3, 'up other step': 5, 'left': 7, 'left step': 6, 'left other step': 8}
+FIELD = {'fallen forward': 0x12, 'eyes shut': 0x13, 'waves': 0x1A, 'waves wide': 0x19}
+FIGHTS = {'waits': 0x0C, 'guards': 0x0A, 'strides': 6, 'strikes': 0x0D, 'kneels': 9, 'is hit': 0x0B, 'chants': 0x10, 'chants on': 0x11, 'arm raised': 0x0E, 'cheers': 0x0F, 'walks on': 8}
 
 EDITION = {'game': 'ff6', 'edition': 'gba-usa'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'tilesets', 'maps', 'music')
@@ -35,7 +42,7 @@ PLAN = """The recipe of the module `ff6-advance` (source: Final Fantasy VI Advan
   tables/maps            the 431 maps: place, file in maps/, song, the cartridge's map
   tables/people, triggers, exits, chests     what stands on each map (tools/ff6_script.py); an event is its place in the script area
   tables/texts           the 3,262 dialogues;  tables/songs: the 85 songs
-  maps/, tilesets/       the two planes of a map on sheets of its own squares, 16 dots; walls from the tile properties
+  maps/, tilesets/       every half of a map's three planes in the game's order with its colour mixing, on sheets of its own squares, each dot doubled; walls, and who stands before what, from the tile properties
   monsters/, faces/, figures/, music/     the game's pictures and its songs as MIDI
 
 Not in the module yet: battle grounds, the worlds, layer 3, scenes (the scripts themselves), songs with sound, Android's look."""
@@ -85,10 +92,9 @@ class Builder:
         files = self.named('monsters', [x['name'] for x in T['monsters']['rows']])
         for i, row in enumerate(T['monsters']['rows']): row['picture'] = files[i] + '.png'
         T['monsters']['columns']['picture'] = 'text'
-        people = self.named('party', [x['name'] for x in T['party_records']['rows'][:PARTY]]); side = (32, 48)
-        T['figures'] = self.table('figures', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'},
-                                  [{'name': n, 'cell_w': side[0], 'cell_h': side[1], 'foot_x': side[0] // 2, 'foot_y': side[1], 'walk': [1, 0, 1, 2], 'ticks': 3} for n in people],
-                                  'field sprites 0 to 13: poses 3-5 up, 0-2 down, 6-8 to the left of the table at C0/CD6C, each dot doubled; right is left turned round')
+        people = self.named('party', [x['name'] for x in T['party_records']['rows'][:PARTY]])
+        T['figures'] = self.table('figures', *module_pictures.table(people),
+                                  'field sprites 0 to 13, each a sheet as Dimensions lays its own out (tools/module_pictures.py): the poses of the table at C0/CD6C, each dot doubled')
         T['characters'] = self.table('characters', {'name': 'text', 'face': 'text', 'figure': 'ref:figures', 'record': 'ref:party_records'},
                                      [{'name': T['party_records']['rows'][i]['name'], 'face': n + '.png', 'figure': i, 'record': i, 'lead': i} for i, n in enumerate(people)], 'the fourteen who join for good: the first records, portraits and field sprites')
         taken = set(); rows = []
@@ -116,58 +122,70 @@ class Builder:
         return T
 
     # ---- maps
-    def planes(self, m):
-        """(width, height, [(tiles of a plane as wide and high as the first, its tileset's number)]) of a map, the plane behind first; None where it has no first plane."""
-        if m < 3: return None
-        r = self.r; i = r.map_info(m); w, h = i['sizes'][0]
-        try: first = r.layer(i['tilemaps'][0])
-        except Exception: return None
-        if not first or len(first) < w * h: return None
-        out = [(list(first[:w * h]), 0)]; n = i['tilemaps'][1]; rates = r.cut(r.at(0xFE44) + 8 * i['scroll'], 4)
-        try: second = r.layer(n) if n else b''
-        except Exception: second = b''
-        lw, lh = i['sizes'][1]
-        if second and len(second) >= lw * lh and len(set(second)) > 1:
-            ox, oy = i['offsets'][1] if rates[0] == 16 else (0, 0)
-            out.insert(0, ([second[(y + oy) % lh * lw + (x + ox) % lw] for y in range(h) for x in range(w)], 1))
-        return w, h, out
-
-    def has_map(self, m): return self.planes(m) is not None
+    def has_map(self, m):
+        if m < 3: return False
+        i = self.r.map_info(m)
+        try: first = self.r.layer(i['tilemaps'][0])
+        except Exception: return False
+        return bool(first) and len(first) >= i['sizes'][0][0] * i['sizes'][0][1]
 
     def walls(self, m, w, h, first):
         """Lines of walls from the properties of the first plane's tiles: closed where the low three bits of the first byte are all set."""
         p = self.r.properties(self.r.map_info(m)['tile_properties']); return [''.join('#' if p[first[y * w + x]] & 7 == 7 else '.' for x in range(w)) for y in range(h)]
 
+    def fronts(self, m, w, h, first):
+        """Lines of marks: whose upper part (bit 3 of the first byte) and lower part (bit 4) lies before the front halves of the planes: the program gives the figure's objects
+        priority 3 there instead of 2 (C0/4FAC, 7C3C) [HIGH]. Its upper object is 16 x 16 dots, the lower 16 x 8: rows 0 to 31 and 32 to 47 of a doubled figure."""
+        p = self.r.properties(self.r.map_info(m)['tile_properties']); return [''.join('.' if p[first[y * w + x]] & 7 == 7 else FRONT[p[first[y * w + x]] >> 3 & 3] for x in range(w)) for y in range(h)]
+
+    def composed(self, m):
+        """(width, height, layers, squares) of a map as the picture chip lays it (module_pictures.planes): the halves of the three planes in the console's order, mixed by the colour arithmetic at C0/FE00."""
+        import ff6_snes_media
+        r = self.r; i = r.map_info(m); T4, T2, P3 = r.map_tiles(i); pal = ff6_snes_media.colours(r.cut(r.at(0x2DC480) + 256 * i['palette'], 256)); w, h = i['sizes'][0]
+        maths, main, sub = r.cut(r.at(0xFE00) + 3 * i['maths'], 3); main |= 1; rates = r.cut(r.at(0xFE44) + 8 * i['scroll'], 4); tile = {}; halves = {}
+        for l in range(3):
+            n = i['tilemaps'][l]
+            if not n or not (main | sub) >> l & 1: continue
+            try: M = r.layer(n)
+            except Exception: continue
+            lw, lh = i['sizes'][l]; ox, oy = i['offsets'][l] if l == 0 or rates[2 * l - 2] == 16 else (0, 0); M = M + bytes(max(0, lw * lh - len(M)))
+            tile[l] = [M[(y + oy) % lh * lw + (x + ox) % lw] for y in range(h) for x in range(w)]; ts = None if l == 2 else r.tileset(i['tilesets'][l]); T = T2 if l == 2 else T4
+            for t in set(tile[l]):
+                corners = []
+                for q in range(4):
+                    if l == 2: f = t >> 6; e = ((t & 63) * 4 + (q ^ f)) | (P3[t & 63] & 0x1C) << 8 | i['bg3_priority'] << 13 | f << 14
+                    else: e = ts[t][q]
+                    corners.append((T[(e & 0x3FF) % len(T)], r.shade3(e >> 10 & 7) if l == 2 else (e >> 10 & 7) * 16, e >> 14 & 1, e >> 15 & 1, e >> 13 & 1))
+                halves[l, t] = module_pictures.halves(corners)
+        return (w, h, *module_pictures.planes(w, h, tile, halves, pal, maths, main, sub))
+
     def map_built(self, m, name, tilesets):
-        import ff5_snes_media as S
-        w, h, planes = self.planes(m); sheets = {}; number = {}; pal = None
-        for tiles, which in planes:
-            if which not in sheets: sheets[which], pal = self.r.tileset_image(m, which)
-            for t in tiles: number.setdefault((which, t), len(number) + 1)
-        names = []
-        for k in range(len(number) // 256 + 1):
-            mine = [(q, n) for q, n in number.items() if n // 256 == k]
-            if not mine: continue
-            rows = [bytearray(256) for _ in range(16 * (max(n % 256 for _q, n in mine) // 16 + 1))]
-            for (which, t), n in mine:
-                n %= 256; c = sheets[which]
-                for y in range(16): rows[n // 16 * 16 + y][n % 16 * 16:n % 16 * 16 + 16] = c.rows[t // 16 * 16 + y][t % 16 * 16:t % 16 * 16 + 16]
-            rows = [bytes(v for v in row for _ in (0, 1)) for row in rows for _ in (0, 1)]                      # each dot doubled: FFSeraph's field walks squares of 32
-            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 512, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); names.append('%s-%d' % (name, k + 1))
-        first = planes[-1][0]; walls = self.walls(m, w, h, first)
+        w, h, layers, squares = self.composed(m); names = module_pictures.tilesets(tilesets, name, squares)
+        first = self.r.layer(self.r.map_info(m)['tilemaps'][0]); walls = self.walls(m, w, h, first); front = self.fronts(m, w, h, first)
         if not any('.' in line for line in walls): walls = ['.' * w] * h
         y0, x0 = min((abs(x - w // 2) + abs(y - h // 2), y, x) for y in range(h) for x in range(w) if walls[y][x] == '.')[1:]
-        return {'map': name, 'size': [w, h], 'dots': 32, 'sheets': names, 'layers': [{'under': True, 'tiles': [[number[(which, tiles[y * w + x])] for x in range(w)] for y in range(h)]} for tiles, which in planes],
-                'walls': walls, 'start': {'x': x0, 'y': y0, 'facing': 'down'}}
+        return {'map': name, 'size': [w, h], 'dots': 32, 'sheets': names, 'layers': layers,
+                'walls': walls, **({'front': front} if any(set(line) != {'.'} for line in front) else {}), 'start': {'x': x0, 'y': y0, 'facing': 'down'}}
 
-    def walker(self, who):
-        """(width, height, rows, palette) of a walking sheet: rows up, down, left, right; columns: stands, strides, stands with the other arm; each dot doubled."""
-        c, pal = self.r.sprite(who); cell = lambda k, mirror: [bytes(reversed(c.rows[y][k * 16:k * 16 + 16])) if mirror else bytes(c.rows[y][k * 16:k * 16 + 16]) for y in range(24)]
-        rows = []
-        for first, mirror in ((3, False), (0, False), (6, False), (6, True)):
-            parts = [cell(first + k, mirror) for k in range(3)]
-            for y in range(24): line = b''.join(bytes(v for v in p[y] for _ in (0, 1)) for p in parts); rows += [line, line]
-        return 96, 192, rows, pal
+    def character(self, sprite, battle=True):
+        """The sheet of field sprite `sprite` (module_pictures.py), each dot doubled; None for a thing that does not walk. The party's sprites are the same in battle; what Dimensions has no cell for comes below."""
+        r = self.r; held = r.POSES_OF.get(r.sprite_span(sprite)[1] // 32, ())
+        if not set(range(9)) <= set(held): return None
+        pal = list(r.sprite_palette(sprite)) + [(0, 0, 0)] * 256; pose = lambda k: module_pictures.doubled([bytes(row) for row in r.frame(sprite, k).rows], pal); poses = {cell: pose(k) for cell, k in WALK.items()}
+        if 0x27 in held:
+            poses.update({cell: pose(k) for cell, k in {**FIELD, **FIGHTS}.items()}); at = r.sprite_at(sprite)
+            if max(held) > 0x27: poses['lies'] = module_pictures.doubled(self.fallen(at), pal)
+            else: poses.pop('lies', None)
+        if 0x2D in held and len({v for row in r.frame(sprite, 0x2D).rows for v in row}) > 2: poses['fallen forward'] = pose(0x2D)     # people's own; two sprites hold only a mark of one colour there
+        used = {0x2D, *WALK.values(), *(FIELD.values() if 0x27 in held else ()), *(FIGHTS.values() if 0x27 in held else ())}
+        return module_pictures.sheet(poses, [pose(k) for k in held if k not in used], battle=battle and 0x27 in held)
+
+    def fallen(self, at):
+        """24 x 16 dots: the member lying in battle, tiles 87 to 92 of the sheet, in no pose of the table."""
+        r = self.r; rows = [bytearray(24) for _ in range(16)]
+        for k, t in enumerate(r.FALLEN):
+            for y, line in enumerate(r.tiles(r.b[at + 32 * t:at + 32 * t + 32], 4)[0]): rows[k // 3 * 8 + y][k % 3 * 8:k % 3 * 8 + 8] = bytes(line)
+        return [bytes(x) for x in rows]
 
     def manifest(self, tables, start=None):
         return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy VI (as on Advance)', 'author': 'built by tools/ff6_module.py from the owner\'s own files', 'version': '1', 'saves': 1, 'local': True,
@@ -195,7 +213,7 @@ class Builder:
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(self.names['party']):
-                w, h, rows, pal = self.walker(i); S.png(os.path.join(folder('figures'), n + '.png'), w, h, rows, full(pal), 16)
+                module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy VI as a game module, built from your own copy of Final Fantasy VI Advance.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
@@ -211,8 +229,10 @@ class Builder:
                 except Exception: continue
                 S.png(os.path.join(folder('faces'), (self.names['party'][i] if i < PARTY else 'unnamed-%d' % i) + '.png'), c.w, c.h, c.rows, full(pal)); made['faces'] += 1
         if 'figures' in only:
-            made['figures'] = len(self.names['party'])
-            for i in range(165):
+            made['figures'] = len(self.names['party']); made['people as sheets of a character'] = 0
+            for i in range(PARTY, 165):
+                who = self.character(i)
+                if who: module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % i), who); made['figures'] += 1; made['people as sheets of a character'] += 1; continue
                 try: c, pal = r.sprite(i)
                 except Exception: continue
                 S.png(os.path.join(folder('figures'), 'unnamed-%d.png' % i), c.w, c.h, c.rows, full(pal), 16); made['figures'] += 1
@@ -242,7 +262,7 @@ def check(rom):
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'espers', 'formations', 'shops', 'maps', 'texts')}
-        stand = Counter(); walls = {}
+        judged = module_pictures.judged(out); again = module_pictures.redrawn(out, lambda n: b.r.map_image(n)[2]); stand = Counter(); walls = {}
         for m, row in enumerate(tables['maps']['rows']):
             if row['map']:
                 with open(os.path.join(out, 'maps', row['map'] + '.json'), encoding='utf-8') as f: walls[m] = json.load(f)['walls']
@@ -263,7 +283,9 @@ def check(rom):
             ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['espers'], T['formations'], T['shops'], T['maps'], T['characters'], T['figures'], T['texts'], T['songs']) == (423, 271, 256, 31, 645, 128, 431, 14, 14, 3262, 85) and T['people'] > 2200 and T['exits'] > 1300 and T['chests'] == 312, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 256, 'magic': 256, 'espers': 27, 'formations': 576, 'shops': 128, 'maps': 415, 'texts': 3084}, lead),
             ('every monster has a file name of its own', len(set(names)) == 423 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names))),
-            ('maps built with walls; both bytes of the properties tell the same tiles closed; exits lie on free squares and chests are closed ones', made['maps'] > 380 and 0.2 < share < 0.7 and clear > 0.9 * closed and stand['exits on a free square'] > 0.8 * stand['exits'] and stand['chests on a free square'] < 0.1 * stand['chests'], (made['maps'], round(share, 3), (clear, closed), dict(stand)))]
+            ('maps built with walls; both bytes of the properties tell the same tiles closed; exits lie on free squares and chests are closed ones', made['maps'] > 380 and 0.2 < share < 0.7 and clear > 0.9 * closed and stand['exits on a free square'] > 0.8 * stand['exits'] and stand['chests on a free square'] < 0.1 * stand['chests'], (made['maps'], round(share, 3), (clear, closed), dict(stand))),
+            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) == judged['sheets'], judged),
+            ('every sixteenth map drawn from the module\'s own files, layer by layer, is the cartridge\'s own picture of it: order of the half planes, layer 3, colour arithmetic', again[0] == again[1] > 20, again)]
 
 
 def main():

@@ -75,6 +75,10 @@ UNSAID = {0x4: "lifts to layer 0", 0x8: "lifts to layer 1", 0x800: "lifts to lay
           0x100: "wades", 0x200: "closed to people", 0x400: "water"}
 ATLAS = (256, 512)                                              # a walking sheet of the game
 WALK_ENTRY = 1                                                  # its animations in field_anm.dat
+MEMBERS = 8                                                     # who can change jobs: the variants of a job's sheet are their numbers
+#: the format's cells (row, column) for the animations of FIGHTS: waits, guards, kneels, strides, arm raised, strikes, is hit, cheers, lies, walks on, chants, chants on
+CELLS = ((3, 0), (3, 1), (3, 4), (3, 2), (4, 3), (3, 3), (4, 0), (4, 4), (5, 0), (5, 1), (4, 1), (4, 2))
+FIGHTS = (0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)                 # of btlanm_sp.dat: the animations of one picture that look to the left
 WALKS = {"up": 5, "down": 6, "left": 7}                         # the walk cycles of that entry
 
 
@@ -237,20 +241,31 @@ class Game:
             raise ValueError("the walks of field_anm.dat do not share one cell, one foot and one pace")
         return {"cells": cells, "cell": sizes.pop(), "foot": foot.pop(), "walk": [1, 0, 2, 0], "ticks": ticks.pop()}
 
-    def figure(self, sheet, variant, walk):
-        """A character's walking sheet as the format lays it out, or None where the game's sheet is not a walking sheet."""
-        from PIL import Image
+    def figure(self, sheet, variant):
+        """The game's own sheet of a character as it is (the format's sheets are laid out like it), or None where the game's picture is not such a sheet."""
         picture = self.picture(f"fldchr{sheet}_{variant}")
-        if picture is None or picture.size != ATLAS:
+        return picture.convert("RGBA") if picture is not None and picture.size == ATLAS else None
+
+    def fights(self, record) -> dict:
+        """{animation: (x, y, w, h)}: the first picture of each animation of a record of btlanm_sp.dat's first bank (0: a member's own sheet, 1: the sheet of a job)."""
+        from ffd.animation.parser import parse_btl_anm
+        entry = next(e for e in parse_btl_anm(self.need("btlanm_sp.dat")) if e["btl_entry"] == 0 and e["btl_sub"] == record)
+        return {a["index"]: tuple(a["keyframes"][0]["frame"][k] for k in "xywh") for a in entry["sub_anims"] if a["keyframes"]}
+
+    def in_job(self, own, image, variant, record):
+        """The sheet of a member in a job: the walk of the member's own sheet, and in the cells of the battle what the same animation shows of the job's sheet.
+        Who has fallen is shown by their own sheet, as the game does it (GetPlayerAppearance: status 128). None without a sheet of the job."""
+        picture = self.picture(f"fldchr{image}_{variant}")
+        if picture is None:
             return None
-        wide, high = walk["cell"]
-        out = Image.new("RGBA", (3 * wide, len(ROWS) * high))
-        for row, facing in enumerate(ROWS):
-            for column, (x, y, w, h) in enumerate(walk["cells"]["left" if facing == "right" else facing]):
-                cell = picture.crop((x, y, x + w, y + h))
-                if facing == "right":
-                    cell = cell.transpose(Image.FLIP_LEFT_RIGHT)
-                out.paste(cell, (column * wide, row * high))
+        picture, out = picture.convert("RGBA"), own.copy()
+        mine, theirs = self.fights(0), self.fights(record)
+        for number in (n for n in FIGHTS if n != 9):
+            x, y, w, h = mine[number]
+            a, b, c, d = theirs[number]
+            if (w, h) != (c, d):
+                raise ValueError(f"animation {number} of record {record} shows cells of {c} x {d}")
+            out.paste(picture.crop((a, b, a + c, b + d)), (x, y))
         return out
 
     # ------------------------------------------------------------------ maps
@@ -341,7 +356,7 @@ def plan() -> str:
     lines += ["  characters: chara_set.dat, what each begins a new game with", "  figures, maps: what this tool wrote",
               "  bag, starting_bag: the bag of the provider items (a new game's bag is not read yet)",
               "maps: the game's own layers and tiles; walls by the game's rule of passing, square by square",
-              "figures: four rows (up, down, left, right) of standing, stride, stride, cut as field_anm.dat says",
+              "figures: the characters' own sheets as they are, and each of the eight in each job (NAME-JOB: the own walk, the job's battle)",
               f"begins on map {MODULE['start']['map']} of group {MODULE['start']['group']} with characters {MODULE['start']['party']}",
               f"rules: party {rules['party']['active']} in {rules['party']['parties']} parties; " + ", ".join(
                   [rules["turns"], *rules["growth"], *rules["abilities"], *rules["resources"], rules["equipment"], rules["battle"], rules["monsters"]]),
@@ -412,11 +427,16 @@ def build(source, out: Path, maps="start", log=print) -> dict:
     from ffd.characters.parser import parse_chara_set_android
     from ffd.constants import CHARA_TABLE
     english, taken = {number: name for number, _ja, name, *_ in CHARA_TABLE}, set()
+    jobs = game.records("jobs")["rows"]
+    if [game.fights(0)[k][:2] for k in FIGHTS] != [(1 + 50 * c, 1 + 50 * r) for r, c in CELLS]:
+        raise ValueError("btlanm_sp.dat does not show the cells of a member's sheet the format names")
+    if {f: [c[:2] for c in cells] for f, cells in walk["cells"].items()} != {f: [(1 + 50 * c, 1 + 50 * r) for c in range(3)] for f, r in (("up", 1), ("down", 0), ("left", 2))} or walk["foot"] != (24, 48):
+        raise ValueError("field_anm.dat does not walk by the cells the format names")
     for r in parse_chara_set_android(raw):
         key = (r["f186"], r["f187"])
         if key in figures:
             continue
-        picture = game.figure(*key, walk)
+        picture = game.figure(*key)
         if picture is None:
             counted["characters without a walking sheet"] += 1
             continue
@@ -426,10 +446,15 @@ def build(source, out: Path, maps="start", log=print) -> dict:
         taken.add(name)
         picture.save(out / "figures" / f"{name}.png")
         figures[key] = len(figure_rows)
-        figure_rows.append({"name": name, "cell_w": walk["cell"][0], "cell_h": walk["cell"][1], "foot_x": walk["foot"][0], "foot_y": walk["foot"][1],
-                            "walk": walk["walk"], "ticks": walk["ticks"]})
-    made["figures"] = {"table": "figures", "source": {**EDITION, "from": "the walking sheets fldchrN_V of the characters, cut as field_anm.dat (entry 1) says: the cells of the walks up, down and to the left, their foot and pace"},
-                       "columns": {"name": "text", "cell_w": "u16", "cell_h": "u16", "foot_x": "u16", "foot_y": "u16", "walk": "list:u8", "ticks": "u8"}, "rows": figure_rows}
+        figure_rows.append({"name": name, "walk": walk["walk"], "ticks": walk["ticks"]})
+        for number, job in enumerate(jobs):                                 # a member in a job; the figure of the picture is the job's, its colours are the member's
+            called = re.sub(r"[^a-z0-9]+", "-", job["name"].lower()).strip("-")
+            dressed = game.in_job(picture, job["model"], r["id"], job["model_kind"]) if job["model"] and r["id"] < MEMBERS else None
+            if dressed is not None:
+                dressed.save(out / "figures" / f"{name}-{called}.png")
+                counted["members in a job"] += 1
+    made["figures"] = {"table": "figures", "source": {**EDITION, "from": "the characters' own sheets fldchrN_V as they are; walk: field_anm.dat, entry 1"},
+                       "columns": {"name": "text", "walk": "list:u8", "ticks": "u8"}, "rows": figure_rows}
     made["characters"] = game.characters(figures)
     for name in RECORDS:
         made[name] = game.records(name)

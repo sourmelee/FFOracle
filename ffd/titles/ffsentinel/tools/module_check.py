@@ -195,6 +195,10 @@ def files(folder, m, book):
 
 
 # ---------------------------------------------------------------------------------------------- a map
+#: who stands on a square: nothing of the figure, its upper part, its lower part or both lie before the layers over the figures (not before those on top)
+FRONT = '.123'
+
+
 def map_written(name, m, folder=None):
     """A map as written (maps/NAME.json), checked. With the module's folder, its sheets must be there (tilesets/SHEET.png)."""
     need(isinstance(m, dict) and m.get('map') == name, f'map {name}: its file names another map')
@@ -209,10 +213,16 @@ def map_written(name, m, folder=None):
         for sheet in sheets: need(os.path.isfile(os.path.join(folder, 'tilesets', sheet + '.png')), f'map {name}: tilesets/{sheet}.png is not there')
     layers = m.get('layers')
     need(isinstance(layers, list) and 1 <= len(layers) <= 8, f'map {name}: 1 to 8 layers')
-    under = [bool(isinstance(l, dict) and l.get('under')) for l in layers]
+    under = [bool(isinstance(l, dict) and l.get('under')) for l in layers]; top = [bool(isinstance(l, dict) and l.get('top')) for l in layers]
     need(under[0] and under == sorted(under, reverse=True), f'map {name}: the layers under the figures come first, and there is at least one')
+    need(top == sorted(top) and not any(a and b for a, b in zip(under, top)), f'map {name}: the layers on top of everything come last, and none of them is under the figures')
+    light = [bool(isinstance(l, dict) and l.get('light')) for l in layers]
+    need(not any(light) or light == top, f'map {name}: light are all layers on top or none')
     for n, l in enumerate(layers):
         need(isinstance(l, dict) and type(l.get('under')) is bool, f'map {name} layer {n}: under is true or false')
+        need('top' not in l or l['top'] is True, f'map {name} layer {n}: top is true or not there')
+        need('light' not in l or l['light'] is True, f'map {name} layer {n}: light is true or not there')
+        need(not set(l) - {'under', 'top', 'light', 'tiles'}, f'map {name} layer {n}: an entry this format does not know: ' + ', '.join(sorted(set(l) - {'under', 'top', 'light', 'tiles'})))
         rows = l.get('tiles')
         need(isinstance(rows, list) and len(rows) == h and all(isinstance(r, list) and len(r) == w for r in rows), f'map {name} layer {n}: tiles are {h} rows of {w}')
         for y, row in enumerate(rows):
@@ -221,10 +231,14 @@ def map_written(name, m, folder=None):
     walls = m.get('walls')
     need(isinstance(walls, list) and len(walls) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(WALLS) for r in walls),
          f'map {name}: walls are {h} lines of {w} signs: "." free, "#" blocked, "+" open whatever the sides say, 0 to e the sides that are open (1 up, 2 down, 4 left, 8 right)')
+    if 'front' in m:
+        front = m['front']
+        need(isinstance(front, list) and len(front) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(FRONT) for r in front) and any(set(r) != {'.'} for r in front),
+             f'map {name}: front is {h} lines of {w} signs, not all of them ".": "." the figure lies under the layers over it, 1 its upper part lies before them, 2 its lower part, 3 both')
     start = m.get('start')
     need(isinstance(start, dict) and type(start.get('x')) is int and type(start.get('y')) is int and start.get('facing') in FACINGS, f'map {name}: start has x, y and facing (' + ', '.join(FACINGS) + ')')
     need(0 <= start['x'] < w and 0 <= start['y'] < h and walls[start['y']][start['x']] != '#', f'map {name}: the start must lie on a free square of the map')
-    need(not set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'}, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'start'})))
+    need(not set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'front', 'start'}, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'front', 'start'})))
     return m
 
 
@@ -232,10 +246,12 @@ def map_pack(m):
     """A checked map as packed (maps/NAME.map): one part after the other, each filled up to a multiple of 4 with zeros."""
     pad = lambda b: bytes(b) + b'\0' * (-len(b) % 4)
     w, h = m['size']; under = sum(1 for l in m['layers'] if l['under'])
-    body = struct.pack('<HHHBBBBHHH', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], 0)
+    top = sum(1 for l in m['layers'] if l.get('top')); front = m.get('front')
+    body = struct.pack('<HHHBBBBHHBB', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], top, (1 if front else 0) | (2 if any(l.get('light') for l in m['layers']) else 0))
     body += pad(b''.join(s.encode('ascii') + b'\0' for s in m['sheets']))
     for l in m['layers']: body += pad(struct.pack(f'<{w * h}H', *[v for row in l['tiles'] for v in row]))
     body += pad(bytes(WALLS[c] for row in m['walls'] for c in row))
+    if front: body += pad(bytes(FRONT.index(c) for row in front for c in row))
     return MAP_MAGIC + struct.pack('<HHI', MAP_VERSION, 0, 12 + len(body)) + body
 
 
@@ -245,8 +261,8 @@ def map_read(b):
     version, zero, size = struct.unpack_from('<HHI', b, 4)
     need(version == MAP_VERSION and zero == 0, f'version {version} is not read here')
     need(size == len(b) and size % 4 == 0, 'the size in the header does not fit the file')
-    w, h, dots, layers, under, sheets, facing, x, y, zero = struct.unpack_from('<HHHBBBBHHH', b, 12)
-    need(1 <= w <= 1024 and 1 <= h <= 1024 and dots in (16, 32) and 1 <= layers <= 8 and 1 <= under <= layers and sheets >= 1 and facing < 4 and zero == 0, 'the head of the map is not one this format knows')
+    w, h, dots, layers, under, sheets, facing, x, y, top, flags = struct.unpack_from('<HHHBBBBHHBB', b, 12)
+    need(1 <= w <= 1024 and 1 <= h <= 1024 and dots in (16, 32) and 1 <= layers <= 8 and 1 <= under <= layers and sheets >= 1 and facing < 4 and top <= layers - under and flags < 4 and (top or not flags & 2), 'the head of the map is not one this format knows')
     at = 28; names = []
     for _ in range(sheets):
         end = b.find(b'\0', at); need(end > at, 'the name of a sheet is cut off or empty')
@@ -261,14 +277,19 @@ def map_read(b):
         need(at + 2 * cells <= len(b), 'a layer is cut off')
         words = struct.unpack_from(f'<{cells}H', b, at); at = filled(at + 2 * cells)
         need(all((v >> 8) < sheets for v in words), 'a tile names a sheet the map has not')
-        out_layers.append({'under': n < under, 'tiles': [list(words[r * w:(r + 1) * w]) for r in range(h)]})
+        out_layers.append({'under': n < under, **({'top': True, **({'light': True} if flags & 2 else {})} if n >= layers - top else {}), 'tiles': [list(words[r * w:(r + 1) * w]) for r in range(h)]})
     need(at + cells <= len(b), 'the walls are cut off')
     marks = b[at:at + cells]; at = filled(at + cells)
     need(all(v in SIGNS for v in marks), 'a square has a mark this format does not know')
+    lies = None
+    if flags & 1:
+        need(at + cells <= len(b), 'the marks of who lies in front are cut off')
+        lies = b[at:at + cells]; at = filled(at + cells)
+        need(all(v < len(FRONT) for v in lies) and any(lies), 'a square has a mark this format does not know, or none has one')
     need(at == len(b), 'bytes after the last part')
     need(x < w and y < h and marks[y * w + x] != 1, 'the start does not lie on a free square of the map')
     return {'size': [w, h], 'dots': dots, 'sheets': names, 'layers': out_layers, 'walls': [''.join(SIGNS[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)],
-            'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
+            **({'front': [''.join(FRONT[v] for v in lies[r * w:(r + 1) * w]) for r in range(h)]} if lies else {}), 'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
 
 
 def maps(folder):
@@ -287,7 +308,9 @@ def maps(folder):
 
 # ---------------------------------------------------------------------------------------------- figures
 #: the table `figures`: a walking figure of the field, its sheet in figures/NAME.png (format.md)
-FIGURE_COLUMNS = {'name': ('text',), 'cell_w': ('u16',), 'cell_h': ('u16',), 'foot_x': ('u16',), 'foot_y': ('u16',), 'walk': ('list', 'u8'), 'ticks': ('u8',)}
+FIGURE_COLUMNS = {'name': ('text',), 'walk': ('list', 'u8'), 'ticks': ('u8',)}
+#: a sheet of a character is laid out as Dimensions' own (tools/module_pictures.py): its size, and the three columns of the walk
+FIGURE_SHEET, FIGURE_WALK = (256, 512), 3          # or twice as large both ways, for who does not fit a cell of 48 x 48 (512 x 1024, cells of 96 x 96)
 
 
 def png_size(path):
@@ -356,11 +379,9 @@ def figures(folder, tables, start):
             need(FILE.match(name + '.png') and not FFD_NAMES.match(name + '.png'), f'table figures row {n}: {name!r} is not a name of a module')
             path = os.path.join(folder, 'figures', name + '.png')
             need(os.path.isfile(path), f'table figures row {n}: figures/{name}.png is not there')
-            w, h = png_size(path)
-            need(row['cell_w'] >= 1 and row['cell_h'] >= 1 and w % row['cell_w'] == 0 and h == 4 * row['cell_h'],
-                 f'figures/{name}.png is {w} x {h}: its sheet must be whole cells of {row["cell_w"]} x {row["cell_h"]} in four rows (up, down, left, right)')
-            need(row['foot_x'] <= row['cell_w'] and row['foot_y'] <= row['cell_h'], f'table figures row {n}: the foot lies outside the cell')
-            need(row['walk'] and all(v < w // row['cell_w'] for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names columns of the sheet, and ticks is at least 1')
+            need(png_size(path) in (FIGURE_SHEET, tuple(2 * v for v in FIGURE_SHEET)), 'figures/%s.png is %d x %d: a sheet of a character is %d x %d (or twice that both ways), laid out as Dimensions lays its own (format.md)' % (name, *png_size(path), *FIGURE_SHEET))
+            need(row['walk'] and all(v < FIGURE_WALK for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names the columns 0 stands, 1 step, 2 other step, and ticks is at least 1')
+        need(not {'cell_w', 'cell_h', 'foot_x', 'foot_y'} & set(t['kinds']), 'table figures: the columns cell_w, cell_h, foot_x and foot_y are from the first sheets of four rows; build the module again')
     if start is not None and 'map' in start:                    # somebody must walk on it
         who = tables.get('characters')
         need(t is not None and who is not None and who['kinds'].get('figure') == ('ref', 'figures'), 'a module that begins on a map needs the tables figures and characters, with a column characters.figure (ref:figures)')
@@ -564,7 +585,7 @@ def self_test():
             with open(os.path.join(folder, name), 'wb') as f: f.write(b'made up')
             load(folder)                                    # the module's own names pass
         finally: shutil.rmtree(folder)
-    # --- figures: a sheet that is not whole cells in four rows, a walk past the sheet, nobody to walk
+    # --- figures: a sheet that is not laid out as Dimensions', a walk past its columns, the columns of the first sheets, nobody to walk
     def figure_row(**change):
         def edit(folder):
             path = os.path.join(folder, 'tables', 'figures.json')
@@ -573,12 +594,19 @@ def self_test():
             with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
         return edit
 
+    def old_columns(folder):
+        path = os.path.join(folder, 'tables', 'figures.json')
+        with open(path, encoding='utf-8') as f: t = json.load(f)
+        t['columns']['cell_w'] = 'u16'; t['rows'][0]['cell_w'] = 32
+        with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+
     def nobody(folder):
         path = os.path.join(folder, 'tables', 'characters.json')
         with open(path, encoding='utf-8') as f: t = json.load(f)
         t['rows'][0]['figure'] = None
         with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
-    for edit in (figure_row(cell_h=40), figure_row(cell_w=30), figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), figure_row(foot_y=49),
+    def small(folder): shutil.copyfile(os.path.join(folder, 'tilesets', 'room-1.png'), os.path.join(folder, 'figures', 'walker.png'))
+    for edit in (small, figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), old_columns,
                  figure_row(name='nobody'), figure_row(name='fldchr13_0'), nobody, lambda folder: os.remove(os.path.join(folder, 'figures', 'walker.png'))):
         tried(edit=edit)
     # --- a look: its pictures must be there, the frame of the size its corner says, the colours whole
@@ -662,6 +690,14 @@ def self_test():
     tried_map(lambda m: m.update(sheets=['mc80_0']))                         # a name of Dimensions
     tried_map(lambda m: m.update(dots=24))
     tried_map(lambda m: m.update(weather='rain'))
+    tried_map(lambda m: m['front'].pop())                                    # a line short
+    tried_map(lambda m: m['front'].__setitem__(1, '....4...'))               # a sign that is not known
+    tried_map(lambda m: m.update(front=['........'] * 6))                    # no mark at all is written by leaving the entry out
+    tried_map(lambda m: m['layers'][0].update(top=True))                     # on top and under the figures at once
+    tried_map(lambda m: m['layers'][1].update(top=False))
+    tried_map(lambda m: m['layers'][1].update(light=True))                   # light, and not on top
+    plain = copy.deepcopy(room); del plain['front']; del plain['layers'][2]
+    assert map_pack(plain)[26:28] == b'\0\0' and map_read(map_pack(plain)) == {k: v for k, v in plain.items() if k != 'map'}, 'a map without the marks is packed as before they were known'
     for at in range(len(packed)):
         for flip in (0x01, 0x80, 0xFF):
             bad = bytearray(packed); bad[at] ^= flip

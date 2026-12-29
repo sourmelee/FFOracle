@@ -11,9 +11,14 @@ import argparse, collections, functools, json, os, re, shutil, subprocess, sys, 
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import pr_game, pr_media, pr_moving, pr_concord  # noqa: E402
+import module_pictures
 from ff4_module import kind, slug  # noqa: E402
 
 FACINGS = 'WalkB', 'Default', 'WalkL', 'WalkR'  # up, down, left, right
+#: cell of a character's sheet: the makers' names of the sprite that shows it, the first that is there. In I to V one waits for battle in Default, in VI (whose Default looks to the player) in Idle; looked at [HIGH]
+FIELD = {'fallen forward': ('fall_00', 'down_00', 'downl_00'), 'waves': ('righthandup_01', 'handup_01'), 'waves wide': ('righthandup_00', 'handup_00'), 'eyes shut': ('closeeyes_00', 'lookdown_00')}
+FIGHTS = {'waits': ('idle_00', 'default_00'), 'guards': ('ready_00',), 'strides': ('rightattack_00',), 'strikes': ('rightattack_01', 'rightattack_00'), 'kneels': ('dying_00',), 'is hit': ('damage_00',),
+          'chants': ('skillready_00',), 'chants on': ('skillready_01',), 'arm raised': ('leftattack_00',), 'cheers': ('win_00',), 'lies': ('down_00',), 'walks on': ('leftattack_01', 'walkl_02')}
 KINDS = ('tables', 'maps', 'figures', 'monsters', 'faces', 'icons', 'music')
 RES = 'Assets/GameAssets/Serial/Res/'
 GAMES = {1: 'FINAL FANTASY', 2: 'FINAL FANTASY II', 3: 'FINAL FANTASY III', 4: 'FINAL FANTASY IV', 5: 'FINAL FANTASY V', 6: 'FINAL FANTASY VI'}
@@ -31,7 +36,7 @@ PLAN = """A module of a Pixel Remaster (ff1-pixel ... ff6-pixel). Source: the ga
 
   tables/  every table of the game (91 to 96), column for column; the row's place is the row's number in the game, places without a row are empty; so the 121 rules of tools/pr_rules.py read
            here what they read in the game. `lead`: the number in the first version of the game (data/pr_concord.json), -1 where there is none
-  tables/items, characters, figures, bag, starting_bag     what the format asks for: the bag's items with name, help, price and the row of their own table; who can be in the party; walking figures
+  tables/items, characters, figures, bag, starting_bag     what the format asks for: the bag's items with name, help, price and the row of their own table; who can be in the party; the figures' sheets (tools/module_pictures.py: laid out as Dimensions' own)
   tables/maps, people, exits, chests, events, arrivals     every floor with its name, song and place in the first version, and what stands on it
   tables/texts, songs                                      every line of the languages asked for under its key; the songs with the points where they start again
   maps/, tilesets/   every floor on sheets of the squares it uses, each dot doubled (the field walks 32); walls with open and shut sides; water as it looks at rest
@@ -62,7 +67,7 @@ def strides(acts, name, second):
 def walks_told(builder):
     """How the walks of all figures are told: [figures, right from the pictures of left, of these one mirrored, with a second act, of these sharing just the last pose]."""
     builder.walkers(); n = [0] * 5
-    for _p, a in builder.walks.values():
+    for _p, a in builder.every.values():
         names = {k: [f['sprite_name'] for f in x['frames']] for k, x in a.items()}; same = names['WalkL'] == names['WalkR']; second = all(k + '-S' in a for k in FACINGS)
         for i, yes in enumerate((True, same, same and a['WalkL']['is_reverse'] != a['WalkR']['is_reverse'], second, second and all(set(names[k]) & set(names[k + '-S']) == {names[k][-1]} for k in FACINGS))): n[i] += yes
     return n
@@ -70,7 +75,7 @@ def walks_told(builder):
 
 class Builder:
     def __init__(self, folder, languages=('en',)):
-        self.g = pr_game.Game(folder); self.n = self.g.number; self.id = 'ff%d-pixel' % self.n; self.languages = languages; self.edition = 'pixel-remaster-' + ('steam' if self.g.platform.lower().startswith(('steam', 'windows')) else 'android')
+        self.cut = {}; self.g = pr_game.Game(folder); self.n = self.g.number; self.id = 'ff%d-pixel' % self.n; self.languages = languages; self.edition = 'pixel-remaster-' + ('steam' if self.g.platform.lower().startswith(('steam', 'windows')) else 'android')
         self.pairs = {k: {b: a for a, b in pr_concord.pairs(self.n, k).items()} if k in pr_concord.book()['games'][str(self.n)] else {} for k in ('monsters', 'items', 'spells', 'characters', 'shops', 'fights', 'songs')}; self.old = pr_concord.pairs(self.n, 'maps')
 
     # ---- tables
@@ -121,7 +126,7 @@ class Builder:
         T['bag'] = self.table('bag', [{'table': 'items', 'first': 0, 'many': len(items), 'most': 99}], 'every row of items has a place by its own number, 99 of one (from play)', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'})
         T['starting_bag'] = self.table('starting_bag', [], "a new game's bag is not read: no row is written, which does not say that the bag is empty", {'slot': 'u16', 'number': 'u16', 'count': 'u8'})
         self.figure_names = sorted(self.walkers(), key=lambda a: (a not in [c[2] for c in self.characters()], a)); at = {a: i for i, a in enumerate(self.figure_names)}
-        T['figures'] = self.table('figures', [{'name': self.file(a), **self.cells[a]} for a in self.figure_names], 'the walking figures (Res/Chara/Map): standing and the steps of WalkB, Default, WalkL, WalkR (and their -S) of anim_info.json; right is left mirrored, each dot doubled', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'})
+        T['figures'] = self.table('figures', [{'name': self.file(a), 'walk': module_pictures.WALK, 'ticks': module_pictures.TICKS} for a in self.figure_names], 'the figures of the field (Res/Chara/Map: WalkB, Default, WalkL and their -S of anim_info.json) and in battle (Res/Chara/Battle, paired by character_asset), each a sheet as Dimensions lays its own out (tools/module_pictures.py), each dot doubled', {'name': 'text', 'walk': 'list:u8', 'ticks': 'u8'})
         who = []
         for i, name, asset, job in self.characters(): who.append({'name': name, 'face': slug(name, i, taken) + '.png' if self.face(asset) else '', 'figure': at.get(asset), 'status': i, 'job_row': job, 'lead': self.pairs['characters'].get(i, -1)})
         T['characters'] = self.table('characters', who, 'who can be in the party: rows of character_status, one of each; status: its row there, job_row: its row in job', {'figure': 'ref:figures'})
@@ -157,37 +162,52 @@ class Builder:
 
     @functools.lru_cache(None)
     def walkers(self):
-        """The assets that can walk to all four sides; ``cells`` says how each one's sheet is laid out."""
-        self.cells = {}; self.walks = {}
+        """The assets that can walk to all four sides; ``walks``: {asset: (path, acts)}. ``large``: those whose walk does not fit a cell of 48 x 48 (most of FF6: 25 or 26 dots tall); they have the double sheet."""
+        self.walks = {}; self.large = set()
         for p in self.g.under(RES + 'Chara/Map/', '/anim_info.json'):
             asset = p.split('/')[-2].lower(); a = {x['name']: x for x in self.g.data(p)['animation']}
-            if not set(FACINGS) <= set(a) or any(len(a[k]['frames']) < 2 for k in FACINGS): continue
-            s = self.sizes(p)
-            if not s: continue
-            w, h = s; self.walks[asset] = p, a; second = all(k + '-S' in a for k in FACINGS)
-            self.cells[asset] = {'cell_w': 2 * w, 'cell_h': 2 * h, 'foot_x': w, 'foot_y': 2 * h, 'walk': [1, 0, 2, 0] if second else [1, 0], 'ticks': max(1, round(30 * a['Default']['play_speed'] / 2))}
-        return tuple(self.cells)
+            if not set(FACINGS) <= set(a) or any(len(a[k]['frames']) < 2 for k in FACINGS) or not self.shown('Chara/Map/' + p.split('/')[-2]): continue
+            self.walks[asset] = p, a
+        self.every = dict(self.walks); self.unseen = [k for k in self.walks if any(module_pictures.empty(q) for way, q in self.walk(k)[0].items() if way in ('up', 'down', 'left'))]          # an asset with a way that shows nothing: no figure
+        for asset in self.unseen: del self.walks[asset]
+        self.large = {k for k in self.walks if self.walk(k)[1]}
+        for asset in [k for k in self.large if self.walk(k)[1]]: del self.walks[asset]          # larger than 96 dots: none so far
+        return tuple(self.walks)
 
-    def sizes(self, p):
-        try: b = self.g.home(next(iter(self.g.under(p.rsplit('/', 1)[0] + '/', '.png'))))
-        except (StopIteration, FileNotFoundError): return None
-        r = [s['m_Rect'] for n, (s, _d) in pr_media.pieces(b).items() if re.match(r'(?i)(default|walk)', n)]; return (max(round(x['width']) for x in r), max(round(x['height']) for x in r)) if r else None
+    @functools.cached_property
+    def fighters(self):
+        """{a figure of the field: [the figures in battle that go with it, its own first]} by the game's own table character_asset; a member in a job has one a job."""
+        field = {r['id']: r['asset_name'].lower() for r in self.g.table('field_character_asset').rows if r['asset_name']}; out = {}; start = {(i, job) for i, _name, _asset, job in self.characters()}
+        there = {p.split('/')[-2].lower() for p in self.g.under(RES + 'Chara/Battle/', '.png')}
+        for r in sorted(self.g.table('character_asset').rows, key=lambda r: ((r['character_id'], r['job_id']) not in start, r['id'])):
+            name = (r['asset_name'] or '').lower(); name = name if name in there else re.sub(r'_c\d+$', '', name)
+            if name in there and name not in out.setdefault(field.get(r['field_character_asset_id'], ''), []): out[field.get(r['field_character_asset_id'], '')].append(name)
+        return out
 
-    def walker(self, asset):
-        """The sheet of a figure: rows up, down, left, right; columns: stands, steps, in FF6 steps with the other foot (``-S``).
+    def cell(self, picture, times, mirrored=False, right=0, up=0):
+        """(a sprite, every dot doubled, as a cell of a character's sheet; dots that reach out of it). It stands on the lower edge of its picture, moved by its offsets."""
+        rows = doubled(picture.rows); w, h = 2 * picture.width, 2 * picture.height; one = w, h, b''.join(rows); one = module_pictures.mirrored(one) if mirrored else one
+        if right or up: g = 2 * max(abs(right), abs(up)); wide = bytearray(4 * (w + 2 * g) * (h + g)); W = w + 2 * g; [wide.__setitem__(slice(4 * ((g - 2 * up + y) * W + g + 2 * right), 4 * ((g - 2 * up + y) * W + g + 2 * right + w)), one[2][4 * y * w:4 * (y + 1) * w]) for y in range(h) if g - 2 * up + y < h + g]; one = W, h + g, bytes(wide)
+        return module_pictures.fitted(one, times)
 
-        An act ends in the pose that stands, and ``is_reverse`` mirrors it: right is the left walk mirrored."""
-        p, a = self.walks[asset]; have = self.shown('Chara/Map/' + p.split('/')[-2]); c = self.cells[asset]; w, h = c['cell_w'] // 2, c['cell_h'] // 2; out = []
-        for k in FACINGS:
-            poses = []
-            for f, mirrored in strides(a, k, len(c['walk']) > 2):
-                q = have[f['sprite_name'].lower()]; rows = [b''.join(r[i:i + 4] for i in range(len(r) - 4, -1, -4)) if mirrored else r for r in q.rows]; left = (w - q.width) // 2; rows = [bytes(4 * w)] * (h - q.height) + [bytes(4 * left) + r + bytes(4 * (w - left - q.width)) for r in rows]
-                right, up = round(f['offsetx']), round(f['offsety'])
-                if up: rows = rows[up:] + [bytes(4 * w)] * up if up > 0 else [bytes(4 * w)] * -up + rows[:up]
-                if right: rows = [bytes(4 * right) + r[:-4 * right] if right > 0 else r[-4 * right:] + bytes(-4 * right) for r in rows]
-                poses.append(rows)
-            out += [b''.join(r) for r in zip(*poses)]
-        return pr_media.Picture(doubled(out))
+    def walk(self, asset):
+        """({cell: picture}, dots that reach out) of the walks up, down and to the left (to the right is the same mirrored: is_reverse). An act ends in the pose that stands; FF6 has the step
+        with the other foot as an act of its own (``-S``), the others only one step a way."""
+        p, a = self.walks[asset]; times = 1 + (asset in self.large); have = self.shown('Chara/Map/' + p.split('/')[-2]); second = all(k + '-S' in a for k in FACINGS); poses = {}; lost = 0
+        for way, k in (('up', 'WalkB'), ('down', 'Default'), ('left', 'WalkL')):
+            for name, (f, mirrored) in zip((way, way + ' step', way + ' other step'), strides(a, k, second)): poses[name], out = self.cell(have[f['sprite_name'].lower()], times, mirrored, round(f['offsetx']), round(f['offsety'])); lost += out
+        return poses, lost
+
+    def character(self, asset, fighter=None):
+        """The sheet of a figure (module_pictures.py): its walk and, for who fights, the poses of ``fighter`` in battle (Res/Chara/Battle), which bear the makers' own names. What Dimensions has no
+        cell for comes below; a pose that is another one mirrored is left out."""
+        poses, _lost = self.walk(asset); times = 1 + (asset in self.large); field = self.shown('Chara/Map/' + self.walks[asset][0].split('/')[-2]); fight = next((self.shown('Chara/Battle/' + d) for d in {p.split('/')[-2] for p in self.g.under(RES + 'Chara/Battle/', '.png')} if d.lower() == fighter), {}) if fighter else {}; used = set()
+        for have, cells in ((field, FIELD), (fight, FIGHTS)):
+            for cell, names in cells.items():
+                name = next((n for n in names if n in have and any(have[n].rows[y][x] for y in range(have[n].height) for x in range(3, 4 * have[n].width, 4))), None)
+                if name: poses[cell], lost = self.cell(have[name], times); used.add(name); self.cut[asset, name] = lost
+        rest = {**field, **fight}; more = [rest[n] for n in sorted(rest) if n not in used and not re.match(r'(walk|default|tent|wind)', n) and not (n.replace('r_', '_') in rest and 'r_' in n)] if fight else []
+        return module_pictures.sheet(poses, [self.cell(q, times)[0] for q in more[:20]], battle=bool(fight), times=times)
 
     def face(self, asset):
         q = re.search(r'_p(\d+)(_c\d+)?$', asset); name = 'FA_FF%d_P%s' % (self.n, q.group(1)) if q else ''
@@ -291,7 +311,11 @@ class Builder:
         else:
             for row in T['maps']['rows']: row['map'] = ''
         for a in self.figure_names:                                              # the tables name them, so they are always there
-            if 'figures' in only or 'tables' in only: keep('figures', self.file(a) + '.png', self.walker(a).png())
+            if 'figures' in only or 'tables' in only:
+                fighters = self.fighters.get(a, []); keep('figures', self.file(a) + '.png', module_pictures.png(self.character(a, fighters[0] if fighters else None)))
+                if 'figures' in only:
+                    for other in fighters[1:]: keep('figures', self.file(other) + '.png', module_pictures.png(self.character(a, other))); made['members in another job'] += 1
+        made['figures with the double sheet'] = len(self.large); made['figures with a way that shows nothing, left out'] = len(self.unseen); made['poses cut at the edge'] = sum(v > 0 for v in self.cut.values()); made['dots lost there'] = sum(self.cut.values()) // 4
         if 'faces' in only or 'tables' in only:
             for row, (_i, _name, asset, _j) in zip(T['characters']['rows'], self.characters()):
                 if row['face']: p = self.shown('Chara/Face/' + self.face(asset)); keep('faces', row['face'], next(iter(p.values())).png()) if p else row.update(face='')
@@ -352,7 +376,7 @@ def check(folder, floors=None):
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(folder); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps'), floors=floors); _m, tables = module_check.load(out)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: back = module_check.same(tables, module_check.read(f.read()))
-        G = b.g; same = all(tables[t]['rows'][i][column(c)] in ((v,) if v is not None else ('', 0)) for t in G.tables for i, r in numbered(G.table(t)).items() for c, v in r.items())
+        judged = module_pictures.judged(out); G = b.g; same = all(tables[t]['rows'][i][column(c)] in ((v,) if v is not None else ('', 0)) for t in G.tables for i, r in numbered(G.table(t)).items() for c, v in r.items())
         T = {k: t['rows'] for k, t in tables.items()}; walls = {}; seen = collections.Counter()
         for i, r in enumerate(T['maps']):
             if r['map']:
@@ -363,7 +387,8 @@ def check(folder, floors=None):
                 if w and r['y'] < len(w) and r['x'] < len(w[0]): seen[kind_] += 1; seen[kind_ + ' on open squares'] += w[r['y']][r['x']] != '#'
         lead = {k: sum(r['lead'] >= 0 for r in T[k]) for k in ('monster', 'items', 'ability', 'characters', 'maps', 'monster_party', 'product_group', 'bgm_asset')}
     return [('the checker of the format reads the module and finds nothing wrong', True, dict(made)), ('the packed tables read back the same', back is True, made['bytes of the packed tables']), ('every table of the game comes back value for value from the module', same, len(G.tables)),
-            ('one arrives on open squares', seen['arrivals on open squares'] >= .92 * seen['arrivals'], dict(seen)), ('rows that name their number in the first version', all(v for k, v in lead.items() if k != 'characters'), lead)]
+            ('one arrives on open squares', seen['arrivals on open squares'] >= .92 * seen['arrivals'], dict(seen)), ('rows that name their number in the first version', all(v for k, v in lead.items() if k != 'characters'), lead),
+            ('the sheets are laid out as Dimensions\' own, and nobody stands in a stride', judged['sheets'] == judged['laid out as Dimensions\''] and judged['feet further apart in the step to the side'] >= .6 * judged['sheets'], judged)]
 
 
 def main():

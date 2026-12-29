@@ -227,7 +227,7 @@ class Maps:
         c = self.b[0x1690 + 4 * n:0x1694 + 4 * n]; return [(None, 0x0F, c[0], c[1]), (None, 0x0F, c[2], c[3])]
 
     def figure_picture(self, g, rows, poses=(0, 1, 2, 3), ground=(96, 96, 96)):
-        """(width, height, RGB) of a figure: its poses side by side, 16 by 16 dots each. Pose 0 looks up, 1 down, 2 left, 3 left in step;
+        """(width, height, RGB) of a figure: its poses side by side, 16 by 16 dots each. Pose 0 looks down, 1 up, 2 left, 3 left in step;
         4 to 7 are the same turned over, which is how the program looks right (3B:B41A). The upper half takes the first row of colours."""
         tiles = self.figure_tiles(g); w = 16 * len(poses); out = bytearray(bytes(ground) * (w * 16))
         for k, pose in enumerate(poses):
@@ -242,7 +242,7 @@ class Maps:
         return w, 16, bytes(out)
 
     def person_picture(self, group, number, index):
-        """(16, 16, RGB) of a person as the map first shows them: byte 3 of the entry gives the way they look (bits 0 and 1: up, down, left, right)
+        """(16, 16, RGB) of a person as the map first shows them: byte 3 of the entry gives the way they look (bits 0 and 1: down, up, left, right)
         and which of the map's two rows of colours each half takes (bits 2 and 3) (3B:B3F8, 3B:B3A4)."""
         who, _x, _y, f = self.people(group, number)[index]; two = self.figure_colours(group, number)
         return self.figure_picture(self.figure_of(group, who), [two[f >> 3 & 1], two[f >> 2 & 1]], poses=((0, 1, 2, 6)[f & 3],))

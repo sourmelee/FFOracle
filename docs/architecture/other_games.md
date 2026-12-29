@@ -390,12 +390,12 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   record tables come through `ffd.titles.dimensions.tables` (FFSentinel's schema, a field a column), the maps through
   `ffd.field.map_header.load_map_info`, their walls through `ffd.field.chips` by the rule of `CheckMovePass` (flag 2 before flag 1, else the
   chip's four pass bits) [HIGH: FFSeraph's field answers 1,524,860 steps of the 1,192 maps written alike for the game's map and the module's, its tool
-  `seraph_neutral_walls`], the walking figures by `field_anm.dat` entry 1, the game's descriptions through `ffd.text.system_message` (column `help`), the menu's
+  `seraph_neutral_walls`], the members' sheets as the game has them (walk by `field_anm.dat` entry 1) and 101 more of a member in a job, the game's descriptions through `ffd.text.system_message` (column `help`), the menu's
   hand from the interface sheet (`icons/hand.png`). Its ruleset is named `dimensions`; `ffd` on a card stays
   FFSeraph's own core.
 - **`tools/ff7_module.py`** (this repository's own, because it draws with the Record Keeper reader): builds the module `ff7` from the
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their
-  sheets of tiles and hand-written walls, the walking figures (four rows, the row to the right mirrored), the tables `figures` and
+  sheets of tiles and hand-written walls, the nine heroes' sheets (through `ffd/titles/ffrk/port.py`, which makes Dimensions' own layout; a hero who cannot turn round gets the battle figure for the walk), the tables `figures` and
   `characters`, then checked and packed by `module_check.py` [HIGH: the first map and both figures built on the dump 2026-12-29 and
   walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. From `--disc` come the game's own tables, which the
   module's rules read (FFSentinel's `data/module_providers.json` lists the columns; `module_check.py` refuses a module without them),
@@ -403,6 +403,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   copied unchanged), and two tables of characters' records, each of the nine as they join (the disc's menu of names) and the nine places of a
   new game (the kernel), the rest of what a new game begins with, the bag as a table of its own, and the game's own look of the menus (the table `look`; the window's frame and the hand in `icons/`) and its menu's sounds (the table `menu_sounds`; `sounds/`, played by the game's own sound program through `ff7_sound.py` and `spu.py`): 22 tables with 805 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
   `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
+- **`module_pictures.py`** (copied unchanged): the one layout of a character's sheet that every builder writes (Dimensions': 256 x 512, cells of 48; twice that for who does not fit), and the layers of a Super Famicom or Advance map in the order the
+  picture chip lays them [HIGH: FFSentinel `docs/modules/format.md`].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
   figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with
   `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].

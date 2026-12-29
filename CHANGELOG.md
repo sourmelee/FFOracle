@@ -20,6 +20,10 @@ commit as the changelog entry.
 
 ### Added
 
+- **Game modules: every character has a sheet laid out as Final Fantasy Dimensions' own.** All module builders of Advanced > Tool Runner (Final Fantasy III to VI, the six Pixel Remasters, VII, Dimensions) write `figures/NAME.png` as 256 x 512 dots
+  with the walk (down, up, left; standing, a step, the other step) and the battle's poses on one sheet, in Dimensions' places and with its walk of stride, standing, other stride, standing; further poses of a game stand in the rows Dimensions leaves
+  empty. Who does not fit a cell (most of Final Fantasy VI's Pixel Remaster) has the same sheet twice as large in both directions. A member in a job has a sheet beside it (Final Fantasy V, its Pixel Remaster and Dimensions: 101 sheets).
+  The recipe of Final Fantasy VII has nine figures. New `module_pictures.py` (FFSentinel, copied unchanged). **Modules built before need to be built again:** FFSeraph's test program from this day on says so by name.
 - **Final Fantasy and Final Fantasy II: every version matched.** Two more entries in Advanced > Tool Runner, group *Versions and modules*: which monster, item, spell, member, battle, shop, map, chest, person, scene, message and song of
   one version is which of another. Thirteen versions of the first game (four cartridges, MSX2 in two languages, WonderSwan Color, PlayStation, Advance, i-mode, 3DS, Android, PSP) and nine of the second, told as numbers of the Japanese
   Famicom cartridges. With this Final Fantasy I to VI all have their versions matched. The fields for the files fill themselves from the Sources page; looking a number up needs no file. FFSentinel `2fee2dc`.
@@ -185,6 +189,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Game modules of the cartridges:** in Final Fantasy III whoever walked up looked down and the other way round; in Final Fantasy VI, and to the side in IV (Advance), a figure stood in the middle of a stride; the maps of Final Fantasy VI and V (Advance)
+  were built of two planes only and now have every plane in the game's order, with the third plane, light and see-through colours: equal to the picture the game's own settings give (V all 506 maps, VI 99.998 % of the dots of 410 maps).
 - **Final Fantasy II (PSP, old Android): every song had the title of the song before it.** The game's own list of titles begins with its last song, *Prelude*; so `bgm44` is the *Chocobo Theme*, not *The Imperial Army*, and `bgm56`, six seconds
   long, is *Goodnight*. Seen on the Music page and in the Data Browser.
 - **Final Fantasy II (Famicom): chests 208 to 220 hold gil (1 to 2,000), not potions**, on the Maps page, in the Data Browser and in Compare, where all 256 chests now equal those of the WonderSwan Color.

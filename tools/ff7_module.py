@@ -34,7 +34,8 @@ sys.path.insert(0, str(ROOT))
 
 RECIPE = "data/ff7_module_recipe.json"
 CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
-ROWS = ("up", "down", "left", "right")
+#: two cells of the port's sheet (column, row) that lie elsewhere on Dimensions' own
+CELLS = {(3, 1): "waves wide", (2, 5): "walks on"}
 
 
 def recipe(path=None) -> dict:
@@ -56,35 +57,33 @@ def plan(book: dict) -> str:
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
     lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool("ff7_module_tables").plan(ffsentinel.load_json("schemas/ff7_psx.json")).splitlines()]
-    lines.append(f"  a figure's sheet: rows {', '.join(sheet['rows'])}; cells {', '.join(sheet['columns'])}; walk {sheet['walk']}, {sheet['ticks']} steps a cell")
+    lines.append(f"  a figure's sheet: laid out as Dimensions lays out a member's, every dot {sheet['scale']} times")
     lines.append("  characters: " + ", ".join(f"{c['name']} ({c['figure']})" for c in book["characters"]))
     return "\n".join(lines)
 
 
 def figure_sheet(game, hero: int, sheet: dict):
-    """(a hero's walking sheet at the dump's own size, notes). Four rows; the row to the right is the row to the left, mirrored."""
+    """(a hero's sheet laid out as Dimensions lays out a member's, RGBA dots of 256 x 512; notes). The poses are those FFOracle's port of a hero to Dimensions takes (``ffd/titles/ffrk/port.py``,
+    ``FIELD``), each on the cell it stands for, every dot ``scale`` times."""
     from PIL import Image
+    from ffd.titles import ffsentinel
     from ffd.titles.ffrk import port
-    files = port.figures_of(game, hero, "field")
-    steps = port.side_steps(game, files)
+    pictures = ffsentinel.tool("module_pictures")
+    try:
+        whole, notes = port.sheet(game, hero, "field")
+    except LookupError:                                      # no figure that turns round: the one of the battle, which looks to the left
+        source = port.sources(game).get(hero)
+        if source is None:
+            raise
+        whole, notes = port.layout(game, [source.figure], "field")[0], ["Record Keeper never shows this hero's face or back: the side stands in"]
     wide, high = port.CELL
-    out, notes = Image.new("RGBA", (len(sheet["columns"]) * wide, len(ROWS) * high)), []
-    if len(steps) < 2:
-        notes.append("only one stride to the side is drawn: both cells of that walk show it")
-    for row, facing in enumerate(ROWS):
-        for column, listed in enumerate(sheet["poses"]["left" if facing == "right" else facing]):
-            wanted = [steps[i] if name == port.STEP else (name, i) for name, i in listed if name != port.STEP or i < len(steps)]
-            image, across, used = port._pose(game, files, wanted)
-            if image is None:
-                raise LookupError(f"hero {hero} has none of the poses of the cell {facing}, {sheet['columns'][column]}")
-            if used != f"{wanted[0][0]} {wanted[0][1]}":
-                notes.append(f"{facing}, {sheet['columns'][column]}: {used} stands in for {wanted[0][0]} {wanted[0][1]}")
-            cell = Image.new("RGBA", port.CELL)
-            cell.paste(image, (across, high - image.height))                    # on its feet
-            if facing == "right":
-                cell = cell.transpose(Image.FLIP_LEFT_RIGHT)                    # Record Keeper's figures look to the left
-            out.paste(cell, (column * wide, row * high))
-    return out, notes
+    poses = {}
+    for column, row in port.FIELD:
+        name = CELLS.get((column, row)) or next(n for n, at in pictures.CELLS.items() if at == (row, column))
+        cell = whole.crop((column * wide, row * high, (column + 1) * wide, (row + 1) * high))
+        cell = cell.resize((wide * sheet["scale"], high * sheet["scale"]), Image.NEAREST)
+        poses[name] = cell.width, cell.height, cell.tobytes()
+    return pictures.sheet(poses), notes
 
 
 def _written(m: dict, layout, sheets) -> str:
@@ -135,20 +134,19 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> lis
             T.paletted(T.sheet_picture(pixels)).save(out / "tilesets" / f"{name}.png")
         (out / "maps" / f"{m['name']}.json").write_text(_written(m, layout, m["sheets"]), encoding="utf-8", newline="\n")
     # --- who walks
-    sheet = book["figure_sheet"]
+    from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
+    sheet, pictures = book["figure_sheet"], ffsentinel.tool("module_pictures")
     for f in book["figures"]:
-        picture, said = figure_sheet(game, int(f["from"]["hero"]), sheet)
+        dots, said = figure_sheet(game, int(f["from"]["hero"]), sheet)
         notes += [f"{f['name']}: {line}" for line in said]
-        picture.resize((picture.width * sheet["scale"], picture.height * sheet["scale"]), Image.NEAREST).save(out / "figures" / f"{f['name']}.png")
+        pictures.write(str(out / "figures" / f"{f['name']}.png"), dots)
     # --- tables and the manifest
     module, source = book["module"], {**book["module"]["sources"][0], "from": "the owner's dump: theatre figures of the heroes; names of the characters"}
     def table(name, columns, rows):
         (out / "tables" / f"{name}.json").write_text(json.dumps({"table": name, "source": source, "columns": columns, "rows": rows}, indent=1) + "\n", encoding="utf-8", newline="\n")
     names = [f["name"] for f in book["figures"]]
-    table("figures", {"name": "text", "cell_w": "u16", "cell_h": "u16", "foot_x": "u16", "foot_y": "u16", "walk": "list:u8", "ticks": "u8"},
-          [{"name": n, "cell_w": sheet["cell"][0], "cell_h": sheet["cell"][1], "foot_x": sheet["foot"][0], "foot_y": sheet["foot"][1], "walk": sheet["walk"], "ticks": sheet["ticks"]} for n in names])
+    table("figures", *pictures.table(names))
     listed, sources = {"figures": "tables/figures.json"}, list(module["sources"])
-    from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
     writer = ffsentinel.tool("ff7_module_tables")
     if tables is not None:                                   # made-up tables bring a made-up look and sounds
         made, icons = tables, writer.made_up_look()[1] if "look" in tables else {}

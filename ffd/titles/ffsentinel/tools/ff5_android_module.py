@@ -21,6 +21,7 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
+import module_pictures
 
 EDITION = {'game': 'ff5', 'edition': 'android'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music', 'sounds')
@@ -34,7 +35,11 @@ KNOWN = {'monsters': {'rt_08': 'level', 'rt_0c': 'hp', 'rt_10': 'mp', 'rt_14': '
 RECORDS = {'monsters': ('monsters', 12, 'monsters'), 'items': ('items', 6, 'items'), 'magic': ('magic', 8, 'magic'), 'jobs': ('jobs', 7, 'jobs'),
            'passive_abilities': ('passive_abilities', 9, None), 'command_abilities': ('command_abilities', 5, None), 'damage_programs': ('damage_programs', None, None),
            'mixing_a': ('mixing_a', None, None), 'mixing_b': ('mixing_b', None, None)}
-FIGURE = 56                                                   # a cell of a walking figure; row 0 of a sheet: three pictures down, three up, three to the left
+#: cell of a character's sheet: cell of the game's own. FIELD in the walking part; FIGHTS counted from the fifth row of a member's sheet (record 0 of btlanm_sp.dat), FIGHTS_JOB in the sheet of a job (record 1)
+FIELD = {'down': 0, 'down step': 1, 'down other step': 2, 'up': 3, 'up step': 4, 'up other step': 5, 'left': 6, 'left step': 7, 'left other step': 8, 'fallen forward': 9, 'eyes shut': 10, 'waves': 23, 'waves wide': 24}
+FIGHTS = {'waits': 0, 'guards': 1, 'kneels': 2, 'is hit': 3, 'walks on': 4, 'strides': 5, 'strikes': 6, 'arm raised': 7, 'cheers': 8, 'lies': 9, 'chants': 10, 'chants on': 11}
+FIGHTS_JOB = {**{k: v for k, v in FIGHTS.items() if v < 9}, 'chants': 9, 'chants on': 10}
+FIGURE, FEET = 56, 52                                                   # a cell of a walking figure; row 0 of a sheet: three pictures down, three up, three to the left
 
 
 def folder_of(path):
@@ -183,9 +188,8 @@ class Android:
                                                     'x': [m['x'] for m in r['monsters']], 'y': [m['y'] for m in r['monsters']], 'monster_flags': [m['flags'] for m in r['monsters']], 'lead': self.lead('formations', i)})
         T['formations'] = self.table('formations', {'monsters': 'list:ref:monsters', 'x': 'list:i16', 'y': 'list:i16', 'monster_flags': 'list:u8', 'script': 'i16', 'abp': 'i16', 'escape': 'i16', 'layout': 'i16'}, rows, 'form.bin (docs/games/ff5-android-battle.md)')
         people = [slug(r[1][0], i, set()) for i, r in enumerate(self.words(4)[:5])]; self.people = people
-        T['figures'] = self.table('figures', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'},
-                                  [{'name': n, 'cell_w': FIGURE, 'cell_h': FIGURE, 'foot_x': FIGURE // 2, 'foot_y': FIGURE, 'walk': [1, 0, 2, 0], 'ticks': 3} for n in people],
-                                  'fldchr10_0 to fldchr14_0, the five without a job: the first row of nine cells (three down, three up, three to the left), laid as a module wants them')
+        T['figures'] = self.table('figures', *module_pictures.table(people),
+                                  'fldchr10_0 to fldchr14_0, the five without a job, laid as Dimensions lays its own sheets out (tools/module_pictures.py)')
         T['characters'] = self.table('characters', {'name': 'text', 'face': 'text', 'figure': 'ref:figures'}, [{'name': r[1][0], 'face': people[i] + '.png', 'figure': i} for i, r in enumerate(self.words(4)[:5])],
                                      'the first five names of system_message.dat, part 4; faces face0_0 to face4_0')
         places = [r[1][0] for r in self.words(10)]; offsets = (self.c.pair('maps', 'android') or {}).get('offsets', {}); taken = set(); rows = []
@@ -225,18 +229,34 @@ class Android:
                                        "a new game's bag is not read for this game: no row is written, which does not say that the bag is empty")
         return T
 
-    def walker(self, who):
-        """(width, height, RGBA) of a member's walking sheet: rows up, down, left, right; column 0 stands, 1 and 2 are the two strides."""
+    def cells(self, name):
+        """(picture of the k-th cell, how many) of a sheet of 56 x 56 cells, nine a row, whose figures stand on row 52; None where the sheet is no such one. Asked for a cell it notes
+        how many dots reach out of a cell of a character's sheet (`self.lost`: an arm or a hat, up to four rows)."""
         import legends_figures
-        with open(self.path('fldchr%d_0.dat' % (10 + who)), 'rb') as f: rgba, w, _h = legends_figures.picture(f.read())
-        s = FIGURE; out = bytearray(3 * s * 4 * s * 4)
-        for row, (first, mirror) in enumerate(((3, False), (0, False), (6, False), (6, True))):
-            for col in range(3):
-                for y in range(s):
-                    line = rgba[(y * w + (first + col) * s) * 4:(y * w + (first + col + 1) * s) * 4]
-                    if mirror: line = b''.join(line[k * 4:k * 4 + 4] for k in reversed(range(s)))
-                    o = ((row * s + y) * 3 * s + col * s) * 4; out[o:o + s * 4] = line
-        return 3 * s, 4 * s, bytes(out)
+        with open(self.path(name), 'rb') as f: rgba, w, h = legends_figures.picture(f.read())
+        if w != 512 or h < FIGURE: return None, 0
+        def cell(k):
+            picture, lost = module_pictures.fitted(module_pictures.cut((w, h, rgba), FIGURE * (k % 9), FIGURE * (k // 9), FIGURE, FEET))
+            if lost: self.lost[name, k] = lost
+            return picture
+        self.lost = getattr(self, 'lost', {}); return cell, 9 * (h // FIGURE)
+
+    def character(self, who, figure=None):
+        """The sheet of a member (module_pictures.py): fldchr10 to 14 hold the field and, from the fifth row on, the battle without a job; in a job (`figure`, 15 to 39) the battle comes from
+        fldchrFIGURE_WHO. Which cell belongs to which animation say the records 0 and 1 of btlanm_sp.dat, by the numbers Dimensions uses too [HIGH]; who has fallen is always shown without a job."""
+        own, n = self.cells('fldchr%d_0.dat' % (10 + who)); poses = {cell: own(k) for cell, k in FIELD.items()}; poses.update({cell: own(36 + k) for cell, k in FIGHTS.items()})
+        if figure is not None: job, _n = self.cells('fldchr%d_%d.dat' % (figure, who)); poses.update({cell: job(k) for cell, k in FIGHTS_JOB.items()})
+        return module_pictures.sheet(poses, [own(k) for k in range(9, 36) if k not in FIELD.values()])
+
+    def person(self, name):
+        """The sheet of anybody else whose first nine cells are a walk, or None."""
+        cell, n = self.cells(name)
+        if not cell or any(module_pictures.empty(cell(k)) for k in range(9)): return None
+        more = [c for c in (cell(k) for k in range(9, n) if k not in FIELD.values()) if not module_pictures.empty(c)]; poses = {k: cell(v) for k, v in FIELD.items() if v < n}
+        if len(more) > 20 or any(k[0] == name for k in self.lost):            # larger than a cell of 48 dots: the sheet stays as it is
+            for k in [k for k in self.lost if k[0] == name]: del self.lost[k]
+            return None
+        return module_pictures.sheet(poses, more, battle=False)
 
     def manifest(self, tables, start=None):
         return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy V (Android)', 'author': 'built by tools/ff5_module.py from the owner\'s own files', 'version': '1', 'saves': 1, 'local': True,
@@ -287,8 +307,7 @@ class Android:
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(self.people):
-                w, h, rgba = self.walker(i)
-                with open(os.path.join(folder('figures'), n + '.png'), 'wb') as f: f.write(ff4_psp_media.png(w, h, rgba))
+                module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of the Android game.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
@@ -298,8 +317,15 @@ class Android:
             for f, (n,) in numbered(r'face(\d+)_0\.dat$'): picture(f, 'faces', self.people[int(n)] if int(n) < 5 else 'unnamed-%s' % n)
             made['faces'] = len(numbered(r'face(\d+)_0\.dat$'))
         if 'figures' in only:
-            for f, (n, v) in numbered(r'fldchr(\d+)_(\d+)\.dat$'): picture(f, 'figures', 'unnamed-%s-%s' % (n, v))
-            made['figures'] = len(numbered(r'fldchr(\d+)_(\d+)\.dat$')) + len(self.people)
+            jobs = {row['unknown_10']: slug(row['name'], i, set()) for i, row in enumerate(T['jobs']['rows']) if 15 <= row['unknown_10'] <= 39}     # the job's figure: byte 0 of its record
+            made['figures'] = len(self.people); made['members in a job'] = made['people as sheets of a character'] = 0
+            for f, (n, v) in numbered(r'fldchr(\d+)_(\d+)\.dat$'):
+                n, v = int(n), int(v); made['figures'] += 1
+                if n in jobs and v < 5: module_pictures.write(os.path.join(folder('figures'), '%s-%s.png' % (self.people[v], jobs[n])), self.character(v, n)); made['members in a job'] += 1; continue
+                who = None if 10 <= n <= 14 and not v else self.person(f)
+                if who: module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d-%d.png' % (n, v)), who); made['people as sheets of a character'] += 1
+                elif not (10 <= n <= 14 and not v): picture(f, 'figures', 'unnamed-%d-%d' % (n, v))
+            made['poses cut at the edge'] = len(self.lost); made['dots lost there'] = sum(self.lost.values())
         if 'backdrops' in only:
             for f, (n, v) in numbered(r'btlbg(\d+)_(\d+)\.dat$'): picture(f, 'backdrops', 'unnamed-%s-%s' % (n, v))
             made['backdrops'] = len(numbered(r'btlbg(\d+)_(\d+)\.dat$'))
@@ -328,7 +354,7 @@ def check(folder):
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'songs', 'shops')}
-        walked = Counter()
+        judged = module_pictures.judged(out); walked = Counter()
         for n, info, layers, floors, events in b.maps():                           # who is talked to stands on a free square of the layer walked
             if not layers or info['width'] >= 200 or n % 100000 >= 9999: continue
             rows, _c, _h, walk = b.walls(info, layers, floors)
@@ -342,4 +368,5 @@ def check(folder):
              and sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']) >= 495 and T['people'] > 3000 and T['exits'] > 1500 and T['chests'] > 300, {**T, 'monsters with a picture': sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']), 'songs with a title': sum(bool(r['name']) for r in tables['songs']['rows'])}),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 215, 'magic': 175, 'jobs': 22, 'formations': 512, 'maps': 449, 'songs': 27, 'shops': 50}, lead),
             ('maps written as they are, with walls from the chips of the layer walked', made['maps'] >= 570 and 0.3 < share < 0.8, (made['maps'], made['tilesets'], round(share, 3), made['squares half closed'], made['starts moved'])),
-            ('people one talks to stand on free squares (those behind counters do not)', walked['people'] > 800 and walked['on a free square'] / walked['people'] > 0.85, dict(walked))]
+            ('people one talks to stand on free squares (those behind counters do not)', walked['people'] > 800 and walked['on a free square'] / walked['people'] > 0.85, dict(walked)),
+            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) == judged['sheets'], judged)]

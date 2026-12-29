@@ -58,7 +58,7 @@ class ModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "modules" / "ffd"
             counted = b.build(b.open_source(RAW), out, "start", said.append)
-            self.assertIn("17 tables, 2408 rows. Nothing wrong found", "\n".join(said))
+            self.assertRegex("\n".join(said), r"17 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
             for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "start.map=lux-501"):
@@ -70,7 +70,11 @@ class ModuleTests(unittest.TestCase):
             who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
             self.assertEqual((len(who["rows"]), who["rows"][0]["job"], who["rows"][0]["figure"], who["columns"]["right_hand"]), (21, 1, 0, "ref:items"))
             from PIL import Image
-            self.assertEqual(Image.open(out / "figures" / "sol.png").size, (3 * 48, 4 * 48))
+            sheet, job = (Image.open(out / "figures" / name).convert("RGBA") for name in ("sol.png", "sol-warrior.png"))
+            self.assertEqual((sheet.size, job.size), ((256, 512), (256, 512)))                      # the game's own sheet as it is
+            self.assertEqual(sheet.crop((0, 0, 256, 150)).tobytes(), job.crop((0, 0, 256, 150)).tobytes())     # in a job the walk stays the member's
+            self.assertNotEqual(sheet.crop((1, 151, 49, 199)).tobytes(), job.crop((1, 151, 49, 199)).tobytes())  # the battle is the job's
+            self.assertEqual(sheet.crop((1, 251, 49, 299)).tobytes(), job.crop((1, 251, 49, 299)).tobytes())     # but for who has fallen
             self.assertEqual((Image.open(out / "icons" / "hand.png").size, counted["the hand"]), ((23, 22), 1))
             items = json.loads((out / "tables" / "items.json").read_text(encoding="utf-8"))["rows"]
             self.assertEqual((items[0]["name"], items[1]["name"], items[1]["help"]), ("", "Knife", "ATK 7"))    # item 0 is nothing: no item

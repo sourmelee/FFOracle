@@ -16,6 +16,11 @@ import argparse, glob, json, os, re, struct, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind, plain
+import module_pictures
+#: cell of a character's sheet: picture of the field sprite (two a way; 5, 6 an arm up, 12 the head bowed, 15 lying) and pose of the figure in battle, by sight beside Dimensions' own sheet,
+#: whose twelve cells these twelve poses are [MEDIUM; Android's sheets of the same poses have the same numbers in its btlanm_sp.dat]
+FIELD = {'down': 0, 'down step': 1, 'left': 2, 'left step': 3, 'up': 4, 'waves': 6, 'waves wide': 5, 'eyes shut': 12, 'fallen forward': 15}
+FIGHTS = {'waits': 0, 'guards': 1, 'strides': 2, 'kneels': 3, 'walks on': 4, 'strikes': 5, 'arm raised': 6, 'cheers': 7, 'is hit': 8, 'chants': 9, 'chants on': 10, 'lies': 11}
 
 EDITION = {'game': 'ff5', 'edition': 'gba-usa'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
@@ -35,7 +40,7 @@ PLAN = """The recipe of the modules `ff5-advance` and `ff5-android` (source of e
   tables/maps          the 547 maps: the place as the game writes it, the file in maps/, the cartridge's map
   tables/texts         the texts as the scripts number them, with the cartridge's dialogue where one is paired
   tables/songs         the 72 songs of the cartridge's numbers
-  maps/, tilesets/     Advance look: the two planes of a map on a sheet of its own squares, 16 dots.
+  maps/, tilesets/     Advance look: every half of a map's planes in the game's order, plane 3 and colour mixing too, on sheets of its own squares, each dot doubled.
                        The module of Android (--look android) is built from Android alone: its own tables and numbers, its maps as they are with
                        walls, its pictures, songs as Ogg and twelve languages (docs/games/ff5-module.md)
   monsters/, faces/, figures/, backdrops/, music/     Advance's pictures and the songs as MIDI
@@ -111,10 +116,9 @@ class Builder:
         rows = []
         for i in range(r.table('shops')[2]): row = r.row('shops', i); rows.append({'kind': row[0], 'goods': [g for g in row[1:9] if g], 'lead': self.lead('shops', i)})
         T['shops'] = self.table('shops', {'goods': 'list:u16'}, rows, 'shops; goods: items, or magic where the kind\'s low bits are 0')
-        people = list(MEMBERS); side = 32
-        T['figures'] = self.table('figures', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'},
-                                  [{'name': n, 'cell_w': side, 'cell_h': side, 'foot_x': side // 2, 'foot_y': side, 'walk': [1, 0], 'ticks': 3} for n in people],
-                                  'the walking figures of the five (field sprites 0x4D to 0x51): two pictures a way, each dot doubled')
+        people = list(MEMBERS)
+        T['figures'] = self.table('figures', *module_pictures.table(people),
+                                  'the five, each a sheet as Dimensions lays its own out (tools/module_pictures.py): field sprites 0x4D to 0x51 and the Freelancer in battle, each dot doubled')
         T['characters'] = self.table('characters', {'name': 'text', 'face': 'text', 'figure': 'ref:figures'}, [{'name': n.capitalize(), 'face': n + '.png', 'figure': i} for i, n in enumerate(people)],
                                      'the five; no table of the game lists them: the names are the recipe\'s')
         places = r.names('places'); taken = set(); rows = []
@@ -170,32 +174,42 @@ class Builder:
                     told.add(q)
         return [''.join(r) for r in grid], len(told)
 
+    def composed(self, m):
+        """(layers, squares) of a map of 64 x 64 squares as the cartridge shows it (module_pictures.planes): the halves of its three planes, mixed by the arithmetic of its header."""
+        import ff5_gba_media as G
+        r = self.r; h = r.header(m); T4, T2 = r.map_tiles(h); s = h[8] & 63; ts = r.tilemap(r.ptr(G.T_SET, s))[2]; pr = r.b[G.PRIORITY + 1024 * s:G.PRIORITY + 1024 * s + 1024]
+        maths, main, sub = r.b[G.LAYERS + 3 * (h[4] & 63):][:3]; main |= 1; v = int.from_bytes(h[12:16], 'little'); tile = {}; halves = {}; blank = [bytes(8)] * 8
+        for l in range(3):
+            i = (v >> 10 * l & 0x3FF) - 1
+            if not (main | sub) >> l & 1 or not 0 <= i < 380: continue
+            try: t = r.layer(i)
+            except Exception: continue
+            if len(t) != 4096: continue
+            tile[l] = list(t); T = T2 if l == 2 else T4
+            for t in set(tile[l]):
+                corners = []
+                for q in range(4):
+                    n = (t // 16 * 2 + (q >> 1)) * 32 + t % 16 * 2 + (q & 1); e = ts[n]
+                    corners.append((T[e & 0x3FF] if e & 0x3FF < len(T) else blank, (e >> 12) * (4 if l == 2 else 16), e >> 10 & 1, e >> 11 & 1, pr[n] & 1))
+                halves[l, t] = module_pictures.halves(corners)
+        return module_pictures.planes(64, 64, tile, halves, r.palette(r.ptr(G.T_PAL, h[0x16])), maths, main, sub)
+
     def map_advance(self, m, name, tilesets):
         """The map as a map of a module: its squares on sheets of its own (NAME-1, NAME-2), a square of the game a tile here."""
-        import ff5_snes_media as S
-        walls, told = self.walls(m); self.told = told
-        layers = self.planes(m); c, pal = self.r.tileset(m); used = sorted({v for t in layers for v in t}); number = {v: i + 1 for i, v in enumerate(used)}; sheets = []
-        for k in range(len(used) // 256 + 1):
-            mine = [v for v in used if number[v] // 256 == k]
-            if not mine: continue
-            rows = [bytearray(256) for _ in range(16 * (max(number[v] % 256 for v in mine) // 16 + 1))]
-            for v in mine:
-                t = number[v] % 256
-                for y in range(16): rows[t // 16 * 16 + y][t % 16 * 16:t % 16 * 16 + 16] = c.rows[v // 16 * 16 + y][v % 16 * 16:v % 16 * 16 + 16]
-            rows = [bytes(v for v in row for _ in (0, 1)) for row in rows for _ in (0, 1)]                      # each dot doubled: FFSeraph's field walks squares of 32
-            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 512, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); sheets.append('%s-%d' % (name, k + 1))
-        return {'map': name, 'size': [64, 64], 'dots': 32, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number[t[y * 64 + x]] for x in range(64)] for y in range(64)]} for t in layers],
+        walls, told = self.walls(m); self.told = told; layers, squares = self.composed(m)
+        return {'map': name, 'size': [64, 64], 'dots': 32, 'sheets': module_pictures.tilesets(tilesets, name, squares), 'layers': layers,
                 'walls': walls, 'start': dict(zip(('y', 'x'), min((abs(x - 32) + abs(y - 32), y, x) for y in range(64) for x in range(64) if walls[y][x] == '.')[1:]), facing='down')}
 
-    def walker(self, who):
-        """(width, height, rows, palette) of a member's walking sheet: rows up, down, left, right; column 0 stands, column 1 steps; each dot doubled."""
-        c = self.r.npc(0x4D + who); cell = lambda k, mirror: [bytes(reversed(c.rows[y][k * 16:k * 16 + 16])) if mirror else bytes(c.rows[y][k * 16:k * 16 + 16]) for y in range(16)]
-        grid = [[cell(4, False), cell(4, True)], [cell(0, False), cell(1, False)], [cell(2, False), cell(3, False)], [cell(2, True), cell(3, True)]]   # up steps by turning its one picture round, as the game does
-        rows = []
-        for line in grid:
-            for y in range(16):
-                r = b''.join(bytes(v for v in part[y] for _ in (0, 1)) for part in line); rows += [r, r]
-        return 64, 128, rows, self.r.npc_palette(0x4D + who)
+    def character(self, who, job=None):
+        """The sheet of a member (module_pictures.py), as the Freelancer or in a job: field sprite 0x4D + who and the twelve poses of the figure in battle, each dot doubled.
+        The field sprite has two pictures a way; looking up it steps by its one picture turned round, as the game does. Its poses of events come below."""
+        r = self.r; c = r.npc(0x4D + who); pal = list(r.npc_palette(0x4D + who)) + [(0, 0, 0)] * 256
+        field = lambda k, mirror=False: module_pictures.doubled([bytes(row[k * 16:k * 16 + 16]) for row in c.rows[:16]], pal, mirror)
+        more = [module_pictures.doubled([bytes(row[k * 16:k * 16 + 16]) for row in c.rows[16:32]], pal) for k in range(c.w // 16)] if c.h >= 32 else []
+        walk = {cell: field(k) for cell, k in FIELD.items()}; walk['up step'] = field(4, True)
+        f, colours = r.character(who, r.JOB if job is None else job); colours = list(colours) + [(0, 0, 0)] * 256
+        for cell, k in FIGHTS.items(): walk[cell] = module_pictures.doubled([bytes(row[k * 16:k * 16 + (24 if k == 11 else 16)]) for row in f.rows], colours)
+        return module_pictures.sheet(walk, [field(k) for k in range(6, c.w // 16) if k not in FIELD.values()] + more)
 
     def manifest(self, tables, start=None):
         return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy V (%s)' % ('maps as on Android' if self.android else 'as on Advance'), 'author': 'built by tools/ff5_module.py from the owner\'s own files', 'version': '1', 'saves': 1,
@@ -225,7 +239,7 @@ class Builder:
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(MEMBERS):
-                w, h, rows, pal = self.walker(i); S.png(os.path.join(folder('figures'), n + '.png'), w, h, rows, full(pal), 16)
+                module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of Final Fantasy V Advance%s.\nIt is your game: keep it on your machine and give it to nobody.\n' % (' and of the Android game' if self.android else ''))
             made['tables'] = len(T)
         if 'monsters' in only:
@@ -241,9 +255,9 @@ class Builder:
             jobs = self.named('jobs', r.names('jobs')); made['figures'] = len(MEMBERS)
             for i, n in enumerate(MEMBERS):
                 for j, job in enumerate(jobs):
-                    try: c, pal = r.character(i, j)
-                    except Exception: continue
-                    S.png(os.path.join(folder('figures'), '%s-%s-battle.png' % (n, job)), c.w, c.h, c.rows, full(pal), 16); made['figures'] += 1
+                    try: r.character(i, j)
+                    except Exception: continue                             # Galuf has no pictures for the jobs that Advance added
+                    module_pictures.write(os.path.join(folder('figures'), '%s-%s.png' % (n, job)), self.character(i, j)); made['figures'] += 1
         if 'backdrops' in only:
             made['backdrops'] = 0
             for i in range(64):
@@ -266,46 +280,6 @@ class Builder:
         return made
 
 
-def sheet(path, dots=16):
-    """The lines of a PNG with a palette, as numbers of colours."""
-    import zlib
-    with open(path, 'rb') as f: b = f.read()
-    p = 8; data = b''
-    while p < len(b):
-        n, t = struct.unpack('>I4s', b[p:p + 8]); c = b[p + 8:p + 8 + n]; p += 12 + n
-        if t == b'IHDR': w, h = struct.unpack('>II', c[:8])
-        if t == b'IDAT': data += c
-    raw = zlib.decompress(data); rows = [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
-    if dots == 32:                                             # written with each dot doubled: the same picture at half the size, or nothing if a dot was not doubled
-        if any(rows[y] != rows[y + 1] or rows[y][0::2] != rows[y][1::2] for y in range(0, h, 2)): return [b'' for _ in range(h // 2)]
-        rows = [rows[y][0::2] for y in range(0, h, 2)]
-    return rows
-
-
-def redrawn(folder, rom, every=8):
-    """(planes equal, planes tried): every `every`th map of the Advance module, each plane drawn again from the module's own sheets against the game's own
-    sheet of tiles laid by the game's plane."""
-    import ff5_gba_media
-    r = ff5_gba_media.Advance(rom); b = Builder(rom); same = tried = 0
-    with open(os.path.join(folder, 'tables', 'maps.json'), encoding='utf-8') as f: rows = json.load(f)['rows']
-    for m, row in enumerate(rows):
-        path = os.path.join(folder, 'maps', row['map'] + '.json')
-        if not row['map'] or not os.path.isfile(path) or m % every: continue
-        with open(path, encoding='utf-8') as f: d = json.load(f)
-        sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png'), d['dots']) for x in d['sheets']]; c, _pal = r.tileset(m)
-        for layer, plane in zip(d['layers'], b.planes(m)):
-            ok = True
-            for y in range(64):
-                for x in range(64):
-                    v = layer['tiles'][y][x]; t = plane[y * 64 + x]
-                    for k in range(16):
-                        if sheets[v >> 8][(v & 255) // 16 * 16 + k][(v & 255) % 16 * 16:(v & 255) % 16 * 16 + 16] != bytes(c.rows[t // 16 * 16 + k][t % 16 * 16:t % 16 * 16 + 16]): ok = False; break
-                    if not ok: break
-                if not ok: break
-            tried += 1; same += ok
-    return same, tried
-
-
 def check(rom, android=None):
     """Build the tables and maps into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
     import module_check
@@ -313,7 +287,7 @@ def check(rom, android=None):
         import ff5_android_module; return ff5_android_module.check(android)
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
-        again = None if android else redrawn(out, rom)
+        judged = module_pictures.judged(out); again = None if android else module_pictures.redrawn(out, b.r.map_image)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'texts')}
@@ -325,7 +299,8 @@ def check(rom, android=None):
             ('rows of the tables', T == want, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 256, 'magic': 256, 'jobs': 20, 'formations': 512, 'maps': 512, 'texts': lead['texts']} and lead['texts'] > 1500, lead),
             ('every monster has a file name of its own', len(set(names)) == 502 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))] + ([
-            ('maps built, and each plane of every eighth drawn again from the module\'s own sheets is the game\'s', made.get('maps', 0) > 400 and again[0] == again[1] > 50, (made.get('maps'), again))] if not android else [
+            ('maps built, and every sixteenth drawn from the module\'s own files, layer by layer, is the cartridge\'s own picture of it: order of the half planes, layer 3, colour arithmetic', made.get('maps', 0) > 400 and again[0] == again[1] > 25, (made.get('maps'), again)),
+            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) == judged['sheets'], judged)] if not android else [
             ('Android\'s maps built as they are, each naming the map of Advance it lies on', made.get('maps', 0) > 500 and sum(row['lead'] >= 0 for row in tables['maps_android']['rows']) == 449, (made.get('maps'), made.get('tilesets'), sum(row['lead'] >= 0 for row in tables['maps_android']['rows'])))])
 
 

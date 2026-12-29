@@ -148,7 +148,8 @@ class Media(Mp2000, Rom):
         p = self.MONSTERS + 8 * (r['picture'] - 0x20); return self.grid(self.tiles_at(self.at(p + 4)), r['width'], r['height']), self.shades(self.at(p))
 
     def fighter(self, i, pose):
-        p = self.PARTY + 0x40 * i; T = self.tiles_at(self.at(p + 4 * pose)); return self.grid(T, len(T) // 3, 3), self.shades(self.at(p + 60))
+        """(picture, colours) of a member in battle; the poses' names are the makers' own (data/picture_names.json, `ff4 advance`). All are three tiles high but 9, `dead`: three across, two down."""
+        p = self.PARTY + 0x40 * i; T = self.tiles_at(self.at(p + 4 * pose)); return self.grid(T, *((3, 2) if pose == 9 and len(T) == 6 else (len(T) // 3, 3))), self.shades(self.at(p + 60))
 
     def face(self, i, state):
         p = self.FACES + 96 * i; return self.grid(self.tiles_at(self.at(p + 4 * state)), 4, 4), self.shades(self.at(p + 48 + 4 * state))

@@ -124,6 +124,34 @@
   {
    "name": "Barret",
    "figure": "barret"
+  },
+  {
+   "name": "Tifa",
+   "figure": "tifa"
+  },
+  {
+   "name": "Aeris",
+   "figure": "aeris"
+  },
+  {
+   "name": "Red XIII",
+   "figure": "red-xiii"
+  },
+  {
+   "name": "Yuffie",
+   "figure": "yuffie"
+  },
+  {
+   "name": "Cait Sith",
+   "figure": "cait-sith"
+  },
+  {
+   "name": "Vincent",
+   "figure": "vincent"
+  },
+  {
+   "name": "Cid",
+   "figure": "cid"
   }
  ],
  "figures": [
@@ -140,128 +168,63 @@
     "dump": "Record Keeper",
     "hero": 107002
    }
+  },
+  {
+   "name": "tifa",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107003
+   }
+  },
+  {
+   "name": "aeris",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107004
+   }
+  },
+  {
+   "name": "red-xiii",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107005
+   }
+  },
+  {
+   "name": "yuffie",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107006
+   }
+  },
+  {
+   "name": "cait-sith",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107007
+   }
+  },
+  {
+   "name": "vincent",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107008
+   }
+  },
+  {
+   "name": "cid",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 107011
+   }
   }
  ],
  "figure_sheet": {
-  "cell": [
-   48,
-   48
-  ],
-  "foot": [
-   24,
-   48
-  ],
+  "layout": "as Dimensions lays out a member's own sheet: 256 x 512 dots, cells of 48 x 48 (docs/modules/format.md, tools/module_pictures.py)",
   "scale": 2,
-  "rows": [
-   "up",
-   "down",
-   "left",
-   "right"
-  ],
-  "columns": [
-   "stand",
-   "stride",
-   "other stride"
-  ],
-  "walk": [
-   1,
-   0,
-   2,
-   0
-  ],
-  "ticks": 3,
-  "poses": {
-   "up": [
-    [
-     [
-      "back",
-      0
-     ]
-    ],
-    [
-     [
-      "back_walk",
-      0
-     ]
-    ],
-    [
-     [
-      "back_walk",
-      2
-     ],
-     [
-      "back_walk",
-      1
-     ]
-    ]
-   ],
-   "down": [
-    [
-     [
-      "front",
-      0
-     ]
-    ],
-    [
-     [
-      "front_walk",
-      0
-     ]
-    ],
-    [
-     [
-      "front_walk",
-      2
-     ],
-     [
-      "front_walk",
-      1
-     ]
-    ]
-   ],
-   "left": [
-    [
-     [
-      "stop",
-      0
-     ],
-     [
-      "idle",
-      0
-     ]
-    ],
-    [
-     [
-      "step",
-      0
-     ],
-     [
-      "walk",
-      1
-     ],
-     [
-      "walk",
-      0
-     ]
-    ],
-    [
-     [
-      "step",
-      1
-     ],
-     [
-      "walk",
-      1
-     ],
-     [
-      "walk",
-      0
-     ]
-    ]
-   ],
-   "right": "left, mirrored"
-  },
-  "poses_about": "Each cell lists poses of the hero's theatre figure (then of the figure in battle) as [move, frame], the first that is there. step n is the n-th stride of the walk to the side: every frame of walk that is not the standing pose, each once, and while that is fewer than two, the first frame of attack, which is the same stride with the arm drawn back (FFOracle ffd/titles/ffrk/port.py, side_steps). Record Keeper draws one stride to the side for 141 of its 143 heroes that turn round [HIGH: counted on the dump 2026-12-29]; with it in both cells, or with the standing pose in one, the walk shows a pose twice (owner, 2026-12-29).",
+  "poses": "FFOracle ffd/titles/ffrk/port.py, FIELD: for each cell of such a sheet the poses of the hero that can fill it, the first that is there",
+  "poses_about": "The strides of the walk to the side are every frame of Record Keeper's walk that is not the standing pose, each once, and while that is fewer than two, the first frame of attack, which is the same stride with the arm drawn back (port.py, side_steps). Record Keeper draws one stride to the side for 141 of its 143 heroes that turn round [HIGH: counted on the dump 2026-12-29]; with it in both cells, or with the standing pose in one, the walk shows a pose twice (owner, 2026-12-29).",
+  "without_turning": "Yuffie, Cait Sith, Vincent and Cid have no figure in Record Keeper that shows its face or its back [HIGH: looked for in the dump]: their sheets show the side in every direction, and are there for the menu.",
   "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
  },
  "look": {
@@ -361,11 +324,29 @@
  },
  "menu_sounds": {
   "about": "Which sound the menu's programs ask for by number when something happens (tools/ff7_use.py --sounds) [HIGH], and the file of sounds/ it becomes. Each is played by the game's own sound program (tools/ff7_sound.py, Driver); the chip's echo, which 263 and 447 ask for, is left out.",
-  "move": {"sound": "cursor", "number": 1},
-  "ok": {"sound": "cursor", "number": 1},
-  "refused": {"sound": "refused", "number": 3},
-  "back": {"sound": "back", "number": 4},
-  "used": {"sound": "used", "number": 263},
-  "worn": {"sound": "worn", "number": 447}
+  "move": {
+   "sound": "cursor",
+   "number": 1
+  },
+  "ok": {
+   "sound": "cursor",
+   "number": 1
+  },
+  "refused": {
+   "sound": "refused",
+   "number": 3
+  },
+  "back": {
+   "sound": "back",
+   "number": 4
+  },
+  "used": {
+   "sound": "used",
+   "number": 263
+  },
+  "worn": {
+   "sound": "worn",
+   "number": 447
+  }
  }
 }

@@ -16,6 +16,7 @@ import argparse, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
+import module_pictures
 
 EDITION = {'game': 'ff3', 'edition': 'nes-japan'}
 KINDS = ('tables', 'monsters', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
@@ -23,6 +24,9 @@ START = 114                                                   # the map a test b
 RULESET = {'name': 'ff3', 'party': {'active': 4, 'reserve': 0, 'parties': 1}, 'turns': 'ff3-rounds', 'growth': ['ff3-levels'], 'abilities': ['ff3-jobs'],
            'resources': ['items'], 'equipment': 'ff3-equipment', 'battle': 'ff3-battle', 'monsters': 'ff3-ai',
            'menus': ['items', 'magic', 'jobs', 'equipment', 'status', 'order', 'config', 'save', 'cheats'], 'look': 'ffseraph'}
+#: cell of a character's sheet (module_pictures.py): pose in battle. Which moment a pose belongs to is not read in the program yet: by sight [MEDIUM; the last three LOW]
+FIGHTS = {'waits': 'stands (2)', 'guards': 'pose 5', 'strides': 'steps (1)', 'strikes': 'pose 6', 'kneels': 'tiles 8 to 13 (3)', 'arm raised': 'pose 7', 'cheers': 'tiles 24 to 29 (8, 17 to 20)', 'lies': 'lies (9)',
+          'is hit': 'tiles 30 to 35 (4)', 'chants': 'pose 5', 'chants on': 'stands (2)'}
 KEY = (1, 2, 3)                                               # the colour the readers paint where a figure shows the ground
 EXITS = ('door', 'locked door', 'way', 'back', 'world')
 PLAN = """The recipe of the module `ff3-famicom` (source: Final Fantasy III, Famicom, Japan; rows keep the game's numbers, the lead of data/ff3_concord.json)
@@ -131,9 +135,8 @@ class Builder:
         T['start'] = self.table('start', {}, [self.row('start', 0)], 'what a new game begins with, as the cartridge writes it (data/ff3_nes.json, table start)')
         # figures and the four who set out
         fig = self.named('figures', [j['name_en'] or 'job %d' % i for i, j in enumerate(jobs)] + ['toad', 'tiny'] + ['%s %d' % (jobs[0]['name_en'] or 'job 0', k) for k in (2, 3, 4)])
-        T['figures'] = self.table('figures', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'},
-                                  [{'name': n, 'cell_w': 32, 'cell_h': 32, 'foot_x': 16, 'foot_y': 32, 'walk': [1, 0], 'ticks': 8} for n in fig],
-                                  'the party\'s figure: 0 to 21 the job of the one in front, 22 a toad, 23 tiny, 24 to 26 the first job in the second to fourth place; the step up and down is the pose turned over; each dot doubled')
+        T['figures'] = self.table('figures', *module_pictures.table(fig),
+                                  'the party\'s figure: 0 to 21 the job of the one in front, 22 a toad, 23 tiny, 24 to 26 the first job in the second to fourth place; sheets as Dimensions lays its own out (tools/module_pictures.py); the step up and down is the pose turned over; each dot doubled')
         T['characters'] = self.table('characters', {'name': 'text', 'figure': 'ref:figures', 'job': 'ref:jobs'}, [{'name': '', 'figure': 0 if i == 0 else 23 + i, 'job': 0} for i in range(4)],
                                      'the four who set out: the player names them; all begin in the first job')
         # maps and what stands on them
@@ -203,14 +206,18 @@ class Builder:
         return {'map': name, 'size': [32, 32], 'dots': 32, 'sheets': [name + '-1'], 'layers': [{'under': True, 'tiles': [[(squares[32 * y + x] & 127) + 1 for x in range(32)] for y in range(32)]}],
                 'walls': walls, 'start': {'x': x0, 'y': y0, 'facing': 'up'}}, moved
 
-    def walker(self, figure):
-        """(64, 128, RGBA) of a walking sheet, each dot doubled: rows up, down, left, right; columns: stands, steps. Up and down step by the pose turned over."""
-        m = self.m; g = figure if figure < 24 else 0; rows = m.party_colours(figure if figure < 24 else figure - 1)
-        _w, _h, rgb = m.figure_picture(g, rows, poses=(0, 4, 1, 5, 2, 3, 6, 7), ground=KEY); out = bytearray(4 * 32 * 64)
-        for cell in range(8):
-            for y in range(16):
-                src = 3 * (y * 128 + 16 * cell); dst = 4 * ((cell // 2 * 16 + y) * 32 + cell % 2 * 16); out[dst:dst + 64] = rgba(rgb[src:src + 48], KEY)
-        return twice(32, 64, bytes(out))
+    def walks(self, g, rows):
+        """{cell of a character's sheet: picture} of figure g: it looks down in pose 0, up in 1, to the left in 2 and, in step, 3; up and down it steps by the pose turned over, each dot doubled."""
+        w, h, rgb = self.m.figure_picture(g, rows, poses=(0, 4, 1, 5, 2, 3), ground=KEY); w, h, dots = twice(w, h, rgba(rgb, KEY)); cell = lambda k: module_pictures.cut((w, h, dots), 32 * k, 0, 32, 32)
+        return {'down': cell(0), 'down step': cell(1), 'up': cell(2), 'up step': cell(3), 'left': cell(4), 'left step': cell(5)}
+
+    def character(self, figure):
+        """The sheet of one of the party (module_pictures.py): the walk, and the poses of its job in battle for the 22 jobs and the first job in the other three places."""
+        m = self.m; g = figure if figure < 24 else 0; poses = self.walks(g, m.party_colours(figure if figure < 24 else figure - 1))
+        if g < 22:
+            for cell, name in FIGHTS.items():
+                w, h, rgb = m.battle_figure(g, name, figure - 23 if figure > 23 else 0, KEY); poses[cell] = twice(w, h, rgba(rgb, KEY))
+        return module_pictures.sheet(poses)
 
     def manifest(self, tables, start=None):
         return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy III (Famicom)', 'author': 'built by tools/ff3_module.py from the owner\'s own files', 'version': '1', 'saves': 1, 'local': True,
@@ -237,7 +244,7 @@ class Builder:
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(self.names['figures']):
-                with open(os.path.join(folder('figures'), n + '.png'), 'wb') as f: f.write(png(*self.walker(i)))
+                module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy III as a game module, built from your own Famicom cartridge' + (' and your copy of its fan translation' if self.en else '') + '.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
@@ -252,8 +259,11 @@ class Builder:
                 if not self.built(n): continue
                 for who, _x, _y, look in m.people(n >> 8, n & 255): first.setdefault(m.figure_of(n >> 8, who), (n, look))
             for g, (n, look) in sorted(first.items()):
-                two = m.figure_colours(n >> 8, n & 255); w, h, rgb = m.figure_picture(g, [two[look >> 3 & 1], two[look >> 2 & 1]], ground=KEY)
-                with open(os.path.join(folder('figures'), 'unnamed-%d.png' % g), 'wb') as f: f.write(png(w, h, rgba(rgb, KEY))); made['figures'] += 1
+                two = m.figure_colours(n >> 8, n & 255)
+                walk = self.walks(g, [two[look >> 3 & 1], two[look >> 2 & 1]])
+                if module_pictures.empty(walk['down']): made['figures without a picture'] = made.get('figures without a picture', 0) + 1; continue      # who is there and not seen
+                walk = {k: v for k, v in walk.items() if not module_pictures.empty(v)}; walk.setdefault('up', walk['down']); walk.setdefault('left', walk['down'])
+                module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % g), module_pictures.sheet(walk, battle=False)); made['figures'] += 1
         if 'backdrops' in only:
             made['backdrops'] = 0
             for g in sorted({row['ground'] for row in T['maps']['rows'] if row['map']}):
@@ -302,7 +312,7 @@ def check(rom, english=None):
                 seen.add((x, y)); todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
             for k in b.m.reached(n >> 8, n & 255)[1]:
                 if k[3] in ('door', 'locked door', 'way'): reach[1] += 1; reach[0] += (k[0], k[1]) in seen
-        remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
+        judged = module_pictures.judged(out); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
         names = b.names['monsters']; english_there = sum(bool(row['en']) for row in tables['texts']['rows'])
     share = made['squares closed'] / (1024 * made['maps'])
     return [('the checker of the format reads the module and finds nothing wrong; the card FFSeraph reads is written', card, made),
@@ -313,7 +323,8 @@ def check(rom, english=None):
             ('every monster has a file name of its own; texts in English where the translation is there', len(set(names)) == 231 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names) and (english is None or english_there > 1500), (len(set(names)), english_there)),
             ('maps built with walls by the rule of a step: people stand on a free square, beside one or behind a counter; from the entry one walks to the doors the program\'s own walk reaches; chests are closed, events and exits free',
              made['maps'] > 390 and 0.2 < share < 0.95 and talk[0] > 0.98 * talk[1] and reach[0] > 0.9 * reach[1] and stand['chests free'] == 0 and stand['events free'] == stand['events'] and stand['exits free'] == stand['exits'],
-             {'maps': made['maps'], 'closed': round(share, 3), 'people one can speak to': tuple(talk), 'doors reached': tuple(reach), 'entries moved': made['entries moved']})]
+             {'maps': made['maps'], 'closed': round(share, 3), 'people one can speak to': tuple(talk), 'doors reached': tuple(reach), 'entries moved': made['entries moved']}),
+            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) >= judged['sheets'] - 2, judged)]
 
 
 def find(root, patterns):

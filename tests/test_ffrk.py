@@ -185,7 +185,7 @@ class ModuleTests(Kept):
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window.png"])                # the game's own look: the frame and the hand
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])   # and its menu's sounds
         who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
-        self.assertEqual((len(who["rows"]), [row["figure"] for row in who["rows"]][:3], who["columns"]["figure"]), (9, [0, 1, None], "ref:figures"))
+        self.assertEqual((len(who["rows"]), [row["figure"] for row in who["rows"]][:3], who["columns"]["figure"]), (9, [0, 1, 2], "ref:figures"))
 
     def test_a_module_is_built_from_a_recipe(self):
         builder = module_builder()
@@ -214,12 +214,14 @@ class ModuleTests(Kept):
             self.assertTrue((out / name).is_file(), name)
         self.assertIn("start.map=room", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
         figure = Image.open(out / "figures" / "walker.png").convert("RGBA")
-        self.assertEqual(figure.size, (3 * 48, 4 * 48))                                           # three cells in four rows, twice the dump's size
-        cell = lambda column, row: figure.crop((column * 48, row * 48, column * 48 + 48, row * 48 + 48))
-        for row in range(4):
-            self.assertEqual(len({cell(column, row).tobytes() for column in range(3)}), 3, row)     # no pose twice in a walk
-        for column in range(3):
-            self.assertEqual(cell(column, 3).tobytes(), cell(column, 2).transpose(Image.FLIP_LEFT_RIGHT).tobytes())
+        self.assertEqual(figure.size, (256, 512))                                                 # laid out as Dimensions lays out a member's own sheet
+        cell = lambda column, row: figure.crop((1 + column * 50, 1 + row * 50, 49 + column * 50, 49 + row * 50))
+        for row in range(3):
+            self.assertEqual(len({cell(column, row).tobytes() for column in range(3)}), 3, row)     # down, up, left: no pose twice in a walk
+        ours, _notes = port.sheet(game, 107001, "field")                                            # and the poses are the port's, every dot twice
+        for (column, row), (to_column, to_row) in (((0, 0), (0, 0)), ((1, 1), (1, 1)), ((2, 2), (2, 2)), ((3, 1), (4, 1)), ((0, 3), (0, 3)), ((4, 3), (4, 3)), ((0, 5), (0, 5)), ((2, 5), (1, 5))):
+            wanted = ours.crop((column * 24, row * 24, column * 24 + 24, row * 24 + 24)).resize((48, 48), Image.NEAREST)
+            self.assertEqual(cell(to_column, to_row).tobytes(), wanted.tobytes(), (column, row))
         with self.assertRaises(FileExistsError):
             builder.build(game, book, out, said.append, tables=made_up)
         with self.assertRaises(ValueError):
