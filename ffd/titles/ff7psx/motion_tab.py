@@ -8,7 +8,7 @@ from .pictures import LISTS, actors
 
 class MotionTab(motion_tab.MotionTab):
     EDITION = KEY
-    MISSING = "Load the first disc of Final Fantasy VII (.chd, USA) in Project > Sources."
+    MISSING = "Load a disc of Final Fantasy VII (.chd, USA) in Project > Sources."
     GROUPS = tuple(LISTS)
 
     def game_of(self, data):

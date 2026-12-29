@@ -21,7 +21,8 @@ MARKERS = {"ff1-psp": ("PSP_GAME/USRDIR/data/ff1psp.dpk",), "ff2-psp": ("PSP_GAM
            "ff5-android": ("boot_data_ad.dat", "capk2.dat", "mpkh2.dat"),
            "ff5-psx": ("NAR/FF5_BINX.BIN", "BTL/FF5_BTL.BIN", "MNU/MEN_BIN.ENG"),
            "ff6-psx": ("NAR/NARITA.PAC", "BTL/FF6_BTL.BIN", "HAR/MENUMENU.BIN"),
-           "ff7-psx": ("SCUS_941.63", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"),
+           "ff7-psx": ("SCUS_941.63", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"), "ff7-psx:2": ("SCUS_941.64", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"),
+           "ff7-psx:3": ("SCUS_941.65", "FIELD/FIELD.BIN", "BATTLE/SCENE.BIN", "MENU/SHOPMENU.MNU"),
            "ff8-psx": ("SLUS_008.92", "FF8DISC1.IMG"), "ff8-psx:2": ("SLUS_009.08", "FF8DISC2.IMG"),
            "ff8-psx:3": ("SLUS_009.09", "FF8DISC3.IMG"), "ff8-psx:4": ("SLUS_009.10", "FF8DISC4.IMG"),
            "ff9-psx": ("SLUS_012.51", "FF9.IMG"), "ff9-psx:2": ("SLUS_012.95", "FF9.IMG"), "ff9-psx:3": ("SLUS_012.96", "FF9.IMG"), "ff9-psx:4": ("SLUS_012.97", "FF9.IMG")}
@@ -214,7 +215,7 @@ def fits(key: str, title) -> bool:
         return True
     if key.endswith("-pr-save"):                            # the six Pixel Remasters write the same kind of file
         return title.key.endswith("-pr-save")
-    if key.startswith(("ff8-psx", "ff9-psx")):                         # four discs, each with its own field
+    if key.startswith(("ff7-psx", "ff8-psx", "ff9-psx")):              # several discs, each with its own field
         return title.key == key
     return title.key == key or ":" in key and title.key.split(":")[0] == key.split(":")[0]
 

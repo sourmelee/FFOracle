@@ -2,7 +2,7 @@
 """Shows of spells, summons, limits, enemy attacks and items of Final Fantasy VII for PlayStation: which file belongs to what, and its pictures.
 
   python3 -B tools/ff7_shows.py DISC --check
-  python3 -B tools/ff7_shows.py DISC --list                        # every file of MAGIC/ and who uses it
+  python3 -B tools/ff7_shows.py DISC --list                        # every file of MAGIC/ (disc 3: and SNOVA/) and who uses it
   python3 -B tools/ff7_shows.py DISC --out DIR                     # the pictures in the files as PNG
 
 A show is a program of its own (loads at 801B0000) with its bodies and pictures inside; 800D1110 in BATTLE.X chooses it. Evidence: docs/games/ff7-psx-shows.md. DIR must stay outside Git.
@@ -15,6 +15,7 @@ import psx_3d as D
 from ff7_psx import u16, u32
 
 FILES, FILE_COUNT, MORE, MORE_COUNT = 0x800EEBB8, 318, 0x800E8C90, 29
+LAST, LAST_COUNT = 'SNOVA/', 16                              # behind both lists: the show of the last battle (one program, 16 files), which only disc 3 has; the lists are the same on all three
 #: kind of an order -> (list of numbers, how many); the number in it is the "show" of an attack, an item, or the weapon's number
 LISTS = {'items': (0x800EF5B0, 70), 'magic': (0x800EF63C, 54), 'enemy skills': (0x800EF6A8, 24), 'summons': (0x800EF6D8, 18), 'enemies': (0x800EF6FC, 158), 'limits': (0x800EF838, 80), 'weapons': (0x800EF8D8, 128)}
 
@@ -30,14 +31,20 @@ class Shows:
             return where
         w = self.g.kept('sectors', make); return [w.get(u32(self.b, at - self.base + 8 * i)) for i in range(count)]
 
-    @property
-    def files(self): return self._names(FILES, FILE_COUNT)
+    def _last(self, at, count): return [n for n in self._names(at, count) if n and n.startswith(LAST)]      # on discs 1 and 2 these places of the disc hold parts of films
 
     @property
-    def more(self): return self._names(MORE, MORE_COUNT)
+    def files(self): return self._names(FILES, FILE_COUNT) + self._last(FILES + 8 * FILE_COUNT, 1)
+
+    @property
+    def more(self): return self._names(MORE, MORE_COUNT) + self._last(MORE + 8 * MORE_COUNT, LAST_COUNT)
+
+    def missing(self, kind, show):
+        """Whether an order's show is the one of the last battle and this is not disc 3."""
+        at, n = LISTS[kind]; return 0 <= show < n and struct.unpack_from('<h', self.b, at - self.base + 2 * show)[0] == FILE_COUNT and len(self.files) == FILE_COUNT
 
     def list(self, kind):
-        at, n = LISTS[kind]; f = self.files; return [f[x] if 0 <= x < FILE_COUNT else None for x in struct.unpack_from('<%dh' % n, self.b, at - self.base)]
+        at, n = LISTS[kind]; f = self.files; return [f[x] if 0 <= x < len(f) else None for x in struct.unpack_from('<%dh' % n, self.b, at - self.base)]
 
     def users(self):
         """{file: [(kind, number, name)]}"""
@@ -83,8 +90,9 @@ def check(g):
     def say(good, text):
         nonlocal ok
         ok &= bool(good); print('%s %s' % ('ok  ' if good else 'BAD ', text))
-    f, m = s.files, s.more; have = {n for n in g.sizes if n.startswith('MAGIC/')}; aux = {n for n in m if n}
-    say(len(f) == 318 and None not in f and None not in m and set(f) | aux == have, '%d shows in the list, %d different files; %d more files that a show reads; together all %d of MAGIC/' % (len(f), len(set(f)), len(aux), len(have)))
+    f, m = s.files, s.more; have = {n for n in g.sizes if n.startswith(('MAGIC/', LAST))}; aux = {n for n in m if n}; third = g.disc == 3
+    say(len(f) == FILE_COUNT + third and len(m) == MORE_COUNT + LAST_COUNT * third and None not in f and None not in m and set(f) | aux == have,
+        '%d shows in the list, %d different files; %d more files that a show reads; together all %d of MAGIC/%s' % (len(f), len(set(f)), len(aux), len(have), ' and SNOVA/' if third else ''))
     u = s.users(); never = [n[6:] for n in sorted(set(f)) if n not in u]; say(True, '%d files belong to an attack, an item or a weapon; not found for: %s' % (len(u), ' '.join(never)))
     n = sum(len(s.pictures(x)) for x in sorted(have)); say(n > 250, '%d pictures' % n); return ok
 
@@ -98,7 +106,7 @@ def main():
         print('read by shows: ' + ' '.join(n[6:] for n in s.more))
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-        for n in sorted(x for x in g.sizes if x.startswith('MAGIC/')):
+        for n in sorted(x for x in g.sizes if x.startswith(('MAGIC/', LAST))):
             for p, c, w, h, d in s.pictures(n): W.png(os.path.join(a.out, '%s_%05X.png' % (n[6:].replace('.', '_'), p)), w, h, rgba(c[0], d))
 
 

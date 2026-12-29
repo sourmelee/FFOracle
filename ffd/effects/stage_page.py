@@ -115,6 +115,10 @@ class StagedShows:
         """group -> entries whose ``show`` is an ``Order``."""
         raise NotImplementedError
 
+    def lacks(self, query: dict) -> str:
+        """What the loaded disc has not got for an order, in words, or nothing."""
+        return ""
+
     def close(self) -> None:
         self.bench.close()
 
@@ -131,7 +135,9 @@ class StagedReel(Reel):
         return BLANKS * (len(self.blanks) - 1) / self.blanks[-1] if len(self.blanks) > 1 and self.blanks[-1] else 15.0
 
     def _run(self) -> None:
-        bench = self.shows.bench
+        bench, lacks = self.shows.bench, self.shows.lacks(self.query)
+        if lacks:
+            raise ValueError(lacks)
         if self._stop:
             return
         number, mine = bench.ask(self.query), False

@@ -386,7 +386,7 @@ TOOLS: List[Tool] = [
                'files: characters, curves of growth, commands, attacks, items, weapons, armour, accessories '
                'and Materia are written as tables, which the rules the module names read. Monsters, battles, '
                'shops and texts are not built yet.',
-         sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff7-psx'}, module_id='ff7'),
+         sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff7-psx|title:ff7-psx:2|title:ff7-psx:3'}, module_id='ff7'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',

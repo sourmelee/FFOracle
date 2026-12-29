@@ -64,10 +64,17 @@ class Ff7Shows(StagedShows):
                              self._order("enemies", n, attacks[n][1]["targets"], who)) for n in known if n in attacks]
         return {**self._own, self.THEIRS: theirs}
 
+    def lacks(self, query):
+        """Super Nova: the program finds it by its place on the third disc, where the others hold parts of films."""
+        if query["kind"] != "enemies":
+            return ""
+        attack = self.game.disc.attacks_of(query["battle"] // 4).get(query["number"])
+        return "it is only on disc 3 of the game; load that one too in Project > Sources" if attack and self.game.shows.missing("enemies", attack[1]["show"]) else ""
+
 
 class ShowTab(StagePage):
     EDITION = KEY
-    MISSING = "Load the first disc of Final Fantasy VII (.chd, USA) in Project > Sources."
+    MISSING = "Load a disc of Final Fantasy VII (.chd, USA) in Project > Sources."
 
     def _find(self, edition):
         return game_of(self.data, KEY)

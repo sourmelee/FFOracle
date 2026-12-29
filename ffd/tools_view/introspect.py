@@ -126,10 +126,10 @@ def describe(target: str, cwd: str = None) -> dict:
     def trap(self, args=None, namespace=None):
         raise _Captured(self)
 
-    argparse.ArgumentParser.parse_args = trap              # type: ignore[assignment]
-    argparse.ArgumentParser.parse_known_args = trap        # type: ignore[assignment]
-    argparse.ArgumentParser.parse_intermixed_args = trap   # type: ignore[assignment]
-    argparse.ArgumentParser.parse_known_intermixed_args = trap  # type: ignore[assignment]
+    ways = 'parse_args', 'parse_known_args', 'parse_intermixed_args', 'parse_known_intermixed_args'
+    kept = {name: getattr(argparse.ArgumentParser, name) for name in ways}
+    for name in ways:
+        setattr(argparse.ArgumentParser, name, trap)
     old_argv, old_path, old_cwd = list(sys.argv), list(sys.path), os.getcwd()
     try:
         if cwd:
@@ -148,6 +148,8 @@ def describe(target: str, cwd: str = None) -> dict:
     except BaseException as e:                              # noqa: BLE001 - report anything
         return {'error': f'{type(e).__name__}: {e}'}
     finally:
+        for name, way in kept.items():                      # whoever calls this inside a longer program still parses his own arguments
+            setattr(argparse.ArgumentParser, name, way)
         sys.argv, sys.path[:] = old_argv, old_path
         os.chdir(old_cwd)
     return {'error': 'the tool finished without parsing any arguments'}

@@ -1,8 +1,8 @@
-"""Final Fantasy VII for PlayStation (USA), read from its first disc.
+"""Final Fantasy VII for PlayStation (USA), read from any one of its three discs.
 
-The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff7-psx*.md``. The other two discs hold the same
-files but for the films and the program that starts. A map here is a field (its number in the game) or one of the three worlds,
-which get numbers from 1,000 on. No Tk.
+The readers are FFSentinel's; formats and evidence are in its ``docs/games/ff7-psx*.md``. The discs hold the same files but for the
+films, the program that starts and Super Nova, which is only on the third; so of several loaded discs the last one is read. A map
+here is a field (its number in the game) or one of the three worlds, which get numbers from 1,000 on. No Tk.
 """
 from __future__ import annotations
 
@@ -48,10 +48,13 @@ class Ff7Game:
     chest_table = "found"
     kept = 6                               # map pictures in memory
 
-    def __init__(self, path, version: str = "USA"):
+    def __init__(self, path, version: str = "USA", discs=()):
+        """``path`` is the disc that is read, ``discs`` the numbers of all that are loaded."""
         class Disc(tool("ff7_world").Game, tool("ff7_battle_models").Game):
             """The fields, figures and worlds of one reader, the fighters and grounds of the other."""
-        self.path, self.disc, self.version = str(path), Disc(str(path)), f"PlayStation, {version}"
+        self.path, self.disc = str(path), Disc(str(path))
+        self.discs = tuple(discs) or (self.disc.disc,)
+        self.version = f"PlayStation, {version}, disc{'s' * (len(self.discs) > 1)} {', '.join(map(str, self.discs))}"
         self._images, self._objects = {}, {}
 
     @property
@@ -242,7 +245,7 @@ class Ff7Game:
                     "What one meets where is the table World battles."]
         f = self.fields[number]
         out = [f"file {f.name}", f"{len(f.people)} people in the script, {len(f.models)} figures, {len(f.texts)} texts, {len(f.floor)} triangles of floor"]
-        if f.name == "tunnel_6":
+        if f.name == "tunnel_6" and self.disc.disc == 1:
             out.append("The file of this picture has a hole of 12,288 bytes on disc 1. Shown is tunnel_4's, which is the same file on discs 2 and 3.")
         songs = self.songs_of(number)
         if songs:
@@ -302,8 +305,8 @@ class Ff7Game:
 
     @cached_property
     def drawn_shows(self) -> List[str]:
-        """Files of shows that bring pictures; the others work with those already in memory."""
-        return [name for name in sorted(set(self.shows.files)) if self.shows.pictures(name)]
+        """Files of shows, and those they read while they run, that bring pictures; the others work with those already in memory."""
+        return [name for name in sorted({*self.shows.files, *self.shows.more}) if self.shows.pictures(name)]
 
     # ------------------------------------------------------------- music
     def _songs_in(self, blob) -> list:
@@ -368,10 +371,13 @@ class Ff7Game:
 
 
 def game_of(data, key: str) -> Optional[Ff7Game]:
-    """The loaded game of the edition, shared by every view, or ``None``."""
-    files = data.titles.get(key)
-    if files is None:
+    """The loaded discs of the edition as one game, shared by every view, or ``None``."""
+    discs = {int(name.partition(":")[2] or 1): files for name, files in data.titles.items() if name.split(":")[0] == key}
+    if not discs:
         return None
-    if getattr(files, "game", None) is None:
-        files.game = Ff7Game(files.path, re.sub(r", disc 1$", "", files.version or "USA"))
-    return files.game
+    wanted = tuple((n, discs[n].path) for n in sorted(discs))
+    kept = data.__dict__.get("_ff7_game")
+    if kept is None or kept[0] != wanted:
+        best = max(discs, key=lambda n: (discs[n].path.lower().endswith(".chd"), n))       # the third has everything but the films of the others; a folder cannot run the shows
+        kept = data.__dict__["_ff7_game"] = wanted, Ff7Game(discs[best].path, discs[best].version or "USA", sorted(discs))
+    return kept[1]

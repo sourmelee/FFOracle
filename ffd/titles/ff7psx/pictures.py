@@ -211,7 +211,7 @@ def _effects(game):
     def make(name):
         return sheet([rgba((w, h, menus.rgba(c[0], d))) for _p, c, w, h, d in shows.pictures(name)])
     for name in game.drawn_shows:
-        who = ", ".join(dict.fromkeys(n.strip(' "“”') for _k, _i, n in users.get(name, [])))
+        who = ", ".join(dict.fromkeys(n.strip(' "“”') for _k, _i, n in users.get(name, []))) or ("Super Nova" if name.startswith("SNOVA/") else "")
         yield Picture(name.partition("/")[2].replace(".", "_").lower(), who[:60] or f"{name.partition('/')[2]}, no known user", "Pictures in the shows", lambda n=name: make(n))
 
 

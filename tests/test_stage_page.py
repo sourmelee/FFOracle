@@ -107,6 +107,14 @@ class ReelTests(unittest.TestCase):
         reel = self.reel(9)
         self.assertEqual((reel.done, reel.error, reel.count), (True, "no such order", 0))
 
+    def test_what_the_loaded_disc_lacks_is_not_asked_of_the_bench(self):
+        shows = Few()
+        shows.lacks = lambda query: "it is on another disc" if query["number"] == 2 else ""
+        run = lambda number: stage_page.StagedReel(shows, Entry("Magic", number, "x", None), {"number": number}).run()
+        reel = run(2)
+        self.assertEqual((reel.done, reel.error, reel.count, shows.bench.asked), (True, "it is on another disc", 0, []))
+        self.assertEqual((run(1).error, len(shows.bench.asked)), ("", 1))
+
     def test_saved_with_every_picture(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "show.png"

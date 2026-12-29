@@ -289,6 +289,10 @@ its own ([how](../architecture/other_games.md#battles-played-by-a-disc)); new `f
 (`ffd/titles/ff9psx/shows_tab.py`, `ff9_stage.py`): Fire, Shiva, a blow and a monster's knife looked at; battles whose ground is on a disc that is not loaded are not offered. VII got the limits with reels, slots, dice and
 shapes, and single commands. Not run: Windows. VIII's limits stand in a group of their own since the same day (`ff8_stage.LIMITS`, the outcome chosen in the list); the particles of VIII fly on the Maps page since the same day (`ffd/titles/moving_map.py`, `Ff8Game.map_motion`, `tests/test_moving_map.py`). Slow part: a picture takes 0.2 to 0.4 seconds; painting in a second process beside the running program would nearly halve that.
 
+**Unreleased, 2026-12-29: the three discs of Final Fantasy VII** (owner: "add the extra disks to FFVII too"). `ff7-psx`, `ff7-psx:2` and `ff7-psx:3` each have a field; `Ff7Game` reads one disc and knows which are loaded, `game_of` takes the
+last image. The discs differ in their films, `tunnel_6` (broken on disc 1) and `SNOVA/` (disc 3): Super Nova stands behind the lists of `ff7_shows.Shows` (`files`, `more`, `missing`) and was run to its end on the bench. `StagedShows.lacks(query)`
+says what a loaded disc has not got before the bench is asked. Validated with the three retail discs on Linux without a window (`ThreeDiscsTests`, two of `RetailTests`), the pages with made-up data; not tried on Windows. Open: the films.
+
 **Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
 systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`
 (`ff4_concord.py`, `ff4_module.py`, `module_check.py`, with `song_match.py`, `data/ff4_concord.json`, `data/module_providers.json`) and offered in

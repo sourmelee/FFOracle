@@ -637,7 +637,8 @@ Format evidence is in FFSentinel's `docs/games/ff6-snes.md`, `ff6-snes-media.md`
 
 ## Final Fantasy VII on PlayStation: what is there
 
-`ffd/titles/ff7psx/`, edition `ff7-psx`, the first of the three discs (`.chd`, USA). The discs hold the same data and differ in their films, so one is enough. Places are painted pictures
+`ffd/titles/ff7psx/`, edition `ff7-psx`, one to three discs (`.chd`, USA), each known by its program (`SCUS_941.63`, `.64`, `.65`) and with a field of its own on the Sources page (`ff7-psx`, `ff7-psx:2`, `ff7-psx:3`). The discs hold the same files in the same
+places but for their films, a picture that is broken on disc 1, and Super Nova, which is only on disc 3 (HIGH, compared by hash). So any disc opens the game, and of several `game_of` reads the last one. Places are painted pictures
 with a floor of triangles under them, figures and worlds are polygons; the shared pages show both, with these differences:
 
 | View | State |
@@ -648,15 +649,15 @@ with a floor of triangles under them, figures and worlds are polygons; the share
 | Characters, Monsters | Every figure standing (motion 0, first frame), 256 × 256: 5,465 of the fields, 39 of the world map, 20 of battle, each of the 128 weapons in the hands of its owner, 370 monsters |
 | Animation | Every motion of every figure plays, turned to any side with the mouse; size, speed, single frames, save as picture or animated PNG with a clear ground. 15 frames a second for fighters and 30 for the fields are taken from how it looks (MEDIUM). What the scripts of a fight do around a motion (steps, jumps, cameras) is seen in the Effect Player |
 | Backgrounds | 87 grounds of battle; three more are bare |
-| Battle effects | The picture sheets of 278 shows |
-| Effect Player | Magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of every battle, [shown by the disc's own battle program](#battles-played-by-a-disc) with its figures and its camera |
+| Battle effects | The picture sheets of 278 shows; with disc 3 the 11 of Super Nova too |
+| Effect Player | Magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of every battle, [shown by the disc's own battle program](#battles-played-by-a-disc) with its figures and its camera. Super Nova (battles 924 and 926) needs disc 3; without it the page says so (`StagedShows.lacks`) |
 | Interface | Portraits, letters, window, pictures of the small games |
 | Text | Dialogue of all fields, names and help, battle texts, world, menus |
 | Music | 93 songs and 721 sounds as MIDI, 99 instruments as WAV |
 | Not yet | Compare (one edition only), Saves, films |
 
 `Game.kept(key, make, last=n)` of the reader bounds what stays in memory: a console's picture memory takes about 5 MB in Python, and there is one for each of the 5,900 figures. Exporting all
-pictures takes some minutes and stays under 400 MB. Retail tests: `FF7_PSX_DISC` (`tests/test_ff7_psx.py`). Formats and evidence: FFSentinel's `ff7-psx*.md`.
+pictures takes some minutes and stays under 400 MB. Retail tests: `FF7_PSX_DISC` (`tests/test_ff7_psx.py`; the other discs are found beside it by their names). Formats and evidence: FFSentinel's `ff7-psx*.md`.
 
 ## Final Fantasy VIII on PlayStation: what is there
 

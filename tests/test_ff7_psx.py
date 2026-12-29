@@ -1,5 +1,5 @@
 """Final Fantasy VII for PlayStation. The synthetic tests need no game file. The retail tests read your own disc: set
-``FF7_PSX_DISC`` to the first disc as a ``.chd`` (USA)."""
+``FF7_PSX_DISC`` to the first disc as a ``.chd`` (USA). The other two are found beside it when its name says ``(Disc 1)``."""
 import gc
 import os
 import tempfile
@@ -17,6 +17,7 @@ from ffd.titles.ff7psx.tables import TABLES
 from ffd.titles.ffsentinel import load_json, tool
 
 DISC = os.environ.get("FF7_PSX_DISC")
+DISCS = [DISC.replace("(Disc 1)", f"(Disc {n})") for n in (1, 2, 3)] if DISC and "(Disc 1)" in DISC else []
 
 
 class WithoutADiscTests(unittest.TestCase):
@@ -61,9 +62,67 @@ class WithoutADiscTests(unittest.TestCase):
     def test_names_of_places(self):
         self.assertEqual(name_of("{Tifa}'s\n House"), "Tifa's House")
 
-    def test_the_edition_has_a_card(self):
-        kinds = [f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields]
-        self.assertEqual(kinds, ["title"])
+    def test_each_disc_has_its_own_field(self):
+        third = mock.Mock(key=KEY + ":3", also=())
+        self.assertEqual([titles.fits(key, third) for key in (KEY + ":3", KEY + ":2", KEY)], [True, False, False])
+        card = next(c for c in sources.CARDS if c.edition == KEY)
+        self.assertEqual(([f.key for f in card.chapters], card.heading, card.fields), ([KEY, KEY + ":2", KEY + ":3"], "Discs", ()))
+
+    def test_discs_are_told_apart_by_their_program(self):
+        files = {"FIELD/FIELD.BIN": 1, "BATTLE/SCENE.BIN": 1, "MENU/SHOPMENU.MNU": 1}
+        self.assertEqual([titles.identify({f"SCUS_941.6{n}": 1, **files}) for n in (3, 4, 5, 6)], [KEY, KEY + ":2", KEY + ":3", None])
+
+    def test_any_disc_opens_the_edition(self):
+        from ffd.gui_core import editions
+        there = editions.BY_KEY[KEY].loaded
+        self.assertEqual([bool(there(mock.Mock(titles={key: 1}))) for key in (KEY, KEY + ":2", KEY + ":3", "ff8-psx:2")], [True, True, True, False])
+
+    def test_of_several_discs_the_last_image_is_read(self):
+        """The third has all but the others' films; a folder of files cannot run the shows."""
+        disc = lambda path: mock.Mock(path=path, version="USA")
+        with mock.patch("ffd.titles.ff7psx.data.Ff7Game", lambda path, version, discs: (path, version, discs)):
+            made = lambda **by: game_of(mock.Mock(titles={KEY + k[1:].replace("_", ":"): disc(p) for k, p in by.items()}), KEY)
+            self.assertEqual(made(d="1.chd"), ("1.chd", "USA", [1]))
+            self.assertEqual(made(d_3="3.chd", d="1.chd", d_2="2.CHD"), ("3.chd", "USA", [1, 2, 3]))
+            self.assertEqual(made(d_3="third", d="1.chd"), ("1.chd", "USA", [1, 3]))
+            self.assertIsNone(made())
+            data = mock.Mock(titles={KEY: disc("1.chd")})
+            first = game_of(data, KEY)
+            self.assertIs(game_of(data, KEY), first)
+            data.titles[KEY + ":3"] = disc("3.chd")
+            self.assertEqual(game_of(data, KEY)[0], "3.chd")                # another disc loaded later is taken in
+
+    def test_the_show_of_the_last_battle_is_only_on_the_third_disc(self):
+        """Lists of places as in BATTLE.X, over a disc whose files are made up."""
+        import struct
+        from ffd.titles.ff7psx.shows_tab import Ff7Shows
+        reader = tool("ff7_shows")
+        lists = bytearray(0x10000)
+        put = lambda at, *numbers: struct.pack_into(f"<{len(numbers)}I", lists, at - 0x800E0000, *numbers)
+        for i in range(reader.FILE_COUNT + 1):
+            put(reader.FILES + 8 * i, 1000 + i, 1)
+        for i in range(reader.MORE_COUNT + reader.LAST_COUNT):
+            put(reader.MORE + 8 * i, 5000 + i, 1)
+        at, _n = reader.LISTS["enemies"]
+        struct.pack_into("<3h", lists, at - 0x800E0000, 7, reader.FILE_COUNT, -1)
+
+        def shows(last):
+            made = object.__new__(reader.Shows)
+            made.b, made.base = bytes(lists), 0x800E0000
+            where = {1000 + i: f"MAGIC/S{i}.BIN" for i in range(reader.FILE_COUNT)} | {5000 + i: f"MAGIC/M{i}.LZS" for i in range(reader.MORE_COUNT)}
+            where |= {1000 + reader.FILE_COUNT: last("LAST.BIN")} | {5000 + reader.MORE_COUNT + i: last(f"LAST{i}.LZS") for i in range(reader.LAST_COUNT)}
+            made.g = mock.Mock(kept=lambda _name, _make: where)
+            return made
+        first, third = shows(lambda _n: "MOVIE/A.MOV"), shows(lambda n: "SNOVA/" + n)
+        self.assertEqual([(len(s.files), len(s.more)) for s in (first, third)], [(318, 29), (319, 45)])
+        self.assertEqual([s.list("enemies")[:3] for s in (first, third)], [["MAGIC/S7.BIN", None, None], ["MAGIC/S7.BIN", "SNOVA/LAST.BIN", None]])
+        self.assertEqual([[s.missing("enemies", i) for i in range(3)] for s in (first, third)], [[False, True, False], [False] * 3])
+        attacks = {300: ("Bite", {"show": 0}), 301: ("Star", {"show": 1})}
+        page = lambda s: Ff7Shows(mock.Mock(shows=s, path="a.chd", disc=mock.Mock(attacks_of=lambda _scene: attacks)))
+        order = lambda number, kind="enemies": {"battle": 8, "kind": kind, "number": number}
+        self.assertEqual([bool(page(first).lacks(q)) for q in (order(300), order(301), order(302), order(1, "magic"))], [False, True, False, False])
+        self.assertIn("disc 3", page(first).lacks(order(301)))
+        self.assertEqual(page(third).lacks(order(301)), "")
 
     def test_pages_without_files(self):
         import tkinter as tk
@@ -107,7 +166,7 @@ class RetailTests(unittest.TestCase):
 
     def test_the_disc_is_known(self):
         title = titles.open_title(DISC)
-        self.assertEqual((title.key, title.version, self.game.version), (KEY, "USA", "PlayStation, USA"))
+        self.assertEqual((title.key, title.version, self.game.version), (KEY, "USA", "PlayStation, USA, disc 1"))
 
     def test_tables(self):
         tables = self.game.tables
@@ -265,6 +324,45 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((len(self.game.songs), len(self.game.samples)), (93, 820))
         self.assertTrue(self.game.songs[10]["make"]().startswith(b"MThd"))
         self.assertTrue(self.game.samples[3]["make"]().startswith(b"RIFF"))
+
+
+@unittest.skipUnless(DISCS and all(Path(d).is_file() for d in DISCS), "the three discs of Final Fantasy VII are not beside one another")
+class ThreeDiscsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = FFData()
+        cls.done, cls.failed = sources.add_all(cls.data, [DISCS[2], DISCS[0], DISCS[1]])
+        cls.game = game_of(cls.data, KEY)
+
+    def test_they_are_one_game(self):
+        self.assertEqual((len(self.done), self.failed, sorted(self.data.titles)), (3, [], [KEY, KEY + ":2", KEY + ":3"]))
+        game, tables = self.game, self.game.tables
+        self.assertEqual((game.version, game.disc.disc, len(game.fields)), ("PlayStation, USA, discs 1, 2, 3", 3, 703))
+        self.assertNotIn("hole", " ".join(game.notes(778)))                 # that file is whole on the third disc
+        last = tables.rows("shows")[-1]
+        self.assertEqual((last.id, last.fields["file"], last.fields["used_by"], last.links), (318, "SNOVA/LASBOSS3.BIN", "Super Nova", [("used by", "enemy_attacks", 958)]))
+        effects = {p.key: p for p in game.pictures("effects")}
+        self.assertEqual((len(effects), effects["snova3_lzs"].name), (289, "Super Nova"))
+        self.assertTrue(effects["snova3_lzs"].make().getbbox())
+
+    def test_one_later_disc_is_enough(self):
+        data = FFData()
+        sources.add(data, DISCS[1])
+        game = game_of(data, KEY)
+        self.assertEqual((game.version, len(game.fields), len(game.tables.rows("shows")), len(game.songs)), ("PlayStation, USA, disc 2", 703, 318, 93))
+
+    def test_what_the_first_disc_lacks_is_said(self):
+        from ffd.effects.stage_page import StagedReel
+        from ffd.titles.ff7psx.shows_tab import Ff7Shows
+        data = FFData()
+        sources.add(data, DISCS[0])
+        for game, words in ((game_of(data, KEY), "it is only on disc 3 of the game; load that one too in Project > Sources"), (self.game, "")):
+            shows = Ff7Shows(game)
+            nova = next(e for e in shows.groups(926)[shows.THEIRS] if e.number == 958)
+            query = {"battle": 926, "party": [0, 1, 3], "kind": nova.show.kind, "number": nova.show.number, "user": nova.show.by, "at": [0, 1, 2]}
+            self.assertEqual(shows.lacks(query), words)
+            if words:
+                self.assertEqual(StagedReel(shows, nova, query).run().error, words)
 
 
 if __name__ == "__main__":

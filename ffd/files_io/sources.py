@@ -183,7 +183,10 @@ CARDS = (
     _cartridge("ff6-gba", (".gba",), "American release."),
     _title("ff6-psx", "Disc", (".chd",), "Final Fantasy VI disc of Anthology, American release."),
     _remaster(6),
-    _title("ff7-psx", "Disc 1", (".chd",), "The first of the three discs, American release. The other two hold the same data, only other films."),
+    Card("ff7-psx", (), tuple(Field("title", key, f"Disc {n}", (".chd",), what) for n, (key, what) in enumerate((
+        ("ff7-psx", "The first of the three discs, American release. Any one of them opens the whole game: fields, battles, menus, the world and the songs are the same on all."),
+        ("ff7-psx:2", "The same data with other films, which are not shown yet."),
+        ("ff7-psx:3", "Also Super Nova of the last battle, for the Effect Player. Its films are not shown yet.")), 1)), "Discs"),
     Card("ff8-psx", (), tuple(Field("title", key, f"Disc {n}", (".chd",), what) for n, (key, what) in enumerate((
         ("ff8-psx", "The first of the four discs, American release. Any one of them opens the game: programs, menus, battles and the world are the same on all."),
         ("ff8-psx:2", "More fields: the four discs together have all 875."), ("ff8-psx:3", ""), ("ff8-psx:4", "")), 1)), "Discs"),

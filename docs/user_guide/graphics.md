@@ -81,7 +81,7 @@ does to figures, ground and screen. Chance is ours, so a spark flies elsewhere t
 For **Final Fantasy VII**, **Final Fantasy VIII** and **Final Fantasy IX** the disc's own battle program shows each spell, summon, limit, item and attack, with its figures and its camera. What reels, dice, buttons or chance would decide in a limit is chosen in the list (each finishing blow of Renzokuken, each blow of Duel). **Done by** chooses who acts (a limit is always its owner's), **Aimed at** whom
 it reaches (*as usual* follows the game's data), **Battle** the opponents and the place; the group *Opponents' attacks* follows the battle. The first show takes 10 to 15 seconds to begin, and pictures come more slowly
 than the game plays them: the player waits for them, and once a show is complete it plays at the game's pace. *What happens when* lists HP and MP lost and won, files read and sounds asked for. *Save animation* writes every picture. The disc
-itself is needed (`.chd`), not a folder with its files.
+itself is needed (`.chd`), not a folder with its files. Super Nova in *Final Fantasy VII* is only on disc 3; its 2,078 pictures take several minutes to make.
 
 For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Choose a kind at the top left (heroes, bosses, abilities, theatre, maps, menus),
 filter by name or number, and pick a move or part of the scene above the picture. *What happens when* lists sounds, blows and figures by frame; a double click goes there.
