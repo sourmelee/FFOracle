@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **What a saved game of a module holds** (Advanced > Tool Runner): the party, where it stands, gil, the bag and the time played, out of the files FFSeraph's module program now writes (`*.ffmsave`).
+  A second reader beside FFSeraph's own, to the last byte of every part; damaged files are refused. FFSentinel `tools/module_save.py`.
 - **Game modules have doors.** The module builders of Final Fantasy I, II, III (Famicom), V (Android), VI (Advance) and the six Pixel Remasters write their exits with the columns every module shares, so FFSeraph's test program walks through doors,
   up stairs and out of towns, and says what a place is called. In V and VI Pixel Remaster a town is left by a script that asks which world it is: those ways are read out of the scripts. New in Advanced > Tool Runner: *Where the doors of a game module lead*,
   which says how many maps one reaches. **Build a module again** to give it its doors. FFSentinel `f46c10f`.

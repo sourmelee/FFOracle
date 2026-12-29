@@ -302,6 +302,10 @@ on Linux). Not in it: battles, Trance, shops, people, texts. With it two faults 
 **Unreleased, 2026-12-29: Final Fantasy VIII as a game module** (owner: "in the same spirit as the FFVII module"). `tools/ff8_module.py`, in the Tool Runner beside VII's, builds through `tools/ff7_module.py` with FFSentinel's `ff8_module_tables.py` and recipe: four places of Dollet, joined
 by the ways the game's own fields have (tables `maps` and `exits`), eleven figures, 34 tables, look and sounds. Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, shops, cards, texts.
 
+**Unreleased, 2026-12-29: saved games of modules.** From FFSentinel `9e50b88`: `module_save.py` (Tool Runner `ffsentinel:module-save`) prints what a `*.ffmsave` of FFSeraph's
+module program holds; layout in FFSeraph `src/neutral/save.h`, rules in its `docs/MODULES.md`, rule 6 [HIGH: FFSentinel `tools/verify.py` reads six kept files to the last byte]. For the module
+builders here: new rows go at the end of their tables, or `saves` in the recipe is raised. Tests: `test_tools_view`, `test_ffd_module` 26 passed, 3 skipped (no retail files).
+
 **Unreleased, 2026-12-29: doors in the game modules** (owner: yes). From FFSentinel `f46c10f`: `module_ways.py` (Tool Runner `ffsentinel:module-ways`), the shared columns of `exits` in the builders of I, II, III, V (Android), VI and the Pixel Remasters. Checked: `test_tools_view`, `test_ff4_concord` (58 tests, 11 skipped without the owner's files; `TestModulesOfIAndII` with them).
 Open: the modules of IV and of V (Advance) have no exits; the worlds of III and VI; a map's second level of walls.
 

@@ -477,6 +477,11 @@ TOOLS: List[Tool] = [
          notes='Give the folder of a module. --through: with walls that stop nobody, as the key G of FFSeraph\'s test program; '
                '--closed names the ways that lead out of the module and the maps one does not reach; --rule prints the rule in words; '
                '--route 5000 writes a walk that FFSeraph\'s own test follows step for step.'),
+    Tool('ffsentinel:module-save', 'What a saved game of a module holds', 'Versions and modules',
+         'The party with levels and values, where it stands, gil, the bag, the time played: a saved game that FFSeraph\'s test program wrote (*.ffmsave).',
+         'ffd/titles/ffsentinel/tools/module_save.py',
+         notes='Give one or more files (library/module-ID/saves beside FFSeraph). --module takes the module\'s folder, for the names of its characters. '
+               'A damaged file is refused and says why. Nothing is written.'),
     # ---- verification --------------------------------------------------------------------
     Tool('tools/mutation_check.py', 'Mutation check', 'Verification',
          'Mutates the battle reference models and checks the ARM vectors catch every mutant.',

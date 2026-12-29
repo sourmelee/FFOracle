@@ -325,7 +325,8 @@
   "tools/pr_module.py": "81125f909fe1af194a2dc632b6868d6be1b3c5dccc74dce3ba7ec40c204d9999",
   "data/ff9_module_recipe.json": "264e0eee1e29f097fe0972bd57e6d2a4b949bbeb2cd748910b2f10edc3181b74",
   "tools/ff9_module_tables.py": "4411fb73bd44e7185ddf391213c3b44d50ac79e67011bfba66713c42d8f7ce5c",
-  "tools/ff9_use.py": "650c1125512f2df2646c313ec761fe21d2b9ae2a9b9039e9e3542757af00a5be"
+  "tools/ff9_use.py": "650c1125512f2df2646c313ec761fe21d2b9ae2a9b9039e9e3542757af00a5be",
+  "tools/module_save.py": "b36bb2fc38da182b35ecb32999d06ef3affe150295462a3d01741df5ec45bb63"
  },
  "later": {
   "tools/ff8_slot.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
@@ -371,17 +372,19 @@
   "schemas/ff9_psx.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
   "schemas/ff9_script.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
   "data/ff9_fields.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/module_check.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/module_ways.py": "f46c10fe7c7d6b6c54928ab79a120fac9a89aaa7",
-  "data/module_providers.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "data/ff7_module_recipe.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/ff7_module_tables.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
+  "tools/module_check.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/module_ways.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "data/module_providers.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "data/ff7_module_recipe.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/ff7_module_tables.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/spu.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "data/ff8_module_recipe.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/ff8_module_tables.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "data/ff9_module_recipe.json": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/ff9_module_tables.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
+  "data/ff8_module_recipe.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/ff8_module_tables.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "data/ff9_module_recipe.json": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/ff9_module_tables.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
   "tools/ff9_use.py": "d1a20a3f420afecb11fbdf06e4b68973c48cf320",
-  "tools/pr_module.py": "f46c10fe7c7d6b6c54928ab79a120fac9a89aaa7"
+  "tools/pr_module.py": "f46c10fe7c7d6b6c54928ab79a120fac9a89aaa7",
+  "tools/module_save.py": "9e50b88c44662e51cb52c0010bf98b6058db4181",
+  "tools/module_pictures.py": "9e50b88c44662e51cb52c0010bf98b6058db4181"
  }
 }
