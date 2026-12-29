@@ -34,6 +34,10 @@ commit as the changelog entry.
   monsters' pictures of your PSP disc under Advance's names and both sets of its songs (the new arrangement and the Super Famicom style) as Ogg, when
   `ffmpeg` is on the PATH. The first module is now named `ff4-advance`. The concordance knows the PSP disc's songs by the makers' names
   (`BGM_BATTLE1` is the cartridge's song 39) and its monsters by number.
+- **Final Fantasy IV: messages and events matched** (FFSentinel `f6422c3`, `ff4_events.py`): the concordance has two more kinds. A message of the
+  Japanese cartridge is told as its text in WonderSwan Color (found by its letters, 1,292 of 1,340), in Advance (through the scripts, 1,141) and on
+  the PSP disc (1,118, the same number in English, French and Japanese); 93 scenes of the cartridge name the scripts of Advance and PSP that play
+  them. Both modules now carry a table `texts`; the PSP one has the three languages.
 - **Pixel Remasters, rules of battle**: what an act asks and what is made of the answer, in all six games (`pr_rules_between.py`, copied from FFSentinel `0fead29`): whom an act reaches, which routine it asks, from which column
   each number comes. 105 rules in all, each beside the Steam program without a difference; `tools/pixel_rules_oracle.py replay` runs the kept cases without a game.
 - **Final Fantasy IX (PlayStation), Maps and Data Browser**: what a chocobo digs up on the world map: the 24 chocographs at their places, the five cracks in the mountains and the four bubbles in the sea, with

@@ -70,8 +70,17 @@ class TestPairs(unittest.TestCase):
                 if 'file' in pair:
                     continue
                 for n in range(d['kinds'][kind]['rows']):
-                    for there in self.c.to(kind, n, name):
-                        self.assertEqual(self.c.back(kind, there, name), n, (kind, name, n))
+                    for there in self.c.to(kind, n, name):                      # the same words can stand twice in the cartridge: back names one of them
+                        self.assertIn(there, self.c.to(kind, self.c.back(kind, there, name), name), (kind, name, n))
+
+    def test_messages_and_events(self):
+        first_line = self.c.across('messages', 31)                              # the first line of the game
+        self.assertEqual((first_line['wsc-japan'], first_line['gba-usa'], first_line['psp-usa']), ([0], [3242], [2704]))
+        self.assertEqual(self.c.back('messages', 3242, 'gba-usa'), 31)
+        self.assertIn(145, self.c.to('events', 16, 'gba-usa'))                  # the opening scene, in pieces
+        self.assertEqual(self.c.back('events', 129, 'psp-usa'), 16)
+        self.assertEqual(len(self.c.d['between']['gba-usa>psp-usa']['scripts']), 1192)
+        self.assertIn(39, self.c.d['kinds']['events']['everywhere'])
 
 
 class TestMelodies(unittest.TestCase):

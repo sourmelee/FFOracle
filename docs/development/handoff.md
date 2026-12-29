@@ -283,7 +283,9 @@ maps one by one and its boss battles in FFSentinel, then let Compare use the pai
 Later the same day (owner: both looks, as two modules; both sets of PSP songs; the PSP tales later; the Pixel Remasters as modules once they are
 completely decoded): the copy is at FFSentinel `f72e546`, the builder has `--look psp` and the first module is named `ff4-advance`. Checked: the ten
 tests of `tests/test_ff4_concord.py` with `FF4_GBA_ROM` and `FF4_PSP_FOLDER` (the folder with the disc's `PAC0.BIN` and `PAC1.BIN`); the PSP module was
-built once on Linux with `ffmpeg` (149 MB) and passes the format's checker. Not built for the PSP look: figures, faces, grounds of battle, maps, texts.
+built once on Linux with `ffmpeg` (149 MB) and passes the format's checker. Not built for the PSP look: figures, faces, grounds of battle, maps.
+Then (owner: events first, then the PSP look; the DS remake left alone): the copy is at FFSentinel `f6422c3` with `ff4_events.py`; the concordance pairs
+messages and events, and both modules have a table `texts`. Eleven tests in `tests/test_ff4_concord.py` pass.
 
 **0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
 Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of

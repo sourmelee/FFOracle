@@ -12,7 +12,8 @@ ROOT holds `Analysis/ff4/` with the folders snes, psx, wsc, gba, imode, s-appli,
 
 A pair is one of four kinds. `same`: the first N rows have the lead's numbers, shown by the values that are equal. `to`: a list, lead number ->
 number there. `from`: number there -> lead number (when several of a version are one of the lead). `file`: the pairs already stand in another
-data file of this repository and are read from there. The file holds numbers and names of the owner's files only. Evidence: docs/games/ff4-concord.md.
+data file of this repository and are read from there. `between` holds pairs of two versions that the lead has no number for (Advance's scripts
+and texts on the PSP disc). The file holds numbers and names of the owner's files only. Evidence: docs/games/ff4-concord.md.
 Read-only; standard library only.
 """
 import argparse, glob, json, os, re, sys, zlib
@@ -32,7 +33,7 @@ EDITIONS = {                                                                  # 
     'psp-usa': ('PSP, The Complete Collection, USA', 'psp', 'psp/PAC0.BIN'),
     'nds-usa': ('Nintendo DS, USA (the 3D remake)', 'nds', 'nds/*.nds'),
 }
-KINDS = ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs')
+KINDS = ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'messages', 'events')
 SONGS = range(1, 56)                                                          # the songs of the cartridge; 0 is silence, what follows 55 is sounds
 SURE, LIKELY = 0.5, 0.25                                                      # share of a melody two songs must have in common: HIGH, MEDIUM
 
@@ -345,12 +346,31 @@ def build(files, old=None):
         pairs = {name: back[v] for v, name in made.items() if name in there and v in back}
         kinds['songs']['editions']['psp-usa'] = {'from': pairs, 'equal': [sum(name in there for name in made.values()), len(made)], 'old_style': sum(name in set(psp.songs_old()) for name in pairs),
                                                  'by': "the files bear the makers' names that Advance keeps for its songs 151 to 197; `equal`: names of Advance that are a file here; `old_style`: paired songs that also stand in the Super Famicom style", 'confidence': 'HIGH'}
+    between = dict((old or {}).get('between', {}))
+    if 'wsc-japan' in E and 'gba-usa' in E:                                    # what is said, and the events that say it (tools/ff4_events.py)
+        import ff4_events as V
+        j, w, g = lead.r, E['wsc-japan'].r, E['gba-usa'].r; texts, where = V.lead_messages(j); wg, parts, uneven = V.wsc_gba(w, g); to, how = V.snes_wsc(texts, V.wsc_texts(w, wg))
+        kinds['messages']['rows'] = len(texts); kinds['events']['rows'] = 256; m = kinds['messages']['editions']; found = sum(v is not None for v in to)
+        m['wsc-japan'] = {'to': to, 'equal': [found, how['long']], 'by': 'the same Japanese letters, names and marks left out (%d), inside a longer text (%d) or page by page (%d); `equal` of the messages long enough to tell. A number of 65536 or more is the place of a text the scripts name by its place' % (how.get('same', 0), how.get('inside', 0), how.get('pages', 0)), 'confidence': 'HIGH'}
+        m['gba-usa'] = {'to': [wg.get(v) if v is not None else None for v in to], 'equal': [sum(v is not None and v in wg for v in to), found],
+                        'by': "through WonderSwan Color: the scripts of the same person of the same map, followed along the jumps and the scripts they hand on; %d parts show texts equal in number and are paired in their order, %d do not and are left. `equal` of the messages found in WonderSwan Color" % (parts, uneven), 'confidence': 'HIGH'}
+        said = V.events(j, where); pairs, _found = V.events_gba(g, said, to, wg); talk = sum(bool(v) for v in said.values())
+        everywhere = sorted(e for e, v in V.starts(j).items() if len({x for x, _ in v}) >= V.EVERYWHERE)
+        kinds['events']['everywhere'] = everywhere
+        kinds['events']['editions']['gba-usa'] = {'from': {str(k): v for k, v in pairs.items()}, 'equal': [len(set(pairs.values())), talk],
+                                                  'by': 'a script of Advance belongs to the event whose messages it says above all (half or more of those it says); `equal` of the events that show a message of their own. `everywhere`: routines of all people, left out', 'confidence': 'MEDIUM'}
+        if psp:
+            import ff4_psp
+            sp, tp = V.gba_psp(g, ff4_psp.Scripts(psp.a)); between['gba-usa>psp-usa'] = {'scripts': {str(k): v for k, v in sp.items()}, 'texts': {str(k): v for k, v in tp.items()}}
+            m['psp-usa'] = {'to': [tp.get(wg.get(v)) if v is not None else None for v in to], 'equal': [sum(v is not None and wg.get(v) in tp for v in to), m['gba-usa']['equal'][0]],
+                            'by': "through Advance: the disc holds Advance's scripts renumbered (%d of 1241 laid beside each other in their order), texts paired command by command (%d); the same number in English, French and Japanese. `equal` of the messages found in Advance" % (len(sp), len(tp)), 'confidence': 'HIGH'}
+            kinds['events']['editions']['psp-usa'] = {'from': {str(sp[k]): v for k, v in pairs.items() if k in sp}, 'equal': [len({v for k, v in pairs.items() if k in sp}), len(set(pairs.values()))], 'by': "the script of the disc that is Advance's; `equal` of the events found in Advance", 'confidence': 'MEDIUM'}
     whole = {'lead': LEAD, 'kinds': kinds}; c = Concord(whole)
     for k in KINDS:
         for name, p in kinds[k]['editions'].items():
             if 'same' not in p: p['paired'] = sum(bool(c.to(k, n, name)) for n in range(kinds[k]['rows'] + kinds[k].get('first', 0)))
     return {'about': 'Final Fantasy IV: the numbers of every version told as numbers of the Japanese Super Famicom cartridge. Numbers and names of files only; made and checked by tools/ff4_concord.py. Evidence: docs/games/ff4-concord.md',
-            'lead': LEAD, 'editions': {k: v[0] for k, v in EDITIONS.items()}, 'kinds': kinds}
+            'lead': LEAD, 'editions': {k: v[0] for k, v in EDITIONS.items()}, 'kinds': kinds, 'between': between}
 
 
 def wanted(a):
@@ -397,8 +417,8 @@ def main():
         for name, p in new['kinds'][k]['editions'].items():
             ok = old is not None and old['kinds'][k]['editions'].get(name) == p; bad += not ok
             print('%s %-10s %-12s %d of %d, %s' % ('ok  ' if ok else 'FAIL', k, name, *p['equal'], p['confidence']))
-    c = Concord(new); loops = [(k, e, n) for k in KINDS for e in new['kinds'][k]['editions'] for n in range(new['kinds'][k]['rows']) for x in c.to(k, n, e) if c.back(k, x, e) != n and 'file' not in new['kinds'][k]['editions'][e]]
-    print('%s every pair read forward comes back to its number (%d do not)' % ('ok  ' if not loops else 'FAIL', len(loops))); bad += bool(loops)
+    c = Concord(new); loops = [(k, e, n) for k in KINDS for e in new['kinds'][k]['editions'] for n in range(new['kinds'][k]['rows']) for x in c.to(k, n, e) if 'file' not in new['kinds'][k]['editions'][e] and (c.back(k, x, e) is None or x not in c.to(k, c.back(k, x, e), e))]
+    print('%s every pair read forward and back names the same partner (%d do not)' % ('ok  ' if not loops else 'FAIL', len(loops))); bad += bool(loops)
     print('versions read: ' + ', '.join(files)); return 1 if bad else 0
 
 
