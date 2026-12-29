@@ -372,6 +372,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
   figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with
   `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].
+  **`--look psp`** builds the second module the owner chose, `ff4-psp`: the same tables, 348 pictures of monsters and 153 songs (both sets)
+  from the PSP disc, whose own tables lie in an encrypted program and are not read [HIGH, with `FF4_PSP_FOLDER`; Ogg needs `ffmpeg`].
 - **`module_check.py`** with `data/module_providers.json`: the format `module/1` (FFSentinel `docs/modules/format.md`).
 
 The built module is the user's game and stays out of every repository: the builder refuses a folder inside one.

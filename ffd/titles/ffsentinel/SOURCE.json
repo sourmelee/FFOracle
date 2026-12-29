@@ -267,12 +267,12 @@
   "data/ff9_fields.json": "d7b5046ddbfb70b84b70900b3471bb3030d291afc79e9dd775927b10bfe65f27",
   "tools/ff9_chocobo.py": "700cd24cfb4fb27b993e10343c1c32cc1ffe5b2a02a4dd1e383bfc0c5a4861a7",
   "tools/pr_rules_between.py": "84b58dd0004474eccd6234a0f5546dc6e914ef70dd450ed3e72720a4aca44403",
-  "tools/ff4_concord.py": "a9199afb0a3c57e4366e0cc6e4d0d881564e8a04cf87889b663354950bf95b3c",
+  "tools/ff4_concord.py": "5042ea0cf80a9134e2e4b64a99668fcdafd543ad8dfae0f5bbfb23f0355e59e2",
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
-  "data/ff4_concord.json": "126e2bdf92737eb74c875b902d16203ff66f9b1cd9bf47377b418a97775c46bb",
-  "tools/ff4_module.py": "aa6ca362f9c116f7f1931bfe9ed2e292468a6f4f2269caaaae28c03b2ee0825e",
+  "data/ff4_concord.json": "28408827432e209c3fe42a9dd102e9a07755b3617c4871dfe726c998e9b51a4f",
+  "tools/ff4_module.py": "64f7dd604834e84c96b7016da960e44e77ba1c84d84d00a299540fb85bd0b8b2",
   "tools/module_check.py": "6fbc877ed519f148d129fc0116457f90e5b0a541a2d77f67504a152b04106dae",
-  "data/module_providers.json": "78032ac2632acb0f91728c02141d69b5fefd510dd76e78d4e100eb39e72fee66"
+  "data/module_providers.json": "ab282ffc7d4b87337677da7e1bca9fdf609c96b6858a0221808716fc11c541e4"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -398,11 +398,11 @@
   "data/ff9_fields.json": "3732edb2c3ce5ef692164460a7b64f2a0231d2e7",
   "tools/ff9_chocobo.py": "3732edb2c3ce5ef692164460a7b64f2a0231d2e7",
   "tools/pr_rules_between.py": "0fead29c17ef78f944bed6c4ba27f868bc3dd48a",
-  "tools/ff4_concord.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
+  "tools/ff4_concord.py": "f72e5463e420b77b7714c97b8497f87b0b442b52",
   "tools/song_match.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
-  "data/ff4_concord.json": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
-  "tools/ff4_module.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
+  "data/ff4_concord.json": "f72e5463e420b77b7714c97b8497f87b0b442b52",
+  "tools/ff4_module.py": "f72e5463e420b77b7714c97b8497f87b0b442b52",
   "tools/module_check.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
-  "data/module_providers.json": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e"
+  "data/module_providers.json": "f72e5463e420b77b7714c97b8497f87b0b442b52"
  }
 }

@@ -57,6 +57,12 @@ class TestPairs(unittest.TestCase):
         self.assertEqual(self.c.back('maps', 5, 'gba-usa'), 36)
         self.assertTrue(self.c.to('maps', 36, 'nds-usa'))
 
+    def test_the_psp_disc_names_its_songs(self):
+        self.assertEqual(self.c.to('songs', 39, 'psp-usa'), ['BGM_BATTLE1'])
+        self.assertEqual(self.c.back('songs', 'BGM_ZOT', 'psp-usa'), 25)
+        self.assertEqual(self.c.across('songs', 'BGM_ZOT', 'psp-usa')['gba-usa'], [189])
+        self.assertEqual(self.c.to('monsters', 5, 'psp-usa'), [5])
+
     def test_every_pair_comes_back(self):
         d = self.c.d
         for kind in ff4_concord.KINDS:
@@ -97,6 +103,14 @@ class TestModule(unittest.TestCase):
     def test_the_tables_pass_the_format(self):
         import ff4_module
         lines = ff4_module.check(os.environ['FF4_GBA_ROM'])
+        self.assertEqual(len(lines), 5)
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(os.environ.get('FF4_PSP_FOLDER', ''), 'PAC0.BIN')), 'needs FF4_PSP_FOLDER with PAC0.BIN and PAC1.BIN')
+    def test_the_psp_look_passes_the_format(self):
+        import ff4_module
+        lines = ff4_module.check(os.environ['FF4_GBA_ROM'], os.environ['FF4_PSP_FOLDER'])
         self.assertEqual(len(lines), 5)
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))

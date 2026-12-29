@@ -15,7 +15,7 @@ number there. `from`: number there -> lead number (when several of a version are
 data file of this repository and are read from there. The file holds numbers and names of the owner's files only. Evidence: docs/games/ff4-concord.md.
 Read-only; standard library only.
 """
-import argparse, glob, json, os, sys, zlib
+import argparse, glob, json, os, re, sys, zlib
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -29,7 +29,7 @@ EDITIONS = {                                                                  # 
     'wsc-japan': ('WonderSwan Color, Japan', 'wsc', 'wsc/*.wsc'),
     'gba-usa': ('Game Boy Advance, USA', 'gba', 'gba/*.gba'),
     'phone-japan': ('Japanese phones (i-mode, S!-appli)', 'phone', '[is]*/**/*'),
-    'psp-usa': ('PSP, The Complete Collection, USA', None, None),
+    'psp-usa': ('PSP, The Complete Collection, USA', 'psp', 'psp/PAC0.BIN'),
     'nds-usa': ('Nintendo DS, USA (the 3D remake)', 'nds', 'nds/*.nds'),
 }
 KINDS = ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs')
@@ -167,6 +167,25 @@ class Handheld:
         import ff4_gba_media; m = ff4_gba_media.Media(self.path); return {i: song_match.song(m.song_midi(i)) for i in range(m.MUSIC, m.NSONGS)}
 
 
+def made_names(rom):
+    """{song: the makers' name} of Advance's songs 151 to 197 (a list of names at C948C, each filled up to four bytes)."""
+    b = rom.b; p = 0xC948C; out = {}
+    for k in range(47):
+        e = b.index(0, p); out[151 + k] = b[p:e].decode('ascii'); p = (e + 4) & ~3
+    return out
+
+
+class Psp:
+    """The PSP disc, or the folder with its PAC0.BIN and PAC1.BIN. Its tables of Final Fantasy IV lie inside the encrypted program and are not read."""
+    def __init__(self, path):
+        import ff4_psp
+        self.a = ff4_psp.Archive(os.path.dirname(path) if os.path.basename(path).upper() == 'PAC0.BIN' else path); self.t = ff4_psp.Texts(self.a)
+
+    def monster_names(self, n): return [self.t.name('monsters', i) for i in range(n)]
+    def songs(self): return sorted(p[6:-4] for p in self.a.files if p.startswith('sound/') and p.count('/') == 1 and p.endswith('.at3'))
+    def songs_old(self): return sorted(p[10:-4] for p in self.a.files if p.startswith('sound/SFC/') and p.endswith('.at3'))
+
+
 class Phone:
     """The phone versions: every dumped file the owner has. Tables are the same in all; each dump holds some of the songs."""
     def __init__(self, paths):
@@ -282,6 +301,7 @@ def build(files, old=None):
         if name in files: E[name] = Handheld(files[name], name == 'wsc-japan')
     if 'phone-japan' in files: E['phone-japan'] = Phone(files['phone-japan'])
     if 'nds-usa' in files: E['nds-usa'] = Remake(files['nds-usa'])
+    psp = Psp(files['psp-usa']) if 'psp-usa' in files else None
     kinds = {k: {'rows': 0, 'editions': dict((old or {}).get('kinds', {}).get(k, {}).get('editions', {}))} for k in KINDS}
     L = {k: getattr(lead, k)() for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'maps')}; S = lead.songs()
     for k, v in L.items(): kinds[k]['rows'] = len(v)
@@ -317,6 +337,14 @@ def build(files, old=None):
         heads = next(x for x in ff4_wsc.compare(E['wsc-japan'].r, E['gba-usa'].r) if x[0] == 'map headers') if 'gba-usa' in E else ('', 0, 0)
         g['wsc-japan'] = {'file': 'data/ff4_gba_snes.json#maps', 'reads': 'from', 'only_below': 350, 'equal': [heads[1], heads[2]], 'by': 'the maps have the numbers of Advance (file 1000 + number); headers, doors, chests and battles equal to Advance (tools/ff4_wsc.py)', 'confidence': 'HIGH'}
     g['psp-usa'] = {'file': 'data/ff4_psp.json#scenes', 'reads': 'from', 'via': 'gba-usa', 'equal': [len(other('data/ff4_psp.json#scenes')), 499], 'by': 'size and the squares one can walk on, against the maps of Advance (docs/games/ff4-psp.md); not run again here', 'confidence': 'MEDIUM'}
+    if psp and 'gba-usa' in E:                                                  # the PSP disc against Advance, which it was made from
+        g = E['gba-usa'].r; letters = lambda t: re.sub(r'[^a-z0-9]', '', (t or '').lower()); n = g.count('monsters'); names = psp.monster_names(n)
+        kinds['monsters']['editions']['psp-usa'] = {'same': kinds['monsters']['rows'], 'more': n - kinds['monsters']['rows'], 'equal': [sum(letters(names[i]) == letters(g.name('monsters', i)) for i in range(n)), n],
+                                                    'by': 'the English name of Advance under the same number (the others were translated anew); pictures are filed by this number', 'confidence': 'HIGH'}
+        made = made_names(g); there = set(psp.songs()); to = kinds['songs']['editions']['gba-usa']['to']; back = {v: k for k, v in enumerate(to) if v is not None}
+        pairs = {name: back[v] for v, name in made.items() if name in there and v in back}
+        kinds['songs']['editions']['psp-usa'] = {'from': pairs, 'equal': [sum(name in there for name in made.values()), len(made)], 'old_style': sum(name in set(psp.songs_old()) for name in pairs),
+                                                 'by': "the files bear the makers' names that Advance keeps for its songs 151 to 197; `equal`: names of Advance that are a file here; `old_style`: paired songs that also stand in the Super Famicom style", 'confidence': 'HIGH'}
     whole = {'lead': LEAD, 'kinds': kinds}; c = Concord(whole)
     for k in KINDS:
         for name, p in kinds[k]['editions'].items():

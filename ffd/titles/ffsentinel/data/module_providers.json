@@ -7,7 +7,7 @@
     "sockets": "Places on worn things that hold something (Materia)",
     "equipment": "What a member wears and what it adds",
     "mp": "Magic points to pay with",
-    "things": "The bag: things by number and count",
+    "items": "The bag: items by number and count",
     "stocks": "Counted spells a member holds (Final Fantasy VIII)",
     "spells": "Spells a member can cast, each with its source",
     "commands": "Battle commands a member has, each with its source",
@@ -34,16 +34,16 @@
       "ff8-gf": {"about": "Final Fantasy VIII: GFs, their levels, AP and abilities", "state": "planned", "offers": ["gf"], "needs": [], "scale": "ff8", "tables": []}}},
     "resources": {"kind": "provider", "required": true, "many": true, "providers": {
       "mp": {"about": "Magic points", "state": "planned", "offers": ["mp"], "needs": [], "scale": "any", "tables": []},
-      "things": {"about": "A bag of things by number and count", "state": "planned", "offers": ["things"], "needs": [], "scale": "any", "tables": []},
+      "items": {"about": "A bag of items by number and count", "state": "planned", "offers": ["items"], "needs": [], "scale": "any", "tables": []},
       "ff8-stocks": {"about": "Final Fantasy VIII: up to 100 of each drawn spell a member", "state": "planned", "offers": ["stocks", "spells"], "needs": [], "scale": "ff8", "tables": []}}},
     "equipment": {"kind": "provider", "required": true, "many": false, "providers": {
       "ff7-equipment": {"about": "Final Fantasy VII: weapon, armour, accessory; weapon and armour carry Materia slots", "state": "planned", "offers": ["equipment", "sockets"], "needs": [], "scale": "ff7", "tables": []},
       "ff4-equipment": {"about": "Final Fantasy IV: two hands, head, body, arms; who may wear what", "state": "planned; tables read", "offers": ["equipment"], "needs": [], "scale": "ff4", "tables": []},
       "ff8-weapons": {"about": "Final Fantasy VIII: one weapon a member, remodelled", "state": "planned", "offers": ["equipment"], "needs": [], "scale": "ff8", "tables": []}}},
     "battle": {"kind": "provider", "required": true, "many": false, "providers": {
-      "ff7-battle": {"about": "Final Fantasy VII: how a blow, a spell and a status are worked out", "state": "planned; rules read", "offers": ["actions"], "needs": ["time", "mp", "things", "equipment"], "scale": "ff7", "tables": []},
-      "ff4-battle": {"about": "Final Fantasy IV: how a blow, a spell and a status are worked out", "state": "planned; rules read (SNES), equal to the program on the bench for the DS remake", "offers": ["actions"], "needs": ["time", "mp", "things", "equipment"], "scale": "ff4", "tables": []},
-      "ff8-battle": {"about": "Final Fantasy VIII: the same for that game, with Draw", "state": "planned; rules equal to the game on the bench", "offers": ["actions"], "needs": ["time", "stocks", "things", "equipment", "levels"], "scale": "ff8", "tables": []}}},
+      "ff7-battle": {"about": "Final Fantasy VII: how a blow, a spell and a status are worked out", "state": "planned; rules read", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff7", "tables": []},
+      "ff4-battle": {"about": "Final Fantasy IV: how a blow, a spell and a status are worked out", "state": "planned; rules read (SNES), equal to the program on the bench for the DS remake", "offers": ["actions"], "needs": ["time", "mp", "items", "equipment"], "scale": "ff4", "tables": []},
+      "ff8-battle": {"about": "Final Fantasy VIII: the same for that game, with Draw", "state": "planned; rules equal to the game on the bench", "offers": ["actions"], "needs": ["time", "stocks", "items", "equipment", "levels"], "scale": "ff8", "tables": []}}},
     "limits": {"kind": "provider", "required": false, "many": false, "providers": {
       "ff7-limits": {"about": "Final Fantasy VII: the limit gauge and its levels", "state": "planned", "offers": ["limit"], "needs": ["actions"], "scale": "ff7", "tables": []},
       "ff8-limits": {"about": "Final Fantasy VIII: limit breaks at low HP", "state": "not read yet", "offers": ["limit"], "needs": ["actions"], "scale": "ff8", "tables": []}}},
@@ -52,7 +52,7 @@
       "ff4-ai": {"about": "Final Fantasy IV: the monsters' scripts, conditions and lists of moves", "state": "planned; the language is read in every version", "offers": [], "needs": ["actions"], "scale": "ff4", "tables": []},
       "ff8-ai": {"about": "Final Fantasy VIII: the monsters' scripts, 51 commands", "state": "planned; the language is read", "offers": [], "needs": ["actions", "levels"], "scale": "ff8", "tables": []}}},
     "menus": {"kind": "provider", "required": true, "many": true, "providers": {
-      "things": {"about": "The bag", "state": "planned", "offers": [], "needs": ["things"], "scale": "any", "tables": []},
+      "items": {"about": "The bag", "state": "planned", "offers": [], "needs": ["items"], "scale": "any", "tables": []},
       "magic": {"about": "Spells outside battle", "state": "planned", "offers": [], "needs": ["spells"], "scale": "any", "tables": []},
       "materia": {"about": "Final Fantasy VII: arrange Materia", "state": "planned", "offers": [], "needs": ["materia"], "scale": "any", "tables": []},
       "junction": {"about": "Final Fantasy VIII: junction GFs and magic", "state": "planned", "offers": [], "needs": ["junction"], "scale": "any", "tables": []},
@@ -65,12 +65,14 @@
       "save": {"about": "Save", "state": "planned", "offers": [], "needs": [], "scale": "any", "tables": []},
       "cheats": {"about": "What the module's 'cheats' switch on", "state": "planned", "offers": [], "needs": [], "scale": "any", "tables": []}}},
     "look": {"kind": "provider", "required": true, "many": false, "providers": {
-      "ffseraph": {"about": "FFSeraph's own looks, as the player has chosen, drawn with Final Fantasy Dimensions' interface pictures (windows, cursor, numbers): the player's Dimensions data must be imported. The one thing a module takes from Dimensions", "state": "there", "offers": [], "needs": [], "scale": "any", "tables": []}}}
+      "ffseraph": {"about": "FFSeraph's own looks (FFD, Classic Advance, Pixel Remaster style) as the player has chosen; the hand, the marks and the numbers are Final Fantasy Dimensions' interface pictures, so the player's Dimensions data must be imported", "state": "there", "offers": [], "needs": [], "scale": "any", "tables": []},
+      "ff7-look": {"about": "Final Fantasy VII's own menu style, added to FFSeraph's one list of looks (offered in every game while the module is imported, in Dimensions too) and chosen at first in the module's own games: the frame drawn by FFSeraph in that style, the hand, marks and numbers from the module's own icons/ (built from the owner's disc), the menu's sounds from its sounds/", "state": "planned; the window's parts are read (INIT/WINDOW.BIN), the menu's sounds are pieces for the sound chip and need a player that renders them", "offers": [], "needs": [], "scale": "any", "tables": []},
+      "ff8-look": {"about": "Final Fantasy VIII's own menu style, the same way", "state": "planned", "offers": [], "needs": [], "scale": "any", "tables": []}}}
   },
   "cheats": ["everything", "party"],
   "folders": {
     "tables": "Tables as written (JSON); FFSeraph reads tables.ffmd",
-    "maps": "One file a place, named as the game names the place",
+    "maps": "One place a name, named as the game names the place: NAME.json as written, NAME.map as packed",
     "tilesets": "MAP-1.png, MAP-2.png ...: the sheets of a map",
     "figures": "Walking figures of people, by name",
     "monsters": "Monsters in battle, by name",

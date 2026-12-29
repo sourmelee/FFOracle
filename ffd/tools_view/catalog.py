@@ -278,11 +278,14 @@ TOOLS: List[Tool] = [
                'name single files.'),
     Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
          'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
-         "FFSeraph's second core, under the game's own names.",
+         "FFSeraph's second core, under the game's own names; with --look psp the same numbers, "
+         'seen and heard as on your PSP disc.',
          'ffd/titles/ffsentinel/tools/ff4_module.py',
          notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
-               'modules/ff4 beside FFSeraph: the module is your game and stays on your machine. '
-               'Maps, scenes and texts are not built yet.'),
+               'modules/ff4-advance or modules/ff4-psp beside FFSeraph: the module is your game and '
+               'stays on your machine. --look psp reads the PSP disc as well (--psp, or Analysis/ff4/psp '
+               'below --root) and turns both sets of its songs into Ogg when ffmpeg is on the PATH '
+               '(about two minutes). Maps, scenes and texts are not built yet.'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',
