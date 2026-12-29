@@ -192,6 +192,7 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Pixel Remasters, game modules**: the characters of IV and the White and Black Mage of I got somebody else's figure (and IV's portraits with it), and a portrait could be the toad's; each has its own now. IV's module names rules of its own (`ff4-pixel-...`), with levels, equipment and magic at work in FFSeraph's branch `modules`; spells, commands and jobs have their names in every module. A module built before has to be built again.
 - **Pixel Remasters, Rules of Battle against the program**: the bench (Unicorn, `pr_rules.py GAME_FOLDER`) stopped at older rules after the newest sixteen were added; all 121 pass again. The rules themselves were not touched.
 - **Game modules of the cartridges:** in Final Fantasy III whoever walked up looked down and the other way round; in Final Fantasy VI, and to the side in IV (Advance), a figure stood in the middle of a stride; the maps of Final Fantasy VI and V (Advance)
   were built of two planes only and now have every plane in the game's order, with the third plane, light and see-through colours: equal to the picture the game's own settings give (V all 506 maps, VI 99.998 % of the dots of 410 maps).

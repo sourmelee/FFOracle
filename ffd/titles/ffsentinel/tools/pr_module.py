@@ -23,9 +23,9 @@ KINDS = ('tables', 'maps', 'figures', 'monsters', 'faces', 'icons', 'music')
 RES = 'Assets/GameAssets/Serial/Res/'
 GAMES = {1: 'FINAL FANTASY', 2: 'FINAL FANTASY II', 3: 'FINAL FANTASY III', 4: 'FINAL FANTASY IV', 5: 'FINAL FANTASY V', 6: 'FINAL FANTASY VI'}
 PARTY = {1: (4, 0, 1), 2: (4, 5, 1), 3: (4, 0, 1), 4: (5, 7, 1), 5: (4, 1, 1), 6: (4, 10, 3)}
-#: the providers of each game's own rules; those of 3 to 6 are the ones that the modules of the first versions name
+#: the providers of each game's own rules; those of 3, 5 and 6 are still the ones that the modules of the first versions name, whose tables are others: each gets its own (ff4-pixel-...) when it is built
 RULES = {1: ('ff1-rounds', 'ff1-levels', 'ff1-magic', 'ff1-equipment', 'ff1-battle', 'ff1-ai'), 2: ('ff2-rounds', 'ff2-use', 'ff2-magic', 'ff2-equipment', 'ff2-battle', 'ff2-ai'), 3: ('ff3-rounds', 'ff3-levels', 'ff3-jobs', 'ff3-equipment', 'ff3-battle', 'ff3-ai'),
-         4: ('ff4-atb', 'ff4-levels', 'ff4-magic', 'ff4-equipment', 'ff4-battle', 'ff4-ai'), 5: ('ff5-atb', 'ff5-levels', 'ff5-jobs', 'ff5-equipment', 'ff5-battle', 'ff5-ai'), 6: ('ff6-atb', 'ff6-levels', 'ff6-espers', 'ff6-equipment', 'ff6-battle', 'ff6-ai')}
+         4: tuple('ff4-pixel-' + k for k in ('atb', 'levels', 'magic', 'equipment', 'battle', 'ai')), 5: ('ff5-atb', 'ff5-levels', 'ff5-jobs', 'ff5-equipment', 'ff5-battle', 'ff5-ai'), 6: ('ff6-atb', 'ff6-levels', 'ff6-espers', 'ff6-equipment', 'ff6-battle', 'ff6-ai')}
 MENUS = ['items', 'magic', 'equipment', 'status', 'order', 'config', 'save', 'cheats']
 START = {1: 'Map_20020', 2: 'Map_20010', 3: 'Map_20010', 4: 'Map_20011_1', 5: 'Map_20020', 6: 'Map_20010'}
 #: a value of the collision layer -> the sides of a square that stay open (1 up, 2 down, 4 left, 8 right). ``MapConstants/CollisionId``: the value names the solid part of the square; the game sends a ray from the middle of one square to the middle of the next
@@ -55,6 +55,21 @@ def whole(rows): return [r.ljust(64, b'\0') for r in rows] + [bytes(64)] * (16 -
 
 
 def doubled(rows): return [r for row in rows for r in (b''.join(row[i:i + 4] * 2 for i in range(0, len(row), 4)),) * 2]
+
+
+def own_dots(picture, side=16):
+    """A picture of the interface at the size it was drawn in: the game keeps the old hand of 16 x 16 dots enlarged (every dot 5 x 5) and packed, which leaves noise at the edges of dots, so
+    each dot takes the colour most of its square has. None when it is no enlarged picture of that size."""
+    k = picture.width // side
+    if k < 1 or (picture.width, picture.height) != (k * side, k * side): return None
+    out = []; clean = 0
+    for y in range(side):
+        line = b''
+        for x in range(side):
+            most, n = collections.Counter(bytes(colour(picture.rows[k * y + j], k * x + i)) for j in range(k) for i in range(k)).most_common(1)[0]
+            clean += n; line += most if most[3] else bytes(4)
+        out.append(line)
+    return pr_media.Picture(out) if clean >= .9 * picture.width * picture.height else None
 
 
 def strides(acts, name, second):
@@ -111,25 +126,32 @@ class Builder:
 
     def characters(self):
         """[(row of character_status, name, figure's asset, job)] of those who can be in the party."""
-        G = self.g; looks = {r['character_id']: r['asset_name'].lower() for r in reversed(G.table('field_character_asset').rows) if r['asset_name']}; out = []
+        G = self.g; field = {r['id']: (r['asset_name'] or '').lower() for r in G.table('field_character_asset').rows}; looks = {}; out = []
+        for r in G.table('character_asset').rows:                             # by character and job: character_id of field_character_asset is a number of its own
+            a, fights = field.get(r['field_character_asset_id']), re.match(r'bc_(ff\d_[a-z]\d+)', (r['asset_name'] or '').lower()); own = 'mo_%s_c00' % fights.group(1) if fights else ''
+            if a and fights and fights.group(1) not in a and G.under(RES + 'Chara/Map/' + own + '/', '/anim_info.json'): a = own      # Golbez: his row names a ship, and he has a figure of his own
+            if a: looks.setdefault((r['character_id'], r['job_id']), a)
         for i, name in self.people.items():
             if not name.strip('?'): continue                                  # a place without a name of its own
-            r = G.rows('character_status')[i]; out.append((i, name, looks.get(i, ''), r.get('job_id', 0)))
+            r = G.rows('character_status')[i]; out.append((i, name, looks.get((i, r.get('job_id', 0)), ''), r.get('job_id', 0)))
         return out
 
     def tables(self):
-        g = self.g; T = self.raw(); own = {1: 'item', 2: 'weapon', 3: 'armor', 4: 'ability'}; last = max(g.rows('content')); items = []; taken = set()
+        g = self.g; T = self.raw(); own = {1: 'item', 2: 'weapon', 3: 'armor', 4: 'ability'}; spell = {r['type_value']: i for i, r in g.rows('content').items() if r['type_id'] == 4}; last = max(g.rows('content')); items = []; taken = set()
         for i in range(last + 1):
             r = g.rows('content').get(i) or {}; t = own.get(r.get('type_id')); x = g.rows(t).get(r['type_value'], {}) if t else {}; bagged = t in ('item', 'weapon', 'armor')
             items.append({'name': self.name('content', i) if bagged else '', 'help': self.words(r.get('mes_id_description')) if bagged else '', 'kind': r.get('type_id', 0), 'row': r.get('type_value', 0), 'buy': x.get('buy') or 0, 'sell': x.get('sell') or 0, 'lead': self.pairs['items'].get(i, -1)})
+        for t, of in (('ability', 'mes_id_description'), ('command', None), ('job', None)):      # names in words, for the menu
+            T[t]['columns'].update(name='text', **({'help': 'text'} if of else {}))
+            for i, x in enumerate(T[t]['rows']): has = i in g.rows(t); x['name'] = self.name(t, i) if has else ''; x.update({'help': self.words(g.rows('content').get(spell.get(i), {}).get(of))} if of else {})
         T['items'] = self.table('items', items, "the table content, by which bag, chests and shops count: name and help in words; kind: 1 an item, 2 a weapon, 3 a piece of armour, 4 a spell (no name here: not in the bag), 5 gil; row: its row in item, weapon, armor or ability")
         T['bag'] = self.table('bag', [{'table': 'items', 'first': 0, 'many': len(items), 'most': 99}], 'every row of items has a place by its own number, 99 of one (from play)', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'})
         T['starting_bag'] = self.table('starting_bag', [], "a new game's bag is not read: no row is written, which does not say that the bag is empty", {'slot': 'u16', 'number': 'u16', 'count': 'u8'})
         self.figure_names = sorted(self.walkers(), key=lambda a: (a not in [c[2] for c in self.characters()], a)); at = {a: i for i, a in enumerate(self.figure_names)}
         T['figures'] = self.table('figures', [{'name': self.file(a), 'walk': module_pictures.WALK, 'ticks': module_pictures.TICKS} for a in self.figure_names], 'the figures of the field (Res/Chara/Map: WalkB, Default, WalkL and their -S of anim_info.json) and in battle (Res/Chara/Battle, paired by character_asset), each a sheet as Dimensions lays its own out (tools/module_pictures.py), each dot doubled', {'name': 'text', 'walk': 'list:u8', 'ticks': 'u8'})
         who = []
-        for i, name, asset, job in self.characters(): who.append({'name': name, 'face': slug(name, i, taken) + '.png' if self.face(asset) else '', 'figure': at.get(asset), 'status': i, 'job_row': job, 'lead': self.pairs['characters'].get(i, -1)})
-        T['characters'] = self.table('characters', who, 'who can be in the party: rows of character_status, one of each; status: its row there, job_row: its row in job', {'figure': 'ref:figures'})
+        for i, name, asset, job in self.characters(): who.append({'name': name, 'face': slug(name, i, taken) + '.png' if self.face(asset) else '', 'figure': at.get(asset), 'status': i, 'job_row': job, 'job': job if self.name('job', job) else None, 'lead': self.pairs['characters'].get(i, -1)})
+        T['characters'] = self.table('characters', who, 'who can be in the party: rows of character_status, one of each; status: its row there, job_row and job: its row in job', {'figure': 'ref:figures', 'job': 'ref:job'})
         floors = [(p, f) for p in g.maps for f in g.floors(p)]; row = {r['map_name']: r for r in reversed(g.table('map').rows)}; taken = set(); maps = []; self.files = {}
         for p, f in floors:
             r = row.get(f, {}); name = self.name('map', r['id']) if r else ''; old = self.old.get(f); self.files[f] = f.lower(); F = g.floor(p, f)
@@ -151,7 +173,14 @@ class Builder:
         T['events'] = self.table('events', E, 'what starts a script by itself: 2 an event, 8 a thing that opens, 9 a save point, 28 chance, 30 a switch' + about, ref)
         T['arrivals'] = self.table('arrivals', A, 'PointIn of each floor: number is what to_point of an exit names' + about, ref)
         keys = sorted({k for l in self.languages for k in g.lines(l)}); T['texts'] = self.table('texts', [{'key': k, **{l: g.text(k, l) for l in self.languages}} for k in keys], 'every line under the key that scripts and tables name, with the signs of the game in it', {'key': 'text', **{l: 'text' for l in self.languages}})
-        return T
+        self.widen(T); return T
+
+    def widen(self, T):
+        """The columns that a provider of these rules reads have the kinds that it reads them in, whatever this edition's numbers would fit into."""
+        import module_check
+        for slot in module_check.providers()['slots'].values():
+            for name, about in slot.get('providers', {}).items() if slot.get('kind') == 'provider' else ():
+                for t, columns in about.get('columns', {}).items() if name in RULES[self.n] else (): T[t]['columns'].update(columns)
 
     # ---- pictures
     def file(self, asset): return asset.replace(' ', '-')
@@ -318,11 +347,12 @@ class Builder:
         made['figures with the double sheet'] = len(self.large); made['figures with a way that shows nothing, left out'] = len(self.unseen); made['poses cut at the edge'] = sum(v > 0 for v in self.cut.values()); made['dots lost there'] = sum(self.cut.values()) // 4
         if 'faces' in only or 'tables' in only:
             for row, (_i, _name, asset, _j) in zip(T['characters']['rows'], self.characters()):
-                if row['face']: p = self.shown('Chara/Face/' + self.face(asset)); keep('faces', row['face'], next(iter(p.values())).png()) if p else row.update(face='')
+                if row['face']: p = self.shown('Chara/Face/' + self.face(asset)); keep('faces', row['face'], (p.get('default_00') or next(iter(p.values()))).png()) if p else row.update(face='')      # beside it lie the toad, the pig and the small one
         if 'icons' in only:
             p = next(iter(g.under('Assets/GameAssets/', '/cursor_finger.png')), None)
             try: hand = {k.lower(): v for k, v in pr_media.sprites(g.home(p)).items()}.get('cursor_finger') if p else None
             except FileNotFoundError: hand = None                                     # a part of a game
+            hand = own_dots(hand) if hand else None
             if hand: keep('icons', 'hand.png', hand.png())
         if 'monsters' in only: self.monsters(keep, T)
         self.songs(keep, T, 'music' in only, songs)
