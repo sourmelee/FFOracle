@@ -1,4 +1,4 @@
-"""Effect Player of Final Fantasy VIII for PlayStation: spells, Guardian Forces, items, blue magic, commands and the opponents' attacks, shown by the disc's own battle program."""
+"""Effect Player of Final Fantasy VIII for PlayStation: spells, Guardian Forces, limits, items, blue magic, commands and the opponents' attacks, shown by the disc's own battle program."""
 from __future__ import annotations
 
 from functools import cached_property
@@ -51,8 +51,17 @@ class Ff8Shows(StagedShows):
                 if name:
                     entries.append(Entry(group, n, name, Order(kind, n, None, bool(aim & 64), not aim & 16)))
             out[group] = entries
+        out["Limits"] = [self._limit(n, *limit) for n, limit in stage.LIMITS.items()]
         out["Attack"] = [Entry("Attack", 1, "Attack with the weapon", Order("attack", 1))]
         return out
+
+    def _limit(self, n, who, command, _number, _fifth, table, row):
+        """A limit as its owner's: what chance and the player's buttons would decide is chosen here (a finishing blow, a blow of Duel, the ammunition)."""
+        found = self.game.kernel.row(table, row)
+        name = found["name"].replace("{03 40}", "Angelo")
+        if table == "finishers":
+            name = f"Renzokuken, {name}"
+        return Entry("Limits", n, f"{name} ({self.members[who]})", Order("limits", n, who, bool(found["targets"] & 64), not found["targets"] & 16))
 
     def groups(self, battle):
         theirs = [Entry(self.THEIRS, k, f"{attack} ({name}, {who - 2})", Order("opponents", k, who)) for who, name, known in self._foes(battle) for k, attack in known]

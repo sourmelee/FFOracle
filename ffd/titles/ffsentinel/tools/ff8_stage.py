@@ -18,7 +18,11 @@ import ff8_tables as T
 from psx_console import Console, Pause, Refused, png, serve
 
 #: kind -> (command of the order, table of the kernel with the names, first and last number)
-KINDS = {'magic': (2, 'magic', 1, 56), 'GFs': (0xFE, 'gfs', 0, 15), 'items': (4, 'items', 1, 32), 'attack': (1, 'commands', 1, 1), 'blue magic': (15, 'blue_magic', 0, 15), 'commands': (None, 'commands', 23, 34), 'opponents': (8, None, 0, 15)}
+KINDS = {'magic': (2, 'magic', 1, 56), 'GFs': (0xFE, 'gfs', 0, 15), 'items': (4, 'items', 1, 32), 'attack': (1, 'commands', 1, 1), 'blue magic': (15, 'blue_magic', 0, 15), 'commands': (None, 'commands', 23, 34), 'limits': (None, None, 0, 0), 'opponents': (8, None, 0, 15)}
+#: limits with what the player's buttons and chance would decide: number here -> (character, command of the order, its number, its fifth byte, table and row of the name) | HIGH: 800A3xxx, the start of an order
+LIMITS = {0: (0, 5, 0, 0, 'commands', 5), **{1 + i: (0, 5, 0, 0, 'finishers', i) for i in range(4)}, **{10 + i: (1, 11, 0, 0, 'duels', i) for i in range(10)}, **{20 + i: (2, 14, 101 + i, 0, 'shots', i) for i in range(8)},
+          **{30 + i: (4, 19, 0, i, 'rinoa_limits', i) for i in range(5)}, **{40 + i: (5, 16, 51 + i, 0, 'magic', 51 + i) for i in (0, 1, 2, 5)}, **{50 + i: (who, command, i, 0, 'guest_limits', i) for i, (who, command) in enumerate(((6, 17), (7, 18), (8, 20), (9, 21), (10, 22)))}}
+DUEL = {6: 24, 7: 13, 8: 11, 9: 16}                                                                                # Duel's last blows -> their row in the table of what may follow what (8007D7F8, four bytes: blow, three rows)
 LIBRARY = {'LoadImage': 0x80048EFC, 'StoreImage': 0x80048F5C, 'MoveImage': 0x80048FBC, 'ClearImage': 0x80048DD4, 'DrawOTag': 0x80049244, 'DrawPrim': 0x800491E8, 'PutDrawEnv': 0x800492B4, 'PutDispEnv': 0x80049480, 'ClearOTag': 0x80049074,
            'ClearOTagR': 0x8004913C, 'nothing': (0x8004D174, 0x800499AC, 0x80048C50, 0x800488D4, 0x80048A48, 0x80048BB8, 0x80048B58, 0x80048AA4, 0x80042844, 0x80042938, 0x800428D4, 0x800428A4, 0x80042874, 0x80042908, 0x80042968, 0x800471D4,
            0x8003F41C, 0x80042A54, 0x800472E4, 0x800472F4, 0x80038668, 0x80014834, 0x80012CC8, 0x80012D08, 0x80013A5C, 0x80014860, 0x80027448, 0x80013CA4, 0x800131A8)}
@@ -109,7 +113,7 @@ class Stage(Console):
     def state(self): return super().state(), self.frame, self.clock, list(self.reading) if self.reading else None, self.live, self._begun, 0x8009AB98 in self.m.hooks, {k: [list(t[0]), *t[1:]] for k, t in self.threads.items()}, self.next
 
     def restore(self, s):
-        super().restore(s[0]); self.m.hooks.pop(0x800AB9B4, None); self.frame, self.clock, self.reading, self.live, self._begun = s[1], s[2], list(s[3]) if s[3] else None, s[4], s[5]; self.m.hooks.pop(0x8009AB98, None); self.threads = {k: [list(t[0]), *t[1:]] for k, t in s[7].items()}; self.next = s[8]
+        super().restore(s[0]); self.m.hooks.pop(0x800AB9B4, None); [self.m.hooks.pop(a, None) for a in self.pressed]; self.pressed = []; self.frame, self.clock, self.reading, self.live, self._begun = s[1], s[2], list(s[3]) if s[3] else None, s[4], s[5]; self.m.hooks.pop(0x8009AB98, None); self.threads = {k: [list(t[0]), *t[1:]] for k, t in s[7].items()}; self.next = s[8]
         if s[6]: self.m.hooks[0x8009AB98] = lambda m: 0
 
     # -- running ----------------------------------------------------------------------------------------------------------------------------------
@@ -134,7 +138,20 @@ class Stage(Console):
             a = FIGHTERS + FIGHTER * i
             if i > 2 and self.m._get(a + 0x24, 4) and hardy: self.m.write(a + 0x20, struct.pack('<2I', 500000, 500000))
 
-    def order(self, user, command, number, targets): self.m.write(WAITING + 0x18 * user, struct.pack('<H6B', sum(1 << t for t in targets), user, command, number, 0, 0, 1))
+    def order(self, user, command, number, targets, fifth=0): self.m.write(WAITING + 0x18 * user, struct.pack('<H6B', sum(1 << t for t in targets), user, command, number, fifth, 0, 1))
+
+    def press(self, limit, shots=3):
+        """What the player's buttons and chance would do in a limit: the finishing blow of Renzokuken (800A2310 whether, 800A2EB8 which), the blows of Duel (800A2E04 the first row, 800EE437 the next; 255: the time is up), how often a shot is fired."""
+        m = self.m; H = m.hooks; self.pressed = []; _who, command, _n, _f, table, row = LIMITS[limit]; left = [shots]
+        def put(a, f): H[a] = f; self.pressed.append(a)
+        if command == 5: put(0x800A2310, lambda m: int(table == 'finishers')); put(0x800A2EB8, lambda m: row)
+        if command == 11:
+            rows = m.at(0x8007D7F8); put(0x800A2E04, lambda m: 0 if row in DUEL else next(i for i in range(25) if m.b[rows + 4 * i] == row))
+            put(0x800DEAA4, lambda m: m._put(0x800EE437, 1, DUEL.get(row, 255)) or 0); put(0x800DEA58, lambda m: m._put(0x800EE437, 1, 255) or 0)
+        if command == 14:
+            m.write(0x80077EBC, bytes((101 + row, 100)))                                                           # the ammunition, in the first place of the items
+            def fire(m): left[0] -= 1; self.inside(0x800A64E4, int(left[0] < 0), 1 << self.aimed); return 0
+            put(0x800E1880, fire); put(0x800E1850, fire)
 
     def stock(self, user, spell):
         """100 of a spell in the first place of the user's stock, as he carries it in a battle: 80078720 + 1D0h a character, list at 82h, five bytes each."""
@@ -164,16 +181,18 @@ class Stage(Console):
             if old != now: out.append('%s %s %d HP' % (self.g_names().get(i, 'figure %d' % i), 'loses' if now < old else 'wins', abs(now - old)))
         return out
 
-    def show(self, user, command, number, targets, limit=3000, tail=12):
+    pressed, aimed = (), 3
+
+    def show(self, user, command, number, targets, limit=3000, tail=12, fifth=0):
         """Gives the order and yields at each picture until all is quiet again."""
-        (self.order(user, command, number, targets) if user < 3 else self.turn(user, number, targets)); began = self.frame; quiet = 0
+        self.aimed = targets[0]; (self.order(user, command, number, targets, fifth) if user < 3 else self.turn(user, number, targets)); began = self.frame; quiet = 0
         while self.frame - began < limit and self.step():
             yield self.frame - began
             quiet = 0 if self.busy() else quiet + 1
             if quiet > tail: return
 
 
-CHARACTERS = ('Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea')
+CHARACTERS = ('Squall', 'Zell', 'Irvine', 'Quistis', 'Rinoa', 'Selphie', 'Seifer', 'Edea', 'Laguna', 'Kiros', 'Ward')
 
 
 def opponents(g, battle):
@@ -189,16 +208,18 @@ def opponents(g, battle):
 def names(g, kind, battle=15):
     """{number: name} of what can be ordered; of the opponents: the first one's attacks."""
     if kind == 'opponents': return dict(opponents(g, battle)[0][2])
+    if kind == 'limits': t = T.Tables(g); return {i: t.row(table, row)['name'] for i, (_w, _c, _n, _f, table, row) in LIMITS.items()}
     _c, table, first, last = KINDS[kind]; t = T.Tables(g); return {i: t.row(table, i)['name'] for i in range(first, last + 1)}
 
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True; command = KINDS[kind][0]
-    if command is None: command, number = number, 0
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True; command = KINDS[kind][0]; fifth = 0
+    if kind == 'limits': stage.press(number); _who, command, number, fifth, _t, _r = LIMITS[number]
+    elif command is None: command, number = number, 0
     if kind == 'magic': stage.stock(user, number)
     if kind == 'GFs': number += 0x40                                                                                # the call itself (3) only starts the bar of the GF; FEh is the GF's turn
-    for f in stage.show(user, command, number, targets if targets is not None else [3], limit):
+    for f in stage.show(user, command, number, targets if targets is not None else [3], limit, fifth=fifth):
         yield f, stage
         stage.blind = not (painted and painted(f + 1))
 
@@ -208,7 +229,7 @@ def main():
     A('--user', type=int, default=0); A('--at', default='3', help='0 to 2 the party, 3 to 6 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS)); A('--mortal', action='store_true', help='leave everybody the HP that he has')
     A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--check', action='store_true'); a = ap.parse_args(); g = E.Disc(a.disc[0])
     if a.serve: serve(lambda battle, party, hardy: Stage(g, battle, party, hardy=hardy), run); return
-    s = Stage(g, a.battle, [int(x) for x in a.party.split(',')], hardy=not a.mortal); k = s.state(); at = [int(x) for x in a.at.split(',')]
+    party = [int(x) for x in a.party.split(',')]; s = Stage(g, a.battle, party, hardy=not a.mortal); k = s.state(); at = [int(x) for x in a.at.split(',')]
     if a.order:
         if a.out: os.makedirs(a.out, exist_ok=True)
         f = 0
@@ -219,8 +240,9 @@ def main():
     for n, name in names(g, a.sweep, a.battle).items() if a.sweep else ():
         t = time.time(); f = 0
         try:
+            if a.sweep == 'limits' and LIMITS[n][0] != s.party[0]: s = Stage(g, a.battle, [LIMITS[n][0]] + [x for x in party if x != LIMITS[n][0]][:2], hardy=not a.mortal); k = s.state()
             for f, _s in run(s, k, a.sweep, n, a.user, at, None, a.limit): pass
-            what = ' '.join(str(q) for _f, q, _s in s.reads)
+            what = ' '.join(str(q) for _f, q, _s in s.reads) + ' ' + ', '.join(w for w in s.tell() if ' HP' in w)
         except Exception as e: what = 'STOPPED at %d: %s: %s' % (f, type(e).__name__, e)
         print('%3d %-16s %4d pictures %5.1f s  %s' % (n, name, f, time.time() - t, what), flush=True)
     if a.check: sys.exit(0 if check(g, s, k) else 1)

@@ -115,7 +115,10 @@ class RetailTests(unittest.TestCase):
     def test_tables(self):
         tables = self.game.tables
         self.assertTrue(tables.available())
-        self.assertEqual(len(tables.specs), 41)
+        self.assertEqual(len(tables.specs), 42)
+        self.assertEqual((tables.row("finishers", 3).fields["power"], tables.row("finishers", 3).fields["hits"]), (100, 17))
+        self.assertEqual([tables.row("duels", 0).fields[f"button{n}"] for n in (1, 2, 3)], ["circle", "cross", "none"])
+        self.assertEqual((tables.row("duel_rows", 0).name, tables.row("duel_rows", 0).fields["then1"], tables.row("duel_rows", 24).fields["then1"]), ("Punch Rush", "1: Booya", "-"))
         counts = {key: len(tables.rows(key)) for key in tables.specs}
         self.assertEqual((counts["magic"], counts["monsters"], counts["fields"]), (57, 143, 303))
         self.assertEqual(tables.name("magic", 1), "Fire")

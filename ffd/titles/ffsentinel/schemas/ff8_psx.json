@@ -119,9 +119,45 @@
    "",
    "",
    ""
+  ],
+  "targets": [
+   "also the fallen",
+   "",
+   "the hand may go to the other side",
+   "fixed",
+   "one alone",
+   "",
+   "the other side at first",
+   ""
+  ],
+  "buttons": [
+   "L2",
+   "R2",
+   "L1",
+   "R1",
+   "triangle",
+   "circle",
+   "cross",
+   "square",
+   "(first of a last blow)",
+   "",
+   "",
+   "",
+   "up",
+   "right",
+   "down",
+   "left"
+  ],
+  "devour_gains": [
+   "strength",
+   "vitality",
+   "magic",
+   "spirit",
+   "speed",
+   "luck"
   ]
  },
- "bits_evidence": "status16 and status32: the bit each spell of the kernel sets (Sleep 1 ... Meltdown 1000000h), Doom and Defend from the commands of that name, invincible from the items Hero and Holy War, curse and petrifying from what Holy Water and Soft take away, ejected from Rapture (these four MEDIUM); elements: Fire 1, Blizzard 2, Thunder 4, Quake 8, Bio 10h, Aero 20h, Water 40h, Holy 80h; junction_statuses: the order 80022370 spreads them in",
+ "bits_evidence": "status16 and status32: the bit each spell of the kernel sets (Sleep 1 ... Meltdown 1000000h), Doom and Defend from the commands of that name, invincible from the items Hero and Holy War, curse and petrifying from what Holy Water and Soft take away, ejected from Rapture (these four MEDIUM); elements: Fire 1, Blizzard 2, Thunder 4, Quake 8, Bio 10h, Aero 20h, Water 40h, Holy 80h; junction_statuses: the order 80022370 spreads them in targets: one alone HIGH (800A2F54 asks it for the window of Shot), the other side HIGH (every limit against opponents has it, cures do not), the rest MEDIUM (the fallen: only Life, Full-life, Phoenix Down, Mega Phoenix and Revive). buttons: MEDIUM, the console's order of buttons; the sequences are those the game is known for.",
  "tables": {
   "commands": {
    "label": "Commands of battle",
@@ -158,7 +194,8 @@
      "at": 6,
      "name": "targets",
      "type": "u8",
-     "note": "open"
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
     },
     {
      "at": 7,
@@ -195,9 +232,9 @@
     },
     {
      "at": 6,
-     "name": "unknown6",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 5 by magic, 0 none | HIGH: 8009FD28"
     },
     {
      "at": 7,
@@ -220,7 +257,8 @@
      "at": 10,
      "name": "targets",
      "type": "u8",
-     "note": "open"
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
     },
     {
      "at": 11,
@@ -238,7 +276,7 @@
      "at": 13,
      "name": "hits",
      "type": "u8",
-     "note": "how many times it strikes"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 14,
@@ -446,15 +484,15 @@
     },
     {
      "at": 11,
-     "name": "unknown11",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 12,
-     "name": "unknown12",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 13,
@@ -581,13 +619,13 @@
      "at": 4,
      "name": "unknown4",
      "type": "u8",
-     "note": "open"
+     "note": "open: 1 to 5, 81h to 87h or FFh; goes into the order that runs (its byte 3; 255 for everybody else)"
     },
     {
      "at": 5,
-     "name": "unknown5",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 6,
@@ -606,9 +644,9 @@
     },
     {
      "at": 9,
-     "name": "unknown9",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "low seven bits: how many times it strikes; 80h: its name is shown | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 10,
@@ -748,19 +786,83 @@
      "at": 6,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
-     "name": "power",
+     "name": "unknown7",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "open: 100 in all four"
     },
     {
      "at": 8,
-     "name": "rest",
-     "type": "u8[16]",
+     "name": "power",
+     "type": "u8",
+     "note": "HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 9,
+     "name": "struck",
+     "type": "u8",
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 10,
+     "name": "targets",
+     "type": "u8",
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
+    },
+    {
+     "at": 11,
+     "name": "how",
+     "type": "u8",
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 12,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
+    },
+    {
+     "at": 13,
+     "name": "element",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "elements"
+    },
+    {
+     "at": 14,
+     "name": "element_share",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 15,
+     "name": "status_chance",
+     "type": "u8",
+     "note": "HIGH: read by 8009FE14 of the battle program"
+    },
+    {
+     "at": 16,
+     "name": "unknown16",
+     "type": "u16",
      "note": "open"
+    },
+    {
+     "at": 18,
+     "name": "statuses_short",
+     "type": "u16",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status16"
+    },
+    {
+     "at": 20,
+     "name": "statuses",
+     "type": "u32",
+     "note": "HIGH: read by 8009FE14 of the battle program",
+     "bits": "status32"
     }
    ]
   },
@@ -901,19 +1003,20 @@
      "at": 9,
      "name": "targets",
      "type": "u8",
-     "note": "open"
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
     },
     {
      "at": 10,
      "name": "how",
      "type": "u8",
-     "note": "open"
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 11,
-     "name": "unknown11",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 12,
@@ -957,7 +1060,7 @@
      "at": 22,
      "name": "hits",
      "type": "u8",
-     "note": "how many times it strikes | read at 800A3E.."
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 23,
@@ -1032,21 +1135,21 @@
     },
     {
      "at": 8,
-     "name": "targets",
+     "name": "how",
      "type": "u8",
-     "note": "open"
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 9,
-     "name": "unknown9",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 10,
-     "name": "unknown10",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 11,
@@ -1102,33 +1205,33 @@
     },
     {
      "at": 3,
-     "name": "unknown3",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 4,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 5,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 6,
-     "name": "marks",
+     "name": "how",
      "type": "u8",
-     "note": "80h: marks the command in the menu | HIGH: 80022E08"
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow; 80h: marks the command in the menu (80022E08)"
     },
     {
      "at": 7,
-     "name": "unknown7",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 8,
@@ -1472,19 +1575,44 @@
      "at": 6,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 8,
-     "name": "unknown8",
-     "type": "u8[5]",
-     "note": "open"
+     "name": "struck",
+     "type": "u8",
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 9,
+     "name": "marks",
+     "type": "u8",
+     "note": "open: 80h in all"
+    },
+    {
+     "at": 10,
+     "name": "targets",
+     "type": "u8",
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
+    },
+    {
+     "at": 11,
+     "name": "how",
+     "type": "u8",
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 12,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 13,
@@ -1553,15 +1681,15 @@
     },
     {
      "at": 6,
-     "name": "unknown6",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 8,
@@ -1573,19 +1701,20 @@
      "at": 9,
      "name": "targets",
      "type": "u8",
-     "note": "open"
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
     },
     {
      "at": 10,
      "name": "how",
      "type": "u8",
-     "note": "open"
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 11,
-     "name": "unknown11",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 12,
@@ -1638,7 +1767,7 @@
      "at": 6,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
@@ -1676,19 +1805,44 @@
      "at": 6,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 8,
-     "name": "unknown8",
-     "type": "u8[5]",
-     "note": "open"
+     "name": "struck",
+     "type": "u8",
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 9,
+     "name": "marks",
+     "type": "u8",
+     "note": "open: 80h in all"
+    },
+    {
+     "at": 10,
+     "name": "targets",
+     "type": "u8",
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
+    },
+    {
+     "at": 11,
+     "name": "how",
+     "type": "u8",
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 12,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 13,
@@ -1720,7 +1874,7 @@
      "at": 18,
      "name": "ammunition",
      "type": "u8",
-     "note": "the item it uses up (101 to 108 in order) | MEDIUM: from the values"
+     "note": "the item it uses up (101 to 108 in order) | HIGH: the order for a shot carries it (800A3xxx)"
     },
     {
      "at": 19,
@@ -1765,19 +1919,44 @@
      "at": 6,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 8,
-     "name": "unknown8",
-     "type": "u8[5]",
-     "note": "open"
+     "name": "struck",
+     "type": "u8",
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 9,
+     "name": "marks",
+     "type": "u8",
+     "note": "open: 80h in all"
+    },
+    {
+     "at": 10,
+     "name": "targets",
+     "type": "u8",
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
+    },
+    {
+     "at": 11,
+     "name": "how",
+     "type": "u8",
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
+    },
+    {
+     "at": 12,
+     "name": "hits",
+     "type": "u8",
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 13,
@@ -1800,9 +1979,38 @@
     },
     {
      "at": 16,
-     "name": "unknown16",
-     "type": "u8[10]",
-     "note": "open"
+     "name": "button1",
+     "type": "u16",
+     "note": "the buttons for this blow, one after the other; none from FFFFh on | MEDIUM: from the values",
+     "bits": "buttons"
+    },
+    {
+     "at": 18,
+     "name": "button2",
+     "type": "u16",
+     "note": "the buttons for this blow, one after the other; none from FFFFh on | MEDIUM: from the values",
+     "bits": "buttons"
+    },
+    {
+     "at": 20,
+     "name": "button3",
+     "type": "u16",
+     "note": "the buttons for this blow, one after the other; none from FFFFh on | MEDIUM: from the values",
+     "bits": "buttons"
+    },
+    {
+     "at": 22,
+     "name": "button4",
+     "type": "u16",
+     "note": "the buttons for this blow, one after the other; none from FFFFh on | MEDIUM: from the values",
+     "bits": "buttons"
+    },
+    {
+     "at": 24,
+     "name": "button5",
+     "type": "u16",
+     "note": "the buttons for this blow, one after the other; none from FFFFh on | MEDIUM: from the values",
+     "bits": "buttons"
     },
     {
      "at": 26,
@@ -1869,43 +2077,44 @@
      "at": 4,
      "name": "kind",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 5,
      "name": "power",
      "type": "u8",
-     "note": "MEDIUM: from the values"
+     "note": "HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 6,
-     "name": "marks",
+     "name": "struck",
      "type": "u8",
-     "note": "open"
+     "note": "the motion of the one it strikes: 4 struck by a blow, 5 by magic, 0 none; the program puts 3 when an opponent falls | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 7,
-     "name": "targets",
+     "name": "marks",
      "type": "u8",
-     "note": "open"
+     "note": "open: 80h in all"
     },
     {
      "at": 8,
-     "name": "unknown8",
+     "name": "targets",
      "type": "u8",
-     "note": "open"
+     "note": "whom the hand is on at first | bits: see bits_evidence",
+     "bits": "targets"
     },
     {
      "at": 9,
-     "name": "unknown9",
+     "name": "how",
      "type": "u8",
-     "note": "open"
+     "note": "as in magic: low two bits 1 halved by Shell, 10h sent back by Reflect | HIGH: 800A09D0, the start of a blow"
     },
     {
      "at": 10,
-     "name": "unknown10",
+     "name": "hits",
      "type": "u8",
-     "note": "open"
+     "note": "how many times it strikes | HIGH: 800A3xxx, the start of an order"
     },
     {
      "at": 11,
@@ -1957,15 +2166,15 @@
     },
     {
      "at": 2,
-     "name": "unknown2",
+     "name": "way",
      "type": "u8",
-     "note": "open"
+     "note": "30 mends, 31 hurts | HIGH: 8009F23C"
     },
     {
      "at": 3,
-     "name": "unknown3",
+     "name": "share",
      "type": "u8",
-     "note": "open"
+     "note": "sixteenths of the most HP | HIGH: 8009F23C"
     },
     {
      "at": 4,
@@ -1983,24 +2192,56 @@
     },
     {
      "at": 10,
-     "name": "unknown10",
+     "name": "gains",
      "type": "u8",
-     "note": "open"
+     "note": "values that rise by one for good | HIGH: 8009F168",
+     "bits": "devour_gains"
     },
     {
      "at": 11,
-     "name": "unknown11",
+     "name": "most_hp",
      "type": "u8",
-     "note": "open"
+     "note": "added to the most HP for good | HIGH: 8009F168"
+    }
+   ]
+  },
+  "duel_rows": {
+   "label": "Duel: what may follow what",
+   "part": 23,
+   "record": 4,
+   "count": 25,
+   "fields": [
+    {
+     "at": 0,
+     "name": "blow",
+     "type": "u8",
+     "note": "row of Duel | HIGH: 800A65B0, run"
+    },
+    {
+     "at": 1,
+     "name": "then1",
+     "type": "u8",
+     "note": "a row of this table that may follow; 255 none | HIGH: 800DE8EC, 800A65B0"
+    },
+    {
+     "at": 2,
+     "name": "then2",
+     "type": "u8",
+     "note": "a row of this table that may follow; 255 none | HIGH: 800DE8EC, 800A65B0"
+    },
+    {
+     "at": 3,
+     "name": "then3",
+     "type": "u8",
+     "note": "a row of this table that may follow; 255 none | HIGH: 800DE8EC, 800A65B0"
     }
    ]
   }
  },
  "open_parts": {
-  "23": "100 bytes, open",
   "26": "60 bytes, open",
   "27": "256 bytes, open",
-  "29": "60 bytes; byte 20 is the pace of the bars of time (800A5688)",
+  "29": "60 bytes. 14: the pace of the bars of time, 10 (800A5688, run); 15: 800EE42C [open]; 16 to 23 and 24 to 47: how much each status of the two sets adds to the chance of a limit (800A20AC: poison, blind, silence 30, slow 15, aura 200, doom 45, petrifying and confuse 30); 48 to 55: Duel's time and first row for each of the four stages; 56 to 59: Shot's time (60, 90, 150, 200). The rest open",
   "30": "128 places of the texts in part 55 (80020F84)"
  }
 }

@@ -52,7 +52,8 @@ an edit; do not present it as recovered original artwork.
    [tile inspector](../development/tile_inspector.md) to follow cells to tilesets.
 2. Inspect event scripts and cross-references in **Script Tools**: events read
    in words there, and *Find usage* finds every chest with an item or every map
-   with a song by name. **Raw events** beside it shows the bytes. Read [maps](../formats/maps.md), [events](../formats/events.md) and
+   with a song by name. In Final Fantasy VIII a **Play** button stands over the
+   141 fields that have particles and lets them fly. **Raw events** beside it shows the bytes. Read [maps](../formats/maps.md), [events](../formats/events.md) and
    [field constants](../formats/field_constant.md) together when tracing behavior.
 3. Use **Advanced → Tileset Genealogy** for source families, palette-independent
    relationships, coverage and map-context review. Start with its

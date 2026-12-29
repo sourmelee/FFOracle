@@ -160,9 +160,9 @@ def bar_start(full, speed, r):
     return max(0, min(full, div(full, 100) * ((r & 0x7F) + (speed >> 2) - 34)))
 
 
-def bar_step(bar, full, speed, status32, status16, pace=30):
+def bar_step(bar, full, speed, status32, status16, pace=10):
     """800A5688, once a tick: (bar, whether it is full). Sleep, Stop and stone hold it; Haste runs it half again as fast, Slow half as fast.
-    `pace` is byte 20 of part 29 of the kernel (30)."""
+    `pace` is byte 14 of part 29 of the kernel (10; 8007DADA)."""
     if status32 & (SLEEP | STOP) or status16 & PETRIFY: return bar, False
     bar += (speed + 30) * pace * (5 if status32 & SLOW else 15 if status32 & HASTE else 10) // 100
     return (full, True) if bar >= full else (bar, False)

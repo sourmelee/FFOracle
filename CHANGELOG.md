@@ -44,7 +44,8 @@ commit as the changelog entry.
 - **Pixel Remasters: Battle effects and Interface** in the Gallery: the thousand pictures the effects are put together from, and every window, icon, small map, sky and painting that no other page shows. Pillow unpacks
   the packed ones; FFSentinel's reader gives the same dots.
 - **Effect Player for Final Fantasy VIII**: magic, the 16 Guardian Forces, items, blue magic, commands of abilities, the plain attack and the opponents' attacks of 1,014 battles, shown by the disc's own battle program in
-  the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Not there yet: the limits that want the player's buttons (Renzokuken, Duel, Shot, Slot, Combine). FFSentinel's `ff8_stage.py`.
+  the same way as for Final Fantasy VII below, its moving camera included. The windows are left out. Its 37 **limits** let you choose
+  what chance and the player's buttons decide in the game: Renzokuken and its four finishing blows, the ten blows of Duel, the eight sorts of ammunition, Slot's own spells, Combine, the guests' limits. FFSentinel's `ff8_stage.py`.
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all
@@ -132,6 +133,8 @@ commit as the changelog entry.
   one stride to the side for nearly every hero; the two cells now take the strides `port.side_steps` finds: the frames of `walk` that are not the
   standing pose and, while those are fewer than two, the first frame of `attack`, the same stride with the arm drawn back. No two of the three cells
   of that walk are alike for any of the 143 heroes that turn round. Build the hero's sheet again to get it.
+- **Final Fantasy VIII, Data Browser**: the attacks of the kernel say whom the hand is on at first, how often they strike and how the one struck moves; finishing blows show their real powers (48, 38, 44, 100); Duel shows its
+  buttons and has a table of what may follow what; Devour says what it mends or hurts and which value it raises.
 - **Final Fantasy VII, Data Browser**: whom an attack, item, weapon or command is aimed at was named one bit off. It says *opponents first*, *several at first*, *several or one*, *one side only*, *only the near row*, *both sides*, *at random* now.
 - Final Fantasy IV modules: the later forms of members (the paladin, the grown Rydia, Golbez) were named after the wrong entries of the game's list.
 - Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).

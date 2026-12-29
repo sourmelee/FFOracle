@@ -181,7 +181,9 @@ class RetailTests(unittest.TestCase):
         tab.on_data_change()
         self.addCleanup(tab.shows.close)
         groups = tab._all_groups()
-        self.assertEqual({k: len(v) for k, v in groups.items() if k != "Opponents' attacks"}, {"Magic": 56, "Guardian Forces": 16, "Blue magic": 16, "Items": 32, "Commands": 12, "Attack": 1})
+        self.assertEqual({k: len(v) for k, v in groups.items() if k != "Opponents' attacks"}, {"Magic": 56, "Guardian Forces": 16, "Blue magic": 16, "Items": 32, "Commands": 12, "Limits": 37, "Attack": 1})
+        limit = {e.name: (e.show.by, e.show.opponents, e.show.several) for e in groups["Limits"]}
+        self.assertEqual([limit[n] for n in ("Renzokuken, Lion Heart (Squall)", "Burning Rave (Zell)", "Invincible Moon (Rinoa)", "Desperado (Laguna)")], [(0, True, False), (1, True, True), (4, False, True), (8, True, True)])
         self.assertEqual(groups["Guardian Forces"][0].name, "Quezacotl: Thunder Storm")
         aim = {e.name: (e.show.opponents, e.show.several) for e in groups["Magic"]}
         self.assertEqual([aim[n] for n in ("Fire", "Cure", "Tornado", "Full-cure")], [(True, False), (False, False), (True, True), (False, True)])

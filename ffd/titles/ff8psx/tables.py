@@ -114,6 +114,11 @@ class Ff8Tables(DataContext):
                 name = name or tool("ff8_actors").CHARACTERS[i]
             elif key == "gfs" and i < len(gfs):                       # the kernel names the attack; the GF's own name stands in the data of a new game
                 name = f"{gfs[i]}: {name}"
+            elif key == "duel_rows":                                    # named by its blow; the rows that may follow with theirs
+                blow = lambda n: kernel.row("duels", kernel.row(key, n)["blow"])["name"]
+                name = blow(i)
+                fields.update({k: "-" if v == 255 else f"{v}: {blow(v)}" for k, v in fields.items() if k != "blow"})
+            name = name.replace("{03 40}", "Angelo") if name else name    # the text's word for the dog's name, which the player gives
             out.append(Row(i + table.get("first", 0), name or f"{key} {i}", desc=record.get("help", "") or "", fields=fields))
         return out
 

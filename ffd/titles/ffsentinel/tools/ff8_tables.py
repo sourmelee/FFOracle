@@ -44,7 +44,7 @@ class Tables:
 
     def rows(self, name): return [self.row(name, i) for i in range(self.tables[name]['count'])]
 
-    def bits(self, kind, v): names = self.schema['bitsets'][kind]; return ', '.join((names[i] if i < len(names) and names[i] else 'bit %d' % i) for i in range(32) if v >> i & 1)
+    def bits(self, kind, v): names = self.schema['bitsets'][kind]; return 'none' if kind == 'buttons' and v == 0xFFFF else ', '.join((names[i] if i < len(names) and names[i] else 'bit %d' % i) for i in range(32) if v >> i & 1)
 
     def shown(self, name, i):
         t = self.tables[name]; row = self.row(name, i); out = []
