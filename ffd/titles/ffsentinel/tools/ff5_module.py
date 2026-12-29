@@ -4,7 +4,7 @@
   python3 -B tools/ff5_module.py --plan                                         # what the recipe takes from where
   python3 -B tools/ff5_module.py --root ROOT --check                            # build the tables and maps into a folder of their own, check them, throw them away
   python3 -B tools/ff5_module.py --root ROOT --out DIR/modules/ff5-advance      # the module as on Advance
-  python3 -B tools/ff5_module.py --root ROOT --look android --out DIR/modules/ff5-android   # the same numbers, the maps and their sheets of Android
+  python3 -B tools/ff5_module.py --root ROOT --look android --out DIR/modules/ff5-android   # the module of Android, from Android alone (tools/ff5_android_module.py)
   ... --only tables,maps                                                        # some kinds only: tables, monsters, faces, figures, backdrops, tilesets, maps, music
 
 ROOT holds `Analysis/ff5/gba/*.gba` (and, for the Android look, `Analysis/ff5/android/extracted_obb/ffv/raw`); or --gba ROM, --android FOLDER.
@@ -36,12 +36,11 @@ PLAN = """The recipe of the modules `ff5-advance` and `ff5-android` (source of e
   tables/texts         the texts as the scripts number them, with the cartridge's dialogue where one is paired
   tables/songs         the 72 songs of the cartridge's numbers
   maps/, tilesets/     Advance look: the two planes of a map on a sheet of its own squares, 16 dots.
-                       Android look: Android's maps as they are (its chip sheets are sheets of a module already: 16 chips a row, 32 dots), named by
-                       the cartridge's map and their own number; every map says in the table `maps_android` which map of Advance it is and at which offset
+                       The module of Android (--look android) is built from Android alone: its own tables and numbers, its maps as they are with
+                       walls, its pictures, songs as Ogg and twelve languages (docs/games/ff5-module.md)
   monsters/, faces/, figures/, backdrops/, music/     Advance's pictures and the songs as MIDI
 
-Not in the module yet: walls (neither version's walking is read: every square is free), doors, chests, people, scenes; the worlds; songs as Ogg;
-Android's pictures, songs and twelve languages (docs/games/ff5-module.md says what each would take)."""
+Not in the module of Advance yet: walls (its tile properties are not read: every square is free), doors, chests, people, scenes; the worlds; songs with sound."""
 
 
 class Builder:
@@ -161,45 +160,6 @@ class Builder:
         return {'map': name, 'size': [64, 64], 'dots': 16, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number[t[y * 64 + x]] for x in range(64)] for y in range(64)]} for t in layers],
                 'walls': ['.' * 64] * 64, 'start': {'x': 32, 'y': 32, 'facing': 'down'}}
 
-    def maps_android(self, out, folder):
-        """Android's maps as they are. Returns (rows of the table maps_android, maps written, sheets written)."""
-        import ff5_maps, legends_figures, ff4_psp_media, module_check
-        pair = self.c.pair('maps', 'android') or {'from': {}, 'offsets': {}}; rows = []; sheets = set(); made = 0; taken = set(); advance = {int(k): v for k, v in pair['from'].items()}
-        back = lambda lead: next(iter(self.c.to('maps', lead, 'gba-usa')), -1)
-        for bank in ff5_maps.banks(self.android):
-            _index, packs = ff5_maps.all_chunks(self.android, bank)
-            for p in packs:
-                for e in p['entries']:
-                    b = p['data'][e['offset']:e['offset'] + e['size']]; c = ff5_maps.read_chunk(b); i = c['info']; w, h = i['width'], i['height']; n = bank * 100000 + e['map']
-                    lead = advance.get(n, -1); off = pair['offsets'].get(str(n), [0, 0]); row = {'number': n, 'map': '', 'advance': back(lead) if lead >= 0 else -1, 'dx': off[0], 'dy': off[1], 'lead': lead}
-                    layers = [struct.unpack_from('>%dH' % (w * h), b, l['tile_at']) for l in i['layers'] if l['tile_at'] is not None]
-                    if layers and 0 < w <= 1024 and 0 < h <= 1024 and e['map'] < 9999:
-                        slots = [s for s in i['chip_slots'] if s['mc'] >= 0]; files = ['mc%d_%d.dat' % (s['mc'], s['variant']) for s in slots]
-                        if files and all(os.path.isfile(os.path.join(self.android, f)) for f in files):
-                            names = []; place = {}                                             # a map may name one sheet in both of its places
-                            for k, q in enumerate(i['chip_slots']):
-                                if q['mc'] >= 0:
-                                    t = 'sheet-%d-%d' % (q['mc'], q['variant'])
-                                    if t not in names: names.append(t)
-                                    place[k] = names.index(t)
-                            files = ['mc' + t[6:].replace('-', '_') + '.dat' for t in names]; name = slug('map %d' % n, n, taken)
-                            for f, s in zip(files, names):
-                                if s not in sheets:
-                                    with open(os.path.join(self.android, f), 'rb') as q: rgba, sw, sh = legends_figures.picture(q.read())
-                                    with open(os.path.join(folder('tilesets'), s + '.png'), 'wb') as q: q.write(ff4_psp_media.png(sw, sh, bytes(rgba)))
-                                    sheets.add(s)
-                            front = i['front_layer']; start = i['spawn']; x0, y0 = (start['x'], start['y']) if 0 <= start['x'] < w and 0 <= start['y'] < h else (w // 2, h // 2)
-                            one = {'map': name, 'size': [w, h], 'dots': 32, 'sheets': names,
-                                   'layers': [{'under': k <= front, 'tiles': [[(lambda v: place[v & 255] * 256 + (v >> 8) if v & 255 in place else 0)(l[y * w + x]) for x in range(w)] for y in range(h)]} for k, l in enumerate(layers)],
-                                   'walls': ['.' * w] * h, 'start': {'x': x0, 'y': y0, 'facing': ('up', 'right', 'down', 'left')[start['dir'] & 3]}}
-                            if not any(l['under'] for l in one['layers']): one['layers'][0]['under'] = True
-                            module_check.map_written(name, one, out)
-                            with open(os.path.join(folder('maps'), name + '.json'), 'w', encoding='utf-8') as q: json.dump(one, q, separators=(',', ':'))
-                            with open(os.path.join(folder('maps'), name + '.map'), 'wb') as q: q.write(module_check.map_pack(one))
-                            row['map'] = name; made += 1
-                    rows.append(row)
-        return rows, made, len(sheets)
-
     def walker(self, who):
         """(width, height, rows, palette) of a member's walking sheet: rows up, down, left, right; column 0 stands, column 1 steps; each dot doubled."""
         c = self.r.npc(0x4D + who); cell = lambda k, mirror: [bytes(reversed(c.rows[y][k * 16:k * 16 + 16])) if mirror else bytes(c.rows[y][k * 16:k * 16 + 16]) for y in range(16)]
@@ -222,16 +182,7 @@ class Builder:
         full = lambda pal: list(pal) + [(0, 0, 0)] * (256 - len(pal))
         os.makedirs(out, exist_ok=True); T = self.tables(); begin = None
         if 'maps' in only:
-            if self.android:
-                rows, made['maps'], made['tilesets'] = self.maps_android(out, folder)
-                T['maps_android'] = self.table('maps_android', {'map': 'text'}, rows, 'the maps of Android (number: bank * 100000 + id); advance, lead: the map of Advance and of the cartridge it lies on; a square of it + (dx, dy) is the square there')
-                T['maps_android']['source'] = {'game': 'ff5', 'edition': 'android', 'from': T['maps_android']['source']['from']}
-                first = {}
-                for x in rows:
-                    if x['map'] and x['advance'] >= 0: first.setdefault(x['advance'], x['map'])
-                for m, row in enumerate(T['maps']['rows']): row['map'] = first.get(m, '')
-                begin = first.get(START) or next(iter(first.values()), None)
-            else:
+            if True:                                                   # (the module of Android has a builder of its own)
                 made['maps'] = made['maps with two sheets'] = 0
                 for m, row in enumerate(T['maps']['rows']):
                     if not row['map']: continue
@@ -326,6 +277,8 @@ def redrawn(folder, rom, every=8):
 def check(rom, android=None):
     """Build the tables and maps into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
     import module_check
+    if android:
+        import ff5_android_module; return ff5_android_module.check(android)
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom, android); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
         again = None if android else redrawn(out, rom)
@@ -352,7 +305,7 @@ def main():
     a = ap.parse_args()
     if a.plan: print(PLAN); return 0
     rom = a.gba or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff5', 'gba', '*.gba')))), None)
-    if not rom: ap.error('Final Fantasy V Advance is needed: --gba ROM or --root ROOT')
+    if not rom and a.look != 'android': ap.error('Final Fantasy V Advance is needed: --gba ROM or --root ROOT')
     android = None
     if a.look == 'android':
         android = a.android or os.path.join(a.root or '', 'Analysis', 'ff5', 'android', 'extracted_obb', 'ffv', 'raw')
@@ -361,6 +314,15 @@ def main():
         bad = 0
         for what, ok, said in check(rom, android): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
         return 1 if bad else 0
+    if android and not a.plan:                                 # the module of Android is built from Android alone
+        import ff5_android_module
+        if not a.out: ap.error('--out DIR/modules/ff5-android is needed')
+        inside = os.path.abspath(a.out)
+        while inside != os.path.dirname(inside):
+            if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
+            inside = os.path.dirname(inside)
+        for k, v in ff5_android_module.Android(android).write(a.out, [k for k in a.only.split(',') if k in ff5_android_module.KINDS] if a.only != ','.join(KINDS) else list(ff5_android_module.KINDS)).items(): print('%-20s %d' % (k, v))
+        return 0
     if not a.out: ap.error('--out DIR/modules/ff5-advance or DIR/modules/ff5-android is needed')
     inside = os.path.abspath(a.out)
     while inside != os.path.dirname(inside):

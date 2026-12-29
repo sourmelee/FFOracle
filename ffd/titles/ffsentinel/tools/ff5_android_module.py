@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""Final Fantasy V for Android as a game module of FFSeraph (format module/1), built from the files of the owner's own game and from nothing else.
+
+Used through tools/ff5_module.py:
+  python3 -B tools/ff5_module.py --root ROOT --look android --check
+  python3 -B tools/ff5_module.py --root ROOT --look android --out DIR/modules/ff5-android [--only tables,maps,...]
+
+Why this version: its engine is the sibling of Final Fantasy Dimensions' (docs/games/ff5-module.md). Its maps are maps of a module already, its
+pictures are PNG in a wrapper, its songs Ogg with loop points, its words twelve languages. The tables are Android's own records under Android's own
+numbers (events, battles and shops of this version name them); every table carries `lead`, the row's number in the Japanese cartridge, where the
+concordance knows it (docs/games/ff5-concord.md).
+
+Walls (FieldClass2::IsPassMoveEnable, libff5lib.so.c 145288; LoadChipAttribute 149428): on foot a chip has four quarters, each with the directions open
+(bytes 15, 17, 19, 21 of its record in capk2.dat) and a kind (bytes 16, 18, 20, 22) that picks a mask; the chip is the one on the layer the figure
+walks. Kind 1 is closed (measured: 60 % of the walking layers' squares, 8 % of the people one talks to, who stand behind counters). A square of the
+module is blocked when all four quarters are closed, or its floor plane says wall; a floor plane's "always passable" opens it.
+Read-only on the inputs; standard library only.
+"""
+import json, os, re, struct, sys, tempfile
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from ff4_module import slug, kind
+
+EDITION = {'game': 'ff5', 'edition': 'android'}
+KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music', 'sounds')
+LANGUAGES = ('ja', 'en', 'fr', 'zh_hans', 'zh_hant', 'de', 'it', 'es', 'ko', 'ru', 'pt', 'th')
+RULESET = {'name': 'ff5', 'party': {'active': 4, 'reserve': 1, 'parties': 1}, 'turns': 'ff5-atb', 'growth': ['ff5-levels'], 'abilities': ['ff5-jobs'],
+           'resources': ['mp', 'items'], 'equipment': 'ff5-equipment', 'battle': 'ff5-battle', 'monsters': 'ff5-ai',
+           'menus': ['items', 'magic', 'equipment', 'status', 'order', 'config', 'save', 'cheats'], 'look': 'ffseraph'}
+#: fields of the records whose meaning is proven by their equality with the cartridge's values (docs/games/ff5-concord.md); the others keep the place the program loads them to
+KNOWN = {'monsters': {'rt_08': 'level', 'rt_0c': 'hp', 'rt_10': 'mp', 'rt_14': 'exp', 'rt_18': 'gil'}, 'magic': {'rt_1c': 'mp_cost'}}
+#: table: (section of boot_data_ad.dat, section of system_message.dat with its names, kind of the concordance)
+RECORDS = {'monsters': ('monsters', 12, 'monsters'), 'items': ('items', 6, 'items'), 'magic': ('magic', 8, 'magic'), 'jobs': ('jobs', 7, 'jobs'),
+           'passive_abilities': ('passive_abilities', 9, None), 'command_abilities': ('command_abilities', 5, None), 'damage_programs': ('damage_programs', None, None),
+           'mixing_a': ('mixing_a', None, None), 'mixing_b': ('mixing_b', None, None)}
+FIGURE = 56                                                   # a cell of a walking figure; row 0 of a sheet: three pictures down, three up, three to the left
+
+
+class Android:
+    def __init__(self, folder):
+        import ff5_concord, boot_schema, msd
+        self.d = folder; self.c = ff5_concord.Concord(); self.id = 'ff5-android'; self.names = {}
+        with open(self.path('boot_data_ad.dat'), 'rb') as f: self.boot = f.read()
+        with open(os.path.join(HERE, '..', 'schemas', 'ff5_android_boot_data_ad.json'), encoding='utf-8') as f: self.schema = json.load(f)
+        self.walk = lambda name: next(x for x in boot_schema.walk(self.boot, self.schema, want=name)[1] if x['name'] == name)['rows']
+        with open(self.path('system_message.dat'), 'rb') as f: sm = f.read()
+        n = struct.unpack_from('<I', sm, 0)[0]; at = struct.unpack_from('<%dI' % (n + 1), sm, 4)
+        self.words = lambda section, per=1: msd.read_table(sm, at[section], per)[0]
+        self.source = lambda where: {**EDITION, 'from': where}
+
+    def path(self, name): return os.path.join(self.d, name)
+    def lead(self, what, n): v = self.c.back(what, n, 'android'); return -1 if v is None else v
+
+    def table(self, name, columns, rows, where):
+        kinds = dict(columns or {})
+        for k in rows[0] if rows else ():
+            if k in kinds: continue
+            v = [row[k] for row in rows]; kinds[k] = 'list:' + kind([x for one in v for x in one]) if isinstance(v[0], list) else kind(v)
+        return {'table': name, 'source': self.source(where), 'columns': kinds, 'rows': rows}
+
+    def records(self, name):
+        """A table of boot_data_ad.dat as rows: `name` in English where the game's texts have one, `name_ja` as the record bears it, then its fields."""
+        section, words, concord = RECORDS[name]; per = 2 if words in (5, 6, 7, 8, 9) else 1; texts = self.words(words, per) if words is not None else []; rows = []
+        for i, r in enumerate(self.walk(section)):
+            row = {}
+            if words is not None: row['name'] = texts[i][1][0] if i < len(texts) else ''
+            if 'name' in r: row['name_ja'] = r['name']
+            for k, v in r.items():
+                if k in ('index', 'at', 'name'): continue
+                key = KNOWN.get(name, {}).get(k) or ('unknown_' + k[3:] if k.startswith('rt_') else k)
+                if isinstance(v, list) and v and isinstance(v[0], list):
+                    for q in range(len(v[0])): row['%s_%d' % (key, q)] = [x[q] for x in v]
+                else: row[key] = v
+            if concord: row['lead'] = self.lead(concord, i)
+            rows.append(row)
+        return rows
+
+    def songs(self):
+        """[(id, loop start, loop end, repeats)] of the music files snd0_ID.dat."""
+        with open(self.path('bgm_loop.dat'), 'rb') as f: b = f.read()
+        flags = b[2:2 + struct.unpack_from('>H', b, 0)[0]]; out = []
+        for i in range(1, 256):
+            p = self.path('snd0_%d.dat' % i)
+            if not os.path.isfile(p): continue
+            with open(p, 'rb') as f: head = f.read(16)
+            first, last = struct.unpack_from('<2I', head, 8) if head[:4] == b'mtxs' else (-1, -1)
+            out.append((i, first, last, int(i < len(flags) and bool(flags[i]))))
+        return out
+
+    def chips(self):
+        """{sheet: [record of 23 bytes of each chip]} of capk2.dat."""
+        if not hasattr(self, '_chips'):
+            with open(self.path('capk2.dat'), 'rb') as f: b = f.read()
+            n = struct.unpack_from('<I', b, 0)[0]; at = struct.unpack_from('<%dI' % (n + 1), b, 4); self._chips = {}
+            for s in range(n): k = struct.unpack_from('>h', b, at[s] + 3)[0]; self._chips[s] = [b[at[s] + 5 + 23 * i:at[s] + 28 + 23 * i] for i in range(k)]
+        return self._chips
+
+    def maps(self):
+        """Every map of the three banks: (number, info, layers of (chip, slot) words, floor planes by layer, events)."""
+        import ff5_maps
+        for bank in ff5_maps.banks(self.d):
+            _index, packs = ff5_maps.all_chunks(self.d, bank)
+            for p in packs:
+                for e in p['entries']:
+                    b = p['data'][e['offset']:e['offset'] + e['size']]; c = ff5_maps.read_chunk(b); i = c['info']; w, h = i['width'], i['height']
+                    layers = {k: struct.unpack_from('>%dH' % (w * h), b, l['tile_at']) for k, l in enumerate(i['layers']) if l['tile_at'] is not None}
+                    floors = {k: b[l['floor_at']:l['floor_at'] + w * h] for k, l in enumerate(i['layers']) if l['floor_at'] is not None}
+                    yield bank * 100000 + e['map'], i, layers, floors, c['events']
+
+    def walls(self, info, layers, floors):
+        """(lines of walls, squares closed, squares half closed, the layer walked) from the chips of the layer the figure walks and its floor plane."""
+        w, h = info['width'], info['height']; walk = info['spawn']['layer'] if info['spawn']['layer'] in layers else min(layers); L = layers[walk]; F = floors.get(walk)
+        sheets = [s['mc'] for s in info['chip_slots']]; chips = self.chips(); rows = []; closed = half = 0
+        for y in range(h):
+            line = ''
+            for x in range(w):
+                v = L[y * w + x]; rec = chips.get(sheets[v & 255] if v & 255 < 2 else -1, []); r = rec[v >> 8] if v >> 8 < len(rec) else None
+                shut = [r[16 + 2 * q] == 1 or r[15 + 2 * q] == 0 for q in range(4)] if r else [False] * 4
+                wall = all(shut); f = F[y * w + x] if F else 0
+                if f == 1: wall = True
+                elif f == 2: wall = False
+                half += any(shut) and not wall; closed += wall; line += '#' if wall else '.'
+            rows.append(line)
+        return rows, closed, half, walk
+
+    def tables(self):
+        T = {}
+        for name in RECORDS:
+            rows = self.records(name); text = {k: 'text' for k in ('name', 'name_ja') if rows and k in rows[0]}
+            T[name] = self.table(name, text, rows, '%s of boot_data_ad.dat (schemas/ff5_android_boot_data_ad.json); names: system_message.dat' % RECORDS[name][0])
+        rows = [{'length': r['length'], 'a': [p[0] for p in r['pairs']], 'b': [p[1] for p in r['pairs']]} for r in self.walk('encounter_groups')]
+        T['encounter_groups'] = self.table('encounter_groups', {'a': 'list:i32', 'b': 'list:i32'}, rows, 'encounter_groups of boot_data_ad.dat: up to four pairs')
+        import ff5_form
+        bank = ff5_form.read(self.path('form.bin'))['data'][0]; rows = []
+        for i, at in enumerate(bank['table']):
+            if not at: break
+            r = bank['by_offset'][at]; rows.append({'flags': r['flags'], 'script': r['v_b680'], 'abp': r['v_a82c'], 'escape': r['v_a830'], 'layout': r['layout'], 'monsters': [m['monster'] for m in r['monsters']],
+                                                    'x': [m['x'] for m in r['monsters']], 'y': [m['y'] for m in r['monsters']], 'monster_flags': [m['flags'] for m in r['monsters']], 'lead': self.lead('formations', i)})
+        T['formations'] = self.table('formations', {'monsters': 'list:ref:monsters', 'x': 'list:i16', 'y': 'list:i16', 'monster_flags': 'list:u8', 'script': 'i16', 'abp': 'i16', 'escape': 'i16', 'layout': 'i16'}, rows, 'form.bin (docs/games/ff5-android-battle.md)')
+        people = [slug(r[1][0], i, set()) for i, r in enumerate(self.words(4)[:5])]; self.people = people
+        T['figures'] = self.table('figures', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'},
+                                  [{'name': n, 'cell_w': FIGURE, 'cell_h': FIGURE, 'foot_x': FIGURE // 2, 'foot_y': FIGURE, 'walk': [1, 0, 2, 0], 'ticks': 3} for n in people],
+                                  'fldchr10_0 to fldchr14_0, the five without a job: the first row of nine cells (three down, three up, three to the left), laid as a module wants them')
+        T['characters'] = self.table('characters', {'name': 'text', 'face': 'text', 'figure': 'ref:figures'}, [{'name': r[1][0], 'face': people[i] + '.png', 'figure': i} for i, r in enumerate(self.words(4)[:5])],
+                                     'the first five names of system_message.dat, part 4; faces face0_0 to face4_0')
+        places = [r[1][0] for r in self.words(10)]; offsets = (self.c.pair('maps', 'android') or {}).get('offsets', {}); taken = set(); rows = []
+        for n, info, layers, _floors, events in self.maps():
+            place = places[info['place_name']] if 0 <= info['place_name'] < len(places) else ''; off = offsets.get(str(n), [0, 0])
+            built = bool(layers) and 0 < info['width'] <= 1024 and 0 < info['height'] <= 1024 and n % 100000 < 9999
+            rows.append({'number': n, 'name': place, 'map': slug('%s %d' % (place or 'unnamed', n), n, taken) if built else '', 'width': info['width'], 'height': info['height'], 'song': info['music'], 'events': len(events),
+                         'lead': self.lead('maps', n), 'dx': off[0], 'dy': off[1]})
+        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text', 'dx': 'i16', 'dy': 'i16'}, rows, 'the map packs mpk*.dat; number: bank * 100000 + id; name: part 10 of system_message.dat; lead with dx, dy: the cartridge\'s map and the offset of its squares')
+        import msd
+        with open(self.path('msg0.dat'), 'rb') as f: recs = msd.read_table(f.read(), 0, 2)[0]
+        back = {}
+        for lead, v in enumerate((self.c.pair('messages', 'android') or {}).get('to', [])):
+            if v is not None: back.setdefault(v, lead)
+        T['texts'] = self.table('texts', {k: 'text' for k in LANGUAGES}, [{**{k: r[q][0] for q, k in enumerate(LANGUAGES)}, 'lead': back.get(i, -1)} for i, r in enumerate(recs)], 'msg0.dat: twelve languages a record; lead: the cartridge\'s dialogue that begins with it')
+        T['songs'] = self.table('songs', {'name': 'text', 'file': 'text', 'loop_first': 'i32', 'loop_last': 'i32'},
+                                [{'name': '', 'file': 'unnamed-%d.ogg' % i, 'number': i, 'loop_first': a, 'loop_last': z, 'repeats': rep, 'lead': self.lead('songs', i)} for i, a, z, rep in self.songs()],
+                                'snd0_ID.dat: an Ogg file behind a head with the loop\'s first and last sample; repeats: bgm_loop.dat. The game\'s list of titles is not tied to these numbers yet')
+        import ff5_places
+        sold = {}
+        for key, o in sorted(ff5_places.There(self.d).maps.items()):
+            for e in o['events']:
+                for what, wares in e['shops']: sold.setdefault((what, wares), ff5_places.number(key) * 1000 + e['id'])
+        back = {v: i for i, v in enumerate((self.c.pair('shops', 'android') or {}).get('to', [])) if v is not None}
+        T['shops'] = self.table('shops', {'goods': 'list:u16', 'event': 'u32'}, [{'kind': what, 'goods': list(wares), 'event': ev, 'lead': back.get(ev, -1)} for (what, wares), ev in sorted(sold.items(), key=lambda x: x[1])],
+                                'the different sets of wares that events sell (kind 0 items, 1 magic); event: the first event that sells it (map * 1000 + id)')
+        return T
+
+    def walker(self, who):
+        """(width, height, RGBA) of a member's walking sheet: rows up, down, left, right; column 0 stands, 1 and 2 are the two strides."""
+        import legends_figures
+        with open(self.path('fldchr%d_0.dat' % (10 + who)), 'rb') as f: rgba, w, _h = legends_figures.picture(f.read())
+        s = FIGURE; out = bytearray(3 * s * 4 * s * 4)
+        for row, (first, mirror) in enumerate(((3, False), (0, False), (6, False), (6, True))):
+            for col in range(3):
+                for y in range(s):
+                    line = rgba[(y * w + (first + col) * s) * 4:(y * w + (first + col + 1) * s) * 4]
+                    if mirror: line = b''.join(line[k * 4:k * 4 + 4] for k in reversed(range(s)))
+                    o = ((row * s + y) * 3 * s + col * s) * 4; out[o:o + s * 4] = line
+        return 3 * s, 4 * s, bytes(out)
+
+    def manifest(self, tables, start=None):
+        return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy V (Android)', 'author': 'built by tools/ff5_module.py from the owner\'s own files', 'version': '1', 'saves': 1, 'local': True,
+                'sources': [dict(EDITION)], 'ruleset': RULESET, 'cheats': {'everything': True, 'party': True}, 'tables': {k: 'tables/%s.json' % k for k in tables}, 'start': {'party': [0], **({'map': start} if start else {})}}
+
+    def write(self, out, only):
+        import legends_figures, ff4_psp_media, module_check
+        made = {}; d = lambda *p: os.path.join(out, *p)
+        def folder(name): os.makedirs(d(name), exist_ok=True); return d(name)
+        def picture(src, kind_, name):
+            with open(self.path(src), 'rb') as f: rgba, w, h = legends_figures.picture(f.read())
+            with open(os.path.join(folder(kind_), name + '.png'), 'wb') as f: f.write(ff4_psp_media.png(w, h, bytes(rgba)))
+        files = sorted(os.listdir(self.d)); numbered = lambda pattern: [(f, m.groups()) for f in files for m in [re.match(pattern, f)] if m]
+        os.makedirs(out, exist_ok=True); T = self.tables(); begin = None
+        if 'maps' in only:
+            made.update({'maps': 0, 'tilesets': 0, 'squares': 0, 'squares closed': 0, 'squares half closed': 0, 'starts moved': 0}); name_of = {row['number']: row['map'] for row in T['maps']['rows']}; sheets = set()
+            for n, info, layers, floors, _events in self.maps():
+                name = name_of.get(n)
+                if not name: continue
+                w, h = info['width'], info['height']; names = []; place = {}
+                for k, q in enumerate(info['chip_slots']):                      # a map may name one sheet in both of its places
+                    if q['mc'] >= 0 and os.path.isfile(self.path('mc%d_%d.dat' % (q['mc'], q['variant']))):
+                        t = 'sheet-%d-%d' % (q['mc'], q['variant'])
+                        if t not in names: names.append(t)
+                        place[k] = names.index(t)
+                if not names: name_of[n] = ''; continue
+                for t in names:
+                    if t not in sheets: picture('mc' + t[6:].replace('-', '_') + '.dat', 'tilesets', t); sheets.add(t)
+                rows, closed, half, _walk = self.walls(info, layers, floors); s = info['spawn']; free = [(abs(x - s['x']) + abs(y - s['y']), y, x) for y in range(h) for x in range(w) if rows[y][x] == '.']
+                if not free: rows = ['.' * w] * h; free = [(0, min(max(s['y'], 0), h - 1), min(max(s['x'], 0), w - 1))]; closed = 0
+                _far, y0, x0 = min(free); made['starts moved'] += (x0, y0) != (s['x'], s['y']); order = sorted(layers)
+                one = {'map': name, 'size': [w, h], 'dots': 32, 'sheets': names,
+                       'layers': [{'under': k <= info['front_layer'], 'tiles': [[(lambda v: place[v & 255] * 256 + (v >> 8) if v & 255 in place else 0)(layers[k][y * w + x]) for x in range(w)] for y in range(h)]} for k in order],
+                       'walls': rows, 'start': {'x': x0, 'y': y0, 'facing': ('up', 'right', 'down', 'left')[s['dir'] & 3]}}
+                if not any(l['under'] for l in one['layers']): one['layers'][0]['under'] = True
+                module_check.map_written(name, one, out)
+                with open(os.path.join(folder('maps'), name + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
+                with open(os.path.join(folder('maps'), name + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
+                made['maps'] += 1; made['squares'] += w * h; made['squares closed'] += closed; made['squares half closed'] += half
+            made['tilesets'] = len(sheets)
+            for row in T['maps']['rows']: row['map'] = name_of.get(row['number']) or ''
+            towns = [row['map'] for row in T['maps']['rows'] if row['map'] and row['number'] < 100000 and row['lead'] >= 5 and 20 <= row['width'] <= 64]
+            begin = next((row['map'] for row in T['maps']['rows'] if row['map'] and row['name'] == 'Tule' and row['number'] < 100000), None) or (towns[0] if towns else None)
+        else:
+            for row in T['maps']['rows']: row['map'] = ''
+        if 'tables' in only:
+            folder('tables')
+            for name, t in T.items():
+                with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
+            for i, n in enumerate(self.people):
+                w, h, rgba = self.walker(i)
+                with open(os.path.join(folder('figures'), n + '.png'), 'wb') as f: f.write(ff4_psp_media.png(w, h, rgba))
+            with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of the Android game.\nIt is your game: keep it on your machine and give it to nobody.\n')
+            made['tables'] = len(T)
+        if 'monsters' in only:
+            for f, (n, v) in numbered(r'mon(\d+)_(\d+)\.dat$'): picture(f, 'monsters', 'unnamed-%s' % n if v == '0' else 'unnamed-%s-%s' % (n, v))
+            made['monsters'] = len(numbered(r'mon(\d+)_(\d+)\.dat$'))
+        if 'faces' in only:
+            for f, (n,) in numbered(r'face(\d+)_0\.dat$'): picture(f, 'faces', self.people[int(n)] if int(n) < 5 else 'unnamed-%s' % n)
+            made['faces'] = len(numbered(r'face(\d+)_0\.dat$'))
+        if 'figures' in only:
+            for f, (n, v) in numbered(r'fldchr(\d+)_(\d+)\.dat$'): picture(f, 'figures', 'unnamed-%s-%s' % (n, v))
+            made['figures'] = len(numbered(r'fldchr(\d+)_(\d+)\.dat$')) + len(self.people)
+        if 'backdrops' in only:
+            for f, (n, v) in numbered(r'btlbg(\d+)_(\d+)\.dat$'): picture(f, 'backdrops', 'unnamed-%s-%s' % (n, v))
+            made['backdrops'] = len(numbered(r'btlbg(\d+)_(\d+)\.dat$'))
+        for what, bank, where in (('music', 0, 'music'), ('sounds', 1, 'sounds'), ('sounds', 2, 'sounds')):
+            if what not in only: continue
+            for f, (n,) in numbered(r'snd%d_(\d+)\.dat$' % bank):
+                with open(self.path(f), 'rb') as q: b = q.read()
+                at = b.find(b'OggS')
+                if at < 0: continue
+                with open(os.path.join(folder(where), ('unnamed-%s' if bank != 1 else 'jingle-%s') % n + '.ogg'), 'wb') as q: q.write(b[at:])
+                made[what] = made.get(what, 0) + 1
+        if 'tables' in only:
+            with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
+            _m, tables = module_check.load(out)
+            with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            made['packed'] = os.path.getsize(d('tables.ffmd'))
+        return made
+
+
+def check(folder):
+    """Build the tables and maps into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
+    import module_check
+    with tempfile.TemporaryDirectory() as tmp:
+        b = Android(folder); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
+        with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
+        back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
+        lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'songs', 'shops')}
+        walked = Counter()
+        for n, info, layers, floors, events in b.maps():                           # who is talked to stands on a free square of the layer walked
+            if not layers or info['width'] >= 200 or n % 100000 >= 9999: continue
+            rows, _c, _h, walk = b.walls(info, layers, floors)
+            for e in events:
+                r = e['record']
+                if struct.unpack_from('>H', r, 0x2D)[0] and r[10] == 1 and r[0x30] == walk and r[2] < info['width'] and r[3] < info['height']: walked['people'] += 1; walked['on a free square'] += rows[r[3]][r[2]] == '.'
+    share = made['squares closed'] / made['squares']
+    return [('the checker of the format reads the module and finds nothing wrong', True, made),
+            ('the packed tables read back the same', back is True, len(packed)),
+            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['characters']) == (503, 300, 571, 27, 639, 582, 4155, 67, 5), T),
+            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 215, 'magic': 175, 'jobs': 22, 'formations': 512, 'maps': 449, 'songs': 27, 'shops': 50}, lead),
+            ('maps written as they are, with walls from the chips of the layer walked', made['maps'] >= 570 and 0.3 < share < 0.8, (made['maps'], made['tilesets'], round(share, 3), made['squares half closed'], made['starts moved'])),
+            ('people one talks to stand on free squares (those behind counters do not)', walked['people'] > 800 and walked['on a free square'] / walked['people'] > 0.85, dict(walked))]

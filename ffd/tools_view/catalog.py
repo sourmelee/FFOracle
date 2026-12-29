@@ -285,14 +285,16 @@ TOOLS: List[Tool] = [
                'name single files. Android is in for all ten kinds: its maps lie on the cartridge\'s by the '
                'tile numbers it keeps (--android, or Analysis/ff5/android/extracted_obb/ffv/raw).'),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
-         'Tables, maps, pictures and songs of your Final Fantasy V Advance as a module/1 folder for '
-         "FFSeraph's second core; with --look android the same numbers with the maps of your Android "
-         'game, which are maps of a module as they are.',
+         "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "
+         'Android alone: its tables, its maps as they are with walls, pictures, songs as Ogg and twelve '
+         'languages. Without it: the same from your Final Fantasy V Advance, in the cartridge\'s pixels.',
          'ffd/titles/ffsentinel/tools/ff5_module.py',
          notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
-               'modules/ff5-advance or modules/ff5-android beside FFSeraph: the module is your game and '
-               'stays on your machine (about 15 seconds, 37 MB). Every square is written free: the walls '
-               'of Final Fantasy V are not read yet in either version.'),
+               'modules/ff5-android or modules/ff5-advance beside FFSeraph: the module is your game and '
+               'stays on your machine. Android: --android FOLDER (the files taken out of the obb) or '
+               'Analysis/ff5/android/extracted_obb/ffv/raw below --root; about a minute, 146 MB. '
+               'Advance: --gba or Analysis/ff5/gba; 15 seconds, 37 MB, every square free (its walls are '
+               'not read yet).'),
     Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
          'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
          "FFSeraph's second core, under the game's own names; with --look psp the same numbers, "

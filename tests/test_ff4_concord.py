@@ -195,11 +195,13 @@ class TestModuleOfV(unittest.TestCase):
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
-    @unittest.skipUnless(os.path.isfile(os.path.join(os.environ.get('FF5_ANDROID_FOLDER', ''), 'mpkh0.dat')), 'needs FF5_ANDROID_FOLDER with the files of the obb')
-    def test_androids_maps_are_maps_of_a_module(self):
+
+@unittest.skipUnless(os.path.isfile(os.path.join(os.environ.get('FF5_ANDROID_FOLDER', ''), 'mpkh0.dat')), 'needs FF5_ANDROID_FOLDER with the files of the obb')
+class TestModuleOfAndroidV(unittest.TestCase):
+    def test_android_alone_makes_a_module_with_walls(self):
         import ff5_module
-        lines = ff5_module.check(os.environ['FF5_GBA_ROM'], os.environ['FF5_ANDROID_FOLDER'])
-        self.assertEqual(len(lines), 6)
+        lines = ff5_module.check(None, os.environ['FF5_ANDROID_FOLDER'])           # no other game file is needed
+        self.assertEqual(len(lines), 6)                                         # the fifth: walls; the sixth: people stand on free squares
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 

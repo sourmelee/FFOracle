@@ -285,7 +285,8 @@
   "tools/ff7_module_tables.py": "cf571e09c18ddf067b908bb0ec535cbfba22e8ee4062cc71ae2a734a5ae9b532",
   "tools/ff5_places.py": "07fdc863bfce0d9b005a3729d023a2232477ad0ba85ede651cbfa4cedf085b28",
   "tools/ff8_stage.py": "a0db3a429422a014b000c926b091711560b8821cb57394aa6610b24d99289340",
-  "tools/ff5_module.py": "6a62027644732a785afc10b1893f11ec9be4505c62451859da81b750257219f8"
+  "tools/ff5_module.py": "c38e4d2fd2f16d285ba88b83f4cd6775884d2e219397ce987ba6912811ff0685",
+  "tools/ff5_android_module.py": "816d0e44236e42fb5d7fa251ef49394c65fbb5595cf939e6ba126f31165f3429"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -418,8 +419,8 @@
   "tools/module_check.py": "bcc51912c0e9247d35c73474293d18c5af7db033",
   "data/module_providers.json": "bcc51912c0e9247d35c73474293d18c5af7db033",
   "tools/ff4_events.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
-  "tools/ff5_concord.py": "5032acca898d66422bec82ae87d5858fdaf2f453",
-  "data/ff5_concord.json": "5032acca898d66422bec82ae87d5858fdaf2f453",
+  "tools/ff5_concord.py": "e4afa47de1b007ac4212e1eca8dcd6345230749a",
+  "data/ff5_concord.json": "e4afa47de1b007ac4212e1eca8dcd6345230749a",
   "data/ff5_psx_banks.json": "464400bdd23547c0b150aaeb255f174c4546712c",
   "data/ff6_psx_banks.json": "464400bdd23547c0b150aaeb255f174c4546712c",
   "tools/ff1_psx_media.py": "464400bdd23547c0b150aaeb255f174c4546712c",
@@ -433,8 +434,9 @@
   "tools/ff7_stage.py": "464400bdd23547c0b150aaeb255f174c4546712c",
   "data/ff7_module_recipe.json": "bcc51912c0e9247d35c73474293d18c5af7db033",
   "tools/ff7_module_tables.py": "bcc51912c0e9247d35c73474293d18c5af7db033",
-  "tools/ff5_places.py": "5032acca898d66422bec82ae87d5858fdaf2f453",
+  "tools/ff5_places.py": "e4afa47de1b007ac4212e1eca8dcd6345230749a",
   "tools/ff8_stage.py": "464400bdd23547c0b150aaeb255f174c4546712c",
-  "tools/ff5_module.py": "5032acca898d66422bec82ae87d5858fdaf2f453"
+  "tools/ff5_module.py": "e4afa47de1b007ac4212e1eca8dcd6345230749a",
+  "tools/ff5_android_module.py": "e4afa47de1b007ac4212e1eca8dcd6345230749a"
  }
 }

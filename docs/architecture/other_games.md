@@ -416,10 +416,11 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
-**Final Fantasy V as a game module** (`ff5_module.py`, FFSentinel's `ff5-module.md`): two modules on Advance's numbers, `ff5-advance` and `ff5-android`. The question which version
-fits FFSeraph better was measured: the numbers from Advance (the cartridge's rows, named columns), the body from Android (its maps are maps of a module as they are, its events are in
-Dimensions' field language, its songs are Ogg, its texts twelve languages) [HIGH for the maps: 578 of 582 written without a change; MEDIUM for events: none converted yet]. Walls are
-read in neither version [open]. Tests: `TestModuleOfV` (needs `FF5_GBA_ROM`, and `FF5_ANDROID_FOLDER` for the second). Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
+**Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is
+built from Android alone, under Android's numbers, with its maps as they are (they are maps of a module already), its pictures, Ogg songs and twelve languages [HIGH: built, checker
+passes]. **Its walls are read**: Android walks on quarters of a square, each chip with four (directions open, kind) pairs; kind 1 is closed [HIGH where, `IsPassMoveEnable`; MEDIUM
+meaning: 1,063 of 1,166 people one talks to stand on squares the rule leaves free]. `ff5-advance` is the same game from Advance, without walls [open]. Events are converted in neither
+[open]. Tests: `TestModuleOfV` (needs `FF5_GBA_ROM`) and `TestModuleOfAndroidV` (needs `FF5_ANDROID_FOLDER`).
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

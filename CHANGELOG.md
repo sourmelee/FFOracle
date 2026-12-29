@@ -55,10 +55,13 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
-- **Final Fantasy V: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `5032acc`, `ff5_module.py`): two modules on Advance's numbers, every table with
-  the row's number in the Japanese cartridge. `ff5-advance`: 14 tables (8,637 rows), 541 maps, 502 monsters, the five in 26 jobs, 53 battle grounds, 72 songs as MIDI.
-  `ff5-android` (`--look android`): the same tables with **578 of Android's 582 maps as they are**: its maps already have the form of a module's map (32-dot chips, sheets of
-  16 x 16, two sheets a map). Both pass the format's checker. Every square is written free: the walls of V are not read yet in either version (see FFSentinel's `ff5-module.md`).
+- **Final Fantasy V: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `e4afa47`, `ff5_module.py`, `ff5_android_module.py`). **`ff5-android`** (`--look android`)
+  is built from your Android game alone, the version whose engine is the closest to Dimensions': 17 tables under Android's own numbers (7,831 rows; names in English and Japanese),
+  **578 of its 582 maps as they are with walls**, 330 monster pictures, faces, all figure sheets, 34 battle grounds, 67 songs and 197 sounds as Ogg with loop points, texts in twelve
+  languages; a new game begins at the gate of Tule. `ff5-advance` is the same game from Advance in the cartridge's pixels (14 tables, 541 maps, MIDI), without walls so far.
+  Every table carries the row's number in the Japanese cartridge where the concordance knows it. Both pass the format's checker.
+- **Final Fantasy V on Android: how it walks** (FFSentinel `ff5-android-maps.md`, corrected): movement goes by quarters of a square; each chip has four (directions open, kind) pairs
+  for walking and seven further sets for the other ways of travelling (`IsPassMoveEnable`). The floor plane, which this was thought to rest on, exists on 202 of 582 maps only.
 - **Final Fantasy V, its versions matched** (FFSentinel `5c1c964`, `ff5_concord.py`): Advanced > Tool Runner, *Versions and modules*, tells a monster,
   item, spell, job, battle, shop, map, event, message or song of the Japanese cartridge as its number in the RPGe cartridge, on the PlayStation disc and in
   Advance. All 1,940 events have their script of Advance by the program's own table; dialogues stand 87 (later 90) higher there; the bosses 256 higher.
