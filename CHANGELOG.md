@@ -93,6 +93,12 @@ commit as the changelog entry.
   not written) is counted and reported, never guessed. With `--maps all` it writes 1,192 of the game's 1,679 maps in about two minutes, and
   FFSeraph's field answers all 1,524,860 steps of them alike for the game's map and the module's. Tests: `tests/test_ffd_module.py` (the rule of the walls on a made-up map; the whole module
   with the game's files).
+- **Final Fantasy IX: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff9_module.py`): writes the module `ff9` for FFSeraph's second core from
+  your Record Keeper dump and any of your four PlayStation discs (USA), by FFSentinel's recipe (`data/ff9_module_recipe.json`, copied unchanged): five places of the Evil Forest (the
+  spring, where it begins; the trails; the nest) with walls written by hand and joined by the ways the game's own fields have, the walking figures of the twelve characters (Cinna and Blank only
+  from the dump's theatre), the game's own tables out of its programs (levels, 256 items with what they teach, weapons, bonuses, abilities, 192 actions, commands), both looks of its menus, grey and
+  blue, painted by the game's own routines, and five of its menus' sounds, played by its own sound program. 29 tables with 2,525 rows. FFSeraph's rules of levels, equipment, abilities learned from what
+  is worn and set with magic stones, items and spells outside battle read them. Battles, Trance, shops, people and texts are not built yet.
 - **Final Fantasy VIII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff8_module.py`): writes the module `ff8` for FFSeraph's second core from
   your Record Keeper dump and your PlayStation disc 1 (USA), by FFSentinel's recipe (`data/ff8_module_recipe.json`, copied unchanged): four places of Dollet under the names of
   the game's own fields (the central square, where it begins; the street of the pub; the bridge; the mountain path) with walls written by hand and joined by the ways those fields have, the walking figures of the eleven
@@ -204,6 +210,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy IX: two mistakes in its tables.** The help lines of the 192 actions were those of the last items (a flute's words stood beside Cure); they come from their own list now. What an item does to elements
+  was named one place off: cancels, absorbs, halves, is weak to and strengthens are right now (FFSentinel `63166e7`).
 - **Pixel Remasters, game modules**: the characters of IV and the White and Black Mage of I got somebody else's figure (and IV's portraits with it), and a portrait could be the toad's; each has its own now. IV's module names rules of its own (`ff4-pixel-...`), with levels, equipment and magic at work in FFSeraph's branch `modules`; spells, commands and jobs have their names in every module. A module built before has to be built again.
 - **Pixel Remasters, Rules of Battle against the program**: the bench (Unicorn, `pr_rules.py GAME_FOLDER`) stopped at older rules after the newest sixteen were added; all 121 pass again. The rules themselves were not touched.
 - **Game modules of the cartridges:** in Final Fantasy III whoever walked up looked down and the other way round; in Final Fantasy VI, and to the side in IV (Advance), a figure stood in the middle of a stride; the maps of Final Fantasy VI and V (Advance)

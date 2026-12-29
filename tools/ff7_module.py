@@ -40,7 +40,7 @@ CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
 CELLS = {(3, 1): "waves wide", (2, 5): "walks on"}
 
 
-#: the tool of FFSentinel that writes the game's own tables, look and sounds, and the one that opens its disc (tools/ff8_module.py brings its own)
+#: the tool of FFSentinel that writes the game's own tables, look and sounds, and the one that opens its disc (tools/ff8_module.py and ff9_module.py bring their own)
 TABLES, SCHEMA = "ff7_module_tables", "schemas/ff7_psx.json"
 
 
@@ -65,7 +65,7 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
         lines.append(f"  maps/{m['name']}.map: {m['place']}, from map {m['from']['map']} of the dump [{m['label']}]; sheets "
                      f"{', '.join(m['sheets'])}; {len(m['walls'][0])} x {len(m['walls'])} squares, {sum(l.count('.') for l in m['walls'])} to walk on")
     for f in book["figures"]:
-        lines.append(f"  figures/{f['name']}.png: hero {f['from']['hero']} of the dump")
+        lines.append(f"  figures/{f['name']}.png: " + (f"hero {f['from']['hero']} of the dump" if "hero" in f["from"] else f"figure {f['from']['figure']} of the dump's theatre"))
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
     lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool(tables).plan(ffsentinel.load_json(schema)).splitlines()]
@@ -75,12 +75,8 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
 
 
 def figure_sheet(game, hero: int, sheet: dict):
-    """(a hero's sheet laid out as Dimensions lays out a member's, RGBA dots of 256 x 512; notes). The poses are those FFOracle's port of a hero to Dimensions takes (``ffd/titles/ffrk/port.py``,
-    ``FIELD``), each on the cell it stands for, every dot ``scale`` times."""
-    from PIL import Image
-    from ffd.titles import ffsentinel
+    """(a hero's sheet laid out as Dimensions lays out a member's, RGBA dots of 256 x 512; notes)."""
     from ffd.titles.ffrk import port
-    pictures = ffsentinel.tool("module_pictures")
     try:
         whole, notes = port.sheet(game, hero, "field")
     except LookupError:                                      # no figure that turns round: the one of the battle, which looks to the left
@@ -88,6 +84,25 @@ def figure_sheet(game, hero: int, sheet: dict):
         if source is None:
             raise
         whole, notes = port.layout(game, [source.figure], "field")[0], ["Record Keeper never shows this hero's face or back: the side stands in"]
+    return laid_out(whole, sheet), notes
+
+
+def theatre_sheet(game, number: int, sheet: dict):
+    """The same for somebody who is no hero of the dump and only walks in its theatre."""
+    from ffd.titles.ffrk import port
+    files = [s.file for s in game.shows("Theatre figures").get(number, ()) if s.part == str(number)]
+    if not files:
+        raise LookupError(f"the dump's theatre has no figure {number}")
+    return laid_out(port.layout(game, files[:1], "field")[0], sheet), ["only the theatre shows this figure: it has no poses for a battle"]
+
+
+def laid_out(whole, sheet: dict):
+    """The port's sheet of a hero as Dimensions lays out a member's own. The poses are those FFOracle's port of a hero to Dimensions takes (``ffd/titles/ffrk/port.py``, ``FIELD``), each on the cell it
+    stands for, every dot ``scale`` times."""
+    from PIL import Image
+    from ffd.titles import ffsentinel
+    from ffd.titles.ffrk import port
+    pictures = ffsentinel.tool("module_pictures")
     wide, high = port.CELL
     poses = {}
     for column, row in port.FIELD:
@@ -95,7 +110,7 @@ def figure_sheet(game, hero: int, sheet: dict):
         cell = whole.crop((column * wide, row * high, (column + 1) * wide, (row + 1) * high))
         cell = cell.resize((wide * sheet["scale"], high * sheet["scale"]), Image.NEAREST)
         poses[name] = cell.width, cell.height, cell.tobytes()
-    return pictures.sheet(poses), notes
+    return pictures.sheet(poses)
 
 
 def _written(m: dict, layout, sheets) -> str:
@@ -116,7 +131,7 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
     """Write the module into ``out`` (which must be empty or new) and have it checked and packed. Returns the notes.
     ``disc``: the PlayStation game as FFSentinel's ``ff7_psx.Game`` opens it, for the game's own tables; or ``tables``: those tables
     as ``ff7_module_tables`` writes them (made-up ones, for tests). ``by`` and ``opened``: the same for another game's disc
-    (``tools/ff8_module.py``)."""
+    (``tools/ff8_module.py``, ``tools/ff9_module.py``)."""
     from PIL import Image
     from ffd.titles.ffrk import tiles as T
     out, notes = Path(out), []
@@ -129,14 +144,16 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
     for part in ("maps", "tilesets", "figures", "tables"):
         (out / part).mkdir(parents=True, exist_ok=True)
     # --- maps and the sheets of their tiles
-    series, named = T.maps_of(game), {}
+    series, named, cut = T.maps_of(game), {}, {}
     for m in book["maps"]:
         number = int(m["from"]["map"])
         of = next((name for name, numbers in series.items() if number in numbers), None)
         if of is None:
             raise LookupError(f"the dump has no map {number}")
-        log(f"{m['name']}: the tiles of {of} ...")
-        tilesets, missing = T.build(game, of)
+        if of not in cut:
+            log(f"{m['name']}: the tiles of {of} ...")
+            cut[of] = T.build(game, of)
+        tilesets, missing = cut[of]
         found = next(((t, q) for t in tilesets for q in t.maps if q.number == number), None)
         if found is None:
             raise LookupError(f"map {number} has no tiles: {missing.get(number, 'not cut')}")
@@ -150,7 +167,7 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
     from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
     sheet, pictures = book["figure_sheet"], ffsentinel.tool("module_pictures")
     for f in book["figures"]:
-        dots, said = figure_sheet(game, int(f["from"]["hero"]), sheet)
+        dots, said = figure_sheet(game, int(f["from"]["hero"]), sheet) if "hero" in f["from"] else theatre_sheet(game, int(f["from"]["figure"]), sheet)
         notes += [f"{f['name']}: {line}" for line in said]
         pictures.write(str(out / "figures" / f"{f['name']}.png"), dots)
     # --- tables and the manifest
@@ -166,7 +183,7 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
         heard = writer.made_up_sounds()[1] if "menu_sounds" in tables else {}
     else:                                                    # the game's own look: the window's colours, its frame and the hand from the disc
         g = opened(disc)
-        made = writer.tables(g, book) if "gfs" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along
+        made = writer.tables(g, book) if "gfs" in book or "ways" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along, the ways between its places
         made["look"], icons = writer.look(g, book["look"])
         made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
     writer.write_icons(str(out), icons)

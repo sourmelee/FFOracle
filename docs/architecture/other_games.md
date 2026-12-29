@@ -413,6 +413,10 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   `ff8_module_tables.py` (copied unchanged). Four maps, eleven figures (Laguna, Kiros and Ward never turn round in Record Keeper: their sheets show the side), 34 tables with 1,154 rows (among them `maps` and `exits`: the ways between the four places, as the game's fields have them), `icons/` with frame, hand and
   the ground of the windows, five sounds [HIGH: built on the owner's dump and disc 2026-12-29, walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one, and the whole one with `FFRK_DATA`
   and `FF8_PSX_DISC`]. That the four maps are the fields they are named after was found by eye, side by side with the game's own [MEDIUM].
+- **`tools/ff9_module.py`**: the same for Final Fantasy IX, by FFSentinel's recipe `data/ff9_module_recipe.json` and `ff9_module_tables.py` (copied unchanged). Five maps of the Evil Forest (fields 250, 251, 253, 256, 257, laid
+  beside the game's own pictures with the regions of their scripts [HIGH]; the dump has no picture of 252 and 254, so one way leads on over each), twelve figures (Quina, Eiko and Amarant never turn round in Record Keeper; Cinna and Blank are no
+  heroes there and come from its theatre, told by eye [MEDIUM]), 29 tables with 2,525 rows, two looks with a pattern in the windows, five sounds [HIGH: built on the owner's dump and disc 2026-12-29, walked in FFSeraph's branch
+  `modules`; `tests/test_ffrk.py` builds a made-up one, and the whole one with `FFRK_DATA` and `FF9_PSX_DISC`].
 - **`module_pictures.py`** (copied unchanged): the one layout of a character's sheet that every builder writes (Dimensions': 256 x 512, cells of 48; twice that for who does not fit), and the layers of a Super Famicom or Advance map in the order the
   picture chip lays them [HIGH: FFSentinel `docs/modules/format.md`].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,

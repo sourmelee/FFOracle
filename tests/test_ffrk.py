@@ -225,6 +225,47 @@ class ModuleTests(Kept):
             self.assertTrue((out / name).is_file(), name)
         self.assertIn("slot.abilities=ff8-junction", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(DATA and os.environ.get("FF9_PSX_DISC"), "needs FFRK_DATA and FF9_PSX_DISC")
+    def test_the_whole_module_of_ix_with_the_tables_of_the_disc(self):
+        builder, out, said = module_builder("ff9"), self.folder / "modules" / "ff9", []
+        builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF9_PSX_DISC"])
+        self.assertIn("29 tables, 2525 rows. Nothing wrong found", "\n".join(said))
+        self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window-1.png", "window-fill-1.png", "window-fill.png", "window.png"])    # two looks: the grey windows and the blue
+        self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])
+
+    def test_the_module_of_ix_is_built_the_same_way(self):
+        builder = module_builder("ff9")
+        book = json.loads(json.dumps(builder.recipe()))
+        planned = builder.plan(book)                                                              # the recipe itself needs no file
+        self.assertTrue("maps/evil-forest-spring.map" in planned and "ability_points" in planned and "figure 109020 of the dump's theatre" in planned, planned)
+        for m in book["maps"]:                                                                    # walls of one size, a start on a free square
+            self.assertEqual(len({len(line) for line in m["walls"]}), 1, m["name"])
+            self.assertEqual(m["walls"][m["start"]["y"]][m["start"]["x"]], ".", m["name"])
+        from ffd.titles import ffsentinel
+        ways = ffsentinel.tool("module_ways").of_recipe(book, {"game": "x", "edition": "y"})       # every way arrives on a free square
+        self.assertEqual((len(ways["maps"]["rows"]), len(ways["exits"]["rows"])), (7, 10))
+        content, _squares, drawn = maps()
+        game = data.FfrkGame(data.open_files(self.write("maps", content)))
+        series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)
+        sheets = len(next(t for t in tiles.build(game, series)[0] if any(q.number == 104001 for q in t.maps)).sheets)
+        book["maps"] = [{"name": "room", "place": "a made-up room", "from": {"dump": "Record Keeper", "map": 104001}, "label": "LOW",
+                         "sheets": [f"room-{n + 1}" for n in range(sheets)], "start": {"x": 0, "y": 0, "facing": "down"},
+                         "walls": ["." * len(drawn[104001][0])] * len(drawn[104001])}]
+        made_up = lambda: ffsentinel.tool("ff9_module_tables").made_up(1)
+        names = [row["name"] for row in made_up()["characters"]["rows"]]
+        book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}, {"name": "player", "from": {"dump": "Record Keeper", "figure": 107001}}]
+        book["characters"] = [{"name": names[0], "figure": "walker"}, {"name": names[1], "figure": "player"}]
+        book["module"]["start"] = {"party": [0, 1], "map": "room"}
+        out, said = self.folder / "modules" / "ff9", []
+        self.assertEqual(builder.build(game, book, out, said.append, tables=made_up()), ["player: only the theatre shows this figure: it has no poses for a battle"])
+        self.assertIn("Nothing wrong found", "\n".join(said))
+        for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.map", "figures/walker.png", "figures/player.png", "icons/fill-2.png", "sounds/cursor.wav"):
+            self.assertTrue((out / name).is_file(), name)
+        self.assertIn("slot.abilities=ff9-abilities", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
+        book["figures"][1]["from"]["figure"] = 999999
+        with self.assertRaises(LookupError):                                                      # nobody of that number walks in the dump
+            builder.build(game, book, self.folder / "again" / "ff9", said.append, tables=made_up())
+
     def test_a_module_is_built_from_a_recipe(self):
         builder = module_builder()
         planned = builder.plan(builder.recipe())                                                  # the recipe itself needs no file

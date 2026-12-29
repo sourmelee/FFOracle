@@ -1,0 +1,574 @@
+{
+ "about": "What is fixed for the module ff9 (Final Fantasy IX) so that any builder makes the same files: FFOracle's tools/ff9_module.py reads this. Names, numbers of the Record Keeper dump and walls written by hand; no picture, word or table of a game.",
+ "module": {
+  "id": "ff9",
+  "title": "Final Fantasy IX",
+  "version": "0.1 walk test",
+  "saves": 1,
+  "sources": [
+   {
+    "game": "Final Fantasy IX",
+    "edition": "Record Keeper"
+   }
+  ],
+  "ruleset": {
+   "name": "ff9",
+   "party": {
+    "active": 4,
+    "reserve": 8,
+    "parties": 1
+   },
+   "turns": "ff9-atb",
+   "growth": [
+    "ff9-levels"
+   ],
+   "abilities": [
+    "ff9-abilities"
+   ],
+   "resources": [
+    "mp",
+    "items",
+    "ff9-use"
+   ],
+   "equipment": "ff9-equipment",
+   "battle": "ff9-battle",
+   "limits": "ff9-trance",
+   "monsters": "ff9-ai",
+   "menus": [
+    "items",
+    "abilities",
+    "magic",
+    "equipment",
+    "status",
+    "order",
+    "config",
+    "save",
+    "cheats"
+   ],
+   "look": "ff9-look"
+  },
+  "cheats": {
+   "everything": true,
+   "party": true
+  },
+  "start": {
+   "party": [0, 1, 3],
+   "map": "evil-forest-spring"
+  },
+  "start_about": "Zidane, Vivi and Steiner walk the forest together to look for Garnet [MEDIUM: the story as played; the scripts of fields 250 to 257 are not laid beside it yet]"
+ },
+ "maps": [
+  {
+   "name": "evil-forest-spring",
+   "place": "Evil Forest, Spring",
+   "field": 253,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109004
+   },
+   "label": "HIGH",
+   "why": "Both pictures side by side (2026-12-29): the great shining stump with its water in a clearing, the small stump before it to the right. The game's field 253 drawn by tools/ff9_field.py; the disc calls it Evil Forest/Spring",
+   "sheets": [
+    "evil-forest-spring-1"
+   ],
+   "start": {
+    "x": 10,
+    "y": 12,
+    "facing": "up"
+   },
+   "walls_by": "hand: the clearing between the trees; the great stump (columns 8 to 11, rows 7 to 10) and the small one (12 and 13, rows 13 and 14) stand in the way",
+   "walls": [
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "######........######",
+    "######..####..######",
+    "#####...####...#####",
+    "#####...####...#####",
+    "........####........",
+    "....................",
+    "#####..........#####",
+    "#######.....########",
+    "########....########",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################"
+   ]
+  },
+  {
+   "name": "evil-forest-trail-250",
+   "place": "Evil Forest, Trail",
+   "field": 250,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109002
+   },
+   "label": "HIGH",
+   "why": "The first field of the forest: shallow water round a great tree, white ribs at the upper left. Laid beside the game's picture with the regions of its script: the ways out lie where the dump draws them",
+   "sheets": [
+    "evil-forest-trail-250-1",
+    "evil-forest-trail-250-2"
+   ],
+   "start": {
+    "x": 20,
+    "y": 15,
+    "facing": "left"
+   },
+   "walls_by": "hand: the water from the ribs (3, 1) round the trees to the upper right (28 and 29, 1)",
+   "walls": [
+    "###############################",
+    "###.########################..#",
+    "###.#..#####################..#",
+    "##.....#####################..#",
+    "##.....#####################..#",
+    "##.....####################...#",
+    "##.....####################...#",
+    "###....###################...##",
+    "###....##################....##",
+    "####....################....###",
+    "####....###############..######",
+    "#####...###############..######",
+    "######.....#########....#######",
+    "######......######......#######",
+    "#######................########",
+    "#######................########",
+    "#########.............#########",
+    "###############.....###########",
+    "###############################",
+    "###############################",
+    "###############################",
+    "###############################",
+    "###############################",
+    "###############################",
+    "###############################"
+   ]
+  },
+  {
+   "name": "evil-forest-trail-251",
+   "place": "Evil Forest, Trail",
+   "field": 251,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109003
+   },
+   "label": "HIGH",
+   "why": "A blue bush over a pool in the light, a path of stones down from it, dark water below. Laid beside the game's picture with the regions of its script: the ways out lie where the dump draws them",
+   "sheets": [
+    "evil-forest-trail-251-1",
+    "evil-forest-trail-251-2"
+   ],
+   "start": {
+    "x": 9,
+    "y": 14,
+    "facing": "up"
+   },
+   "walls_by": "hand: the path between the pool (9 and 10, 6) and the water below",
+   "walls": [
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "#########..#########",
+    "#########...########",
+    "########....########",
+    "#######.....########",
+    "######......########",
+    "######......########",
+    "#######.....########",
+    "#######......#######",
+    "######.......#######",
+    "######........######",
+    "#####..........#####",
+    "####..#######...####",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################"
+   ]
+  },
+  {
+   "name": "evil-forest-trail-256",
+   "place": "Evil Forest, Trail",
+   "field": 256,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109005
+   },
+   "label": "HIGH",
+   "why": "The dark hole in the blue light with roots that hang out of it, a path straight down",
+   "sheets": [
+    "evil-forest-trail-256-1",
+    "evil-forest-trail-256-2"
+   ],
+   "start": {
+    "x": 9,
+    "y": 18,
+    "facing": "up"
+   },
+   "walls_by": "hand: the path from the hole (9 and 10, 5) down",
+   "walls": [
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "#########..#########",
+    "#########..#########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "########....########",
+    "#########...########",
+    "#########..#########",
+    "#########..#########",
+    "#########..#########",
+    "#########..#########"
+   ]
+  },
+  {
+   "name": "evil-forest-nest",
+   "place": "Evil Forest, Nest",
+   "field": 257,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109006
+   },
+   "label": "HIGH",
+   "why": "The round cave whose floor is roots that run out from one place, the way in at the lower edge",
+   "sheets": [
+    "evil-forest-nest-1"
+   ],
+   "start": {
+    "x": 10,
+    "y": 17,
+    "facing": "up"
+   },
+   "walls_by": "hand: the floor; the heart of the roots (9 and 10, rows 10 and 11) stands in the way",
+   "walls": [
+    "#####################",
+    "#####################",
+    "#####################",
+    "#####################",
+    "#####################",
+    "#####################",
+    "#####################",
+    "######........#######",
+    "#####...........#####",
+    "####.............####",
+    "###......##........##",
+    "###......##........##",
+    "###................##",
+    "###................##",
+    "###................##",
+    "###..............####",
+    "###..............####",
+    "####............#####",
+    "#####..........######",
+    "######........#######",
+    "##########..#########",
+    "##########..#########",
+    "#####################",
+    "#####################",
+    "#####################"
+   ]
+  }
+ ],
+ "places_beyond": [
+  {
+   "name": "prima-vista-crash-site",
+   "place": "Prima Vista, Crash Site",
+   "field": 206
+  },
+  {
+   "name": "evil-forest-trail-258",
+   "place": "Evil Forest, Trail",
+   "field": 258
+  }
+ ],
+ "ways_about": "The ways between the maps (tables maps and exits, docs/modules/format.md): which fields are joined is the game's own word, the regions of its scripts (tools/ff9_scene.py, regions); on which squares of the dump's pictures they lie is set by hand beside the game's pictures. The dump has no picture of the fields 252 (between 251 and 253) and 254 (between 253 and 256): there one way leads on to the next place there is. at: x, y, wide, high; arrive: the square one comes to.",
+ "ways": [
+  {
+   "from": "evil-forest-trail-250",
+   "at": [28, 0, 2, 1],
+   "to": "evil-forest-trail-251",
+   "arrive": [9, 15],
+   "facing": "up",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 8 of field 250 leads to 251 at the upper right, where the water goes on"
+  },
+  {
+   "from": "evil-forest-trail-250",
+   "at": [3, 0, 1, 1],
+   "to": "prima-vista-crash-site",
+   "arrive": null,
+   "facing": null,
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 9 of field 250 leads to 206 between the white ribs"
+  },
+  {
+   "from": "evil-forest-trail-251",
+   "at": [6, 17, 7, 1],
+   "to": "evil-forest-trail-250",
+   "arrive": [28, 2],
+   "facing": "down",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 10 of field 251 leads to 250 over the dark water at the lower edge"
+  },
+  {
+   "from": "evil-forest-trail-251",
+   "at": [9, 5, 2, 1],
+   "to": "evil-forest-spring",
+   "arrive": [1, 11],
+   "facing": "right",
+   "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
+   "why": "region 11 of field 251 leads to 252 in the light at the top; region of 252 on to 253"
+  },
+  {
+   "from": "evil-forest-spring",
+   "at": [-1, 10, 1, 2],
+   "to": "evil-forest-trail-251",
+   "arrive": [9, 7],
+   "facing": "down",
+   "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
+   "why": "region 10 of field 253 leads to 252 at the left edge, and that to 251"
+  },
+  {
+   "from": "evil-forest-spring",
+   "at": [20, 11, 1, 1],
+   "to": "evil-forest-trail-256",
+   "arrive": [9, 22],
+   "facing": "up",
+   "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
+   "why": "region 11 of field 253 leads to 254 at the right edge, and that to 256"
+  },
+  {
+   "from": "evil-forest-trail-256",
+   "at": [9, 25, 2, 1],
+   "to": "evil-forest-spring",
+   "arrive": [18, 11],
+   "facing": "left",
+   "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
+   "why": "region 2 of field 256 leads to 254 at the lower edge, and that to 253"
+  },
+  {
+   "from": "evil-forest-trail-256",
+   "at": [9, 4, 2, 1],
+   "to": "evil-forest-nest",
+   "arrive": [10, 19],
+   "facing": "up",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 3 of field 256 leads to 257 in the dark hole"
+  },
+  {
+   "from": "evil-forest-nest",
+   "at": [10, 22, 2, 1],
+   "to": "evil-forest-trail-256",
+   "arrive": [9, 7],
+   "facing": "down",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 13 of field 257 leads to 256; the dump draws that way at the lower edge"
+  },
+  {
+   "from": "evil-forest-nest",
+   "at": [19, 10, 1, 5],
+   "to": "evil-forest-trail-258",
+   "arrive": null,
+   "facing": null,
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 14 of field 257 leads to 258; the dump draws it at the right"
+  }
+ ],
+ "characters": [
+  {
+   "name": "Zidane",
+   "figure": "zidane"
+  },
+  {
+   "name": "Vivi",
+   "figure": "vivi"
+  },
+  {
+   "name": "Dagger",
+   "figure": "garnet"
+  },
+  {
+   "name": "Steiner",
+   "figure": "steiner"
+  },
+  {
+   "name": "Freya",
+   "figure": "freya"
+  },
+  {
+   "name": "Quina",
+   "figure": "quina"
+  },
+  {
+   "name": "Eiko",
+   "figure": "eiko"
+  },
+  {
+   "name": "Amarant",
+   "figure": "amarant"
+  },
+  {
+   "name": "Cinna",
+   "figure": "cinna"
+  },
+  {
+   "name": "Marcus",
+   "figure": "marcus"
+  },
+  {
+   "name": "Blank",
+   "figure": "blank"
+  },
+  {
+   "name": "Beatrix",
+   "figure": "beatrix"
+  }
+ ],
+ "figures": [
+  {
+   "name": "zidane",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109001
+   }
+  },
+  {
+   "name": "vivi",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109003
+   }
+  },
+  {
+   "name": "garnet",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109002
+   }
+  },
+  {
+   "name": "steiner",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109004
+   }
+  },
+  {
+   "name": "freya",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109005
+   }
+  },
+  {
+   "name": "quina",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109006
+   }
+  },
+  {
+   "name": "eiko",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109007
+   }
+  },
+  {
+   "name": "amarant",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109008
+   }
+  },
+  {
+   "name": "cinna",
+   "from": {
+    "dump": "Record Keeper",
+    "figure": 109020
+   }
+  },
+  {
+   "name": "marcus",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109015
+   }
+  },
+  {
+   "name": "blank",
+   "from": {
+    "dump": "Record Keeper",
+    "figure": 109021
+   }
+  },
+  {
+   "name": "beatrix",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 109009
+   }
+  }
+ ],
+ "figures_about": "Cinna and Blank are no heroes of Record Keeper: their figures of the theatre (character/dot/player) walk in four directions and have no poses for a battle, so those cells show them standing. Which of those figures they are was told by eye [MEDIUM]: Cinna with cap and goggles, Blank with red hair over a belt and patched skin.",
+ "figure_sheet": {
+  "layout": "as Dimensions lays out a member's own sheet: 256 x 512 dots, cells of 48 x 48 (docs/modules/format.md, tools/module_pictures.py)",
+  "scale": 2,
+  "poses": "FFOracle ffd/titles/ffrk/port.py, FIELD, as for the module ff7",
+  "without_turning": "Quina, Eiko and Amarant have no figure in Record Keeper that shows its face or its back [HIGH: looked for in the dump]: their sheets show the side in every direction.",
+  "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
+ },
+ "look": {
+  "about": "Final Fantasy IX's own look of the menus: its framed window (style 2 of 8002CD4C) in both colours of the game's config, painted by the game's own routine, and its hand (small picture 1). corner, tile and inset are measured on that picture; the inks are a list of the letters' colours and a colour in it: white, yellow, grey, and the dark under every letter; which of them a heading wears is chosen here.",
+  "names": [
+   "Final Fantasy IX",
+   "Final Fantasy IX, blue"
+  ],
+  "corner": 8,
+  "tile": 32,
+  "inset": 4,
+  "hand": "hand",
+  "ink": [0, 1],
+  "ink_heading": [8, 1],
+  "ink_dim": [4, 1],
+  "ink_shadow": [0, 3]
+ },
+ "menu_sounds": {
+  "about": "What the menus ask the sound program for when something happens (tools/ff9_use.py --sounds) [HIGH], and the file of sounds/ it becomes. The chip's echo is left out.",
+  "move": "cursor",
+  "ok": "cursor",
+  "refused": "refused",
+  "back": "back",
+  "used": "used",
+  "worn": "worn"
+ }
+}

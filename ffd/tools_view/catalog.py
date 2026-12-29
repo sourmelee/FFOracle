@@ -456,6 +456,18 @@ TOOLS: List[Tool] = [
                'are written as tables, which the rules the module names read. Monsters, battles, shops and '
                'texts are not built yet.',
          sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff8-psx'}, module_id='ff8'),
+    Tool('tools/ff9_module.py', 'Final Fantasy IX: build a game module', 'Versions and modules',
+         'The module ff9 for FFSeraph\'s second core from your Record Keeper dump and your disc, under the '
+         'game\'s own names: five places of the Evil Forest, joined as the game joins them, the walking '
+         'figures of the twelve characters, the game\'s own tables, both looks and the sounds of its menus.',
+         'tools/ff9_module.py',
+         notes='--plan prints the recipe (FFSentinel\'s data/ff9_module_recipe.json) and needs no file. '
+               '--ffrk is the dump (the app\'s data folder or an archive of it); --disc your PlayStation '
+               'disc (USA), an image of any of the four; --out a new folder named ff9 outside every '
+               'repository, such as modules/ff9 beside FFSeraph. Characters, levels, items with what they '
+               'teach, weapons, abilities, actions and commands are written as tables, which the rules the '
+               'module names read. Battles, Trance, shops and people are not built yet.',
+         sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff9-psx|title:ff9-psx:2|title:ff9-psx:3|title:ff9-psx:4'}, module_id='ff9'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',
