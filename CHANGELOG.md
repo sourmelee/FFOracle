@@ -54,8 +54,8 @@ commit as the changelog entry.
   whatever the sides say, or the sides of a square that are open, which the format `module/1` can say since FFSentinel `ea337f8`. Walking
   figures are cut as `field_anm.dat` says (four rows of standing and two strides). `--plan` needs no file; `--maps start` (the house of Lux the
   module begins in), `all`, or names. What the format cannot say yet (a second level, counters, squares that hurt or hide; maps that wrap are
-  not written) is counted and reported, never guessed. On the files of the first scenario FFSeraph's field answers 33,796 steps of 21 maps
-  alike for the game's map and the module's. Tests: `tests/test_ffd_module.py` (the rule of the walls on a made-up map; the whole module
+  not written) is counted and reported, never guessed. With `--maps all` it writes 1,192 of the game's 1,679 maps in about two minutes, and
+  FFSeraph's field answers all 1,524,860 steps of them alike for the game's map and the module's. Tests: `tests/test_ffd_module.py` (the rule of the walls on a made-up map; the whole module
   with the game's files).
 - **Final Fantasy VII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff7_module.py`): writes the module `ff7` for
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
