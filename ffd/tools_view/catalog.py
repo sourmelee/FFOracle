@@ -323,6 +323,17 @@ TOOLS: List[Tool] = [
          sources={'nes': 'title:ff2-nes', 'prototype': 'title:ff2-names', 'wsc': 'title:ff2-wsc', 'psx': 'title:ff1-psx',
                   'gba': 'title:ff1-gba', 'imode': 'title:ff2-imode:P900iV|title:ff2-imode:P901iS',
                   'android': 'title:ff2-android-data', 'android_app': 'title:ff2-android', 'psp': 'title:ff2-psp'}),
+    Tool('ffsentinel:pr-module', 'Pixel Remasters: build a game module', 'Versions and modules',
+         "Your Pixel Remaster of I to VI as a module/1 folder for FFSeraph's second core: every table of the "
+         'game, every floor with walls, who and what stands on it, walking figures, monsters, portraits, texts, songs.',
+         'ffd/titles/ffsentinel/tools/pr_module.py',
+         notes='--plan prints the recipe. game is the folder of one Pixel Remaster (Steam or Android); --modules is '
+               'the folder that holds your modules (the module is written into ff1-pixel to ff6-pixel there), --out '
+               'names the module\'s folder itself. Either lies outside every repository: the module is your game '
+               'and stays on your machine (8 to 46 seconds, 25 to 110 MB without songs; songs take ffmpeg and '
+               'several minutes: --only leaves them out, --songs 5 builds five). FFSeraph walks III to VI now, I and '
+               'II once its list of rules has their twelve lines.' + RUN,
+         sources={'game': 'title:ff1-pr|title:ff2-pr|title:ff3-pr|title:ff4-pr|title:ff5-pr|title:ff6-pr'}),
     Tool('ffsentinel:ff3-concord', 'Final Fantasy III: a number in every version', 'Versions and modules',
          'Which monster, item, spell, job, battle, shop, map, chest, song and scene of the fan translation, '
          'the DS game and the PSP disc is which of the Japanese Famicom cartridge.',

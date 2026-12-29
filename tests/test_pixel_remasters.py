@@ -559,6 +559,12 @@ class RetailTests(unittest.TestCase):
                         self.assertIn(kind, ("effects", "interface"))
             self.assertTrue(all(len(record) == 12 for make in game.texts().values() for record in make()), n)
 
+    def test_a_module_is_built_and_passes(self):
+        for n in (2, 4):                                                          # two of the quicker ones
+            if n in self.games:
+                for what, ok, said in tool("pr_module").check(self.games[n].path):
+                    self.assertTrue(ok, (n, what, said))
+
     def test_the_first_versions_stand_beside(self):
         for n, game in self.games.items():
             for table, least in (("monster", 128), ("ability", 59), ("content", 103), ("bgm_asset", 25), ("product_group", 28)):

@@ -25,6 +25,9 @@ commit as the changelog entry.
   Famicom cartridges. With this Final Fantasy I to VI all have their versions matched. The fields for the files fill themselves from the Sources page; looking a number up needs no file. FFSentinel `2fee2dc`.
 - **Final Fantasy Dimensions as a game module: the menu's hand and the game's descriptions.** `tools/ffd_module.py` writes `icons/hand.png` (cut from your own interface sheet) and a column `help` for magic, abilities, commands, items
   and jobs, which FFSeraph's module menu shows; item 0, the game's "nothing", has no name any more and no longer lies in a filled bag.
+- **Pixel Remasters: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel's `pr_module.py`): `ff1-pixel` to `ff6-pixel` from your Steam or Android files, one builder for all six: every table of the game
+  column for column, 2,462 floors with walls that know open and shut sides, people, exits, chests, events and arrivals as tables, walking figures, monsters, portraits, texts and songs. They pass the format's checker and FFSeraph's
+  second core walks their first maps (I and II wait for twelve lines in its list of rules). Scenes and battles are not in a module yet; a floor with several levels has the walls of one.
 - **Pixel Remasters: maps that move, and maps as the game shows them.** The Maps page draws water, the sea of a world, far and near grounds and the colour behind everything, which were left out until now, and *Play* moves them:
   squares that change by the clock, colours that run (V, VI), water with its glints and falls, waves and rivers of the worlds, clouds and skies. Both picture programs of the game (water, sea) were written out and held against
   their text in all six Android versions without a difference (FFSentinel `3a32d70`, `pr_moving.py`; a page of its own with the evidence). Doors and chests wait for their script and stand still. Worlds are painted only where you

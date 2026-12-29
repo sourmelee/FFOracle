@@ -69,7 +69,7 @@ FILES += ("tools/ff6_concord.py", "data/ff6_concord.json", "tools/ff6_module.py"
 FILES += ("tools/ff3_concord.py", "data/ff3_concord.json", "tools/ff3_module.py")
 FILES += ("tools/ff1_concord.py", "data/ff1_concord.json", "tools/ff2_concord.py", "data/ff2_concord.json")
 FILES += ("data/ff7_module_recipe.json", "tools/ff7_module_tables.py", "tools/spu.py")
-FILES += ("docs/games/pr-rules.md", "tools/pr_calc.py", "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "data/pr_special.json", "tools/pr_effects.py", "tools/pr_effect_play.py", "tools/pr_shader.py", "tools/pr_moving.py")
+FILES += ("docs/games/pr-rules.md", "tools/pr_calc.py", "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "data/pr_special.json", "tools/pr_effects.py", "tools/pr_effect_play.py", "tools/pr_shader.py", "tools/pr_moving.py", "tools/pr_module.py")
 
 
 def content(path: Path) -> bytes:

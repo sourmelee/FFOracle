@@ -747,6 +747,8 @@ The readers are FFSentinel's `pr_bundle`, `pr_meta`, `pr_game`, `pr_media`, `pr_
 | Battle Calculator | Character, level, gear, monster and spell by name (`battle.py`, `calculator.py`; FFSentinel's `pr_calc.py`). Not reckoned: who leads the party, relics and abilities that change a blow, conditions, weapons and spells with a word of their own (V's words are, but for their effects) |
 | Not yet | Mist and light over the maps; the ripples, the whirlpool and the ring in the sea; a stepper for scripts |
 
+**As game modules** (`pr_module.py`, FFSentinel's `pr-module.md`; Tool Runner, *Versions and modules*): one builder makes `ff1-pixel` to `ff6-pixel` [HIGH: built, checker passes, read and walked by FFSeraph's neutral core on Linux]. Every table of the game is in it value for value; walls are the makers' own layer [MEDIUM for the sides of half and three-cornered squares]. Open: scenes, battles, floors of several levels.
+
 Synthetic tests make a tiny game in memory and hand it to the reader (`tests/test_pixel_remasters.py`). Retail tests: `FFPR_STEAM` (the folder that holds the Steam folders) and `FFPR_ANDROID` (a folder of unpacked packages).
 A game is read on demand and a bundle is opened when first needed; the reader keeps twelve open. Reading every table of VI takes about two seconds, the index of uses about ten.
 

@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""The six Pixel Remasters as game modules of FFSeraph (format module/1, docs/modules/format.md): one builder for all, since they are one engine. Page: docs/games/pr-module.md.
+
+  python3 -B tools/pr_module.py --plan                                          what a module takes from where
+  python3 -B tools/pr_module.py GAME_FOLDER --check                             tables, figures and maps built into a folder of their own, checked, thrown away
+  python3 -B tools/pr_module.py GAME_FOLDER --modules DIR/modules               the module, in its own folder there (ff1-pixel to ff6-pixel); or --out DIR/modules/ff1-pixel
+  ... --only tables,maps --languages en,ja --songs 5                            some kinds only: tables, maps, figures, monsters, faces, icons, music (needs ffmpeg); --songs: only so many
+
+GAME_FOLDER is a Pixel Remaster, Steam or Android. The module is the owner's game: it is written outside every repository and never given on. Standard library only, read-only."""
+import argparse, collections, functools, json, os, re, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import pr_game, pr_media, pr_moving, pr_concord  # noqa: E402
+from ff4_module import kind, slug  # noqa: E402
+
+KINDS = ('tables', 'maps', 'figures', 'monsters', 'faces', 'icons', 'music')
+RES = 'Assets/GameAssets/Serial/Res/'
+GAMES = {1: 'FINAL FANTASY', 2: 'FINAL FANTASY II', 3: 'FINAL FANTASY III', 4: 'FINAL FANTASY IV', 5: 'FINAL FANTASY V', 6: 'FINAL FANTASY VI'}
+PARTY = {1: (4, 0, 1), 2: (4, 5, 1), 3: (4, 0, 1), 4: (5, 7, 1), 5: (4, 1, 1), 6: (4, 10, 3)}
+#: the providers of each game's own rules; those of 3 to 6 are the ones that the modules of the first versions name
+RULES = {1: ('ff1-rounds', 'ff1-levels', 'ff1-magic', 'ff1-equipment', 'ff1-battle', 'ff1-ai'), 2: ('ff2-rounds', 'ff2-use', 'ff2-magic', 'ff2-equipment', 'ff2-battle', 'ff2-ai'), 3: ('ff3-rounds', 'ff3-levels', 'ff3-jobs', 'ff3-equipment', 'ff3-battle', 'ff3-ai'),
+         4: ('ff4-atb', 'ff4-levels', 'ff4-magic', 'ff4-equipment', 'ff4-battle', 'ff4-ai'), 5: ('ff5-atb', 'ff5-levels', 'ff5-jobs', 'ff5-equipment', 'ff5-battle', 'ff5-ai'), 6: ('ff6-atb', 'ff6-levels', 'ff6-espers', 'ff6-equipment', 'ff6-battle', 'ff6-ai')}
+MENUS = ['items', 'magic', 'equipment', 'status', 'order', 'config', 'save', 'cheats']
+START = {1: 'Map_20020', 2: 'Map_20010', 3: 'Map_20010', 4: 'Map_20011_1', 5: 'Map_20020', 6: 'Map_20010'}
+#: a value of the collision layer -> the sides of a square that stay open (1 up, 2 down, 4 left, 8 right). ``MapConstants/CollisionId``: the value names the solid part of the square; the game sends a ray from the middle of one square to the middle of the next
+SIDES = {0: '.', 1: '#', 2: 'e', 3: '7', 4: 'd', 5: 'b', 6: 'c', 7: '3', 8: '5', 9: '9', 10: 'a', 11: '6', 12: '.', 13: '.'}
+LEVELS = ('Bottom', 'Ground', 'Upper')
+STANDS, WAYS, CHEST, PEOPLE, EVENTS, POINT = (0, 6, 17), 3, 7, (6, 17), (2, 8, 9, 28, 30), 0
+PLAN = """A module of a Pixel Remaster (ff1-pixel ... ff6-pixel). Source: the game's own files, Steam or Android, and nothing else.
+
+  tables/  every table of the game (91 to 96), column for column; the row's place is the row's number in the game, places without a row are empty; so the 121 rules of tools/pr_rules.py read
+           here what they read in the game. `lead`: the number in the first version of the game (data/pr_concord.json), -1 where there is none
+  tables/items, characters, figures, bag, starting_bag     what the format asks for: the bag's items with name, help, price and the row of their own table; who can be in the party; walking figures
+  tables/maps, people, exits, chests, events, arrivals     every floor with its name, song and place in the first version, and what stands on it
+  tables/texts, songs                                      every line of the languages asked for under its key; the songs with the points where they start again
+  maps/, tilesets/   every floor on sheets of the squares it uses, each dot doubled (the field walks 32); walls with open and shut sides; water as it looks at rest
+  figures/, monsters/, faces/, icons/hand.png, music/      walking figures with their walk, monsters, portraits, the hand, songs as Ogg
+
+Not in it: scenes (the scripts are read, pr_game.py told), what moves on the maps, far and near grounds, effects, the look of the menus."""
+
+
+def column(name): return re.sub(r'[^a-z0-9_]', '_', name.lower())          # a few names in the game have a capital
+def numbered(T): return {r.get('id', i): r for i, r in enumerate(T.rows)}          # one table of FF6 has rows without a number
+def whole_number(v): return int(v) if isinstance(v, (int, float)) or isinstance(v, str) and re.match(r'-?\d+$', v) else 0
+def colour(row, x): return row[4 * x:4 * x + 4]
+
+
+def whole(rows): return [r.ljust(64, b'\0') for r in rows] + [bytes(64)] * (16 - len(rows))          # some squares lie on the edge of a sheet that is no multiple of 16
+
+
+def doubled(rows): return [r for row in rows for r in (b''.join(row[i:i + 4] * 2 for i in range(0, len(row), 4)),) * 2]
+
+
+class Builder:
+    def __init__(self, folder, languages=('en',)):
+        self.g = pr_game.Game(folder); self.n = self.g.number; self.id = 'ff%d-pixel' % self.n; self.languages = languages; self.edition = 'pixel-remaster-' + ('steam' if self.g.platform.lower().startswith(('steam', 'windows')) else 'android')
+        self.pairs = {k: {b: a for a, b in pr_concord.pairs(self.n, k).items()} if k in pr_concord.book()['games'][str(self.n)] else {} for k in ('monsters', 'items', 'spells', 'characters', 'shops', 'fights', 'songs')}; self.old = pr_concord.pairs(self.n, 'maps')
+
+    # ---- tables
+    def table(self, name, rows, where, kinds=()):
+        kinds = dict(kinds)
+        for k in rows[0] if rows else ():
+            if k in kinds: continue
+            v = [r[k] for r in rows]; kinds[k] = 'text' if any(isinstance(x, str) for x in v) else 'list:' + kind([x for one in v for x in one]) if isinstance(v[0], list) else kind([x or 0 for x in v])
+        for r in rows:
+            for k, w in kinds.items():
+                if r.get(k) is None and not w.startswith('ref'): r[k] = '' if w == 'text' else 0
+        return {'table': name, 'source': {'game': 'ff%d' % self.n, 'edition': self.edition, 'from': where}, 'columns': kinds, 'rows': rows}
+
+    def words(self, key, lang='en'): return re.sub(r'\s+', ' ', pr_game.plain(self.g.text(key, lang)).replace('\\n', ' ')).strip()
+
+    def name(self, table, i): return re.sub(r'\s+', ' ', pr_game.plain(self.g.title(table, i)).split('>')[-1]).strip()
+
+    LEADS = {'monster': 'monsters', 'content': 'items', 'ability': 'spells', 'product_group': 'shops', 'monster_party': 'fights', 'bgm_asset': 'songs', 'character_status': 'characters'}
+
+    def raw(self):
+        """Every table of the game: the row's number is its place."""
+        out = {}
+        for t in sorted(self.g.tables):
+            T = self.g.table(t); by = numbered(T); empty = {c: None for c in T.columns}; rows = [{column(c): v for c, v in by.get(i, empty).items()} for i in range(max(by, default=-1) + 1)]
+            if t in self.LEADS:
+                lead = self.pairs[self.LEADS[t]]
+                for i, r in enumerate(rows): r['lead'] = lead.get(i, -1)
+            out[t] = self.table(t, rows, 'the table %s of the game, column for column' % t, {column(c): 'u8' for c in T.columns} if not rows else ())
+        return out
+
+    @functools.cached_property
+    def people(self): import pr_calc; return pr_calc.Calc(self.g).people
+
+    def characters(self):
+        """[(row of character_status, name, figure's asset, job)] of those who can be in the party."""
+        G = self.g; looks = {r['character_id']: r['asset_name'].lower() for r in reversed(G.table('field_character_asset').rows) if r['asset_name']}; out = []
+        for i, name in self.people.items():
+            if not name.strip('?'): continue                                  # a place without a name of its own
+            r = G.rows('character_status')[i]; out.append((i, name, looks.get(i, ''), r.get('job_id', 0)))
+        return out
+
+    def tables(self):
+        g = self.g; T = self.raw(); own = {1: 'item', 2: 'weapon', 3: 'armor', 4: 'ability'}; last = max(g.rows('content')); items = []; taken = set()
+        for i in range(last + 1):
+            r = g.rows('content').get(i) or {}; t = own.get(r.get('type_id')); x = g.rows(t).get(r['type_value'], {}) if t else {}; bagged = t in ('item', 'weapon', 'armor')
+            items.append({'name': self.name('content', i) if bagged else '', 'help': self.words(r.get('mes_id_description')) if bagged else '', 'kind': r.get('type_id', 0), 'row': r.get('type_value', 0), 'buy': x.get('buy') or 0, 'sell': x.get('sell') or 0, 'lead': self.pairs['items'].get(i, -1)})
+        T['items'] = self.table('items', items, "the table content, by which bag, chests and shops count: name and help in words; kind: 1 an item, 2 a weapon, 3 a piece of armour, 4 a spell (no name here: not in the bag), 5 gil; row: its row in item, weapon, armor or ability")
+        T['bag'] = self.table('bag', [{'table': 'items', 'first': 0, 'many': len(items), 'most': 99}], 'every row of items has a place by its own number, 99 of one (from play)', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'})
+        T['starting_bag'] = self.table('starting_bag', [], "a new game's bag is not read: no row is written, which does not say that the bag is empty", {'slot': 'u16', 'number': 'u16', 'count': 'u8'})
+        self.figure_names = sorted(self.walkers(), key=lambda a: (a not in [c[2] for c in self.characters()], a)); at = {a: i for i, a in enumerate(self.figure_names)}
+        T['figures'] = self.table('figures', [{'name': self.file(a), **self.cells[a]} for a in self.figure_names], 'the walking figures (Res/Chara/Map): standing and the two steps of WalkB, Default, WalkL, WalkR of anim_info.json, each dot doubled', {'name': 'text', 'cell_w': 'u16', 'cell_h': 'u16', 'foot_x': 'u16', 'foot_y': 'u16', 'walk': 'list:u8', 'ticks': 'u8'})
+        who = []
+        for i, name, asset, job in self.characters(): who.append({'name': name, 'face': slug(name, i, taken) + '.png' if self.face(asset) else '', 'figure': at.get(asset), 'status': i, 'job_row': job, 'lead': self.pairs['characters'].get(i, -1)})
+        T['characters'] = self.table('characters', who, 'who can be in the party: rows of character_status, one of each; status: its row there, job_row: its row in job', {'figure': 'ref:figures'})
+        floors = [(p, f) for p in g.maps for f in g.floors(p)]; row = {r['map_name']: r for r in reversed(g.table('map').rows)}; taken = set(); maps = []; self.files = {}
+        for p, f in floors:
+            r = row.get(f, {}); name = self.name('map', r['id']) if r else ''; old = self.old.get(f); self.files[f] = f.lower(); F = g.floor(p, f)
+            maps.append({'name': '' if name.lower() == f.lower() else name, 'map': self.files[f], 'package': p, 'number': r.get('id', 0), 'song': r.get('bgm_id', 0), 'width': F.width, 'height': F.height, 'lead': old[0] if old else -1, 'lead_right': old[1] if old else 0, 'lead_down': old[2] if old else 0})
+        T['maps'] = self.table('maps', maps, "every floor; map: its file in maps/; number: its row in the table map, 0 without one; song: a row of bgm_asset; lead: the map of the first version, whose square (x, y) is (x + lead_right, y + lead_down) here", {'name': 'text', 'lead': 'i16', 'lead_right': 'i16', 'lead_down': 'i16'})
+        place = {f: i for i, (_p, f) in enumerate(floors)}; numbered = {r['id']: place[f] for f, r in row.items() if f in place}; P, X, C, E, A = [], [], [], [], []; asset = {r['id']: (r.get('asset_name') or '').lower() for r in g.table('mapobject').rows}
+        for m, (p, f) in enumerate(floors):
+            for o in g.floor(p, f).objects:
+                v = o.values; k = v.get('object_type'); one = {'map': m, 'x': int(o.x // 16), 'y': int(o.y // 16), 'level': next((i for i, q in enumerate(LEVELS) if o.layer.startswith(q)), 1), 'scene': (o.source or '')}; size = {'wide': max(1, int(o.width + 15) // 16), 'high': max(1, int(o.height + 15) // 16)}; num = lambda key: whole_number(v.get(key))
+                if k in PEOPLE: P.append({**one, 'figure': at.get(asset.get(num('asset_id'), '')), 'picture': asset.get(num('asset_id'), ''), 'facing': num('direction'), 'script': num('script_id'), 'solid': int(bool(v.get('collision'))), 'shop': int(k == 17)})
+                elif k == WAYS: X.append({**one, **size, 'to_map': numbered.get(num('map_id'), -1), 'to_number': num('map_id'), 'to_point': num('point_id')})
+                elif k == CHEST: C.append({**one, 'item': num('content_id'), 'count': num('content_num'), 'flag': num('flag_id'), 'script': num('script_id')})
+                elif k in EVENTS: E.append({**one, **size, 'kind': k, 'script': num('script_id')})
+                elif k == POINT: A.append({**one, 'number': num('object_id'), 'facing': num('direction')})
+        about = "; level: the layer it is on (0 Bottom, 1 Ground, 2 Upper); scene: the part of the story's entity file that brings it, empty for what is always there"; ref = {'map': 'ref:maps', 'scene': 'text'}
+        T['people'] = self.table('people', P, 'NPC and ShopNPC of each floor; picture: its asset; script: a row of the table script; facing as the game counts it' + about, {**ref, 'figure': 'ref:figures', 'picture': 'text'})
+        T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there' + about, {**ref, 'to_map': 'i32'})
+        T['chests'] = self.table('chests', C, 'TreasureBox of each floor; item: a row of items (kind 5 there: gil, count says how much)' + about, ref)
+        T['events'] = self.table('events', E, 'what starts a script by itself: 2 an event, 8 a thing that opens, 9 a save point, 28 chance, 30 a switch' + about, ref)
+        T['arrivals'] = self.table('arrivals', A, 'PointIn of each floor: number is what to_point of an exit names' + about, ref)
+        keys = sorted({k for l in self.languages for k in g.lines(l)}); T['texts'] = self.table('texts', [{'key': k, **{l: g.text(k, l) for l in self.languages}} for k in keys], 'every line under the key that scripts and tables name, with the signs of the game in it', {'key': 'text', **{l: 'text' for l in self.languages}})
+        return T
+
+    # ---- pictures
+    def file(self, asset): return asset.replace(' ', '-')
+
+    def shown(self, folder):
+        """{small name: picture} of the sprites of a figure."""
+        p = self.g.under(RES + folder + '/', '.png'); return {k.lower(): v for k, v in pr_media.sprites(self.g.home(p[0])).items()} if p else {}
+
+    @functools.lru_cache(None)
+    def walkers(self):
+        """The assets that can walk to all four sides; ``cells`` says how each one's sheet is laid out."""
+        self.cells = {}; self.walks = {}
+        for p in self.g.under(RES + 'Chara/Map/', '/anim_info.json'):
+            asset = p.split('/')[-2].lower(); a = {x['name']: x for x in self.g.data(p)['animation']}
+            if not {'Default', 'WalkB', 'WalkL', 'WalkR'} <= set(a) or any(len(a[k]['frames']) < 2 for k in ('Default', 'WalkB', 'WalkL', 'WalkR')): continue
+            s = self.sizes(p)
+            if not s: continue
+            w, h = s; self.walks[asset] = p, a; self.cells[asset] = {'cell_w': 2 * w, 'cell_h': 2 * h, 'foot_x': w, 'foot_y': 2 * h, 'walk': [1, 0], 'ticks': max(1, round(30 * a['Default']['play_speed'] / 2))}
+        return tuple(self.cells)
+
+    def sizes(self, p):
+        try: b = self.g.home(next(iter(self.g.under(p.rsplit('/', 1)[0] + '/', '.png'))))
+        except (StopIteration, FileNotFoundError): return None
+        r = [s['m_Rect'] for n, (s, _d) in pr_media.pieces(b).items() if re.match(r'(?i)(default|walk)', n)]; return (max(round(x['width']) for x in r), max(round(x['height']) for x in r)) if r else None
+
+    def walker(self, asset):
+        """The sheet of a figure: rows up, down, left, right; columns: stands, steps."""
+        p, a = self.walks[asset]; have = self.shown('Chara/Map/' + p.split('/')[-2]); c = self.cells[asset]; w, h = c['cell_w'] // 2, c['cell_h'] // 2; out = []
+        for k in ('WalkB', 'Default', 'WalkL', 'WalkR'):
+            poses = []
+            for f in sorted(a[k]['frames'][:2], key=lambda f: f['sprite_name'][-2:]):
+                q = have[f['sprite_name'].lower()]; rows = [b''.join(r[i:i + 4] for i in range(len(r) - 4, -1, -4)) if f['flip'] else r for r in q.rows]; left = (w - q.width) // 2; rows = [bytes(4 * w)] * (h - q.height) + [bytes(4 * left) + r + bytes(4 * (w - left - q.width)) for r in rows]
+                right, up = round(f['offsetx']), round(f['offsety'])
+                if up: rows = rows[up:] + [bytes(4 * w)] * up if up > 0 else [bytes(4 * w)] * -up + rows[:up]
+                if right: rows = [bytes(4 * right) + r[:-4 * right] if right > 0 else r[-4 * right:] + bytes(-4 * right) for r in rows]
+                poses.append(rows)
+            out += [x + y for x, y in zip(*poses)]
+        return pr_media.Picture(doubled(out))
+
+    def face(self, asset):
+        q = re.search(r'_p(\d+)(_c\d+)?$', asset); name = 'FA_FF%d_P%s' % (self.n, q.group(1)) if q else ''
+        return next((f for f in (name + (q.group(2) or '').upper(), name + '_C00', name) if self.g.under(RES + 'Chara/Face/' + f + '/', '.png')), None) if q else None
+
+    # ---- maps
+    def level(self, F):
+        """The layer people walk on: where most of them stand, arrive or live."""
+        c = collections.Counter(next((q for q in LEVELS if o.layer.startswith(q)), 'Ground') for o in F.objects if o.values.get('object_type') in STANDS); have = [q for q in LEVELS if any(k.startswith(q) for k in F.collision)] or list(LEVELS); return max(have, key=lambda q: (c[q], q == 'Ground'))
+
+    @functools.cached_property
+    def afoot(self):
+        """Kinds of ground of a world that one may walk on: the first row of transportation_group is going on foot."""
+        r = self.g.rows('transportation_group').get(1, {}); return {int(re.sub(r'\D', '', k)) for k, v in r.items() if k.startswith('type') and v}
+
+    def walls(self, F, level):
+        W, H = F.width, F.height; c = next((v for k, v in F.collision.items() if k.startswith(level)), None)
+        if c is None and F.attribute: a = next(iter(F.attribute.values())); return [''.join('.' if a[y * W + x] in self.afoot else '#' for x in range(W)) for y in range(H)]
+        return [''.join(SIDES.get(c[y * W + x], '#') for x in range(W)) for y in range(H)] if c else ['.' * W] * H
+
+    def calm(self, live, layer, square, mask, n, c):
+        """A square under water at rest: the ground as the picture program tones it, with the mean colour of its pattern (or its own colour) laid over by depth; no noise and no light."""
+        rows, wet = live.S.square(square), live.S.square(mask); own = n['_UseCustomWaterColor']; tint = [pr_moving.mix((p,), (q,), own)[0] for p, q in zip(self.pattern(live), c['_WaterColor'])]; out = []; end = c['_WaterColor'][3] if '_WaterOffsetX' in n else 1
+        for r, w in zip(rows, wet):
+            b = bytearray(r)
+            for x in range(16):
+                m = colour(w, x)
+                if r[4 * x + 3] < 254 or not m[3] or m[0]: continue
+                p = [v / 255 for v in r[4 * x:4 * x + 3]]; grey = sum(p) / 3; p = [(grey + (v - grey) * n.get('_BaseColorSaturation', 1.0)) * n.get('_BaseColorBrightness', 1.0) for v in p]; k = m[3] / 255 * n['_WaterBlendRatio']; p = [v + (t - v) * k for v, t in zip(p, tint)]
+                b[4 * x:4 * x + 3] = bytes(min(255, max(0, round(o + (255 * v - o) * end))) for o, v in zip(r[4 * x:4 * x + 3], p))
+            out.append(bytes(b))
+        return out
+
+    def pattern(self, live):
+        if not hasattr(self, '_pattern'): r = live.look(pr_moving.COMMON % pr_moving.PICTURES['_CondensingPatternTex']).rows; b = b''.join(r); self._pattern = [sum(b[i::4]) / (len(b) // 4) / 255 for i in range(3)]
+        return self._pattern
+
+    def map_built(self, package, floor, tilesets=None):
+        """A floor as the format writes it, its sheets put into ``tilesets``. Tile 0 stays empty; what lies behind everything is a layer of its own where it is not black."""
+        live = pr_moving.Moving(self.g, package, floor); F = live.F; W, H = F.width, F.height; level = self.level(F); number, pictures, alike = {}, [None], {(bytes(64),) * 16: 0}; layers = []
+        def tile(key, make):
+            """The number of a square on the floor's sheets; two that show the same are one, one that shows nothing is 0."""
+            if key not in number:
+                rows = tuple(whole(make()))
+                if rows not in alike: alike[rows] = len(pictures); pictures.append(rows)
+                number[key] = alike[rows]
+            return number[key]
+        back = live.back
+        if live.seas: _n, c, _t = next(iter(live.seas.values())); back = tuple(min(1.0, a + .5 * b) for a, b in zip(c['_OceanBaseColor'], c['_OceanAddColor']))          # the sea's own colour under half a wave
+        if any(back[:3]): one = tile('back', lambda: [pr_moving.bytes4((*back[:3], 1.0)) * 16] * 16); layers.append((True, [[one] * W for _ in range(H)]))
+        over_ = False
+        for q in LEVELS + ('Ceil',):
+            l = next((l for l in live.layers if l.name == 'TileGroup/%sLayer' % q), None)
+            if l and any(l.squares):
+                water = live.water.get(l.name); rows = []
+                for y in range(H):
+                    line = []
+                    for x in range(W):
+                        s = l.squares[y * W + x]; m = water[0][y * W + x] if water else 0
+                        line.append(0 if not s else tile((s, l.opacity), lambda s=s, o=l.opacity: self.thin(live.S.square(s), o)) if not m else tile((s, m, l.name), lambda s=s, m=m, w=water, l=l: self.calm(live, l.name, s, m, w[1], w[2])))
+                    rows.append(line)
+                layers.append((not over_, rows))
+            if q == level: over_ = True
+        layers = layers or [(True, [[0] * W for _ in range(H)])]; layers[0] = (True, layers[0][1]); name = floor.lower(); sheets = []
+        for k in range((len(pictures) + 255) // 256):
+            sheets.append('%s-%d' % (name, k + 1))
+            if tilesets:
+                mine = pictures[256 * k:256 * k + 256]; rows = []
+                for r in range(0, len(mine), 16):
+                    cut = [doubled(p) if p else [bytes(128)] * 32 for p in mine[r:r + 16]]; rows += [b''.join(c[y] for c in cut) + bytes(128 * (16 - len(cut))) for y in range(32)]
+                with open(os.path.join(tilesets, sheets[-1] + '.png'), 'wb') as f: f.write(pr_media.Picture(rows).png())
+        walls = self.walls(F, level)
+        if not any(s != '#' for line in walls for s in line): walls = ['.' * W] * H
+        free = lambda x, y: 0 <= x < W and 0 <= y < H and walls[y][x] not in '#0'
+        at = next(((int(o.x // 16), int(o.y // 16)) for o in F.objects if o.values.get('object_type') == POINT and free(int(o.x // 16), int(o.y // 16))), None) or min((abs(x - W // 2) + abs(y - H // 2), x, y) for y in range(H) for x in range(W) if free(x, y))[1:]
+        return {'map': name, 'size': [W, H], 'dots': 32, 'sheets': sheets, 'layers': [{'under': u, 'tiles': t} for u, t in layers], 'walls': walls, 'start': {'x': at[0], 'y': at[1], 'facing': 'down'}}
+
+    @staticmethod
+    def thin(rows, opacity): return rows if opacity == 1 else [bytes(v if i % 4 < 3 else round(v * opacity) for i, v in enumerate(r)) for r in rows]
+
+    # ---- the module
+    def manifest(self, tables, start):
+        time, growth, magic, gear, battle, ai = RULES[self.n]; a, r, p = PARTY[self.n]
+        return {'format': 'module/1', 'id': self.id, 'title': GAMES[self.n] + ' (Pixel Remaster)', 'author': "built by tools/pr_module.py from the owner's own files", 'version': '1', 'saves': 1, 'local': True, 'sources': [{'game': 'ff%d' % self.n, 'edition': self.edition}],
+                'ruleset': {'name': 'ff%d' % self.n, 'party': {'active': a, 'reserve': r, 'parties': p}, 'turns': time, 'growth': [growth], 'abilities': [magic], 'resources': ['items'] + (['mp'] if self.n not in (1, 3) else []), 'equipment': gear, 'battle': battle, 'monsters': ai, 'menus': MENUS, 'look': 'ffseraph'},
+                'cheats': {'everything': True, 'party': True}, 'tables': {k: 'tables/%s.json' % k for k in tables}, 'start': {'party': [0], **({'map': start} if start else {})}}
+
+    def write(self, out, only=KINDS, songs=None, floors=None):
+        import module_check
+        made = collections.Counter(); d = lambda *p: os.path.join(out, *p); os.makedirs(out, exist_ok=True); T = self.tables(); g = self.g
+        def keep(folder, name, data): os.makedirs(d(folder), exist_ok=True); open(d(folder, name), 'wb').write(data); made[folder] += 1
+        if 'maps' in only:
+            os.makedirs(d('maps'), exist_ok=True); os.makedirs(d('tilesets'), exist_ok=True)
+            for row in T['maps']['rows']:
+                f = next(k for k, v in self.files.items() if v == row['map'])
+                if floors and f not in floors: row['map'] = ''; continue
+                one = self.map_built(row['package'], f, d('tilesets')); module_check.map_written(row['map'], one, out); keep('maps', row['map'] + '.json', json.dumps(one, separators=(',', ':')).encode()); made['maps'] -= 1; keep('maps', row['map'] + '.map', module_check.map_pack(one))
+                made['more than two sheets'] += len(one['sheets']) > 2; made['squares'] += row['width'] * row['height']; made['squares shut'] += sum(l.count('#') for l in one['walls']); made['squares open to some sides'] += sum(s not in '#.' for l in one['walls'] for s in l)
+        else:
+            for row in T['maps']['rows']: row['map'] = ''
+        for a in self.figure_names:                                              # the tables name them, so they are always there
+            if 'figures' in only or 'tables' in only: keep('figures', self.file(a) + '.png', self.walker(a).png())
+        if 'faces' in only or 'tables' in only:
+            for row, (_i, _name, asset, _j) in zip(T['characters']['rows'], self.characters()):
+                if row['face']: p = self.shown('Chara/Face/' + self.face(asset)); keep('faces', row['face'], next(iter(p.values())).png()) if p else row.update(face='')
+        if 'icons' in only:
+            p = next(iter(g.under('Assets/GameAssets/', '/cursor_finger.png')), None)
+            try: hand = {k.lower(): v for k, v in pr_media.sprites(g.home(p)).items()}.get('cursor_finger') if p else None
+            except FileNotFoundError: hand = None                                     # a part of a game
+            if hand: keep('icons', 'hand.png', hand.png())
+        if 'monsters' in only: self.monsters(keep, T)
+        self.songs(keep, T, 'music' in only, songs)
+        if 'tables' in only:
+            os.makedirs(d('tables'), exist_ok=True)
+            for name, t in T.items():
+                with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
+            with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('%s as a game module, built from your own copy of the Pixel Remaster.\nIt is your game: keep it on your machine and give it to nobody.\n' % GAMES[self.n])
+            start = START[self.n].lower(); made['tables'] = len(T); made['rows'] = sum(len(t['rows']) for t in T.values())
+            with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, start if os.path.isfile(d('maps', start + '.json')) else None), f, ensure_ascii=False, indent=1)
+            m, tables = module_check.load(out)
+            with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(m))
+            made['bytes of the packed tables'] = os.path.getsize(d('tables.ffmd'))
+        return made
+
+    def monsters(self, keep, T):
+        """A picture for each asset that a monster wears, named after the first who wears it; the column ``picture`` of the table monster names it."""
+        g = self.g; have = {os.path.basename(p)[:-4].lower(): p for p in g.under(RES + 'Battle/Monster/', '.png')}; asset = {r['id']: ('%s_%s' % (r['group_name'], r['asset_name'])).lower() for r in g.table('monster_asset').rows}; named, taken = {}, set(); T['monster']['columns']['picture'] = 'text'
+        for i, row in enumerate(T['monster']['rows']):
+            a = asset.get(row['monster_asset_id'], ''); row['picture'] = ''
+            if a not in have: continue
+            if a not in named:
+                try: q = {k.lower(): v for k, v in pr_media.sprites(g.home(have[a])).items()}.get(a)
+                except (FileNotFoundError, ValueError): q = None
+                named[a] = slug(self.name('monster', i), i, taken) + '.png' if q else ''
+                if q: keep('monsters', named[a], q.png())
+            row['picture'] = named[a]
+
+    def songs(self, keep, T, wanted, most):
+        import pr_sound
+        g = self.g; called = pr_sound.titles(g); taken = set(); rows = []; library = None; tool = shutil.which('ffmpeg'); paths = {v.lower(): p for p, v in pr_sound.sounds(g).items()}; by = {r['id']: r['asset_name'].split('.')[0].lower() for r in g.table('bgm_asset').rows}; done = 0
+        for i in range(max(by, default=-1) + 1):
+            file = by.get(i, ''); title = pr_game.plain(called.get(file, '')).strip(); row = {'name': title, 'file': '', 'asset': file, 'loop_start': 0, 'loop_end': 0, 'rate': 0, 'lead': self.pairs['songs'].get(i, -1)}; rows.append(row); p = paths.get(file)
+            if not wanted or not p or not tool or most is not None and done >= most: continue
+            try: s = pr_sound.Sound(g.raw(p))
+            except FileNotFoundError: continue
+            if not s.streams: continue
+            library = library or pr_sound.Library(g.folder); name = slug(title, i, taken) + '.ogg'
+            with tempfile.TemporaryDirectory() as tmp:
+                w, o = os.path.join(tmp, 'a.wav'), os.path.join(tmp, 'a.ogg'); pr_sound.wav(w, s, pr_sound.samples(s, library)); subprocess.run([tool, '-v', 'error', '-y', '-i', w, '-c:a', 'libvorbis', '-q:a', '5', o], check=True)
+                with open(o, 'rb') as f: keep('music', name, f.read())
+            row.update(file=name, rate=s.rate); done += 1
+            if s.loop: row.update(loop_start=s.loop[0], loop_end=s.loop[1])
+        T['songs'] = self.table('songs', rows, "the table bgm_asset by its own numbers: the title is the one in the game's own sound player; loop: samples between which it goes on; file: empty where the song was not built", {'name': 'text', 'file': 'text', 'asset': 'text'})
+
+
+def check(folder, floors=None):
+    """Tables, figures and maps (all, or those named) built into a folder of their own and judged. [(what, whether it holds, what was seen)]"""
+    import module_check
+    with tempfile.TemporaryDirectory() as tmp:
+        b = Builder(folder); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps'), floors=floors); _m, tables = module_check.load(out)
+        with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: back = module_check.same(tables, module_check.read(f.read()))
+        G = b.g; same = all(tables[t]['rows'][i][column(c)] in ((v,) if v is not None else ('', 0)) for t in G.tables for i, r in numbered(G.table(t)).items() for c, v in r.items())
+        T = {k: t['rows'] for k, t in tables.items()}; walls = {}; seen = collections.Counter()
+        for i, r in enumerate(T['maps']):
+            if r['map']:
+                with open(os.path.join(out, 'maps', r['map'] + '.json'), encoding='utf-8') as f: walls[i] = json.load(f)['walls']
+        for kind_ in ('people', 'arrivals', 'chests', 'exits'):
+            for r in T[kind_]:
+                w = walls.get(r['map'])
+                if w and r['y'] < len(w) and r['x'] < len(w[0]): seen[kind_] += 1; seen[kind_ + ' on open squares'] += w[r['y']][r['x']] != '#'
+        lead = {k: sum(r['lead'] >= 0 for r in T[k]) for k in ('monster', 'items', 'ability', 'characters', 'maps', 'monster_party', 'product_group', 'bgm_asset')}
+    return [('the checker of the format reads the module and finds nothing wrong', True, dict(made)), ('the packed tables read back the same', back is True, made['bytes of the packed tables']), ('every table of the game comes back value for value from the module', same, len(G.tables)),
+            ('one arrives on open squares', seen['arrivals on open squares'] >= .92 * seen['arrivals'], dict(seen)), ('rows that name their number in the first version', all(v for k, v in lead.items() if k != 'characters'), lead)]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('game', nargs='?'); ap.add_argument('--out'); ap.add_argument('--modules', metavar='DIR'); ap.add_argument('--only', default=','.join(KINDS)); ap.add_argument('--languages', default='en'); ap.add_argument('--songs', type=int)
+    for x in ('plan', 'check'): ap.add_argument('--' + x, action='store_true')
+    a = ap.parse_args()
+    if a.plan: print(PLAN); return 0
+    if not a.game: ap.error('a folder of a Pixel Remaster is needed')
+    if a.check:
+        bad = 0
+        for what, ok, said in check(a.game): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
+        return 1 if bad else 0
+    b = Builder(a.game, tuple(a.languages.split(','))); out = a.out or a.modules and os.path.join(a.modules, b.id)
+    if not out: ap.error('--out DIR/modules/%s, or --modules DIR/modules, is needed' % b.id)
+    inside = os.path.abspath(out)
+    while inside != os.path.dirname(inside):
+        if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
+        inside = os.path.dirname(inside)
+    for k, v in b.write(out, [k for k in a.only.split(',') if k in KINDS], a.songs).items(): print('%-28s %d' % (k, v))
+    print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (out, out)); return 0
+
+
+if __name__ == '__main__': sys.exit(main())
