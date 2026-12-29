@@ -2,7 +2,7 @@
 
 Begun 2026-12-28 (step 4 of the lane). Tools: [`tools/pr_program.py`](../../tools/pr_program.py) (where the program keeps things),
 [`tools/pr_oracle.py`](../../tools/pr_oracle.py) (runs one routine of the program), [`tools/pr_rules.py`](../../tools/pr_rules.py) (the rules, written out,
-and their test; FF5 in [`tools/pr_rules_ff5.py`](../../tools/pr_rules_ff5.py), FF6 in [`tools/pr_rules_ff6.py`](../../tools/pr_rules_ff6.py) and [`tools/pr_rules_ff6_words.py`](../../tools/pr_rules_ff6_words.py); what words do besides in [`tools/pr_rules_words.py`](../../tools/pr_rules_words.py); the numbers that go in in [`tools/pr_rules_numbers.py`](../../tools/pr_rules_numbers.py); who acts when in [`tools/pr_rules_turns.py`](../../tools/pr_rules_turns.py)). The tables that the rules read are on [pr-tables.md](pr-tables.md).
+and their test; FF5 in [`tools/pr_rules_ff5.py`](../../tools/pr_rules_ff5.py), FF6 in [`tools/pr_rules_ff6.py`](../../tools/pr_rules_ff6.py) and [`tools/pr_rules_ff6_words.py`](../../tools/pr_rules_ff6_words.py); what words do besides in [`tools/pr_rules_words.py`](../../tools/pr_rules_words.py); the numbers that go in in [`tools/pr_rules_numbers.py`](../../tools/pr_rules_numbers.py); who acts when in [`tools/pr_rules_turns.py`](../../tools/pr_rules_turns.py); what a fight brings in [`tools/pr_rules_spoils.py`](../../tools/pr_rules_spoils.py) and [`tools/pr_rules_learning.py`](../../tools/pr_rules_learning.py)). The tables that the rules read are on [pr-tables.md](pr-tables.md).
 
     python3 -B tools/pr_rules.py GAME_FOLDER                  # each rule of this game beside the routine of the program, 300 cases
     python3 -B tools/pr_rules.py GAME_FOLDER --tell 17        # one case: what went in, what came out, and the makers' own notes as the routine writes them
@@ -31,7 +31,9 @@ Steam only: the test runs x64 code. The Android programs are ARM and are not run
 
 **All six: how a member grows**, 6 more rules: levels (FF1, FF3 to FF6), and what one learns by doing (FF2). See [the section below](#how-a-member-grows).
 
-**All six: the calculator between**, 6 more rules: which routine a kind of act asks, with which columns, and what is made of the answer. See [the section below](#the-calculator-between). 105 rules in all.
+**All six: the calculator between**, 6 more rules: which routine a kind of act asks, with which columns, and what is made of the answer. See [the section below](#the-calculator-between).
+
+**All six: what a fight brings**, 12 more rules, and **what a member learns** (FF3 to FF6), 4 more: things left, experience, gil and who shares them; job levels, skill of the hands, spells by level, job, esper and what was seen. See [the section below](#what-a-fight-brings). 121 rules in all.
 
 Counts: methods with code, without getters, setters, constructors and `Log` (HIGH, `pr_program.py`). Every routine that works out an answer is written and tested, and the way to it.
 
@@ -1031,7 +1033,49 @@ After a fight, for each member; the monsters' `rank` here is their average. Poin
 Nothing goes down again: the losses of the NES game are not in the routine. An act whose result names no hand, which the calculator leaves out when whoever strikes has fallen, counts for swords ([below](#whom-an-act-reaches); MEDIUM, whether a fight comes to that was not looked at).
 The player's boost settings multiply points and gains (`CheatSettingsClient`); the rules stand at 1.
 
-Not written out: job levels and arm skill of FF3 (`GetActionCount`, `GetSkillCount`), ability points of FF5, what FF6's members learn from espers.
+## What a fight brings
+
+Rules: [`tools/pr_rules_spoils.py`](../../tools/pr_rules_spoils.py) (2026-12-29). HIGH, each beside the Steam program without a difference (1,000 cases for each of the two rules in each game). `Last.Battle.BattleItemDropPlug`,
+`BattleAddExpPlug`, `BattleResultProvider`.
+
+**The fallen.** Every monster that fell (KO, or carried off by Banish and its like) is asked by itself, so a fight may leave several things.
+
+- **A thing**: 0 to 99 must be below the monster's `drop_rate`; then one of its eight places is drawn by weights that the whole game shares (`MONSTER_DROP_RATE_1` to `_8`). An empty place leaves nothing. The same thing from several monsters becomes one line; money stands apart.
+- **Experience**: the sum over the fallen. FF6 has five fights in which a monster that comes again and again counts only a few times (`monster_party_max_exp`, [the special cases](pr-special.md)).
+- **Gil**: the sum, and what was stolen; nothing with the battle flag `NoGil`. FF3 and FF6 take off what was lost, FF5 keeps that sum apart; not below 0.
+- **Ability points and magic points** belong to the formation (`get_ap`, `get_value` of `monster_party`), not to the monsters: who is made to flee takes none away (HIGH: the routine asks the formation alone).
+
+| | Monsters' own chance | Weights of the eight places |
+|---|---|---|
+| FF1 | 0 to 8 in a hundred; 80 of them never | 100, and seven times 0 |
+| FF2 | 100, four never | 20, 20, 20, 10, 10, 10, 5, 5 |
+| FF3 | 1 to 10; one always, eight never | 20, 18, 16, 13, 10, 8, 6, 3 |
+| FF4 | 6 for all but one | 43, 31, 19, 7 |
+| FF5 | 100, 63 never | 7, 93 |
+| FF6 | 100, 12 or 87; 218 never | 88, 12 |
+
+**Who gets how much.** `BattleResultProvider.Genelate`:
+
+- Experience is divided among those who are up, and the rest is dropped. Down is KO alone in FF2, FF4 and FF5; KO and Escape in FF1, FF3 and FF6, there also Ghost. In FF5 (if there is any) and FF3 each gets 1 at least.
+- **FF4: those who are not in the party get the same share**; so does the routine of FF2, where experience is 0 for all. With the flag `OnlyExpGilbart` Edward alone gets it.
+- FF5: the ability points go to the job of each who is up. FF6: the magic points also fill the gauge of Terra's other shape, up to its most.
+- FF6: Growth Egg doubles the share of its wearer, one Cat-Ear Hood in the party doubles the gil. In the Colosseum nobody grows.
+- **FF5 and FF6 look through the fallen too**, at no gain, for spells they have seen: a Blue Mage who is down still learns.
+
+Read, not run (MEDIUM): with `NoExp` the gil is kept and the rest is not worked out; with `NoResultNoSave` nothing is.
+
+## What a member learns
+
+Rules: [`tools/pr_rules_learning.py`](../../tools/pr_rules_learning.py) (2026-12-29), the second half of each `StatusUpProvider`. HIGH, each beside the Steam program without a difference (1,500 cases a game). The rows are the table `learning`.
+
+- **FF3, the level of a job**: every act counts 20 points, **99 make a level for each of the 22 jobs alike**, and one fight brings one level at most: five acts. Fleeing and changing the row do not count, a thing used does, and an ability that only begins another one (the eight calls of a summoner, Terrain, Boost) leaves the counting to that one.
+- **FF3, the skill of the hands**: one point for an act that reached somebody (a blow or a spell chosen from the menu), or that is Defend, Jump, Throw, Terrain, Boost or a thing; 33 points a level, 33 a fight at most. **Both hands learn the same, whichever struck.** The program asks whether the answer names a hand, but every answer is of the kind that could.
+- FF3, songs: a Bard gets Minuet, Elegy and Requiem at the job levels 10, 20 and 30, the only three rows of the table.
+- **FF4**: 107 rows by level. Neither FF3 nor FF4 looks whether the spell is there already (the test compares objects, and a new one is never the old one): MEDIUM that a double can come about.
+- **FF5, jobs**: the rows of the job between its level before the fight and after it. **Blue magic**: whoever has the ability Learn learns each spell of that kind that an enemy used on it without missing. Some spells of monsters stand for another number (`BlueMagicData`).
+- **FF6, by level**: 60 rows for five jobs, at once whole (100 hundredths). **Espers**: rate × magic points of the fight. **Things worn**: nine of them, 1 or 5 × magic points, from a list in the program that agrees with the table; not for Gogo and Umaro. Who learns a first spell that way gets the command Magic.
+- **FF6, dances**: a dance is learned by a fight on its ground (50 rows). **Lores**: the act is marked when Strago is there and no condition keeps him from seeing it; then the routine asks of each member whether it has ability 74. That is the number of *Learn* in FF5, and in FF6 it is Float. How Strago passes that test was not found out (open).
+- FF1 has nothing of the kind, FF2 [learns by doing](#doing-ff2).
 
 ## The calculator between
 
@@ -1151,7 +1195,7 @@ Not written out: who leads (`IsLeader`: FF4 to FF6, the member in the middle of 
 
 ## Open
 
-- Job levels and arm skill of FF3, ability points of FF5, learning from espers in FF6.
+- FF6: which member passes the test for lores (ability 74, there Float); Gau's rages come from a script (`LearningRampageAbility`), not from the end of the fight.
 - FF2: in `AdditionalAttack`, a piece of 330 bytes about poison, venom and the target's armour did not run, and what the attacker's small
   or toad test there is for is unknown. `isDomination` of the attack only reaches `GetAttackPoint`. `fixType`, `rank`: no effect found.
 - Not checked: the rules on the owner's PC (the tests ran in the cloud on copies of the Steam programs); the Android programs (ARM) were

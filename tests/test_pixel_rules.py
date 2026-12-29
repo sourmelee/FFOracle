@@ -254,7 +254,7 @@ class PageTests(unittest.TestCase):
                 self.assertIn(sum(spread.values()), (1, 20))
                 page.in_short(rule, spread)
                 told += 1
-        self.assertEqual(told, 105)
+        self.assertEqual(told, 121)
 
     def test_a_case_can_be_changed(self):
         from ffd.titles.pixel import rules as page

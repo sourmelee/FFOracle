@@ -1491,9 +1491,9 @@ RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<
              ('the damage of a spell', 'Last.Battle.CalcExecuteFF1::MagicExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_magic, ff1_magic_case, ff1_magic_run, lambda K, c, d: ff1_magic(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', 'Last.Battle.CalcExecuteFF1::PhysicalExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_attack, ff1_attack_case, ff1_attack_run, lambda K, c, d: ff1_attack(limits(K, c[3]), *c[:3], d))]}
 
-import pr_rules_between, pr_rules_ff5, pr_rules_ff6, pr_rules_growth, pr_rules_numbers, pr_rules_turns, pr_rules_words       # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
+import pr_rules_between, pr_rules_ff5, pr_rules_ff6, pr_rules_growth, pr_rules_learning, pr_rules_numbers, pr_rules_spoils, pr_rules_turns, pr_rules_words       # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
 RULES[5], RULES[6] = pr_rules_ff5.RULES, pr_rules_ff6.RULES
-for _part in (pr_rules_words, pr_rules_numbers, pr_rules_turns, pr_rules_growth, pr_rules_between):
+for _part in (pr_rules_words, pr_rules_numbers, pr_rules_turns, pr_rules_growth, pr_rules_between, pr_rules_spoils, pr_rules_learning):
     for _n, _more in _part.RULES.items(): RULES[_n] = RULES[_n] + _more
 
 
@@ -1539,6 +1539,13 @@ def vectors(folder, cases=40):
     return out
 
 
+def write(kept):
+    """The kept cases, a case to a line, so that a change shows as one."""
+    import json
+    with open(VECTORS, 'w', encoding='utf8', newline='\n') as f:
+        f.write('{\n' + ',\n'.join('"%s": {\n%s\n}' % (n, ',\n'.join(' %s: {"routine": %s, "numbers": %s, "cases": [\n%s\n ]}' % (json.dumps(t), json.dumps(v['routine']), json.dumps(v['numbers'], sort_keys=True), ',\n'.join('  ' + json.dumps(c) for c in v['cases'])) for t, v in sorted(rules.items()))) for n, rules in sorted(kept.items())) + '\n}\n')
+
+
 def replay(path=VECTORS):
     """The rules against the kept cases, with no game and no emulator: [(game, rule, cases, cases that differ)]."""
     import ast, json
@@ -1575,8 +1582,7 @@ def main():
         import json
         kept = json.load(open(VECTORS, encoding='utf8')) if os.path.isfile(VECTORS) else {}
         kept[str(number(q.game))] = vectors(q.game, q.vectors)
-        with open(VECTORS, 'w', encoding='utf8', newline='\n') as f:                                # a case to a line, so that a change shows as one
-            f.write('{\n' + ',\n'.join('"%s": {\n%s\n}' % (n, ',\n'.join(' %s: {"routine": %s, "numbers": %s, "cases": [\n%s\n ]}' % (json.dumps(t), json.dumps(v['routine']), json.dumps(v['numbers'], sort_keys=True), ',\n'.join('  ' + json.dumps(c) for c in v['cases'])) for t, v in sorted(rules.items()))) for n, rules in sorted(kept.items())) + '\n}\n')
+        write(kept)
         print('kept %d rules of game %d in %s' % (len(kept[str(number(q.game))]), number(q.game), VECTORS)); return 0
     if q.tell is not None: test(q.game, tell=q.tell, only=q.only); return 0
     return check(q.game, q.cases, q.only)

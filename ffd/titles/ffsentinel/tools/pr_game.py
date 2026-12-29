@@ -5,6 +5,7 @@
   python3 -B tools/pr_game.py GAME_FOLDER --tables                              the tables, with rows and columns
   python3 -B tools/pr_game.py GAME_FOLDER --table monster [--row 5]             a table, names beside the numbers (--lang ja for another language)
   python3 -B tools/pr_game.py GAME_FOLDER --columns monster                      what the columns of a table mean
+  python3 -B tools/pr_game.py GAME_FOLDER --special [LIST]                       the special cases that the program looks up by name: all lists, or the rows of one
   python3 -B tools/pr_game.py GAME_FOLDER --text MSG_JOB_NAME_01 | --find Garland
   python3 -B tools/pr_game.py GAME_FOLDER --map 20011                           a map: floors, ways, people, chests, squares that start something, scripts
   python3 -B tools/pr_game.py GAME_FOLDER --gaps                                what the words for scripts leave out
@@ -68,6 +69,11 @@ class Lines(dict):
     """{key: text} of one language; ``speaker(key)`` is who says it. A list of its own holds the speakers under the same keys."""
     who = {}
     def speaker(self, key): return self.who.get(key, '')
+
+
+#: how a key of the special cases ends, and the table its number belongs to
+SPECIAL = (('party_id', 'party'), ('ability_id', 'ability'), ('ability_ids', 'ability'), ('ability_table', 'ability'), ('ignore_magic_avoidance_ability', 'ability'), ('force_exec_ability', 'ability'), ('special_physics_ability', 'ability'), ('not_counter_ability_id', 'ability'), ('monster_id', 'monster'),
+           ('content_id', 'content'), ('item_id', 'content'), ('weapon_id', 'weapon'), ('map_id', 'map'), ('condition_type', 'condition_type'), ('condition_ids', 'condition'), ('character_status_id', 'character_status'), ('job_id', 'job'), ('foot_id', 'foot_information'), ('asset_id', 'resident'))
 
 
 class Game:
@@ -380,6 +386,26 @@ class Game:
         if not hasattr(self, '_resident'): self._resident = {r['asset_id']: r['character_id'] for r in self.data('Assets/GameAssets/Serial/Data/Misc/serial_misc_assets.json')['resident_characters'] if r['is_corps']}
         t = self.title('character_status', self._resident.get(asset), lang) if asset in self._resident else ''; return 'resident figure %d%s' % (asset, ' (%s)' % t if t else '')
 
+    def special(self):
+        """The special cases of this game: {list: whatever it holds} (words and askers in data/pr_special.json)."""
+        return self.data('Assets/GameAssets/Serial/Data/Misc/serial_misc_assets.json')
+
+    def special_rows(self, name, lang='en'):
+        """The rows of one list of special cases as [[(key, value, words)]]; what lies deeper stands with its keys joined by a dot."""
+        def words(k, v):
+            table = next((t for part, t in SPECIAL if k.split('.')[-1].endswith(part)), None)
+            if isinstance(v, bool) or not str(v).lstrip('-').isdigit() or table is None: return ''
+            v = int(v); g = self
+            if table == 'party': r = g.rows('monster_party').get(v, {}); c = collections.Counter(plain(g.title('monster', r.get('monster%d' % k), lang)) for k in range(1, 10) if r.get('monster%d' % k)); return ', '.join('%s%s' % (m, ' x %d' % n if n > 1 else '') for m, n in c.items())
+            if table == 'condition_type': return next((plain(g.title('condition', i, lang)) for i, r in g.rows('condition').items() if r['condition_type'] == v and plain(g.title('condition', i, lang))), '')
+            if table == 'resident': return g.resident(v, lang).partition('(')[2].rstrip(')')
+            return plain(g.title(table, v, lang))
+        def flat(v, at=''):
+            if isinstance(v, dict): return [x for k, w in v.items() for x in flat(w, at + '.' + k if at else k)]
+            if isinstance(v, list): return [x for i, w in enumerate(v, 1) for x in (flat(w, at) if len(v) == 1 or not isinstance(w, dict) else flat(w, '%s %d' % (at, i)))]
+            return [(at, v, words(at, v))]
+        v = self.special()[name]; return [flat(x, '' if isinstance(x, dict) else name.replace('_list', '')) for x in (v if isinstance(v, list) else [v])]
+
     def runs(self, method):
         """Whether the program has the method Class::Name (one name is spelled with a small letter in three games)."""
         c, m = method.split('::'); N = self.names; return c in N.index and m.lower() in (x.lower() for x in N.methods(N.index[c]))
@@ -548,6 +574,7 @@ def checks(G, whole=False):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('game')
     for x in ('--check', '--all', '--tables', '--rows', '--plain', '--gaps'): a.add_argument(x, action='store_true')
+    a.add_argument('--special', nargs='?', const='', metavar='LIST', help='the special cases that the programs look up: all lists, or the rows of one')
     for x in ('--table', '--columns', '--text', '--find', '--map', '--script', '--against'): a.add_argument(x)
     a.add_argument('--row', type=int); a.add_argument('--lang', default='en', choices=LANGS); q = a.parse_args(); G = Game(q.game); print(G.name)
     if q.check:
@@ -556,6 +583,14 @@ def main():
         return bad
     if q.tables:
         for t in G.tables: T = G.table(t); print('%-28s %5d rows  %s' % (t, len(T.rows), ' '.join(T.columns)))
+    if q.special is not None:
+        with open(os.path.join(HERE, '..', 'data', 'pr_special.json'), encoding='utf-8') as f: B = json.load(f)['lists']
+        have = G.special()
+        for k in ([q.special] if q.special else have):
+            e = B.get(k, {'words': 'OPEN', 'asked_by': []}); v = have[k]; print('%-42s %4s  %s' % (k, len(v) if isinstance(v, (list, dict)) else v if len(str(v)) < 5 else '...', e['words']))
+            if q.special:
+                print('asked by ' + ', '.join(e['asked_by'])); [print('  ' + ', '.join('%s %s%s' % (a, b, ' (%s)' % c if c else '') for a, b, c in row)) for row in G.special_rows(k, q.lang)]
+        return
     if q.columns:
         t = COLUMNS['tables'][q.columns]; print('%s: %s' % (q.columns, t['is']))
         for c in G.table(q.columns).columns:

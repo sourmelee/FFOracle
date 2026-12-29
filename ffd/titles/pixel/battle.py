@@ -172,12 +172,12 @@ class Rules:
         foe, row, g = self.foe(s), self.calc.g.rows("monster")[s.monster], self.calc.g
         thing = lambda i: self.calc.title("content", i) or f"content {i}"
         old = self.game.older.row("monster", s.monster) if self.game.older else None
-        drops = [thing(row[f"drop_content_id{k}"]) + (f" x {v}" if (v := row.get(f"drop_content_id{k}_value") or 1) > 1 else "") for k in range(1, 9) if row.get(f"drop_content_id{k}")]
+        drops = [f"{thing(i)}{f' x {n}' if n > 1 else ''} {100 * share:.3g} %" for (i, n), share in self.calc.leaves(s.monster).items()]
         steals = [thing(row[f"steal_content_id{k}"]) for k in range(1, 5) if row.get(f"steal_content_id{k}")]
         shown = [("Level", foe["level"]), ("HP", f"{foe['hp']:,}")] + [(WORDS.get(k, k).capitalize(), foe[k]) for k in SHOWN if foe.get(k)]
         rest = [("Experience", f"{row['exp']:,}"), ("Gil", f"{row['gill']:,}")]
         if drops:
-            rest.append((f"Leaves ({row['drop_rate']} in 100)" if row.get("drop_rate") else "Leaves", ", ".join(dict.fromkeys(drops))))
+            rest.append(("Leaves", ", ".join(drops)))
         if steals:
             rest.append(("To steal", ", ".join(dict.fromkeys(steals))))
         if old is not None:

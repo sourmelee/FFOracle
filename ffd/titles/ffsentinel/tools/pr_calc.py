@@ -249,6 +249,13 @@ class Calc:
         """A spell of a member on a monster, or on a member of the party (himself) if it heals."""
         s = self.sheet(m); return self._spell(spell, dict(s, party=True, conditions=m['conditions'], **{'job level': m['job level']}), dict(foe, party=False), targets, m)
 
+    def leaves(self, monster):
+        """{(content, how many): chance} of what a monster leaves when it falls (the draws of pr_rules_spoils.fallen_brings)."""
+        r = self.g.rows('monster')[monster]; w = [self.K['MONSTER_DROP_RATE_%d' % k] for k in range(1, 9)]; out = {}
+        for k, x in enumerate(w, 1):
+            if r['drop_content_id%d' % k] and x: at = r['drop_content_id%d' % k], r['drop_content_id%d_value' % k] or 1; out[at] = out.get(at, 0) + r['drop_rate'] / 100 * x / sum(w)
+        return {k: v for k, v in out.items() if v}
+
     def suffered(self, foe, spell, m, targets=1):
         """The same spell cast by a monster on a member."""
         s = self.sheet(m); return self._spell(spell, dict(foe, party=False), dict(s, party=True, conditions=m['conditions'], monster=False, races=[], **{'job level': m['job level']}), targets, m)
@@ -413,6 +420,7 @@ def main():
     print('%s, level %d: ' % (c.people[m['who']], m['level']) + ', '.join('%s %s' % (k, v) for k, v in c.sheet(m).items() if isinstance(v, (int, float)) and not isinstance(v, bool)))
     say = lambda what, x: print('%-34s %d to %d, %.1f in the mean; strikes %.1f %%, critical %.1f %%, %.2f blows' % (what, x.least, x.most, x.mean, 100 * x.hit, 100 * x.critical, x.blows) + ''.join('; lays %s %.1f %%' % (k, 100 * v) for k, v in x.laid.items()))
     name = c.title('monster', t['number']); say('attacks %s (HP %d)' % (name, t['hp']), tried(c.blow(m, t))); say('%s attacks' % name, tried(c.struck(t, m)))
+    left = c.leaves(t['number']); print('%-34s %s' % ('%s leaves' % name, ', '.join('%s%s %.1f %%' % (c.title('content', i), ' x %d' % n if n > 1 else '', 100 * v) for (i, n), v in left.items()) or 'nothing'))
     if q.spell: i = find({i: x for i, (x, _f) in c.spells().items()}, q.spell); say('casts ' + c.title('ability', i), tried(c.cast(m, i, t)))
     return 0
 

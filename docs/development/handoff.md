@@ -258,7 +258,8 @@ editions: `audio`, `battle`, `saved-games`. Checked on Linux (Python 3.12, Tk 8.
 list of `tools/ffsentinel_sync.py`), with their kept cases; the routines that work out an answer are done in all six games. Then (FFSentinel `8234433`) what a word does besides its answer in the older games (`pr_rules_words.py`): fifty-six rules in all. Then (FFSentinel `2386f48`) the numbers that go into a rule (`pr_rules_numbers.py`) and who acts when (`pr_rules_turns.py`): ninety-three rules. Then (FFSentinel `594f845`) how a member grows (`pr_rules_growth.py`): ninety-nine rules. The bench now walks through dictionaries, puts numbers into arrays by
 the runtime's helpers and gives the row of a condition another number than its kind; all rules of the first five games were run again and hold. Validation: `tests/test_pixel_rules.py` with the six games.
 Then (FFSentinel `0fead29`) what an act asks and what is made of the answer (`pr_rules_between.py`): 105 rules in all, step 4 is done. Next: sound, saves and packed pictures of the Pixel Remasters, then the second merge (a page for
-the rules, the sounds in Music).
+the rules, the sounds in Music). Then (FFSentinel `93dc1ec`) what a fight brings (`pr_rules_spoils.py`) and what is learned after it (`pr_rules_learning.py`): 121 rules; and `data/pr_special.json`, the words for the lists that the
+programs keep outside their tables, shown as the table `special_cases` of the Data Browser.
 
 **Unreleased, 2026-12-29: Final Fantasy IV (Nintendo DS)** (owner, 2026-12-28: "Keep going all the way ... add to FFOracle when possible"; the title after Final Fantasy III for PSP). New: `ffd/titles/ff4nds/`, edition
 `ff4-nds`, family `ff4nds`, the title `ff4-nds-save` with an optional field on the card, `_saved_nds` in `ffd/titles/__init__.py` (whose save a chip of 64 KB is). Copied from FFSentinel at 5699de8: six `ff4_nds` files, and

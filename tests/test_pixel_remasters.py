@@ -195,7 +195,8 @@ class EntryTests(unittest.TestCase):
     def test_the_readers_are_copied_whole(self):
         recorded = load_json("SOURCE.json")["files"]
         for name in ("tools/pr_bundle.py", "tools/pr_meta.py", "tools/pr_game.py", "tools/pr_media.py", "data/pr_builds.json", "data/pr_commands.json", "data/pr_columns.json", "data/pr_syscalls.json",
-                     "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "docs/games/pr-rules.md", "tools/pr_calc.py"):
+                     "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json", "docs/games/pr-rules.md", "tools/pr_calc.py", "data/pr_special.json",
+                     "tools/pr_rules_spoils.py", "tools/pr_rules_learning.py"):
             self.assertIn(name, recorded)
 
     def test_tables_without_a_game(self):
@@ -514,7 +515,19 @@ class RetailTests(unittest.TestCase):
             known = book[f"{n} Steam"]
             self.assertTrue(game.known, n)
             self.assertEqual(len(game.map_numbers), known["maps"][1], n)
-            self.assertEqual((len(game.tables.specs), sum(len(game.tables.rows(t)) for t in game.tables.specs)), tuple(known["tables"]), n)
+            own = [t for t in game.tables.specs if t != "special_cases"]
+            self.assertEqual((len(own), sum(len(game.tables.rows(t)) for t in own)), tuple(known["tables"]), n)
+
+    def test_the_special_cases_are_a_table(self):
+        lists = load_json("data/pr_special.json")["lists"]
+        for n, game in self.games.items():
+            rows = game.tables.rows("special_cases")
+            self.assertEqual({r.fields["list"] for r in rows}, {name for name, about in lists.items() if n in about["games"] and game.files.special()[name]}, n)
+            self.assertTrue(all(r.fields["what_for"] for r in rows), n)
+            self.assertTrue(any(r.links for r in rows), n)
+            for row in rows:
+                for _words, table, number in row.links:
+                    self.assertIsNotNone(game.tables.row(table, number), (n, row.name))
 
     def test_every_script_is_listed_once_and_put_in_words(self):
         for n, game in self.games.items():

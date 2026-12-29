@@ -18,7 +18,7 @@ from ..ffsentinel import load_json, tool
 TRIES = 2000
 PAGE = "docs/games/pr-rules.md"
 #: the groups of the list, and the section of FFSentinel's page that tells each rule: name of its function (one with a game's number first) -> heading
-GROUPS = ("What an act does", "The numbers that go in", "Who acts when", "How a character grows", "The calculator between")
+GROUPS = ("What an act does", "The numbers that go in", "Who acts when", "How a character grows", "The calculator between", "What a fight brings")
 TOLD = {
     "ff1_attack": "FF1: one attack with a weapon", "ff1_magic": "FF1: the damage of a spell", "ff1_recovery": "FF1: healing", "ff1_condition": "FF1: a condition laid by a spell",
     "ff1_word": "FF1: the spells told by a word", "ff2_attack": "FF2: one attack with a weapon", "ff2_adds": "FF2: the conditions that a blow adds", "ff2_hand": "FF2: the attack that a hand brings",
@@ -35,11 +35,11 @@ TOLD = {
     **{f"member_{n}": "What a member brings" for n in range(1, 7)}, "rule": "What the parts add up to", "passive_5": "What the parts add up to",
     "ambush": "How a fight begins", "escape": "Running", "turn": "The order of a turn (FF1, FF2, FF3)", "practice_2": "Doing (FF2)",
     **dict.fromkeys(("gauge_start", "gauge_limit", "wait_6"), "The gauge (FF4, FF5, FF6)"), **{f"grow_{n}": "Levels (FF1, FF3 to FF6)" for n in range(1, 7)},
-    **{f"between_{n}": "The calculator between" for n in range(1, 7)}}
+    **{f"between_{n}": "The calculator between" for n in range(1, 7)}, **dict.fromkeys(("fallen_brings", "shared"), "What a fight brings"), **{f"learns_{n}": "What a member learns" for n in range(3, 7)}}
 #: rules with one name for two things are told apart by their title
 TOLD_BY_TITLE = {"how fast the gauge fills": "The gauge (FF4, FF5, FF6)"}
 GROUP_OF = {"What a member brings": 1, "What the parts add up to": 1, "How a fight begins": 2, "Running": 2, "The order of a turn (FF1, FF2, FF3)": 2, "The gauge (FF4, FF5, FF6)": 2,
-            "Doing (FF2)": 3, "Levels (FF1, FF3 to FF6)": 3, "The calculator between": 4}
+            "Doing (FF2)": 3, "Levels (FF1, FF3 to FF6)": 3, "The calculator between": 4, "What a fight brings": 5, "What a member learns": 5}
 KINDS = {-1: "nothing taken, or a fall", 0: "a hit", 1: "a critical blow", 2: "a miss", 4: "healing"}
 #: where in an answer the amount stands, and the kind of hit; a rule that is not here answers with neither
 WHERE = {**dict.fromkeys(("ff1_attack", "ff2_attack", "ff2_magic", "ff2_recovery", "ff2_word", "ff3_attack", "ff3_magic", "ff3_throw", "ff4_attack", "ff4_magic", "ff4_word", "element", "spell"), ((0,), (1,))),
@@ -97,7 +97,7 @@ class Rule:
     def inputs(self) -> Tuple[str, ...]:
         """Names for the parts of a case; the last part, limits set otherwise, is left out by ``rows``."""
         code = self.function.__code__
-        names = [n for n in code.co_varnames[:code.co_argcount] if n not in ("K", "draw", "name")]
+        names = [n for n in code.co_varnames[:code.co_argcount] if n not in ("K", "n", "draw", "name")]
         parts = len(self.case(0)) - 1
         return tuple(names) if len(names) == parts else tuple(["what is asked", *names]) if len(names) == parts - 1 else tuple(f"part {i + 1}" for i in range(parts))
 

@@ -20,6 +20,11 @@ commit as the changelog entry.
 
 ### Added
 
+- **Pixel Remasters: what a fight brings and what is learned.** Sixteen more rules on *Rules of Battle* (121 in all): what the fallen bring, how it is shared out, and what a character learns after a fight in III (levels of a
+  job), IV (spells by level), V (ability points, Blue Magic) and VI (magic points, lores, dances, the Veldt); each run beside the Steam programs, a thousand cases a rule and more, without a difference (FFSentinel `93dc1ec`).
+  The Battle Calculator tells what a monster leaves with the chance of each.
+- **Pixel Remasters: a table `special_cases`** in the Data Browser: the 79 lists that the programs look up outside their tables (which fights end how, which monsters count as what, the Veldt's groups), each with what it is for
+  in our words, its rows with the names their numbers lead to, and the routines that ask for it.
 - **Pixel Remasters: Battle Calculator**, for all six games: a character (or class or job), a level, what is worn, a monster and a spell by name; out come the damage of an ordinary attack both ways, what the spell does,
   how often each strikes and what it lays, the numbers of both sides, what the monster leaves and its number in the first version (FFSentinel's `pr_calc.py` over the rules that were run beside the Steam programs). The
   character's own strength and the rest can be typed in, for one who took other levels or espers.

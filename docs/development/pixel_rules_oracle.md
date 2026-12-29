@@ -41,8 +41,10 @@ Beside these, in every game (FFSentinel `0fead29`):
 - **What an act asks** (`pr_rules_between.py`, the game's `CalcControllerProvider`): whether an act reaches its target at all, which routine it asks, from which column every number comes, and what is made of the
   answer. On the bench every number carries the name of its place, so the rule answers with names, not with sums. FINAL FANTASY V answers every act but a word, a condition and a fixed answer with a miss: there
   all acts are words.
+- **What a fight brings** (`pr_rules_spoils.py`): what the fallen leave, experience, gil and points, and how they are shared out among those who stand.
+- **What a member learns** (`pr_rules_learning.py`, the second half of each `StatusUpProvider`): levels of a job in FF3, spells by level in FF4, ability points and Blue Magic in FF5, magic points, lores, dances and rages in FF6.
 
-105 rules in all, and with them every routine of battle that works out a number. Not written out: who leads (`IsLeader`), several conditions laid at once. The Android programs are ARM and are not run; that their rules are the same is not tested.
+121 rules in all, and with them every routine of battle that works out a number. Not written out: who leads (`IsLeader`), several conditions laid at once. The Android programs are ARM and are not run; that their rules are the same is not tested.
 
 ## How the bench works
 

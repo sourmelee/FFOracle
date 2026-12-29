@@ -20,6 +20,10 @@ SHOWN = {"monster": ("lv", "hp", "mp", "exp", "gill", "attack", "defense", "abil
          "monster_party": ("monster1", "monster2", "monster3", "monster4", "monster5", "monster6", "battle_background_asset_id", "battle_bgm_asset_id", "not_escape", "script_name"),
          "map": ("map_name", "map_title", "area_id", "bgm_id", "monster_set_id", "required_steps_min", "required_steps_max", "script_id")}
 SURE = {None: "HIGH", "NAME": "LOW: known by its name only", "OPEN": "open"}
+#: the special cases that the programs look up outside their tables, shown as one table more
+SPECIAL = "special_cases"
+SPECIAL_COLUMNS = {"list": "the list, under the makers' name", "what_for": "what the list is for, in our words (MEDIUM; data/pr_special.json)", "case": "the row, with the names its numbers lead to",
+                   "asked_by": "the routines of the program that look into the list (HIGH)"}
 #: kinds of a column whose number is a row of the table named behind it
 THINGS = {1: "item", 2: "weapon", 3: "armor", 4: "ability", 7: "command"}
 
@@ -50,6 +54,8 @@ class PixelTables(DataContext):
         names = list(self.files.tables) if game else list(known)
         order = [t for t in FIRST if t in names] + sorted(t for t in names if t not in FIRST)
         self.specs = {t: TableSpec(t, self._label(t, known), self._shown(t)) for t in order}
+        if game and self._cases():
+            self.specs[SPECIAL] = TableSpec(SPECIAL, f"{SPECIAL}: what the program looks up outside its tables", list(SPECIAL_COLUMNS)[:3])
 
     @staticmethod
     def _label(table, known) -> str:
@@ -67,6 +73,8 @@ class PixelTables(DataContext):
 
     # ----------------------------------------------------- documentation
     def meaning(self, key, name) -> str:
+        if key == SPECIAL:
+            return SPECIAL_COLUMNS.get(name, "")
         entry = self.files.column(key, name) if self.files else None
         if name == COLUMN:
             return MEANING
@@ -106,7 +114,27 @@ class PixelTables(DataContext):
         row = self.row(key, i) if key in self.specs else None
         return row.name if row else ""
 
+    def _cases(self) -> dict:
+        """The special cases as the program keeps them; a game without that file has none."""
+        try:
+            return self.files.special()
+        except (KeyError, FileNotFoundError, AttributeError):
+            return {}
+
+    def _special(self) -> List[Row]:
+        G, plain, words, out = self.files, self.game.reader.plain, load_json("data/pr_special.json")["lists"], []
+        for name in sorted(self._cases(), key=lambda k: (words.get(k, {}).get("kind") != "battle", words.get(k, {}).get("kind", ""), k)):
+            about = words.get(name, {})
+            for cells in G.special_rows(name):
+                links = [(k.split(".")[-1].replace("_", " "), t, int(v)) for k, v, _w in cells for end, t in (("ability_id", "ability"), ("monster_id", "monster"), ("party_id", "monster_party"), ("content_id", "content"), ("map_id", "map"))
+                         if k.endswith(end) and t in self.specs and int(v) in G.rows(t)]
+                case = ", ".join(f"{k.split('.')[-1].replace('_', ' ')} {v}" + (f" ({plain(w)})" if w else "") for k, v, w in cells)
+                out.append(Row(len(out) + 1, name.replace("_", " "), "", about.get("words", ""), b"", {"list": name, "what_for": about.get("words", ""), "case": case, "asked_by": ", ".join(about.get("asked_by", ()))}, links))
+        return out
+
     def _read(self, key) -> List[Row]:
+        if key == SPECIAL:
+            return self._special()
         G, plain = self.files, self.game.reader.plain
         table = G.table(key)
         entries = {c: G.column(key, c) for c in table.columns}

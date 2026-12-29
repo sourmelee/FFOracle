@@ -433,7 +433,10 @@ class World:
             its = list(w.items(w.arg(0))); f = w.arg(1); v = int(its[0])
             for x in its[1:]: v = signed(w.invoke(f, v, int(x)))
             return v
-        self.rules['System.Linq.Enumerable::Aggregate'] = gathered; self.rules['System.Linq.Enumerable::LastOrDefault'] = lambda w, name: (list(w.items(w.arg(0))) or [0])[-1]
+        def last(w, name):
+            if 'items' in getattr(w.things.get(w.arg(0)), 'facts', {}): return (list(w.items(w.arg(0))) or [0])[-1]
+            got = list(w.items(w.arg(1)))[-1:]; w.write(w.arg(0), struct.pack('<qQ', got[0][0], int(got[0][1])) if got else bytes(16)); return w.arg(0)      # a pair, written where the first argument points
+        self.rules['System.Linq.Enumerable::Aggregate'] = gathered; self.rules['System.Linq.Enumerable::LastOrDefault'] = last
         self.rules['System.Func`2::Invoke'] = lambda w, name: w.invoke(w.arg(0), w.arg(1))
         self.rules['System.Collections.Generic.Dictionary`2::get_Values'] = lambda w, name: w.list(list(pairs(w).values()), 4 if all(isinstance(v, int) for v in pairs(w).values()) else 8)
         def filled(w, name):                                            # an array whose content stands in the source: from the block that the makers' tool put aside
@@ -506,7 +509,7 @@ class World:
         th = self.things.get(self.arg(0)); known = self.P.names.index.get(kind)
         if th is None and known is not None and self.P.names.types[known][8] & 0x20 and self.arg(2) in self.things and self.arg(0) < self.P.names.types[known][17]:      # the same through the helper
             name = self.P.method_name(self.P.names.types[known][10] + self.arg(0))
-            if name in self.rules: self.reg('rcx', self.arg(2)); self.reg('rdx', self.arg(3)); self.target = []; return self.give(self.rules[name], name) or 0
+            if name in self.rules: [self.reg(r, v) for r, v in zip(('rcx', 'rdx', 'r8', 'r9'), [self.arg(k) for k in (2, 3, 4, 5)])]; self.target = []; return self.give(self.rules[name], name) or 0
         if th is not None and known is not None and self.P.names.types[known][8] & 0x20:              # a question of an interface of the game: by its name, which a rule has to answer
             row = self.P.names.types[known]; name = self.P.method_name(row[10] + self.arg(2)) if self.arg(2) < row[17] else None
             if name in self.rules:
@@ -519,6 +522,8 @@ class World:
         return None
 
     def _walked(self, k, at=0):
+        if k == 1 and self.arg(at) not in self.things and 'step' in getattr(self.things.get(self.arg(at + 1)), 'facts', ()):      # a pair is too wide for a register: where to write it comes first
+            f = self.things[self.arg(at + 1)].facts; one = f['items'][f['step']]; self.write(self.arg(at), struct.pack('<qQ', one[0], int(one[1]))); return self.arg(at)
         f = self.things[self.arg(at)].facts
         if k == 0: f['step'] += 1; return f['step'] < len(f['items'])
         return int(f['items'][f['step']]) if k == 1 else 0

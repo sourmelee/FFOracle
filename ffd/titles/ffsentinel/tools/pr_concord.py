@@ -6,6 +6,7 @@
   python3 -B tools/pr_concord.py GAME_FOLDER --older ANALYSIS_FOLDER --check          every pair measured again from the files of both
   python3 -B tools/pr_concord.py GAME_FOLDER --older ANALYSIS_FOLDER --changed monsters   what is different, row by row; --later: beside the later version that the numbers come from (FF1 to FF4)
   python3 -B tools/pr_concord.py GAME_FOLDER --older ANALYSIS_FOLDER --chests         the chests of paired maps: same content, another one, gone, new
+  python3 -B tools/pr_concord.py GAME_FOLDER --older ANALYSIS_FOLDER --left --taught  what monsters leave and what can be stolen; what is learned (FF4 to FF6), and at what price
   python3 -B tools/pr_concord.py GAME_FOLDER --older ANALYSIS_FOLDER --line E0008_00_155_a_10    a line of the Pixel Remaster and the old message it comes from
 
 GAME_FOLDER is a Pixel Remaster (Steam or Android), ANALYSIS_FOLDER the folder with ff1/nes, ff4/snes and so on; the first Japanese version of each game leads.
@@ -756,10 +757,93 @@ def summary():
         m = pairs(int(n), 'maps'); print('  %-9s %4d floors on %d of %d old maps (%s)' % ('maps', len(m), len({v[0] for v in m.values()}), b['maps']['rows'], ', '.join('%d %s' % (sum(v[3] == g for v in m.values()), w) for g, w in (('H', 'HIGH'), ('M', 'MEDIUM'), ('L', 'LOW')))))
 
 
+def left_behind(n, g, older):
+    """What monsters leave and what can be stolen from them, beside the version that the numbers come from: [(what, rows equal, rows compared)], and what differs [(monster, words)]."""
+    new = g.rows('monster'); first = lambda: OLD[n](os.path.join(older, FIRST[n])); things = pairs(n, 'items'); met = pairs(n, 'monsters'); name = lambda c: New(g)._name('content', c, 'en') if c else 'nothing'; count = collections.OrderedDict(); other = []
+    drop = lambda b, k: new[b]['drop_content_id%d' % k]; steal = lambda b, k: new[b]['steal_content_id%d' % k]
+    def note(what, same): v = count.setdefault(what, [0, 0]); v[0] += bool(same); v[1] += 1; return same
+    if n == 1:
+        d = Dawn(os.path.join(older, Dawn.PATH), New(g)); plain = lambda s: re.sub(r'[^a-z0-9]', '', re.sub('<[^>]*>', '', s).lower())
+        for b, (_name, r) in d.monsters().items():
+            note('chance (Dawn of Souls)', r['drop_chance'] == new[b]['drop_rate']); was = plain(d.r.named(('items', 'weapons', 'armour')[r['drop_kind'] - 1], r['drop'])) if r['drop_kind'] else ''
+            if was and not note('thing (Dawn of Souls)', was == plain(name(drop(b, 1)))): other.append((b, '%s > %s' % (was, name(drop(b, 1)))))
+    if n == 2:
+        r = first().r
+        for a, b in met.items():
+            for k, v in enumerate(r.row('rewards', r.row('rewards_of', a)['row']).values(), 1):
+                if v >= 0xF0: note('sum of gil, half as much again', drop(b, k) == 1 and new[b]['drop_content_id%d_value' % k] == r.gil(v & 15) * 3 // 2)
+                elif v and not note('thing', things.get(v) == drop(b, k)): other.append((b, 'place %d: %s' % (k, name(drop(b, k)))))
+    if n == 3:
+        d = Remake3(os.path.join(older, Remake3.PATH), New(g))
+        with open(os.path.join(HERE, '..', 'data', 'ff3_editions.json'), encoding='utf-8') as f: to = json.load(f)['things']['to']
+        own = {v: things[i] for i, v in enumerate(to) if v and i in things}; table = {r['number']: r for r in d.g.table('drop_item_table')}
+        for b, (_name, r) in d.monsters().items():
+            if b not in new or r['drop_table'] not in table: continue
+            note('chance (DS)', r['drop_percent'] == new[b]['drop_rate']); was = [own.get(table[r['drop_table']]['item_%d' % k], 0) for k in range(1, 9)]
+            note('stolen: the first four places', [steal(b, k) for k in (1, 2, 3, 4)] == [drop(b, k) for k in (1, 2, 3, 4)])
+            if not note('eight places (DS)', was == [drop(b, k) for k in range(1, 9)]): other.append((b, ', '.join(dict.fromkeys(map(name, was))) + ' > ' + ', '.join(dict.fromkeys(name(drop(b, k)) for k in range(1, 9)))))
+    if n == 4:
+        old = first().monsters()
+        for a, b in met.items():
+            r = old[a][1]; was = [things.get(v, 0) for v in r['drops']]; now = [drop(b, k) for k in (1, 2, 3, 4)]
+            if not r['drop_chance']: note('never on the cartridge: no thing in the row', not any(now)); continue
+            if not note('four places', was == now): other.append((b, 'places in another order' if sorted(was) == sorted(now) else '%s > %s' % (', '.join(map(name, was)), ', '.join(map(name, now)))))
+            note('chance 5 in a hundred is 6 now', r['drop_chance'] == 1 and new[b]['drop_rate'] == 6)
+    if n in (5, 6):
+        old = first().monsters(); none = 0 if n == 5 else 255
+        for a, b in met.items():
+            if a not in old: continue
+            r = old[a][1]
+            for what, key, now in (('stolen', 'common_steal' if n == 5 else 'steal', steal(b, 1)), ('stolen, rare', 'rare_steal' if n == 5 else 'steal_rare', steal(b, 2)), ('left, rare', 'rare_drop' if n == 5 else 'drop_rare', drop(b, 1 if n == 5 else 2)), ('left', 'drop', drop(b, 2 if n == 5 else 1))):
+                if r[key] != none and not note(what, things.get(r[key]) == now): other.append((b, '%s: %s > %s' % (what, name(things.get(r[key], 0)), name(now))))
+    return count, other
+
+
+def taught(n, g, older):
+    """What is learned and at what price, beside the cartridge (FF4 to FF6): the same form as ``left_behind``."""
+    old = OLD[n](os.path.join(older, FIRST[n])); con = g.rows('content'); rows = g.table('learning').rows; count = collections.OrderedDict(); other = []; what_of = lambda r: con[r['content_id']]['type_value']
+    def note(what, same, words=''):
+        v = count.setdefault(what, [0, 0]); v[0] += bool(same); v[1] += 1
+        if not same: other.append((what, words))
+    if n == 4:
+        spells = pairs(4, 'spells'); jobs = collections.defaultdict(set)
+        for r in rows: jobs[r['job_id']].add((r['value1'], what_of(r)))
+        for k in range(13):
+            was = {(level, spells.get(v)) for level, v in old.r.learned(k)}
+            if was:
+                j = max(jobs, key=lambda j: len(was & jobs[j]))
+                for level, v in sorted(was): note('spells by level', (level, v) in jobs[j], '%s, %s: level %d > %s' % (New(g)._name('job', j, 'en'), New(g)._name('ability', v, 'en'), level, [a for a, b in jobs[j] if b == v]))
+    if n == 5:
+        jobs = pairs(5, 'jobs'); price = collections.defaultdict(dict); at = 0; has = collections.Counter(r['job_id'] for r in rows); fights = pairs(5, 'fights'); parties = g.rows('monster_party')
+        for r in g.table('exp_table').rows:
+            if r['type_id'] == 101: price[r['group_id']][r['lv']] = r['total_exp']
+        for j in range(22):
+            many = bytes(old.r.row('abp_counts', j))[0]; t = [0, *(price[jobs[j]][k] for k in sorted(price[jobs[j]]))]; note('lessons of a job', many == has[jobs[j]] == len(t) - 1)
+            for k in range(many): v = old.row('abp_lists', at + k)['abp']; note('ability points for a lesson', v == t[k + 1] - t[k], '%s, lesson %d: %d > %d' % (New(g)._name('job', jobs[j], 'en'), k + 1, v, t[k + 1] - t[k]))
+            at += many
+        for a, b in fights.items():
+            if a < 512 and b in parties: note('ability points of a fight', old.row('formations', a)['abp'] == parties[b]['get_ap'])
+    if n == 6:
+        spells, things, fights = (pairs(6, k) for k in ('spells', 'items', 'fights')); parties = g.rows('monster_party'); espers = collections.defaultdict(dict); level = collections.defaultdict(set); gear = {(r['value1'], what_of(r), r['value2']) for r in rows if r['type_id'] == 4}
+        for r in rows:
+            if r['type_id'] == 2: espers[r['value1']][what_of(r)] = r['value2']
+            if r['type_id'] == 1: level[r['job_id']].add((r['value1'], what_of(r)))
+        for i in range(27): e = old.row('espers', i); was = {spells.get(e['spell_%d' % k]): e['rate_%d' % k] for k in range(1, 6) if e['spell_%d' % k] != 255}; note('lessons of an esper', was in espers.values(), str(i))
+        for t, j in (('natural_magic_1', 1), ('natural_magic_2', 7)):
+            for i in range(16): v = old.row(t, i); note('spells by level', v['level'] == 1 or (v['level'], spells.get(v['spell'])) in level[j] , '%s %d' % (t, i))
+        for t, j in (('bushido_levels', 3), ('blitz_levels', 6)):
+            for i in range(8): v = old.row(t, i)['level']; note('levels of Bushido and Blitz', v in {a for a, _b in level[j]}, '%s %d' % (t, v))
+        for i, (_name, v) in old.items().items():
+            if v['teach_rate']: note('lessons of things worn', (things.get(i), spells.get(v['teach']), v['teach_rate']) in gear, str(i))
+        for a, b in fights.items():
+            if a < 512 and b in parties: note('magic points of a fight', old.row('magic_points', a)['points'] == parties[b]['get_value'])
+    return count, other
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('game', nargs='?'); a.add_argument('--older', metavar='ANALYSIS_FOLDER')
     a.add_argument('--check', action='store_true'); a.add_argument('--summary', action='store_true'); a.add_argument('--of', nargs=3, metavar=('GAME', 'KIND', 'NUMBER')); a.add_argument('--back', action='store_true')
-    a.add_argument('--changed', metavar='KIND', choices=('monsters', 'items', 'spells', 'jobs', 'characters')); a.add_argument('--later', action='store_true'); a.add_argument('--line', metavar='NAME'); a.add_argument('--chests', action='store_true'); a = a.parse_args()
+    a.add_argument('--changed', metavar='KIND', choices=('monsters', 'items', 'spells', 'jobs', 'characters')); a.add_argument('--later', action='store_true'); a.add_argument('--line', metavar='NAME'); a.add_argument('--chests', action='store_true'); a.add_argument('--left', action='store_true'); a.add_argument('--taught', action='store_true'); a = a.parse_args()
     if a.summary or not (a.game or a.of): return summary()
     if a.of:
         n, kind, i = int(a.of[0]), a.of[1], a.of[2]; p = pairs(n, kind)
@@ -769,6 +853,12 @@ def main():
     if not a.older: sys.exit('--older: the folder with the older versions')
     g = pr_game.Game(a.game); n = g.number
     if a.check: sys.exit(0 if check(g, n, a.older) else 1)
+    for wanted, tell in ((a.left, left_behind), (a.taught and n > 3, taught)):
+        if wanted:
+            count, other = tell(n, g, a.older)
+            for k, (same, of) in count.items(): print('%-46s %4d of %4d' % (k, same, of))
+            for i, words in other: print('  %s  %s' % ('%4d %-20s' % (i, New(g)._name('monster', i, 'en')) if tell is left_behind else i, words))
+    if a.left or a.taught: return
     old, new = OLD[n](os.path.join(a.older, FIRST[n])), New(g)
     if a.line: v = spoken(n, g).get(a.line); print('%s\n%s' % (new.messages()[a.line], 'no partner' if v is None else 'old message %d (%s)\n%s' % (v[0], {'H': 'HIGH', 'M': 'MEDIUM'}[v[1]], old.messages()[v[0]])))
     if a.changed:
