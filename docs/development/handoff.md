@@ -292,7 +292,7 @@ built once on Linux with `ffmpeg` (149 MB) and passes the format's checker. Not 
 Then (owner: events first, then the PSP look; the DS remake left alone): the copy is at FFSentinel `f6422c3` with `ff4_events.py`; the concordance pairs
 messages and events, and both modules have a table `texts`. Eleven tests in `tests/test_ff4_concord.py` pass.
 Then (owner: finish IV's scenes, then V): the copy is at FFSentinel `5c1c964`; IV has 177 of 235 scenes and shops by their wares; **Final Fantasy V has
-its concordance** (`ff5_concord.py`, a fourth entry in the Tool Runner's group). Sixteen tests in that file pass. Next: V on Android, then a module of V.
+its concordance** (`ff5_concord.py`, a fourth entry in the Tool Runner's group). **Android is in V's concordance** (FFSentinel `acf8f27`): monsters, jobs, items and messages [HIGH, HIGH, MEDIUM, MEDIUM]; its magic, battles, shops, maps, events and songs are open. Seventeen tests in that file pass. Next: the rest of Android, then a module of V.
 
 **0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
 Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of

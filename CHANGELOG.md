@@ -51,6 +51,9 @@ commit as the changelog entry.
   item, spell, job, battle, shop, map, event, message or song of the Japanese cartridge as its number in the RPGe cartridge, on the PlayStation disc and in
   Advance. All 1,940 events have their script of Advance by the program's own table; dialogues stand 87 (later 90) higher there; the bosses 256 higher.
   Android is not in yet.
+  **Android** is in since FFSentinel `acf8f27`: its tables are new records in another order, so rows are found by what they hold: all 384 monsters by level, HP, MP,
+  experience and gil (the bosses stand 33 higher there), the 22 jobs, 215 of 256 items by their Japanese name, and 1,633 of 2,038 messages through Advance's English words.
+  Open for Android: magic, battles, shops, maps, events, songs.
 - **Final Fantasy IV modules: maps** (FFSentinel `49577b8`): the builder writes every map in the module's map form (`maps/NAME.json` and `.map`): 495 maps
   from Advance with a sheet of their squares each, 423 from the PSP disc at 32 dots, with the members' walking figures (table `figures`) and a start on
   the town of Baron. A map drawn again from the module's own files is the reader's picture dot for dot. Doors, chests, people and a map's second level

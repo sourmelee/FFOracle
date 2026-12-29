@@ -104,6 +104,16 @@ class TestFinalFantasyV(unittest.TestCase):
         self.assertEqual(pair['calls'], [1678, 1678])
         self.assertEqual(len(set(pair['to'])), 1940)
 
+    def test_android_is_found_by_what_rows_hold(self):
+        self.assertEqual(self.c.to('monsters', 0, 'android'), [1])               # met on the way: one higher
+        self.assertEqual(self.c.to('monsters', 300, 'android'), [333])           # bosses: 33 higher
+        self.assertEqual(self.c.pair('monsters', 'android')['equal'], [384, 384])
+        self.assertEqual(self.c.to('jobs', 0, 'android'), [2])                   # its list begins with a job for testing
+        self.assertEqual(self.c.to('jobs', 21, 'android'), [1])
+        self.assertEqual(self.c.pair('jobs', 'android')['by_name'], [20, 21])
+        self.assertEqual(self.c.pair('items', 'android')['equal'], [215, 256])
+        self.assertEqual(self.c.pair('messages', 'android')['equal'], [1633, 2038])
+
     def test_bosses_stand_higher_in_advance(self):
         self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])
         self.assertEqual(self.c.to('monsters', 300, 'gba-usa'), [556])

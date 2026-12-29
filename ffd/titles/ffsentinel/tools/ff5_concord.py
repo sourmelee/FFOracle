@@ -7,7 +7,7 @@
   python3 -B tools/ff5_concord.py --of events 20                   # one number of the lead version in every other version
   python3 -B tools/ff5_concord.py --of events 135 --from gba-usa   # ... counted in another version's numbers
 
-ROOT holds `Analysis/ff5/` with the folders snes, psx, gba as the owner keeps them; single files: --snes --rpge --psx --gba. The lead version is the
+ROOT holds `Analysis/ff5/` with the folders snes, psx, gba, android as the owner keeps them; single files: --snes --rpge --psx --gba --android (the folder with the files taken out of the obb). The lead version is the
 Japanese Super Famicom cartridge. The file has the form of data/ff4_concord.json (tools/ff4_concord.py reads both) and holds numbers only.
 
 Final Fantasy V is kinder to this work than IV: the PlayStation disc holds the cartridge's bytes, and Advance carries the cartridge's own numbers along (a table
@@ -26,7 +26,7 @@ EDITIONS = {'snes-japan': ('Super Famicom, Japan', 'snes', 'snes/Final Fantasy V
             'snes-rpge': ('Super Famicom with the RPGe translation', 'rpge', 'snes/Final Fantasy V.sfc'),
             'psx-usa': ('PlayStation, USA (Final Fantasy Anthology)', 'psx', 'psx/*.chd'),
             'gba-usa': ('Game Boy Advance, USA', 'gba', 'gba/*.gba'),
-            'android': ('Android 1.2.5', None, None)}
+            'android': ('Android 1.2.5 (the folder with boot_data_ad.dat and msg0.dat)', 'android', 'android/extracted_obb/ffv/raw')}
 KINDS = ('monsters', 'items', 'magic', 'jobs', 'formations', 'shops', 'maps', 'events', 'messages', 'songs')
 #: kind: the tables of schemas/ff5_snes_gba.json that hold it, one after the other
 TABLES = {'monsters': ('monsters',), 'items': ('weapons', 'armour', 'consumables'), 'magic': ('magic',), 'jobs': ('job_stats',), 'formations': ('formations',), 'shops': ('shops',), 'maps': ('map_headers',)}
@@ -97,6 +97,49 @@ def advance(lead, g, kinds):
     return {k: [n for (x, ok), n in same.items() if x == k and ok][0:1] + [sum(n for (x, _ok), n in same.items() if x == k)] for k in sorted({x for x, _ in same})}
 
 
+def android(lead, folder, kinds, g=None):
+    """Android against the cartridge: its tables are new records in another order, so rows are found by what they hold. Monsters by level, HP, MP, experience
+    and gil; jobs by their four changes of stats; items by their Japanese names; messages through Advance, whose English words Android shows page by page."""
+    import re, boot_schema, msd
+    with open(os.path.join(folder, 'boot_data_ad.dat'), 'rb') as f: boot = f.read()
+    with open(os.path.join(HERE, '..', 'schemas', 'ff5_android_boot_data_ad.json'), encoding='utf-8') as f: schema = json.load(f)
+    table = lambda name: next(x for x in boot_schema.walk(boot, schema, want=name)[1] if x['name'] == name)['rows']
+    # monsters
+    there = table('monsters'); where = {}
+    for k, m in enumerate(there): where.setdefault((m['rt_08'], m['rt_0c'], m['rt_10'], m['rt_14'], m['rt_18']), []).append(k)
+    hits = [where.get((r[31], r[8] | r[9] << 8, r[10] | r[11] << 8, r[12] | r[13] << 8, r[14] | r[15] << 8), []) for r in (lead.row('monsters', i) for i in range(384))]
+    to = []; one = 0
+    for half in (range(256), range(256, 384)):                                  # the monsters met on the way and the bosses each keep their order: one shift a half
+        shift = Counter(h[0] - i for i in half for h in [hits[i]] if len(h) == 1).most_common(1)[0][0]
+        for i in half: h = hits[i]; one += len(h) == 1; to.append(h[0] if len(h) == 1 else i + shift if i + shift in h else None)
+    kinds['monsters']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), 384], 'one_candidate': one, 'more': len(there) - 384,
+                                                'by': 'the row there with the same level, HP, MP, experience and gil; where several rows hold them, the one that keeps the shift of its half (the first 256 stand 1 higher, the bosses 33 higher)', 'confidence': 'HIGH'}
+    # jobs
+    jobs = table('jobs'); p = base.by_value([tuple(lead.row('job_stats', i)[:4]) for i in range(22)], [tuple(j['rt_20'][1:5]) for j in jobs], 'the four changes of strength, agility, vitality and magic a job brings, where both stand once')
+    plain = lambda t: re.sub(r'[\s\u3000・]', '', t or ''); there_names = [plain(j['name']) for j in jobs]; by_name = []
+    for i, n in enumerate(lead.names('jobs')):                                  # two jobs change nothing and so are not told by values: by their name
+        if p['to'][i] is None and there_names.count(plain(n)) == 1: p['to'][i] = there_names.index(plain(n)); by_name.append(i)
+    p['confidence'] = 'HIGH'; p['more'] = len(jobs) - 22; p['by_name'] = by_name; p['by'] += '; `by_name`: jobs found by their Japanese name instead'; kinds['jobs']['editions']['android'] = p
+    # items
+    names = [plain(x['name']) for x in table('items')]; count = Counter(names)
+    to = [names.index(plain(n)) if count[plain(n)] == 1 else None for n in lead.names('items')]
+    kinds['items']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), len(to)], 'more': len(names) - len(to), 'by': 'the same Japanese name, where it stands once there', 'confidence': 'MEDIUM'}
+    # messages
+    if g is not None and 'gba-usa' in kinds['messages']['editions']:
+        with open(os.path.join(folder, 'msg0.dat'), 'rb') as f: records = msd.read_table(f.read(), 0, 2)[0]
+        letters = lambda t: re.sub(r'[^A-Za-z0-9]', '', t or '').lower(); index = {}
+        for k, r in enumerate(records):
+            e = letters(r[1][0])
+            if len(e) >= 6: index.setdefault(e, k)
+        def first(text):
+            pages = [letters(re.sub(r"^\s*[A-Za-z?' ]{2,18}:\s*", '', re.sub(r'<[^>]*>', '', p))) for p in re.split(r'<c2b7>', text)]; pages = [p for p in pages if len(p) >= 6]
+            got = [index.get(p) for p in pages]
+            return next(x for x in got if x is not None) if pages and 2 * sum(x is not None for x in got) >= len(pages) else None
+        via = kinds['messages']['editions']['gba-usa']['to']; to = [first(g.text(v)) if v is not None else None for v in via]
+        kinds['messages']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), sum(v is not None for v in via)], 'more': len(records),
+                                                    'by': "through Advance: Android shows Advance's English words, a window a record and without the speaker's name; the first record whose letters are a window of the text, where half its windows or more are found. `equal` of the messages that reach Advance; `more`: all records there", 'confidence': 'MEDIUM'}
+
+
 def songs(lead_media, there, numbers):
     """How many songs under the same number share half a melody (tools/song_match.py)."""
     import song_match
@@ -113,7 +156,7 @@ def build(files, old=None):
     lead = ff5_rom.Rom(files[LEAD]); kinds = {k: {'rows': 0, 'editions': dict((old or {}).get('kinds', {}).get(k, {}).get('editions', {}))} for k in KINDS}
     for kind, tables in TABLES.items(): kinds[kind]['rows'] = sum(lead.tables[t]['count'] for t in tables)
     kinds['songs']['rows'] = SONGS
-    named = {}
+    named = {}; g = None
     if 'gba-usa' in files:
         g = ff5_rom.Rom(files['gba-usa']); named = advance(lead, g, kinds)
         import ff5_snes_media, ff5_gba_media
@@ -144,6 +187,7 @@ def build(files, old=None):
             numbers = ff5_psx.Disc(files[name]).song_numbers()
             kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [sum(x is not None for x in numbers), SONGS], 'by': "the program's own list gives each of the 72 numbers of the cartridge a song of the disc or a piece of a recording (tools/ff5_psx.py)", 'confidence': 'HIGH'}
         else: kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [SONGS, SONGS], 'by': 'the same cartridge', 'confidence': 'HIGH'}
+    if 'android' in files: android(lead, files['android'], kinds, g)
     whole = {'lead': LEAD, 'kinds': kinds}; c = Concord(whole)
     for k in KINDS:
         for name, p in kinds[k]['editions'].items():
