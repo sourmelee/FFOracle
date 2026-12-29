@@ -267,13 +267,13 @@
   "data/ff9_fields.json": "d7b5046ddbfb70b84b70900b3471bb3030d291afc79e9dd775927b10bfe65f27",
   "tools/ff9_chocobo.py": "700cd24cfb4fb27b993e10343c1c32cc1ffe5b2a02a4dd1e383bfc0c5a4861a7",
   "tools/pr_rules_between.py": "84b58dd0004474eccd6234a0f5546dc6e914ef70dd450ed3e72720a4aca44403",
-  "tools/ff4_concord.py": "f778bb92b6d2def8ad01c2f0f6dbaa12a9b2b5820352dd2d25f057c7647e88bd",
+  "tools/ff4_concord.py": "437f690911db5d41dbbf9e5391e23b73eca36b3b0ade19aede9c4da7416ef041",
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
-  "data/ff4_concord.json": "382fc5c93e3a6c10db02f34ed96ef645c5d8128ebb5d1590707c78518427b0c4",
-  "tools/ff4_module.py": "effae900280b82fd124b660987a465bdced3c4dcb54ee67bb891f46c2514d876",
+  "data/ff4_concord.json": "6bf6ae42e3909fdf71186afb80decca5aa5df83f931b989539b2e4d76b569173",
+  "tools/ff4_module.py": "e3f5406b1e71a6dfd667205987a335e068d8b5b5cc97c77ea16d7049e2ffff7c",
   "tools/module_check.py": "6fbc877ed519f148d129fc0116457f90e5b0a541a2d77f67504a152b04106dae",
   "data/module_providers.json": "ab282ffc7d4b87337677da7e1bca9fdf609c96b6858a0221808716fc11c541e4",
-  "tools/ff4_events.py": "1cf107ccedc5bc19d68e72284aeb7e0f7114d039ccebc6c1fb5e84dde4648245"
+  "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -399,12 +399,12 @@
   "data/ff9_fields.json": "3732edb2c3ce5ef692164460a7b64f2a0231d2e7",
   "tools/ff9_chocobo.py": "3732edb2c3ce5ef692164460a7b64f2a0231d2e7",
   "tools/pr_rules_between.py": "0fead29c17ef78f944bed6c4ba27f868bc3dd48a",
-  "tools/ff4_concord.py": "f6422c3d88715534ab8c9a378b215ded9f41cc6c",
+  "tools/ff4_concord.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
   "tools/song_match.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
-  "data/ff4_concord.json": "f6422c3d88715534ab8c9a378b215ded9f41cc6c",
-  "tools/ff4_module.py": "9761ff715b6ed9d49f8a2c40e147045d23e8494e",
+  "data/ff4_concord.json": "5c3f22046de29428bb2b7f266873561bef8f7260",
+  "tools/ff4_module.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
   "tools/module_check.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
   "data/module_providers.json": "f72e5463e420b77b7714c97b8497f87b0b442b52",
-  "tools/ff4_events.py": "f6422c3d88715534ab8c9a378b215ded9f41cc6c"
+  "tools/ff4_events.py": "5c3f22046de29428bb2b7f266873561bef8f7260"
  }
 }

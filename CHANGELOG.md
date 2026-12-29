@@ -34,10 +34,11 @@ commit as the changelog entry.
   monsters' pictures of your PSP disc under Advance's names and both sets of its songs (the new arrangement and the Super Famicom style) as Ogg, when
   `ffmpeg` is on the PATH. The first module is now named `ff4-advance`. The concordance knows the PSP disc's songs by the makers' names
   (`BGM_BATTLE1` is the cartridge's song 39) and its monsters by number.
-- **Final Fantasy IV: messages and events matched** (FFSentinel `f6422c3`, `ff4_events.py`): the concordance has two more kinds. A message of the
+- **Final Fantasy IV: messages and events matched** (FFSentinel `5c3f220`, `ff4_events.py`): the concordance has two more kinds. A message of the
   Japanese cartridge is told as its text in WonderSwan Color (found by its letters, 1,292 of 1,340), in Advance (through the scripts, 1,141) and on
-  the PSP disc (1,118, the same number in English, French and Japanese); 93 scenes of the cartridge name the scripts of Advance and PSP that play
-  them. Both modules now carry a table `texts`; the PSP one has the three languages.
+  the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
+  play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
+  has the three languages.
 - **Final Fantasy IV, the PSP look** (FFSentinel, `ff4_module.py`): `--look psp` also writes the faces, the members in battle, 230 walking figures, the 22
   grounds of battle and 404 sheets of 32-dot tiles of the PSP disc; both modules have a table `maps`.
 

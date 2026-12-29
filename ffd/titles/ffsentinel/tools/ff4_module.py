@@ -323,7 +323,7 @@ def check(rom, psp=None):
     return [('the checker of the format finds nothing wrong with the module', True, made),
             ('the packed tables read back the same', back is True, len(packed)),
             ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287}, T),
-            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1136}, lead),
+            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1214}, lead),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))]
 
 

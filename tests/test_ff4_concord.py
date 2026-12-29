@@ -81,6 +81,9 @@ class TestPairs(unittest.TestCase):
         self.assertEqual(self.c.back('events', 129, 'psp-usa'), 16)
         self.assertEqual(len(self.c.d['between']['gba-usa>psp-usa']['scripts']), 1192)
         self.assertIn(39, self.c.d['kinds']['events']['everywhere'])
+        self.assertIn(16, self.c.back_all('events', 150, 'gba-usa') if hasattr(self.c, 'back_all') else [self.c.back('events', 150, 'gba-usa')])
+        self.assertEqual(self.c.d['kinds']['events']['editions']['gba-usa']['equal'], [177, 235])
+        self.assertEqual(self.c.to('shops', 0, 'gba-usa'), [5])
 
 
 class TestMelodies(unittest.TestCase):

@@ -82,7 +82,7 @@ def snes_wsc(lead, texts):
 def wsc_gba(r, g):
     """({text of WonderSwan Color: text of Advance}, parts whose texts are equal in number, parts where they are not)."""
     import ff4_wsc
-    todo = []; seen = set(); cache = {}; votes = {}; same = other = 0
+    todo = []; seen = set(); cache = {}; votes = {}; same = other = 0; uneven = []
     for m in range(r.count('maps')): todo += [(r.place(x['script'], x['segment']), (y['script'], y['offset'])) for x, y in zip(r.people(m), g.people(m)) if x['segment'] and x['kind'] != 8]
     def here(p): return [a['text'] for _q, c, a, _n in r.part('event', p) if c != 0xFF and 8 <= int(r.d['event_commands']['%02X' % c].get('advance', '1000'), 16) <= 0x14 and 'text' in a]
     def there(script, offset):
@@ -112,7 +112,7 @@ def wsc_gba(r, g):
             if len(a) == len(z):
                 same += 1
                 for x, y in zip(a, z): votes.setdefault(x, Counter())[y] += 1
-            else: other += 1
+            else: other += 1; uneven.append((a, z))
         for t, i1, i2, j1, j2 in difflib.SequenceMatcher(None, [x[0] for x in A], [x[0] for x in Z], False).get_opcodes():
             if t != 'equal': continue
             for x, y in zip(A[i1:i2], Z[j1:j2]):
@@ -126,7 +126,30 @@ def wsc_gba(r, g):
                     v = x[2].get(f[0]); k = next((k for k, h in enumerate(args) if h[0] == f[0] and len(h) > 2 and h[2] == 'jump' and h[1] != 'u16x32'), None)
                     if len(f) < 3 or f[2] not in ('jump', 'script') or not v or k is None: continue
                     todo.append(((x[1] & ~0xFFFF) + v if f[1] == 'u16' else v, [g.goal(q[0], y[2][f[0]], y[2][args[k + 1][0]] if k + 1 < len(args) and 'script' in args[k + 1][0] else 0xFFFF)], True))
-    return {a: c.most_common(1)[0][0] for a, c in votes.items()}, same, other
+    sure = {a: c.most_common(1)[0][0] for a, c in votes.items()}
+    return sure, same, other, by_length(r, g, uneven, sure)
+
+
+def by_length(r, g, parts, sure):
+    """{text of WonderSwan Color: text of Advance} for parts where Advance shows more texts (it cuts a long one into several windows): the texts keep their
+    order, and each text of the handheld takes the run of Advance's texts whose letters, counted by the measure of the sure pairs, come nearest its own."""
+    size_w = lambda k: len(re.sub(r'\{[^}]*\}|\s', '', _try(lambda: r.text(k) if k < 0x10000 else r.words(r.string(k))) or ''))
+    size_g = lambda k: len(re.sub(r'\{[^}]*\}|\s', '', _try(g.text, k) or ''))
+    a = sum(size_w(x) for x in sure) or 1; rate = sum(size_g(y) for y in sure.values()) / a; out = {}
+    for A, Z in parts:
+        A = [x for x in A if x not in sure]; Z = [y for y in Z if y not in set(sure.values())]
+        if not A or len(Z) < len(A) or len(Z) > 4 * len(A): continue
+        n, m = len(A), len(Z); wa = [size_w(x) * rate for x in A]; wz = [size_g(y) for y in Z]; far = float('inf')
+        cost = [[far] * (m + 1) for _ in range(n + 1)]; back = {}; cost[0][0] = 0.0
+        for i in range(1, n + 1):
+            for j in range(i, m + 1):
+                for k in range(i - 1, j):                                     # text i takes Advance's texts k to j - 1
+                    c = cost[i - 1][k] + abs(wa[i - 1] - sum(wz[k:j]))
+                    if c < cost[i][j]: cost[i][j] = c; back[(i, j)] = k
+        if cost[n][m] == far or cost[n][m] > 0.35 * (sum(wa) + sum(wz)): continue   # the lengths must fit to within a third
+        j = m
+        for i in range(n, 0, -1): k = back[(i, j)]; out.setdefault(A[i - 1], Z[k]); j = k
+    return out
 
 
 def gba_psp(g, scripts, count=1241):
@@ -204,24 +227,66 @@ def events(j, where):
     return out
 
 
-def events_gba(g, said, to_wsc, wsc_to_gba, count=734):
-    """{script of Advance: event of the cartridge} where the script says messages of one event above all, and {event: messages of it found in Advance}."""
-    text_of = {}                                                             # text of Advance -> message of the cartridge
+def shops(j, g):
+    """[shop of Advance or None] for the 64 rows of the cartridge's shops: the one with the same wares (the first of several alike)."""
+    there = [frozenset(g.shop(i)[1]) for i in range(g.count('shops'))]; out = []
+    for i in range(64):
+        wares = frozenset(x for x in j.row('shops', i) if x != 255)
+        out.append(next((k for k, w in enumerate(there) if wares and w == wares), None))
+    return out
+
+
+def deeds(j):
+    """{event: {'battle': {formations}, 'shop': {shops}}} of the cartridge: what an event does besides talking."""
+    out = {}
+    for i in range(256):
+        d = {'battle': set(), 'shop': set()}
+        def one(raw):
+            c = raw[0]
+            if c == 0xEB:
+                q = 3
+                while q < len(raw): n = j.command_length(raw, q); one(raw[q:q + n]); q += n
+            elif c == 0xEC: d['battle'].add(raw[1])
+            elif c == 0xED: d['shop'].add(raw[1])
+        try:
+            for _p, raw in j.script_bytes(j.script_at(i))[0]: one(raw)
+        except Exception: pass
+        out[i] = d
+    return out
+
+
+def events_gba(j, g, said, to_wsc, wsc_to_gba, count=734):
+    """({script of Advance: [events of the cartridge it plays, the surest first]}, {event: the thread that found it}). Three threads: `words` (the script says
+    messages of the event: two of them, or one that no other two events say), `shared words` (it says every message of the event, which others say too), `battle` (it starts a battle that only this event starts), `shop` (it opens
+    the shop with the wares of the shop this event opens, where no other event opens it). Routines of all people are left out."""
+    text_of = {}
     for lead, w in enumerate(to_wsc):
-        if w is not None and w in wsc_to_gba: text_of.setdefault(wsc_to_gba[w], lead)
+        if w is not None and w in wsc_to_gba: text_of.setdefault(wsc_to_gba[w], []).append(lead)
     owner = {}
     for e, ms in said.items():
         for m in ms: owner.setdefault(m, []).append(e)
-    pairs = {}; found = Counter()
+    begun = starts(j); routine = {e for e, v in begun.items() if len({m for m, _ in v}) >= EVERYWHERE}; does = deeds(j); shop_there = shops(j, g)
+    fights = Counter(f for e, d in does.items() if e not in routine for f in d['battle']); sells = Counter(x for e, d in does.items() if e not in routine for x in d['shop'])
+    by_fight = {f: e for e, d in does.items() if e not in routine for f in d['battle'] if fights[f] == 1}
+    by_shop = {shop_there[x]: e for e, d in does.items() if e not in routine for x in d['shop'] if sells[x] == 1 and shop_there[x] is not None}
+    groups = {}; thread = {}
     for s in range(1, count + 1):
-        votes = Counter()
-        for _q, _c, a in g.script(s)[0]:
-            m = text_of.get(a.get('text'))
-            for e in owner.get(m, ()): votes[e] += 1
-        if votes:
-            e, n = votes.most_common(1)[0]
-            if 2 * n >= sum(votes.values()): pairs[s] = e; found[e] += n
-    return pairs, dict(found)
+        votes = Counter(); told = {}; here = set()
+        for _q, c, a in g.script(s)[0]:
+            for m in text_of.get(a.get('text'), ()):
+                here.add(m)
+                for e in owner.get(m, ()): votes[e] += 1.0 / len(owner[m])
+            if c == 0x7F and a.get('formation') in by_fight: told[by_fight[a['formation']]] = 'battle'
+            if c == 0x71 and a.get('shop') in by_shop: told[by_shop[a['shop']]] = 'shop'
+        found = [e for e, n in votes.most_common() if n >= 0.5]
+        for e in found: thread.setdefault(e, 'words')
+        for e in votes:                                                       # events that say one and the same line: the script that says all an event says plays it too
+            if e not in found and said[e] <= here: found.append(e); thread.setdefault(e, 'shared words')
+        for e, how in told.items():
+            if e not in found: found.append(e)
+            thread.setdefault(e, how)
+        if found: groups[s] = found
+    return groups, thread
 
 
 def main():
@@ -232,7 +297,7 @@ def main():
     if not (a.snes and a.wsc and a.gba): ap.error('--snes, --wsc and --gba are needed')
     import ff4_rom, ff4_wsc, ff4_gba
     j, w, g = ff4_rom.Rom(a.snes), ff4_wsc.Rom(a.wsc), ff4_gba.Rom(a.gba)
-    lead, where = lead_messages(j); wg, same, other = wsc_gba(w, g); texts = wsc_texts(w, wg); to, how = snes_wsc(lead, texts)
+    lead, where = lead_messages(j); sure, same, other, likely = wsc_gba(w, g); wg = {**likely, **sure}; texts = wsc_texts(w, wg); to, how = snes_wsc(lead, texts)
     sp = tp = {}
     if a.psp:
         import ff4_psp
@@ -240,13 +305,14 @@ def main():
     if a.message is not None:
         x = to[a.message]; y = wg.get(x); z = tp.get(y)
         print('cartridge %d\nWonderSwan Color %s\nAdvance %s\nPSP %s' % (a.message, x, y, z)); return 0
-    said = events(j, where); pairs, found = events_gba(g, said, to, wg)
+    said = events(j, where); groups, thread = events_gba(j, g, said, to, wg)
     found_all = sum(v is not None for v in to); reach = sum(v is not None and v in wg for v in to)
     print('messages of the cartridge: %d, %d long enough to tell; in WonderSwan Color %d (%d the same letters, %d inside a text, %d by pages)' % (len(lead), how['long'], found_all, how.get('same', 0), how.get('inside', 0), how.get('pages', 0)))
-    print('texts of WonderSwan Color with their text of Advance: %d (%d parts of scripts with texts equal in number, %d not); messages of the cartridge that reach Advance: %d' % (len(wg), same, other, reach))
+    print('texts of WonderSwan Color with their text of Advance: %d (%d parts of scripts with texts equal in number, %d not: %d more texts by their length); messages of the cartridge that reach Advance: %d' % (len(sure), same, other, len(wg) - len(sure), reach))
     if a.psp: print('scripts of Advance with their script of PSP: %d of 1241; texts: %d; messages of the cartridge that reach PSP: %d' % (len(sp), len(tp), sum(v is not None and wg.get(v) in tp for v in to)))
-    talk = [e for e, ms in said.items() if ms]; routines = sum(len({m for m, _ in v}) >= EVERYWHERE for v in starts(j).values())
-    print('events of the cartridge: %d are routines of all people; %d of the others show a message; with scripts of Advance: %d (%d scripts)' % (routines, len(talk), len(set(pairs.values())), len(pairs)))
+    routines = {e for e, v in starts(j).items() if len({m for m, _ in v}) >= EVERYWHERE}; scenes = [e for e in range(256) if e not in routines]; how = Counter(thread.values())
+    print('events of the cartridge: %d are routines of all people; of the other %d, %d show a message; found in scripts of Advance: %d (%d by words, %d by words they share, %d by a battle, %d by a shop), in %d scripts' % (len(routines), len(scenes), sum(bool(said[e]) for e in scenes), len(thread), how['words'], how['shared words'], how['battle'], how['shop'], len(groups)))
+    print('shops of the cartridge with the same wares in Advance: %d of %d that sell something' % (sum(v is not None for v in shops(j, g)), sum(any(x != 255 for x in j.row('shops', i)) for i in range(64))))
     return 0
 
 

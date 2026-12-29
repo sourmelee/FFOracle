@@ -10,7 +10,7 @@
 ROOT holds `Analysis/ff4/` with the folders snes, psx, wsc, gba, imode, s-appli, nds as the owner keeps them; single files: --snes --easy --usa --psx
 --wsc --gba --phone (several) --nds. The lead version is the Japanese Super Famicom cartridge: every other number is told as a number of it.
 
-A pair is one of four kinds. `same`: the first N rows have the lead's numbers, shown by the values that are equal. `to`: a list, lead number ->
+A pair is one of five kinds. `groups`: number there -> several of the lead, the surest first (a script that plays several events). `same`: the first N rows have the lead's numbers, shown by the values that are equal. `to`: a list, lead number ->
 number there. `from`: number there -> lead number (when several of a version are one of the lead). `file`: the pairs already stand in another
 data file of this repository and are read from there. `between` holds pairs of two versions that the lead has no number for (Advance's scripts
 and texts on the PSP disc). The file holds numbers and names of the owner's files only. Evidence: docs/games/ff4-concord.md.
@@ -33,7 +33,7 @@ EDITIONS = {                                                                  # 
     'psp-usa': ('PSP, The Complete Collection, USA', 'psp', 'psp/PAC0.BIN'),
     'nds-usa': ('Nintendo DS, USA (the 3D remake)', 'nds', 'nds/*.nds'),
 }
-KINDS = ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'messages', 'events')
+KINDS = ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'messages', 'events', 'shops')
 SONGS = range(1, 56)                                                          # the songs of the cartridge; 0 is silence, what follows 55 is sounds
 SURE, LIKELY = 0.5, 0.25                                                      # share of a melody two songs must have in common: HIGH, MEDIUM
 
@@ -62,6 +62,10 @@ class Concord:
             p = self.pair(kind, edition); fwd, rev = {}, {}
             if 'to' in p: rev = None; fwd = {i: [v] for i, v in enumerate(p['to']) if v is not None}
             elif 'from' in p: rev = {(int(k) if k.lstrip('-').isdigit() else k): v for k, v in p['from'].items()}
+            elif 'groups' in p:                                                                  # one there plays several of the lead: the first is the surest
+                rev = {(int(k) if k.lstrip('-').isdigit() else k): v[0] for k, v in p['groups'].items()}
+                for k, v in p['groups'].items():
+                    for x in v: fwd.setdefault(x, []).append(int(k) if k.lstrip('-').isdigit() else k)
             elif 'file' in p:
                 raw = other(p['file']); via = p.get('via')
                 if p.get('reads') == 'to': rev = None; fwd = {i: [v] for i, v in enumerate(raw['to'] if isinstance(raw, dict) else raw) if v is not None}
@@ -79,7 +83,7 @@ class Concord:
                         if via: v, k = k, v                                                      # the file tells number of `via` -> name there
                         rev[k] = v
                     if via: rev = {k: self.back(kind, v, via) for k, v in rev.items() if self.back(kind, v, via) is not None}
-            if rev is not None:
+            if rev is not None and 'groups' not in p:
                 for k, v in rev.items(): fwd.setdefault(v, []).append(k)
             elif rev is None: rev = {x: i for i, v in fwd.items() for x in v}
             self._files[key] = (fwd, rev)
@@ -349,22 +353,23 @@ def build(files, old=None):
     between = dict((old or {}).get('between', {}))
     if 'wsc-japan' in E and 'gba-usa' in E:                                    # what is said, and the events that say it (tools/ff4_events.py)
         import ff4_events as V
-        j, w, g = lead.r, E['wsc-japan'].r, E['gba-usa'].r; texts, where = V.lead_messages(j); wg, parts, uneven = V.wsc_gba(w, g); to, how = V.snes_wsc(texts, V.wsc_texts(w, wg))
+        j, w, g = lead.r, E['wsc-japan'].r, E['gba-usa'].r; texts, where = V.lead_messages(j); sure, parts, uneven, likely = V.wsc_gba(w, g); wg = {**likely, **sure}; to, how = V.snes_wsc(texts, V.wsc_texts(w, wg))
         kinds['messages']['rows'] = len(texts); kinds['events']['rows'] = 256; m = kinds['messages']['editions']; found = sum(v is not None for v in to)
         m['wsc-japan'] = {'to': to, 'equal': [found, how['long']], 'by': 'the same Japanese letters, names and marks left out (%d), inside a longer text (%d) or page by page (%d); `equal` of the messages long enough to tell. A number of 65536 or more is the place of a text the scripts name by its place' % (how.get('same', 0), how.get('inside', 0), how.get('pages', 0)), 'confidence': 'HIGH'}
-        m['gba-usa'] = {'to': [wg.get(v) if v is not None else None for v in to], 'equal': [sum(v is not None and v in wg for v in to), found],
-                        'by': "through WonderSwan Color: the scripts of the same person of the same map, followed along the jumps and the scripts they hand on; %d parts show texts equal in number and are paired in their order, %d do not and are left. `equal` of the messages found in WonderSwan Color" % (parts, uneven), 'confidence': 'HIGH'}
-        said = V.events(j, where); pairs, _found = V.events_gba(g, said, to, wg); talk = sum(bool(v) for v in said.values())
-        everywhere = sorted(e for e, v in V.starts(j).items() if len({x for x, _ in v}) >= V.EVERYWHERE)
-        kinds['events']['everywhere'] = everywhere
-        kinds['events']['editions']['gba-usa'] = {'from': {str(k): v for k, v in pairs.items()}, 'equal': [len(set(pairs.values())), talk],
-                                                  'by': 'a script of Advance belongs to the event whose messages it says above all (half or more of those it says); `equal` of the events that show a message of their own. `everywhere`: routines of all people, left out', 'confidence': 'MEDIUM'}
+        m['gba-usa'] = {'to': [wg.get(v) if v is not None else None for v in to], 'equal': [sum(v is not None and v in sure for v in to), found], 'likely': [n for n, v in enumerate(to) if v is not None and v in likely and v not in sure],
+                        'by': "through WonderSwan Color: the scripts of the same person of the same map, followed along the jumps and the scripts they hand on; %d parts show texts equal in number and are paired in their order; in %d parts Advance shows more texts, and those are laid beside each other by their length (`likely`). `equal` of the messages found in WonderSwan Color" % (parts, uneven), 'confidence': 'HIGH'}
+        said = V.events(j, where); groups, thread = V.events_gba(j, g, said, to, wg); everywhere = sorted(e for e, v in V.starts(j).items() if len({x for x, _ in v}) >= V.EVERYWHERE)
+        kinds['events']['everywhere'] = everywhere; kinds['events']['found_by'] = {t: sorted(e for e, x in thread.items() if x == t) for t in sorted(set(thread.values()))}
+        kinds['events']['editions']['gba-usa'] = {'groups': {str(k): v for k, v in groups.items()}, 'equal': [len(thread), 256 - len(everywhere)],
+                                                  'by': 'a script of Advance plays the events whose messages it says (two of them, or one that no other two events say; or all an event says), or whose battle or shop only that event has; `equal` of the events that are not routines of all people (`everywhere`). `found_by` says which thread found each', 'confidence': 'MEDIUM'}
+        shop = V.shops(j, g); kinds['shops']['rows'] = 64
+        kinds['shops']['editions']['gba-usa'] = {'to': shop, 'equal': [sum(v is not None for v in shop), sum(any(x != 255 for x in j.row('shops', i)) for i in range(64))], 'by': 'the shop with the same wares (items have the same numbers); `equal` of the rows that sell something', 'confidence': 'HIGH'}
         if psp:
             import ff4_psp
             sp, tp = V.gba_psp(g, ff4_psp.Scripts(psp.a)); between['gba-usa>psp-usa'] = {'scripts': {str(k): v for k, v in sp.items()}, 'texts': {str(k): v for k, v in tp.items()}}
-            m['psp-usa'] = {'to': [tp.get(wg.get(v)) if v is not None else None for v in to], 'equal': [sum(v is not None and wg.get(v) in tp for v in to), m['gba-usa']['equal'][0]],
+            m['psp-usa'] = {'to': [tp.get(wg.get(v)) if v is not None else None for v in to], 'equal': [sum(v is not None and wg.get(v) in tp for v in to), sum(v is not None and v in wg for v in to)],
                             'by': "through Advance: the disc holds Advance's scripts renumbered (%d of 1241 laid beside each other in their order), texts paired command by command (%d); the same number in English, French and Japanese. `equal` of the messages found in Advance" % (len(sp), len(tp)), 'confidence': 'HIGH'}
-            kinds['events']['editions']['psp-usa'] = {'from': {str(sp[k]): v for k, v in pairs.items() if k in sp}, 'equal': [len({v for k, v in pairs.items() if k in sp}), len(set(pairs.values()))], 'by': "the script of the disc that is Advance's; `equal` of the events found in Advance", 'confidence': 'MEDIUM'}
+            kinds['events']['editions']['psp-usa'] = {'groups': {str(sp[k]): v for k, v in groups.items() if k in sp}, 'equal': [len({e for k, v in groups.items() if k in sp for e in v}), len(thread)], 'by': "the script of the disc that is Advance's; `equal` of the events found in Advance", 'confidence': 'MEDIUM'}
     whole = {'lead': LEAD, 'kinds': kinds}; c = Concord(whole)
     for k in KINDS:
         for name, p in kinds[k]['editions'].items():
@@ -388,7 +393,7 @@ def summary(d):
     for k, kind in d['kinds'].items():
         print('%s (%d of the lead)' % (k, kind['rows']))
         for name, p in kind['editions'].items():
-            how = 'same numbers, %d' % p['same'] if 'same' in p else 'list' if 'to' in p else 'by ' + p['file'] if 'file' in p else 'from'
+            how = 'same numbers, %d' % p['same'] if 'same' in p else 'list' if 'to' in p else 'by ' + p['file'] if 'file' in p else 'groups' if 'groups' in p else 'from'
             print('  %-12s %-6s %4d of %-4d %s%s%s%s' % (name, p['confidence'], *p['equal'], how, ', %d more there' % p['more'] if p.get('more') else '', ', %d likely' % len(p['likely']) if p.get('likely') else '',
                                                        ', %d of the lead have a partner' % p['paired'] if 'paired' in p else ''))
 

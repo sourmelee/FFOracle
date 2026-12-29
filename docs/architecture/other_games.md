@@ -376,7 +376,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   from the PSP disc, whose own tables lie in an encrypted program and are not read [HIGH, with `FF4_PSP_FOLDER`; Ogg needs `ffmpeg`].
 - **`ff4_events.py`** adds the kinds `messages` and `events` to the concordance: the cartridge's messages in WonderSwan Color by their
   letters (1,292 of 1,340), in Advance through the scripts (1,141) and on the PSP disc (1,118; `between` holds all 1,192 pairs of scripts
-  and 2,653 of texts of Advance and PSP) [HIGH]; 93 of 168 scenes in Advance's scripts [MEDIUM]. Both modules carry `texts`.
+  and 2,653 of texts of Advance and PSP) [HIGH]; 177 of 235 scenes in Advance's scripts, a script playing several (`groups`) [MEDIUM];
+  31 shops by their wares. Both modules carry `texts`. (FFSentinel `5c3f220`; the numbers of this bullet were 1,141, 1,118 and 93 before.)
 - **`module_check.py`** with `data/module_providers.json`: the format `module/1` (FFSentinel `docs/modules/format.md`).
 
 The built module is the user's game and stays out of every repository: the builder refuses a folder inside one.
