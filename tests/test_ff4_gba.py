@@ -168,7 +168,7 @@ class RetailTests(unittest.TestCase):
         for table in ("levels", "learned", "world_encounters", "formations", "chests", "map_headers", "characters"):
             pairs = [both.check_row(table, p) for p in both.table(table) if p.a is not None and p.b is not None]
             found[table] = len(pairs), sum(p.state == "different" for p in pairs)
-        self.assertEqual(found, {"levels": (832, 0), "learned": (107, 0), "world_encounters": (81, 0), "formations": (512, 4), "chests": (390, 13), "map_headers": (306, 0), "characters": (14, 3)})
+        self.assertEqual(found, {"levels": (832, 0), "learned": (184, 0), "world_encounters": (81, 0), "formations": (512, 4), "chests": (390, 13), "map_headers": (306, 0), "characters": (14, 3)})
         self.assertEqual(sum(p.a is not None and p.b is not None for p in both.pictures("maps")), 309)
 
 

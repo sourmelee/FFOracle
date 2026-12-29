@@ -49,6 +49,10 @@ class Side:
     def __init__(self, key, label):
         self.key, self.label = key, label
 
+    def beside(self, other) -> "Side":
+        """This edition as it is laid beside ``other``: itself, or one that says the same in the other's numbers."""
+        return self
+
     # ---------------------------------------------------------- tables
     tables = None                          # DataContext
 
@@ -240,6 +244,9 @@ class Ff4Side(RomSide):
     def shared_key(self, table, row):
         return (row.fields["map"], row.fields["x"], row.fields["y"]) if table == "chests" else row.id
 
+    def beside(self, other):
+        return Ff4In3dNumbers(self, other) if isinstance(other, Ff4RemakeSide) else self
+
 
 class Ff4AdvanceSide(RomSide):
     """The Advance version numbers monsters, items, spells and formations like the cartridge and the phones, but not its maps, members and chests.
@@ -292,6 +299,9 @@ class Ff4AdvanceSide(RomSide):
             world = self.source.rom.AREAS[row.id // 100]
             fields.update(x=(fields["x"] - world[1]) % (32 * world[3]), y=(fields["y"] - world[2]) % (32 * world[3]))
         return fields, links
+
+    def beside(self, other):
+        return Ff4In3dNumbers(self, other) if isinstance(other, Ff4RemakeSide) else self
 
     @cached_property
     def _cartridge(self) -> dict:
@@ -1512,9 +1522,165 @@ class Ff3FamicomSide(RomSide):
         return self.MEANINGS.get(name, "")
 
 
+class Ff4RemakeSide(RemakeSide):
+    """Final Fantasy IV in 3D, on Nintendo DS. The older editions are put into its numbers (``Ff4In3dNumbers``); beside the others only texts can be matched."""
+    numbers = event_code = event_operands = "ff4 remake"
+    WORDS = "All text"
+    LISTS = {"battle": "Battle", "item": "Things and their descriptions", "ability": "Spells and abilities", "menu": "Menus", "common": "Words used everywhere"}
+
+    def table_list(self):
+        return {**RomSide.table_list(self), "members_by_level": MEMBERS_BY_LEVEL, "learned_by_level": LEARNED_BY_LEVEL, **PLACE_TABLES}
+
+    @cached_property
+    def _new(self):
+        return tool("ff4_editions").New(self.source.map_reader)
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        if table in PLACE_TABLES:
+            things, monsters = self.source.reader.names(), self.source.reader.monster_names()
+            return place_rows(table, getattr(self._new, table.partition("_")[0])(), self._new.place, (monsters if table == "battles_by_place" else things).get)
+        if table == "members_by_level":
+            pairs = tool("ff4_editions")
+            return member_rows({who: {level: rows[level - 1] for level in pairs.LEVELS} for who, rows in self._new.members().items()}, self.source.tables.members)
+        if table == "learned_by_level":
+            return learned_rows(self._new.learned(), self.source.tables.members, self.source.reader.names().get)
+        return RomSide.rows(self, table)
+
+    @cached_property
+    def _texts(self) -> Dict[str, Dict[int, str]]:
+        """List -> number -> text, in English; every map's words together."""
+        out = {label: {} for label in self.text_kinds}
+        for label, (_file, language, folder) in self.source.text_files.items():
+            if language != "english":
+                continue
+            known = next((name for word, name in self.LISTS.items() if label.startswith(f"babil_{word}:")), None if label.startswith("babil_") else self.WORDS)
+            for line in self.source.texts()[label]() if known else ():
+                out[known][len(out[known])] = line[0][0]
+        return out
+
+
+class Ff4In3dNumbers(Side):
+    """The cartridge of Final Fantasy IV (Super Famicom, PlayStation) or the Advance version beside the 3D remake: only tables, under the keys, numbers and
+    field names of the remake. Which number is which is FFSentinel's ``data/ff4_editions.json``; what has no partner keeps its own number, negative. What the
+    games store in unlike forms is not laid side by side: the numbers of a blow, the power of a spell, what monsters leave."""
+    numbers = "ff4 remake"
+    has = ("tables",)
+    LABELS = {"monster_parameter": "Monsters", "weapons": "Weapons", "armour": "Armour", "items": "Things", "rare_items": "Key items and keepsakes", "magic_parameter": "Magic: numbers"}
+    MEANINGS = {"who": "who may use it: the older game's jobs as members of the remake", "weak": "the elements that both games have; the remake adds some", "kind": "the races of the older game among the kinds of the remake",
+                "condition": "what it lays; the older game's sixteen conditions that the remake has", "cost": "MP", "level": "1 in the remake for what a member has when he joins; the older game's 0 is given as 1", "experience": "for the whole party, before it is divided"}
+
+    def __init__(self, own: Side, remake: Ff4RemakeSide):
+        """``remake`` lends the names of members, elements, kinds and conditions."""
+        super().__init__(own.key, own.label)
+        self.own, self.source, self.game, self._words = own, own.source, own.game, remake.source.tables
+        self.language, self.languages = own.language, own.languages
+
+    @cached_property
+    def pairs(self):
+        return tool("ff4_editions")
+
+    @cached_property
+    def _old(self):
+        """The cartridge's places and growth; ``None`` for the Advance version, which keeps them in other tables."""
+        rom = self.source.rom
+        return self.pairs.Old(rom) if isinstance(rom, tool("ff4_rom").Rom) else None
+
+    def table_list(self):
+        return {**self.LABELS, "learned_by_level": LEARNED_BY_LEVEL, **({"members_by_level": MEMBERS_BY_LEVEL, **PLACE_TABLES} if self._old else {})}
+
+    @lru_cache(maxsize=None)
+    def rows(self, table):
+        if table in PLACE_TABLES and self._old:
+            return place_rows(table, getattr(self._old, table.partition("_")[0])(), self._place, self._monster if table == "battles_by_place" else self._thing)
+        if table == "members_by_level" and self._old:
+            return member_rows({who: {level: rows[level] for level in self.pairs.LEVELS if level in rows} for who, (_first, rows) in self._old.members().items()}, self._words.members)
+        if table == "learned_by_level":
+            return self._learned()
+        return {row.id: row for row in self._records(table)} if table in self.LABELS else {}
+
+    def _records(self, table):
+        pairs, which = self.pairs, {"monster_parameter": "monsters", "magic_parameter": "spells"}.get(table, "items")
+        partners = {"monsters": pairs.MONSTER, "spells": pairs.SPELL, "items": pairs.THING}[which]
+        for row in self.own.rows(which).values():
+            old = self.own.shared_key(which, row)
+            number = pairs.partner(partners, old) if isinstance(old, int) else -(2000 + row.id)
+            if which == "items" and self._table_of(number, old) != table:
+                continue
+            fields, _links = self.own.fields(which, row)
+            yield Row(number, row.name, row.jp, fields=dict(getattr(self, f"_{which}")(table, fields)))
+
+    def _table_of(self, number, old) -> str:
+        if isinstance(old, int) and old < 176:
+            return "weapons" if old < 97 else "armour"
+        return "rare_items" if number >= 9000 else "items"
+
+    def _bits(self, value, table, names) -> Bits:
+        return Bits(self.pairs.carried(int(value), table), names)
+
+    def _monsters(self, _table, f):
+        yield from ((new, f[old]) for new, old in (("level", "level"), ("hp", "hp"), ("gil", "gil"), ("experience", "exp")))
+        yield "weak", self._bits(f["weak"], self.pairs.ELEMENT, self._words.element_names)
+        yield "kind", self._bits(f["race"], self.pairs.KIND, self._words.kind_names)
+
+    def _laid(self, f):
+        laid, names = self.pairs.carried(int(f["status"]), self.pairs.CONDITION), self._words.condition_names
+        yield "condition", Bits(laid & 0xFFFFFFFF, names[:32])
+        yield "condition_high", Bits(laid >> 32, names[32:])
+
+    def _items(self, table, f):
+        if table != "rare_items" and "price" in f:
+            yield "price", f["price"]
+        if table in ("weapons", "armour"):
+            yield "who", Bits(sum(1 << who for job, who in self.pairs.JOBS.items() if int(f["jobs"]) >> job & 1), list(self._words.members))
+        if table == "weapons" and "attack" in f:
+            yield from (("attack", f["attack"]), ("hit", f["hit"]), ("element", self._bits(f["element"], self.pairs.ELEMENT, self._words.element_names)))
+            yield from self._laid(f)
+        elif table == "armour" and "defence" in f:
+            yield from ((new, f[old]) for new, old in (("defense", "defence"), ("evasion", "evasion"), ("magic_defense", "magic_defence"), ("magic_evasion", "magic_evasion")))
+
+    def _spells(self, _table, f):
+        yield "cost", f["mp"]
+        yield "element", self._bits(f["element"], self.pairs.ELEMENT, self._words.element_names)
+        yield from self._laid(f)
+
+    def _learned(self):
+        found = {}
+        for row in self.own.rows("learned").values():
+            job = self.own.shared_key("learned", row) // 256
+            if job in self.pairs.JOBS:
+                found.setdefault(self.pairs.JOBS[job], {}).setdefault(self.pairs.partner(self.pairs.SPELL, int(row.fields["spell"])), max(row.fields["level"], 1))
+        return learned_rows(found, self._words.members, self._spell)
+
+    @cached_property
+    def _named(self) -> Dict[str, dict]:
+        """Table -> number of the remake -> name here."""
+        return {table: {number: row.name for number, row in self.rows(table).items()} for table in self.LABELS}
+
+    def _thing(self, number):
+        return next((self._named[t][number] for t in ("weapons", "armour", "items", "rare_items") if number in self._named[t]), "")
+
+    def _monster(self, number):
+        return self._named["monster_parameter"].get(number, "")
+
+    def _spell(self, number):
+        return self._named["magic_parameter"].get(number, "")
+
+    def _place(self, code):
+        world = {"f00": "The world", "f01": "The underworld", "f02": "The moon"}.get(code)
+        return world or next(filter(None, map(self.source.place, self.pairs.PLACES[code])), code).strip("()")
+
+    def names(self, table, row):
+        return (row.name,)
+
+    def meaning(self, table, name):
+        return self.MEANINGS.get(name, "")
+
+
 #: tables that both forms of Final Fantasy III have by place: a row a kind of thing or monster in a place
 PLACE_TABLES = {"boxes_by_place": "Chests and hidden things, by place", "shops_by_place": "What shops sell, by place", "battles_by_place": "Monsters met by chance, by place"}
 JOBS_BY_LEVEL = "Jobs at levels 1, 20, 50 and 99"
+MEMBERS_BY_LEVEL, LEARNED_BY_LEVEL = "Members at levels 10 to 70", "What members learn, by level"
 
 
 def place_rows(table, found, place, name) -> dict:
@@ -1536,6 +1702,18 @@ def job_rows(jobs) -> List[Row]:
             fields.update({f"{stat} at level {level}": n for stat, n in zip(pairs.STATS, stats)}, **{f"uses of magic at level {level}": " ".join(map(str, uses))})
         out.append(Row(number, name, fields=fields))
     return out
+
+
+def member_rows(found, names) -> dict:
+    """``found``: {member: {level: (five stats, HP)}}"""
+    stats = tool("ff4_editions").STATS
+    return {who: Row(who, names[who], fields={key: n for level, (five, hp) in levels.items() for key, n in (*((f"{s} at level {level}", n) for s, n in zip(stats, five)), (f"HP at level {level}", hp))})
+            for who, levels in found.items()}
+
+
+def learned_rows(found, names, spell) -> dict:
+    """``found``: {member: {spell: level}}"""
+    return {f"{who} {n}": Row(f"{who} {n}", f"{names[who]}: {spell(n) or n}", fields={"level": level}) for who, spells in sorted(found.items()) for n, level in sorted(spells.items())}
 
 
 def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
@@ -1563,7 +1741,7 @@ def sides(data, android: Optional[DimensionsSide] = None) -> List[Side]:
             many = len(game.all_dumps) > 1
             out.append(PhoneSide(game, f"{label}, {'all dumps joined' if many else game.version}"))
             out += [PhoneSide(phones.game_of(data, key, view), f"{label}, {view}") for view in game.views[1:]] if many else []
-    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF3, "ff3nes", Ff3FamicomSide), (FF3, "ff3nds", RemakeSide), (FF3, "ff3psp", RemakeSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
+    for name, package, side in ((FF1, "ff1nes", FamicomSide), (FF1, "ff1msx", FamicomSide), (FF1, "ff1wsc", WonderSwanSide), (FF1, "ff1psx", PlayStationSide), (FF1, "ff1gba", AdvanceSide), (FF1, "ff1psp", PspLineSide), (FF2, "ff2nes", FamicomSide), (FF2, "ff2wsc", WonderSwanSide), (FF2, "ff2psx", PlayStationSide), (FF2, "ff2gba", AdvanceSide), (FF2, "ff2psp", PspLine2Side), (FF3, "ff3nes", Ff3FamicomSide), (FF3, "ff3nds", RemakeSide), (FF3, "ff3psp", RemakeSide), (FF4, "ff4rom", Ff4Side), (FF4, "ff4gba", Ff4AdvanceSide), (FF4, "ff4nds", Ff4RemakeSide), (FF5, "ff5rom", Ff5Side), (FF6, "ff6rom", Ff6Side)):
         module, scripts = (import_module(f"ffd.titles.{package}.{part}") for part in ("data", "scripts"))
         services = [getattr(scripts, name) for name in vars(scripts) if name.endswith(("EventService", "AiService")) and vars(scripts)[name].__module__ == scripts.__name__]
         for key, label in module.LABELS.items():
@@ -1603,6 +1781,7 @@ class Comparison:
     def __init__(self, a: Side, b: Side):
         if a.game != b.game:
             raise ValueError("Two editions of the same game are needed.")
+        a, b = a.beside(b), b.beside(a)
         self.a, self.b = a, b
         self.same_numbers = a.numbers == b.numbers
         self.same_language = a.language == b.language

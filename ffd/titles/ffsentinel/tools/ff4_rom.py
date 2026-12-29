@@ -352,6 +352,15 @@ class Rom:
     def learned(self, k):
         _p, r = self._lists(0x7C700, k); return [(r[i], r[i + 1]) for i in range(0, len(r) - 1, 2)]
 
+    def starts_with(self, k):
+        """Spells in list k when the game begins, before any level (15/C246): FF closes a list, and so does its 24th spell."""
+        p = 0x7C8C0
+        for _ in range(k + 1):
+            out = []
+            while len(out) < 24 and self.b[p] != 0xFF: out.append(self.b[p]); p += 1
+            p += len(out) < 24
+        return out
+
 
 def check(r):
     bad = 0

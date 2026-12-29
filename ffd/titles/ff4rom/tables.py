@@ -71,7 +71,7 @@ ADDED = {("monsters", "level"): "low seven bits; what it can steal and be stolen
          ("items", "spell_hits"): "how many hits its spell has when it is used | HIGH | 03/EBE3", ("items", "jobs"): "who may use it | HIGH | 01/C287",
          ("items", "bonus"): "to these statistics; some also lower the others | HIGH | 03/98A0", ("spells", "school"): "from the picture in front of the name", ("spells", "learned"): "who learns it, and when | HIGH | 03/F0B7",
          ("commands", "members"): "HIGH | 03/8B99", ("characters", "commands"): "Change and Parry are added to every list | HIGH | 03/8B99",
-         ("learned", "level"): "HIGH | 03/F108", ("levels", "level"): "the level that is reached; above 70 one of eight rows is drawn, HP, MP and experience stay as at 70 | HIGH | 03/EF20",
+         ("learned", "level"): "0: known from the start | HIGH | 03/F108, 15/C246", ("levels", "level"): "the level that is reached; above 70 one of eight rows is drawn, HP, MP and experience stay as at 70 | HIGH | 03/EF20",
          ("levels", "exp"): "what this level takes | HIGH | 03/EF6A", ("levels", "hp"): "and up to an eighth more at random | HIGH | 03/F0CD", ("levels", "mp"): "and up to an eighth more at random | HIGH | 03/F0CD",
          ("shops", "places"): "maps where an event opens it | HIGH", ("inns", "places"): "maps where an event asks for it | HIGH", ("chests", "battle"): "formation fought first | HIGH",
          ("equip_sets", "items"): "items that name the set | HIGH", ("map_headers", "place"): "name the game shows", ("shops", "goods"): "HIGH | 01/C4B0"}
@@ -337,11 +337,12 @@ class RomTables(DataContext):
 
     # ------------------------------------------------------------ spells
     def learners(self):
-        """[(job, school, level, spell)] of every list of spells that a job learns."""
+        """[(job, school, level, spell)] of every list of spells that a job learns; level 0: he has it when he joins."""
         out = []
         for job in range(self.rom.table("spell_lists")[2]):
             for school, number in self.rom.fields("spell_lists", job).items():
-                out += [(job, school, level, spell) for level, spell in (self.rom.learned(number) if number != 0xFF else ())]
+                if number != 0xFF:
+                    out += [(job, school, level, spell) for level, spell in [(0, x) for x in self.rom.starts_with(number)] + self.rom.learned(number)]
         return out
 
     def _job(self, job):
@@ -352,7 +353,7 @@ class RomTables(DataContext):
         members = {self.rom.fields("members", i)["job"]: i for i in range(self.rom.table("members")[2])}
         for job, school, level, spell in self.learners():
             name = self.name("spells", spell)
-            rows.append(Row(256 * job + spell, f"{self._job(job)}: {name}", body=bytes((level, spell)), fields={"member": self._job(job), "school": school, "level": level, "spell": Named(spell, name)},
+            rows.append(Row(256 * job + spell, f"{self._job(job)}: {name}", body=bytes((level, spell)) if level else b"", fields={"member": self._job(job), "school": school, "level": level, "spell": Named(spell, name)},
                             links=[("spell", "spells", spell)] + ([("member", "characters", members[job])] if job in members else [])))
         return rows
 
@@ -360,7 +361,7 @@ class RomTables(DataContext):
         who, rows = defaultdict(list), []
         at, size, icons = self.rom.table("spell_names")
         for job, _school, level, spell in self.learners():
-            who[spell].append(f"{self._job(job)} at {level}")
+            who[spell].append(f"{self._job(job)} at {level}" if level else self._job(job))
         for i in range(self.rom.table("spells")[2]):
             row = self._row("spells", i, self.name("spells", i))
             icon = self.schema["words"]["icon"].get(str(self.rom.b[at + size * i]), "") if i < icons else ""

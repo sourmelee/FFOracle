@@ -1,16 +1,18 @@
 """Final Fantasy IV for Nintendo DS. The first tests need no game file. The retail tests read your own cartridge: set
-``FF4_NDS_CARTRIDGE`` to its file (``.nds``, USA)."""
+``FF4_NDS_CARTRIDGE`` to its file (``.nds``, USA); to compare it with the older game also ``FF4_SNES_ROM`` (Japan) or ``FF4_GBA_ROM`` (USA)."""
 import gc
 import os
 import struct
 import tempfile
 import unittest
 import zlib
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
 from ffd import titles
+from ffd.comparison.editions import FF4, Comparison, sides
 from ffd.data.ffdata import FFData
 from ffd.files_io import sources
 from ffd.gui_core import editions, registry
@@ -22,6 +24,7 @@ from ffd.titles.ff4nds.tables import CONDITIONS, ELEMENTS, FIRST, KINDS, SHOWN, 
 from ffd.titles.ffsentinel import tool
 
 CARTRIDGE = os.environ.get("FF4_NDS_CARTRIDGE")
+OLDER = {"SNES": os.environ.get("FF4_SNES_ROM"), "Advance": os.environ.get("FF4_GBA_ROM")}
 
 
 def _app():
@@ -81,6 +84,16 @@ class WithoutACartridgeTests(unittest.TestCase):
         named = {f[2] for t in tables.values() for f in t["fields"]}
         self.assertEqual({*ELEMENTS, *KINDS, *CONDITIONS} - named, set())
 
+    def test_the_pairs_with_the_older_game(self):
+        """FFSentinel's data/ff4_editions.json holds numbers only, no partner twice, and nothing the schema does not know."""
+        pairs = tool("ff4_editions")
+        for table, size, paired in ((pairs.MONSTER, 224, 211), (pairs.THING, 256, 247), (pairs.SPELL, 174, 139)):
+            found = [n for n in table if n is not None]
+            self.assertEqual((len(table), len(found), len(set(found))), (size, paired, paired))
+            self.assertTrue(all(isinstance(n, int) for n in found))
+        self.assertEqual((pairs.partner(pairs.MONSTER, 83), pairs.partner(pairs.THING, 0)), (-83, -1000))
+        self.assertLess(max(pairs.JOBS.values()), len(schema()["characters"]))
+
     def test_tables_without_a_cartridge(self):
         context = Ff4NdsTables()
         self.assertFalse(context.available())
@@ -95,7 +108,7 @@ class WithoutACartridgeTests(unittest.TestCase):
         self.assertEqual((edition.game, edition.family), ("Final Fantasy IV", "ff4nds"))
         self.assertEqual([f.kind for card in sources.CARDS if card.edition == KEY for f in card.fields], ["title", "patch", "title"])
         shown = {v.key: [p.label for p in v.pages_for(edition.family)] for v in registry.visible(edition, False)}
-        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "saved-games": ["Saves"],
+        self.assertEqual(shown, {"sources": ["Files"], "export": ["Extract"], "maps": ["Maps"], "scripts": ["Scripts"], "compare": ["Compare"], "saved-games": ["Saves"],
                                  "gallery": ["Characters", "Tilesets", "Backgrounds", "Battle effects", "Interface"], "data": ["Browser"], "battle": ["Battle Calculator"], "text": ["Text"], "music": ["Music"]})
 
     def test_the_two_packings_of_the_squares(self):
@@ -248,6 +261,34 @@ class RetailTests(unittest.TestCase):
         self.assertTrue(skins[key].make().width)
         page, key = self.game.picture_of("magic_parameter", self.game.tables.row("magic_parameter", 4501))
         self.assertIn(key, {p.key for p in shown[page]})
+
+    def _beside(self, older):
+        data = FFData()
+        sources.add_all(data, [OLDER[older], CARTRIDGE])
+        a, b = (side for side in sides(data) if side.game == FF4)
+        found = Comparison(a, b)
+        self.assertEqual((b.key, found.parts()), (KEY, ["tables"]))
+        states = {table: Counter(found.check_row(table, p).state for p in found.table(table)) for table in found.tables()}
+        self.assertEqual((states["weapons"]["only A"], states["armour"]["only A"]), (5, 0))
+        level = {p.b: (p.name_b, *next((f.a, f.b) for f in found.fields("learned_by_level", p) if f.name == "level")) for p in found.table("learned_by_level") if p.a and p.b}
+        self.assertEqual([level[k] for k in ("3 4001", "3 4013")], [("Rosa: Cure", 1, 1), ("Rosa: Shell", 29, 20)])
+        return found, states
+
+    @unittest.skipUnless(CARTRIDGE and OLDER["SNES"], "set FF4_SNES_ROM to your Final Fantasy IV for the Super Famicom (Japan) to compare the two")
+    def test_beside_the_cartridge(self):
+        found, states = self._beside("SNES")
+        self.assertEqual([states[f"{t}_by_place"]["same"] for t in ("shops", "battles")], [183, 199])
+        self.assertEqual((states["monster_parameter"]["only A"], states["armour"]["same"], states["learned_by_level"]["same"]), (13, 19, 123))
+        three = next(p for p in found.table("members_by_level") if p.b == 3)
+        self.assertEqual([(f.a, f.b) for f in found.fields("members_by_level", three) if f.name.startswith("spirit")], [(18, 18), (27, 27), (37, 36), (48, 45), (60, 54), (66, 64), (71, 73)])
+
+    @unittest.skipUnless(CARTRIDGE and OLDER["Advance"], "set FF4_GBA_ROM to your Final Fantasy IV Advance (USA) to compare the two")
+    def test_beside_the_advance_version(self):
+        """It numbers things as the cartridge does; what it added has no partner."""
+        found, states = self._beside("Advance")
+        self.assertNotIn("boxes_by_place", states)
+        self.assertEqual((states["monster_parameter"]["only A"], states["items"]["only A"]), (73, 73))
+        self.assertIn("Hand of the Gods", {p.name_a for p in found.table("items") if p.b is None})
 
     def test_the_songs(self):
         game = self.game

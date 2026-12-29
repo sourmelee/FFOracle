@@ -354,7 +354,8 @@ names, so `Ff3PspGame` is an `Ff3NdsGame` with another reader (`ff3_psp.Game`, w
 | Gallery | `pictures.py`. *Characters*: the names of the members as they appear. *Backgrounds*: the drawn maps, then every screen that has its tiles; a file without colours takes those of a neighbour in its folder. *Interface*: `Menus.draw`, words and a dotted line round what the program fills, and the cells. *Tilesets*: the textures of the models; a monster's skin is `model` and `skin` of its row |
 | Music | Two archives: songs with the titles of the game's music player, sounds. Where a song plays comes from scripts and battles only |
 | Saves | `saves.py`, read-only, title `ff4-nds-save`, known by the word `BABil`. A line *shared by all* has Whyt's battles and the best results of the small games. Not shown: Whyt's face |
-| Not yet | Models, spoken lines (`.ahx`), two films (`.vx`), Compare with the SNES |
+| Compare | `Ff4RemakeSide`. The cartridge, the PlayStation disc and the Advance version are laid beside it by `Ff4In3dNumbers`, which says their tables under the numbers and field names of the remake (`Side.beside` puts it in their place when the other side is the remake). The pairs are FFSentinel's `data/ff4_editions.json`; its page `ff4-editions.md` says how sure they are and what was found. Chests, shops, chance battles and members by level come from the cartridge's own maps and growth, so the Advance version has no such rows (its chests and shops stand in other tables). Not laid side by side: the numbers of a blow, the power of a spell, what monsters leave |
+| Not yet | Models, spoken lines (`.ahx`), two films (`.vx`) |
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 

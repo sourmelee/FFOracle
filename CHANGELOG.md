@@ -33,12 +33,19 @@ commit as the changelog entry.
   - *Gallery*: 308 screens, 36 menus, signs, 1,326 films of effects, 10,185 textures. *Music*: 56 songs as MIDI with their titles, 1,973 recordings as WAV, 1,218 sounds as MIDI.
   - *Saves*: the save of the cartridge or of an emulator (`.sav`, `.dsv`): members, things, monsters, settings, maps walked, flags, and what all games share. They are only read. No real save was at hand; the form
     was proved by the game's own program.
-  - Not there yet: models, spoken lines, the two films, Compare. `ffd/titles/ff4nds/`; eight FFSentinel files are copied (`ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_minds.py`, `ff4_nds_rules.py`,
+  - *Compare*: beside the Super Famicom game, the PlayStation disc or the Advance version, all put into the remake's numbers: monsters, weapons, armour, things, magic, what each member learns and when; with the first two also
+    the members at levels 10 to 70 and what lies in chests, is sold and is met in each place. Of the cartridge's 224 monsters 211 have a partner, of its 256 things 247.
+  - Not there yet: models, spoken lines, the two films. `ffd/titles/ff4nds/`; ten FFSentinel files are copied (`ff4_editions.py` and `ff4_editions.json` for Compare, `ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_minds.py`, `ff4_nds_rules.py`,
     `ff4_nds_save.py`, `ff4_nds.json`, `ff4_nds_script.json`).
 - **Rules of battle of the Pixel Remasters: FINAL FANTASY VI**, and with it the routines that work out an answer in all six games. Fifteen rules, each run beside the Steam program: one blow, spells, healing,
   elements, Throw, Steal, Tapir, and the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Barrier Change, Zantetsuken, Super Ball and more).
   In the older games also what a word does besides its answer: Dispel, Swap, Regenerate, Black Hole, the 33 summons of the Magic Lamp, whom Meteor and the like meet.
   `python tools/pixel_rules_oracle.py replay` checks all fifty-six rules without a game ([guide](docs/development/pixel_rules_oracle.md)).
+
+### Changed
+
+- **Final Fantasy IV (SNES, PlayStation), Data Browser**: *Spells learned* and the page of a spell also tell the spells a member knows from the start (level 0, as in the Advance version). They lie in a table of their own,
+  0F/C8C0, and are the same in all versions but for the spells that the easier ones left out of FuSoYa's list.
 
 ## [0.69.0] - 2026-12-29
 

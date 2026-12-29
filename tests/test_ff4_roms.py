@@ -171,7 +171,7 @@ class Retail:
     """Shared by every version; every number was counted once and is fixed here."""
     VERSION, NAMES, PLACES = "", (), ()
     COUNTS = {"monsters": 224, "formations": 512, "encounter_groups": 93, "world_encounters": 84, "items": 256, "spells": 192, "characters": 14, "levels": 832, "chests": 403, "map_headers": 384}
-    LEARNED = 101
+    LEARNED = 221                               # 101 by level, 120 from the start
     KEY, SOUNDS = "ff4-snes", (63, 22, b"MThd")
 
     @classmethod
@@ -234,7 +234,7 @@ class Retail:
 
 @unittest.skipUnless(ROMS["japan"], "set FF4_SNES_ROM to your Final Fantasy IV .sfc")
 class JapanTests(Retail, unittest.TestCase):
-    VERSION, LEARNED = "japan", 107
+    VERSION, LEARNED = "japan", 233
     NAMES, PLACES = ("アイアンシールド", "ルビカンテ", "ファイア"), ("やどや (オアシスのむらカイポ)", "バロンじょう", "Underworld")
 
 
@@ -252,7 +252,7 @@ class UsaTests(Retail, unittest.TestCase):
 
 @unittest.skipUnless(ROMS["disc"], "set FF4_PSX_DISC to your Final Fantasy IV disc of Final Fantasy Chronicles (.chd)")
 class DiscTests(Retail, unittest.TestCase):
-    VERSION, KEY, LEARNED, SOUNDS = "disc", "ff4-psx", 107, (67, 136, b"RIFF")
+    VERSION, KEY, LEARNED, SOUNDS = "disc", "ff4-psx", 233, (67, 136, b"RIFF")
     NAMES, PLACES = ("Iron (shield)", "Rubicant", "Fire1"), ("Inn (Kaipo)", "Castle Baron", "Underworld")
 
     def test_songs_keep_their_numbers(self):

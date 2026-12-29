@@ -48,7 +48,7 @@
   "tools/thumb.py": "2bbecb9ef37dc74a13a0e34c1cf17224c923fa2ec80a33d39f690f24260aa8d9",
   "tools/ff6_save.py": "56e6ae31ea916721a312533ac00777901721a23f50183b841fbcab9ce58b91c7",
   "data/ff6_android.json": "6a286c975b65264e1451d82f6c22e010daa49ad4156702f3d543715218ddef3b",
-  "tools/ff4_rom.py": "ba33d27850624142e40e2c973ec8097cd188f32fbd2003bfac10454a8ed790fd",
+  "tools/ff4_rom.py": "17208aac013e76b5c8930dc4c94947521859f9f940a297e069853ff094ed5e70",
   "tools/ff4_snes_media.py": "d6ce362f289099ce5d841d79ddb4a046a29fc5ddbcad1334fe79668d8c53967d",
   "schemas/ff4_snes.json": "403f1b25152637fd1aeb11884ed5f985026845c1a7793513da6c1e281478d53b",
   "data/ff4_snes_event_commands.json": "3ea35821df5f46f0fc917bb65e904e3c7fdf12175617445116e31d33bbeb46d0",
@@ -238,7 +238,9 @@
   "tools/pr_rules_ff6_words.py": "491bc2a8977ad87a7f1281c2e7384ebfe50068abea25e140405090e6ecd85887",
   "tools/pr_rules_words.py": "a4c0e4d7f3432a2b0d768095d9605597d7944e57cfacfef072d436608b4975cb",
   "tools/ff4_nds_rules.py": "545972c81419bd63756cc35f9342d87f7560405f57dfa62f16378a1d7210f39c",
-  "tools/ff4_nds_minds.py": "01d53630c9eb99df7c3d21de9f49508d409b223af8045f26d1c4e601989b4464"
+  "tools/ff4_nds_minds.py": "01d53630c9eb99df7c3d21de9f49508d409b223af8045f26d1c4e601989b4464",
+  "tools/ff4_editions.py": "e146e2228aa3d70bd7ca515c49aba9bfba21b6c337a5e2f2a6d4bc6b55c1cf1e",
+  "data/ff4_editions.json": "91d0748ede9ab3607e90f9d0fe2057e01f52d7bd7d7815bf061fff20ebb724db"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -334,6 +336,9 @@
   "tools/pr_rules_ff6_words.py": "8234433b3ef812034d77c7f5fb8dfbec424c4876",
   "tools/pr_rules_words.py": "8234433b3ef812034d77c7f5fb8dfbec424c4876",
   "tools/ff4_nds_rules.py": "e69f4dc96ab358c10aad5d47984d716a19fabad4",
-  "tools/ff4_nds_minds.py": "e69f4dc96ab358c10aad5d47984d716a19fabad4"
+  "tools/ff4_nds_minds.py": "e69f4dc96ab358c10aad5d47984d716a19fabad4",
+  "tools/ff4_editions.py": "dc901b9c37bc5c15631d8775218637d5f5cf18da",
+  "data/ff4_editions.json": "dc901b9c37bc5c15631d8775218637d5f5cf18da",
+  "tools/ff4_rom.py": "dc901b9c37bc5c15631d8775218637d5f5cf18da"
  }
 }
