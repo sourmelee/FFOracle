@@ -882,9 +882,15 @@
     },
     {
      "at": 2,
-     "name": "unknown2",
-     "type": "u16",
-     "note": "open"
+     "name": "limit_share",
+     "type": "u8",
+     "note": "how much full HP hold back a limit: 250, only Seifer 100 | HIGH: 800A21B0, run"
+    },
+    {
+     "at": 3,
+     "name": "woman",
+     "type": "u8",
+     "note": "1 for Quistis, Rinoa, Selphie and Edea | HIGH for the values, MEDIUM for the word"
     },
     {
      "at": 4,
@@ -2420,10 +2426,377 @@
      "note": "cast once up to this many times, by chance | HIGH: 800A9084, run"
     }
    ]
+  },
+  "battle_settings": {
+   "label": "Settings of battle",
+   "part": 29,
+   "record": 60,
+   "count": 1,
+   "fields": [
+    {
+     "at": 0,
+     "name": "lasts_sleep",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 1,
+     "name": "lasts_haste",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 2,
+     "name": "lasts_slow",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 3,
+     "name": "lasts_stop",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 4,
+     "name": "lasts_regen",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 5,
+     "name": "lasts_protect",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 6,
+     "name": "lasts_shell",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 7,
+     "name": "lasts_reflect",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 8,
+     "name": "lasts_aura",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 9,
+     "name": "lasts_curse",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 10,
+     "name": "lasts_doom",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 11,
+     "name": "lasts_invincible",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 12,
+     "name": "lasts_petrifying",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 13,
+     "name": "lasts_float",
+     "type": "u8",
+     "note": "how long the status lasts: this x (battle speed + 1) x 4, two of it a tick (three with Haste, one with Slow) | HIGH: 800B0574, 800B09F0, run"
+    },
+    {
+     "at": 14,
+     "name": "pace",
+     "type": "u8",
+     "note": "the pace of the bars of time: a tick adds (speed + 30) x this x 10 / 100 (15 with Haste, 5 with Slow) | HIGH: 800A5688, run"
+    },
+    {
+     "at": 15,
+     "name": "unknown15",
+     "type": "u8",
+     "note": "goes to 800EE42C"
+    },
+    {
+     "at": 16,
+     "name": "limit_fallen",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 17,
+     "name": "limit_poison",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 18,
+     "name": "limit_stone",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 19,
+     "name": "limit_blind",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 20,
+     "name": "limit_silence",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 21,
+     "name": "limit_berserk",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 22,
+     "name": "limit_zombie",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 23,
+     "name": "limit_bit7",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 24,
+     "name": "limit_sleep",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 25,
+     "name": "limit_haste",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 26,
+     "name": "limit_slow",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 27,
+     "name": "limit_stop",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 28,
+     "name": "limit_regen",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 29,
+     "name": "limit_protect",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 30,
+     "name": "limit_shell",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 31,
+     "name": "limit_reflect",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 32,
+     "name": "limit_aura",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 33,
+     "name": "limit_curse",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 34,
+     "name": "limit_doom",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 35,
+     "name": "limit_invincible",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 36,
+     "name": "limit_petrifying",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 37,
+     "name": "limit_float",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 38,
+     "name": "limit_confuse",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 39,
+     "name": "limit_drain",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 40,
+     "name": "limit_ejected",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 41,
+     "name": "limit_double",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 42,
+     "name": "limit_triple",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 43,
+     "name": "limit_defend",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 44,
+     "name": "limit_bit20",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 45,
+     "name": "limit_bit21",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 46,
+     "name": "limit_bit22",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 47,
+     "name": "limit_bit23",
+     "type": "u8",
+     "note": "what the status adds to the chance of a limit | HIGH: 800A20AC"
+    },
+    {
+     "at": 48,
+     "name": "duel_time1",
+     "type": "u8",
+     "note": "the time for Duel at this stage of the limit | HIGH: 800A2E04 and what stands beside it"
+    },
+    {
+     "at": 49,
+     "name": "duel_row1",
+     "type": "u8",
+     "note": "the row of what may follow what Duel begins with at this stage | HIGH: 800A2E04"
+    },
+    {
+     "at": 50,
+     "name": "duel_time2",
+     "type": "u8",
+     "note": "the time for Duel at this stage of the limit | HIGH: 800A2E04 and what stands beside it"
+    },
+    {
+     "at": 51,
+     "name": "duel_row2",
+     "type": "u8",
+     "note": "the row of what may follow what Duel begins with at this stage | HIGH: 800A2E04"
+    },
+    {
+     "at": 52,
+     "name": "duel_time3",
+     "type": "u8",
+     "note": "the time for Duel at this stage of the limit | HIGH: 800A2E04 and what stands beside it"
+    },
+    {
+     "at": 53,
+     "name": "duel_row3",
+     "type": "u8",
+     "note": "the row of what may follow what Duel begins with at this stage | HIGH: 800A2E04"
+    },
+    {
+     "at": 54,
+     "name": "duel_time4",
+     "type": "u8",
+     "note": "the time for Duel at this stage of the limit | HIGH: 800A2E04 and what stands beside it"
+    },
+    {
+     "at": 55,
+     "name": "duel_row4",
+     "type": "u8",
+     "note": "the row of what may follow what Duel begins with at this stage | HIGH: 800A2E04"
+    },
+    {
+     "at": 56,
+     "name": "shot_time1",
+     "type": "u8",
+     "note": "the time for Shot at this stage of the limit | HIGH"
+    },
+    {
+     "at": 57,
+     "name": "shot_time2",
+     "type": "u8",
+     "note": "the time for Shot at this stage of the limit | HIGH"
+    },
+    {
+     "at": 58,
+     "name": "shot_time3",
+     "type": "u8",
+     "note": "the time for Shot at this stage of the limit | HIGH"
+    },
+    {
+     "at": 59,
+     "name": "shot_time4",
+     "type": "u8",
+     "note": "the time for Shot at this stage of the limit | HIGH"
+    }
+   ]
   }
  },
  "open_parts": {
-  "29": "60 bytes. 14: the pace of the bars of time, 10 (800A5688, run); 15: 800EE42C [open]; 16 to 23 and 24 to 47: how much each status of the two sets adds to the chance of a limit (800A20AC: poison, blind, silence 30, slow 15, aura 200, doom 45, petrifying and confuse 30); 48 to 55: Duel's time and first row for each of the four stages; 56 to 59: Shot's time (60, 90, 150, 200). The rest open",
   "30": "128 places of the texts in part 55 (80020F84)"
  }
 }

@@ -115,7 +115,10 @@ class RetailTests(unittest.TestCase):
     def test_tables(self):
         tables = self.game.tables
         self.assertTrue(tables.available())
-        self.assertEqual(len(tables.specs), 44)
+        self.assertEqual(len(tables.specs), 45)
+        mesmerize, elvoret = (next(r for r in tables.rows("monsters") if r.name == n).fields for n in ("Mesmerize", "Elvoret"))
+        self.assertEqual((mesmerize["carded"], mesmerize["carded_rarely"], mesmerize["renzokuken"], elvoret["renzokuken"]), ("Mesmerize", "Propagator", "4 to 8 blows", "6 blows"))
+        self.assertEqual((tables.row("battle_settings", 0).fields["lasts_doom"], tables.row("battle_settings", 0).fields["pace"], [r.fields["limit_share"] for r in tables.rows("characters")].count(100)), (60, 10, 1))
         self.assertEqual((tables.row("slot_sets", 15).fields["spell8"], tables.row("slot_sets", 0).fields["spell5"], tables.row("slot_rows", 4).fields["set3"]), ("The End, once", "Fire, 1 to 3 times", 15))
         self.assertIn("Seifer", tables.row("cards", 108).name)
         self.assertRegex(tables.row("cards", 108).fields["where_it_is"], "^player 231: B-Garden- Headmaster's Office")

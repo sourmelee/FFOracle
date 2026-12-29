@@ -16,7 +16,7 @@ def one_line(text: str) -> str:
 
 
 #: tables that are not in the kernel -> (label, columns)
-OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap", "card", "draws", "stage_levels"]),
+OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap", "card", "carded", "carded_rarely", "draws", "stage_levels", "renzokuken"]),
        "battles": ("Battles", ["monsters", "marks", "scene"]),
        "fields": ("Fields", ["place", "script_number", "figures", "texts", "ways_out", "progress_asked", "progress_set"]),
        "item_uses": ("Items: prices and uses", ["buy", "sell", "buy_with_haggle", "sell_with_sell_high", "in_the_menu"]),
@@ -32,7 +32,9 @@ OWN = {"monsters": ("Monsters", ["hp_level_1", "hp_level_100", "experience", "ap
        "new_game_characters": ("A new game: characters", ["level", "experience", "hp", "weapon", "spells"]),
        "new_game_gfs": ("A new game: GFs", ["experience", "with_the_party", "learns"])}
 #: what the columns of the menus' tables mean
-NOTES = {("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the shops", ("item_uses", "sell"): "word x factor x 10 / 20 | HIGH: 801E6ACC", ("item_uses", "buy_with_haggle"): "word x 15 / 2 | HIGH: 801E6ACC",
+NOTES = {("monsters", "card"): "the card it leaves, by 9 in 256 | HIGH: 800AF068", ("monsters", "carded"): "what the command Card makes of it, F9h of its record | HIGH: 8009ED2C, run", ("monsters", "carded_rarely"): "the same by 16 in 256, FAh | HIGH: 8009ED2C, run",
+         ("monsters", "renzokuken"): "how many blows, from the first to the fourth stage of the limit: 150h of its record | HIGH: 800A2E48, run",
+         ("item_uses", "buy"): "price.bin: word x 10 | HIGH: 801E6ACC of the shops", ("item_uses", "sell"): "word x factor x 10 / 20 | HIGH: 801E6ACC", ("item_uses", "buy_with_haggle"): "word x 15 / 2 | HIGH: 801E6ACC",
          ("item_uses", "sell_with_sell_high"): "word x factor x 30 / 40 | HIGH: 801E6ACC", ("item_uses", "in_the_menu"): "mitem.bin in words | HIGH for what it does, MEDIUM for whom",
          ("shops", "with_familiar"): "shown only with the ability Familiar | HIGH: 801E6C3C", ("refining", "gf_level"): "a level the GF with the ability must have | MEDIUM: 801E5880, 801E5B88 of the refining menu",
          ("refining", "how_many"): "how many go in, by the row the program reads | HIGH; in row 179 the game's text says 10, the row 5", ("seed_tests", "right"): "the first byte of the question | HIGH: 801E5D74 of the test compares it",
@@ -134,10 +136,13 @@ class Ff8Tables(DataContext):
         return self.name("magic", i) or f"magic {i}"
 
     def _rows_monsters(self):
-        out = []
+        out, cards = [], [" ".join(c[0].split()) for c in self.game.menus.cards()]
+        named = lambda n: cards[n] if n < len(cards) else "-"
+        blows = {160: 4, 141: 5, 259: 6, 332: 7, 333: 8, 161: 6, 159: 4}      # how often each show of Renzokuken strikes (counted on FFSentinel's bench)
         for i, m in self.game.monsters.items():
             draws = ", ".join(dict.fromkeys(self._magic(a) for a, _b in m.draws[0] if a))
-            fields = {"hp_level_1": m.hp(1), "hp_level_100": m.hp(100), "experience": m.experience, "ap": m.ap, "card": m.card, "draws": draws or "-",
+            fields = {"hp_level_1": m.hp(1), "hp_level_100": m.hp(100), "experience": m.experience, "ap": m.ap, "card": named(m.card), "carded": named(m.b[0xF9]), "carded_rarely": named(m.b[0xFA]), "draws": draws or "-",
+                      "renzokuken": f"{blows[m.renzokuken[2]]} to {blows[m.renzokuken[6]]} blows" if len(set(m.renzokuken[2:7])) > 1 else f"{blows[m.renzokuken[2]]} blows" if m.renzokuken[2] in blows else "a show of its own",
                       "stage_levels": f"{m.stage_levels[0]}, {m.stage_levels[1]}"}
             out.append(Row(i, m.name or f"monster {i}", fields=fields, links=[(f"battle {b.number}", "battles", b.number) for b in self._battles_of(i)[:12]]))
         return out

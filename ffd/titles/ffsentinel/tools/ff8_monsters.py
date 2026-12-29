@@ -29,7 +29,7 @@ class Monster:
     def __init__(self, record, words=()):
         self.b = b = record; self.name = X.letters(b[:24], words); self.hp_bytes = b[0x18:0x1C]; self.curves = [b[0x1C + 4 * i:0x20 + 4 * i] for i in range(6)]
         self.attacks = [[struct.unpack_from('<BBH', b, 0x34 + 0x40 * t + 4 * k) for k in range(16)] for t in range(3)]          # (kind, how it is shown, number) for each stage
-        self.stage_levels = b[0xF4], b[0xF5]; self.marks = b[0xF7]; self.card = b[0xF8]; self.devour = tuple(b[0xFB:0xFE]); self.marks2 = b[0xFE]; self.experience, self.experience_hurt = struct.unpack_from('<2H', b, 0x100)
+        self.renzokuken = struct.unpack_from('<8H', b, 0x150); self.stage_levels = b[0xF4], b[0xF5]; self.marks = b[0xF7]; self.card = b[0xF8]; self.devour = tuple(b[0xFB:0xFE]); self.marks2 = b[0xFE]; self.experience, self.experience_hurt = struct.unpack_from('<2H', b, 0x100)
         pairs = lambda at: [[(b[at + 8 * t + 2 * k], b[at + 8 * t + 2 * k + 1]) for k in range(4)] for t in range(3)]
         self.draws, self.steals, self.drops = pairs(0x104), pairs(0x11C), pairs(0x134); self.steal_chance, self.drop_chance, self.ap = b[0x14C], b[0x14D], b[0x14F]; self.elements = list(b[0x160:0x168]); self.statuses = list(b[0x168:0x17B])
 

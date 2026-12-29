@@ -180,6 +180,66 @@ def steal(chance, speed, items, r1, r2, rare=False):
     return items[which_of_four(r2, rare)] if r1 <= chance + div(speed, 2) else False
 
 
+TIMED = 'sleep', 'haste', 'slow', 'stop', 'regen', 'protect', 'shell', 'reflect', 'aura', 'curse', 'doom', 'invincible', 'petrifying', 'float'      # the statuses that end by themselves: bits 0 to 13 of the long ones
+NEVER = -0x457                                                                                         # a clock that does not run
+
+
+def status_time(base, battle_speed): return base * (battle_speed + 1) * 4                              # 800B0574; `base` is one of the first fourteen bytes of part 29 of the kernel
+
+
+def pace_of(status32): return 1 if status32 & SLOW else 3 if status32 & HASTE else 2
+
+
+def status_tick(status32, clocks):
+    """800B09F0, one tick of a fighter who is neither fallen nor stone: (long statuses, clocks, what happens). A clock loses 2, 3 with Haste, 1 with Slow; asleep only Sleep's runs, stopped only Stop's. Regen mends each time its clock passes
+    another sixty. Doom at its end is an order (the fighter falls), petrifying turns to stone. The number over a doomed head is (clock + 10) / 30."""
+    clocks = list(clocks); said = []
+    for k, left in enumerate(clocks):
+        if left == NEVER: continue
+        bit = 1 << k
+        if left < 1:
+            clocks[k] = NEVER; status32 &= ~bit
+            if k == 10: said.append('falls'); break
+            if k == 12: said.append('stone')
+            continue
+        step = pace_of(status32)
+        if status32 & STOP and k != 3 or status32 & SLEEP and not status32 & STOP and k != 0: step = 0
+        if k == 4 and step and left // step % (60 // step) == 0: said.append('mends')
+        clocks[k] = left - step
+    return status32, clocks, said
+
+
+def summoning(compatibility, battle_speed): return compatibility * (battle_speed + 1) // 35            # 800A3xxx, order 3: how long the call of a GF takes; `compatibility` as it is kept (6,000 less what is shown x 10 or so: ff8_junction.py)
+
+
+def summoning_tick(left, status32): return max(left - pace_of(status32), 0)                            # 800A53C4
+
+
+def limit_stage(hp, hp_most, statuses, fallen, r, share=250, cursed=False):
+    """800A21B0, asked anew each time the window of orders opens: 0 no limit, 1 to 4 its stage. `statuses`: the sum of bytes 16 to 47 of part 29 of the kernel over the statuses the character has (poison, blind, silence, petrifying, confusion 30, Slow 15,
+    Doom 45, Aura 200); `fallen`: how many of the party are down; `share`: 250, only Seifer 100."""
+    if cursed: return 0
+    return min(max(div(statuses * 10 + fallen * 200 + 1600 - div(hp * share * 10, hp_most), r + 160) - 4, 0), 4)
+
+
+def carded(hp, hp_most, usual, rare, r1, r2, held=0):
+    """8009ED2C, the command Card: None when it cannot be (the monster has no card, F9h and FAh of its record; or you hold a hundred of it), False when it fails, else the card. The less of its HP is left the surer:
+    2 in 256 at full HP. By 16 in 256 it is the rare one."""
+    if usual == rare == 0xFF: return None
+    if r1 > 0x100 - hp * 0xFF // hp_most: return False
+    card = rare if r2 < 16 else usual; return None if card < 77 and held > 99 else card
+
+
+def devoured(hp, target_hp, r):
+    """8009F040, the command Devour: whether it works. Never on one with more HP than the user; else by `(user's HP - its HP) x 255 / user's HP` in 256. What it gives is a row of `devour` (FBh to FDh of its record by its stage, FFh: it cannot be eaten)."""
+    share = (hp - target_hp) * 0xFF // hp if hp >= target_hp else 0; return share > 0 and r <= share
+
+
+def searched(blanks, r):
+    """8009E7B0, Angelo Search: the item. **Which group is no chance but the clock**: the low byte of the number of pictures shown since the console was switched on; `r` picks within the group."""
+    first, many = next(g for end, g in ((0x80, (1, 8)), (0xA0, (101, 98)), (0xB0, (9, 23)), (0xC0, (66, 34)), (0xC8, (33, 32)), (0x100, (33, 7))) if blanks & 255 < end); return first + r % many
+
+
 # -- beside the game's own program ------------------------------------------------------------------------------------
 class Bench:
     def __init__(self, disc):
@@ -266,7 +326,28 @@ def bench(disc, cases, seed=5, say=print):
         same = (own is None and real[1] & 4) or (own is not None and not real[1] & 4 and real[0] == own[0] and (bool(real[1] & 1) != own[1] or own[0] == 0))
         kind2 = rng.choice((0xB, 0xC, 0xD, 0x12)); c = rng.randrange(256); blow = Blow(c=c); B.blow(blow, hit); real2 = B.run(0x8009D6C4, i, j, power, kind2)[0]; own2 = fixed(t, power, kind2, hit, c); bad += not same or real2 != own2
         if (not same or real2 != own2) and bad < 5: say('mending kind %Xh power %d hit %d byte %d: game %s, rules %s; fixed kind %Xh: game %d, rules %d' % (kind, power, hit, r, real, own, kind2, real2, own2))
-    tried('mendings and fixed damage', cases, bad)
+    tried('mendings and fixed damage', cases, bad); bad = 0; info = 0x801F1000; m.write(0x801F0000, struct.pack('<I', info)); blanks = [0]; m.hooks[0x80042634] = lambda machine: blanks[0]; m.hooks[0x800A4320] = m.hooks[0x800B0248] = m.hooks[0x800B02AC] = lambda machine: 0
+    for n in range(cases):
+        j, i = rng.randrange(3, 7), rng.randrange(3); most = rng.randrange(1, 60000); hp = rng.choice((most, rng.randrange(1, most + 1))); usual, rare = rng.choice(((255, 255), (rng.randrange(110), rng.randrange(110)))); r1, r2 = rng.randrange(256), rng.choice((rng.randrange(256), rng.randrange(20)))
+        t = some_fighter(rng, False); t.hp, t.hp_most = hp, most; B.put(j, t); m.write(FIGHTER + SIZE * j + 8, struct.pack('<I', 0x801F0000)); m.write(info + 0xF9, bytes((usual, rare))); held = rng.choice((0, 99, 100)); card = rare if r2 < 16 else usual; m.write(0x80078658, bytes(0x80))
+        if card < 77: m.write(0x80078658 + card, bytes((held,)))
+        B.rs = [r1, r2]; m.b[m.at(0x800EE45D)] = 0; got = m.call(0x8009ED2C, j); B.rs = []; real = [None if not got else False if m.b[m.at(0x800EE45D)] == 255 else m.b[m.at(0x800EE45D)]]; own = [carded(hp, most, usual, rare, r1, r2, held)]
+        a = some_fighter(rng, True); a.hp = rng.randrange(1, 10000); t.hp = rng.randrange(1, 12000); B.put(i, a); B.put(j, t); B.r = r1; m.call(0x8009F040, i, j, 0); real.append(bool(m.b[m.at(0x800EE46E)])); own.append(devoured(a.hp, t.hp, r1)); blanks[0] = rng.randrange(1 << 20); real.append(m.call(0x8009E7B0)); own.append(searched(blanks[0], r1)); bad += real != own
+        if real != own and bad < 5: say('card, devour, search: HP %d of %d, cards %d %d, bytes %d %d, held %d; %d eats %d; blanks %d: game %s, rules %s' % (hp, most, usual, rare, r1, r2, held, a.hp, t.hp, blanks[0], real, own))
+    tried('cards, meals and finds', cases, bad); bad = 0; said = []; hooks = {0x800A59AC: 'falls', 0x800A2520: 'stone', 0x800B095C: 'mends', **{a: None for a in (0x800B08AC, 0x8009AFF0, 0x800A1AB8, 0x800A1CFC, 0x8009AF98, 0x800A240C)}}
+    for a, word in hooks.items(): m.hooks[a] = lambda machine, word=word: (said.append(word) if word else None) and 0 or 0
+    for n in range(cases):
+        i = rng.randrange(7); f = some_fighter(rng, i < 3); f.status16 = 0; f.status32 = rng.getrandbits(14) & (rng.getrandbits(14) if rng.random() < .7 else 0x3FFF); B.put(i, f); clocks = [rng.choice((NEVER, 0, rng.randrange(0, 200), 60 * rng.randrange(1, 12), rng.randrange(1, 3000))) for _ in range(14)]; at = 0x800ED1AC + SIZE * i
+        m.write(at, struct.pack('<14h', *clocks)); said.clear(); m.call(0x800B09F0, i); real = [struct.unpack('<I', m.bytes(FIGHTER + SIZE * i + AT['status32'], 4))[0], list(struct.unpack('<14h', m.bytes(at, 28))), list(said)]; own = [*status_tick(f.status32, clocks)]
+        c = rng.randrange(3); who = rng.randrange(11); most = rng.randrange(1, 10000); hp = rng.randrange(0, most + 1); s16, s32, down = rng.randrange(256) & rng.randrange(256), rng.getrandbits(24) & rng.getrandbits(24) & rng.getrandbits(24), [rng.random() < .3 for _ in range(3)]; res = 0x80078720 + 0x1D0 * c; settings = m.bytes(0x8007DACC, 60)
+        for x in range(3): m.write(FIGHTER + SIZE * x, struct.pack('<I', 0)); m.write(0x800ED1D4 + SIZE * x, struct.pack('<I', 1)); m.write(0x80078720 + 0x1D0 * x + 0x1B2, struct.pack('<H', 1 if down[x] else 0))
+        s16 = s16 & ~1 | down[c]; m.b[m.at(0x800ED213 + SIZE * c)] = who; m.write(res + 0x1B2, struct.pack('<H', s16)); m.write(res + 0x188, struct.pack('<I', s32)); m.write(res + 0x172, struct.pack('<2h', hp, most)); B.r = r = rng.randrange(256); real.append(m.call(0x800A21B0, c))
+        own.append(limit_stage(hp, most, sum(settings[16 + b] for b in range(8) if s16 >> b & 1) + sum(settings[24 + b] for b in range(24) if s32 >> b & 1), sum(down), r, 100 if who == 6 else 250, bool(s32 & 0x200)))
+        k, speed = rng.randrange(14), rng.randrange(5); m.b[m.at(0x80077E58)] = speed; m.call(0x800B0574, i, 1 << k); real.append(struct.unpack('<h', m.bytes(at + 2 * k, 2))[0]); own.append(status_time(m.b[m.at(0x8007DACC + k)], speed))
+        left = rng.choice((0, 1, 2, rng.randrange(3000))); s32 = sum(bit for bit in (HASTE, SLOW) if rng.random() < .3); m.write(0x800ED1D4, bytes(4)); m.write(0x80078720 + 0x14, struct.pack('<H', left)); m.write(0x80078720 + 0x188, struct.pack('<I', s32)); m.call(0x800A53C4); real.append(struct.unpack('<H', m.bytes(0x80078734, 2))[0]); own.append(summoning_tick(left, s32)); bad += real != own
+        if real != own and bad < 5: say('clocks: statuses %X %s, HP %d of %d, fallen %s, character %d, chance %d, statuses %X %X: game %s, rules %s' % (f.status32, clocks, hp, most, down, who, r, s16, s32, real, own))
+    for a in hooks: del m.hooks[a]
+    tried('clocks of the statuses and of a summons, and stages of the limits', cases, bad)
     say('(%d steps of the battle program)' % B.m.steps); return not total
 
 

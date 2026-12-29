@@ -172,7 +172,8 @@ commit as the changelog entry.
   of that walk are alike for any of the 143 heroes that turn round. Build the hero's sheet again to get it.
 - **Final Fantasy VIII, Data Browser**: the table of cards says where each of the 33 single cards is (its first holder and where to play him, scripts that give or move it, the monster that leaves it), the games of cards name the region.
 - **Final Fantasy VIII, Data Browser**: the attacks of the kernel say whom the hand is on at first, how often they strike and how the one struck moves; finishing blows show their real powers (48, 38, 44, 100); Duel shows its
-  buttons and has a table of what may follow what; Slot has its sixteen sets of spells and the rows that pick them; Devour says what it mends or hurts and which value it raises.
+  buttons and has a table of what may follow what; Slot has its sixteen sets of spells and the rows that pick them; monsters show what the command Card makes of them and how often Renzokuken strikes; the settings
+  of battle (how long each status lasts, the pace of the bars, what helps a limit) are a table; Devour says what it mends or hurts and which value it raises.
 - **Final Fantasy VII, Data Browser**: whom an attack, item, weapon or command is aimed at was named one bit off. It says *opponents first*, *several at first*, *several or one*, *one side only*, *only the near row*, *both sides*, *at random* now.
 - Final Fantasy IV modules: the later forms of members (the paladin, the grown Rydia, Golbez) were named after the wrong entries of the game's list.
 - Final Fantasy IV for DS: `ff4_nds_media.py --midi` wrote no song (it handed the sequence on together with its bank and volume).
