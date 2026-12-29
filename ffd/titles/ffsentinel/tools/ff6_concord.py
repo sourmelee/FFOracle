@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Final Fantasy VI: one concordance of its versions. Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of one is which of another.
+"""Final Fantasy VI: one concordance of its versions. Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of one is which of another,
+and what stands on the maps of each: people, triggers, exits and chests.
 
   python3 -B tools/ff6_concord.py --root ROOT --check              # rebuild every pair from the owner's files and compare with data/ff6_concord.json
   python3 -B tools/ff6_concord.py --root ROOT --build              # write the file again (versions whose files are missing keep their stored pairs)
@@ -28,7 +29,9 @@ EDITIONS = {'snes-japan': ('Super Famicom, Japan', 'snes', 'snes/*Japan*.sfc'),
             'psx-usa': ('PlayStation, USA (Final Fantasy Anthology)', 'psx', 'psx/*.chd'),
             'gba-usa': ('Game Boy Advance, USA', 'gba', 'gba/*.gba'),
             'android': ('Android 2.1.7 (the ROM taken out of its archive, misc/rom.bin.gz, with libFF6.so beside it)', 'android', 'android/rom.bin')}
-KINDS = ('monsters', 'items', 'magic', 'espers', 'characters', 'formations', 'shops', 'maps', 'events', 'messages', 'songs')
+KINDS = ('monsters', 'items', 'magic', 'espers', 'characters', 'formations', 'shops', 'maps', 'events', 'messages', 'songs', 'people', 'triggers', 'exits', 'chests')
+#: what stands on the maps: kind -> the reader of tools/ff6_script.py that lists it for a map
+STANDS = {'people': 'npcs', 'triggers': 'triggers', 'exits': 'exits', 'chests': 'chests'}
 #: kind: the tables of schemas/ff6_snes.json that hold it, side by side (a row is equal when it is equal in each)
 TABLES = {'monsters': ('monsters', 'steal_drop', 'control', 'sketch'), 'items': ('items',), 'magic': ('magic',), 'espers': ('espers',), 'characters': ('characters',),
           'formations': ('formations', 'formation_flags'), 'shops': ('shops',), 'maps': ('map_headers',)}
@@ -118,6 +121,41 @@ def starts(a, b, maps, by=0):
     return same
 
 
+def stands(kind, lead_script, there_script, there_place):
+    """What stands on the maps, laid on another version. A thing has no number in the game: here it is counted through the maps in their order
+    (`first`: the number of the first thing of each map). A thing of the cartridge is looked for on the same map there: at the same position in the
+    list with the same values, else anywhere in the list with the same values, else on the same square (then it is there, changed).
+    ``there_place``: the place of a cartridge event in that version. Returns (pair, first numbers of the cartridge's maps)."""
+    read = STANDS[kind]
+    def key(t, place=lambda e: e):
+        d = {k: v for k, v in t.items() if k not in ('raw', 'words')}
+        if d.get('event') is not None: d['event'] = place(d['event'])
+        return tuple(sorted(d.items(), key=lambda x: x[0]))
+    square = lambda t: (t['x'], t['y'])
+    mine = [getattr(lead_script, read)(m) for m in range(lead_script.maps)]; his = [getattr(there_script, read)(m) for m in range(there_script.maps)]
+    first = [0]; first_there = [0]
+    for l in mine: first.append(first[-1] + len(l))
+    for l in his: first_there.append(first_there[-1] + len(l))
+    to = []; equal = 0; changed = []
+    for m, l in enumerate(mine):
+        there = his[m] if m < len(his) else []; keys = [key(t) for t in there]; used = set()
+        for i, t in enumerate(l):
+            k = key(t, there_place); j = None
+            if i < len(keys) and keys[i] == k: j = i
+            else: j = next((q for q, x in enumerate(keys) if x == k and q not in used), None)
+            if j is not None: equal += 1
+            else:
+                j = i if i < len(there) and square(there[i]) == square(t) else next((q for q, x in enumerate(there) if square(x) == square(t) and q not in used), None)
+                if j is not None: changed.append(first[m] + i)
+            if j is not None: used.add(j)
+            to.append(None if j is None else first_there[m] + j)
+    n = len(to); more = first_there[-1] - sum(v is not None for v in to); by = 'the same map and, in its list, the same position with the same values, else the same values elsewhere in the list, else the same square; `equal`: things with the same values; `changed`: things found on their square with other values (the first 40 of `changed_count`); `gone`: things not found; `more`: things this version has besides'
+    gone = sum(v is None for v in to)
+    if to == list(range(n)): pair = {'same': n, 'equal': [equal, n], 'changed': changed[:40], 'changed_count': len(changed), 'gone': gone, 'more': more, 'by': by, 'confidence': 'HIGH'}
+    else: pair = {'to': to, 'first': first_there, 'equal': [equal, n], 'changed': changed[:40], 'changed_count': len(changed), 'gone': gone, 'more': more, 'by': by + '; `first`: the number of the first thing of each map there', 'confidence': 'HIGH'}
+    return pair, first
+
+
 def melodies(lead_sound, there, numbers):
     """How many songs under the same number share half a melody (tools/song_match.py)."""
     import song_match
@@ -172,6 +210,9 @@ def build(files, old=None):
         both = [(a, b) for a, b in zip(said, there) if a and b]
         kinds['messages']['editions'][name] = {'same': lead.DIALOGUES, 'equal': [sum(bool(a) == bool(b) for a, b in zip(said, there)), lead.DIALOGUES], 'lengths': pearson([a for a, _b in both], [b for _a, b in both]), 'confidence': 'HIGH',
                                                'by': 'the scripts are the same bytes and name the dialogues by the same numbers. `equal`: numbers that have words in both or in neither; `lengths`: how the length of the Japanese text and of this version\'s go together (1 = wholly)'}
+        mine = [p for p, _m in S.entries()]; his = [SCRIPTS + q for q in kinds['events']['editions'][name].get('places', [])]; moved_to = dict(zip(mine, his)) if his else {}
+        for kind in STANDS:
+            kinds[kind]['editions'][name], first = stands(kind, S, script, lambda e: moved_to.get(e, e)); kinds[kind]['rows'] = first[-1]; kinds[kind]['first'] = first
         if name == 'android':                                  # its songs are recordings: the numbers are those of the ROM, which nothing here can hear
             kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [0, 0], 'confidence': 'MEDIUM', 'by': 'the scripts are the same bytes and ask for the songs by the same numbers; the songs themselves are recordings, not compared'}
             continue

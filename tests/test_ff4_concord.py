@@ -209,6 +209,16 @@ class TestFinalFantasyVI(unittest.TestCase):
         self.assertEqual(usa['equal'], [48148, 48581])
         self.assertEqual(self.c.pair('events', 'android')['equal'], [48532, 48581])   # Advance's scripts with the corrections its program makes at the start
 
+    def test_what_stands_on_the_maps(self):
+        for kind, n in (('people', 2193), ('triggers', 1164), ('exits', 1281), ('chests', 286)):
+            for edition in ('snes-usa', 'psx-usa'):
+                self.assertEqual(self.c.pair(kind, edition)['equal'], [n, n], (kind, edition))
+        self.assertEqual(self.c.pair('people', 'gba-usa')['equal'], [2193, 2193])
+        self.assertEqual(self.c.pair('people', 'gba-usa')['more'], 99)
+        t = self.c.pair('triggers', 'gba-usa')                                   # an added trigger takes the place of an old one on its square
+        self.assertEqual((t['equal'], t['changed_count'], t['gone']), ([1048, 1164], 116, 0))
+        self.assertEqual(self.c.pair('chests', 'android')['changed_count'], 1)  # the chest its program corrects at the start
+
 
 @unittest.skipUnless(os.path.isfile(os.environ.get('FF5_GBA_ROM', '')), 'needs FF5_GBA_ROM')
 class TestModuleOfV(unittest.TestCase):

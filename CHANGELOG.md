@@ -76,6 +76,8 @@ commit as the changelog entry.
   disc; 331 of 384 monsters and 375 of 576 battles in Advance, which also adds rows). Events are told by their place in the script area: the disc and Advance hold all 48,581
   reached commands as the same bytes, the American cartridge 0 or 10 bytes further. **Android** (FFSentinel `d60af2f`) is read from the ROM inside its archive, taken out beside it as
   `Analysis/ff6/android/rom.bin`, and corrected as its program corrects it at the start: it is Advance but for 49 script commands, four battles and one monster.
+  **What stands on the maps** (FFSentinel `dcb1ccd`): people (2,193), triggers (1,164), exits (1,281) and chests (286) of the cartridge's 415 maps, laid beside every version: all the same
+  on the American cartridge and the disc; Advance keeps every person and chest, gives 116 triggers another event and adds 99 people, 211 triggers, 53 exits and 26 chests.
 - **Final Fantasy V: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `78c02d4`, `ff5_module.py`, `ff5_android_module.py`). **`ff5-android`** (`--look android`)
   is built from your Android game alone, the version whose engine is the closest to Dimensions': 17 tables under Android's own numbers (7,831 rows; names in English and Japanese),
   **578 of its 582 maps as they are with walls**; who and what stands on them as tables (3,766 people, 1,945 exits, 349 chests, 155 fights); 330 monster pictures under the monsters'

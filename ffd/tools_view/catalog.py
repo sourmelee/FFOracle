@@ -294,7 +294,8 @@ TOOLS: List[Tool] = [
                'the numbers that are others now.'),
     Tool('ffsentinel:ff6-concord', 'Final Fantasy VI: a number in every version', 'Versions and modules',
          'Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of the '
-         'American cartridge, the PlayStation disc, Advance and Android is which of the Japanese cartridge.',
+         'American cartridge, the PlayStation disc, Advance and Android is which of the Japanese cartridge, '
+         'and which person, trigger, exit and chest of a map stands where in each.',
          'ffd/titles/ffsentinel/tools/ff6_concord.py',
          notes='Every version keeps the cartridge\'s numbers; the tool tells how many rows hold the same '
                'values. --summary and --of read the stored pairs and need no game file; --check rebuilds '
