@@ -40,14 +40,15 @@ PLAN = """The recipe of the modules `ff5-advance` and `ff5-android` (source of e
                        walls, its pictures, songs as Ogg and twelve languages (docs/games/ff5-module.md)
   monsters/, faces/, figures/, backdrops/, music/     Advance's pictures and the songs as MIDI
 
-Not in the module of Advance yet: walls (its tile properties are not read: every square is free), doors, chests, people, scenes; the worlds; songs with sound."""
+Not in the module of Advance yet: walls of its own (its tile properties are not read; with the Android game beside it, Android's walls are laid on the maps both have), doors, chests, people, scenes; the worlds; songs with sound."""
 
 
 class Builder:
-    def __init__(self, rom, android=None):
+    def __init__(self, rom, walls=None):
+        """``walls``: the folder of the Android game, whose walls are laid on the maps it shares with the cartridge; without it every square is free."""
         import ff5_gba_media, ff5_script, ff5_concord
-        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.android = android
-        self.id = 'ff5-android' if android else 'ff5-advance'; self.names = {}
+        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.android = None; self.walls_from = walls; self._walls = None
+        self.id = 'ff5-advance'; self.names = {}
         self.source = lambda where: {**EDITION, 'from': where}
 
     def lead(self, what, n):
@@ -145,9 +146,30 @@ class Builder:
 
     def has_map(self, m): return bool(self.planes(m))
 
+    def walls(self, m):
+        """(lines of walls, squares told) of a map of the cartridge's numbers: the walls of the Android maps that lie on it (data/ff5_concord.json: a square
+        of Android + its offset is the square here). Squares no Android map tells stay free."""
+        if self._walls is None:
+            self._walls = {}
+            if self.walls_from:
+                import ff5_android_module
+                a = ff5_android_module.Android(self.walls_from); pair = self.c.pair('maps', 'android') or {'from': {}, 'offsets': {}}
+                for n, info, layers, floors, _events in a.maps():
+                    lead = pair['from'].get(str(n)); off = pair['offsets'].get(str(n))
+                    if lead is not None and off and layers: self._walls.setdefault(lead, []).append((a.walls(info, layers, floors)[0], off))
+        grid = [['.'] * 64 for _ in range(64)]; told = set()
+        for rows, (dx, dy) in self._walls.get(self.lead('maps', m), []):
+            for y, line in enumerate(rows):
+                for x, c in enumerate(line):
+                    q = ((x + dx) % 64, (y + dy) % 64)
+                    if q not in told or c == '.': grid[q[1]][q[0]] = c            # where two Android maps tell a square, free wins
+                    told.add(q)
+        return [''.join(r) for r in grid], len(told)
+
     def map_advance(self, m, name, tilesets):
         """The map as a map of a module: its squares on sheets of its own (NAME-1, NAME-2), a square of the game a tile here."""
         import ff5_snes_media as S
+        walls, told = self.walls(m); self.told = told
         layers = self.planes(m); c, pal = self.r.tileset(m); used = sorted({v for t in layers for v in t}); number = {v: i + 1 for i, v in enumerate(used)}; sheets = []
         for k in range(len(used) // 256 + 1):
             mine = [v for v in used if number[v] // 256 == k]
@@ -158,7 +180,7 @@ class Builder:
                 for y in range(16): rows[t // 16 * 16 + y][t % 16 * 16:t % 16 * 16 + 16] = c.rows[v // 16 * 16 + y][v % 16 * 16:v % 16 * 16 + 16]
             S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 256, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); sheets.append('%s-%d' % (name, k + 1))
         return {'map': name, 'size': [64, 64], 'dots': 16, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number[t[y * 64 + x]] for x in range(64)] for y in range(64)]} for t in layers],
-                'walls': ['.' * 64] * 64, 'start': {'x': 32, 'y': 32, 'facing': 'down'}}
+                'walls': walls, 'start': dict(zip(('y', 'x'), min((abs(x - 32) + abs(y - 32), y, x) for y in range(64) for x in range(64) if walls[y][x] == '.')[1:]), facing='down')}
 
     def walker(self, who):
         """(width, height, rows, palette) of a member's walking sheet: rows up, down, left, right; column 0 stands, column 1 steps; each dot doubled."""
@@ -189,7 +211,7 @@ class Builder:
                     one = self.map_advance(m, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
                     with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
                     with open(os.path.join(folder('maps'), row['map'] + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
-                    made['maps'] += 1; made['maps with two sheets'] += len(one['sheets']) > 1
+                    made['maps'] += 1; made['maps with two sheets'] += len(one['sheets']) > 1; made['maps with walls from Android'] = made.get('maps with walls from Android', 0) + bool(self.told)
                 begin = T['maps']['rows'][START]['map'] or None
         elif self.android:
             for row in T['maps']['rows']: row['map'] = ''
@@ -280,7 +302,7 @@ def check(rom, android=None):
     if android:
         import ff5_android_module; return ff5_android_module.check(android)
     with tempfile.TemporaryDirectory() as tmp:
-        b = Builder(rom, android); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
+        b = Builder(rom); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
         again = None if android else redrawn(out, rom)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
@@ -329,7 +351,8 @@ def main():
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     only = [k for k in a.only.split(',') if k in KINDS]
-    for k, v in Builder(rom, android).write(a.out, only).items(): print('%-10s %d' % (k, v))
+    walls = a.android or os.path.join(a.root or '', 'Analysis', 'ff5', 'android', 'extracted_obb', 'ffv', 'raw')
+    for k, v in Builder(rom, walls if os.path.isfile(os.path.join(walls, 'mpkh0.dat')) else None).write(a.out, only).items(): print('%-30s %d' % (k, v))
     return 0
 
 

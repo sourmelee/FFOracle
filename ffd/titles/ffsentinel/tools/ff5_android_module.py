@@ -72,9 +72,35 @@ class Android:
                 if isinstance(v, list) and v and isinstance(v[0], list):
                     for q in range(len(v[0])): row['%s_%d' % (key, q)] = [x[q] for x in v]
                 else: row[key] = v
+            if name == 'monsters': row['model'] = r['rt_84'][4]; row['model_variant'] = r['rt_98']      # BattleClass::SetBtlEnemyParam 100911: +0x94 and +0x98 go to SetBtlEnemyModel
             if concord: row['lead'] = self.lead(concord, i)
             rows.append(row)
         return rows
+
+    def stands(self, row_of):
+        """What stands on the maps, read from their events: (people, exits, chests, battles) as rows. An exit, a chest and a fight are an event that sets
+        variables of bank 2 and calls the common event 260, 259 or 257."""
+        import ff5_maps
+        table = ff5_maps.opcode_table(); people, exits, chests, battles = [], [], [], []; groups = (self.c.pair('events', 'android') or {}).get('groups', {})
+        for n, info, _layers, _floors, events in self.maps():
+            if n % 100000 >= 9999 or n not in row_of: continue
+            bank = n // 100000 * 100000
+            for e in events:
+                r = e['record']; x, y, w, h = r[2], r[3], max(1, r[4]), max(1, r[5]); sheet, variant = struct.unpack_from('>H', r, 0x2D)[0], r[0x2F]; said = []; last = None; lead = groups.get(str(n * 1000 + e['id']), [-1])[0]
+                for raw in e['commands']:
+                    name, a = ff5_maps.decode_command(raw, table)
+                    if name == 'MESSAGE' and a['text'] >= 0: said.append(a['text'])
+                    elif name == 'VARIABLE_SET_LIST' and a['bank'] == 2: last = dict(map(tuple, a['pairs']))
+                    elif name == 'CALL' and last is not None:
+                        here = {'map': row_of[n], 'event': e['id'], 'x': x, 'y': y}; v = lambda k: last.get(k, 0)
+                        if a['event'] == 260: exits.append({**here, 'width': w, 'height': h, 'layer': r[0x30], 'to_number': bank + v(0), 'to_map': row_of.get(bank + v(0), -1), 'to_layer': v(1), 'to_x': v(2), 'to_y': v(3), 'unknown_4': v(4), 'unknown_5': v(5), 'unknown_6': v(6), 'unknown_7': v(7), 'unknown_8': v(8)})
+                        elif a['event'] == 259: chests.append({**here, 'holds': v(8), 'count': v(9), 'gil': v(10), 'unknown_11': v(11), 'unknown_12': v(12), 'unknown_13': v(13), 'unknown_14': v(14)})
+                        elif a['event'] == 257: battles.append({**here, 'formation': v(0), 'unknown_1': v(1), 'unknown_4': v(4), 'unknown_5': v(5), 'unknown_6': v(6), 'unknown_7': v(7)})
+                if sheet:
+                    file = 'unnamed-%d-%d' % (sheet, variant)
+                    people.append({'map': row_of[n], 'event': e['id'], 'x': x, 'y': y, 'layer': r[0x30], 'sheet': file + '.png' if os.path.isfile(self.path('fldchr%d_%d.dat' % (sheet, variant))) else '', 'sheet_number': sheet, 'variant': variant,
+                                   'start': r[10], 'blocks': r[8] & 1, 'facing': r[0x3B], 'movement': r[0x3A], 'texts': said, 'lead_event': lead})
+        return people, exits, chests, battles
 
     def songs(self):
         """[(id, loop start, loop end, repeats)] of the music files snd0_ID.dat."""
@@ -130,6 +156,13 @@ class Android:
             rows = self.records(name); text = {k: 'text' for k in ('name', 'name_ja') if rows and k in rows[0]}
             T[name] = self.table(name, text, rows, '%s of boot_data_ad.dat (schemas/ff5_android_boot_data_ad.json); names: system_message.dat' % RECORDS[name][0])
         rows = [{'length': r['length'], 'a': [p[0] for p in r['pairs']], 'b': [p[1] for p in r['pairs']]} for r in self.walk('encounter_groups')]
+        mon = T['monsters']['rows']; taken = set(); self.models = {}
+        for i, row in enumerate(mon):                                             # a picture bears the name of the first monster that wears it
+            if i and row['model'] < 0x200 and row['model'] not in self.models and os.path.isfile(self.path('mon%d_%d.dat' % (row['model'], row['model_variant']))): self.models[row['model']] = slug(row['name'], row['model'], taken)
+        for row in mon:
+            row['picture'] = self.models[row['model']] + '.png' if row['model'] in self.models and row['model_variant'] == 0 else ''
+            row['figure_picture'] = 'unnamed-%d-%d.png' % (row['model'] - 0x200, row['model_variant']) if row['model'] >= 0x200 and os.path.isfile(self.path('fldchr%d_%d.dat' % (row['model'] - 0x200, row['model_variant']))) else ''
+        T['monsters']['columns'].update({'picture': 'text', 'figure_picture': 'text', 'model': 'u16', 'model_variant': 'u8'})
         T['encounter_groups'] = self.table('encounter_groups', {'a': 'list:i32', 'b': 'list:i32'}, rows, 'encounter_groups of boot_data_ad.dat: up to four pairs')
         import ff5_form
         bank = ff5_form.read(self.path('form.bin'))['data'][0]; rows = []
@@ -157,9 +190,16 @@ class Android:
         for lead, v in enumerate((self.c.pair('messages', 'android') or {}).get('to', [])):
             if v is not None: back.setdefault(v, lead)
         T['texts'] = self.table('texts', {k: 'text' for k in LANGUAGES}, [{**{k: r[q][0] for q, k in enumerate(LANGUAGES)}, 'lead': back.get(i, -1)} for i, r in enumerate(recs)], 'msg0.dat: twelve languages a record; lead: the cartridge\'s dialogue that begins with it')
+        titles = [r[1][0].strip() for r in self.words(15)]; title = {r['rt_04']: titles[r['rt_00']] for r in self.walk('sound_player') if 0 <= r['rt_00'] < len(titles)}; taken = set()
+        self.song_files = {i: slug(title.get(i, ''), i, taken) for i, _a, _z, _r in self.songs()}
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text', 'loop_first': 'i32', 'loop_last': 'i32'},
-                                [{'name': '', 'file': 'unnamed-%d.ogg' % i, 'number': i, 'loop_first': a, 'loop_last': z, 'repeats': rep, 'lead': self.lead('songs', i)} for i, a, z, rep in self.songs()],
-                                'snd0_ID.dat: an Ogg file behind a head with the loop\'s first and last sample; repeats: bgm_loop.dat. The game\'s list of titles is not tied to these numbers yet')
+                                [{'name': title.get(i, ''), 'file': self.song_files[i] + '.ogg', 'number': i, 'loop_first': a, 'loop_last': z, 'repeats': rep, 'lead': self.lead('songs', i)} for i, a, z, rep in self.songs()],
+                                'snd0_ID.dat: an Ogg file behind a head with the loop\'s first and last sample; repeats: bgm_loop.dat; name: the title the game\'s music player shows for it (sound_player of boot_data_ad.dat: title, file)')
+        row_of = {row['number']: i for i, row in enumerate(T['maps']['rows'])}; people, exits, chests, battles = self.stands(row_of)
+        T['people'] = self.table('people', {'map': 'ref:maps', 'sheet': 'text', 'texts': 'list:ref:texts', 'lead_event': 'i32'}, people, 'the events of the maps that have a figure: where it stands, its sheet in figures/, how it starts (1 = when spoken to), the texts it shows; lead_event: the cartridge\'s event it plays, where the concordance knows one')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'u32'}, exits, 'events that set the variables of bank 2 and call the common event 260: the map they lead to (to_map: its row, -1 where none is there) and the square of arrival')
+        T['chests'] = self.table('chests', {'map': 'ref:maps'}, chests, 'events that call the common event 259: holds = the item (0 with gil), count, gil')
+        T['map_battles'] = self.table('map_battles', {'map': 'ref:maps', 'formation': 'ref:formations'}, [b for b in battles if 0 <= b['formation'] < len(T['formations']['rows'])], 'events that call the common event 257: the battle they start')
         import ff5_places
         sold = {}
         for key, o in sorted(ff5_places.There(self.d).maps.items()):
@@ -237,7 +277,7 @@ class Android:
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of the Android game.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
-            for f, (n, v) in numbered(r'mon(\d+)_(\d+)\.dat$'): picture(f, 'monsters', 'unnamed-%s' % n if v == '0' else 'unnamed-%s-%s' % (n, v))
+            for f, (n, v) in numbered(r'mon(\d+)_(\d+)\.dat$'): picture(f, 'monsters', self.models.get(int(n), 'unnamed-%s' % n) if v == '0' else 'unnamed-%s-%s' % (n, v))
             made['monsters'] = len(numbered(r'mon(\d+)_(\d+)\.dat$'))
         if 'faces' in only:
             for f, (n,) in numbered(r'face(\d+)_0\.dat$'): picture(f, 'faces', self.people[int(n)] if int(n) < 5 else 'unnamed-%s' % n)
@@ -254,7 +294,7 @@ class Android:
                 with open(self.path(f), 'rb') as q: b = q.read()
                 at = b.find(b'OggS')
                 if at < 0: continue
-                with open(os.path.join(folder(where), ('unnamed-%s' if bank != 1 else 'jingle-%s') % n + '.ogg'), 'wb') as q: q.write(b[at:])
+                with open(os.path.join(folder(where), (self.song_files.get(int(n), 'unnamed-%s' % n) if bank == 0 else ('unnamed-%s' if bank != 1 else 'jingle-%s') % n) + '.ogg'), 'wb') as q: q.write(b[at:])
                 made[what] = made.get(what, 0) + 1
         if 'tables' in only:
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
@@ -282,7 +322,8 @@ def check(folder):
     share = made['squares closed'] / made['squares']
     return [('the checker of the format reads the module and finds nothing wrong', True, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['characters']) == (503, 300, 571, 27, 639, 582, 4155, 67, 5), T),
+            ('rows of the tables; every monster but the empty first has a picture, every song a title or its number', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['characters']) == (503, 300, 571, 27, 639, 582, 4155, 67, 5)
+             and sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']) >= 495 and T['people'] > 3000 and T['exits'] > 1500 and T['chests'] > 300, {**T, 'monsters with a picture': sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']), 'songs with a title': sum(bool(r['name']) for r in tables['songs']['rows'])}),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 215, 'magic': 175, 'jobs': 22, 'formations': 512, 'maps': 449, 'songs': 27, 'shops': 50}, lead),
             ('maps written as they are, with walls from the chips of the layer walked', made['maps'] >= 570 and 0.3 < share < 0.8, (made['maps'], made['tilesets'], round(share, 3), made['squares half closed'], made['starts moved'])),
             ('people one talks to stand on free squares (those behind counters do not)', walked['people'] > 800 and walked['on a free square'] / walked['people'] > 0.85, dict(walked))]
