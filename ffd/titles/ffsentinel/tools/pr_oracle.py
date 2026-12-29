@@ -22,7 +22,7 @@ CLASSES, STATICS, SLOTS, HEAP, STACK, STUBS = 0x100000000000, 0x200000000000, 0x
 HEAP_SIZE, STACK_SIZE = 0x2000000, 0x100000
 TABLE = 0x130                                                         # where a class keeps its replaceable methods: 16 bytes each, address then record
 NATIVE = object()                                                     # a handler's answer: run the real code after all
-RUNTIME = {0x869285AA: 'power of two reals', 0x080B88B7: 'a look into an array', 0x3CDB6FF6: 'the check of what goes into an array', 0xCCC6530B: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. The reals run as they are
+RUNTIME = {0x869285AA: 'power of two reals', 0x8FDECEB1: 'what is left of a real after dividing', 0x080B88B7: 'a look into an array', 0xB64E1731: 'the place of a number in an array', 0xA34276B2: 'a number put into an array', 0x3CDB6FF6: 'the check of what goes into an array', 0xCCC6530B: 'the check of what goes into an array'}                              # routines of the C library, which have no name: CRC-32 of their first 18 bytes. The reals run as they are
 
 
 class Stop(Exception):
@@ -168,6 +168,7 @@ class World:
         if th is not None and th.facts.get('live'):                      # an array that the program made and fills without a call: it is read from memory
             n = th.facts['live']; raw = self.read(at + 0x20, n * th.facts['width'])
             return [signed(v) for v in struct.unpack('<%di' % n, raw)] if th.facts['width'] == 4 else [self.things.get(v, v) for v in struct.unpack('<%dQ' % n, raw)]
+        if th is not None and th.facts.get('width') == 16 and 'pairs' in th.facts: return list(th.facts['pairs'].items())      # as it stands now: the program may have added to it
         if th is not None and 'items' in th.facts: return th.facts['items']
         raise Stop('%x is no list of ours' % at)
 
@@ -363,6 +364,7 @@ class World:
         def item(w, name): return w.items(w.arg(0))[w.arg(1) & 0xFFFFFFFF]
         def place(w, name): k = w.arg(1) & 0xFFFFFFFF; return w.items(w.arg(0))[k] if k < len(w.items(w.arg(0))) else 0
         def add(w, name): th = w.things[w.arg(0)]; th.facts['items'].append(w.real(1) if th.facts.get('real') else w.things.get(w.arg(1), signed(w.arg(1)) if th.facts.get('width') == 4 else w.arg(1))); return w.laid(th)
+        def clear(w, name): th = w.things[w.arg(0)]; th.facts['items'] = []; w.laid(th); return 0
         def remove(w, name):
             th = w.things[w.arg(0)]; at = next((k for k, x in enumerate(th.facts['items']) if int(x) & 0xFFFFFFFFFFFFFFFF == w.arg(1)), None)
             if at is not None: del th.facts['items'][at]; w.laid(th)
@@ -371,7 +373,7 @@ class World:
             th = w.things[w.arg(0)]; given = [n for n, _t in w.P.parameters(w.target[0])] if w.target else []
             th.facts.update(items=list(w.items(w.arg(1))) if given == ['collection'] else [], width=4 if th.kind.endswith(('List<int>', 'List<float>')) else 8, real=th.kind.endswith('List<float>')); th.kind = 'list'; return w.laid(th)
         def pairs(w): return w.things[w.arg(0)].facts['pairs']
-        def key(w): return signed(w.arg(1))
+        def key(w): return w.arg(1) if w.arg(1) in w.things else signed(w.arg(1))      # an object of ours, or a number
         def look(w, name):
             if key(w) not in pairs(w): raise Stop('%s: the list of pairs has no %d' % (name, key(w)))
             return pairs(w)[key(w)]
@@ -381,7 +383,16 @@ class World:
             return key(w) in pairs(w)                                  # a number takes four bytes: eight would wipe what lies beside it
         def table(w, name): th = w.things[w.arg(0)]; th.facts.update(pairs={}, real=th.kind.endswith(', float>')); return 0
         def put(w, name): th = w.things[w.arg(0)]; th.facts['pairs'][key(w)] = w.real(2) if th.facts.get('real') else w.things.get(w.arg(2), signed(w.arg(2))); return 0   # a real travels in its own register
-        D = 'System.Collections.Generic.Dictionary`2::'; self.rule(D + 'ContainsKey', lambda w, n: key(w) in pairs(w)); self.rule(D + 'get_Item', look); self.rule(D + 'TryGetValue', find); self.rule(D + 'get_Count', lambda w, n: len(pairs(w))); self.rule(D + '.ctor', table); self.rule(D + 'Add', put)
+        D = 'System.Collections.Generic.Dictionary`2::'; self.rule(D + 'ContainsKey', lambda w, n: key(w) in pairs(w)); self.rule(D + 'get_Item', look); self.rule(D + 'TryGetValue', find); self.rule(D + 'get_Count', lambda w, n: len(pairs(w))); self.rule(D + '.ctor', table); self.rule(D + 'Add', put); self.rule(D + 'set_Item', put); self.rule(D + 'get_Keys', lambda w, n: w.list(list(pairs(w)), 4))
+        def tour(w, name): w.write(w.arg(0), struct.pack('<QiiQQ', w.arg(1), 0, 0, 0, 0)); return w.arg(0)                 # a walk through pairs of numbers: dictionary, version, place, pair
+        def next_pair(w, name):
+            at = w.arg(0); have = list(w.things[w.u64(at)].facts['pairs'].items()); place = w.i32(at + 12)
+            if place >= len(have): return 0
+            w.write(at + 12, struct.pack('<iii', place + 1, *map(signed, have[place]))); return 1
+        self.rule(D + 'GetEnumerator', tour); self.rule(D[:-2] + '/Enumerator::MoveNext', next_pair); self.rule(D[:-2] + '/Enumerator::Dispose', 0)
+        def drop(w, name): th = w.things[w.arg(0)]; th.facts['items'] = [x for k, x in enumerate(th.facts['items']) if k != w.arg(1) & 0xFFFFFFFF]; w.laid(th); return 0
+        self.rule('System.Collections.Generic.List`1::RemoveAt', drop)
+        self.rule('System.Collections.Generic.List`1::ToArray', lambda w, n: w.u64(w.arg(0) + 0x10) if w.items(w.arg(0)) else w.u64(w.list([]).at + 0x10))
         E = 'System.Linq.Enumerable::'; L = 'System.Collections.Generic.List`1::'
         def walk(w, name):                                             # a walk through a list: list, place, version and what stands there, written where the first argument points
             w.write(w.arg(0), struct.pack('<QiiQ', w.arg(1), 0, 0, 0)); return w.arg(0)
@@ -390,15 +401,29 @@ class World:
             if place >= len(items): return 0
             w.write(at + 8, struct.pack('<iiQ', place + 1, 0, w.pointer(items[place]) if not isinstance(items[place], int) else items[place] & 0xFFFFFFFFFFFFFFFF)); return 1
         self.rule(L + 'GetEnumerator', walk); self.rule('System.Collections.Generic.List`1/Enumerator::MoveNext', step); self.rule('System.Collections.Generic.List`1/Enumerator::Dispose', 0)
-        def maybe(w, name):                                             # a value that may be missing: the value, then whether there is one; a yes or no is one byte, not four
-            tag = w.tags.get(w.arg(2)); of = [str(x) for part in w.P.instance(tag[1])[1:] if isinstance(part, (list, tuple)) for x in part] if tag else []
-            w.write(w.arg(0), bytes((w.arg(1) & 1, 1)) if 'bool' in of or 'System.Boolean' in of else struct.pack('<ii', signed(w.arg(1)), 1)); return 0
-        self.rules['System.Nullable`1::.ctor'] = maybe
+        def maybe(w, name):                                             # a value that may be missing: the value, then whether there is one; a yes or no is one byte, a number four, a real eight
+            of = kinds(w, w.arg(2))
+            if {'double', 'System.Double'} & of: w.write(w.arg(0), struct.pack('<QQ', w.reg('xmm1') & 0xFFFFFFFFFFFFFFFF, 1)); return 0
+            w.write(w.arg(0), bytes((w.arg(1) & 1, 1)) if {'bool', 'System.Boolean'} & of else struct.pack('<ii', signed(w.arg(1)), 1)); return 0
+        def kinds(w, at): tag = w.tags.get(at); return {str(x) for part in w.P.instance(tag[1])[1:] if isinstance(part, (list, tuple)) for x in part} if tag else set()
+        def there(w, name):
+            if {'double', 'System.Double'} & kinds(w, w.arg(1)): w.reg('xmm0', w.u64(w.arg(0))); return 0
+            return signed(w.i32(w.arg(0)))
+        self.rules['System.Nullable`1::.ctor'] = maybe; self.rules['System.Nullable`1::get_Value'] = there
+        self.rules['System.Collections.ArrayList::Clear'] = clear                  # one body for both kinds of list
+        self.rules['System.Array::IndexOf'] = lambda w, name: next((k for k, v in enumerate(w.items(w.arg(0))) if int(v) == signed(w.arg(1))), -1)      # numbers only
+        def gathered(w, name):
+            its = list(w.items(w.arg(0))); f = w.arg(1); v = int(its[0])
+            for x in its[1:]: v = signed(w.invoke(f, v, int(x)))
+            return v
+        self.rules['System.Linq.Enumerable::Aggregate'] = gathered
+        self.rules['System.Func`2::Invoke'] = lambda w, name: w.invoke(w.arg(0), w.arg(1))
+        self.rules['System.Collections.Generic.Dictionary`2::get_Values'] = lambda w, name: w.list(list(pairs(w).values()), 4 if all(isinstance(v, int) for v in pairs(w).values()) else 8)
         def filled(w, name):                                            # an array whose content stands in the source: from the block that the makers' tool put aside
             th = w.things[w.arg(0)]; w.write(w.arg(0) + 0x20, w.P.block(w.tags[w.arg(1)][1], th.facts['live'] * th.facts['width'])); return 0
         self.rules['System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray'] = filled
         for k, v in (('Any', any_), ('All', all_), ('Where', where), ('Count', number), ('Contains', contains), ('First', first), ('FirstOrDefault', first), ('ToList', same), ('ToArray', same), ('Select', select), ('Sum', total), ('GroupBy', groups), ('ElementAtOrDefault', place), ('Append', append)): self.rule(E + k, v)
-        for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('Remove', remove), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or w.laid(w.things[w.arg(0)]))): self.rule(L + k, v)
+        for k, v in (('get_Item', item), ('get_Count', lambda w, n: len(w.items(w.arg(0)))), ('Contains', contains), ('Add', add), ('.ctor', fresh), ('Remove', remove), ('Clear', clear), ('AddRange', lambda w, n: w.things[w.arg(0)].facts['items'].extend(w.items(w.arg(1))) or w.laid(w.things[w.arg(0)]))): self.rule(L + k, v)
 
     def notes(self):
         """The makers' notes of a run: the lines handed to a log, or, where the log was compiled away with its call, the texts that were built for it
@@ -443,7 +468,7 @@ class World:
         kind = self.kind_of(b)
         if kind is not None: return a + 0x10 if kind[0] == 'value' and a else a if self._is(a, kind[1]) else 0
         th = self.things.get(a)
-        if th is not None and th.kind == 'array' and b < self.u64(a + 0x18): self.write(a + 0x20 + 8 * b, struct.pack('<Q', self.arg(2))); return 0   # a store into an array of ours, done by a routine: array, place, item
+        if th is not None and th.kind == 'array' and b < self.u64(a + 0x18): width = th.facts.get('width', 8); self.write(a + 0x20 + width * b, struct.pack('<Q', self.arg(2))[:width]); return 0   # a store into an array of ours, done by a routine: array, place, item
         if a in self.boxes: return a + 0x10                             # out of its box again
         if b == 0 and (HEAP <= a < self.top or a in self.tags): return a                    # the test before a store into an array of ours, whose class does not name its items
         back = self.u64(self.reg('rsp')); prior = self.read(back - 11, 11)
@@ -455,10 +480,17 @@ class World:
         kind = (self.kind_of(self.arg(1)) or ('', '', 0))[1]
         if kind.startswith('System.Collections.Generic.IEnumerable<') and self.arg(0) == 0 and 'items' in getattr(self.things.get(self.arg(2)), 'facts', ()):
             return self.new('System.Object', items=self.items(self.arg(2)), step=-1)
+        walker = self.things.get(self.arg(2))
+        if self.arg(0) == 0 and walker is not None and 'step' in walker.facts:           # a program that asks through a helper hands over number, interface and object, and wants the answer itself
+            for k, name in enumerate(('System.Collections.IEnumerator', 'System.Collections.Generic.IEnumerator<', 'System.IDisposable')):
+                if kind == name or name[-1] == '<' and kind.startswith(name): return self._walked(k, 2)
         if kind.startswith('System.Linq.IGrouping<') and self.arg(0) == 0: return self.arg(2)                      # the key of a group, which here is the group
         th = self.things.get(self.arg(0)); known = self.P.names.index.get(kind)
+        if th is None and known is not None and self.P.names.types[known][8] & 0x20 and self.arg(2) in self.things and self.arg(0) < self.P.names.types[known][17]:      # the same through the helper
+            name = self.P.method_name(self.P.names.types[known][10] + self.arg(0))
+            if name in self.rules: self.reg('rcx', self.arg(2)); self.reg('rdx', self.arg(3)); self.target = []; return self.give(self.rules[name], name) or 0
         if th is not None and known is not None and self.P.names.types[known][8] & 0x20:              # a question of an interface of the game: by its name, which a rule has to answer
-            line = [n for n in self.P.where if n.startswith(kind + '::')]; name = line[self.arg(2)] if self.arg(2) < len(line) else None
+            row = self.P.names.types[known]; name = self.P.method_name(row[10] + self.arg(2)) if self.arg(2) < row[17] else None
             if name in self.rules:
                 if name not in self.asks: self.asks.append(name)
                 spot = self.room(16); self.write(spot, struct.pack('<QQ', STUBS + 0xE000 + 16 * self.asks.index(name), 0)); return spot
@@ -467,8 +499,8 @@ class World:
             if kind == name or name[-1] == '<' and kind.startswith(name): spot = self.room(16); self.write(spot, struct.pack('<QQ', STUBS + 0xF000 + 16 * k, 0)); return spot
         return None
 
-    def _walked(self, k):
-        f = self.things[self.arg(0)].facts
+    def _walked(self, k, at=0):
+        f = self.things[self.arg(at)].facts
         if k == 0: f['step'] += 1; return f['step'] < len(f['items'])
         return int(f['items'][f['step']]) if k == 1 else 0
 

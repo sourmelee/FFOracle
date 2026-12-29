@@ -120,6 +120,27 @@ class KeptCases(unittest.TestCase):
         self.assertEqual(rule({}, "CureDead", dict(case, target=dict(target, wears=[225])), lambda a, b: 10)[0][0], 10)            # ... unless it wears the Bone Mail
         self.assertEqual(rule({}, "HealAll", case, lambda a, b: 4)[0][:2], (1, 495))
 
+    def test_gil_toss_of_final_fantasy_vi_is_paid_only_when_it_hits(self):
+        rule = tool("pr_rules_ff6_words").word
+        user = dict(party=True, level=10, conditions=[]); target = dict(party=False, conditions=[]); target["shuts out"] = False
+        case = {"user": user, "targets": [target, target], "ability": dict(id=15, A=0, B=0, C=0), "item": None, "gil": 5000, "lost gil": 0, "purse": 0, "answers": [(120, 0, 1), (0, 2, 0)]}
+        out, _own, also, asked = rule({}, "GIL_THROW", case, None)
+        self.assertEqual((out[0], also, asked), ((120, 0, 1), [("pays", 300)], [("fixed spell", 300)] * 2))          # 10 x 30 gil, twice as much for two
+        self.assertEqual(rule({}, "GIL_THROW", dict(case, answers=[(0, 2, 0)] * 2), None)[2], [])
+
+    def test_flare_star_of_final_fantasy_vi_goes_by_the_level_of_each_target(self):
+        rule = tool("pr_rules_ff6_words").word
+        targets = [dict(party=True, level=level, conditions=[]) for level in (50, 10)]
+        case = {"user": dict(party=False, conditions=[]), "targets": targets, "ability": dict(id=335, elements=[1]), "item": None, "answers": [], "elements": [(2000, 0), (400, 3)]}
+        out, _own, also, _asked = rule({}, "FLARE_STAR", case, None)
+        self.assertEqual(also, [("elements", 0, 2000, [1]), ("elements", 1, 400, [1])])       # level x 80 / 2 targets
+        self.assertEqual(out, {0: (2000, 0, 1), 1: (400, 3, 1)})
+
+    def test_lv_holy_of_final_fantasy_vi_goes_by_the_last_digit_of_the_gil(self):
+        rule = tool("pr_rules_ff6_words").levels
+        self.assertEqual([rule({}, "LEVEL_RANDOM_HOLY", 48, gil) for gil in (12346, 12345, 12340)], [True, False, False])
+        self.assertTrue(rule({}, "LEVEL5", 45, 1))
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)
@@ -136,7 +157,7 @@ class RetailTests(unittest.TestCase):
             for title, routine, cases, differ, first, share in rules.test(str(folder), 200):
                 with self.subTest(game=number, rule=title):
                     self.assertEqual(differ, 0, first)
-                    self.assertGreater(share, 0.3)                                    # the rest is error handling, or another rule of the same routine
+                    self.assertGreater(share, 0.15 if title == "Tapir" else 0.3)       # the rest is error handling, or another rule of the same routine; Tapir's is mostly left over from the fourth game
 
 
 if __name__ == "__main__":

@@ -32,6 +32,9 @@ commit as the changelog entry.
     was proved by the game's own program.
   - Not there yet: the rules of battle, models, spoken lines, the two films, Compare. `ffd/titles/ff4nds/`; six FFSentinel files are copied (`ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_save.py`,
     `ff4_nds.json`, `ff4_nds_script.json`).
+- **Rules of battle of the Pixel Remasters: FINAL FANTASY VI**, and with it the routines that work out an answer in all six games. Fifteen rules, each run beside the Steam program: one blow, spells, healing,
+  elements, Throw, Steal, Tapir, and the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Barrier Change, Zantetsuken, Super Ball and more).
+  `python tools/pixel_rules_oracle.py replay` checks all fifty rules without a game ([guide](docs/development/pixel_rules_oracle.md)).
 
 ## [0.69.0] - 2026-12-29
 

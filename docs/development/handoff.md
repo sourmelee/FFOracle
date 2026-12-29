@@ -246,6 +246,11 @@ Accepted decision (owner's order, agent's way): run the program instead of copyi
 goes into `STAGES`. Tests: `tests/test_battle_shows.py` (made-up picture memory and bench; with `FF4_SNES_ROM`, `FF5_SNES_ROM`, `FF6_SNES_ROM`, `FF6_GBA_ROM` real shows). The chip was compared with a slower first version on 2,400 frames of the three
 games: equal to the last dot. Open: sound effects are listed, not played; damage figures are not shown; two attacks of V have no end by themselves and stop after 1,200 frames; the programs of the PlayStation and the Advance are not run.
 
+**After 0.69.0, 2026-12-29: the rules of battle of the Pixel Remasters, FINAL FANTASY VI** (FFSentinel `3432d12`): fifteen rules in two files (`pr_rules_ff6.py`, `pr_rules_ff6_words.py`, both now in the
+list of `tools/ffsentinel_sync.py`), with their kept cases; the routines that work out an answer are done in all six games (fifty rules). The bench now walks through dictionaries, puts numbers into arrays by
+the runtime's helpers and gives the row of a condition another number than its kind; all rules of the first five games were run again and hold. Validation: `tests/test_pixel_rules.py` with the six games.
+Next: what a word does before and after its answer in the first five games, then the numbers that go into a rule.
+
 **Unreleased, 2026-12-29: Final Fantasy IV (Nintendo DS)** (owner, 2026-12-28: "Keep going all the way ... add to FFOracle when possible"; the title after Final Fantasy III for PSP). New: `ffd/titles/ff4nds/`, edition
 `ff4-nds`, family `ff4nds`, the title `ff4-nds-save` with an optional field on the card, `_saved_nds` in `ffd/titles/__init__.py` (whose save a chip of 64 KB is). Copied from FFSentinel at 5699de8: six `ff4_nds` files, and
 `ff3_nds_maps.py`, `ff3_nds_effects.py`, `nds_2d.py`, `nds_textures.py`, which read both cartridges now. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen) with the cartridge: `tests.test_ff4_nds` 15 of 15 (set
