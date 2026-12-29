@@ -263,6 +263,12 @@ pages of the SNES and PlayStation versions show now). Checked the same way with 
 (`SCENES` in `scripts.py`, `Ff4NdsGame.scenes`), from FFSentinel at e177aa6 (`ff4_nds_scenes.py`, `ff4_nds_scenes.json`): `tests.test_ff4_nds` 21 of 21. Then things, commands and time
 (`_thing`, `commands`, `time` in `battle.py`; 32 more tables), from FFSentinel at 80f92a7 (`ff4_nds_deeds.py`): `tests.test_ff4_nds` 21 of 21. Next for this entry: the models, which the owner wants last.
 
+**Unreleased, 2026-12-29: Final Fantasy IX for PlayStation** (owner: start it now, before what is left of Final Fantasy VIII). New: `ffd/titles/ff9psx/`, edition `ff9-psx`, four fields for its discs. `Ff9Game` opens one path or
+several with FFSentinel's `ff9_psx.Game`; `scene(number, state)` keeps the last fields that were run, `objects` and `map_image` take from it. Fifteen readers, two schemas and `ff9_fields.json` (numbers only: which list of texts, which songs and
+which battles a field has, gathered from the four discs so that no page has to) are copied from FFSentinel at c28d9ef. Checked on Linux (Python 3.12, Tk 8.6 under a virtual screen): `tests/test_ff9_psx.py`, 18 of 18 with the four discs (set `FF9_PSX_DISC`);
+no link of any table leads nowhere; every page opened in the real window with four discs and looked at. Not run: Windows; no real save was at hand. Next for this entry: a table to play cards on, if the owner wants one; the shows of battle when
+their turn comes. **The number 0.70.0 is not agreed yet: ask.**
+
 **0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
 its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the
 particles move on the Maps page once the spell animations bring a player.

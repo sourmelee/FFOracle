@@ -20,6 +20,16 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy IX (PlayStation)**: a new entry, read from your own discs (`.chd`, USA), one to four of them; any disc opens the game, and all four show it whole. FFSentinel `c28d9ef`.
+  - *Maps*: the world from above (960 × 800, painted from its own polygons) at every point of the story where the land changes or the mist goes and comes back, with the 22 places that lead into fields and, in the
+    notes, whom one meets on each kind of ground; the last disc has a world of its own. Then the 818 fields under their names in the game, each with its painted picture in layers, ways out, regions, people and what
+    they hand out; to draw on them: people as figures, the walking ground. The list *Story* has the points a field asks about.
+  - *Script Tools*: the scripts of all fields, of the world's 13 parts and of all 562 battles in words, linked to maps, battles, things, cards and card players; Usage finds every script that names one of them.
+  - *Data Browser*: 31 tables: things, equipment, abilities and what they cost, support abilities, actions, commands, statuses, shops, synthesis, 226 monsters, 562 battles with the chance of each group, fields, the
+    100 cards, the 128 card players with their hands, the titles of a collector, battles on the world map, ways of travel.
+  - *Gallery*: 480 figures (members, people and things of the fields, the party in battle with its weapons, the world's figures), 182 bodies of monsters, 178 grounds of battle and the 562 battles as they begin, the
+    cards, the pictures of the menus. *Animation*: every motion of 2,728 figures, as fast as the game plays it (15 frames a second in battle, 20 on the world map, 30 in fields).
+  - *Text*: 21,129 texts of the fields, 9,993 of battles, 712 of the menus and small games, and the names and help lines. *Music*: 113 songs and 1,060 sounds as MIDI, the waves of every set and 107 long recordings as WAV.
 - Pixel Remasters: 6 more rules beside the Steam programs (99 in all, `tools/pixel_rules_oracle.py`): how a member grows, with a level in five games (hit points, magic points, strength and its kind, uses of spells, espers) and by doing in Final Fantasy II (weapons, shield, spells, dodging, guarding, hit points, the rest). FFSentinel `594f845`.
 - Pixel Remasters: 37 more rules of battle beside the Steam programs (93 in all, `tools/pixel_rules_oracle.py`): the numbers that go into a rule (attack, blows, chance to hit, evasion and defense from what a
   member is and wears, and where the sums stop) and who acts when (how a fight begins, running, the order of a turn in FINAL FANTASY I to III, the gauge in IV to VI), with 40 kept cases each.

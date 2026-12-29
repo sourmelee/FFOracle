@@ -186,6 +186,9 @@ CARDS = (
     Card("ff8-psx", (), tuple(Field("title", key, f"Disc {n}", (".chd",), what) for n, (key, what) in enumerate((
         ("ff8-psx", "The first of the four discs, American release. Any one of them opens the game: programs, menus, battles and the world are the same on all."),
         ("ff8-psx:2", "More fields: the four discs together have all 875."), ("ff8-psx:3", ""), ("ff8-psx:4", "")), 1)), "Discs"),
+    Card("ff9-psx", (), tuple(Field("title", key, f"Disc {n}", (".chd",), what) for n, (key, what) in enumerate((
+        ("ff9-psx", "The first of the four discs, American release. Any one of them opens the game: programs, menus, tables, cards and weapons are the same on all."),
+        ("ff9-psx:2", "More places, battles and songs: the four discs together have all 818 fields and 562 battles."), ("ff9-psx:3", ""), ("ff9-psx:4", "The world map as it is at the end.")), 1)), "Discs"),
     Card("ffrk-android", (Field("title", "ffrk-android", "App data", (".zip",), "The folder com.dena.west.FFRK from Android/data of a phone, or an archive of it made by ffrk_cache.py. Cookies and sign-in files in it are never opened.", folder=True),
                           Field("title", "ffrk-app", "Japanese app", (".apk",), "Version 11.9.0 holds 13 songs and 60 sounds.", optional=True))),
 )

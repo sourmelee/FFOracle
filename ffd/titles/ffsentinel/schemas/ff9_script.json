@@ -1,0 +1,3557 @@
+{
+ "edition": "Final Fantasy IX, PlayStation, USA",
+ "note": "The script language of fields, battles and the world (kind 05, \"EV\"). Commands from 10h on that take arguments have a byte of marks behind them: a set bit says that this argument is an expression. Sizes measured on the program itself (80039C38 on the bench); names from what the routine does, \"open\" where that is not clear. Made by a generator.",
+ "commands": {
+  "00": {
+   "name": "end of the turn",
+   "args": [],
+   "note": "returns 1 to the loop"
+  },
+  "01": {
+   "name": "jump",
+   "args": [
+    [
+     "to",
+     "to"
+    ]
+   ]
+  },
+  "02": {
+   "name": "jump if not",
+   "args": [
+    [
+     "to",
+     "to"
+    ]
+   ],
+   "note": "when the last value is 0 (main program, 80052968)"
+  },
+  "03": {
+   "name": "jump if so",
+   "args": [
+    [
+     "to",
+     "to"
+    ]
+   ],
+   "note": "when the last value is not 0 (80052990)"
+  },
+  "04": {
+   "name": "return",
+   "args": []
+  },
+  "05": {
+   "name": "work out",
+   "args": [
+    [
+     "x",
+     "expression"
+    ]
+   ]
+  },
+  "06": {
+   "name": "choose by value",
+   "args": [
+    [
+     "cases",
+     "cases"
+    ]
+   ]
+  },
+  "07": {
+   "name": "make a script",
+   "args": [
+    [
+     "u8",
+     "entry"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ],
+   "note": "an entry that is only code; HIGH: 800367D0"
+  },
+  "08": {
+   "name": "make a region",
+   "args": [
+    [
+     "u8",
+     "entry"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ],
+   "note": "an entry with corners on the ground"
+  },
+  "09": {
+   "name": "make a person",
+   "args": [
+    [
+     "u8",
+     "entry"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ],
+   "note": "an entry with a body"
+  },
+  "0B": {
+   "name": "choose by number",
+   "args": [
+    [
+     "cases",
+     "cases"
+    ]
+   ]
+  },
+  "0D": {
+   "name": "choose by number, long",
+   "args": [
+    [
+     "cases",
+     "cases"
+    ]
+   ]
+  },
+  "10": {
+   "name": "call when free",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ],
+   "note": "does not wait"
+  },
+  "12": {
+   "name": "call",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ],
+   "note": "waits until it has begun"
+  },
+  "14": {
+   "name": "call and wait",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ],
+   "note": "waits until it is done"
+  },
+  "16": {
+   "name": "call back when free",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ],
+   "note": "the one who called"
+  },
+  "18": {
+   "name": "call back",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ]
+  },
+  "1A": {
+   "name": "call back and wait",
+   "args": [
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "function",
+     "function"
+    ]
+   ]
+  },
+  "1B": {
+   "name": "scene mark",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ],
+   "note": "bit 3 of the game's flags"
+  },
+  "1C": {
+   "name": "remove",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "1D": {
+   "name": "place",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ],
+   "note": "on the ground"
+  },
+  "1E": {
+   "name": "camera bounds",
+   "args": [
+    [
+     "u8",
+     "camera"
+    ],
+    [
+     "u16",
+     "left"
+    ],
+    [
+     "u16",
+     "right"
+    ],
+    [
+     "u16",
+     "top"
+    ],
+    [
+     "u16",
+     "bottom"
+    ]
+   ]
+  },
+  "1F": {
+   "name": "say and wait",
+   "args": [
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u8",
+     "style"
+    ],
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "20": {
+   "name": "say",
+   "args": [
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u8",
+     "style"
+    ],
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "21": {
+   "name": "close window",
+   "args": [
+    [
+     "u8",
+     "window"
+    ]
+   ]
+  },
+  "22": {
+   "name": "wait",
+   "args": [
+    [
+     "u8",
+     "frames"
+    ]
+   ]
+  },
+  "23": {
+   "name": "walk to",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ],
+   "note": "waits"
+  },
+  "24": {
+   "name": "walk to somebody",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ],
+   "note": "waits"
+  },
+  "25": {
+   "name": "forget the walk",
+   "args": []
+  },
+  "26": {
+   "name": "speed",
+   "args": [
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "27": {
+   "name": "ground kind",
+   "args": [
+    [
+     "u8",
+     "kind"
+    ]
+   ],
+   "note": "open: 800C9DF1"
+  },
+  "28": {
+   "name": "films",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ],
+    [
+     "u8",
+     "more"
+    ]
+   ],
+   "note": "HIGH: 800AD944"
+  },
+  "29": {
+   "name": "corners",
+   "args": [
+    [
+     "corners",
+     "corners"
+    ]
+   ],
+   "note": "of a region: pairs of x and z"
+  },
+  "2A": {
+   "name": "battle",
+   "args": [
+    [
+     "u8",
+     "rush"
+    ],
+    [
+     "u16",
+     "scene"
+    ]
+   ],
+   "note": "HIGH: ends the field with 3"
+  },
+  "2B": {
+   "name": "to field",
+   "args": [
+    [
+     "u16",
+     "field"
+    ]
+   ],
+   "note": "ends the field with 4"
+  },
+  "2C": {
+   "name": "this one is the player",
+   "args": [],
+   "note": "HIGH: 16EDh"
+  },
+  "2D": {
+   "name": "hold the player",
+   "args": [],
+   "note": "no walking"
+  },
+  "2E": {
+   "name": "free the player",
+   "args": []
+  },
+  "2F": {
+   "name": "body",
+   "args": [
+    [
+     "u16",
+     "body"
+    ],
+    [
+     "u8",
+     "eye height"
+    ]
+   ]
+  },
+  "33": {
+   "name": "motion standing",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "34": {
+   "name": "motion walking",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "35": {
+   "name": "motion running",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "36": {
+   "name": "turn at once",
+   "args": [
+    [
+     "u8",
+     "angle"
+    ]
+   ]
+  },
+  "37": {
+   "name": "tilt",
+   "args": [
+    [
+     "u8",
+     "across"
+    ],
+    [
+     "u8",
+     "along"
+    ]
+   ]
+  },
+  "38": {
+   "name": "act",
+   "args": [
+    [
+     "u8",
+     "action"
+    ]
+   ],
+   "note": "battle: attack, or a queued one; HIGH: 800B1520"
+  },
+  "39": {
+   "name": "show part",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "part"
+    ]
+   ]
+  },
+  "3A": {
+   "name": "hide part",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "part"
+    ]
+   ]
+  },
+  "3B": {
+   "name": "priority",
+   "args": [
+    [
+     "u8",
+     "value"
+    ]
+   ],
+   "note": "open"
+  },
+  "3C": {
+   "name": "battles that come",
+   "args": [
+    [
+     "u8",
+     "choice"
+    ],
+    [
+     "u16",
+     "first"
+    ],
+    [
+     "u16",
+     "second"
+    ],
+    [
+     "u16",
+     "third"
+    ],
+    [
+     "u16",
+     "fourth"
+    ]
+   ]
+  },
+  "3D": {
+   "name": "motion from to",
+   "args": [
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u8",
+     "last"
+    ]
+   ]
+  },
+  "3E": {
+   "name": "motion speed",
+   "args": [
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "3F": {
+   "name": "motion marks",
+   "args": [
+    [
+     "u8",
+     "marks"
+    ],
+    [
+     "u8",
+     "times"
+    ]
+   ]
+  },
+  "40": {
+   "name": "motion",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ],
+   "note": "starts"
+  },
+  "41": {
+   "name": "wait for motion",
+   "args": []
+  },
+  "42": {
+   "name": "stop motion",
+   "args": []
+  },
+  "43": {
+   "name": "run beside",
+   "args": [
+    [
+     "u8",
+     "entry"
+    ]
+   ],
+   "note": "a second script of the same number"
+  },
+  "44": {
+   "name": "wait for beside",
+   "args": []
+  },
+  "45": {
+   "name": "stop beside",
+   "args": []
+  },
+  "47": {
+   "name": "look about",
+   "args": [
+    [
+     "u8",
+     "marks"
+    ]
+   ],
+   "note": "bits 0 to 2 of 50h"
+  },
+  "48": {
+   "name": "give",
+   "args": [
+    [
+     "u16",
+     "thing"
+    ],
+    [
+     "u8",
+     "many"
+    ]
+   ],
+   "note": "things, key items (100h on), cards (200h on)"
+  },
+  "49": {
+   "name": "take",
+   "args": [
+    [
+     "u16",
+     "thing"
+    ],
+    [
+     "u8",
+     "many"
+    ]
+   ]
+  },
+  "4A": {
+   "name": "battle state",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "value"
+    ]
+   ],
+   "note": "HIGH: 800BE99C"
+  },
+  "4B": {
+   "name": "size",
+   "args": [
+    [
+     "u8",
+     "step"
+    ],
+    [
+     "u8",
+     "touch"
+    ],
+    [
+     "u8",
+     "talk"
+    ]
+   ],
+   "note": "how near others come"
+  },
+  "4C": {
+   "name": "fasten",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u8",
+     "to"
+    ],
+    [
+     "u8",
+     "bone"
+    ]
+   ]
+  },
+  "4D": {
+   "name": "unfasten",
+   "args": [
+    [
+     "u8",
+     "what"
+    ]
+   ]
+  },
+  "50": {
+   "name": "wait for turn",
+   "args": []
+  },
+  "51": {
+   "name": "turn to",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "52": {
+   "name": "motion idle",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ],
+   "note": "after standing for long"
+  },
+  "54": {
+   "name": "wait for window",
+   "args": [
+    [
+     "u8",
+     "window"
+    ]
+   ]
+  },
+  "55": {
+   "name": "turning speed",
+   "args": [
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "56": {
+   "name": "turn",
+   "args": [
+    [
+     "u8",
+     "angle"
+    ],
+    [
+     "u8",
+     "speed"
+    ]
+   ],
+   "note": "begins"
+  },
+  "57": {
+   "name": "battles",
+   "args": [
+    [
+     "u8",
+     "rate"
+    ]
+   ],
+   "note": "0: none; HIGH: 80038D3C"
+  },
+  "58": {
+   "name": "move the picture",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "depth"
+    ]
+   ]
+  },
+  "59": {
+   "name": "layer colour",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "5A": {
+   "name": "layer move",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "depth"
+    ]
+   ]
+  },
+  "5B": {
+   "name": "layer show",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "5C": {
+   "name": "layer scroll",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "on"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ]
+   ]
+  },
+  "5D": {
+   "name": "layer drift",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "on"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ]
+   ]
+  },
+  "5E": {
+   "name": "layer place",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ]
+   ]
+  },
+  "5F": {
+   "name": "picture motion to",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "60": {
+   "name": "picture motion",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "61": {
+   "name": "picture motion speed",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u16",
+     "speed"
+    ]
+   ]
+  },
+  "62": {
+   "name": "row",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "row"
+    ]
+   ]
+  },
+  "63": {
+   "name": "picture frame",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ],
+    [
+     "u8",
+     "time"
+    ]
+   ]
+  },
+  "64": {
+   "name": "picture motion marks",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "marks"
+    ]
+   ]
+  },
+  "65": {
+   "name": "picture motion from to",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u8",
+     "last"
+    ]
+   ]
+  },
+  "66": {
+   "name": "number for texts",
+   "args": [
+    [
+     "u8",
+     "slot"
+    ],
+    [
+     "u16",
+     "value"
+    ]
+   ]
+  },
+  "67": {
+   "name": "tilt of the player",
+   "args": [
+    [
+     "u8",
+     "across"
+    ],
+    [
+     "u8",
+     "along"
+    ]
+   ]
+  },
+  "68": {
+   "name": "hand over the head",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "69": {
+   "name": "clock set",
+   "args": [
+    [
+     "u16",
+     "seconds"
+    ]
+   ]
+  },
+  "6A": {
+   "name": "run is on",
+   "args": []
+  },
+  "6B": {
+   "name": "background colour",
+   "args": [
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "6F": {
+   "name": "camera to",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u8",
+     "frames"
+    ],
+    [
+     "u8",
+     "way"
+    ]
+   ]
+  },
+  "70": {
+   "name": "camera back",
+   "args": [
+    [
+     "u8",
+     "frames"
+    ],
+    [
+     "u8",
+     "way"
+    ]
+   ],
+   "note": "to the player"
+  },
+  "71": {
+   "name": "camera follows",
+   "args": [
+    [
+     "u8",
+     "on"
+    ],
+    [
+     "u8",
+     "frames"
+    ],
+    [
+     "u8",
+     "way"
+    ]
+   ]
+  },
+  "72": {
+   "name": "camera height",
+   "args": [
+    [
+     "u16",
+     "height"
+    ]
+   ]
+  },
+  "73": {
+   "name": "camera bounds on",
+   "args": []
+  },
+  "74": {
+   "name": "camera bounds off",
+   "args": []
+  },
+  "75": {
+   "name": "menu",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u8",
+     "more"
+    ]
+   ],
+   "note": "HIGH: 80032120"
+  },
+  "76": {
+   "name": "first corner",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "77": {
+   "name": "corner",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "78": {
+   "name": "close corners",
+   "args": []
+  },
+  "7A": {
+   "name": "motion turning left",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "7B": {
+   "name": "motion turning right",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "7C": {
+   "name": "choices",
+   "args": [
+    [
+     "u16",
+     "allowed"
+    ],
+    [
+     "u8",
+     "first"
+    ]
+   ]
+  },
+  "7D": {
+   "name": "clock runs",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "7E": {
+   "name": "camera",
+   "args": [
+    [
+     "u8",
+     "camera"
+    ]
+   ]
+  },
+  "7F": {
+   "name": "shadow on",
+   "args": []
+  },
+  "80": {
+   "name": "shadow off",
+   "args": []
+  },
+  "81": {
+   "name": "shadow size",
+   "args": [
+    [
+     "u8",
+     "wide"
+    ],
+    [
+     "u8",
+     "deep"
+    ]
+   ]
+  },
+  "82": {
+   "name": "shadow place",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "83": {
+   "name": "shadow turned",
+   "args": [
+    [
+     "u8",
+     "angle"
+    ]
+   ]
+  },
+  "84": {
+   "name": "shadow turns",
+   "args": []
+  },
+  "85": {
+   "name": "shadow depth",
+   "args": [
+    [
+     "u8",
+     "depth"
+    ]
+   ]
+  },
+  "86": {
+   "name": "speeds standing",
+   "args": [
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u8",
+     "second"
+    ],
+    [
+     "u8",
+     "third"
+    ],
+    [
+     "u8",
+     "fourth"
+    ]
+   ],
+   "note": "one by chance"
+  },
+  "87": {
+   "name": "turn somebody at once",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "angle"
+    ]
+   ]
+  },
+  "88": {
+   "name": "look",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "first"
+    ],
+    [
+     "u16",
+     "second"
+    ],
+    [
+     "u16",
+     "third"
+    ]
+   ],
+   "note": "HIGH: 800ABA98"
+  },
+  "89": {
+   "name": "sound from a place",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ],
+    [
+     "u8",
+     "loud"
+    ]
+   ]
+  },
+  "8A": {
+   "name": "sound from somebody",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "loud"
+    ]
+   ]
+  },
+  "8B": {
+   "name": "look at others",
+   "args": [
+    [
+     "u8",
+     "mine"
+    ],
+    [
+     "u8",
+     "theirs"
+    ]
+   ],
+   "note": "heads turn to whom a bit is shared with"
+  },
+  "8C": {
+   "name": "battle, group",
+   "args": [
+    [
+     "u8",
+     "rush"
+    ],
+    [
+     "u8",
+     "group"
+    ],
+    [
+     "u16",
+     "scene"
+    ]
+   ]
+  },
+  "8D": {
+   "name": "clock shown",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "8E": {
+   "name": "close all windows",
+   "args": []
+  },
+  "8F": {
+   "name": "light",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "90": {
+   "name": "never idle",
+   "args": []
+  },
+  "91": {
+   "name": "body kind",
+   "args": [
+    [
+     "u8",
+     "kind"
+    ]
+   ],
+   "note": "open"
+  },
+  "92": {
+   "name": "floor square",
+   "args": [
+    [
+     "u8",
+     "number"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u8",
+     "z"
+    ],
+    [
+     "u8",
+     "marks"
+    ],
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "93": {
+   "name": "marks",
+   "args": [
+    [
+     "u8",
+     "marks"
+    ]
+   ],
+   "note": "1 seen, 2 and 4 passes through whom, 8 no talk"
+  },
+  "94": {
+   "name": "motion jumping",
+   "args": [
+    [
+     "u16",
+     "motion"
+    ],
+    [
+     "u8",
+     "up"
+    ],
+    [
+     "u8",
+     "down"
+    ]
+   ]
+  },
+  "95": {
+   "name": "somebody says, wait",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u8",
+     "style"
+    ],
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "96": {
+   "name": "somebody says",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u8",
+     "style"
+    ],
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "97": {
+   "name": "stop scripts of",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "98": {
+   "name": "body push",
+   "args": [
+    [
+     "u8",
+     "value"
+    ]
+   ],
+   "note": "open"
+  },
+  "99": {
+   "name": "speed of turning",
+   "args": [
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "9A": {
+   "name": "triangle",
+   "args": [
+    [
+     "u16",
+     "triangle"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "9B": {
+   "name": "turn to place",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "9C": {
+   "name": "crouch",
+   "args": [],
+   "note": "before a jump"
+  },
+  "9D": {
+   "name": "land",
+   "args": [],
+   "note": "after a jump"
+  },
+  "9E": {
+   "name": "start of the scene",
+   "args": [],
+   "note": "holds the player and calls the common script"
+  },
+  "9F": {
+   "name": "tint",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "A1": {
+   "name": "place exactly",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "A2": {
+   "name": "walk to exactly",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ],
+   "note": "waits"
+  },
+  "A4": {
+   "name": "nearest point",
+   "args": [],
+   "note": "of the region's first edge"
+  },
+  "A5": {
+   "name": "walk to without turning",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ],
+   "note": "waits"
+  },
+  "A6": {
+   "name": "speed to run",
+   "args": [
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "A8": {
+   "name": "on the ground",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "A9": {
+   "name": "where on the screen",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "AA": {
+   "name": "menu allowed",
+   "args": []
+  },
+  "AB": {
+   "name": "menu forbidden",
+   "args": []
+  },
+  "AC": {
+   "name": "disc",
+   "args": [
+    [
+     "u16",
+     "field"
+    ]
+   ],
+   "note": "bits 14 and 15 the disc"
+  },
+  "AD": {
+   "name": "place somebody exactly",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "AE": {
+   "name": "play cards",
+   "args": [
+    [
+     "u16",
+     "opponent"
+    ]
+   ],
+   "note": "HIGH: ends the field with 7 and leaves the opponent's number at 8B2h (80021680), which the game of cards reads (800A8D74 of 0/13); docs/games/ff9-psx-cards.md"
+  },
+  "B0": {
+   "name": "name of the place",
+   "args": [
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "B1": {
+   "name": "name of the place back",
+   "args": []
+  },
+  "B2": {
+   "name": "choose the team",
+   "args": [
+    [
+     "u8",
+     "size"
+    ],
+    [
+     "u16",
+     "must"
+    ]
+   ]
+  },
+  "B3": {
+   "name": "particles",
+   "args": [
+    [
+     "u8",
+     "number"
+    ],
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "first"
+    ],
+    [
+     "u16",
+     "second"
+    ],
+    [
+     "u16",
+     "third"
+    ]
+   ],
+   "note": "HIGH: 800AFAC0"
+  },
+  "B4": {
+   "name": "team possible",
+   "args": [
+    [
+     "u16",
+     "members"
+    ]
+   ]
+  },
+  "B5": {
+   "name": "same motion",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "B6": {
+   "name": "to the world",
+   "args": [
+    [
+     "u16",
+     "place"
+    ]
+   ],
+   "note": "ends the field with 5"
+  },
+  "B7": {
+   "name": "on board: where the ship is",
+   "args": [],
+   "note": "world"
+  },
+  "B8": {
+   "name": "on foot: where the walker is",
+   "args": [],
+   "note": "world"
+  },
+  "B9": {
+   "name": "buttons off",
+   "args": [
+    [
+     "u8",
+     "pad"
+    ],
+    [
+     "u16",
+     "buttons"
+    ]
+   ]
+  },
+  "BA": {
+   "name": "buttons on",
+   "args": [
+    [
+     "u8",
+     "pad"
+    ],
+    [
+     "u16",
+     "buttons"
+    ]
+   ]
+  },
+  "BB": {
+   "name": "turn somebody",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "angle"
+    ],
+    [
+     "u8",
+     "speed"
+    ]
+   ]
+  },
+  "BC": {
+   "name": "wait for turn of",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "BD": {
+   "name": "motion of",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u16",
+     "motion"
+    ]
+   ]
+  },
+  "BE": {
+   "name": "wait for motion of",
+   "args": [
+    [
+     "u8",
+     "who"
+    ]
+   ]
+  },
+  "BF": {
+   "name": "place somebody",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "C0": {
+   "name": "texture motion",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ]
+  },
+  "C1": {
+   "name": "texture motion once",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ]
+  },
+  "C2": {
+   "name": "texture motion stop",
+   "args": [
+    [
+     "u8",
+     "who"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ]
+  },
+  "C3": {
+   "name": "layer blend",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "kind"
+    ]
+   ]
+  },
+  "C4": {
+   "name": "world",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "value"
+    ]
+   ],
+   "note": "HIGH: 0/12:800B73F8"
+  },
+  "C5": {
+   "name": "sound",
+   "args": [
+    [
+     "u16",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ]
+   ]
+  },
+  "C6": {
+   "name": "sound with one",
+   "args": [
+    [
+     "u16",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ],
+    [
+     "u24",
+     "first"
+    ]
+   ]
+  },
+  "C7": {
+   "name": "sound with two",
+   "args": [
+    [
+     "u16",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ],
+    [
+     "u24",
+     "first"
+    ],
+    [
+     "u8",
+     "second"
+    ]
+   ]
+  },
+  "C8": {
+   "name": "sound with three",
+   "args": [
+    [
+     "u16",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ],
+    [
+     "u24",
+     "first"
+    ],
+    [
+     "u8",
+     "second"
+    ],
+    [
+     "u8",
+     "third"
+    ]
+   ]
+  },
+  "C9": {
+   "name": "layer window",
+   "args": [
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u16",
+     "left"
+    ],
+    [
+     "u16",
+     "top"
+    ],
+    [
+     "u16",
+     "right"
+    ],
+    [
+     "u16",
+     "bottom"
+    ]
+   ]
+  },
+  "CA": {
+   "name": "picture motion begins anew",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "shown"
+    ]
+   ]
+  },
+  "CB": {
+   "name": "floor",
+   "args": [
+    [
+     "u8",
+     "floor"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "CC": {
+   "name": "body marks on",
+   "args": [
+    [
+     "u16",
+     "marks"
+    ]
+   ]
+  },
+  "CD": {
+   "name": "body marks off",
+   "args": [
+    [
+     "u16",
+     "marks"
+    ]
+   ]
+  },
+  "CE": {
+   "name": "gil",
+   "args": [
+    [
+     "u24",
+     "gil"
+    ]
+   ]
+  },
+  "CF": {
+   "name": "gil less",
+   "args": [
+    [
+     "u24",
+     "gil"
+    ]
+   ]
+  },
+  "D0": {
+   "name": "battle line",
+   "args": [
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "D4": {
+   "name": "body scale",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ]
+  },
+  "D5": {
+   "name": "hide all",
+   "args": [],
+   "note": "but whom bit 20h protects"
+  },
+  "D6": {
+   "name": "show all",
+   "args": [],
+   "note": "as they were"
+  },
+  "D7": {
+   "name": "active time event",
+   "args": [
+    [
+     "u8",
+     "what"
+    ]
+   ]
+  },
+  "D8": {
+   "name": "reflection",
+   "args": [
+    [
+     "u8",
+     "way"
+    ],
+    [
+     "u8",
+     "number"
+    ]
+   ],
+   "note": "open"
+  },
+  "D9": {
+   "name": "heal",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "statuses"
+    ]
+   ]
+  },
+  "DA": {
+   "name": "particles, small",
+   "args": [
+    [
+     "u8",
+     "number"
+    ],
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u16",
+     "second"
+    ],
+    [
+     "u16",
+     "third"
+    ]
+   ]
+  },
+  "DB": {
+   "name": "in Trance",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "DC": {
+   "name": "jump",
+   "args": [],
+   "note": "waits"
+  },
+  "DD": {
+   "name": "leave the team",
+   "args": [
+    [
+     "u8",
+     "member"
+    ]
+   ]
+  },
+  "DE": {
+   "name": "name",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u16",
+     "text"
+    ]
+   ]
+  },
+  "DF": {
+   "name": "near sight",
+   "args": [
+    [
+     "u8",
+     "value"
+    ]
+   ]
+  },
+  "E0": {
+   "name": "frog caught",
+   "args": [],
+   "note": "8568h of the state"
+  },
+  "E1": {
+   "name": "battle result shown",
+   "args": [],
+   "note": "open"
+  },
+  "E2": {
+   "name": "jump to",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ],
+    [
+     "u8",
+     "steps"
+    ]
+   ]
+  },
+  "E3": {
+   "name": "chosen line",
+   "args": [
+    [
+     "u8",
+     "line"
+    ]
+   ]
+  },
+  "E4": {
+   "name": "layer scroll along",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "on"
+    ],
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u8",
+     "free"
+    ]
+   ]
+  },
+  "E5": {
+   "name": "special attack",
+   "args": [
+    [
+     "u8",
+     "action"
+    ]
+   ],
+   "note": "HIGH: 800CA694"
+  },
+  "E6": {
+   "name": "layer moves",
+   "args": [
+    [
+     "u8",
+     "layer"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "E7": {
+   "name": "picture motion only",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "E8": {
+   "name": "walk to with height",
+   "args": [
+    [
+     "u16",
+     "x"
+    ],
+    [
+     "u16",
+     "y"
+    ],
+    [
+     "u16",
+     "z"
+    ]
+   ],
+   "note": "waits"
+  },
+  "E9": {
+   "name": "team anew",
+   "args": []
+  },
+  "EA": {
+   "name": "where the camera is",
+   "args": []
+  },
+  "EB": {
+   "name": "close windows at once",
+   "args": []
+  },
+  "EC": {
+   "name": "fade",
+   "args": [
+    [
+     "u8",
+     "way"
+    ],
+    [
+     "u8",
+     "frames"
+    ],
+    [
+     "u8",
+     "mix"
+    ],
+    [
+     "u8",
+     "red"
+    ],
+    [
+     "u8",
+     "green"
+    ],
+    [
+     "u8",
+     "blue"
+    ]
+   ]
+  },
+  "ED": {
+   "name": "layer window kind",
+   "args": [
+    [
+     "u8",
+     "window"
+    ],
+    [
+     "u16",
+     "first"
+    ],
+    [
+     "u16",
+     "second"
+    ]
+   ]
+  },
+  "EE": {
+   "name": "idle again",
+   "args": []
+  },
+  "EF": {
+   "name": "sign over the head",
+   "args": [
+    [
+     "u8",
+     "what"
+    ]
+   ]
+  },
+  "F0": {
+   "name": "run is off",
+   "args": []
+  },
+  "F1": {
+   "name": "HP",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u16",
+     "hp"
+    ]
+   ]
+  },
+  "F2": {
+   "name": "MP",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u16",
+     "mp"
+    ]
+   ]
+  },
+  "F3": {
+   "name": "unlearn",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "ability"
+    ]
+   ]
+  },
+  "F4": {
+   "name": "learn",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "ability"
+    ]
+   ]
+  },
+  "F5": {
+   "name": "end",
+   "args": [],
+   "note": "ends the field with 8"
+  },
+  "F6": {
+   "name": "tremble from",
+   "args": [
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "F7": {
+   "name": "tremble",
+   "args": [
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "F8": {
+   "name": "tremble track",
+   "args": [
+    [
+     "u8",
+     "set"
+    ],
+    [
+     "u8",
+     "motor"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "F9": {
+   "name": "tremble track alone",
+   "args": [
+    [
+     "u8",
+     "set"
+    ],
+    [
+     "u8",
+     "motor"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "FA": {
+   "name": "tremble speed",
+   "args": [
+    [
+     "u16",
+     "speed"
+    ]
+   ]
+  },
+  "FB": {
+   "name": "tremble marks",
+   "args": [
+    [
+     "u8",
+     "marks"
+    ]
+   ]
+  },
+  "FC": {
+   "name": "tremble range",
+   "args": [
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u8",
+     "last"
+    ]
+   ]
+  },
+  "FD": {
+   "name": "sound driver",
+   "args": [
+    [
+     "u8",
+     "what"
+    ],
+    [
+     "u16",
+     "number"
+    ]
+   ]
+  },
+  "FE": {
+   "name": "member",
+   "args": [
+    [
+     "u8",
+     "member"
+    ],
+    [
+     "u8",
+     "level"
+    ],
+    [
+     "u8",
+     "wears"
+    ],
+    [
+     "u8",
+     "kind"
+    ],
+    [
+     "u8",
+     "set"
+    ]
+   ],
+   "note": "HIGH: 800333B0"
+  },
+  "FF00": {
+   "name": "floor motion to",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "FF01": {
+   "name": "floor motion from",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "FF02": {
+   "name": "floor motion",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "FF03": {
+   "name": "floor motion marks",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "marks"
+    ]
+   ]
+  },
+  "FF04": {
+   "name": "floor motion first",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "value"
+    ]
+   ]
+  },
+  "FF05": {
+   "name": "floor motion speed",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u16",
+     "speed"
+    ]
+   ]
+  },
+  "FF06": {
+   "name": "floor motion wait",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "value"
+    ]
+   ]
+  },
+  "FF07": {
+   "name": "floor motion range",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u16",
+     "first"
+    ],
+    [
+     "u16",
+     "last"
+    ]
+   ]
+  },
+  "FF08": {
+   "name": "floor motion kind",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "value"
+    ]
+   ]
+  },
+  "FF09": {
+   "name": "ground motion to",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "FF0A": {
+   "name": "ground motion frame",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ]
+   ]
+  },
+  "FF0B": {
+   "name": "ground motion",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "on"
+    ]
+   ]
+  },
+  "FF0C": {
+   "name": "ground motion marks",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "marks"
+    ]
+   ]
+  },
+  "FF0D": {
+   "name": "ground motion speed",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u16",
+     "speed"
+    ]
+   ]
+  },
+  "FF0E": {
+   "name": "ground motion time",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "time"
+    ]
+   ]
+  },
+  "FF0F": {
+   "name": "ground motion frame time",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "frame"
+    ],
+    [
+     "u8",
+     "time"
+    ]
+   ]
+  },
+  "FF10": {
+   "name": "ground motion from to",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "first"
+    ],
+    [
+     "u8",
+     "last"
+    ]
+   ]
+  },
+  "FF11": {
+   "name": "ground motion begins anew",
+   "args": [
+    [
+     "u8",
+     "motion"
+    ],
+    [
+     "u8",
+     "shown"
+    ]
+   ]
+  }
+ },
+ "operators": {
+  "04": [
+   "value, then +1",
+   1
+  ],
+  "05": [
+   "value, then -1",
+   1
+  ],
+  "06": [
+   "+1",
+   1
+  ],
+  "07": [
+   "-1",
+   1
+  ],
+  "0D": [
+   "-",
+   1
+  ],
+  "0E": [
+   "not",
+   1
+  ],
+  "10": [
+   "~",
+   1
+  ],
+  "11": [
+   "*",
+   2
+  ],
+  "12": [
+   "/",
+   2
+  ],
+  "13": [
+   "%",
+   2
+  ],
+  "14": [
+   "+",
+   2
+  ],
+  "15": [
+   "-",
+   2
+  ],
+  "16": [
+   "<<",
+   2
+  ],
+  "17": [
+   ">>",
+   2
+  ],
+  "18": [
+   "<",
+   2
+  ],
+  "19": [
+   ">",
+   2
+  ],
+  "1A": [
+   "<=",
+   2
+  ],
+  "1B": [
+   ">=",
+   2
+  ],
+  "20": [
+   "==",
+   2
+  ],
+  "21": [
+   "!=",
+   2
+  ],
+  "24": [
+   "&",
+   2
+  ],
+  "25": [
+   "^",
+   2
+  ],
+  "26": [
+   "|",
+   2
+  ],
+  "27": [
+   "and",
+   2
+  ],
+  "28": [
+   "or",
+   2
+  ],
+  "2C": [
+   "=",
+   2
+  ],
+  "2F": [
+   "*=",
+   2
+  ],
+  "30": [
+   "/=",
+   2
+  ],
+  "31": [
+   "%=",
+   2
+  ],
+  "32": [
+   "+=",
+   2
+  ],
+  "33": [
+   "-=",
+   2
+  ],
+  "34": [
+   "<<=",
+   2
+  ],
+  "35": [
+   ">>=",
+   2
+  ],
+  "3D": [
+   "&=",
+   2
+  ],
+  "3E": [
+   "^=",
+   2
+  ],
+  "3F": [
+   "|=",
+   2
+  ]
+ },
+ "groups": {
+  "08": [
+   "value, then +1 for each",
+   2
+  ],
+  "09": [
+   "value, then -1 for each",
+   2
+  ],
+  "0A": [
+   "+1 for each",
+   2
+  ],
+  "0B": [
+   "-1 for each",
+   2
+  ],
+  "0F": [
+   "who has none",
+   2
+  ],
+  "1C": [
+   "who has less",
+   3
+  ],
+  "1D": [
+   "who has more",
+   3
+  ],
+  "1E": [
+   "who has at most",
+   3
+  ],
+  "1F": [
+   "who has at least",
+   3
+  ],
+  "22": [
+   "who has equal",
+   3
+  ],
+  "23": [
+   "who has other",
+   3
+  ],
+  "2A": [
+   "how many",
+   1
+  ],
+  "2B": [
+   "of the first",
+   2
+  ],
+  "2D": [
+   "each =",
+   3
+  ],
+  "2E": [
+   "who has any",
+   2
+  ],
+  "36": [
+   "each *=",
+   3
+  ],
+  "37": [
+   "each /=",
+   3
+  ],
+  "38": [
+   "each %=",
+   3
+  ],
+  "39": [
+   "each +=",
+   3
+  ],
+  "3A": [
+   "each -=",
+   3
+  ],
+  "3B": [
+   "each <<=",
+   3
+  ],
+  "3C": [
+   "each >>=",
+   3
+  ],
+  "40": [
+   "each &=",
+   3
+  ],
+  "41": [
+   "each ^=",
+   3
+  ],
+  "42": [
+   "each |=",
+   3
+  ],
+  "43": [
+   "&= who has any",
+   3
+  ],
+  "44": [
+   "^= who has any",
+   3
+  ],
+  "45": [
+   "|= who has any",
+   3
+  ],
+  "4B": [
+   "who has most",
+   2
+  ],
+  "4C": [
+   "who has least",
+   2
+  ],
+  "4D": [
+   "one by chance",
+   1
+  ],
+  "54": [
+   "who shares bits",
+   3
+  ],
+  "55": [
+   "who shares no bits",
+   3
+  ],
+  "56": [
+   "who differs in bits",
+   3
+  ],
+  "57": [
+   "who has bits",
+   3
+  ]
+ },
+ "calls": {
+  "50": [
+   "cosine",
+   1
+  ],
+  "51": [
+   "sine",
+   1
+  ],
+  "62": [
+   "cosine of 256",
+   1
+  ],
+  "63": [
+   "sine of 256",
+   1
+  ],
+  "4F": [
+   "just pressed",
+   1
+  ],
+  "58": [
+   "just pressed, repeated",
+   1
+  ],
+  "59": [
+   "held",
+   1
+  ],
+  "52": [
+   "HP of a member",
+   1
+  ],
+  "53": [
+   "most HP of a member",
+   1
+  ],
+  "6E": [
+   "MP of a member",
+   1
+  ],
+  "6F": [
+   "most MP of a member",
+   1
+  ],
+  "5D": [
+   "angle to a place",
+   2
+  ],
+  "5E": [
+   "distance to a place",
+   2
+  ],
+  "60": [
+   "angle to",
+   1
+  ],
+  "61": [
+   "distance to",
+   1
+  ],
+  "64": [
+   "how many are owned",
+   1
+  ],
+  "65": [
+   "frame of a ground motion",
+   1
+  ],
+  "66": [
+   "angle of",
+   2
+  ],
+  "6A": [
+   "frames of a motion",
+   1
+  ],
+  "6B": [
+   "is in the team",
+   1
+  ],
+  "6D": [
+   "takes into the team",
+   1
+  ],
+  "70": [
+   "floor under",
+   1
+  ],
+  "71": [
+   "triangle under",
+   1
+  ],
+  "5A": [
+   "open",
+   1
+  ],
+  "5B": [
+   "open",
+   1
+  ],
+  "5C": [
+   "open",
+   1
+  ],
+  "6C": [
+   "open",
+   2
+  ]
+ },
+ "system": {
+  "0": "chance (0 to 255)",
+  "1": "the camera across",
+  "2": "the player may move",
+  "3": "a sound still runs",
+  "4": "open (8007AE20)",
+  "5": "the one who called",
+  "6": "gil",
+  "7": "open (8007AEC4)",
+  "8": "line chosen",
+  "9": "a window is open",
+  "10": "nearest x",
+  "11": "nearest z",
+  "12": "on the screen: x",
+  "13": "on the screen: y",
+  "14": "a film is ready",
+  "15": "a film: which frame",
+  "16": "frogs caught",
+  "17": "clock",
+  "18": "cards: points",
+  "19": "cards owned",
+  "20": "time played",
+  "21": "clock runs",
+  "22": "sound: side",
+  "23": "sound: loudness",
+  "24": "place entered by",
+  "25": "open",
+  "26": "mode is 4",
+  "27": "how the battle ended",
+  "28": "command that struck",
+  "29": "number of what struck",
+  "30": "state of the battle",
+  "31": "group of the battle",
+  "32": "surprise: 0 from behind, 1 first strike, 2 none",
+  "33": "gil",
+  "34": "state of the battle",
+  "35": "step of that state",
+  "36": "who acts",
+  "37": "whom it is aimed at",
+  "38": "element of the weapon",
+  "39": "element of the action",
+  "40": "open (D85h)",
+  "41": "experience won",
+  "42": "a member of set 10 or 11 has given in",
+  "192": "kind of ground, high",
+  "193": "kind of ground, low",
+  "194": "open",
+  "195": "open",
+  "196": "open",
+  "197": "open",
+  "198": "open",
+  "199": "open",
+  "200": "the disc is being read",
+  "201": "x",
+  "202": "y",
+  "203": "z",
+  "204": "open",
+  "205": "a battle comes",
+  "206": "angle",
+  "207": "open",
+  "208": "open",
+  "209": "open",
+  "210": "open",
+  "211": "open"
+ },
+ "fields": {
+  "0": "x",
+  "1": "y",
+  "2": "z",
+  "3": "angle",
+  "4": "marks",
+  "5": "number",
+  "6": "level",
+  "7": "frame",
+  "32": "turn over",
+  "33": "forget what it wanted",
+  "34": "forget what it does",
+  "35": "most HP",
+  "36": "HP",
+  "37": "most MP",
+  "38": "MP",
+  "39": "full bar",
+  "40": "bar",
+  "41": "level",
+  "42": "never, high",
+  "43": "never, low",
+  "44": "always, high",
+  "45": "always, low",
+  "46": "now, high",
+  "47": "now, low",
+  "48": "elements: none",
+  "49": "elements: absorbs",
+  "50": "elements: half",
+  "51": "elements: weak",
+  "52": "takes part",
+  "53": "hidden",
+  "54": "no shadow",
+  "55": "size",
+  "56": "own size",
+  "57": "motion",
+  "58": "hidden parts",
+  "59": "hide parts",
+  "60": "show parts",
+  "61": "texture motion",
+  "62": "texture motion stop",
+  "63": "texture motion once",
+  "64": "row",
+  "65": "place in line",
+  "66": "body of a member",
+  "67": "marks of a member",
+  "68": "family",
+  "69": "mark 18",
+  "70": "who",
+  "71": "leaves its things",
+  "72": "strength",
+  "73": "magic",
+  "74": "defence",
+  "75": "evade",
+  "76": "magic defence",
+  "77": "magic evade",
+  "78": "attack now"
+ },
+ "banks": [
+  "saved",
+  "of the field",
+  "own",
+  "own"
+ ],
+ "kinds": [
+  "bit",
+  "bit",
+  "s24",
+  "u24",
+  "s8",
+  "u8",
+  "s16",
+  "u16"
+ ],
+ "who": {
+  "250": "the player",
+  "251": "member 1",
+  "252": "member 2",
+  "253": "member 3",
+  "254": "member 4",
+  "255": "itself"
+ },
+ "masks": [
+  "the target",
+  "itself",
+  "us",
+  "them",
+  "everyone"
+ ],
+ "functions_of": {
+  "0": "begins",
+  "1": "goes on",
+  "2": "touched",
+  "3": "spoken to",
+  "4": "touched on the world map",
+  "5": "its turn",
+  "6": "struck",
+  "7": "after an action on it",
+  "8": "asked to play cards",
+  "9": "falls",
+  "10": "back from a battle"
+ },
+ "entries": {
+  "0": "code",
+  "1": "region",
+  "2": "person"
+ },
+ "levels": "7 and less; the lower, the more it interrupts"
+}

@@ -3,7 +3,7 @@
 [Documentation home](../README.md) · [Architecture index](README.md)
 
 Snapshot: **2026-12-26**. Final Fantasy on the Famicom, the NES, the WonderSwan Color and PlayStation, II on the Famicom, the WonderSwan Color and PlayStation, III on the Famicom; Final Fantasy IV on SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP and phones, The After Years on phones and PSP;
-Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy VII on PlayStation; Final Fantasy VIII on PlayStation (first disc); Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
+Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advance, PlayStation); Final Fantasy VII on PlayStation; Final Fantasy VIII and Final Fantasy IX on PlayStation (one to four discs each); Final Fantasy Record Keeper on Android. A patch can be laid over every cartridge.
 
 ## Rules
 
@@ -37,6 +37,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ff5rom/pictures.py`, `export.py`, `views.py` | Pictures, what is exported, and the page classes of each edition (`SnesMapTab`, `GbaMapTab`, `PsxMapTab`) |
 | `ffd/titles/ff6rom/` | The same files for Final Fantasy VI; one edition for both cartridges, `DiscGame` for the PlayStation disc, `AdvanceGame` for Game Boy Advance; `android.py` has `AndroidGame`, `films.py` draws its FLB films |
 | `ffd/titles/ff8psx/` | The same files for Final Fantasy VIII. Its readers paint with the standard library alone (FFSentinel's `ff8_figures.py`, `ff8_background.py`, `ff8_scene.py`); `registry.WITHOUT_TILESETS` leaves the Tilesets page out |
+| `ffd/titles/ff9psx/` | The same files for Final Fantasy IX. Its readers paint fields and the world with the standard library alone (FFSentinel's `ff9_scene.py`, `ff9_world.py`); figures and grounds of battle go through `psx3d.py` |
 | `ffd/titles/ff7psx/`, `psx3d.py` | The same files for Final Fantasy VII, the first game of solid bodies: `psx3d.py` paints their polygons as the console does, with numpy; `registry.WITHOUT_TILESETS` leaves the Tilesets page out |
 | `ffd/titles/ff4rom/` | The same files for Final Fantasy IV on SNES: one edition for the four cartridges |
 | `ffd/titles/ff4gba/` | The same files for Final Fantasy IV Advance, a program of its own with one script language for events and battles |
@@ -587,6 +588,29 @@ by 2026-12-29 (fields, their scripts, pictures and figures; the kernel; monsters
 
 Not there yet: the windows of the menus as the game draws them, the shows of battle, a table to play cards on, saved games, the films and the ending; other saved numbers than the progress of the story (single events, who is in the party) are taken as in a new game. Retail tests: `FF8_PSX_DISC` (`tests/test_ff8_psx.py`; the other discs are found beside it by their names). Formats and evidence:
 FFSentinel's `docs/games/ff8-psx*.md`.
+
+## Final Fantasy IX on PlayStation: what is there
+
+`ffd/titles/ff9psx/`, edition `ff9-psx`, one to four discs (`.chd`, USA), each known by its program (`SLUS_012.51`, `.95`, `.96`, `.97`) and `FF9.IMG` and with a field of its own on the Sources page (`ff9-psx`, `ff9-psx:2` to `:4`).
+Programs, tables, menus and cards are the same on all four; fields, battles, songs and figures differ, so what the loaded discs hold stands in one list (222 fields on disc 1, 818 with the four). Discs 1 to 3 hold one world map, disc 4 another.
+Files have no names; fields do, 388 different ones, and the pages use them. FFSentinel's `ff9_psx.Slow` reads only the sectors a page needs, which is why all four discs open in half a second.
+
+| View | State |
+| --- | --- |
+| Maps | The world from above (960 × 800; every face in its own picture) at 13 points of the story: the land takes its second form in places, the mist goes and comes back, another script begins, the last disc's map counts. Marks: the places that lead into fields, by the script of that point; notes: whom one meets, by zone, ground and mist, with the chances. 818 fields with their picture in layers, marks for ways out (with the entrance), regions that do something, people (who they are when a member's body is worn) and what is handed out; layers *People as figures* and *Walking ground*. *Story* has the points a field's scripts ask about. People stand where thirty rounds of the scripts put them |
+| Script Tools | Fields, the world's scripts (9000 to 9012) and the script of every battle, command by command, with links to maps, battles, things, key things, cards and card players. Usage goes through every script once (some 16 seconds with four discs). There is no stepper |
+| Data Browser | The 22 tables of the programs as FFSentinel's schema names them, and nine made from other files: monsters (what they leave, what can be stolen, their card, weak points) linked to their battles, battles with each group's chance, fields with songs and discs, the cards, their players and hands, the titles of a collector, battles on the world map, ways of travel |
+| Characters | The ten bodies of the members, each other body of the fields once with the first field it stands in, the party in battle (33 sets), the weapons, the 17 figures of the world, 256 × 256 |
+| Monsters | 182 bodies with the names of those who wear them; the same picture stands beside the record in the Data Browser |
+| Backgrounds | The 178 grounds of battle and the 562 battles as they begin, 640 × 448; the place of the eye is FFSentinel's choice |
+| Interface | The hundred cards and the pictures of the menus |
+| Animation | Every motion plays, 15 frames a second in battle, 20 on the world, 30 in fields: that is how often each program goes round (`800A8D10`, `800A8B50`, `800A81D4`) |
+| Text | Dialogue of the fields by list, texts of battles, menus and small games, names and help lines |
+| Music | 113 songs and 1,060 sounds as MIDI, 470 sets of waves and 107 long waves as WAV; each song with the fields that name it |
+| Extract | Tables, text, scripts, pictures, maps |
+
+Not there yet: a table to play cards on (FFSentinel's `ff9_cards.py` has every rule and the opponent's thinking), the shows of battle, the windows of the menus, the smaller games (blackjack, chocographs), saved games, the films. Retail tests: `FF9_PSX_DISC` (`tests/test_ff9_psx.py`; the other discs
+are found beside it by their names). Formats and evidence: FFSentinel's `docs/games/ff9-psx*.md`.
 
 ## The six Pixel Remasters: what is there
 

@@ -8,7 +8,7 @@ and extract assets, compare versions, inspect game data and scripts, convert
 Mobile graphics, and test recovered engine behavior against executable reference
 models. The same parsers support the desktop workbench and Python scripts. It also reads
 **Final Fantasy** (Famicom, NES, MSX2, WonderSwan Color, PlayStation, Game Boy Advance, PSP, Nintendo 3DS, i-mode phones, old Android version), **II** (Famicom, WonderSwan Color, PlayStation, Game Boy Advance, PSP, i-mode phones, old Android version) and **III** (Famicom; Nintendo DS and PSP: everything but the models), **Final Fantasy IV** (SNES, Game Boy Advance, WonderSwan Color, PlayStation, PSP, phones; Nintendo DS: everything but the models), its sequel **The After Years** (phones, PSP), **Final Fantasy V** (Android, SNES, Game Boy Advance, PlayStation), **Final Fantasy VI** (Android, SNES, Game Boy Advance,
-PlayStation), **Final Fantasy VII** (PlayStation), **Final Fantasy VIII** (PlayStation, all four discs), the six **Pixel Remasters** of Final Fantasy to Final Fantasy VI (Steam, with the Android versions to compare) and **Final Fantasy Record Keeper** (Android), the first of
+PlayStation), **Final Fantasy VII** (PlayStation), **Final Fantasy VIII** and **Final Fantasy IX** (PlayStation, all four discs each), the six **Pixel Remasters** of Final Fantasy to Final Fantasy VI (Steam, with the Android versions to compare) and **Final Fantasy Record Keeper** (Android), the first of
 [more games](docs/architecture/other_games.md).
 
 **[Documentation home](docs/README.md)** · **[Getting started](docs/user_guide/getting_started.md)** · **[Research workflows](docs/user_guide/research_workflows.md)** · **[Format reference](docs/formats/README.md)** · **[Changelog](CHANGELOG.md)**

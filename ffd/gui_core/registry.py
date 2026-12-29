@@ -57,25 +57,25 @@ ROMS = {"ff1nes": "titles.ff1nes.views:Nes", "ff1wsc": "titles.ff1wsc.views:Wsc"
         "ff6android": "titles.ff6rom.views:Android", "ff6snes": "titles.ff6rom.views:Snes", "ff6gba": "titles.ff6rom.views:Gba", "ff6psx": "titles.ff6rom.views:Psx",
         "ff7psx": "titles.ff7psx.views:Psx",
         "ff3nds": "titles.ff3nds.views:Nds", "ff3psp": "titles.ff3psp.views:Psp", "ff4nds": "titles.ff4nds.views:Nds",
-        "ff8psx": "titles.ff8psx.views:Psx",
+        "ff8psx": "titles.ff8psx.views:Psx", "ff9psx": "titles.ff9psx.views:Psx",
         "ffrk": "titles.ffrk.views:Rk",
         **{f"ff{n}pr": f"titles.pixel.views:Pr{n}" for n in range(1, 7)}}
 #: the six Pixel Remasters, one engine
 REMASTERS = tuple(f"ff{n}pr" for n in range(1, 7))
 #: those whose menus are pictures of their own
-WITH_INTERFACE = ("ff3nds", "ff3psp", "ff4nds", "ff7psx", "ff8psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
+WITH_INTERFACE = ("ff3nds", "ff3psp", "ff4nds", "ff7psx", "ff8psx", "ff9psx", "ffrk", "ff1msx", "ff1imode", "ff2imode", "ff6android", "ff4phone", "ff4ayphone")
 #: those whose files may hold saved games
 WITH_SAVES = ("ff3nds", "ff4nds", "ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
 #: those whose effects are not read yet
-WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", *REMASTERS)
+WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", "ff9psx", *REMASTERS)
 #: those whose tables lie in a program that is not read, so they have no Data Browser
 WITHOUT_TABLES = ("ff4psp",)
 
 
 #: those whose places are painted whole, not put together from tiles
-WITHOUT_TILESETS = ("ff7psx", "ff8psx")
+WITHOUT_TILESETS = ("ff7psx", "ff8psx", "ff9psx")
 #: those whose monsters are models that are not read yet
 WITHOUT_MONSTERS = ("ff3nds", "ff3psp", "ff4nds")
 
@@ -132,7 +132,7 @@ VIEWS = (
                       ("Backgrounds", "BackgroundTab"), ("Battle effects", "EffectTab"))),
     _view("animation", "Animation", "Graphics", ("Animation", "animation.tab:AnimationTab"), needs=("animation",),
           ffrk=[("Animation", "titles.ffrk.player:PlayerTab")], ff7psx=[("Animation", "titles.ff7psx.motion_tab:MotionTab")],
-          ff8psx=[("Animation", "titles.ff8psx.motion_tab:MotionTab")]),
+          ff8psx=[("Animation", "titles.ff8psx.motion_tab:MotionTab")], ff9psx=[("Animation", "titles.ff9psx.motion_tab:MotionTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")],
           **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS}),
