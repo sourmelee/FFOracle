@@ -148,6 +148,17 @@ class Game:
             raise FileNotFoundError(f"{name} is not among the game's files")
         return found
 
+    def picture(self, stem):
+        """A picture of the game (``stem``.dat or .png) as RGBA, or None. Read anew each time: a whole game's sheets are not kept."""
+        from ffd.services.assets import decode_image_bytes
+        for name in (stem + ".dat", stem + ".png"):
+            raw = self.source.get(name)
+            if raw is not None:
+                image = decode_image_bytes(raw)
+                if image is not None:
+                    return image
+        return None
+
     # ------------------------------------------------------------------ tables
     def records(self, name) -> dict:
         """A table of boot_data.dat: ``name`` and ``name_ja`` as the game shows them, then every field of the schema a column."""
@@ -218,7 +229,7 @@ class Game:
     def figure(self, sheet, variant, walk):
         """A character's walking sheet as the format lays it out, or None where the game's sheet is not a walking sheet."""
         from PIL import Image
-        picture = self.source.image(f"fldchr{sheet}_{variant}")
+        picture = self.picture(f"fldchr{sheet}_{variant}")
         if picture is None or picture.size != ATLAS:
             return None
         wide, high = walk["cell"]
@@ -377,7 +388,7 @@ def build(source, out: Path, maps="start", log=print) -> dict:
                      "height": info.height, "song": info.bgm, "battle_song": info.battle_bgm, "encounters": info.encounter_ratio,
                      "battle_background": info.battle_bg, "battle_background_variant": info.battle_bg_variant})
     for sheet, (mc, variant) in sorted(sheets.items()):
-        picture = source.image(f"mc{mc}_{variant}")
+        picture = game.picture(f"mc{mc}_{variant}")
         if picture is None or picture.width != 512 or picture.height % 32:
             raise ValueError(f"mc{mc}_{variant} is not a sheet of 16 tiles a row")
         picture.save(out / "tilesets" / f"{sheet}.png")
