@@ -208,6 +208,10 @@ class Android:
         back = {v: i for i, v in enumerate((self.c.pair('shops', 'android') or {}).get('to', [])) if v is not None}
         T['shops'] = self.table('shops', {'goods': 'list:u16', 'event': 'u32'}, [{'kind': what, 'goods': list(wares), 'event': ev, 'lead': back.get(ev, -1)} for (what, wares), ev in sorted(sold.items(), key=lambda x: x[1])],
                                 'the different sets of wares that events sell (kind 0 items, 1 magic); event: the first event that sells it (map * 1000 + id)')
+        T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
+                              "the bag of the format's provider items: every row of the table items has a place, by its own number; 99 of one (from play: the routine that adds an item is not read)")
+        T['starting_bag'] = self.table('starting_bag', {'slot': 'u16', 'number': 'u16', 'count': 'u8'}, [],
+                                       "a new game's bag is not read for this game: no row is written, which does not say that the bag is empty")
         return T
 
     def walker(self, who):

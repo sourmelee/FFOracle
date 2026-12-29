@@ -161,7 +161,7 @@ class TestMelodies(unittest.TestCase):
 class TestOffered(unittest.TestCase):
     def test_the_tools_page_reads_their_options(self):
         tools = C.by_key(C.discover())
-        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
             self.assertTrue(tools[key].available(), key)
             spec = I.describe(tools[key].script_path())
             self.assertIn(option, str(spec), key)
@@ -184,6 +184,39 @@ class TestModule(unittest.TestCase):
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
+
+
+class TestFinalFantasyIII(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import ff3_concord
+        cls.c = ff3_concord.Concord()
+
+    def test_the_fan_translation_keeps_every_number(self):
+        for kind in ('monsters', 'items', 'magic', 'jobs', 'formations', 'shops', 'maps', 'chests', 'songs', 'events'):
+            p = self.c.pair(kind, 'nes-english')
+            self.assertEqual(self.c.to(kind, 5, 'nes-english'), [5], kind)
+            self.assertEqual(p['equal'][0], p['equal'][1], kind)
+
+    def test_the_remake_in_the_numbers_of_the_famicom(self):
+        c = self.c
+        self.assertEqual(c.to('formations', 77, 'nds-usa'), [1002])               # the first boss: a row of event_monster_party_table, told 1000 higher
+        self.assertEqual(c.to('maps', 114, 'nds-usa'), ['t01_01'])
+        self.assertEqual(c.back('maps', 't01_04', 'psp-usa'), 3)
+        self.assertEqual(c.to('shops', 231, 'nds-usa'), ['t01:1'])
+        self.assertEqual(c.across('events', 'd01_03:2', 'nds-usa')['nes-japan'], [49])
+        self.assertEqual(c.pair('maps', 'nds-usa')['equal'], [309, 339])
+        self.assertEqual(c.pair('songs', 'nds-usa')['equal'], [49, 65])
+
+    def test_what_the_pairs_of_maps_were_not_made_from_agrees(self):
+        w = self.c.pair('maps', 'nds-usa')['witness']
+        self.assertEqual(w['songs'], [264, 268])
+        self.assertEqual(w['monsters'], [164, 170])
+
+    def test_the_disc_holds_the_ds_games_pairs(self):
+        for kind in ('monsters', 'items', 'magic', 'jobs', 'formations', 'shops', 'events'):
+            a, b = self.c.pair(kind, 'nds-usa'), self.c.pair(kind, 'psp-usa')
+            self.assertEqual(a.get('to', a.get('groups')), b.get('to', b.get('groups')), kind)
 
 
 class TestFinalFantasyVI(unittest.TestCase):

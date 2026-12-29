@@ -270,7 +270,7 @@
   "tools/ff4_concord.py": "437f690911db5d41dbbf9e5391e23b73eca36b3b0ade19aede9c4da7416ef041",
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
   "data/ff4_concord.json": "6bf6ae42e3909fdf71186afb80decca5aa5df83f931b989539b2e4d76b569173",
-  "tools/ff4_module.py": "15c9b23d166950eb5d76e795cc3a913502372225ec996b4193be06e82f915d29",
+  "tools/ff4_module.py": "739530988052d0f8cfb88b4f68c26e1c1ecb70ec890e237a20400f40abe8723e",
   "tools/module_check.py": "c02beb7728f49e3c70bf9c30cfb61094b98e0378629ca7e3f6000139e786eea6",
   "data/module_providers.json": "04954d356a4594c26642378d76ad2ade067f76dafa7472384a408276c286b455",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
@@ -285,8 +285,8 @@
   "tools/ff7_module_tables.py": "2f80a7ae3a63037169f70d5651b6d280df6cbd4edabfd832320c234ce4417d58",
   "tools/ff5_places.py": "07fdc863bfce0d9b005a3729d023a2232477ad0ba85ede651cbfa4cedf085b28",
   "tools/ff8_stage.py": "9f47f6f3d90d3b932f123983b1b8f869501dc4fbe3c3d34dcdd79ba0675bb15f",
-  "tools/ff5_module.py": "7e13ba04a04dd50cbc6c0bc0e1e4c4075aa2b83ebf90d6f158e57094fdd0babf",
-  "tools/ff5_android_module.py": "8da127a30c1263f0bde6cd08a09ce0eb0aac9307b8672f8b9485d66acfed8ec1",
+  "tools/ff5_module.py": "b5e2d0afe05bde7f9dcc232818db5365d5d32180c683d10295e0571c72b584b3",
+  "tools/ff5_android_module.py": "86ad100a456762e42a261efbe9064548b355fc05ade306e5c660337cb1e01cde",
   "docs/games/pr-rules.md": "d38dd3bf900eb33f3972e73191212d6ab1381bafaa1ad622ae15189fb5490cb0",
   "tools/pr_sound.py": "610844c8f30c85ab655699352da634dac2bb0d920bc7056ef06b3acd2db90819",
   "tools/pr_save.py": "6ca214d3dca2993265738d29d57f9063a3c48840b4c13e95f6848e395c21f786",
@@ -297,8 +297,10 @@
   "tools/ff9_stage.py": "fee50aa7f44585344041c6f11773371a4af51055c924db50cfb758a754b39686",
   "tools/ff6_concord.py": "3d3b454a811cdb92f6bd860dbc8853bb7f1b0be09b7d1af5b8427dff2bf99ef8",
   "data/ff6_concord.json": "e38e53d0bfe8c212e210dcf523271bc90bd1dea59a4129e0c339007b2956efea",
-  "tools/ff6_module.py": "309e8e32da17a5a1b03df7b9d60a13f94be67d0071e82c6d4e49fa3c4723603b",
-  "tools/pr_calc.py": "602239dae52029df2f9d394338e10045025c5325d99e50360fd837b42c9ee0c1"
+  "tools/ff6_module.py": "8c780a0b54e21798459bf087abd4e97eafe6b48813d205de67bd3d63954bc281",
+  "tools/pr_calc.py": "602239dae52029df2f9d394338e10045025c5325d99e50360fd837b42c9ee0c1",
+  "tools/ff3_concord.py": "ab19404f06c791c94d633d183de778b6c17b89656020e72c372158a25d95e609",
+  "data/ff3_concord.json": "5ed9638aff6436cfef197aa4576a83be293eda5fac826b62ae9c6687b3393719"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -427,7 +429,7 @@
   "tools/ff4_concord.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
   "tools/song_match.py": "bad653ce0c89f4abfbdcfa8e990dfb846eaa316e",
   "data/ff4_concord.json": "5c3f22046de29428bb2b7f266873561bef8f7260",
-  "tools/ff4_module.py": "49577b87493c67d5ff80bf2df728eb9b13a901d0",
+  "tools/ff4_module.py": "1f2569eb8c8a14b24a0cc58ce177723ec729668f",
   "tools/module_check.py": "e954f8be2c0f4c95ca075557fa45b01043049300",
   "data/module_providers.json": "e954f8be2c0f4c95ca075557fa45b01043049300",
   "tools/ff4_events.py": "5c3f22046de29428bb2b7f266873561bef8f7260",
@@ -448,8 +450,8 @@
   "tools/ff7_module_tables.py": "c95f309bc733915dba69af9de3e1580947826287",
   "tools/ff5_places.py": "78c02d4bf2f2cb5f0d82c8137a64ded8fbce55ed",
   "tools/ff8_stage.py": "c95f309bc733915dba69af9de3e1580947826287",
-  "tools/ff5_module.py": "78c02d4bf2f2cb5f0d82c8137a64ded8fbce55ed",
-  "tools/ff5_android_module.py": "78c02d4bf2f2cb5f0d82c8137a64ded8fbce55ed",
+  "tools/ff5_module.py": "1f2569eb8c8a14b24a0cc58ce177723ec729668f",
+  "tools/ff5_android_module.py": "1f2569eb8c8a14b24a0cc58ce177723ec729668f",
   "docs/games/pr-rules.md": "5b4e1a55c881ae55b6236ed2a519a6629715e15f",
   "tools/pr_sound.py": "5b4e1a55c881ae55b6236ed2a519a6629715e15f",
   "tools/pr_save.py": "5b4e1a55c881ae55b6236ed2a519a6629715e15f",
@@ -460,7 +462,9 @@
   "tools/ff9_stage.py": "c95f309bc733915dba69af9de3e1580947826287",
   "tools/ff6_concord.py": "1520a941b052faa70b19857f05569cf18e8a18b0",
   "data/ff6_concord.json": "1520a941b052faa70b19857f05569cf18e8a18b0",
-  "tools/ff6_module.py": "1520a941b052faa70b19857f05569cf18e8a18b0",
-  "tools/pr_calc.py": "5b4e1a55c881ae55b6236ed2a519a6629715e15f"
+  "tools/ff6_module.py": "1f2569eb8c8a14b24a0cc58ce177723ec729668f",
+  "tools/pr_calc.py": "5b4e1a55c881ae55b6236ed2a519a6629715e15f",
+  "tools/ff3_concord.py": "1f2569eb8c8a14b24a0cc58ce177723ec729668f",
+  "data/ff3_concord.json": "1f2569eb8c8a14b24a0cc58ce177723ec729668f"
  }
 }

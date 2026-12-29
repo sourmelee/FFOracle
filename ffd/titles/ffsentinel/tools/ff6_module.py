@@ -109,6 +109,10 @@ class Builder:
         T['chests'] = self.table('chests', {'map': 'ref:maps'}, C, 'the chests of each map; holds: 0 nothing, 1 an item (value: its number), 2 gil (value), 3 a battle (value: its number)')
         T['texts'] = self.table('texts', {'en': 'text'}, [{'en': r.dialogue(i), 'lead': i if i < 3084 else -1} for i in range(r.DIALOGUES)], 'the dialogues as the scripts number them; signs of the game stand as <hex>')
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': '', 'file': 'unnamed-%d.mid' % i, 'lead': i} for i in range(85)], 'the 85 songs under the cartridge\'s numbers; the game writes no titles')
+        T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
+                              "the bag of the format's provider items: every row of the table items has a place, by its own number; 99 of one (from play: the routine that adds an item is not read)")
+        T['starting_bag'] = self.table('starting_bag', {'slot': 'u16', 'number': 'u16', 'count': 'u8'}, [],
+                                       "a new game's bag is not read for this game: no row is written, which does not say that the bag is empty")
         return T
 
     # ---- maps

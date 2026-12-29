@@ -196,6 +196,10 @@ class Builder:
             T['songs'] = self.table('songs', {'name': 'text', 'file': 'text', 'file_old': 'text'}, rows, 'the files of sound/ and sound/SFC/ of the PSP disc; number: the song of Advance with the same name of its makers')
             T['songs']['source'] = {'game': 'ff4', 'edition': 'psp-usa', 'from': T['songs']['source']['from']}
         else: T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': n, 'file': f + '.mid', 'number': i, 'lead': self.lead('songs', i)} for i, n, f in self.songs()], 'the songs from 151 on, song_names')
+        T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
+                              "the bag of the format's provider items: every row of the table items has a place, by its own number; 99 of one (from play: the routine that adds an item is not read)")
+        T['starting_bag'] = self.table('starting_bag', {'slot': 'u16', 'number': 'u16', 'count': 'u8'}, [],
+                                       "a new game's bag is not read for this game: no row is written, which does not say that the bag is empty")
         return T
 
     def has_map(self, m):
@@ -470,7 +474,7 @@ def check(rom, psp=None):
         names = b.named('monsters', 283)
     return [('the checker of the format finds nothing wrong with the module', True, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15}, T),
+            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15, 'bag': 1, 'starting_bag': 0}, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1214}, lead),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))] + ([
             ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 495 and again[0] == again[1] > 50, (made.get('maps'), again))] if not psp else [])

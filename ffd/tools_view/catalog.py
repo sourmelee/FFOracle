@@ -292,6 +292,16 @@ TOOLS: List[Tool] = [
                'starts from the Pixel Remaster). With the Steam folder of a game and --older, the folder that '
                'holds ff1 to ff6 with the old versions: --check tries every pair again, --changed KIND lists '
                'the numbers that are others now.'),
+    Tool('ffsentinel:ff3-concord', 'Final Fantasy III: a number in every version', 'Versions and modules',
+         'Which monster, item, spell, job, battle, shop, map, chest, song and scene of the fan translation, '
+         'the DS game and the PSP disc is which of the Japanese Famicom cartridge.',
+         'ffd/titles/ffsentinel/tools/ff3_concord.py',
+         notes='The fan translation keeps every number. The 3D remake is another game on the same story: '
+               'its maps are told by what they hold and by their doors, its songs by their melody. '
+               '--summary and --of read the stored pairs and need no game file (--of maps 114; '
+               '--of maps t01_04 --from nds-usa); --check rebuilds them from your files (--root with '
+               'Analysis/ff3 below it, or --nes --english --nds --psp); --place t01 shows the maps of one '
+               'place on both sides with what tells them.'),
     Tool('ffsentinel:ff6-concord', 'Final Fantasy VI: a number in every version', 'Versions and modules',
          'Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of the '
          'American cartridge, the PlayStation disc, Advance and Android is which of the Japanese cartridge, '

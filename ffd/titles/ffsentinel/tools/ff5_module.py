@@ -129,6 +129,10 @@ class Builder:
             rows.append({'en': en, 'lead': self.lead('messages', i)})
         T['texts'] = self.table('texts', {'en': 'text'}, rows, 'the texts as Advance numbers them; signs of the game stand as <hex>')
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': '', 'file': 'unnamed-%d.mid' % i, 'lead': i} for i in range(72)], 'the 72 songs that have the cartridge\'s numbers; the game writes no titles')
+        T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
+                              "the bag of the format's provider items: every row of the table items has a place, by its own number; 99 of one (from play: the routine that adds an item is not read)")
+        T['starting_bag'] = self.table('starting_bag', {'slot': 'u16', 'number': 'u16', 'count': 'u8'}, [],
+                                       "a new game's bag is not read for this game: no row is written, which does not say that the bag is empty")
         return T
 
     # ---- maps
@@ -308,7 +312,7 @@ def check(rom, android=None):
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'texts')}
         names = b.names['monsters']
-    want = {'monsters': 502, 'weapons': 128, 'armour': 96, 'consumables': 32, 'items': 256, 'magic': 256, 'jobs': 26, 'formations': 639, 'shops': 64, 'figures': 5, 'characters': 5, 'maps': 547, 'texts': T['texts'], 'songs': 72}
+    want = {'monsters': 502, 'weapons': 128, 'armour': 96, 'consumables': 32, 'items': 256, 'magic': 256, 'jobs': 26, 'formations': 639, 'shops': 64, 'figures': 5, 'characters': 5, 'maps': 547, 'texts': T['texts'], 'songs': 72, 'bag': 1, 'starting_bag': 0}
     if android: want['maps_android'] = 582
     return [('the checker of the format reads the module and finds nothing wrong', True, made),
             ('the packed tables read back the same', back is True, len(packed)),

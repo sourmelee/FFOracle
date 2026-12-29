@@ -417,6 +417,10 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**Final Fantasy III: its versions matched** (`ff3_concord.py`, `ff3_concord.json`, FFSentinel's `ff3-concord.md`): the lead is the Japanese Famicom cartridge. The fan translation keeps every number [HIGH:
+compared row for row]. The 3D remake (DS, PSP) is another game on the same story: battles by the kinds of monsters, shops by place and goods [HIGH], maps by what they hold and by their doors
+[MEDIUM; songs and monsters agree as outside witnesses], chests, songs by melody, scenes by their deeds [MEDIUM]. Messages are not paired. Test: `TestFinalFantasyIII` (needs no game file).
+
 **Final Fantasy VI: its versions matched** (`ff6_concord.py`, `ff6_concord.json`, FFSentinel's `ff6-concord.md`): every version keeps the Japanese cartridge's numbers [HIGH: every row
 compared]; an event is told by its place in the script area, which the PlayStation disc and Advance keep and the American cartridge moves by ten bytes after the 58th start. Android
 is read from the ROM inside its archive (taken out beside it) as its program corrects it at the start: Advance but for 49 script commands, four battles and one monster [HIGH].

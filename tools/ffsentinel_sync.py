@@ -66,6 +66,7 @@ FILES += ("tools/nds.py", "tools/ff3_nds.py", "tools/ff3_nds_rules.py", "tools/f
 FILES += ("tools/ff4_concord.py", "tools/song_match.py", "data/ff4_concord.json", "tools/ff4_module.py", "tools/module_check.py", "data/module_providers.json", "tools/ff4_events.py")
 FILES += ("tools/ff5_concord.py", "data/ff5_concord.json", "tools/ff5_places.py", "tools/ff5_module.py", "tools/ff5_android_module.py")
 FILES += ("tools/ff6_concord.py", "data/ff6_concord.json", "tools/ff6_module.py")
+FILES += ("tools/ff3_concord.py", "data/ff3_concord.json")
 FILES += ("data/ff7_module_recipe.json", "tools/ff7_module_tables.py")
 FILES += ("docs/games/pr-rules.md", "tools/pr_calc.py", "tools/pr_sound.py", "tools/pr_save.py", "tools/pr_textures.py", "tools/pr_concord.py", "data/pr_save.json", "data/pr_concord.json")
 

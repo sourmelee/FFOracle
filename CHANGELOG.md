@@ -79,8 +79,12 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
+- **Final Fantasy III, its versions matched** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `fffa472`, `ff3_concord.py`, `ff3_concord.json`): the fan translation, the DS game and
+  the PSP disc in the numbers of the Japanese Famicom cartridge. The translation keeps every number. Of the 3D remake: 445 battles, 61 of 65 shops, 309 of 339 maps (told by what they
+  hold and by their doors; songs and monsters, which the pairs were not made from, agree on 264 of 268 and 164 of 170 maps), 343 chests, 49 of 65 songs by melody, and the 54 scenes
+  that fight, give or lead the same. Messages are not paired: the remake's words were written anew.
 - **Final Fantasy VI: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `1520a94`, `ff6_module.py`): `ff6-advance`, from your Final Fantasy VI Advance:
-  18 tables (11,066 rows; the cartridge's numbers), 410 maps with walls on sheets of their own squares, the people, triggers, exits and chests of every map as tables, 423 monster
+  20 tables (11,067 rows; the cartridge's numbers), 410 maps with walls on sheets of their own squares, the people, triggers, exits and chests of every map as tables, 423 monster
   pictures, faces, walking sheets, 85 songs as MIDI. It passes the format's checker. Walls come from the tile properties (bridges and squares one passes under are not right yet).
 - **Final Fantasy VI, its versions matched** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `40701c0`, `ff6_concord.py`, `ff6_concord.json`): the American cartridge, the
   PlayStation disc and Advance against the Japanese cartridge. Every version keeps the cartridge's numbers; the tool tells how many rows hold the same values (all of them on the
@@ -93,7 +97,7 @@ commit as the changelog entry.
   is built from your Android game alone, the version whose engine is the closest to Dimensions': 17 tables under Android's own numbers (7,831 rows; names in English and Japanese),
   **578 of its 582 maps as they are with walls**; who and what stands on them as tables (3,766 people, 1,945 exits, 349 chests, 155 fights); 330 monster pictures under the monsters'
   names, faces, all figure sheets, 34 battle grounds, 67 songs under their titles and 197 sounds as Ogg with loop points, texts in twelve languages; a new game begins at the gate of
-  Tule. `ff5-advance` is the same game from Advance in the cartridge's pixels (14 tables, 541 maps, MIDI); with the Android game beside it, Android's walls are laid on the 356 maps
+  Tule. `ff5-advance` is the same game from Advance in the cartridge's pixels (16 tables, 541 maps, MIDI); with the Android game beside it, Android's walls are laid on the 356 maps
   both versions have.
   Every table carries the row's number in the Japanese cartridge where the concordance knows it. Both pass the format's checker.
 - **Final Fantasy V on Android: how it walks** (FFSentinel `ff5-android-maps.md`, corrected): movement goes by quarters of a square; each chip has four (directions open, kind) pairs
@@ -123,6 +127,8 @@ commit as the changelog entry.
 - **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).
 
 ### Changed
+- **The modules of Final Fantasy IV, V and VI bring a bag** (FFSentinel `1f2569e`): the format's provider `items` reads the tables `bag` and `starting_bag` since the module of VII got its bag, and the
+  builders of IV, V and VI now write them (every item has a place by its own number, 99 of one; what a new game holds is not read yet, so `starting_bag` has no row). All five modules pass the checker again.
 
 - **Final Fantasy VII, VIII and IX**: the names of our own are the same everywhere: *items* and *characters* in tables, columns, scripts, notes and picture groups, where it said *things* and *members* before. Tables renamed: `members` is
   `characters` (VII, VIII), `member_abilities` is `character_abilities` and `new_game_members` is `new_game_characters` (VIII), `things` is `items` and `key_things` is `key_items` (IX). Exported files carry the new names.
