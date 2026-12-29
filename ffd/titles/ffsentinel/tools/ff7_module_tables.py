@@ -3,15 +3,18 @@
 
   python3 -B tools/ff7_module_tables.py --plan                # the tables and their columns; needs no disc
   python3 -B tools/ff7_module_tables.py DISC --out FOLDER     # FOLDER/tables/NAME.json, and the line for module.json
+  python3 -B tools/ff7_module_tables.py --made-up 1 --out FOLDER   # the same tables with made-up numbers, for tests; needs no disc
 
 A table of the module is a table of the kernel under the name the schema gives it (schemas/ff7_psx.json), column for column: nothing
 is reckoned, renamed or left out, so a rule of FFSeraph reads what the game's own routine reads, and the reference rules here
 (tools/ff7_rules.py, tools/ff7_materia.py) run on the same numbers. Names and help lines are the disc's words: the module is the
 owner's game and stays on his machine. Maps, figures and the manifest are written by FFOracle's tools/ff7_module.py, which calls this
-(--disc).
+(--disc). Because no field is left out, `raw` gives a table of the kernel back byte for byte from a table of the module: that is how
+the reference rules run on a module (tools/module_vectors.py), made up or real. One byte has no field in the schema: the fourth of an
+attack, 255 in all 128 records of the disc [HIGH: read]; `raw` writes it back as that.
 Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the disc.
 """
-import argparse, json, os, sys
+import argparse, json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff7_psx as F
 
@@ -77,6 +80,63 @@ def tables(g):
     return out
 
 
+#: bytes of a record that the schema gives no field, and what stands there in every record of the disc
+GAPS = {'attacks': {3: 255}}
+
+
+def raw(schema, name, t):
+    """The kernel's table from a table of the module, byte for byte: every field back at its place (names and help lines are no part of it)."""
+    s = schema['tables'][TABLES[name][0]]; size = s['record']; out = bytearray(size * len(t['rows']))
+    for i, row in enumerate(t['rows']):
+        for at, value in GAPS.get(name, {}).items(): out[size * i + at] = value
+        for f in s['fields']:
+            of, _x, many = f['type'].partition('*'); wide = int(of[1:]) // 8; v = row[f['name']]
+            for k, x in enumerate(v if many else [v]): out[size * i + f['at'] + wide * k:size * i + f['at'] + wide * (k + 1)] = x.to_bytes(wide, 'little', signed=of[0] == 's')
+    return bytes(out)
+
+
+#: rows of the made-up tables: few, but number 25 of the accessories and the Materia the rules know by number must be there
+MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24}
+
+
+def made_up(schema, seed=1):
+    """Tables of the same names and columns with numbers of no game, shaped so that the rules have something to do: curves that exist,
+    values a rule can lift, slots in pairs. For tests and examples; `raw` and the reference rules take them like real ones."""
+    r = random.Random(seed); source = {'game': 'example', 'edition': 'made up for this page', 'from': 'made up by tools/ff7_module_tables.py --made-up %d' % seed}
+    pick = lambda *values: r.choice(values)
+    def slots():
+        out = []
+        while len(out) < 8: out += pick([2, 3], [6, 7], [1], [5], [0], [0, 0])
+        return out[:8]
+    def one(name, f, of):
+        n, kind = f['name'], f['type'].partition('*')
+        many = int(kind[2] or 1); top = (1 << int(kind[0][1:])) - 1
+        if n.endswith('_curve'): v = [r.randrange(MADE_UP['curves'])]
+        elif name == 'curves': v = [x for _k in range(8) for x in (r.randrange(1, 160), r.randrange(0, 256))]      # a, then b as the byte the game reads signed
+        elif name == 'growth_steps': v = [r.randrange(0, 4) for _k in range(12)] if of == 0 else sorted(r.randrange(40, 160) for _k in range(12))
+        elif n == 'slots': v = slots()
+        elif n == 'attributes': v = [pick(0, 1, 2, 3, 4, 5, 255, 255) for _k in range(many)]
+        elif n == 'gains': v = [r.randrange(0, 60) for _k in range(many)]
+        elif n == 'status': v = [pick(255, 255, r.randrange(0, 0x45))]
+        elif n == 'element_effect': v = [pick(0, 1, 2, 3, 255)]
+        elif n == 'growth': v = [pick(0, 1, 2, 3, 5)]
+        elif n == 'level_when_joining': v = [r.randrange(-3, 4)]
+        elif kind[0][0] == 's': v = [r.randrange(-(top + 1) // 2, (top + 1) // 2) for _k in range(many)]
+        else: v = [r.randrange(0, top + 1) for _k in range(many)]
+        return v if kind[2] else v[0]
+    out = {}
+    for name, (of, _rows, names, helps) in TABLES.items():
+        made = []
+        for i in range(MADE_UP[name]):
+            row = {}
+            if names: row['name'] = 'Made-up %s %d' % (name, i)
+            if helps: row['help'] = 'Of no game.'
+            row.update((f['name'], one(name, f, i)) for f in schema['tables'][of]['fields'])
+            made.append(row)
+        out[name] = {'table': name, 'source': source, 'columns': columns(schema, name), 'rows': made}
+    return out
+
+
 def write(folder, made):
     """Writes tables/NAME.json below ``folder``; returns {name: file} for the manifest."""
     os.makedirs(os.path.join(folder, 'tables'), exist_ok=True)
@@ -92,11 +152,12 @@ def main():
     p.add_argument('disc', nargs='?', help='a disc image of Final Fantasy VII (USA), or its folder of files')
     p.add_argument('--plan', action='store_true', help='print the tables and their columns')
     p.add_argument('--out', help='the folder of the module: tables are written into FOLDER/tables')
+    p.add_argument('--made-up', type=int, metavar='SEED', help='numbers of no game instead of a disc')
     a = p.parse_args()
     if a.plan:
         print(plan(F.data('schemas/ff7_psx.json'))); return 0
-    if not a.disc or not a.out: p.error('a disc and --out are needed (or --plan)')
-    made = tables(F.Game(a.disc)); listed = write(a.out, made)
+    if (not a.disc and a.made_up is None) or not a.out: p.error('a disc (or --made-up SEED) and --out are needed, or --plan')
+    made = made_up(F.data('schemas/ff7_psx.json'), a.made_up) if a.made_up is not None else tables(F.Game(a.disc)); listed = write(a.out, made)
     for name, t in made.items(): print('%-16s %3d rows, %2d columns -> %s' % (name, len(t['rows']), len(t['columns']), listed[name]))
     print('for module.json: "sources": %s' % json.dumps({'game': GAME, 'edition': made['items']['source']['edition']}))
     return 0

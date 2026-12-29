@@ -197,11 +197,16 @@ class ModuleTests(Kept):
         book["maps"] = [{"name": "room", "place": "a made-up room", "from": {"dump": "Record Keeper", "map": 104001}, "label": "LOW",
                          "sheets": [f"room-{n + 1}" for n in range(sheets)], "start": {"x": 0, "y": 0, "facing": "down"},
                          "walls": ["." * len(drawn[104001][0])] * len(drawn[104001])}]
-        book["figures"], book["characters"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}], [{"name": "Somebody", "figure": "walker"}]
+        from ffd.titles import ffsentinel
+        made_up = ffsentinel.tool("ff7_module_tables").made_up(ffsentinel.load_json("schemas/ff7_psx.json"), 1)     # the game's tables, with numbers of no game
+        book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}]
+        book["characters"] = [{"name": made_up["characters"]["rows"][0]["name"], "figure": "walker"}]
         book["module"]["start"] = {"party": [0], "map": "room"}
         out = self.folder / "modules" / "ff7"
         said = []
-        self.assertEqual(builder.build(game, book, out, said.append), [])
+        with self.assertRaises(ValueError):                                                       # the rules read the game's tables
+            builder.build(game, book, out, said.append)
+        self.assertEqual(builder.build(game, book, out, said.append, tables=made_up), [])
         self.assertIn("Nothing wrong found", "\n".join(said))
         for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.json", "maps/room.map", "tilesets/room-1.png", "figures/walker.png"):
             self.assertTrue((out / name).is_file(), name)
@@ -214,9 +219,9 @@ class ModuleTests(Kept):
         for column in range(3):
             self.assertEqual(cell(column, 3).tobytes(), cell(column, 2).transpose(Image.FLIP_LEFT_RIGHT).tobytes())
         with self.assertRaises(FileExistsError):
-            builder.build(game, book, out, said.append)
+            builder.build(game, book, out, said.append, tables=made_up)
         with self.assertRaises(ValueError):
-            builder.build(game, book, self.folder / "modules" / "other", said.append)
+            builder.build(game, book, self.folder / "modules" / "other", said.append, tables=made_up)
 
 
 class PortTests(Kept):

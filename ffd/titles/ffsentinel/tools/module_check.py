@@ -119,6 +119,10 @@ def load(folder):
         need(os.path.isfile(path), f'table {name}: {file} is not there')
         with open(path, encoding='utf-8') as f: tables[name] = table(name, json.load(f), known)
     for name in wanted: need(name in tables, f'the ruleset needs the table {name}')
+    for _slot, provider, about in chosen_all:               # and the columns its code reads, each of its kind
+        for name, columns in about.get('columns', {}).items():
+            for column, kind in columns.items():
+                need(tables[name]['kinds'].get(column) == kind_of(kind), f'{provider} reads {name}.{column} as {kind}: the table has ' + ('no such column' if column not in tables[name]['kinds'] else 'another kind'))
     for name, t in tables.items():                          # refs lead to rows that are there
         for column, kind in t['kinds'].items():
             target = kind[-1] if kind[0] == 'ref' or kind[:2] == ('list', 'ref') else None
@@ -525,6 +529,25 @@ def self_test():
     for edit in (figure_row(cell_h=40), figure_row(cell_w=30), figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), figure_row(foot_y=49),
                  figure_row(name='nobody'), figure_row(name='fldchr13_0'), nobody, lambda folder: os.remove(os.path.join(folder, 'figures', 'walker.png'))):
         tried(edit=edit)
+    # --- what a provider reads: a table of the ruleset's that is gone, a column that is gone, a column of another kind
+    def table_edit(name, change):
+        def edit(folder):
+            path = os.path.join(folder, 'tables', name + '.json')
+            with open(path, encoding='utf-8') as f: t = json.load(f)
+            change(t)
+            with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
+        return edit
+
+    def without(column):
+        def change(t):
+            del t['columns'][column]
+            for row in t['rows']: del row[column]
+        return change
+
+    def another_kind(t):
+        t['columns']['defence'] = 'u16'
+    tried(lambda c: c['tables'].pop('curves'))
+    for edit in (table_edit('weapons', without('attack')), table_edit('characters', without('exp_curve')), table_edit('armour', another_kind)): tried(edit=edit)
     # --- maps: the example's room, wrong ones, and damage to the packed form
     with open(os.path.join(EXAMPLE, 'maps', 'room.json'), encoding='utf-8') as f: room = json.load(f)
     packed = map_pack(map_written('room', room, EXAMPLE))

@@ -26,7 +26,8 @@ commit as the changelog entry.
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all
   under the game's own names and checked by `module_check.py`. `--plan` prints the recipe without any file. So far the bridge before the No.1 Reactor
-  with Cloud and Barret. **`--disc`** (your PlayStation disc, USA) writes the game's own tables as well, each a table of the kernel under the name and
+  with Cloud and Barret. **`--disc`** (your PlayStation disc, USA) gives the game's own tables, which the rules the module names read (levels and equipment so far; a module is
+  refused without them), each a table of the kernel under the name and
   with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): characters, curves of growth, commands, attacks, items, weapons,
   armour, accessories, Materia; 12 tables with 678 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
   belongs outside every repository.

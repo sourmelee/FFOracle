@@ -303,7 +303,8 @@ TOOLS: List[Tool] = [
                'ff7 outside every repository, such as modules/ff7 beside FFSeraph. Takes about a '
                'quarter of a minute. --disc is your PlayStation disc (USA), an image or its folder of '
                'files: characters, curves of growth, commands, attacks, items, weapons, armour, accessories '
-               'and Materia are written as tables too. Monsters, battles, shops and texts are not built yet.'),
+               'and Materia are written as tables, which the rules the module names read. Monsters, battles, '
+               'shops and texts are not built yet.'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',

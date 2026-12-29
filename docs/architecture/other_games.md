@@ -389,7 +389,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their
   sheets of tiles and hand-written walls, the walking figures (four rows, the row to the right mirrored), the tables `figures` and
   `characters`, then checked and packed by `module_check.py` [HIGH: the first map and both figures built on the dump 2026-12-29 and
-  walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. With `--disc` the game's own tables are written too,
+  walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. From `--disc` come the game's own tables, which the
+  module's rules read (FFSentinel's `data/module_providers.json` lists the columns; `module_check.py` refuses a module without them),
   each a table of the kernel under the name and with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): 12 tables
   with 678 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
   `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
