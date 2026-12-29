@@ -220,7 +220,7 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
     stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True; command = KINDS[kind][0]; fifth = 0
     if kind == 'limits': stage.press(number); _who, command, number, fifth, _t, _r = LIMITS[number]
     elif command is None: command, number = number, 0
-    if kind == 'magic': stage.stock(user, number)
+    if kind == 'magic': stage.stock(user, number); limit = min(limit, 300) if number == 50 else limit                     # Scan turns the one it looks at until the player presses a button
     if kind == 'GFs': number += 0x40                                                                                # the call itself (3) only starts the bar of the GF; FEh is the GF's turn
     for f in stage.show(user, command, number, targets if targets is not None else [3], limit, fifth=fifth):
         yield f, stage
