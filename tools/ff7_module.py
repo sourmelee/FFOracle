@@ -3,6 +3,7 @@
 
     python tools/ff7_module.py --plan
     python tools/ff7_module.py --ffrk PATH --out FOLDER
+    python tools/ff7_module.py --ffrk PATH --disc DISC --out FOLDER
 
 The recipe is FFSentinel's ``data/ff7_module_recipe.json`` (copied unchanged): which map of your Record Keeper dump is which place of the
 game, the names its files bear, the walls written by hand, who walks and how a walking figure's sheet is laid out. This tool reads the
@@ -12,7 +13,9 @@ dump and writes the module under the game's own names:
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/characters.json  figures.json
 
-So far that is what walking needs. The game's own tables (levels, items, Materia, monsters) come from your disc and are not built yet.
+That is what walking needs. With ``--disc`` (a disc image of the PlayStation game, USA, or its folder of files) the game's own tables
+are written too, as FFSentinel's ``ff7_module_tables.py`` reads them from the kernel: characters, curves of growth, commands, attacks,
+items, weapons, armour, accessories and Materia, each column a field of the schema. Monsters, battles, shops and texts are not built yet.
 The module is your game: write it outside every repository, such as ``modules/ff7`` beside FFSeraph. Nothing of Final Fantasy Dimensions
 is read or written. PATH is the app's data folder or an archive of it, as the window's Sources take it.
 """
@@ -49,6 +52,8 @@ def plan(book: dict) -> str:
     for f in book["figures"]:
         lines.append(f"  figures/{f['name']}.png: hero {f['from']['hero']} of the dump")
     sheet = book["figure_sheet"]
+    from ffd.titles import ffsentinel
+    lines += ["with --disc:"] + ["  " + line for line in ffsentinel.tool("ff7_module_tables").plan(ffsentinel.load_json("schemas/ff7_psx.json")).splitlines()]
     lines.append(f"  a figure's sheet: rows {', '.join(sheet['rows'])}; cells {', '.join(sheet['columns'])}; walk {sheet['walk']}, {sheet['ticks']} steps a cell")
     lines.append("  characters: " + ", ".join(f"{c['name']} ({c['figure']})" for c in book["characters"]))
     return "\n".join(lines)
@@ -94,8 +99,9 @@ def _written(m: dict, layout, sheets) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build(game, book: dict, out: Path, log=print) -> list:
-    """Write the module into ``out`` (which must be empty or new) and have it checked and packed. Returns the notes."""
+def build(game, book: dict, out: Path, log=print, disc=None) -> list:
+    """Write the module into ``out`` (which must be empty or new) and have it checked and packed. Returns the notes.
+    ``disc``: the PlayStation game as FFSentinel's ``ff7_psx.Game`` opens it; its tables are written as well."""
     from PIL import Image
     from ffd.titles.ffrk import tiles as T
     out, notes = Path(out), []
@@ -136,10 +142,25 @@ def build(game, book: dict, out: Path, log=print) -> list:
     names = [f["name"] for f in book["figures"]]
     table("figures", {"name": "text", "cell_w": "u16", "cell_h": "u16", "foot_x": "u16", "foot_y": "u16", "walk": "list:u8", "ticks": "u8"},
           [{"name": n, "cell_w": sheet["cell"][0], "cell_h": sheet["cell"][1], "foot_x": sheet["foot"][0], "foot_y": sheet["foot"][1], "walk": sheet["walk"], "ticks": sheet["ticks"]} for n in names])
-    table("characters", {"name": "text", "figure": "ref:figures"}, [{"name": c["name"], "figure": names.index(c["figure"])} for c in book["characters"]])
+    listed, sources = {"characters": "tables/characters.json", "figures": "tables/figures.json"}, list(module["sources"])
+    if disc is None:
+        table("characters", {"name": "text", "figure": "ref:figures"}, [{"name": c["name"], "figure": names.index(c["figure"])} for c in book["characters"]])
+    else:                                                    # the game's own tables; its characters get their figures
+        from ffd.titles import ffsentinel
+        writer = ffsentinel.tool("ff7_module_tables")
+        made = writer.tables(ffsentinel.tool("ff7_psx").Game(str(disc)))
+        who = made["characters"]
+        for n, c in enumerate(book["characters"]):
+            if n >= len(who["rows"]) or who["rows"][n]["name"] != c["name"]:
+                raise ValueError(f"the recipe's characters stand in the game's order: {c['name']} is not number {n} of the disc")
+        figure = {c["name"]: names.index(c["figure"]) for c in book["characters"]}
+        who["columns"]["figure"] = "ref:figures"
+        for row in who["rows"]:
+            row["figure"] = figure.get(row["name"])
+        listed = {**writer.write(str(out), made), **listed}
+        sources.append({"game": who["source"]["game"], "edition": who["source"]["edition"]})
     manifest = {"format": "module/1", "id": module["id"], "title": module["title"], "author": "", "version": module["version"], "saves": module["saves"], "local": True,
-                "sources": module["sources"], "ruleset": module["ruleset"], "cheats": module["cheats"],
-                "tables": {"characters": "tables/characters.json", "figures": "tables/figures.json"}, "start": module["start"]}
+                "sources": sources, "ruleset": module["ruleset"], "cheats": module["cheats"], "tables": listed, "start": module["start"]}
     (out / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     done = subprocess.run([sys.executable, "-B", str(CHECKER), str(out), "--pack-maps", "--pack", str(out / "tables.ffmd"), "--card", str(out / "ffseraph-game.txt")],
                           capture_output=True, text=True)
@@ -153,6 +174,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--plan", action="store_true", help="print what the recipe makes; needs no game file")
     p.add_argument("--ffrk", type=Path, help="your Record Keeper dump: the app's data folder or an archive of it")
+    p.add_argument("--disc", type=Path, help="your disc of Final Fantasy VII (PlayStation, USA), an image or its folder of files: the game's own tables are written too")
     p.add_argument("--out", type=Path, help="the folder to write the module into, outside every repository (modules/ff7 beside FFSeraph)")
     p.add_argument("--recipe", type=Path, help="a recipe of your own instead of FFSentinel's")
     a = p.parse_args(argv)
@@ -166,7 +188,7 @@ def main(argv=None) -> int:
     found = data.open_files(a.ffrk)
     if found is None:
         p.error(f"{a.ffrk} is not a Record Keeper dump")
-    notes = build(data.FfrkGame(found), book, a.out)
+    notes = build(data.FfrkGame(found), book, a.out, disc=a.disc)
     for line in notes:
         print("note:", line)
     print(f"written: {a.out}")

@@ -295,12 +295,15 @@ TOOLS: List[Tool] = [
                '(about two minutes). Maps, scenes and texts are not built yet.'),
     Tool('tools/ff7_module.py', 'Final Fantasy VII: build a game module', 'Versions and modules',
          'The module ff7 for FFSeraph\'s second core from your Record Keeper dump, under the game\'s own '
-         'names: the maps of the recipe with their sheets of tiles and walls, and the walking figures.',
+         'names: the maps of the recipe with their sheets of tiles and walls, the walking figures and, '
+         'with your disc, the game\'s own tables.',
          'tools/ff7_module.py',
          notes='--plan prints the recipe (FFSentinel\'s data/ff7_module_recipe.json) and needs no file. '
                '--ffrk is the dump (the app\'s data folder or an archive of it); --out a new folder named '
                'ff7 outside every repository, such as modules/ff7 beside FFSeraph. Takes about a '
-               'quarter of a minute. The game\'s own tables are not built yet.'),
+               'quarter of a minute. --disc is your PlayStation disc (USA), an image or its folder of '
+               'files: characters, curves of growth, commands, attacks, items, weapons, armour, accessories '
+               'and Materia are written as tables too. Monsters, battles, shops and texts are not built yet.'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',

@@ -281,7 +281,8 @@
   "tools/psx_gpu.py": "b4dfcca306ee5f403283a65b12c01da4bdc347da30377dfef6c2137da8d083bf",
   "tools/psx_console.py": "3a26a6dfc269687a56360841de170972537e7595790e9a8d7298b1fcc34c36fb",
   "tools/ff7_stage.py": "09906b4048e237e61cdec1e7f0718ae4e25babf5385a0052088a5fc1355af7f4",
-  "data/ff7_module_recipe.json": "3cdb2b28727a0e29aa600ace6f6f1afb0cb4a35732ff048d83f49199d34a3643"
+  "data/ff7_module_recipe.json": "3cdb2b28727a0e29aa600ace6f6f1afb0cb4a35732ff048d83f49199d34a3643",
+  "tools/ff7_module_tables.py": "897a75599383efe250bac13fc567ccc896221cef38cb5861ef3ea91864c8a026"
  },
  "later": {
   "tools/js_lite.py": "29c6a03a45bab34882c6e6e09ad0b4288c51d8da",
@@ -427,6 +428,7 @@
   "tools/psx_gpu.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
   "tools/psx_console.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
   "tools/ff7_stage.py": "d55b957df4ada53da5e2463e39eecbef6dee228f",
-  "data/ff7_module_recipe.json": "71ffd005e2ad340a10d216cb4990b36f5b3bd19d"
+  "data/ff7_module_recipe.json": "71ffd005e2ad340a10d216cb4990b36f5b3bd19d",
+  "tools/ff7_module_tables.py": "77cbd6b10c3300945d5ac89877df910727a9219b"
  }
 }

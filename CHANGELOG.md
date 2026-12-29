@@ -24,7 +24,10 @@ commit as the changelog entry.
   FFSeraph's second core from your Record Keeper dump, by FFSentinel's recipe (`data/ff7_module_recipe.json`, copied unchanged): the maps the recipe
   names with their sheets of tiles and the walls written by hand, the walking figures in four directions, the tables `figures` and `characters`, all
   under the game's own names and checked by `module_check.py`. `--plan` prints the recipe without any file. So far the bridge before the No.1 Reactor
-  with Cloud and Barret; the game's own tables are not built yet. The module is your game and belongs outside every repository.
+  with Cloud and Barret. **`--disc`** (your PlayStation disc, USA) writes the game's own tables as well, each a table of the kernel under the name and
+  with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): characters, curves of growth, commands, attacks, items, weapons,
+  armour, accessories, Materia; 12 tables with 678 rows in all. Monsters, battles, shops and texts are not built yet. The module is your game and
+  belongs outside every repository.
 - **Effect Player for Final Fantasy VII**: all magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of 996 battles, shown by the disc's own battle program: its figures, camera,
   light, windows and numbers, painted as the console paints them. You choose who acts, at whom it is aimed and in which battle; HP lost, files read and sounds asked for are listed with their picture. Shows can be saved as
   animated PNG or GIF. The program runs in a process of its own on FFSentinel's bench of the PlayStation (`r3000.py`, `gte.py`, `psx_gpu.py`, `psx_console.py`, `ff7_stage.py`, copied unchanged). Tests: `tests/test_stage_page.py`.

@@ -389,7 +389,10 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their
   sheets of tiles and hand-written walls, the walking figures (four rows, the row to the right mirrored), the tables `figures` and
   `characters`, then checked and packed by `module_check.py` [HIGH: the first map and both figures built on the dump 2026-12-29 and
-  walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. The game's own tables from the disc are not in yet [open].
+  walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one]. With `--disc` the game's own tables are written too,
+  each a table of the kernel under the name and with the columns of FFSentinel's schema (`ff7_module_tables.py`, copied unchanged): 12 tables
+  with 678 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
+  `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
 - **`ff4_module.py`**: the recipe of the module `ff4` (`--plan`) and its builder: 11 tables with 3,364 rows, 362 monster pictures, faces,
   figures, 22 grounds of battle and 69 songs as MIDI from Final Fantasy IV Advance, checked by `module_check.py` [HIGH, with
   `FF4_GBA_ROM`]. Maps, scenes and texts wait for their forms in the module format; nothing of FFSeraph reads the module yet [open].
