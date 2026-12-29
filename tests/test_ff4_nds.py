@@ -97,7 +97,7 @@ class WithoutACartridgeTests(unittest.TestCase):
     def test_tables_without_a_cartridge(self):
         context = Ff4NdsTables()
         self.assertFalse(context.available())
-        self.assertEqual(len(context.specs), 68)
+        self.assertEqual(len(context.specs), 100)
         self.assertIn("ff4_nds.json", context.meaning("monster_parameter", "hp"))
         self.assertEqual(context.byte_map("monster_parameter")["hp"], [12, 13, 14, 15])
         self.assertEqual([context.specs[k].label for k in ("weapons", "growth_00")], ["Weapons (weapons)", "Growth: Cecil, dark knight"])
@@ -166,6 +166,11 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((tables.row("shop", 3).name, str(tables.row("shop", 3).fields["thing_2"])), ("Baron Item1", "5008 (Phoenix Down)"))
         self.assertEqual((tables.row("condition_parameter", 7).name, tables.row("theater_data", 4).name), ("Blind", "The Village of Mist - Part One"))
         self.assertEqual(tables.row("monster_party_table", 1).name, "Goblin x3")
+        potion, down, twincast = tables.row("items", 5001), tables.row("items", 5008), next(r for r in tables.rows("battle_twincast") if r.name == "Cecil, paladin and Rosa")
+        self.assertEqual((str(potion.fields["gives"]), str(down.fields["cures"]), str(tables.row("rare_items", 9107).fields["teaches"])), ("10 (100 HP)", "512 (KO)", "53 (Twincast)"))
+        self.assertIn("in battle, from the menu, on one member", str(potion.fields["uses"]))
+        self.assertEqual((str(twincast.fields["spell_2"]), twincast.fields["cost_2"]), ("4529 (Ultima)", 99))
+        self.assertEqual([r.name for r in tables.rows("battle_calls")][:1], ["Marionetteer"])
 
     def test_texts(self):
         texts = self.game.texts()
@@ -222,6 +227,13 @@ class RetailTests(unittest.TestCase):
         self.assertIn("HP given", rules.spell(replace(s, spell=4003))[0])
         self.assertIn("raises", rules.spell(replace(s, spell=4006))[0])
         self.assertIsNone(rules.spell(s))
+        self.assertEqual(rules.spell(replace(s, spell=5001))[0], "100 HP given")
+        self.assertEqual(rules.spell(replace(s, spell=5001, ability=30))[0], "200 HP given")                # Item Lore
+        core, fang = (int(rules.spell(replace(s, spell=n))[0].split()[0].replace(",", "")) for n in (5045, 5035))
+        self.assertEqual((core, fang), (rules.member(s).hp, core // 2))                                     # a Bomb Core deals the HP he has, a fang half of them
+        self.assertEqual(dict(rules.spell(replace(s, spell=5054))[1])["Stop lies for"], "900 beats of the clock")
+        self.assertEqual(dict(rules.commands(s))["    with Rosa"], "Ultima for 99 MP each")
+        self.assertEqual([line for _what, line in rules.time(replace(s, member_condition=8, monster_condition=16))][1], "450 beats of the clock")
         self.assertIn("20 %", dict(rules.rewards(s))["Leaves"])
         bow = [c for c in rules.choices("right", 3) if rules.things.get(rules.number(c), {}).get("kind") == 9]
         self.assertTrue(bow)                                                                                # Rosa may use bows, Cid none

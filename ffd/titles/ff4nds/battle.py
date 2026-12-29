@@ -1,7 +1,7 @@
 """The rules of battle of Final Fantasy IV for Nintendo DS, for the Battle Calculator and the monsters' page of Script Tools.
 
 Every rule here is FFSentinel's ``ff4_nds_rules``, which gave the same numbers as the cartridge's own routines with the same draws of chance; what a monster does
-is its ``ff4_nds_minds`` (``docs/games/ff4-nds-rules.md`` there). A rule with draws of chance is tried many times with draws from a seed. No Tk.
+is its ``ff4_nds_minds``, commands and time its ``ff4_nds_deeds`` (``docs/games/ff4-nds-rules.md`` there). A rule with draws of chance is tried many times with draws from a seed. No Tk.
 """
 from __future__ import annotations
 
@@ -16,11 +16,12 @@ TRIES = 1000
 #: place on the member -> the bit of a thing's slot
 SLOTS = {"right": 1, "left": 2, "head": 4, "body": 8, "arms": 16}
 #: abilities that change a number of the calculator
-ABILITIES = (55, 72, 167, 170, 171)
+ABILITIES = (30, 55, 72, 167, 170, 171)
 LUST, FARMER, HUNTER, THROWN = 172, 173, 174, 42
-#: the conditions a page offers: those that change a number and lie on somebody for a while
-MEMBER_CONDITIONS = (4, 6, 7, 12, 13, 14, 17, 18, 21, 22, 23, 27, 28, 34, 35, 36)
-MONSTER_CONDITIONS = (4, 6, 7, 12, 13, 14, 15, 17, 18, 21, 22, 24, 29, 31, 35, 36)
+ITEM_LORE, THINGS_IN_BATTLE = 30, 2
+#: the conditions a page offers: those that change a number or do something as time goes by
+MEMBER_CONDITIONS = (4, 6, 7, 8, 11, 12, 13, 14, 17, 18, 21, 22, 23, 26, 27, 28, 32, 34, 35, 36, 37)
+MONSTER_CONDITIONS = (4, 6, 7, 8, 11, 12, 13, 14, 15, 17, 18, 21, 22, 24, 29, 31, 32, 35, 36, 37)
 #: the length of a beat of the clock at the six speeds of battle, in 4096ths, and which of them the page uses
 BEAT = 4096
 
@@ -67,6 +68,10 @@ class Rules:
         self.shuts, self.unwanted = self.R.condition_rules(self.reader)
         self.rows = {r["number"]: r for r in self.reader.table("monster_parameter")}
         self.abilities = {r["number"]: r for r in self.reader.table("ability")}
+        self.deeds = tool("ff4_nds_deeds")
+        self.used = {r["number"]: r for r in self.reader.table("items") if r["uses"] & THINGS_IN_BATTLE}
+        self.given = {r["number"]: (r["hp"], r["mp"]) for r in self.reader.table("thing_mends")}
+        self.lasting = self.reader.table("condition_parameter")
 
     @cached_property
     def minds(self):
@@ -92,7 +97,8 @@ class Rules:
         if what == "monster":
             return [self.label(n, name) for n, name in sorted(self.monsters.items())]
         if what == "spell":
-            return [NONE] + [self.label(n, self.names.get(n, "")) for n, r in sorted(self.book.items()) if self.names.get(n) and r["way"] < 2 and (r["power"] or r["condition"] or r["condition_high"])]
+            return [NONE] + [self.label(n, self.names.get(n, "")) for n, r in sorted(self.book.items()) if self.names.get(n) and r["way"] < 2 and (r["power"] or r["condition"] or r["condition_high"])] + \
+                [self.label(n, self.names.get(n, "")) for n in sorted(self.used) if n not in self.book]
         if what == "ability":
             return [NONE] + [self.label(n, self.names.get(n, "")) for n in ABILITIES]
         if what in ("member_condition", "monster_condition"):
@@ -151,15 +157,21 @@ class Rules:
         """(headline, lines) of the chosen spell, at the monster when it harms and at the member when it heals; ``None`` without one."""
         if not s.spell:
             return None
-        R, row, a = self.R, self.book[s.spell], self.member(s)
+        thing = self.used.get(s.spell)
+        if thing and not thing["casts"]:
+            return self._thing(s, thing)
+        R, row, a = self.R, self.book[thing["casts"] if thing else s.spell], self.member(s)
+        if thing:
+            a.command = R.ITEMS
         targets, heals = max(1, min(s.targets, 6)), row["way"] == 1
         if heals:
             r = R.tried(lambda draws: R.mend(a, a, row, draws, targets), tries)
         else:
             t = self.monster(s)
             r = R.tried(lambda draws: R.cast(a, t, row, draws, self.shuts, self.unwanted, targets), tries)
-        lines = [("Whom", "a member with the same numbers" if heals else self.monsters[s.monster]), ("Power, cost", f"{row['power']}, {row['cost']} MP"),
-                 ("Element", ", ".join(self.reader.elements(row["element"])) or "none"), ("Waits", f"{self.abilities.get(s.spell, {}).get('wait', 0)} on the second gauge")]
+        casts = f"{self.names.get(thing['casts'], '')}, power {row['power']}" if thing and thing["casts"] != s.spell else ""
+        lines = [("Whom", "a member with the same numbers" if heals else self.monsters[s.monster]), ("Casts", casts) if casts else ("Power, cost", f"{row['power']}, {'one thing' if thing else str(row['cost']) + ' MP'}"),
+                 ("Element", ", ".join(self.reader.elements(row["element"])) or "none"), ("Waits", f"{(thing or self.abilities.get(s.spell, {})).get('wait', 0)} on the second gauge")]
         bits = row["condition"] | row["condition_high"] << 32
         if row["power"] and not (heals and bits >> R.KO & 1):
             head = _span(r, "HP given" if r["heals"] else "damage")
@@ -168,7 +180,58 @@ class Rules:
         else:
             head = f"takes in {_percent(max(r['laid'].values(), default=0))} of the tries"
         lines += [("Takes away" if heals else "Conditions", ", ".join(self._conditions(bits)))] if bits else []
+        lasts = [] if heals else [(k, self.deeds.lies_for(k, self.lasting, s.spell)) for k in range(39) if bits >> k & 1]
+        lines += [(f"{self.condition(k)} lies for", f"{n} beats of the clock") for k, n in lasts if n > 0]
         return head, lines + ([] if heals else self._laid(r))
+
+    def _thing(self, s: Setup, thing) -> Tuple[str, List[Tuple[str, str]]]:
+        """A thing that casts no spell of its own: what heals goes to a member with the same numbers, a fang or a Bomb Core at the monster."""
+        R, a = self.R, self.member(s)
+        harms, gives = s.spell in (*R.FANGS, R.BOMB_CORE), self.given.get(thing["gives"], (0, 0))
+        r = R.used(a, self.monster(s) if harms else a, thing, gives, lore=s.ability == ITEM_LORE)
+        lines = [("Whom", self.monsters[s.monster] if harms else "a member with the same numbers"), ("Waits", f"{thing['wait']} on the second gauge")]
+        if harms:
+            hp = R.hp_of(a)[0]
+            lines.insert(1, ("Comes from", f"the {hp:,} HP he has" + (", which it takes from him" if r["spent"] else ": half of them, times the element")))
+            return f"{r['number']:,} {'HP given' if r['heals'] else 'damage'}", lines
+        said = [f"{r['number']:,} {'MP' if r['mp'] else 'HP'} given"] if r["number"] else []
+        said += [f"{r['more_mp']:,} MP"] if r["more_mp"] else []
+        if thing["cures"]:
+            lines.append(("Takes away", ", ".join(self._conditions(thing["cures"]))))
+        if thing["cures"] >> R.KO & 1:
+            said = ["raises the fallen with a tenth of their HP"]
+        if said and not r["mp"]:
+            lines.append(("At the undead", "it harms them as much" if r["number"] else "it fells them"))
+        return " and ".join(said) or ("takes conditions away" if thing["cures"] else "only shows something"), lines
+
+    def commands(self, s: Setup) -> List[Tuple[str, str]]:
+        """The commands that are neither a blow nor a spell, for this member."""
+        D, m, pairs = self.deeds, self.member(s), []
+        most = self.R.hp_of(m)[1]
+        rows = [r for r in self.reader.table("battle_twincast") if s.who in (r["member_1"], r["member_2"])]
+        usual = max({r["spell_2"] for r in rows}, key=[r["spell_2"] for r in rows].count)
+        for r in rows:
+            if r["spell_2"] != usual:
+                other = self.members[r["member_2"] if r["member_1"] == s.who else r["member_1"]]
+                pairs.append((f"    with {other}", f"{self.names[r['spell_2']]} for {r['cost_2']} MP each"))
+        first, minds = rows[0], {}
+        for r in self.reader.table("battle_recall"):
+            minds.setdefault(r["chance"], []).append(self.names[r["spell"]] if r["spell"] else "nothing")
+        return [("Pray", f"90 in 100: {most * 10 // 100:,} to {most * 15 // 100:,} HP, 5 to 10 in 100 of the MP"), ("Darkness", f"each blow costs him {D.darkness_costs(m):,} HP"),
+                ("Twincast", "nothing, unless the two have the same share of their HP or MP left"), ("  the same in one", f"{self.names[first['spell_1']]} for {first['cost_1']} MP each; within a fifth is the same"),
+                ("  the same in both", f"{self.names[usual]} for {first['cost_2']} MP each" + (", but" if pairs else "")), *pairs, *((f"Recall, {n} in 100" + (" each" if len(m) > 1 else ""), ", ".join(m)) for n, m in minds.items())]
+
+    def time(self, s: Setup) -> List[Tuple[str, str]]:
+        """What the chosen conditions do as the clock goes."""
+        D, out = self.deeds, []
+        for whose, k, w in (("him", s.member_condition, self.member(s)), ("the monster", s.monster_condition, self.monster(s))):
+            if k < 0:
+                continue
+            lasts = D.SONG if k in D.LASTS_AS_THE_SONG else D.lies_for(k, self.lasting)
+            said = {D.POISON: f"{D.poison_takes(w):,} HP every {D.POISON_TURN} beats", D.SAP: "half an HP in a beat", D.DOOM: f"counts from {D.DOOM_FROM}, one for 15 beats",
+                    D.TURNING: f"stone after {D.STONE_AFTER} beats", D.ANTHEM: f"{D.anthem_gives(w):,} HP every {D.ANTHEM_TURN} beats"}.get(k)
+            out.append((f"{self.condition(k)} on {whose}", ("until something takes it away" if lasts < 0 else f"{lasts} beats of the clock") + (f"; {said}" if said else "")))
+        return out
 
     def turn(self, s: Setup) -> List[Tuple[str, str]]:
         """How fast the gauges fill."""

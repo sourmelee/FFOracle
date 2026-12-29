@@ -31,16 +31,18 @@ commit as the changelog entry.
     to what was just done to it.
     A third group of the events holds **the 76 scenes that run inside battles** (`battle_ai.bbd`): who speaks when, what sets the stage of a boss, how the battles of the story are led. FFSentinel played each of them
     beside the cartridge's own program, with the same outcome. The page of a monster names the scenes of its battles, and the bosses' own deeds have words now.
-  - *Battle Calculator*: a member at a level with gear, an ability, a condition, Focus and row against a monster: the blow both ways, a spell, the gauges, Steal and Throw, what is left. The rules gave the same
-    numbers as the cartridge's own routines with the same draws (FFSentinel, `ff4-nds-rules.md`).
-  - *Data Browser*: 68 tables, among them monsters, things, spells, conditions, battles, shops, and growth and learning for each member; a monster shows its skin, a spell its largest film.
+  - *Battle Calculator*: a member at a level with gear, an ability, a condition, Focus and row against a monster: the blow both ways, a spell or any thing that can be used in battle, the gauges, how long a condition lies and
+    what it does meanwhile (Poison, Sap, Doom), the commands Pray, Darkness, Twincast (with whom, what, for how much) and Recall, Steal and Throw, what is left. The rules gave the same numbers as the cartridge's own routines
+    with the same draws (FFSentinel, `ff4-nds-rules.md`).
+  - *Data Browser*: 100 tables, among them monsters, things with what they give and cure, what keepsakes teach, spells, conditions, battles, Twincast by pair, who calls whom, the help of the lower screen, shops, and growth and
+    learning for each member; a monster shows its skin, a spell its largest film.
   - *Text*: 47,022 messages in English, French and Spanish, the party's thoughts by member, and what is still in Japanese.
   - *Gallery*: 308 screens, 36 menus, signs, 1,326 films of effects, 10,185 textures. *Music*: 56 songs as MIDI with their titles, 1,973 recordings as WAV, 1,218 sounds as MIDI.
   - *Saves*: the save of the cartridge or of an emulator (`.sav`, `.dsv`): members, things, monsters, settings, maps walked, flags, and what all games share. They are only read. No real save was at hand; the form
     was proved by the game's own program.
   - *Compare*: beside the Super Famicom game, the PlayStation disc or the Advance version, all put into the remake's numbers: monsters, weapons, armour, things, magic, what each member learns and when; with the first two also
     the members at levels 10 to 70 and what lies in chests, is sold and is met in each place. Of the cartridge's 224 monsters 211 have a partner, of its 256 things 247.
-  - Not there yet: models, spoken lines, the two films. `ffd/titles/ff4nds/`; twelve FFSentinel files are copied (`ff4_editions.py` and `ff4_editions.json` for Compare, `ff4_nds_scenes.py` and `ff4_nds_scenes.json`, `ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_minds.py`, `ff4_nds_rules.py`,
+  - Not there yet: models, spoken lines, the two films. `ffd/titles/ff4nds/`; thirteen FFSentinel files are copied (`ff4_editions.py` and `ff4_editions.json` for Compare, `ff4_nds_deeds.py`, `ff4_nds_scenes.py` and `ff4_nds_scenes.json`, `ff4_nds.py`, `ff4_nds_maps.py`, `ff4_nds_media.py`, `ff4_nds_minds.py`, `ff4_nds_rules.py`,
     `ff4_nds_save.py`, `ff4_nds.json`, `ff4_nds_script.json`).
 - **Rules of battle of the Pixel Remasters: FINAL FANTASY VI**, and with it the routines that work out an answer in all six games. Fifteen rules, each run beside the Steam program: one blow, spells, healing,
   elements, Throw, Steal, Tapir, and the 29 abilities and weapons with a word of their own (Mug, Gil Toss, Sketch, Chakra, Golem, Ragnarok, Force Field, Traveler, Barrier Change, Zantetsuken, Super Ball and more).

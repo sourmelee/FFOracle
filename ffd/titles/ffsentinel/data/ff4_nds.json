@@ -4,13 +4,14 @@
   "monster.chaindata.lz": ["monster_parameter", "monster_01", "monster_02", "monster_03", "monster_look", "monster_effect", "monster_place", "monster_minds", "monster_plans", "monster_when", "monster_answers", "monster_effect_2"],
   "player.chaindata.lz": ["exp", "player_look", "growth_00", "growth_01", "growth_02", "growth_03", "growth_04", "growth_05", "growth_06", "growth_07", "growth_08", "growth_09", "growth_10", "growth_11", "growth_12", "growth_13", "growth_14", "learn_00", "learn_01", "learn_02", "learn_03", "learn_04", "learn_05", "learn_06", "learn_07", "learn_08", "learn_09", "learn_10", "learn_11", "learn_12", "learn_13", "learn_14", "cast_look", "player_33", "party_place", "player_35", "growth_by_ability"],
   "item_parameter.pak.lz": ["items", "weapons", "armour", "rare_items"],
-  "battle_parameter.chain.lz": ["battle_00", "battle_01", "battle_02", "battle_03", "battle_04", "battle_05", "battle_06", "battle_07", "battle_08", "battle_09", "battle_10", "battle_11", "battle_12", "battle_13", "battle_14", "battle_15", "battle_16", "battle_17", "battle_18", "battle_19", "battle_20", "battle_21", "battle_22", "battle_23", "battle_24", "battle_25", "battle_26", "battle_27", "battle_28"]
+  "battle_parameter.chain.lz": ["battle_places", "battle_commands", "battle_figures", "battle_recall", "battle_cameras", "battle_hits", "battle_summons", "battle_guests", "battle_weapons_00", "battle_weapons_01", "battle_weapons_02", "battle_weapons_03", "battle_weapons_04", "battle_weapons_05", "battle_weapons_06", "battle_weapons_07", "battle_weapons_08", "battle_weapons_09", "battle_weapons_10", "battle_weapons_11", "battle_weapons_12", "battle_weapons_13", "battle_weapons_14", "battle_deeds", "battle_calls", "battle_kept", "battle_twincast", "battle_help", "battle_help_numbers"]
  },
  "characters": ["Cecil, dark knight", "Cecil, paladin", "Kain", "Rosa", "Rydia, child", "Rydia", "Tellah", "Porom", "Palom", "Edward", "Yang", "Cid", "Edge", "Fusoya", "Golbez"],
  "elements": {"1": "healing", "2": "poison", "4": "drain", "8": "lightning", "16": "ice", "32": "fire", "64": "water", "128": "earth", "256": "holy", "512": "wind", "1024": "dark"},
  "kinds": {"1": "human", "2": "beast", "4": "bird", "8": "fish", "16": "plant", "32": "giant", "64": "dragon", "128": "demon", "256": "undead", "512": "spirit", "1024": "reptile", "2048": "mage", "4096": "slime", "8192": "machine"},
  "condition_messages": 70300,
  "conditions": {"10": "near death (Tornado)", "11": "turning to stone", "26": "Life's Anthem", "27": "Hastemarch", "28": "Hero's Rime", "29": "weakened by Cry"},
+ "lists": {"efficacy.beld.lz": ["thing_nothing", "thing_mends", "thing_teaches"]},
  "tables": {
   "monster_parameter": {"size": 152, "count": 245, "evidence": "HIGH: 02098FD4 divides the part's length by 152; 0209943C finds a row by the s16 at 8; the last row is cut by the zero bytes at its end", "key": 8, "fields": [
     [0, "u16", "name_message", "HIGH", "messages of babil_battle.msd from 1001 on; the bestiary prints it (0213F1AC)"],
@@ -384,9 +385,17 @@
     [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
     [4, "u16", "name_message", "HIGH", "babil_item.msd"],
     [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [12, "s16", "has_icon", "HIGH", "overlay 8, 020EA658: 1 when the menu shows a picture"],
+    [14, "s16", "icon", "HIGH", "020EA658: which one of the sheet"],
+    [16, "s16", "icon_sheet", "HIGH", "020EA658: 140 to 143, 151, 164; 1 in the gifts, 0 in key things"],
+    [18, "u16", "uses", "HIGH", "0207EF28: 2 in battle. By what the things are (MEDIUM): 1 always, 4 from the menu, 8 where one can save, 20h the whole party, 40h at the monsters, 80h one member"],
     [20, "s16", "casts", "HIGH", "020E7758: the spell that a battle thing casts, 0 when it has a row of its own in magic_parameter"],
+    [22, "s16", "gives", "HIGH", "0207E8DC and 0207E90C: a row of thing_mends, 0 for none"],
+    [24, "s16", "wait", "HIGH", "020E7758: how far the second gauge runs, in hundredths, before it is used"],
     [28, "u32", "price", "HIGH", "as the weapons"],
-    [32, "u32", "sale", "HIGH", "as the weapons"]
+    [32, "u32", "sale", "HIGH", "as the weapons"],
+    [36, "u32", "cures", "HIGH", "020E2924: conditions it takes away; with KO the fallen get up"],
+    [44, "u16", "element", "HIGH", "020E2924 and 020EE0EC: the fangs strike with it; 1 is healing"]
    ]},
   "weapons": {"size": 88, "count": 97, "evidence": "HIGH: 0207E4C0 divides by 88", "key": 2, "fields": [
     [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
@@ -448,7 +457,12 @@
     [0, "u8", "kind", "HIGH", "0207EDE0 turns it into the class of a thing (KINDS in tools/ff4_nds.py)"],
     [2, "s16", "number", "HIGH", "the key of 0207E66C to 0207E82C"],
     [4, "u16", "name_message", "HIGH", "babil_item.msd"],
-    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"]
+    [6, "u16", "description_message", "HIGH", "number + 10,000 in babil_item.msd"],
+    [12, "s16", "has_icon", "HIGH", "overlay 8, 020EA658: 1 when the menu shows a picture"],
+    [14, "s16", "icon", "HIGH", "020EA658: which one of the sheet"],
+    [16, "s16", "icon_sheet", "HIGH", "020EA658: 140 to 143, 151, 164; 1 in the gifts, 0 in key things"],
+    [18, "u16", "uses", "HIGH", "as items"],
+    [22, "s16", "teaches", "HIGH", "overlay 8, 020ED9C8: a row of thing_teaches, 0 for none"]
    ]},
   "ability": {"size": 44, "count": 321, "evidence": "HIGH: 020801CC, 020802E8 finds a row by the s16 at 0", "file": "ability.bbd", "key": 0, "fields": [
     [0, "s32", "number", "HIGH", "the key of 020802E8"],
@@ -572,6 +586,363 @@
   "present_cecil": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_cecil.bbd", "fields": []},
   "present_edge": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_edge.bbd", "fields": []},
   "present_rosa": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_rosa.bbd", "fields": []},
-  "present_rydia": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_rydia.bbd", "fields": []}
+  "present_rydia": {"size": 32, "count": 5, "evidence": "MEDIUM: overlay 4, 020F8D40", "file": "MINIGAME/mg_present_rydia.bbd", "fields": []},
+  "battle_places": {"size": 164, "count": 3, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "number", "HIGH", "0210F1D8: the way the party stands; 20E88A8 takes a place of the row by member"],
+    [2, "s16", "flag", "MEDIUM", ""],
+    [4, "s32", "front_1_x", "MEDIUM", "4096 is one"],
+    [8, "s32", "front_1_y", "MEDIUM", "4096 is one"],
+    [12, "s32", "front_1_z", "MEDIUM", "4096 is one"],
+    [16, "s32", "front_1_turn", "MEDIUM", "degrees, 4096 is one"],
+    [20, "s32", "front_2_x", "MEDIUM", "4096 is one"],
+    [24, "s32", "front_2_y", "MEDIUM", "4096 is one"],
+    [28, "s32", "front_2_z", "MEDIUM", "4096 is one"],
+    [32, "s32", "front_2_turn", "MEDIUM", "degrees, 4096 is one"],
+    [36, "s32", "front_3_x", "MEDIUM", "4096 is one"],
+    [40, "s32", "front_3_y", "MEDIUM", "4096 is one"],
+    [44, "s32", "front_3_z", "MEDIUM", "4096 is one"],
+    [48, "s32", "front_3_turn", "MEDIUM", "degrees, 4096 is one"],
+    [52, "s32", "front_4_x", "MEDIUM", "4096 is one"],
+    [56, "s32", "front_4_y", "MEDIUM", "4096 is one"],
+    [60, "s32", "front_4_z", "MEDIUM", "4096 is one"],
+    [64, "s32", "front_4_turn", "MEDIUM", "degrees, 4096 is one"],
+    [68, "s32", "front_5_x", "MEDIUM", "4096 is one"],
+    [72, "s32", "front_5_y", "MEDIUM", "4096 is one"],
+    [76, "s32", "front_5_z", "MEDIUM", "4096 is one"],
+    [80, "s32", "front_5_turn", "MEDIUM", "degrees, 4096 is one"],
+    [84, "s32", "back_1_x", "MEDIUM", "4096 is one"],
+    [88, "s32", "back_1_y", "MEDIUM", "4096 is one"],
+    [92, "s32", "back_1_z", "MEDIUM", "4096 is one"],
+    [96, "s32", "back_1_turn", "MEDIUM", "degrees, 4096 is one"],
+    [100, "s32", "back_2_x", "MEDIUM", "4096 is one"],
+    [104, "s32", "back_2_y", "MEDIUM", "4096 is one"],
+    [108, "s32", "back_2_z", "MEDIUM", "4096 is one"],
+    [112, "s32", "back_2_turn", "MEDIUM", "degrees, 4096 is one"],
+    [116, "s32", "back_3_x", "MEDIUM", "4096 is one"],
+    [120, "s32", "back_3_y", "MEDIUM", "4096 is one"],
+    [124, "s32", "back_3_z", "MEDIUM", "4096 is one"],
+    [128, "s32", "back_3_turn", "MEDIUM", "degrees, 4096 is one"],
+    [132, "s32", "back_4_x", "MEDIUM", "4096 is one"],
+    [136, "s32", "back_4_y", "MEDIUM", "4096 is one"],
+    [140, "s32", "back_4_z", "MEDIUM", "4096 is one"],
+    [144, "s32", "back_4_turn", "MEDIUM", "degrees, 4096 is one"],
+    [148, "s32", "back_5_x", "MEDIUM", "4096 is one"],
+    [152, "s32", "back_5_y", "MEDIUM", "4096 is one"],
+    [156, "s32", "back_5_z", "MEDIUM", "4096 is one"],
+    [160, "s32", "back_5_turn", "MEDIUM", "degrees, 4096 is one"]
+   ]},
+  "battle_commands": {"size": 44, "count": 37, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "command", "HIGH", "0210E9F8 finds the row by it"],
+    [2, "s16", "motion_00", "HIGH", "020E8D18: what member 0 does at it, -1 nothing"],
+    [4, "s16", "motion_01", "HIGH", "020E8D18: what member 1 does at it, -1 nothing"],
+    [6, "s16", "motion_02", "HIGH", "020E8D18: what member 2 does at it, -1 nothing"],
+    [8, "s16", "motion_03", "HIGH", "020E8D18: what member 3 does at it, -1 nothing"],
+    [10, "s16", "motion_04", "HIGH", "020E8D18: what member 4 does at it, -1 nothing"],
+    [12, "s16", "motion_05", "HIGH", "020E8D18: what member 5 does at it, -1 nothing"],
+    [14, "s16", "motion_06", "HIGH", "020E8D18: what member 6 does at it, -1 nothing"],
+    [16, "s16", "motion_07", "HIGH", "020E8D18: what member 7 does at it, -1 nothing"],
+    [18, "s16", "motion_08", "HIGH", "020E8D18: what member 8 does at it, -1 nothing"],
+    [20, "s16", "motion_09", "HIGH", "020E8D18: what member 9 does at it, -1 nothing"],
+    [22, "s16", "motion_10", "HIGH", "020E8D18: what member 10 does at it, -1 nothing"],
+    [24, "s16", "motion_11", "HIGH", "020E8D18: what member 11 does at it, -1 nothing"],
+    [26, "s16", "motion_12", "HIGH", "020E8D18: what member 12 does at it, -1 nothing"],
+    [28, "s16", "motion_13", "HIGH", "020E8D18: what member 13 does at it, -1 nothing"],
+    [30, "s16", "motion_14", "HIGH", "020E8D18: what member 14 does at it, -1 nothing"],
+    [32, "s16", "motion_after", "MEDIUM", ""],
+    [34, "s16", "effect", "MEDIUM", "EFFECT/e + number"],
+    [36, "s16", "unknown_24", "MEDIUM", ""],
+    [38, "s16", "unknown_26", "MEDIUM", ""],
+    [40, "s16", "sound", "HIGH", "02138B6C, 0211DD60: handed to 020FAFBC, which loads a sound"],
+    [42, "s16", "unknown_2A", "MEDIUM", ""]
+   ]},
+  "battle_figures": {"size": 24, "count": 15, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s32", "x", "MEDIUM", "020F6630: where something stands beside the figure of member n"],
+    [4, "s32", "y", "MEDIUM", "as x"],
+    [8, "s32", "z", "MEDIUM", "as x"],
+    [12, "s32", "size", "HIGH", "020F7A00, 020F7EA0: the size of the figure; half as Mini, four thirds and back while it changes"],
+    [16, "s16", "sound", "MEDIUM", ""],
+    [18, "s16", "texture", "MEDIUM", "020F6D80 puts it into a file name"],
+    [20, "s16", "unknown_14", "MEDIUM", ""]
+   ]},
+  "battle_recall": {"size": 4, "count": 13, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "spell", "HIGH", "02122FF8: what Recall brings to mind, 0 nothing"],
+    [2, "s16", "chance", "HIGH", "02122FF8: in a hundred; the rows make 100"]
+   ]},
+  "battle_cameras": {"size": 32, "count": 48, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "monster", "HIGH", "0210E968, 0210E9A8: the row of the first monster of the party that has one"],
+    [4, "s32", "eye_x", "MEDIUM", "4096 is one"],
+    [8, "s32", "eye_y", "MEDIUM", "4096 is one"],
+    [12, "s32", "eye_z", "MEDIUM", "4096 is one"],
+    [16, "s32", "aim_x", "MEDIUM", "4096 is one"],
+    [20, "s32", "aim_y", "MEDIUM", "4096 is one"],
+    [24, "s32", "aim_z", "MEDIUM", "4096 is one"],
+    [28, "s16", "angle", "MEDIUM", "45 or 90, how wide it sees"]
+   ]},
+  "battle_hits": {"size": 44, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size; row = kind of weapon", "fields": [
+    [0, "s16", "file_plain", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [2, "s16", "effect_plain", "HIGH", "as file"],
+    [4, "s16", "file_fire", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [6, "s16", "effect_fire", "HIGH", "as file"],
+    [8, "s16", "file_ice", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [10, "s16", "effect_ice", "HIGH", "as file"],
+    [12, "s16", "file_lightning", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [14, "s16", "effect_lightning", "HIGH", "as file"],
+    [16, "s16", "file_holy", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [18, "s16", "effect_holy", "HIGH", "as file"],
+    [20, "s16", "file_dark", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [22, "s16", "effect_dark", "HIGH", "as file"],
+    [24, "s16", "file_air", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [26, "s16", "effect_air", "HIGH", "as file"],
+    [28, "s16", "file_earth", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [30, "s16", "effect_earth", "HIGH", "as file"],
+    [32, "s16", "file_critical", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [34, "s16", "effect_critical", "HIGH", "as file"],
+    [36, "s16", "file_state_9", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [38, "s16", "effect_state_9", "HIGH", "as file"],
+    [40, "s16", "file_state_10", "HIGH", "0210F3B0: the row that shows a hit, by the element of the blow and what kind of hit it was; -1 falls back to plain"],
+    [42, "s16", "effect_state_10", "HIGH", "as file"]
+   ]},
+  "battle_summons": {"size": 4, "count": 17, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "summon", "HIGH", "0210F198"],
+    [2, "s16", "show", "HIGH", "0211B5D8 hands it to the show of the summons"]
+   ]},
+  "battle_guests": {"size": 8, "count": 9, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "monster", "HIGH", "0210F100: enemies who look like members"],
+    [2, "s16", "member", "HIGH", "whose figure he wears"],
+    [4, "s16", "weapon", "HIGH", "in his right hand, -1 none"],
+    [6, "s16", "left", "MEDIUM", "-1 in every row"]
+   ]},
+  "battle_weapons_00": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_01": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_02": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_03": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_04": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_05": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_06": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_07": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_08": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_09": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_10": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_11": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_12": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_13": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_weapons_14": {"size": 16, "count": 23, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "kind", "HIGH", "020E8D18, 0210EFD0: kind of the weapon, 18h counts as 0"],
+    [2, "s16", "motion", "HIGH", "0210F214"],
+    [4, "s16", "sound_1", "MEDIUM", ""],
+    [6, "s16", "sound_2", "MEDIUM", ""],
+    [8, "s16", "sound_3", "MEDIUM", ""],
+    [10, "s16", "sound_4", "MEDIUM", ""],
+    [12, "s16", "sound_5", "MEDIUM", ""],
+    [14, "s16", "stance", "HIGH", "020F5F9C: how he stands with it"]
+   ]},
+  "battle_deeds": {"size": 100, "count": 58, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "deed", "HIGH", "0210F150: a thing or a spell"],
+    [4, "s32", "at_0_1_x", "MEDIUM", "4096 is one"],
+    [8, "s32", "at_0_1_y", "MEDIUM", "4096 is one"],
+    [12, "s32", "at_0_1_z", "MEDIUM", "4096 is one"],
+    [16, "s32", "at_0_1_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"],
+    [20, "s32", "at_0_2_x", "MEDIUM", "4096 is one"],
+    [24, "s32", "at_0_2_y", "MEDIUM", "4096 is one"],
+    [28, "s32", "at_0_2_z", "MEDIUM", "4096 is one"],
+    [32, "s32", "at_0_2_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"],
+    [36, "s32", "at_1_1_x", "MEDIUM", "4096 is one"],
+    [40, "s32", "at_1_1_y", "MEDIUM", "4096 is one"],
+    [44, "s32", "at_1_1_z", "MEDIUM", "4096 is one"],
+    [48, "s32", "at_1_1_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"],
+    [52, "s32", "at_1_2_x", "MEDIUM", "4096 is one"],
+    [56, "s32", "at_1_2_y", "MEDIUM", "4096 is one"],
+    [60, "s32", "at_1_2_z", "MEDIUM", "4096 is one"],
+    [64, "s32", "at_1_2_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"],
+    [68, "s32", "at_2_1_x", "MEDIUM", "4096 is one"],
+    [72, "s32", "at_2_1_y", "MEDIUM", "4096 is one"],
+    [76, "s32", "at_2_1_z", "MEDIUM", "4096 is one"],
+    [80, "s32", "at_2_1_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"],
+    [84, "s32", "at_2_2_x", "MEDIUM", "4096 is one"],
+    [88, "s32", "at_2_2_y", "MEDIUM", "4096 is one"],
+    [92, "s32", "at_2_2_z", "MEDIUM", "4096 is one"],
+    [96, "s32", "at_2_2_turn", "MEDIUM", "0210E818: by the way the party stands (row of battle_places) and the side"]
+   ]},
+  "battle_calls": {"size": 24, "count": 6, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "monster", "HIGH", "0210EF88: who calls others with Alarm or Summon"],
+    [2, "s16", "called_1", "HIGH", "0213B9C4: one of those that are there, drawn evenly"],
+    [4, "s16", "called_2", "HIGH", "0213B9C4: one of those that are there, drawn evenly"],
+    [6, "s16", "called_3", "HIGH", "0213B9C4: one of those that are there, drawn evenly"],
+    [8, "s16", "called_4", "HIGH", "0213B9C4: one of those that are there, drawn evenly"],
+    [10, "s16", "called_5", "HIGH", "0213B9C4: one of those that are there, drawn evenly"],
+    [12, "s16", "effect", "HIGH", "0213B8C8"],
+    [14, "s16", "effect_part", "HIGH", "0213B9C4"],
+    [16, "s16", "unknown_10", "MEDIUM", ""],
+    [18, "s16", "sound", "HIGH", "0213B8C8"],
+    [20, "s16", "sound_part", "HIGH", "0213B9C4"],
+    [22, "s16", "place", "HIGH", "0213B9C4: which place of its party he takes"]
+   ]},
+  "battle_kept": {"size": 2, "count": 34, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s16", "motion", "HIGH", "0210EF4C, 020F8EC8: a motion that plays to its end before he falls back into his stance"]
+   ]},
+  "battle_twincast": {"size": 14, "count": 105, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "u8", "member_1", "HIGH", "0210E8C0: either way round"],
+    [1, "u8", "member_2", "HIGH", ""],
+    [2, "s16", "spell_0", "HIGH", "0212281C: with nothing in common; 0 in every row"],
+    [4, "s16", "cost_0", "HIGH", ""],
+    [6, "s16", "spell_1", "HIGH", "alike in HP or MP"],
+    [8, "s16", "cost_1", "HIGH", "MP that each pays"],
+    [10, "s16", "spell_2", "HIGH", "alike in both"],
+    [12, "s16", "cost_2", "HIGH", "as cost_1"]
+   ]},
+  "battle_help": {"size": 16, "count": 203, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s32", "ability", "HIGH", "0210F0C0: what the cursor is on"],
+    [4, "s32", "message_1", "HIGH", "02126720: the first line about it on the lower screen, -1 none"],
+    [8, "s32", "message_2", "HIGH", "the second line"],
+    [12, "s32", "message_3", "HIGH", "02126990: the line while its target is chosen"]
+   ]},
+  "battle_help_numbers": {"size": 8, "count": 40, "evidence": "HIGH: 0210EA40 lays the parts out, this one with this size", "fields": [
+    [0, "s32", "message", "HIGH", "0210F07C"],
+    [4, "s8", "number_1", "HIGH", "02125D00: which number stands in the line where the text has %chr60% and on (60 + number), -1 none: 0 attack, 1 its elements, 2 the things in his hands, 3 defence, 5 spirit, 6 intellect, 8 the chance to steal, 9 how alike two are"],
+    [5, "s8", "number_2", "HIGH", "02125D00: which number stands in the line where the text has %chr60% and on (60 + number), -1 none: 0 attack, 1 its elements, 2 the things in his hands, 3 defence, 5 spirit, 6 intellect, 8 the chance to steal, 9 how alike two are"],
+    [6, "s8", "number_3", "HIGH", "02125D00: which number stands in the line where the text has %chr60% and on (60 + number), -1 none: 0 attack, 1 its elements, 2 the things in his hands, 3 defence, 5 spirit, 6 intellect, 8 the chance to steal, 9 how alike two are"],
+    [7, "s8", "number_4", "HIGH", "02125D00: which number stands in the line where the text has %chr60% and on (60 + number), -1 none: 0 attack, 1 its elements, 2 the things in his hands, 3 defence, 5 spirit, 6 intellect, 8 the chance to steal, 9 how alike two are"]
+   ]},
+  "thing_nothing": {"size": 4, "count": 1, "evidence": "HIGH: 020831B0, the first list of efficacy.beld", "fields": [
+    [0, "s32", "number", "HIGH", "020831B0"]
+   ]},
+  "thing_mends": {"size": 12, "count": 10, "evidence": "HIGH: 020831B0, the second list of efficacy.beld", "fields": [
+    [0, "s32", "number", "HIGH", "0208317C"],
+    [4, "s32", "hp", "HIGH", "0207E8DC"],
+    [8, "s32", "mp", "HIGH", "0207E90C"]
+   ]},
+  "thing_teaches": {"size": 20, "count": 47, "evidence": "HIGH: 020831B0, the third list of efficacy.beld", "fields": [
+    [0, "s32", "number", "HIGH", "0208317C"],
+    [4, "s32", "unknown_4", "HIGH", "0 in every row"],
+    [8, "s32", "unknown_8", "HIGH", "0 in every row"],
+    [12, "s32", "ability", "HIGH", "overlay 8, 020DA760: what the member learns; Cecil and Rydia in both their forms"],
+    [16, "s32", "figure", "HIGH", "overlay 8, 020DB860: OBJ/OBJECT/o + number, the model that the menu shows"]
+   ]}
  }
 }

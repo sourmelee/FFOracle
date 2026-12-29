@@ -260,7 +260,8 @@ does (`battle.py`, `calculator.py`; the page of `ff3nds` lets another game chang
 game: `Ff4RemakeSide`, `Ff4In3dNumbers` and `Side.beside` in `ffd/comparison/editions.py`, from FFSentinel at dc901b9 (`ff4_editions.py`, `ff4_editions.json`; `ff4_rom.py` reads the spells known from the start, which the
 pages of the SNES and PlayStation versions show now). Checked the same way with three cartridges (Japan, Easy Type, USA rev 1), the disc and the Advance version: `tests.test_ff4_nds` 20 of 20, `tests.test_ff4_roms` 34 of 34,
 `tests.test_ff4_gba` 13 of 13, those of Final Fantasy III and of Compare; the page looked at. Then **the scenes inside battles** in Script Tools
-(`SCENES` in `scripts.py`, `Ff4NdsGame.scenes`), from FFSentinel at e177aa6 (`ff4_nds_scenes.py`, `ff4_nds_scenes.json`): `tests.test_ff4_nds` 21 of 21. Next for this entry: the models, which the owner wants last.
+(`SCENES` in `scripts.py`, `Ff4NdsGame.scenes`), from FFSentinel at e177aa6 (`ff4_nds_scenes.py`, `ff4_nds_scenes.json`): `tests.test_ff4_nds` 21 of 21. Then things, commands and time
+(`_thing`, `commands`, `time` in `battle.py`; 32 more tables), from FFSentinel at 80f92a7 (`ff4_nds_deeds.py`): `tests.test_ff4_nds` 21 of 21. Next for this entry: the models, which the owner wants last.
 
 **0.69.0, 2026-12-29** (owner: "Yes"): the four discs of Final Fantasy VIII and the particles of its fields. Checked on commit 2bb1c55, whose code this version is, with every test file in a process of
 its own: 2,340 tests, 111 skipped, no failure (Linux, Python 3.12, Tk 8.6 under a virtual screen; the cartridges, discs and phone files at hand). Nothing was run on Windows. Agreed for later (owner): the

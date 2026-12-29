@@ -73,6 +73,13 @@ def messages(d):
     return out
 
 
+def lists(d):
+    """The lists of a file of the form BELD: mark, how many lists, how many rows each has, where each begins. They follow each other to the end of the file."""
+    n, = struct.unpack_from('<i', d, 4); at = [*struct.unpack_from('<%di' % n, d, 8 + 4 * n), len(d)]
+    if d[:4] != b'BELD' or at[0] != 8 + 8 * n or at != sorted(at): raise ValueError('not a file of lists')
+    return [d[a:b] for a, b in zip(at, at[1:])]
+
+
 class Rom(N.Rom):
     """The cartridge with the files of its packs beside its own, under PACK/NAME (CAST_SCRIPT/t01_00.script.lz, N/CAST_EVENT_MSD/...)."""
 
@@ -109,6 +116,7 @@ class Game:
             got = F.archive(self.rom.get(name))
             if len(got) != len(parts): raise ValueError('%s has %d parts' % (name, len(got)))
             self._parts.update(zip(parts, got))
+        for name, parts in self.schema['lists'].items(): self._parts.update(zip(parts, lists(self.rom.get(name))))
 
     # texts
     def message_files(self, language='N'):
@@ -129,7 +137,7 @@ class Game:
     @staticmethod
     def plain(text):
         """A text without the private letters that stand for little pictures, and on one line."""
-        return re.sub(r'\s+', ' ', re.sub('[\ue000-\uf8ff]', '', text)).strip()
+        return re.sub(r'\s+', ' ', re.sub('[\ue000-\uf8ff]', '', text)).replace('%percent%', '%').strip()
 
     # tables
     def raw(self, name):

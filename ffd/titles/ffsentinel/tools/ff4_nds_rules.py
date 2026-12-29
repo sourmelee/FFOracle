@@ -378,6 +378,7 @@ def raised(d, number, undead, out):
     """020E2DA0: the fallen get up with a tenth of their HP (Raise, Phoenix Down) or with 9,999 (Arise, Reraise). The undead fall by it, or where they withstand KO lose
     5 or 10 hundredths of what HP they have."""
     if number not in (RAISE, ARISE, PHOENIX_DOWN, REGENERATE, RERAISE): return out
+    if number in (REGENERATE, RERAISE): out['missed'] = True                # mark 8 is set even for one who gets up
     whole = number not in (RAISE, PHOENIX_DOWN)
     if undead and number not in (REGENERATE, RERAISE):
         out['heals'] = False
@@ -386,6 +387,7 @@ def raised(d, number, undead, out):
     elif d.has(KO):
         out['cured'] |= 1 << KO
         out['number'] = MOST if whole else tdiv(hp_of(d)[1] * 10, 100)
+    else: out['missed'] = True
     return out
 
 
@@ -393,7 +395,7 @@ def mend(a, d, spell, draws, targets=1, times=1, undead=None):
     """020E26D0, a spell that heals: conditions it takes away, HP given; the undead lose what others gain. In `cured` KO stands for one who gets up, or for one of the
     undead who falls by it: the program lays what is there to take it away."""
     if undead is None: undead = d.side == 1 and bool(d.kinds & UNDEAD)
-    out, late = {'number': 0, 'heals': True, 'cured': 0}, 0
+    out, late = {'number': 0, 'heals': True, 'missed': False, 'cured': 0}, 0
     for k in range(39):
         if k != KO and (spell['condition'] | spell['condition_high'] << 32) >> k - late & 1 and d.has(k):
             if k == BERSERK and d.raging: late = 1                          # who holds the Avenger stays enraged, and the program forgets to go on to the next bit
@@ -402,6 +404,98 @@ def mend(a, d, spell, draws, targets=1, times=1, undead=None):
     if spell['power'] == 0: return out
     out['number'], out['heals'] = cap(a, spell_healing(a, d, spell, draws, targets, times)), not undead
     return out
+
+
+ELIXIR, MEGALIXIR, BOMB_CORE, FANGS, BOOKS = 5006, 5007, 5045, (5035, 5036, 5037), (5030, 5031, 5061)
+
+
+def used(a, d, thing, gives, oil=False, undead=None, untouched=False, lore=False):
+    """020E2924, a thing used on a target where the thing casts no spell of its own (`casts` 0; one that does goes the way of the spell). `gives`: (HP, MP) of its row in
+    thing_mends; `lore`: a member with Item Lore. No luck is asked. Gives what `mend` gives, with `mp` (the number is MP), `more_mp` (MP beside the HP) and `spent`
+    (what the user loses): a Bomb Core deals the HP that he has and takes them, a fang deals half of them with its element."""
+    if undead is None: undead = d.side == 1 and bool(d.kinds & UNDEAD)
+    number, has = thing['number'], hp_of(a)[0]
+    out = {'number': 0, 'heals': False, 'mp': False, 'more_mp': 0, 'missed': False, 'cured': 0, 'spent': 0}
+    if number == BOMB_CORE: return dict(out, number=0 if untouched else cap(a, has), spent=has)
+    if number in BOOKS: return out
+    if number in FANGS:
+        t = defence_of(d)
+        v = part(part(tdiv(has, 2), by_element(thing['element'], magic_of(d)['weak'], t['halves'], False)), 0x1800 if oil and thing['element'] & FIRE else ONE)
+        return dict(out, number=0 if untouched else cap(a, v), heals=absorbs(thing['element'], t['absorbs']))
+    out['heals'] = True
+    out['cured'] = sum(1 << k for k in range(32) if k != KO and thing['cures'] >> k & 1 and d.has(k) and not (k == BERSERK and d.raging))
+    if thing['cures'] >> KO & 1: raised(d, number, undead, out)
+    if number in (ELIXIR, MEGALIXIR): return dict(out, number=MOST, heals=not undead, more_mp=999999)
+    if gives[0] > 0: out['number'], out['heals'] = gives[0], not undead
+    elif gives[1] > 0: out['number'], out['heals'], out['mp'] = gives[1], True, True
+    if lore: out['number'] = part(out['number'], 0x2000)
+    return out
+
+
+# ---------------------------------------------------------------- the menu
+
+TENT, COTTAGE, STONE = 5020, 5021, 3
+MORE = {5026: ('own_hp', 100, MOST), 5027: ('own_hp', 50, MOST), 5028: ('own_mp', 10, 999)}    # Golden Apple, Silver Apple, Soma Drop
+
+
+class Party(list):
+    """Members in the menu, each a dict: hp, most, mp, most_mp, conditions, five (with gear), own_hp and own_mp (his most without gear)."""
+
+
+def lifts(m, bits, shuts):
+    """0207F6E4 and 0207FD9C with 0207F650: what heals takes conditions away, but for a thing Toad, Mini and Pig not while the member is stone. Gives whether any went.
+    The program makes its mask for 64 bits from a number of 32: no condition from 32 on is ever lifted, and 31 is as soon as the spell names one of them."""
+    done = False
+    for k in range(32):
+        if (bits >> k & 1 or k == 31 and bits >> 32) and m['conditions'] >> k & 1 and not (shuts and k in (TOAD, MINI, PIG) and m['conditions'] >> STONE & 1):
+            m['conditions'] &= ~(1 << k); done = True
+    return done
+
+
+def thing_in_menu(party, thing, gives, place=0, everyone=False):
+    """0207EFC4, a thing used in the menu on the member at a place or on all: changes them and gives whether it did anything. Things whose element is not healing
+    are another matter (0207F6E4 lays what they name); in the program only Gnomish Bread is one, and the menu gives that a way of its own."""
+    number, done = thing['number'], False
+    for m in party if everyone else [party[place]]:
+        any_ = False
+        if thing['element'] & 1:
+            if thing['cures'] >> KO & 1 and m['conditions'] >> KO & 1:      # 0207F88C
+                m['conditions'] &= ~(1 << KO); any_ = True
+                if number not in (TENT, COTTAGE): m['hp'] = min(m['hp'] + clamp(tdiv(m['most'] * 10, 100), 0, m['most']), m['most'])
+        any_ |= lifts(m, thing['cures'], True)
+        if thing['element'] & 1:
+            down = m['conditions'] >> STONE & 1 or m['conditions'] >> KO & 1
+            if number != PHOENIX_DOWN and m['hp'] < m['most'] and not down and (gives[0] or m['hp'] == 0) and (m['hp'] or number in (TENT, COTTAGE)):      # 0207F2E0
+                m['hp'] = min(m['hp'] + clamp(gives[0], 0, m['most']), m['most']); any_ = True
+            if gives[1] and m['mp'] < m['most_mp'] and m['hp'] and not down:                                                                       # 0207F4EC
+                m['mp'] = min(m['mp'] + clamp(gives[1], 0, m['most_mp']), m['most_mp']); any_ = True
+        if number in MORE and m[MORE[number][0]] < MORE[number][2]:
+            key, more, top = MORE[number]; m[key] = min(m[key] + more, top); any_ = True
+        done |= any_
+    return done
+
+
+def spell_in_menu(party, spell, caster, place=0, everyone=False):
+    """0207F9AC, a spell that heals, cast in the menu: as in battle, but no luck, and each of several targets costs 5 hundredths of 90 instead of the table of battle."""
+    done = False
+    stands = lambda m: m['hp'] and not m['conditions'] >> KO & 1 and not m['conditions'] >> STONE & 1
+    seen = party if everyone else [party[place]]
+    bits = spell['condition'] | spell['condition_high'] << 32
+    for m in seen:                                                          # 0207FD9C
+        if lifts(m, bits, False):
+            done = True
+            if spell['number'] == RAISE: m['hp'] = min(m['most'] // 10, m['most'])
+            elif spell['number'] == ARISE: m['hp'] = m['most']
+    if not (spell['element'] & 1 and not bits >> KO & 1): return done
+    n = sum(1 for m in party if stands(m)) if everyone else 1
+    left = 0
+    for m in seen:                                                          # 0207FA68, 0207FC30
+        if not stands(m) or m['hp'] >= m['most']: left += 1; continue
+        v = spell['power'] * ((m['five'][1] >> 3) + (party[caster]['five'][4] >> 1))
+        v = v * (ONE if n == 1 else tdiv((90 - 5 * n) * ONE, 100)) >> 12
+        if v: m['hp'] = min(m['hp'] + min(v, m['most']), m['most'])
+        if not everyone: return done or bool(v)
+    return done or left < len(seen)
 
 
 # ---------------------------------------------------------------- a member's numbers
@@ -607,7 +701,7 @@ def tried(fn, times=1000, seed=1):
 
 class Bench:
     """Addresses of the American cartridge."""
-    GAME, SHARED, PARTY, ITEMS, MAGIC, ABILITIES, FLAGS = 0x020D60A0, 0x020D1FD0, 0x020CCCC0, 0x020D12BC, 0x020D9EA4, 0x020D12EC, 0x020CBDAC
+    GAME, SHARED, PARTY, ITEMS, MAGIC, ABILITIES, FLAGS, GIFTS = 0x020D60A0, 0x020D1FD0, 0x020CCCC0, 0x020D12BC, 0x020D9EA4, 0x020D12EC, 0x020CBDAC, 0x020D9E6C
     BUILDERS = 0x020A72BC                                                   # the list of routines that build the program's fixed objects
 
     def __init__(self, rom, overlay=None):
@@ -668,6 +762,7 @@ class Bench:
         c.call(0x020801CC, self.ABILITIES)
         c.call(0x0207E4C0, self.ITEMS)
         c.call(0x02084170, self.MAGIC)
+        c.call(0x020831B0, self.GIFTS)
         c.call(0x0206ED6C, self.PARTY)
         c.call(0x0206E894, self.PARTY)
         c.call(0x0206E94C, self.PARTY, 0)
@@ -789,7 +884,7 @@ def check(rom, cases=300, seed=4, say=print):
     book = spells(game)
     c, at = f.c, f.where
 
-    def same(name, fn):
+    def same(name, fn, cases=cases):
         nonlocal bad
         wrong = None
         for i in range(cases):
@@ -873,7 +968,25 @@ def check(rom, cases=300, seed=4, say=print):
         c.call(0x020E26D0, 0, p, q, c.call(0x020802E8, Bench.ABILITIES, s['number']), times)
         number, heals = struct.unpack('<iB', c.bytes(q + 0xF0, 5))
         f.undead = 0
-        return {'number': number, 'heals': bool(heals), 'cured': struct.unpack('<Q', c.bytes(q + 0x160, 8))[0]}, want, f.asked, used
+        return {'number': number, 'heals': bool(heals), 'missed': bool(c.read(q + 0x114) >> 8 & 1), 'cured': struct.unpack('<Q', c.bytes(q + 0x160, 8))[0]}, want, f.asked, used
+
+    given = {r['number']: (r['hp'], r['mp']) for r in game.table('thing_mends')}
+    own = [r for r in game.table('items') if not r['casts']]
+
+    def a_thing(i):
+        a, d = anyone(R), anyone(R); r = R.choice(own + [r for r in own if r['number'] in FANGS + (BOMB_CORE, PHOENIX_DOWN)] * 4)
+        oil, lore, f.undead, f.untouched, beyond = R.random() < .3, R.random() < .3, int(R.random() < .3), int(R.random() < .05), R.random() < .05
+        if R.random() < .4: d.conditions |= r['cures']
+        p, q = f.begin(i, a, d)
+        c.write(f.MARKS + 0xAC, oil << 15)
+        if beyond: c.write(q + 0x114, 1 << 0x1E | c.read(q + 0x114))
+        want = used(a, d, r, given.get(r['gives'], (0, 0)), oil, f.undead, f.untouched or beyond, lore)
+        c.call(0x020E2924, 0, p, q, r['number'], int(lore))
+        number, heals, mp = struct.unpack('<iBB', c.bytes(q + 0xF0, 6))
+        got = {'number': number, 'heals': bool(heals), 'mp': bool(mp), 'more_mp': f.signed(0x020E41D0, q, 1) and c.read(c.call(0x020E41D0, q, 1)), 'missed': bool(c.read(q + 0x114) >> 8 & 1),
+               'cured': struct.unpack('<Q', c.bytes(q + 0x160, 8))[0], 'spent': c.read(p + 0x1E4)}
+        f.undead = f.untouched = 0
+        return got, want, f.asked, []
 
     stuff = things(game)
     by_slot = {k: [n for n, r in stuff.items() if n in (6000, 8000) or r['slot'] & k] + [0] for k in (1, 2, 4, 8, 16)}
@@ -984,6 +1097,43 @@ def check(rom, cases=300, seed=4, say=print):
         want, used = replay(i, lambda draws: spell_healing(a, d, s, draws, n, times))
         return f.signed(0x020ED3A4, 0, s['number'], p, q, n, times), want, f.asked, used
 
+    def in_the_menu(i, spell):
+        f.begin(i, anyone(R)); f.reach = 0
+        hooks = {k: c.hooks.pop(k) for k in (0x0206ACE0, 0x0206B298) if k in c.hooks}
+        party = Party(); own = [f.b.live(R_who) for R_who in range(5)]
+        for k, p in enumerate(own):
+            c.write(p, 1, 1); c.write(p + 0x9C, k); c.write(Bench.PARTY + 0x14 + 4 * k, p)
+            record = c.call(0x0206B408, p)
+            c.write(record, R.randint(1, 60), 1); c.write(record + 0xA, R.choice((R.randint(1, 9999), 9950, 9999)), 2); c.write(record + 0x1BC, R.choice((R.randint(0, 999), 995, 999)), 2)
+            c.put(record + 0x1B6, bytes(R.randint(1, 99) for _ in range(5)))
+            c.put(c.call(0x0206B3D4, p), bytes(8))
+            c.call(0x0206D3DC, p)
+            hp, mp = c.call(0x0206B350, p), c.call(0x0206B37C, p)
+            seen = sum(1 << x for x in range(39) if R.random() < .15) & ~(1 << TOAD | 1 << MINI if spell else 0)
+            c.write(hp, 0 if seen >> KO & 1 else R.randint(1, max(c.read(hp + 4), 1)) if R.random() < .8 else c.read(hp + 4)); c.write(mp, R.randint(0, max(c.read(mp + 4), 0)))
+            c.put(c.call(0x0206B3D4, p), struct.pack('<Q', seen))
+
+        def state():
+            for p in own:
+                hp, mp, record = c.call(0x0206B350, p), c.call(0x0206B37C, p), c.call(0x0206B408, p)
+                yield dict(hp=c.read(hp), most=c.read(hp + 4), mp=c.read(mp), most_mp=c.read(mp + 4), conditions=struct.unpack('<Q', c.bytes(c.call(0x0206B3D4, p), 8))[0],
+                           own_hp=c.read(record + 0xA, 2), own_mp=c.read(record + 0x1BC, 2), five=list(c.bytes(c.call(0x0206B440, p), 5)))
+        party.extend(state())
+        place, caster, everyone = R.randrange(5), R.randrange(5), R.randrange(2)
+        if spell:
+            s = R.choice([s for s in mending_spells if s['group'] == 0 and s['element'] & 1]); want = spell_in_menu(party, s, caster, place, everyone)
+            got = c.call(0x0207F9AC, 0, s['number'], caster, place, everyone)
+        else:
+            r = R.choice([r for r in own_healing]); want = thing_in_menu(party, r, given.get(r['gives'], (0, 0)), place, everyone)
+            got = c.call(0x0207EFC4, 0, r['number'], place, everyone)
+        after = [dict(m) for m in state()]
+        for m, w in zip(after, party):
+            if not spell and r['number'] in MORE: m['most'], m['most_mp'] = w['most'], w['most_mp']         # what the menu makes of the new most is a member's numbers
+            m['five'] = w['five']                                           # toad and mini change them
+        c.hooks.update(hooks)
+        return (bool(got), after), (bool(want), list(party)), [], []
+
+    own_healing = [r for r in own if r['element'] & 1]
     layers = [k for k, r in book.items() if r['condition'] or r['condition_high']] + [TSUNAMI] * 3
 
     def lays(i):
@@ -1007,6 +1157,9 @@ def check(rom, cases=300, seed=4, say=print):
     same('conditions of a spell', lays)
     same('a spell that harms, whole', whole_cast)
     same('a spell that heals, whole', whole_mend)
+    same('a thing used on a target', a_thing)
+    same('a thing used in the menu', lambda i: in_the_menu(i, False), min(cases, 40))          # half a second each: the program computes five members
+    same('a spell that heals, cast in the menu', lambda i: in_the_menu(i, True), min(cases, 40))
     same('Steal', stolen)
     same('Throw', throws)
     same('experience, gil and the thing left', what_is_left)
