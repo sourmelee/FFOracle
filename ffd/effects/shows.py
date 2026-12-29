@@ -92,6 +92,7 @@ class Shows:
 
 class Reel:
     """One show. The bench runs in the background and is far quicker than the game; ``count`` grows until ``done``."""
+    rate = RATE
 
     def __init__(self, shows: Shows, entry: Entry, by: str, formation: int, ground: int):
         self.shows, self.entry, self.by, self.scene = shows, entry, by, (formation, ground)
@@ -108,7 +109,7 @@ class Reel:
 
     @property
     def seconds(self) -> float:
-        return self.count / RATE
+        return self.count / self.rate
 
     # ---- running
     def start(self) -> "Reel":
@@ -180,6 +181,6 @@ class Reel:
         big = [p.resize((p.width * scale, p.height * scale), Image.NEAREST) for p in pictures] if scale > 1 else pictures
         if gif:
             big = [p.quantize(256, dither=Image.Dither.NONE) for p in big]
-        more = {"append_images": big[1:], "duration": [max(20 if gif else 1, round(n * 1000 / RATE)) for n in times], "loop": 0} if len(big) > 1 else {}
+        more = {"append_images": big[1:], "duration": [max(20 if gif else 1, round(n * 1000 / self.rate)) for n in times], "loop": 0} if len(big) > 1 else {}
         big[0].save(Path(path), format="GIF" if gif else "PNG", save_all=len(big) > 1, **more)
         return len(big)

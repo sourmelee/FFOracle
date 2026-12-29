@@ -33,13 +33,13 @@
  "bitsets": {
   "targets": [
    "can choose",
+   "opponents first",
    "several at first",
    "several or one",
-   "one row only",
+   "one side only",
    "only the near row",
-   "all rows",
-   "at random",
-   ""
+   "both sides",
+   "at random"
   ],
   "element": [
    "fire",

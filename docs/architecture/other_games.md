@@ -94,6 +94,22 @@ The animation scripts of Final Fantasy IV, V and VI call hundreds of small routi
 
 HIGH for what happens (it is the game's own program), MEDIUM for its exact length in frames: the bench counts the processor's time only roughly, and the original drops frames in heavy scenes.
 
+## Battles played by a disc
+
+The shows of the PlayStation games are programs too, and they lean on the whole battle: figures, camera, light. So the Effect Player of **Final Fantasy VII** runs the disc's battle program itself, from the first picture of a
+battle on, and gives it an order.
+
+- `ffsentinel/tools/r3000.py` (processor), `gte.py` (geometry unit), `psx_gpu.py` (picture chip) and `psx_console.py` (the console's own routines, the makers' library) are the bench, standard library only;
+  `ff7_stage.py` sets up a battle and carries out orders. Evidence and addresses: FFSentinel's `docs/games/ff7-psx-shows.md`.
+- `ffd/effects/stage_page.py` is the page and what games share: `Bench` runs `<stage>.py DISC --serve` in a process of its own (JSON lines in, `psx_console.RECORD`s out), so the window stays quick and leaving the page or
+  loading another disc ends it; a new order ends the show before it. `StagedReel` keeps the pictures packed (about 40 kB each).
+- A game joins with a class of `StagedShows` (who can act, the battles, what each can do and at whom), a small `StagePage`, the capability `effects` in `editions.py` and its family in `WITH_STAGE` of `registry.py`.
+  Final Fantasy VII: `ffd/titles/ff7psx/shows_tab.py`.
+- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP, so that no show ends the battle; the bars stand still, so that nobody else acts. The menu is not painted. Sounds are listed, not heard.
+
+HIGH for what is seen: it is the game's own program, and the HP lost are those of its rules. The order of mixing and the edges of polygons follow the public description of the chip; its dithering is left out. A picture takes
+0.2 to 0.4 seconds to make on a slow machine, the first show 10 to 15 seconds more.
+
 ## Patches for cartridges
 
 Every cartridge edition has an optional **Patch** field on Project → Sources (`Field` of kind `patch` with the key of its cartridge). `FFData.set_patch(key, path)` replaces
@@ -582,9 +598,10 @@ with a floor of triangles under them, figures and worlds are polygons; the share
 | Script Tools | All field, world and battle scripts in words. Usage finds every script that gives an item, begins a battle, opens a shop or leads to a field. Listing only: there is no stepper |
 | Data Browser | 21 tables with links: monsters, battles, attacks, limits, items, Materia, shops and who opens them, finds, levels, fields, what one meets on the world map, shows and who uses them, prizes of the chocobo races. Names of unused test monsters are Japanese bytes in the American letters and look odd |
 | Characters, Monsters | Every figure standing (motion 0, first frame), 256 × 256: 5,465 of the fields, 39 of the world map, 20 of battle, each of the 128 weapons in the hands of its owner, 370 monsters |
-| Animation | Every motion of every figure plays, turned to any side with the mouse; size, speed, single frames, save as picture or animated PNG with a clear ground. 15 frames a second for fighters and 30 for the fields are taken from how it looks (MEDIUM). What the scripts of a fight do around a motion (steps, jumps, cameras) is not played |
+| Animation | Every motion of every figure plays, turned to any side with the mouse; size, speed, single frames, save as picture or animated PNG with a clear ground. 15 frames a second for fighters and 30 for the fields are taken from how it looks (MEDIUM). What the scripts of a fight do around a motion (steps, jumps, cameras) is seen in the Effect Player |
 | Backgrounds | 87 grounds of battle; three more are bare |
-| Battle effects | The picture sheets of 278 shows. **The shows are programs of the console and do not play yet** |
+| Battle effects | The picture sheets of 278 shows |
+| Effect Player | Magic, summons, enemy skills, limits, items, the plain attack and the opponents' attacks of every battle, [shown by the disc's own battle program](#battles-played-by-a-disc) with its figures and its camera |
 | Interface | Portraits, letters, window, pictures of the small games |
 | Text | Dialogue of all fields, names and help, battle texts, world, menus |
 | Music | 93 songs and 721 sounds as MIDI, 99 instruments as WAV |

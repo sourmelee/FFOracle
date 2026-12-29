@@ -8,7 +8,7 @@ from PIL import Image, ImageTk
 
 from ..gui_core.base import TabBase
 from ..gui_stub import filedialog, tk, ttk
-from .shows import LENDERS, MEMBER, MONSTER, RATE, STAGES, Shows
+from .shows import LENDERS, MEMBER, MONSTER, STAGES, Shows
 
 SIZE = 256, 224
 SPEEDS = ("10 %", "25 %", "50 %", "100 %", "200 %")
@@ -25,6 +25,9 @@ class ShowPage(TabBase):
     WANTS_APP = True
     REFRESH_ON_OPEN = True
     EDITION = ""
+    SIZE = SIZE                            # the canvas at first; pictures are enlarged by whole numbers
+    LAYERS = LAYERS                        # what can be left out
+    SAVED = "every second frame"
 
     def __init__(self, parent, app):
         super().__init__(parent, app)
@@ -65,16 +68,8 @@ class ShowPage(TabBase):
         middle = ttk.Frame(body)
         top = ttk.Frame(middle)
         top.pack(fill="x")
-        ttk.Label(top, text="Done by").pack(side="left")
-        self.by = tk.StringVar(value="a member")
-        self._choice(top, self.by, list(BY), 9)
-        ttk.Label(top, text="Against").pack(side="left", padx=(8, 0))
-        self.formation = tk.StringVar(value="0")
-        self.formation_box = self._choice(top, self.formation, [], 19)
-        ttk.Label(top, text="Background").pack(side="left", padx=(8, 0))
-        self.ground = tk.StringVar()
-        self.ground_box = self._choice(top, self.ground, [], 15)
-        self.canvas = tk.Canvas(middle, bg="#222", highlightthickness=0, width=2 * SIZE[0], height=2 * SIZE[1])
+        self._choices(top)
+        self.canvas = tk.Canvas(middle, bg="#222", highlightthickness=0, width=2 * self.SIZE[0], height=2 * self.SIZE[1])
         self.canvas.pack(fill="both", expand=True, pady=4)
         self.canvas.bind("<Configure>", lambda _e: self._draw(True))
         self.slider = ttk.Scale(middle, from_=0, to=1, command=self._slid)
@@ -98,9 +93,10 @@ class ShowPage(TabBase):
         row.pack(fill="x", pady=(4, 0))
         ttk.Button(row, text="Save animation...", command=self.save).pack(side="right")
         ttk.Button(row, text="Save picture...", command=self.save_picture).pack(side="right", padx=4)
-        ttk.Label(row, text="Layers").pack(side="left")
         self.layers = []
-        for name in LAYERS:
+        if self.LAYERS:
+            ttk.Label(row, text="Layers").pack(side="left")
+        for name in self.LAYERS:
             var = tk.BooleanVar(value=True)
             ttk.Checkbutton(row, text=name, variable=var, command=lambda: self._draw(True)).pack(side="left", padx=2)
             self.layers.append(var)
@@ -123,6 +119,18 @@ class ShowPage(TabBase):
         scroll.pack(side="left", fill="y")
         self.steps.bind("<Double-1>", lambda _e: self._to_step())
         body.add(right, weight=3)
+
+    def _choices(self, top):
+        """Who does it, against whom and where."""
+        ttk.Label(top, text="Done by").pack(side="left")
+        self.by = tk.StringVar(value="a member")
+        self._choice(top, self.by, list(BY), 9)
+        ttk.Label(top, text="Against").pack(side="left", padx=(8, 0))
+        self.formation = tk.StringVar(value="0")
+        self.formation_box = self._choice(top, self.formation, [], 19)
+        ttk.Label(top, text="Background").pack(side="left", padx=(8, 0))
+        self.ground = tk.StringVar()
+        self.ground_box = self._choice(top, self.ground, [], 15)
 
     def _choice(self, parent, variable, values, width):
         box = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", width=width)
@@ -170,6 +178,9 @@ class ShowPage(TabBase):
         self.ground.set(grounds[0] if grounds else "")
         self._fill()
 
+    def _all_groups(self):
+        return self.shows.groups
+
     def _later(self):
         if self._typing:
             self.after_cancel(self._typing)
@@ -183,7 +194,8 @@ class ShowPage(TabBase):
             self.number.config(text="")
             return
         query, one, shown = self.query.get().strip().lower(), self.group.get(), 0
-        for group, entries in self.shows.groups.items():
+        groups = self._all_groups()
+        for group, entries in groups.items():
             if one not in (EVERYTHING, group):
                 continue
             hits = [e for e in entries if query in e.label.lower()]
@@ -193,11 +205,11 @@ class ShowPage(TabBase):
             parent = "" if one == group else self.tree.insert("", "end", text=f"{group} ({len(hits)})", open=bool(query))
             for entry in hits:
                 self._entries[self.tree.insert(parent, "end", text=entry.label)] = entry
-        self.number.config(text=f"{shown} of {sum(map(len, self.shows.groups.values()))}")
+        self.number.config(text=f"{shown} of {sum(map(len, groups.values()))}")
 
     def goto(self, group, number):
         """Show something of another page."""
-        if self.shows is None or group not in self.shows.groups:
+        if self.shows is None or group not in self._all_groups():
             return
         self.group.set(group)
         self.query.set("")
@@ -233,11 +245,15 @@ class ShowPage(TabBase):
             return
         self._close()
         self.entry = entry
-        self.reel = self.shows.play(entry, BY[self.by.get()], int(self.formation.get().split()[0]), self.shows.grounds[self.ground.get()]).start()
+        self.reel = self._reel(entry).start()
         self.note.config(text=f"{entry.name or entry.label}: the battle is set up ...")
         self._poll()
         if self.moving:
             self._run()
+
+    def _reel(self, entry):
+        """The show of an entry as the choices above it want it."""
+        return self.shows.play(entry, BY[self.by.get()], int(self.formation.get().split()[0]), self.shows.grounds[self.ground.get()])
 
     def _poll(self):
         """Take over what the bench has done since the last look."""
@@ -303,7 +319,7 @@ class ShowPage(TabBase):
         reel = self.reel
         if not self.playing or reel is None or not self.winfo_exists():
             return
-        due = self._from + int((time.perf_counter() - self._clock) * RATE * int(self.speed.get().split()[0]) / 100)
+        due = self._from + int((time.perf_counter() - self._clock) * reel.rate * int(self.speed.get().split()[0]) / 100)
         if due >= reel.count:
             if not reel.done:                              # the clock waits for the bench
                 self.index = max(0, reel.count - 1)
@@ -352,12 +368,13 @@ class ShowPage(TabBase):
         if reel is None or self.index >= reel.count or not anew and self._drawn == self.index:
             return
         self._drawn = self.index
-        wide, high = max(self.canvas.winfo_width(), SIZE[0]), max(self.canvas.winfo_height(), SIZE[1])
-        zoom = max(1, min(wide // SIZE[0], high // SIZE[1]))
         image = reel.frame(self.index, self._without())
+        w, h = image.size
+        wide, high = max(self.canvas.winfo_width(), w), max(self.canvas.winfo_height(), h)
+        zoom = max(1, min(wide // w, high // h))
         if zoom > 1:
-            image = image.resize((SIZE[0] * zoom, SIZE[1] * zoom), Image.NEAREST)
-        if self._photo is None or self._photo.width() != image.width or not self.canvas.find_all():
+            image = image.resize((w * zoom, h * zoom), Image.NEAREST)
+        if self._photo is None or (self._photo.width(), self._photo.height()) != image.size or not self.canvas.find_all():
             self._photo = ImageTk.PhotoImage(image)
             self.canvas.delete("all")
             self.canvas.create_image(wide // 2, high // 2, image=self._photo)
@@ -420,7 +437,7 @@ class ShowPage(TabBase):
             try:
                 reel.wait()
                 n = reel.save(path, without=without, log=lambda done, _all: state.update(done=done))
-                state["end"] = f"Saved {n} pictures, every second frame: {path}"
+                state["end"] = f"Saved {n} pictures, {self.SAVED}: {path}"
             except (OSError, ValueError) as exc:
                 state["end"] = f"Not saved: {exc}"
         self._saving = threading.Thread(target=work, daemon=True)

@@ -68,6 +68,8 @@ WITH_INTERFACE = ("ff3nds", "ff3psp", "ff4nds", "ff7psx", "ff8psx", "ff9psx", "f
 WITH_SAVES = ("ff3nds", "ff4nds", "ff1msx", "ff1imode", "ff2imode")
 #: those whose battle shows the cartridge itself plays, and those that borrow them
 WITH_SHOWS = ("ff4snes", "ff4psx", "ff5snes", "ff5psx", "ff5gba", "ff6snes", "ff6psx", "ff6gba")
+#: those whose own battle program runs on the bench of a console, figures and camera included
+WITH_STAGE = ("ff7psx",)
 #: those whose effects are not read yet
 WITHOUT_EFFECTS = ("ff1wsc", "ff1psx", "ff2wsc", "ff3nes", "ff4psp", "ff4phone", "ff4ayphone", "ff4aypsp", "ff8psx", "ff9psx", *REMASTERS)
 #: those whose tables lie in a program that is not read, so they have no Data Browser
@@ -135,7 +137,8 @@ VIEWS = (
           ff8psx=[("Animation", "titles.ff8psx.motion_tab:MotionTab")], ff9psx=[("Animation", "titles.ff9psx.motion_tab:MotionTab")]),
     _view("effects", "Effect Player", "Graphics", ("Effect Player", "effects.tab:EffectPlayerTab"),
           needs=("effects",), ff5=[("Effect Player", "titles.ff5.views:Ff5EffectPlayerTab")],
-          **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS}),
+          **{family: [("Effect Player", ROMS[family] + "ShowTab")] for family in WITH_SHOWS},
+          **{family: [("Effect Player", f"titles.{family}.shows_tab:ShowTab")] for family in WITH_STAGE}),
 
     _view("data", "Data Browser", "Data",
           ("Browser", "browser.tab:DataBrowserTab"), needs=("tables",),

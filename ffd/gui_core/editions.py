@@ -138,7 +138,7 @@ EDITIONS = (
             "the Final Fantasy VI disc of Anthology (.chd, USA)", "ff6psx"),
     Edition("ff6-pr", FF6, "Pixel Remaster (Steam)", "Steam", _REMASTER, lambda data: "ff6-pr" in data.titles,
             "the Steam folder of Final Fantasy VI (Pixel Remaster)", "ff6pr"),
-    Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation"}, lambda data: "ff7-psx" in data.titles,
+    Edition("ff7-psx", FF7, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation", "effects"}, lambda data: "ff7-psx" in data.titles,
             "the first disc of Final Fantasy VII (.chd, USA)", "ff7psx"),
     Edition("ff8-psx", FF8, "PlayStation", "PlayStation", _ROM - {"compare"} | {"animation", "cards"}, lambda data: any(k.split(":")[0] == "ff8-psx" for k in data.titles),
             "a disc of Final Fantasy VIII (.chd, USA), or all four", "ff8psx"),

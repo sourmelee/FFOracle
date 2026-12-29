@@ -272,6 +272,11 @@ their turn comes. It reached `main` a few minutes before another session release
 Unreleased since: the **Card Table** (`ffd/titles/card_table.py`; a game joins by a `CardGame` in its package, the capability `cards` in `editions.py` and its family in the view `cards` of `registry.py`; `tests/test_card_table.py`, 8 tests, plays whole games
 of both); *items* and *characters* in place of *things* and *members* in VII, VIII and IX (owner's one naming style; table keys changed with it, see the changelog); a chocobo's finds on the world (`Ff9Game.buried`, from FFSentinel's `ff9_chocobo.py`) as marks and as the table `buried`; `tests/test_ff9_psx.py` 18 of 18.
 
+**Unreleased, 2026-12-29: the Effect Player of Final Fantasy VII** (owner: spell animations and battle cameras of VII, VIII and IX once all three are in). The disc's battle program runs on a bench of the PlayStation in a process of
+its own ([how](../architecture/other_games.md#battles-played-by-a-disc)); new `ffd/effects/stage_page.py`, `ffd/titles/ff7psx/shows_tab.py`, five readers from FFSentinel; `ShowPage` got attributes for what differs. Checked on Linux:
+`tests/test_stage_page.py` 5 of 5 (one runs the disc), looked at in the window: a limit, magic, a summon, an opponent's attack. Not run: Windows. Next: the same for Final Fantasy VIII, then IX, by a `ff8_stage.py` and `ff9_stage.py` in FFSentinel;
+then the particles of VIII on the Maps page. Slow part: a picture takes 0.2 to 0.4 seconds; painting in a second process beside the running program would nearly halve that.
+
 **Unreleased, 2026-12-29: Final Fantasy IV, its versions matched, and a first game module** (owner: start the matching with IV; a migrated game has its
 systems, events, pictures and music in a form FFSeraph can turn into a module and FFOracle can show). New: three tools copied from FFSentinel `bad653c`
 (`ff4_concord.py`, `ff4_module.py`, `module_check.py`, with `song_match.py`, `data/ff4_concord.json`, `data/module_providers.json`) and offered in

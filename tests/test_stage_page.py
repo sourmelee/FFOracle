@@ -1,0 +1,173 @@
+"""The Effect Player of the disc games. The first tests use a made-up bench and need no file; the last ones run the battle program of your own disc (``FF7_PSX_DISC``)."""
+import gc
+import json
+import os
+import tempfile
+import threading
+import time
+import unittest
+import zlib
+from pathlib import Path
+
+from PIL import Image
+
+from ffd.data.ffdata import FFData
+from ffd.effects import stage_page
+from ffd.effects.shows import Entry
+from ffd.files_io import sources
+
+FF7 = os.environ.get("FF7_PSX_DISC")
+
+
+class MadeUp:
+    """A bench whose show is five pictures of one colour each; number 9 cannot be shown."""
+
+    def __init__(self):
+        self.asked, self.number = [], 0
+
+    def ask(self, query):
+        self.asked.append(query)
+        self.number += 1
+        return self.number
+
+    def records(self):
+        number = self.asked[-1]["number"]
+        yield b"P", 7, 0, 2, 2, zlib.compress(bytes(12))                  # what is left of the show before
+        yield b"E", 7, 0, 0, 0, b"{}"
+        yield b"B", self.number, 0, 0, 0, b""
+        if number == 9:
+            yield b"X", 0, 0, 0, 0, b"Refused: no such order"
+            return
+        for i in range(1, 6):
+            if i == 3:
+                yield b"S", i, 8, 0, 0, b"Goblin loses 5 HP"
+            yield b"P", i, 4 * (i - 1), 4, 2, zlib.compress(bytes((40 * i, 0, 0)) * 8)
+        yield b"E", 5, 0, 0, 0, b"{}"
+
+    def close(self):
+        pass
+
+
+class Few(stage_page.StagedShows):
+    THEIRS = "Theirs"
+    members, battles, first_battle = ["Ann", "Ben", "Cy"], ["0  Goblin", "3  2 Goblin"], 3
+
+    def __init__(self):
+        self.game, self.bench, self.busy = None, MadeUp(), threading.Lock()
+
+    def party(self, member):
+        return [member, *[m for m in range(3) if m != member][:1]]
+
+    def opponents(self, battle):
+        return [4] if battle == 0 else [4, 5]
+
+    def groups(self, battle):
+        order = stage_page.Order
+        return {"Magic": [Entry("Magic", 1, "Fire", order("magic", 1)), Entry("Magic", 2, "Cure", order("magic", 2, opponents=False)), Entry("Magic", 9, "Broken", order("magic", 9))],
+                "Limits": [Entry("Limits", 3, "Leap", order("limits", 3, by=2, several=True))],
+                self.THEIRS: [Entry(self.THEIRS, 5, "Bite", order("enemies", 5, by=n)) for n in self.opponents(battle)]}
+
+
+def page(case, cls, data):
+    """A page of its own, or a skipped test where there is no screen."""
+    import tkinter as tk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        case.skipTest("no display")
+    root.withdraw()
+    case.addCleanup(gc.collect)
+    case.addCleanup(root.destroy)
+    app = type("App", (), {"data": data, "edition": None})()
+    tab = cls(root, app)
+    tab.pack()
+    return root, tab
+
+
+def until(root, done, seconds):
+    end = time.time() + seconds
+    while not done() and time.time() < end:
+        root.update()
+        time.sleep(.005)
+
+
+class ReelTests(unittest.TestCase):
+    def reel(self, number):
+        shows = Few()
+        return stage_page.StagedReel(shows, Entry("Magic", number, "x", None), {"number": number}).run()
+
+    def test_pictures_steps_and_pace(self):
+        reel = self.reel(1)
+        self.assertEqual((reel.done, reel.error, reel.count), (True, "", 5))       # the pictures of the show before are passed over
+        self.assertEqual(reel.frame(4).getpixel((0, 0)), (200, 0, 0))
+        self.assertEqual(reel.steps, [(2, None, "Goblin loses 5 HP")])
+        self.assertAlmostEqual(reel.rate, 59.94 / 4)
+
+    def test_what_cannot_be_shown_says_so(self):
+        reel = self.reel(9)
+        self.assertEqual((reel.done, reel.error, reel.count), (True, "no such order", 0))
+
+    def test_saved_with_every_picture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "show.png"
+            self.assertEqual(self.reel(1).save(path), 5)
+            with Image.open(path) as image:
+                self.assertEqual((image.n_frames, image.size), (5, (4, 2)))
+                self.assertEqual(round(image.info["duration"]), 67)
+
+
+class PageTests(unittest.TestCase):
+    def test_who_acts_and_at_whom(self):
+        class Tab(stage_page.StagePage):
+            def _find(self, edition):
+                return type("Game", (), {"path": "made-up.chd"})
+
+            def shows_of(self, game):
+                return Few()
+        root, tab = page(self, Tab, FFData())
+        tab.on_data_change()
+        self.assertEqual(tab._battle, 3)
+        groups = tab._all_groups()
+
+        def asked(entry, **choices):
+            for name, value in choices.items():
+                getattr(tab, name).set(value)
+            tab._open(entry)
+            until(root, lambda: tab.reel.done, 5)
+            q = tab.shows.bench.asked[-1]
+            return q["party"], q["user"], q["at"]
+        fire, cure, _broken = groups["Magic"]
+        self.assertEqual(asked(fire), ([0, 1], 0, [4]))
+        self.assertEqual(asked(cure), ([0, 1], 0, [0]))
+        self.assertEqual(asked(fire, by="Ben", aim="all opponents"), ([1, 0], 0, [4, 5]))
+        self.assertEqual(asked(groups["Limits"][0], aim="as usual"), ([2, 0], 0, [4, 5]))                   # its owner stands first, whoever is chosen
+        self.assertEqual(asked(groups["Theirs"][1]), ([1, 0], 5, [0]))
+        tab.formation.set("0  Goblin")
+        tab._other_battle()
+        self.assertEqual(len(tab._all_groups()["Theirs"]), 1)
+        self.assertIn("5 pictures, 0.3 s", tab.note.cget("text") if tab.reel is None else tab._describe(True))
+
+
+@unittest.skipUnless(FF7, "set FF7_PSX_DISC to the first disc of Final Fantasy VII (.chd, USA)")
+class RetailTests(unittest.TestCase):
+    def test_an_attack_and_a_spell_by_the_program_of_the_disc(self):
+        from ffd.titles.ff7psx.shows_tab import ShowTab
+        data = FFData()
+        sources.add_all(data, [FF7])
+        root, tab = page(self, ShowTab, data)
+        tab.on_data_change()
+        self.addCleanup(tab.shows.close)
+        groups = tab._all_groups()
+        self.assertEqual({k: len(v) for k, v in groups.items()}, {"Magic": 54, "Summons": 16, "Enemy skills": 24, "Limits": 55, "Items": 105, "Attack": 1, "Opponents' attacks": 4})
+        tab._open(groups["Attack"][0])
+        until(root, lambda: tab.reel.done, 110)
+        reel = tab.reel
+        self.assertEqual((reel.error, reel.count), ("", 33))
+        self.assertTrue(any("loses" in words for _n, _who, words in reel.steps))
+        self.assertAlmostEqual(reel.rate, 59.94 / 4, 1)
+        self.assertGreater(len(set(reel.frame(20).getdata())), 200)
+        self.assertEqual(json.loads(json.dumps(reel.query))["at"], [4])
+
+
+if __name__ == "__main__":
+    unittest.main()

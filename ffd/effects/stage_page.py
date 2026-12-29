@@ -1,0 +1,259 @@
+"""Effect Player of the disc games: a spell, summon, limit or attack as the game's own battle program shows it, figures, camera and all.
+
+The program runs on FFSentinel's bench in a process of its own (``<stage>.py DISC --serve``), so the window stays quick. A game fills in ``StagedShows``:
+who can act, which battles there are, what each can do and at whom it is aimed. Pictures come one after the other and play while the rest is still being made."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import threading
+import zlib
+from dataclasses import dataclass
+from functools import cached_property
+from typing import Dict, List, Optional, Sequence
+
+from PIL import Image
+
+from ..gui_stub import tk, ttk
+from .show_tab import ShowPage
+from .shows import Entry, Reel
+
+BLANKS = 59.94                             # pictures of an American television a second
+USUAL = "as usual"
+HIDDEN = {"creationflags": 0x08000000} if sys.platform == "win32" else {}      # no console window
+
+
+@dataclass(frozen=True)
+class Order:
+    """What an entry orders."""
+    kind: str                              # as the bench calls it
+    number: int
+    by: Optional[int] = None               # the figure that alone can do it (a limit's owner, an opponent)
+    opponents: bool = True                 # aimed at the other side
+    several: bool = False
+
+
+class Bench:
+    """The process that runs a game's battle program; one show at a time, a new one ends the one before."""
+
+    def __init__(self, stage: str, disc: str):
+        self.stage, self.disc, self.process, self.number = stage, disc, None, 0
+        self.lock = threading.Lock()
+
+    def ask(self, query: dict) -> int:
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                from ..titles.ffsentinel import ROOT
+                self.process = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools" / f"{self.stage}.py"), self.disc, "--serve"],
+                                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **HIDDEN)
+            self.number += 1
+            self.process.stdin.write((json.dumps({"id": self.number, **query}) + "\n").encode())
+            self.process.stdin.flush()
+            return self.number
+
+    def records(self):
+        """Yields (kind, picture, blanks, across, down, bytes) as the process writes them."""
+        from ..titles.ffsentinel import tool
+        record, out = tool("psx_console").RECORD, self.process.stdout
+        while True:
+            head = out.read(record.size)
+            if len(head) < record.size:
+                raise RuntimeError("the bench has stopped")
+            *what, size = record.unpack(head)
+            yield (*what, out.read(size))
+
+    def close(self) -> None:
+        with self.lock:
+            if self.process is not None:
+                self.process.kill()
+                self.process.wait()
+                for pipe in (self.process.stdin, self.process.stdout):
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+                self.process = None
+
+
+class StagedShows:
+    """What a disc can show. A game's own class names the bench and fills in the lists."""
+    STAGE = ""                             # the reader, such as ``ff7_stage``
+    PROGRAM = "the battle program of the disc"
+
+    def __init__(self, game):
+        self.game = game
+        self.bench = Bench(self.STAGE, game.path)
+        self.busy = threading.Lock()
+
+    @cached_property
+    def members(self) -> List[str]:
+        """Who can act for the player."""
+        raise NotImplementedError
+
+    @cached_property
+    def battles(self) -> List[str]:
+        """Every battle, "number  opponents"."""
+        raise NotImplementedError
+
+    first_battle = 0
+
+    def party(self, member: int) -> Sequence[int]:
+        """The party with a member who acts; he stands first."""
+        raise NotImplementedError
+
+    def opponents(self, battle: int) -> List[int]:
+        """Figures of the other side."""
+        raise NotImplementedError
+
+    def groups(self, battle: int) -> Dict[str, List[Entry]]:
+        """group -> entries whose ``show`` is an ``Order``."""
+        raise NotImplementedError
+
+    def close(self) -> None:
+        self.bench.close()
+
+
+class StagedReel(Reel):
+    """A show whose pictures come from the bench."""
+    def __init__(self, shows: StagedShows, entry: Entry, query: dict):
+        super().__init__(shows, entry, "", 0, 0)
+        self.query, self.blanks, self._asked = query, [], None
+
+    @property
+    def rate(self) -> float:
+        """Pictures a second: the program says how many blanks of the television each one stands."""
+        return BLANKS * (len(self.blanks) - 1) / self.blanks[-1] if len(self.blanks) > 1 and self.blanks[-1] else 15.0
+
+    def _run(self) -> None:
+        bench = self.shows.bench
+        if self._stop:
+            return
+        number, mine = bench.ask(self.query), False
+        for kind, n, clock, w, h, data in bench.records():
+            if kind == b"B":
+                mine = n == number
+            if not mine:
+                continue
+            if kind == b"P":
+                self.blanks.append(clock)
+                self.frames.append((w, h, data))
+            elif kind == b"S":
+                self.steps.append((max(0, n - 1), None, data.decode()))
+            elif kind == b"X":
+                raise ValueError(data.decode().partition(": ")[2] or data.decode())
+            elif kind == b"E":
+                return
+            if self._stop:                                 # the next order ends it; what it still writes is passed over there
+                return
+
+    def frame(self, index: int, without=()) -> Image.Image:
+        w, h, data = self.frames[index]
+        return Image.frombytes("RGB", (w, h), zlib.decompress(data))
+
+    def save(self, path, scale: int = 1, without=(), every: int = 1, log=lambda done, all_: None) -> int:
+        return super().save(path, scale, without, every, log)
+
+
+AIMS = USUAL, "one opponent", "all opponents", "himself", "the whole party"
+
+
+class StagePage(ShowPage):
+    """``shows_of(game)`` gives the game's ``StagedShows``."""
+    SIZE = 320, 224
+    LAYERS = ()
+    SAVED = "every one"
+
+    def shows_of(self, game) -> StagedShows:
+        raise NotImplementedError
+
+    def _choices(self, top):
+        ttk.Label(top, text="Done by").pack(side="left")
+        self.by = tk.StringVar()
+        self.by_box = self._choice(top, self.by, [], 13)
+        ttk.Label(top, text="Aimed at").pack(side="left", padx=(8, 0))
+        self.aim = tk.StringVar(value=USUAL)
+        self._choice(top, self.aim, list(AIMS), 14)
+        ttk.Label(top, text="Battle").pack(side="left", padx=(8, 0))
+        self.formation = tk.StringVar()
+        self.formation_box = self._choice(top, self.formation, [], 34)
+        self.formation_box.bind("<<ComboboxSelected>>", lambda _e: self._other_battle())
+        self._battle = None
+
+    def _build(self):
+        super()._build()
+        self.steps.configure(displaycolumns=("what",))
+
+    def on_data_change(self):
+        game = self._find(self.EDITION)
+        if game is self._loaded[0] and game is not None:
+            return
+        self._loaded = game, game
+        self._close()
+        if self.shows is not None:
+            self.shows.close()
+        self.shows = self.entry = None
+        words = ""
+        if game is None:
+            words = self._missing()
+        elif not game.path.lower().endswith(".chd"):
+            words = "The battle program asks for places of the disc: load the disc itself (.chd), not a folder with its files."
+        else:
+            self.shows = self.shows_of(game)
+        self.note.config(text=words)
+        members, battles = (self.shows.members, self.shows.battles) if self.shows else ([], [])
+        self.by_box.configure(values=members)
+        self.by.set(members[0] if members else "")
+        self.formation_box.configure(values=battles)
+        self.formation.set(next((b for b in battles if int(b.split()[0]) == self.shows.first_battle), battles[0]) if battles else "")
+        self._battle = None
+        self._other_battle()
+
+    def _other_battle(self):
+        """The attacks of the opponents are those of the battle."""
+        battle = int(self.formation.get().split()[0]) if self.shows else None
+        if battle != self._battle or not self.shows:
+            self._battle = battle
+            groups = self._groups = self.shows.groups(battle) if self.shows else {}
+            kept = (self.entry.group, self.entry.label) if self.entry else None
+            self.group_box.configure(values=["Everything", *groups])
+            if self.group.get() not in groups:
+                self.group.set("Everything")
+            self._fill()
+            if kept:
+                self._open(next((e for e in groups.get(kept[0], ()) if e.label == kept[1]), None))
+
+    def _all_groups(self):
+        return self._groups
+
+    def _reel(self, entry):
+        shows, order, battle = self.shows, entry.show, self._battle
+        member = shows.members.index(self.by.get())
+        side = order.by is not None and order.by >= len(shows.party(member)) and entry.group == shows.THEIRS
+        user = order.by if side else 0
+        if not side and order.by is not None:
+            member = order.by
+        party = list(shows.party(member))
+        mine, theirs = list(range(len(party))), shows.opponents(battle)
+        if side:
+            mine, theirs = theirs, mine
+        aim = self.aim.get()
+        if aim == USUAL:
+            aim = ("all opponents" if order.several else "one opponent") if order.opponents else "the whole party" if order.several else "himself"
+        at = {"one opponent": theirs[:1], "all opponents": theirs, "himself": [user], "the whole party": mine}[aim]
+        return StagedReel(shows, entry, {"battle": battle, "party": party, "kind": order.kind, "number": order.number, "user": user, "at": at})
+
+    def _describe(self, done) -> str:
+        reel = self.reel
+        name = reel.entry.name or reel.entry.label
+        if reel.error:
+            return f"{name}: cannot be shown ({reel.error})."
+        if not reel.count:
+            return f"{name}: the battle is set up; the first time that takes some seconds ..."
+        return (f"{name}: {reel.count} pictures, {reel.seconds:.1f} s" + ("" if done else " so far")
+                + f". Shown by {self.shows.PROGRAM}: its figures, camera, light and numbers, painted as the console paints them.")
+
+    def destroy(self):
+        if self.shows is not None:
+            self.shows.close()
+        super().destroy()
