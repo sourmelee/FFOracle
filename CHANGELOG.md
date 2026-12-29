@@ -98,6 +98,14 @@ commit as the changelog entry.
   the PSP disc (1,196, the same number in English, French and Japanese); 177 of the cartridge's 235 scenes name the scripts of Advance and PSP that
   play them (by their words, or by the shop they open), and 31 shops are matched by their wares. Both modules now carry a table `texts`; the PSP one
   has the three languages.
+- **Final Fantasy III: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `c977108`, `ff3_module.py`): `ff3-famicom` from your Famicom cartridge, with the fan
+  translation's English beside the Japanese when its file or patch is loaded: 23 tables (10,098 rows; the 3D remake's numbers stand beside the game's), the 402 maps of the 58 places with walls
+  by the program's own rule of a step, people, events, exits and chests as tables, 231 monster pictures, the party's walking sheet for each job, 65 songs as MIDI. FFSeraph walks its first
+  map once its list of rules has this game's six names; the test program of 2026-12-29 answers "It needs a newer FFSeraph".
+- **The Tool Runner fills its fields from what you have loaded.** A tool can name the field of the Sources page that fills each of its options (`catalog.Tool.sources`): the module builders
+  and the Final Fantasy III concordance take the cartridge, disc, patch or game data that is loaded, and a field left empty last time is filled again. *Your files* has a new line, **Modules
+  folder (beside FFSeraph)**, which is `FFSeraph-modules-test/modules` beside FFOracle when that is there: the builders write each module into its own folder in it (`--modules`), and the
+  last lines of their output say how FFSeraph walks it. Final Fantasy V for Android is built from the `.obb` itself; no folder of extracted files is needed.
 - **Final Fantasy III, its versions matched** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `fffa472`, `ff3_concord.py`, `ff3_concord.json`): the fan translation, the DS game and
   the PSP disc in the numbers of the Japanese Famicom cartridge. The translation keeps every number. Of the 3D remake: 445 battles, 61 of 65 shops, 309 of 339 maps (told by what they
   hold and by their doors; songs and monsters, which the pairs were not made from, agree on 264 of 268 and 164 of 170 maps), 343 chests, 49 of 65 songs by melody, and the 54 scenes
@@ -146,6 +154,10 @@ commit as the changelog entry.
 - **Final Fantasy IX (PlayStation), Script Tools**: 32 orders and 12 values of the world map's scripts have names (weather, effects, sounds, the small map, the chocobo's call and so on).
 
 ### Changed
+- **The modules of Final Fantasy IV, V and VI could not be walked in FFSeraph; now they can** (FFSentinel `ef1d26d`). Three faults, found by running FFSeraph's branch `modules` on them: the builders
+  did not write the card FFSeraph reads (`ffseraph-game.txt`), so it found no module; the maps of the 16-dot games had squares of 16 dots, and FFSeraph's field walks 32 (every dot is doubled
+  now); and the sheets of Final Fantasy IV Advance were written with every colour see-through, a black map. All five modules now show their first map with the figure on it (run on Linux;
+  not run on Windows). **Build them again**: a module built before this has none of it.
 - **The modules of Final Fantasy IV, V and VI bring a bag** (FFSentinel `1f2569e`): the format's provider `items` reads the tables `bag` and `starting_bag` since the module of VII got its bag, and the
   builders of IV, V and VI now write them (every item has a place by its own number, 99 of one; what a new game holds is not read yet, so `starting_bag` has no row). All five modules pass the checker again.
 

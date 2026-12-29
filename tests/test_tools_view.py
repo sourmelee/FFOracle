@@ -40,7 +40,7 @@ IN_SCOPE = ([f'tools/{n}_oracle.py' for n in ARM_ORACLES]
                'ffd.shops.parser', 'ffd.animation.sheet_anim', 'ffd_obb_extractor.py',
                'toolkit:bake-ffsmith', 'toolkit:pack-obb',
                'ffsentinel:ff4-concord', 'ffsentinel:ff4-module', 'ffsentinel:module-check', 'tools/ff7_module.py', 'tools/ffd_module.py',
-               'ffsentinel:ff5-concord', 'ffsentinel:ff5-module', 'ffsentinel:ff3-concord', 'ffsentinel:ff6-concord', 'ffsentinel:ff6-module', 'ffsentinel:pr-concord'])
+               'ffsentinel:ff5-concord', 'ffsentinel:ff5-module', 'ffsentinel:ff3-concord', 'ffsentinel:ff3-module', 'ffsentinel:ff6-concord', 'ffsentinel:ff6-module', 'ffsentinel:pr-concord'])
 
 
 class TestCatalog(unittest.TestCase):
@@ -149,6 +149,24 @@ class TestIntrospect(unittest.TestCase):
         argv, errors = F.build_argv(C.PACK_SPEC, {'in_folder': 'in', 'out_obb': 'x.obb'})
         self.assertEqual(argv, ['in', 'x.obb'])
         self.assertEqual(F.output_paths(C.PACK_SPEC, {'in_folder': 'in', 'out_obb': 'x.obb'}), ['x.obb'])
+
+    def test_fields_fill_from_the_sources_page(self):
+        with tempfile.TemporaryDirectory() as td:
+            rom = os.path.join(td, 'game.gba'); open(rom, 'wb').close()
+            loaded = {('title', 'ff5-gba'): rom, ('title', 'ff5-android'): rom, ('patch', 'ff3-nes'): rom}
+            get = lambda kind, key: loaded.get((kind, key), '')
+            tools = C.by_key(C.discover())
+            five, three = tools['ffsentinel:ff5-module'], tools['ffsentinel:ff3-module']
+            field = lambda dest, path=None: F.Field(dest=dest, option='--' + dest, kind='text', default=None, help='', required=False, choices=None, nargs=None, action='Store', path=path)
+            self.assertEqual(F.source_value(field('gba'), five.sources, get), rom)
+            self.assertEqual(F.source_value(field('android', 'file'), five.sources, get), rom)   # the .obb itself is read
+            self.assertEqual(F.source_value(field('android', 'dir'), five.sources, get), '')     # a field that wants a folder takes no file
+            self.assertEqual(F.source_value(field('english'), three.sources, get), rom)           # the patch loaded for the cartridge
+            self.assertEqual(F.source_value(field('nes'), three.sources, get), '')                # nothing loaded: left empty
+            self.assertEqual(F.source_value(field('out'), five.sources, get), '')
+            s = Settings({'modules': td})
+            self.assertEqual(F.hint_value(field('modules', 'dir'), s.path, eager=False), td)      # the modules folder of Your files
+            self.assertEqual(tools['tools/ff7_module.py'].module_id, 'ff7')
 
     def test_path_hints(self):
         paths = {'boot': '/d/boot_data.dat', 'efc': '/d/btlefc_sp.dat', 'msd': '/d/sm.msd',

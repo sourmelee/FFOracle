@@ -24,6 +24,7 @@ PATHS = (
     ('main_obb', 'main.obb', 'file', None, PROJECT / 'Android' / 'main.obb'),
     ('jar', 'Mobile jar', 'file', None, PROJECT / 'Mobile' / 'Final_Fantasy_Legends.jar'),
     ('java', 'Java (JDK 11+)', 'file', 'FFD_JAVA', None),
+    ('modules', 'Modules folder (beside FFSeraph)', 'dir', None, PROJECT / 'FFSeraph-modules-test' / 'modules'),
 )
 PATH_INFO = {k: (label, kind, env, default) for k, label, kind, env, default in PATHS}
 

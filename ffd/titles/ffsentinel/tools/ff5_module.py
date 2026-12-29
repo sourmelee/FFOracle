@@ -182,8 +182,9 @@ class Builder:
             for v in mine:
                 t = number[v] % 256
                 for y in range(16): rows[t // 16 * 16 + y][t % 16 * 16:t % 16 * 16 + 16] = c.rows[v // 16 * 16 + y][v % 16 * 16:v % 16 * 16 + 16]
-            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 256, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); sheets.append('%s-%d' % (name, k + 1))
-        return {'map': name, 'size': [64, 64], 'dots': 16, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number[t[y * 64 + x]] for x in range(64)] for y in range(64)]} for t in layers],
+            rows = [bytes(v for v in row for _ in (0, 1)) for row in rows for _ in (0, 1)]                      # each dot doubled: FFSeraph's field walks squares of 32
+            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 512, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); sheets.append('%s-%d' % (name, k + 1))
+        return {'map': name, 'size': [64, 64], 'dots': 32, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number[t[y * 64 + x]] for x in range(64)] for y in range(64)]} for t in layers],
                 'walls': walls, 'start': dict(zip(('y', 'x'), min((abs(x - 32) + abs(y - 32), y, x) for y in range(64) for x in range(64) if walls[y][x] == '.')[1:]), facing='down')}
 
     def walker(self, who):
@@ -260,11 +261,12 @@ class Builder:
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
             _m, tables = module_check.load(out)
             with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(_m))   # the card FFSeraph reads
             made['packed'] = os.path.getsize(d('tables.ffmd'))
         return made
 
 
-def sheet(path):
+def sheet(path, dots=16):
     """The lines of a PNG with a palette, as numbers of colours."""
     import zlib
     with open(path, 'rb') as f: b = f.read()
@@ -273,7 +275,11 @@ def sheet(path):
         n, t = struct.unpack('>I4s', b[p:p + 8]); c = b[p + 8:p + 8 + n]; p += 12 + n
         if t == b'IHDR': w, h = struct.unpack('>II', c[:8])
         if t == b'IDAT': data += c
-    raw = zlib.decompress(data); return [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
+    raw = zlib.decompress(data); rows = [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
+    if dots == 32:                                             # written with each dot doubled: the same picture at half the size, or nothing if a dot was not doubled
+        if any(rows[y] != rows[y + 1] or rows[y][0::2] != rows[y][1::2] for y in range(0, h, 2)): return [b'' for _ in range(h // 2)]
+        rows = [rows[y][0::2] for y in range(0, h, 2)]
+    return rows
 
 
 def redrawn(folder, rom, every=8):
@@ -286,7 +292,7 @@ def redrawn(folder, rom, every=8):
         path = os.path.join(folder, 'maps', row['map'] + '.json')
         if not row['map'] or not os.path.isfile(path) or m % every: continue
         with open(path, encoding='utf-8') as f: d = json.load(f)
-        sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png')) for x in d['sheets']]; c, _pal = r.tileset(m)
+        sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png'), d['dots']) for x in d['sheets']]; c, _pal = r.tileset(m)
         for layer, plane in zip(d['layers'], b.planes(m)):
             ok = True
             for y in range(64):
@@ -325,38 +331,46 @@ def check(rom, android=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--root'); ap.add_argument('--gba'); ap.add_argument('--android', help='the folder with the files taken out of the obb'); ap.add_argument('--look', choices=('advance', 'android'), default='advance')
+    ap.add_argument('--root'); ap.add_argument('--gba'); ap.add_argument('--android', help='the game data: the .obb itself, or a folder with the files taken out of it'); ap.add_argument('--look', choices=('advance', 'android'), default='advance')
     ap.add_argument('--out'); ap.add_argument('--only', default=','.join(KINDS))
+    ap.add_argument('--modules', help='instead of --out: the folder that holds your modules (such as FFSeraph-modules-test/modules); the module is written into its own folder there')
     for x in ('plan', 'check'): ap.add_argument('--' + x, action='store_true')
     a = ap.parse_args()
+    if a.modules and not a.out: a.out = os.path.join(a.modules, 'ff5-android' if a.look == 'android' else 'ff5-advance')
     if a.plan: print(PLAN); return 0
     rom = a.gba or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff5', 'gba', '*.gba')))), None)
     if not rom and a.look != 'android': ap.error('Final Fantasy V Advance is needed: --gba ROM or --root ROOT')
     android = None
     if a.look == 'android':
+        import ff5_android_module
         android = a.android or os.path.join(a.root or '', 'Analysis', 'ff5', 'android', 'extracted_obb', 'ffv', 'raw')
-        if not os.path.isfile(os.path.join(android, 'mpkh0.dat')): ap.error('the files of the Android game are needed: --android FOLDER or --root ROOT')
+        if not a.android and not os.path.isdir(android): android = next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff5', 'android', '*.obb')))), android)
+        if os.path.isfile(android): android = ff5_android_module.folder_of(android)          # the .obb itself: unpacked into a folder that is thrown away afterwards
+        if not os.path.isfile(os.path.join(android, 'mpkh0.dat')): ap.error('the files of the Android game are needed: --android OBB or FOLDER, or --root ROOT')
     if a.check:
         bad = 0
         for what, ok, said in check(rom, android): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
         return 1 if bad else 0
     if android and not a.plan:                                 # the module of Android is built from Android alone
         import ff5_android_module
-        if not a.out: ap.error('--out DIR/modules/ff5-android is needed')
+        if not a.out: ap.error('--out DIR/modules/ff5-android, or --modules DIR/modules, is needed')
         inside = os.path.abspath(a.out)
         while inside != os.path.dirname(inside):
             if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
             inside = os.path.dirname(inside)
         for k, v in ff5_android_module.Android(android).write(a.out, [k for k in a.only.split(',') if k in ff5_android_module.KINDS] if a.only != ','.join(KINDS) else list(ff5_android_module.KINDS)).items(): print('%-20s %d' % (k, v))
+        print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
         return 0
-    if not a.out: ap.error('--out DIR/modules/ff5-advance or DIR/modules/ff5-android is needed')
+    if not a.out: ap.error('--out DIR/modules/ff5-advance or DIR/modules/ff5-android, or --modules DIR/modules, is needed')
     inside = os.path.abspath(a.out)
     while inside != os.path.dirname(inside):
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     only = [k for k in a.only.split(',') if k in KINDS]
     walls = a.android or os.path.join(a.root or '', 'Analysis', 'ff5', 'android', 'extracted_obb', 'ffv', 'raw')
+    if os.path.isfile(walls): import ff5_android_module; walls = ff5_android_module.folder_of(walls)
     for k, v in Builder(rom, walls if os.path.isfile(os.path.join(walls, 'mpkh0.dat')) else None).write(a.out, only).items(): print('%-30s %d' % (k, v))
+    print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
     return 0
 
 

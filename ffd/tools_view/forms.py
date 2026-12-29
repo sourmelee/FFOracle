@@ -17,15 +17,15 @@ SKIP = {'Help', 'Version', 'SubParsers'}
 
 #: option names that are paths, by what they hold
 FILE_DESTS = {'so', 'boot', 'bsc', 'form', 'msd', 'efc', 'anm', 'jar', 'corpus', 'cases_file'}
-DIR_DESTS = {'proper', 'raw_dir', 'sp_dir', 'ffsmith', 'ffseraph', 'ffseraph_base', 'out_dir'}
+DIR_DESTS = {'proper', 'raw_dir', 'sp_dir', 'ffsmith', 'ffseraph', 'ffseraph_base', 'out_dir', 'modules'}
 SAVE_DESTS = {'out', 'output', 'o', 'json', 'write_specs', 'export'}
 
 #: dest -> settings key whose path pre-fills an empty field
 HINTS = {'so': 'so', 'boot': 'boot', 'bsc': 'bsc', 'form': 'form', 'msd': 'msd', 'efc': 'efc',
-         'anm': 'anm', 'jar': 'jar', 'proper': 'proper_obb'}
+         'anm': 'anm', 'jar': 'jar', 'proper': 'proper_obb', 'modules': 'modules'}
 #: inputs that only add names / locate a program: pre-filling them never changes what a run does
 #: (an oracle's optional --boot / --bsc / --efc / --anm switch it from synthetic to retail data)
-SAFE_HINTS = {'msd', 'form', 'jar', 'so'}
+SAFE_HINTS = {'msd', 'form', 'jar', 'so', 'modules'}
 
 
 @dataclass
@@ -145,6 +145,20 @@ def hint_value(f: Field, path_of, eager: bool = True) -> str:
     if not (eager or f.required or bare or f.dest in SAFE_HINTS):
         return ''
     return path_of(key) or ''
+
+
+def source_value(f: Field, sources: Dict[str, str], loaded) -> str:
+    """The path of the file loaded on the Sources page that fills ``f``, else ''.
+
+    ``sources`` is a tool's own list (``catalog.Tool.sources``): option -> the field of the Sources page, written ``kind:key``
+    (``title:ff6-gba``, ``patch:ff3-nes``, ``archive:obb``); several, with ``|`` between, are tried in turn. ``loaded(kind, key)``
+    gives the path loaded there or ''. A field that wants a folder takes a folder only, one that wants a file takes either."""
+    for name in (sources.get(f.dest) or '').split('|'):
+        kind, _, key = name.partition(':')
+        path = loaded(kind, key) if key else ''
+        if path and (f.path != 'dir' or os.path.isdir(path)):
+            return path
+    return ''
 
 
 def _tokens(text: str) -> List[str]:

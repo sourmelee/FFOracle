@@ -8,6 +8,7 @@ click (after confirmation), the user's own files are pointed to under *Your file
 """
 from __future__ import annotations
 
+import os
 from typing import Dict, Optional
 
 from ..gui_stub import tk, ttk, messagebox
@@ -277,8 +278,25 @@ class ToolRunnerTab(TabBase):
             self._update_preview()
         self.run_btn.configure(state='normal')
 
+    def _loaded(self, kind, key):
+        """The path loaded in a field of the Sources page, '' when nothing is."""
+        try:
+            from ..files_io import sources as S
+            st = S.state(_data_of(self.app), S.BY_KEY[kind, key])
+            return st.path if st is not None and st.path else ''
+        except Exception:                              # no such field, or a headless test without loaded data
+            return ''
+
     def _hint(self, f):
-        eager = self.cur is not None and self.cur.group in ('Analyzers', 'Bake & packaging')
+        t = self.cur
+        if t is not None and t.sources:                # what is loaded on the Sources page comes first
+            v = F.source_value(f, t.sources, self._loaded)
+            if v:
+                return v
+        if t is not None and t.module_id and f.dest == 'out':
+            folder = self.settings.path('modules')     # a builder with --out: the module's own folder in the modules folder
+            return os.path.join(folder, t.module_id) if folder else ''
+        eager = t is not None and t.group in ('Analyzers', 'Bake & packaging')
         return F.hint_value(f, self.settings.path, eager)
 
     def _subrow_show(self):

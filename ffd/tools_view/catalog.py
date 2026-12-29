@@ -21,6 +21,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from .deps import ARM, JVM
 from .settings import PY_DIR, python_exe
 
+RUN = (' The fields fill themselves from what you have loaded on the Sources page and from the Modules folder under '
+       'Your files; the last lines of the output say how FFSeraph walks the module.')
+
 GROUPS = ('Bake & packaging', 'Analyzers', 'Oracles (ARM)', 'Oracle (Mobile JVM)', 'Verification', 'Versions and modules',
           'Other tools')
 
@@ -41,6 +44,8 @@ class Tool:
     spec: Optional[dict] = None                # hand-written spec (tools without argparse)
     prefix: Tuple[str, ...] = ()               # argv placed before the form's
     notes: str = ''
+    sources: Dict[str, str] = field(default_factory=dict)   # option -> the field of the Sources page that fills it (forms.source_value)
+    module_id: str = ''                        # a builder of a game module with --out: the module's own folder name, put after the modules folder
 
     def deps_for(self, sub: Optional[str]) -> Tuple[str, ...]:
         return self.sub_deps.get(sub, self.deps) if sub else self.deps
@@ -301,7 +306,8 @@ TOOLS: List[Tool] = [
                '--summary and --of read the stored pairs and need no game file (--of maps 114; '
                '--of maps t01_04 --from nds-usa); --check rebuilds them from your files (--root with '
                'Analysis/ff3 below it, or --nes --english --nds --psp); --place t01 shows the maps of one '
-               'place on both sides with what tells them.'),
+               'place on both sides with what tells them.',
+         sources={'nes': 'title:ff3-nes', 'english': 'patch:ff3-nes', 'nds': 'title:ff3-nds', 'psp': 'title:ff3-psp'}),
     Tool('ffsentinel:ff6-concord', 'Final Fantasy VI: a number in every version', 'Versions and modules',
          'Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of the '
          'American cartridge, the PlayStation disc, Advance and Android is which of the Japanese cartridge, '
@@ -316,31 +322,46 @@ TOOLS: List[Tool] = [
          "Tables, maps with walls, what stands on them, pictures and songs of your Final Fantasy VI Advance "
          "as a module/1 folder for FFSeraph's second core.",
          'ffd/titles/ffsentinel/tools/ff6_module.py',
-         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
-               'modules/ff6-advance beside FFSeraph: the module is your game and stays on your machine '
-               '(about 20 seconds, 39 MB). --gba, or Analysis/ff6/gba below --root.'),
+         notes='--plan prints the recipe. --modules is the folder that holds your modules (the module is '
+               'written into ff6-advance there); --out names the module\'s folder itself. Either lies outside '
+               'every repository: the module is your game and stays on your machine (about 20 seconds, '
+               '41 MB). --gba, or Analysis/ff6/gba below --root.' + RUN,
+         sources={'gba': 'title:ff6-gba'}),
+    Tool('ffsentinel:ff3-module', 'Final Fantasy III: build a game module', 'Versions and modules',
+         "Your Famicom cartridge as a module/1 folder for FFSeraph's second core: tables with the 3D "
+         "remake's numbers beside the game's, the 402 maps of the 58 places with walls, what stands on "
+         'them, pictures, songs as MIDI, Japanese and, with the fan translation, English.',
+         'ffd/titles/ffsentinel/tools/ff3_module.py',
+         notes='--plan prints the recipe. --nes is the Japanese cartridge, --english the fan translation '
+               '(the translated file, or its patch as .ips or .zip); or Analysis/ff3/nes below --root. '
+               '--modules is the folder that holds your modules (the module is written into ff3-famicom '
+               'there); 17 seconds, 14 MB. FFSeraph walks its first map once its list of rules has the six '
+               'names of this game; the test program of 2026-12-29 answers "It needs a newer FFSeraph".' + RUN,
+         sources={'nes': 'title:ff3-nes', 'english': 'patch:ff3-nes'}),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
          "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "
          'Android alone: its tables, its maps as they are with walls, pictures, songs as Ogg and twelve '
          'languages. Without it: the same from your Final Fantasy V Advance, in the cartridge\'s pixels.',
          'ffd/titles/ffsentinel/tools/ff5_module.py',
-         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
-               'modules/ff5-android or modules/ff5-advance beside FFSeraph: the module is your game and '
-               'stays on your machine. Android: --android FOLDER (the files taken out of the obb) or '
-               'Analysis/ff5/android/extracted_obb/ffv/raw below --root; about a minute, 146 MB. '
+         notes='--plan prints the recipe. --modules is the folder that holds your modules (the module is '
+               'written into ff5-android or ff5-advance there); --out names the module\'s folder itself. '
+               'The module is your game and stays on your machine. Android: --android takes the .obb itself '
+               'or a folder of the files taken out of it; about a minute, 146 MB. '
                'Advance: --gba or Analysis/ff5/gba; 20 seconds, 37 MB. Its own walls are not read yet: with '
                'the Android game beside it (--android, or below --root) Android\'s walls are laid on the '
-               'maps both versions have, otherwise every square is free.'),
+               'maps both versions have, otherwise every square is free.' + RUN,
+         sources={'gba': 'title:ff5-gba', 'android': 'title:ff5-android'}),
     Tool('ffsentinel:ff4-module', 'Final Fantasy IV: build a game module', 'Versions and modules',
          'Tables, pictures and songs of your Final Fantasy IV Advance as a module/1 folder for '
          "FFSeraph's second core, under the game's own names; with --look psp the same numbers, "
          'seen and heard as on your PSP disc.',
          'ffd/titles/ffsentinel/tools/ff4_module.py',
-         notes='--plan prints the recipe. --out takes a folder outside every repository, such as '
-               'modules/ff4-advance or modules/ff4-psp beside FFSeraph: the module is your game and '
-               'stays on your machine. --look psp reads the PSP disc as well (--psp, or Analysis/ff4/psp '
-               'below --root) and turns both sets of its songs into Ogg when ffmpeg is on the PATH '
-               '(about two minutes). Maps, scenes and texts are not built yet.'),
+         notes='--plan prints the recipe. --modules is the folder that holds your modules (the module is '
+               'written into ff4-advance or ff4-psp there); --out names the module\'s folder itself. The '
+               'module is your game and stays on your machine. --look psp reads the PSP disc as well (--psp, '
+               'or Analysis/ff4/psp below --root) and turns both sets of its songs into Ogg when ffmpeg is on '
+               'the PATH (about two minutes). Scenes are not built yet.' + RUN,
+         sources={'gba': 'title:ff4-gba', 'psp': 'title:ff4-psp'}),
     Tool('tools/ffd_module.py', 'Final Fantasy Dimensions: build a game module', 'Versions and modules',
          "Your Android game as a module/1 folder for FFSeraph's second core, beside FFSeraph's own rules "
          'of the game: the twelve record tables of boot_data.dat a field a column, what each character '
@@ -351,7 +372,8 @@ TOOLS: List[Tool] = [
                'files (Android/raw_obb, proper_obb). --out takes a folder outside every repository, such as '
                'modules/ffd beside FFSeraph: the module is your game and stays on your machine. --maps: '
                'start (the house the module begins in; the default), all, or names with commas. Maps whose '
-               'layers wrap are not written, and what the format cannot say yet is counted, not guessed.'),
+               'layers wrap are not written, and what the format cannot say yet is counted, not guessed.',
+         sources={'android': 'archive:obb'}, module_id='ffd'),
     Tool('tools/ff7_module.py', 'Final Fantasy VII: build a game module', 'Versions and modules',
          'The module ff7 for FFSeraph\'s second core from your Record Keeper dump, under the game\'s own '
          'names: the maps of the recipe with their sheets of tiles and walls, the walking figures and, '
@@ -363,7 +385,8 @@ TOOLS: List[Tool] = [
                'quarter of a minute. --disc is your PlayStation disc (USA), an image or its folder of '
                'files: characters, curves of growth, commands, attacks, items, weapons, armour, accessories '
                'and Materia are written as tables, which the rules the module names read. Monsters, battles, '
-               'shops and texts are not built yet.'),
+               'shops and texts are not built yet.',
+         sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff7-psx'}, module_id='ff7'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
          'ffd/titles/ffsentinel/tools/module_check.py',

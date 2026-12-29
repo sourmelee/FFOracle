@@ -232,10 +232,12 @@ class Builder:
                     t = (e & 0x3FF) - 0x200
                     if 0 <= t < len(tiles): q.tile(tiles[t], (i & 1) * 8, (i >> 1) * 8, (e >> 12) * 16, e & 0x400, e & 0x800)
                 for y in range(16): c.rows[t0 // 16 * 16 + y][t0 % 16 * 16:t0 % 16 * 16 + 16] = q.rows[y]
-            M.save(tilesets, '%s-%d.png' % (name, k + 1), c, pal); sheets.append('%s-%d' % (name, k + 1))
+            big = M.Picture(512, 2 * len(c.rows))                                    # each dot doubled: FFSeraph's field walks squares of 32
+            for y, row in enumerate(c.rows): line = bytes(v for v in row for _ in (0, 1)); big.rows[2 * y][:] = line; big.rows[2 * y + 1][:] = line
+            M.save(tilesets, '%s-%d.png' % (name, k + 1), big, pal); sheets.append('%s-%d' % (name, k + 1))
         rows, start = self.walls(F[0] if F else None, w, n)
         if start is None: return None
-        return {'map': name, 'size': [w, n], 'dots': 16, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number.get(layer[y * w + x], 0) for x in range(w)] for y in range(n)]} for layer in layers],
+        return {'map': name, 'size': [w, n], 'dots': 32, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number.get(layer[y * w + x], 0) for x in range(w)] for y in range(n)]} for layer in layers],
                 'walls': rows, 'start': {'x': start[0], 'y': start[1], 'facing': 'down'}}
 
     def map_psp(self, scenes, file, own, name, tilesets):
@@ -427,6 +429,7 @@ class Builder:
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
             m, tables = module_check.load(out)
             with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(m))   # the card FFSeraph reads
             made['packed'] = os.path.getsize(d('tables.ffmd'))
         return made
 
@@ -434,21 +437,25 @@ class Builder:
 def redrawn(folder, rom, every=8):
     """(maps equal, maps tried): every `every`th map of the Advance module drawn again from its own files (sheets, planes) against the reader's picture of that map."""
     import struct as S, zlib, ff4_gba_media as M
-    def sheet(path):
+    def sheet(path, dots=16):
         with open(path, 'rb') as f: b = f.read()
         p = 8; d = b''
         while p < len(b):
             n, t = S.unpack('>I4s', b[p:p + 8]); c = b[p + 8:p + 8 + n]; p += 12 + n
             if t == b'IHDR': w, h = S.unpack('>II', c[:8])
             if t == b'IDAT': d += c
-        raw = zlib.decompress(d); return [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
+        raw = zlib.decompress(d); rows = [raw[y * (w + 1) + 1:(y + 1) * (w + 1)] for y in range(h)]
+        if dots == 32:                                             # written with each dot doubled: the same picture at half the size, or nothing if a dot was not doubled
+            if any(rows[y] != rows[y + 1] or rows[y][0::2] != rows[y][1::2] for y in range(0, h, 2)): return [b'' for _ in range(h // 2)]
+            rows = [rows[y][0::2] for y in range(0, h, 2)]
+        return rows
     r = M.Media(rom); same = tried = 0
     with open(os.path.join(folder, 'tables', 'maps.json'), encoding='utf-8') as f: rows = json.load(f)['rows']
     for m, row in enumerate(rows):
         path = os.path.join(folder, 'maps', row['map'] + '.json')
         if not row['map'] or not os.path.isfile(path) or m % every: continue
         with open(path, encoding='utf-8') as f: d = json.load(f)
-        w, h = d['size']; sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png')) for x in d['sheets']]; out = [bytearray(16 * w) for _ in range(16 * h)]
+        w, h = d['size']; sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png'), d['dots']) for x in d['sheets']]; out = [bytearray(16 * w) for _ in range(16 * h)]
         for layer in d['layers']:
             for y in range(h):
                 for x in range(w):
@@ -468,11 +475,16 @@ def check(rom, psp=None):
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom, psp); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out)
         again = None if psp else redrawn(out, rom)
+        seen = True                                                   # a sheet whose every colour is see-through draws nothing: one sheet is asked
+        if not psp:
+            one = next(os.path.join(out, 'tilesets', f) for f in sorted(os.listdir(os.path.join(out, 'tilesets'))))
+            with open(one, 'rb') as f: raw = f.read()
+            at = raw.find(b'tRNS'); seen = at < 0 or any(raw[at + 4:at + 4 + int.from_bytes(raw[at - 4:at], 'big')])
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'texts')}
         names = b.named('monsters', 283)
-    return [('the checker of the format finds nothing wrong with the module', True, made),
+    return [('the checker of the format finds nothing wrong with the module; its sheets have colours one sees', seen, made),
             ('the packed tables read back the same', back is True, len(packed)),
             ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15, 'bag': 1, 'starting_bag': 0}, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1214}, lead),
@@ -484,8 +496,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root'); ap.add_argument('--gba'); ap.add_argument('--psp', help='the PSP disc (.chd) or the folder with PAC0.BIN and PAC1.BIN'); ap.add_argument('--look', choices=('advance', 'psp'), default='advance')
     ap.add_argument('--out'); ap.add_argument('--only', default=','.join(KINDS))
+    ap.add_argument('--modules', help='instead of --out: the folder that holds your modules (such as FFSeraph-modules-test/modules); the module is written into its own folder there')
     for x in ('plan', 'check'): ap.add_argument('--' + x, action='store_true')
     a = ap.parse_args()
+    if a.modules and not a.out: a.out = os.path.join(a.modules, 'ff4-psp' if a.look == 'psp' else 'ff4-advance')
     if a.plan: print(PLAN); return 0
     rom = a.gba or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff4', 'gba', '*.gba')))), None)
     if not rom: ap.error('Final Fantasy IV Advance is needed: --gba ROM or --root ROOT')
@@ -497,13 +511,14 @@ def main():
         bad = 0
         for what, ok, said in check(rom, psp): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
         return 1 if bad else 0
-    if not a.out: ap.error('--out DIR/modules/ff4-advance or DIR/modules/ff4-psp is needed')
+    if not a.out: ap.error('--out DIR/modules/ff4-advance or DIR/modules/ff4-psp, or --modules DIR/modules, is needed')
     inside = os.path.abspath(a.out)
     while inside != os.path.dirname(inside):
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     only = [k for k in a.only.split(',') if k in KINDS]
     for k, v in Builder(rom, psp).write(a.out, only).items(): print('%-10s %d' % (k, v))
+    print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
     return 0
 
 

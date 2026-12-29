@@ -37,6 +37,17 @@ RECORDS = {'monsters': ('monsters', 12, 'monsters'), 'items': ('items', 6, 'item
 FIGURE = 56                                                   # a cell of a walking figure; row 0 of a sheet: three pictures down, three up, three to the left
 
 
+def folder_of(path):
+    """The folder with the game's files: `path` itself when it is one, else the .obb unpacked (tools/onepack.py) into a folder of its own that is
+    thrown away when the program ends. The archive is only read."""
+    if os.path.isdir(path): return path
+    import atexit, shutil, tempfile, onepack
+    _head, entries, b = onepack.read(path); tmp = tempfile.mkdtemp(prefix='ff5-android-'); atexit.register(shutil.rmtree, tmp, True)
+    for e in entries:
+        with open(os.path.join(tmp, os.path.basename(e['name'])), 'wb') as f: f.write(b[e['start']:e['start'] + e['size']])
+    return tmp
+
+
 class Android:
     def __init__(self, folder):
         import ff5_concord, boot_schema, msd
@@ -304,6 +315,7 @@ class Android:
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
             _m, tables = module_check.load(out)
             with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(_m))   # the card FFSeraph reads
             made['packed'] = os.path.getsize(d('tables.ffmd'))
         return made
 

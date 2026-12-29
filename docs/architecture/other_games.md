@@ -424,6 +424,11 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**Final Fantasy III as a game module** (`ff3_module.py`, FFSentinel's `ff3-module.md`): `ff3-famicom`, built from the Famicom cartridge, the remake's numbers in a column beside [HIGH: built, checker
+passes, walked in FFSeraph on Linux with its six provider names added]. Walls by the program's rule of a step [HIGH for the rule; the two heights of a map are left out]. Test: `TestModuleOfIII`
+(needs `FF3_NES_ROM`). **The builders of IV, V, VI and III write the card FFSeraph reads and maps with squares of 32 dots**; the Tool Runner fills their fields from the Sources page
+(`Tool.sources`, `forms.source_value`) and from the Modules folder of *Your files*.
+
 **Final Fantasy III: its versions matched** (`ff3_concord.py`, `ff3_concord.json`, FFSentinel's `ff3-concord.md`): the lead is the Japanese Famicom cartridge. The fan translation keeps every number [HIGH:
 compared row for row]. The 3D remake (DS, PSP) is another game on the same story: battles by the kinds of monsters, shops by place and goods [HIGH], maps by what they hold and by their doors
 [MEDIUM; songs and monsters agree as outside witnesses], chests, songs by melody, scenes by their deeds [MEDIUM]. Messages are not paired. Test: `TestFinalFantasyIII` (needs no game file).

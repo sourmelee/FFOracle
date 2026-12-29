@@ -97,7 +97,7 @@ class FormFrame(ttk.Frame):
                          width=max(12, min(40, max((len(x) for x in vals), default=8) + 2))
                          ).grid(row=r, column=1, sticky='w')
         else:
-            if start is None and hint is not None:
+            if (start is None or start == '') and hint is not None:   # nothing typed, or left empty last time
                 start = hint(f) or None
             v = tk.StringVar(value='' if start is None else str(start))
             ttk.Label(self, text=label).grid(row=r, column=0, sticky='w', padx=(0, 6))

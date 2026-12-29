@@ -161,7 +161,7 @@ class TestMelodies(unittest.TestCase):
 class TestOffered(unittest.TestCase):
     def test_the_tools_page_reads_their_options(self):
         tools = C.by_key(C.discover())
-        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
+        for key, option in (('ffsentinel:ff4-concord', 'summary'), ('ffsentinel:ff3-concord', 'summary'), ('ffsentinel:ff4-module', 'plan'), ('ffsentinel:ff5-module', 'plan'), ('ffsentinel:ff6-module', 'plan'), ('ffsentinel:ff3-module', 'plan'), ('ffsentinel:module-check', 'self_test')):
             self.assertTrue(tools[key].available(), key)
             spec = I.describe(tools[key].script_path())
             self.assertIn(option, str(spec), key)
@@ -280,6 +280,17 @@ class TestModuleOfVI(unittest.TestCase):
         import ff6_module
         lines = ff6_module.check(os.environ['FF6_GBA_ROM'])
         self.assertEqual(len(lines), 6)                                         # the sixth: walls, and what witnesses them
+        for what, ok, said in lines:
+            self.assertTrue(ok, (what, said))
+
+
+
+@unittest.skipUnless(os.path.isfile(os.environ.get('FF3_NES_ROM', '')), 'needs FF3_NES_ROM (and FF3_ENGLISH for the fan translation)')
+class TestModuleOfIII(unittest.TestCase):
+    def test_the_module_passes_the_format_and_has_walls_and_the_card(self):
+        import ff3_module
+        lines = ff3_module.check(os.environ['FF3_NES_ROM'], os.environ.get('FF3_ENGLISH') or None)
+        self.assertEqual(len(lines), 6)
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 

@@ -182,7 +182,7 @@ def sheet(path, items, columns, back=(40, 40, 56)):
 
 
 def save(folder, name, c, pal, clear=True):
-    os.makedirs(folder, exist_ok=True); png(os.path.join(folder, name), c.w, c.h, c.rows, pal + [(0, 0, 0)] * (256 - len(pal)), clear)
+    os.makedirs(folder, exist_ok=True); png(os.path.join(folder, name), c.w, c.h, c.rows, pal + [(0, 0, 0)] * (256 - len(pal)), 16 if clear else False)   # the first colour of each row of sixteen shows what lies behind
 
 
 def checks(r):

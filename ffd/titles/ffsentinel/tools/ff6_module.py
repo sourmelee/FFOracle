@@ -152,11 +152,12 @@ class Builder:
             for (which, t), n in mine:
                 n %= 256; c = sheets[which]
                 for y in range(16): rows[n // 16 * 16 + y][n % 16 * 16:n % 16 * 16 + 16] = c.rows[t // 16 * 16 + y][t % 16 * 16:t % 16 * 16 + 16]
-            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 256, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); names.append('%s-%d' % (name, k + 1))
+            rows = [bytes(v for v in row for _ in (0, 1)) for row in rows for _ in (0, 1)]                      # each dot doubled: FFSeraph's field walks squares of 32
+            S.png(os.path.join(tilesets, '%s-%d.png' % (name, k + 1)), 512, len(rows), rows, list(pal) + [(0, 0, 0)] * (256 - len(pal)), 16); names.append('%s-%d' % (name, k + 1))
         first = planes[-1][0]; walls = self.walls(m, w, h, first)
         if not any('.' in line for line in walls): walls = ['.' * w] * h
         y0, x0 = min((abs(x - w // 2) + abs(y - h // 2), y, x) for y in range(h) for x in range(w) if walls[y][x] == '.')[1:]
-        return {'map': name, 'size': [w, h], 'dots': 16, 'sheets': names, 'layers': [{'under': True, 'tiles': [[number[(which, tiles[y * w + x])] for x in range(w)] for y in range(h)]} for tiles, which in planes],
+        return {'map': name, 'size': [w, h], 'dots': 32, 'sheets': names, 'layers': [{'under': True, 'tiles': [[number[(which, tiles[y * w + x])] for x in range(w)] for y in range(h)]} for tiles, which in planes],
                 'walls': walls, 'start': {'x': x0, 'y': y0, 'facing': 'down'}}
 
     def walker(self, who):
@@ -227,6 +228,7 @@ class Builder:
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
             _m, tables = module_check.load(out)
             with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
+            with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(_m))   # the card FFSeraph reads
             made['packed'] = os.path.getsize(d('tables.ffmd'))
         return made
 
@@ -267,8 +269,10 @@ def check(rom):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root'); ap.add_argument('--gba'); ap.add_argument('--out'); ap.add_argument('--only', default=','.join(KINDS))
+    ap.add_argument('--modules', help='instead of --out: the folder that holds your modules (such as FFSeraph-modules-test/modules); the module is written into its own folder there')
     for x in ('plan', 'check'): ap.add_argument('--' + x, action='store_true')
     a = ap.parse_args()
+    if a.modules and not a.out: a.out = os.path.join(a.modules, 'ff6-advance')
     if a.plan: print(PLAN); return 0
     rom = a.gba or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff6', 'gba', '*.gba')))), None)
     if not rom: ap.error('Final Fantasy VI Advance is needed: --gba ROM or --root ROOT')
@@ -276,12 +280,13 @@ def main():
         bad = 0
         for what, ok, said in check(rom): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
         return 1 if bad else 0
-    if not a.out: ap.error('--out DIR/modules/ff6-advance is needed')
+    if not a.out: ap.error('--out DIR/modules/ff6-advance, or --modules DIR/modules, is needed')
     inside = os.path.abspath(a.out)
     while inside != os.path.dirname(inside):
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     for k, v in Builder(rom).write(a.out, [k for k in a.only.split(',') if k in KINDS]).items(): print('%-16s %d' % (k, v))
+    print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
     return 0
 
 
