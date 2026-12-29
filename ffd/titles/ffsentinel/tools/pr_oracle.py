@@ -369,7 +369,10 @@ class World:
         def append(w, name): width = w.things[w.arg(0)].facts.get('width', 8); return w.list([*w.items(w.arg(0)), signed(w.arg(1)) if width == 4 else w.things.get(w.arg(1), w.arg(1))], width)
         def total(w, name): return sum(int(x) for x in w.items(w.arg(0))) if count(w) == 1 else sum(signed(w.invoke(w.arg(1), p)) for _x, p in each(w, w.arg(0)))
         def item(w, name): return w.items(w.arg(0))[w.arg(1) & 0xFFFFFFFF]
-        def place(w, name): k = w.arg(1) & 0xFFFFFFFF; return w.items(w.arg(0))[k] if k < len(w.items(w.arg(0))) else 0
+        def place(w, name):
+            if 'items' not in getattr(w.things.get(w.arg(0)), 'facts', ()):                         # a pair is too wide for a register: where to write it comes first
+                items = w.items(w.arg(1)); k = w.arg(2) & 0xFFFFFFFF; w.write(w.arg(0), struct.pack('<qQ', items[k][0], int(items[k][1])) if k < len(items) else bytes(16)); return w.arg(0)
+            k = w.arg(1) & 0xFFFFFFFF; return w.items(w.arg(0))[k] if k < len(w.items(w.arg(0))) else 0
         def add(w, name): th = w.things[w.arg(0)]; th.facts['items'].append(w.real(1) if th.facts.get('real') else w.things.get(w.arg(1), signed(w.arg(1)) if th.facts.get('width') == 4 else w.arg(1))); return w.laid(th)
         def clear(w, name): th = w.things[w.arg(0)]; th.facts['items'] = []; w.laid(th); return 0
         def remove(w, name):
@@ -407,6 +410,11 @@ class World:
             at = w.arg(0); src, place = w.u64(at), w.i32(at + 8); items = w.items(src)
             if place >= len(items): return 0
             w.write(at + 8, struct.pack('<iiQ', place + 1, 0, w.pointer(items[place]) if not isinstance(items[place], int) else items[place] & 0xFFFFFFFFFFFFFFFF)); return 1
+        def values(w, name):                                           # all values of an enumeration, each in its box, negative ones last
+            kind = w.P.type_name(w.tags[w.arg(0)][1]); out = []
+            for v in sorted(w.P.names.enum(kind), key=lambda v: v & 0xFFFFFFFF): at = w.room(0x20); w.write(at, struct.pack('<QQi', w.klass(kind), 0, v)); w.boxes.add(at); out.append(at)
+            return w.list(out)
+        self.rule('System.Type::GetTypeFromHandle', lambda w, n: w.arg(0)); self.rule('System.Enum::GetValues', values)
         self.rule('System.Array::GetEnumerator', lambda w, n: w.new('System.Object', items=w.items(w.arg(0)), step=-1))
         self.rule(L + 'GetEnumerator', walk); self.rule('System.Collections.Generic.List`1/Enumerator::MoveNext', step); self.rule('System.Collections.Generic.List`1/Enumerator::Dispose', 0)
         for part, f in (('::GetEnumerator', walk), ('/Enumerator::MoveNext', step), ('/Enumerator::Dispose', 0)): self.rule('System.Collections.Generic.Dictionary`2/KeyCollection' + part, f)

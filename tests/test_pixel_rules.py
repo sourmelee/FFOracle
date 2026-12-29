@@ -185,6 +185,25 @@ class KeptCases(unittest.TestCase):
         self.assertEqual(rule(limits, figure), 60.0)                                         # 30 x (32 / 32 + 1) in a second
         self.assertAlmostEqual(rule(limits, dict(figure, speeds=[-10] * 9)), 30.0)           # Slow stops at a half
 
+    def test_doing_in_final_fantasy_ii(self):
+        """A shield learns with the sword beside it, a bare hand beside a sword does not; blows of luck bring hit points."""
+        rule = tool("pr_rules_growth").practice_2
+        act = {"right": 1, "left": "shield", "hit": "right"}
+        case = {"logs": [act] * 3, "points": {0: 0, 6: 0, 7: 0}, "rank": 1, "ladder": [0, 50]}
+        self.assertEqual(rule({}, "weapons", case, None), {0: 13, 6: 13, 7: 0})
+        case["logs"] = [{"right": 1, "left": 43, "hit": "left"}] * 3
+        self.assertEqual(rule({}, "weapons", case, None), {0: 0, 6: 0, 7: 0})
+        body = {"hurt": 50, "highest": 100, "vitality": 12, "natural": (100, 12), "fights": 0, "by fights": False}
+        limits = {"MAX_HP": 9999, "MAX_VITALITY": 99}
+        self.assertEqual([rule(limits, "hit points", body, lambda a, b, n=n: n) for n in (1, 2)], [(0, 0, 0), (12, 1, 0)])
+
+    def test_an_esper_of_final_fantasy_vi_brings_hundredths_of_a_level(self):
+        grown = {k: 0 for k in ("hit points", "magic points", "strength", "vitality", "agility", "intelligence", "spirit", "magic", "luck")}
+        level = {"kinds": (1, 1, 1), "hit points": (40, 0), "magic points": (7, 0)}
+        case = {"old": 5, "new": 6, "id": 1, "seed": 3, "grown": grown, "rows": {6: level}, "esper": 85}
+        out = tool("pr_rules_growth").grow_6({}, case, type("Chance", (), {"seed": lambda self, x: None})())
+        self.assertEqual((out["hit points"], out["magic points"]), (60, 7))
+
     def test_a_rule_that_asks_for_more_chance_than_the_program_fails(self):
         with self.assertRaises(ValueError):
             self.rules.Again([])(0, 5)

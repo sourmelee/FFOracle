@@ -767,6 +767,7 @@ class Chance:
     """Chance for both sides: the same numbers in the same order, and a note of what was asked and given."""
     def __init__(self, seed): self.r = random.Random(seed); self.asked = []; self.given = []
     def __call__(self, a, b): v = a + self.r.randrange(b - a) if b > a else a; self.asked.append((a, b)); self.given.append(v); return v
+    def seed(self, x): self.asked.append(('seed', x))                    # the program sets its chance anew: noted, with no number handed out
     def real(self, a, b): v = single(a + (b - a) * self.r.random()); self.asked.append((a, b)); self.given.append(v); return v   # a real from a to b
 
 
@@ -776,6 +777,7 @@ class Again:
     def __call__(self, a, b):
         if not self.left: raise ValueError('the rule asks for more chance than the program did')
         return self.left.pop(0)
+    def seed(self, x): pass
     real = __call__
 
 
@@ -1489,9 +1491,9 @@ RULES = {4: [(title, FF4 + '::' + name, (FF4 + '::*', FF4 + '/<>c::*', FF4 + '/<
              ('the damage of a spell', 'Last.Battle.CalcExecuteFF1::MagicExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_magic, ff1_magic_case, ff1_magic_run, lambda K, c, d: ff1_magic(limits(K, c[3]), *c[:3], d)),
              ('one attack with a weapon', 'Last.Battle.CalcExecuteFF1::PhysicalExecution', ('Last.Battle.CalcExecuteFF1::*',), ff1_attack, ff1_attack_case, ff1_attack_run, lambda K, c, d: ff1_attack(limits(K, c[3]), *c[:3], d))]}
 
-import pr_rules_ff5, pr_rules_ff6, pr_rules_numbers, pr_rules_turns, pr_rules_words       # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
+import pr_rules_ff5, pr_rules_ff6, pr_rules_growth, pr_rules_numbers, pr_rules_turns, pr_rules_words       # the fifth and the sixth game's rules have files of their own, and what words do besides their answer
 RULES[5], RULES[6] = pr_rules_ff5.RULES, pr_rules_ff6.RULES
-for _part in (pr_rules_words, pr_rules_numbers, pr_rules_turns):
+for _part in (pr_rules_words, pr_rules_numbers, pr_rules_turns, pr_rules_growth):
     for _n, _more in _part.RULES.items(): RULES[_n] = RULES[_n] + _more
 
 

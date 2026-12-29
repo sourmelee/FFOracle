@@ -20,6 +20,7 @@ commit as the changelog entry.
 
 ### Added
 
+- Pixel Remasters: 6 more rules beside the Steam programs (99 in all, `tools/pixel_rules_oracle.py`): how a member grows, with a level in five games (hit points, magic points, strength and its kind, uses of spells, espers) and by doing in Final Fantasy II (weapons, shield, spells, dodging, guarding, hit points, the rest). FFSentinel `594f845`.
 - Pixel Remasters: 37 more rules of battle beside the Steam programs (93 in all, `tools/pixel_rules_oracle.py`): the numbers that go into a rule (attack, blows, chance to hit, evasion and defense from what a
   member is and wears, and where the sums stop) and who acts when (how a fight begins, running, the order of a turn in FINAL FANTASY I to III, the gauge in IV to VI), with 40 kept cases each.
 - **Final Fantasy IV (Nintendo DS)**, edition `ff4-nds`, read from the American cartridge (`.nds`, code YF4E), with a Patch field. The game runs on the program of Final Fantasy III for Nintendo DS, one version on.
