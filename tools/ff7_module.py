@@ -17,7 +17,9 @@ That is what walking needs. The game's own tables come from ``--disc`` (a disc i
 files), as FFSentinel's ``ff7_module_tables.py`` reads them from the kernel: characters, curves of growth, commands, attacks, items,
 weapons, armour, accessories and Materia, each column a field of the schema; the look of its menus
 (the window's frame and colours, the hand) and their sounds, which the game's own sound program plays on FFSentinel's bench. The rules the module names read them (levels, equipment,
-Materia, the bag, what items and spells do outside battle), so a module is not whole without them. Monsters, battles, shops and texts are not built yet.
+Materia, the bag, what items and spells do outside battle), so a module is not whole without them. From outside
+the kernel come the limit breaks, the shops with their prices, and monsters, their attacks and scripts and the 1,024 battles. Texts and
+places to go to are not built yet.
 The module is your game: write it outside every repository, such as ``modules/ff7`` beside FFSeraph. Nothing of Final Fantasy Dimensions
 is read or written. PATH is the app's data folder or an archive of it, as the window's Sources take it.
 """

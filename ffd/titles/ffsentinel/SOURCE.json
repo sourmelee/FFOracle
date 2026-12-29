@@ -322,5 +322,18 @@
   "tools/pr_shader.py": "5597f75666ff949dac584b33a1743db3bf5b4e34e99f3372bda650195d102af8",
   "tools/pr_moving.py": "faee538d0695f2f636e41c0c11e77f1a3ca7deb4ca804dabc8355513e330720f",
   "tools/pr_module.py": "b38e944c76cce25f5a3d2faed7c4dae520308f491149c7e60cb9197945d28d08"
+ },
+ "later": {
+  "tools/ff7_ai.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/ff7_field.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/ff7_menus.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "data/ff7_field_commands.json": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/module_check.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/module_pictures.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "data/module_providers.json": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "data/ff7_module_recipe.json": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/ff7_module_tables.py": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "data/ff8_module_recipe.json": "55789ba7e141a251a3fff001346a9d74903ac39a",
+  "tools/ff8_module_tables.py": "55789ba7e141a251a3fff001346a9d74903ac39a"
  }
 }

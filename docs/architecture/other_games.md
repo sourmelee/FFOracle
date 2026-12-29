@@ -407,7 +407,8 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   each a table of the kernel or of the main program under the name and with the columns of FFSentinel's schema (`ff7_module_tables.py`,
   copied unchanged), and two tables of characters' records, each of the nine as they join (the disc's menu of names) and the nine places of a
   new game (the kernel), the rest of what a new game begins with, the bag as a table of its own, and the game's own look of the menus (the table `look`; the window's frame and the hand in `icons/`) and its menu's sounds (the table `menu_sounds`; `sounds/`, played by the game's own sound program through `ff7_sound.py` and `spu.py`): 22 tables with 805 rows, read alike by FFSentinel's and FFSeraph's readers [HIGH: built on the owner's disc 2026-12-29; test with `FFRK_DATA` and
-  `FF7_PSX_DISC`]. Monsters, battles, shops and texts are not in yet [open].
+  `FF7_PSX_DISC`]. Since 2026-12-29 also what lies outside the kernel: the limit breaks, the 80 shops with the
+  place whose script opens each, prices, 344 named monsters, their 696 attacks, the 1,024 battles and all battle scripts [HIGH: every copy a scene holds equals the row]. Texts and doors are not in yet [open].
 - **`tools/ff8_module.py`**: the same for Final Fantasy VIII, by FFSentinel's recipe `data/ff8_module_recipe.json`; it calls `tools/ff7_module.py`'s `build` with the reader of its own disc and
   `ff8_module_tables.py` (copied unchanged). Four maps, eleven figures (Laguna, Kiros and Ward never turn round in Record Keeper: their sheets show the side), 32 tables with 1,140 rows, `icons/` with frame, hand and
   the ground of the windows, five sounds [HIGH: built on the owner's dump and disc 2026-12-29, walked in FFSeraph's branch `modules`; `tests/test_ffrk.py` builds a made-up one, and the whole one with `FFRK_DATA`
