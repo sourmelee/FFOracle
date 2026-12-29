@@ -74,7 +74,8 @@ commit as the changelog entry.
 - **Final Fantasy VI, its versions matched** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `40701c0`, `ff6_concord.py`, `ff6_concord.json`): the American cartridge, the
   PlayStation disc and Advance against the Japanese cartridge. Every version keeps the cartridge's numbers; the tool tells how many rows hold the same values (all of them on the
   disc; 331 of 384 monsters and 375 of 576 battles in Advance, which also adds rows). Events are told by their place in the script area: the disc and Advance hold all 48,581
-  reached commands as the same bytes, the American cartridge 0 or 10 bytes further. Android is not in yet.
+  reached commands as the same bytes, the American cartridge 0 or 10 bytes further. **Android** (FFSentinel `d60af2f`) is read from the ROM inside its archive, taken out beside it as
+  `Analysis/ff6/android/rom.bin`, and corrected as its program corrects it at the start: it is Advance but for 49 script commands, four battles and one monster.
 - **Final Fantasy V: build a game module** (Advanced > Tool Runner, *Versions and modules*; FFSentinel `78c02d4`, `ff5_module.py`, `ff5_android_module.py`). **`ff5-android`** (`--look android`)
   is built from your Android game alone, the version whose engine is the closest to Dimensions': 17 tables under Android's own numbers (7,831 rows; names in English and Japanese),
   **578 of its 582 maps as they are with walls**; who and what stands on them as tables (3,766 people, 1,945 exits, 349 chests, 155 fights); 330 monster pictures under the monsters'

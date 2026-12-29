@@ -294,12 +294,13 @@ TOOLS: List[Tool] = [
                'the numbers that are others now.'),
     Tool('ffsentinel:ff6-concord', 'Final Fantasy VI: a number in every version', 'Versions and modules',
          'Which monster, item, spell, Esper, character, battle, shop, map, event, message and song of the '
-         'American cartridge, the PlayStation disc and Advance is which of the Japanese cartridge.',
+         'American cartridge, the PlayStation disc, Advance and Android is which of the Japanese cartridge.',
          'ffd/titles/ffsentinel/tools/ff6_concord.py',
          notes='Every version keeps the cartridge\'s numbers; the tool tells how many rows hold the same '
                'values. --summary and --of read the stored pairs and need no game file; --check rebuilds '
-               'them from your files (--root with Analysis/ff6 below it, or --snes --usa --psx --gba). '
-               'Android is not in yet.'),
+               'them from your files (--root with Analysis/ff6 below it, or --snes --usa --psx --gba '
+               '--android). Android is read from the ROM inside its archive, taken out as '
+               'Analysis/ff6/android/rom.bin with libFF6.so beside it.'),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
          "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "
          'Android alone: its tables, its maps as they are with walls, pictures, songs as Ogg and twelve '

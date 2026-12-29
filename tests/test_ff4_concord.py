@@ -194,7 +194,7 @@ class TestFinalFantasyVI(unittest.TestCase):
 
     def test_every_version_keeps_the_cartridges_numbers(self):
         for kind in ('monsters', 'items', 'magic', 'espers', 'characters', 'formations', 'shops', 'maps', 'messages', 'songs'):
-            for edition in ('snes-usa', 'psx-usa', 'gba-usa'):
+            for edition in ('snes-usa', 'psx-usa', 'gba-usa', 'android'):
                 self.assertEqual(self.c.to(kind, 5, edition), [5], (kind, edition))
         self.assertEqual(self.c.pair('monsters', 'psx-usa')['equal'], [384, 384])
         self.assertEqual(self.c.pair('monsters', 'gba-usa')['equal'], [331, 384])   # the same monsters, changed values
@@ -207,6 +207,7 @@ class TestFinalFantasyVI(unittest.TestCase):
         self.assertEqual(usa['distances'], [0, 10])
         self.assertEqual(len(usa['places']), 1761)
         self.assertEqual(usa['equal'], [48148, 48581])
+        self.assertEqual(self.c.pair('events', 'android')['equal'], [48532, 48581])   # Advance's scripts with the corrections its program makes at the start
 
 
 @unittest.skipUnless(os.path.isfile(os.environ.get('FF5_GBA_ROM', '')), 'needs FF5_GBA_ROM')

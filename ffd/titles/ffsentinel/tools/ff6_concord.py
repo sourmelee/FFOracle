@@ -6,14 +6,14 @@
   python3 -B tools/ff6_concord.py --summary                        # the stored pairs: how many, how proven
   python3 -B tools/ff6_concord.py --of monsters 20                 # one number of the lead version in every other version
 
-ROOT holds `Analysis/ff6/` with the folders snes, psx, gba as the owner keeps them; single files: --snes --usa --psx --gba. The lead version is the Japanese
+ROOT holds `Analysis/ff6/` with the folders snes, psx, gba, android as the owner keeps them; single files: --snes --usa --psx --gba --android. The lead version is the Japanese
 Super Famicom cartridge. The file has the form of data/ff4_concord.json (tools/ff4_concord.py reads it) and holds numbers only.
 
 Final Fantasy VI is the kindest of the three: every version keeps the cartridge's numbers. The American cartridge and the PlayStation disc hold the tables at
 the same places; Advance is the cartridge's program translated, with its tables moved and lengthened and its scripts the same bytes at the same distance
 from their start. So every pair has the form `same`, and what is measured is how many rows hold the same values. An event has no number in this game:
 it is told by its place in the script area (the offset from CA/0000), which every version keeps; the rows of `events` are the places where scripts start.
-Android (the Japanese Advance ROM inside its archive, corrected by its program at the start) is not in yet. Evidence: docs/games/ff6-concord.md.
+Android is read from the ROM inside its archive (`misc/rom.bin.gz`, taken out as `android/rom.bin`), corrected as its program corrects it at the start. Evidence: docs/games/ff6-concord.md.
 Read-only; standard library only.
 """
 import argparse, glob, json, os, sys
@@ -26,7 +26,8 @@ LEAD = 'snes-japan'
 EDITIONS = {'snes-japan': ('Super Famicom, Japan', 'snes', 'snes/*Japan*.sfc'),
             'snes-usa': ('Super NES, USA ("Final Fantasy III")', 'usa', 'snes/Final Fantasy III*'),
             'psx-usa': ('PlayStation, USA (Final Fantasy Anthology)', 'psx', 'psx/*.chd'),
-            'gba-usa': ('Game Boy Advance, USA', 'gba', 'gba/*.gba')}
+            'gba-usa': ('Game Boy Advance, USA', 'gba', 'gba/*.gba'),
+            'android': ('Android 2.1.7 (the ROM taken out of its archive, misc/rom.bin.gz, with libFF6.so beside it)', 'android', 'android/rom.bin')}
 KINDS = ('monsters', 'items', 'magic', 'espers', 'characters', 'formations', 'shops', 'maps', 'events', 'messages', 'songs')
 #: kind: the tables of schemas/ff6_snes.json that hold it, side by side (a row is equal when it is equal in each)
 TABLES = {'monsters': ('monsters', 'steal_drop', 'control', 'sketch'), 'items': ('items',), 'magic': ('magic',), 'espers': ('espers',), 'characters': ('characters',),
@@ -41,6 +42,21 @@ def load():
 class Concord(base.Concord):
     """`to`, `back` and `across` as in tools/ff4_concord.py, over data/ff6_concord.json."""
     def __init__(self, data=None): self.d = data or load(); self._files = {}
+
+
+def android(path):
+    """The reader of tools/ff6_android.py over the ROM taken out of the archive: the Japanese Advance ROM as the program corrects it at its start (the two
+    routines of libFF6.so, which must lie beside the ROM, are run)."""
+    import ff6_android, ff6_rom
+    class Extracted(ff6_android.Android):
+        def __init__(self, rom, lib):
+            self.obb = None; self.lib = ff6_android.Library(lib); self.language = 1; d = dict(ff6_rom.data('data/ff6_gba.json')); own = ff6_rom.data('data/ff6_android.json')
+            for k in ('at', 'places', 'tables'): d[k] = {**d[k], **own[k]}
+            d.update({k: own[k] for k in ('names', 'lists', 'languages', 'events')})
+            if rom[0xAC:0xB0] != b'BZ6J': raise ValueError('not the ROM of Final Fantasy VI for Android')
+            self.original = rom; self.load(self.repaired(rom), d); self.messages = ff6_android.Messages(self.lib.data('_binary_sp_all_mes_msg_bin'))
+    with open(path, 'rb') as f: rom = f.read()
+    o = Extracted(rom, os.path.join(os.path.dirname(path), 'libFF6.so')); return o, ff6_android.AndroidScript(o)
 
 
 def row(r, name, i):
@@ -120,9 +136,14 @@ def build(files, old=None):
     for kind, t in TABLES.items(): kinds[kind]['rows'] = count(lead, t[0])
     kinds['events']['rows'] = len(S.entries()); kinds['events']['places'] = [p - SCRIPTS for p, _m in S.entries()]; kinds['messages']['rows'] = lead.DIALOGUES; kinds['songs']['rows'] = SONGS
     said = [len(lead.dialogue(i)) for i in range(lead.DIALOGUES)]
-    for name in ('snes-usa', 'psx-usa', 'gba-usa'):
+    for name in ('snes-usa', 'psx-usa', 'gba-usa', 'android'):
         if name not in files: continue
-        if name == 'gba-usa':
+        if name == 'android':
+            import ff6_gba
+            o, script = android(files[name]); where = lambda p: ff6_gba.ROM + 0x7A0000 + p - SCRIPTS
+            how = "the same bytes in the table of the ROM inside Android's archive (the Japanese Advance ROM, as the program corrects it at its start; data/ff6_android.json says where each lies)"
+            midi = lambda i: None; english = lambda i: o.dialogue(i)
+        elif name == 'gba-usa':
             import ff6_gba
             o = ff6_gba.Advance(files[name]); script = ff6_gba.AdvanceScript(o); where = lambda p: ff6_gba.ROM + 0x7A0000 + p - SCRIPTS; how = "the same bytes in Advance's own table (data/ff6_gba.json says where each lies)"
             midi = o.song_midi; english = lambda i: o.dialogue(i)
@@ -151,6 +172,9 @@ def build(files, old=None):
         both = [(a, b) for a, b in zip(said, there) if a and b]
         kinds['messages']['editions'][name] = {'same': lead.DIALOGUES, 'equal': [sum(bool(a) == bool(b) for a, b in zip(said, there)), lead.DIALOGUES], 'lengths': pearson([a for a, _b in both], [b for _a, b in both]), 'confidence': 'HIGH',
                                                'by': 'the scripts are the same bytes and name the dialogues by the same numbers. `equal`: numbers that have words in both or in neither; `lengths`: how the length of the Japanese text and of this version\'s go together (1 = wholly)'}
+        if name == 'android':                                  # its songs are recordings: the numbers are those of the ROM, which nothing here can hear
+            kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [0, 0], 'confidence': 'MEDIUM', 'by': 'the scripts are the same bytes and ask for the songs by the same numbers; the songs themselves are recordings, not compared'}
+            continue
         found, told = melodies(sound, midi, range(SONGS))
         kinds['songs']['editions'][name] = {'same': SONGS, 'equal': [found, told], 'confidence': 'HIGH' if told and found >= 0.8 * told else 'MEDIUM',
                                             'by': 'the same number plays the same melody (half of a track or more, tools/song_match.py); `equal` of the songs both sides have notes for'}

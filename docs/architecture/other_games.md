@@ -419,7 +419,8 @@ hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 
 
 **Final Fantasy VI: its versions matched** (`ff6_concord.py`, `ff6_concord.json`, FFSentinel's `ff6-concord.md`): every version keeps the Japanese cartridge's numbers [HIGH: every row
 compared]; an event is told by its place in the script area, which the PlayStation disc and Advance keep and the American cartridge moves by ten bytes after the 58th start. Android
-is open (its archive is too large to bring over). Tests: `TestFinalFantasyVI`.
+is read from the ROM inside its archive (taken out beside it) as its program corrects it at the start: Advance but for 49 script commands, four battles and one monster [HIGH].
+Tests: `TestFinalFantasyVI`.
 
 **Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is
 built from Android alone, under Android's numbers, with its maps as they are (they are maps of a module already), its pictures, Ogg songs and twelve languages [HIGH: built, checker
