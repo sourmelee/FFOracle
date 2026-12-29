@@ -124,6 +124,21 @@ def android(lead, folder, kinds, g=None):
     names = [plain(x['name']) for x in table('items')]; count = Counter(names)
     to = [names.index(plain(n)) if count[plain(n)] == 1 else None for n in lead.names('items')]
     kinds['items']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), len(to)], 'more': len(names) - len(to), 'by': 'the same Japanese name, where it stands once there', 'confidence': 'MEDIUM'}
+    # magic: by name, and the MP it costs as a second witness
+    there = table('magic'); names = [plain(x['name']) for x in there]; count = Counter(names); spells = lead.names('spells')
+    to = [names.index(plain(n)) if count[plain(n)] == 1 else None for n in spells] + [None] * (256 - len(spells))
+    costs = sum(there[v]['rt_1c'] == lead.row('magic', i)[3] & 0x7F for i, v in enumerate(to) if v is not None)
+    kinds['magic']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), 256], 'same_cost': costs, 'more': len(there) - 256,
+                                             'by': 'the same Japanese name, where it stands once there; `same_cost`: of those, how many cost the same MP', 'confidence': 'MEDIUM'}
+    # battles: one higher, and each holds the same monsters once those are counted the cartridge's way
+    import ff5_form
+    bank = ff5_form.read(os.path.join(folder, 'form.bin'))['data'][0]; back = {v: i for i, v in enumerate(kinds['monsters']['editions']['android']['to']) if v is not None}; to = []; whole = 0
+    for i in range(512):
+        r = lead.row('formations', i); mine = sorted(m + (256 if r[15] & 0x20 else 0) for m in r[4:12] if m != 0xFF); at = bank['table'][i + 1]
+        his = bank['by_offset'][at] if at else None; same = his is not None and sorted(back.get(m['monster'], -1) for m in his['monsters']) == mine
+        to.append(i + 1 if same else None); whole += same and (his['v_a82c'], his['v_a830']) == (r[2], r[1] & 0x7F)
+    kinds['formations']['editions']['android'] = {'to': to, 'equal': [sum(v is not None for v in to), 512], 'same_rewards': whole, 'more': bank['records'] - 512,
+                                                  'by': 'the battle one number higher, where it holds the same monsters (told through the pairs of monsters); `same_rewards`: of those, how many also give the same ability points and chance of escape', 'confidence': 'HIGH'}
     # messages
     if g is not None and 'gba-usa' in kinds['messages']['editions']:
         with open(os.path.join(folder, 'msg0.dat'), 'rb') as f: records = msd.read_table(f.read(), 0, 2)[0]

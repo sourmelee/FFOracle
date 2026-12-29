@@ -113,6 +113,11 @@ class TestFinalFantasyV(unittest.TestCase):
         self.assertEqual(self.c.pair('jobs', 'android')['by_name'], [20, 21])
         self.assertEqual(self.c.pair('items', 'android')['equal'], [215, 256])
         self.assertEqual(self.c.pair('messages', 'android')['equal'], [1633, 2038])
+        self.assertEqual(self.c.to('formations', 0, 'android'), [1])             # battles: one higher, the same monsters in each
+        self.assertEqual(self.c.pair('formations', 'android')['equal'], [512, 512])
+        self.assertEqual(self.c.pair('formations', 'android')['same_rewards'], 511)
+        self.assertEqual(self.c.to('magic', 18, 'android'), [19])
+        self.assertEqual(self.c.pair('magic', 'android')['same_cost'], 182)
 
     def test_bosses_stand_higher_in_advance(self):
         self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])

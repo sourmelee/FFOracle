@@ -410,8 +410,9 @@ The built module is the user's game and stays out of every repository: the build
 
 **Final Fantasy V** has the same kind of concordance (`ff5_concord.py`, `data/ff5_concord.json`, FFSentinel's `ff5-concord.md`): ten kinds of
 numbers of the RPGe cartridge, the PlayStation disc and Advance as numbers of the Japanese cartridge; events by the program's own table
-[HIGH]. Android is in it for monsters (all 384, by their values; bosses 33 higher) [HIGH], jobs [HIGH], items (215 of 256, by Japanese name) [MEDIUM] and
-messages (1,633 of 2,038, through Advance's English words) [MEDIUM]; its magic, battles, shops, maps, events and songs are open. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
+[HIGH]. Android is in it for monsters (all 384, by their values; bosses 33 higher) [HIGH], battles (all 512 one higher, holding the same monsters) [HIGH],
+jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [MEDIUM], and messages (1,633 of 2,038, through Advance's English
+words) [MEDIUM]; its shops, maps, events and songs are open. Tests: `TestFinalFantasyV` in `tests/test_ff4_concord.py`.
 
 ## Final Fantasy IV on the WonderSwan Color: what is there
 
