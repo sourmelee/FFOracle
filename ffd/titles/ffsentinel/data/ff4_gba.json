@@ -2357,7 +2357,7 @@
 },
 "66": {
 "name": "appear_hidden",
-"words": "A person appears and does not block",
+"words": "A person appears and keeps still",
 "args": [
 [
 "kind",

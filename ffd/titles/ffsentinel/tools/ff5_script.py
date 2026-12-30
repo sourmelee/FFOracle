@@ -108,10 +108,10 @@ class Script:
         if gba:
             a, z = r.u(0x13CA84 + 2 * m), r.u(0x13CA84 + 2 * m + 2)
             for k in range(a, z):
-                x, y, to, _p, _f, d, tx, ty = struct.unpack_from('<BBHHBBBB', b, 0x13CECC + 12 * k)
-                out['exits'].append({'x': x, 'y': y, 'map': to, 'to_x': tx, 'to_y': ty})
+                x, y, to, _p, _f, way, tx, ty = struct.unpack_from('<BBH5B', b, 0x13CECC + 12 * k)
+                out['exits'].append({'x': x, 'y': y, 'map': to, 'to_x': tx & 63, 'to_y': ty & 63, 'way': way})
         else:
-            for x, y, lo, hi, tx, ty in rows(0xE36C0, 6): out['exits'].append({'x': x, 'y': y, 'map': (lo | hi << 8) & 0x3FF, 'to_x': tx & 63, 'to_y': ty & 63})
+            for x, y, lo, hi, tx, ty in rows(0xE36C0, 6): out['exits'].append({'x': x, 'y': y, 'map': (lo | hi << 8) & 0x3FF, 'to_x': tx & 63, 'to_y': ty & 63, 'way': tx >> 6})
         for q in rows(0x3B6514 if gba else 0xE59C0, 7):
             out['people'].append({'x': q[3] & 63, 'y': q[4] & 63, 'list': (q[0] | q[1] << 8) & 0x3FFF, 'sprite': q[2], 'movement': q[5], 'look': q[6]})
         if gba: a, z = r.u(0x141BB8 + 2 * m), r.u(0x141BB8 + 2 * m + 2); at, n = 0x142000, 8
@@ -127,7 +127,7 @@ class Script:
         if k & 0x80: return {'what': 'items', 'id': v, 'battle': 64 + (k & 0x3F)}
         if k & 0xE0 == 0x20: return {'what': 'magic', 'id': v}
         if k & 0xE0: return {'what': 'items', 'id': v}
-        return {'what': 'gil', 'id': q[3] * 10 ** (k & 7)}
+        return {'what': 'gil', 'id': v * 10 ** (k & 7)}
 
     # -- events -----------------------------------------------------------------------------------
     def own_event(self, i):

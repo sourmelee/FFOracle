@@ -17,13 +17,13 @@ Two modules (owner, 2026-12-29): `ff4-advance` as above, and `ff4-psp` with the 
 (The Complete Collection keeps its tables inside an encrypted program, so its numbers are Advance's; data/ff4_concord.json says which file is
 which). Its songs come in both sets, the new arrangement and the Super Famicom style; they become Ogg when `ffmpeg` is on the machine.
 
-What it does not build yet: maps, scenes and texts (their packed forms are fixed with the modules' milestone M3) and songs as Ogg (they are
-written as MIDI). Evidence and state: docs/games/ff4-module.md. Standard library only.
+People, chests and doors are read by tools/ff4_people.py, for both modules from Advance's lists and scripts. What it does not build yet: the
+worlds, scenes, the second level of a map (bridges) and Advance's songs as sound (they are written as MIDI). Evidence and state: docs/games/ff4-module.md. Standard library only.
 """
 import argparse, glob, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import module_pictures
+import ff4_people, module_people, module_pictures, module_ways
 EDITION = {'game': 'ff4', 'edition': 'gba-usa'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
 START = 30                                                                    # the map of Advance a test begins on: the town of Baron
@@ -69,11 +69,15 @@ music/NAME.mid          songs by their title in the game's own list, else by the
 Super Famicom style, where the disc has it), number (the song of Advance), lead, loop_first, loop_last; music/NAME.ogg and NAME-sfc.ogg;
 texts: en, fr, ja from the disc's text that the same command of the same script shows, psp (its number there, or -1 and Advance's English).
 faces/NAME.png (one face), figures/NAME-battle.png (the sheet of the member in battle), figures/unnamed-N.png (the walking figure N of
-Advance's people: the disc's fChara_N+1), backdrops/unnamed-N.png, tilesets/NAME.png (the sheets of tiles under the disc's own names); maps:
-map is the disc's own name of the map, place the file that holds its tiles. The maps themselves are not built yet.
+Advance's people from 15 on: the disc's fChara_N+1, below that fChara_N), backdrops/unnamed-N.png, tilesets/NAME.png (the sheets of tiles under the disc's own names); maps:
+map is the disc's own name of the map, place the file that holds its tiles.
 
-Column names are those of data/ff4_gba.json; a field without a name there is unknown_N. Not built yet: scenes/, texts/,
-effects/, icons/, sounds/, the card ffseraph-game.txt; songs as Ogg.
+people, talk, exits, chests (both, 2026-12-30): who is on each map in a new game, what they say, the doors and the chests, in the columns every
+module shares (docs/modules/format.md); read by tools/ff4_people.py from Advance. The disc's maps leave the chests out: BOXES says which of its
+nine is drawn. chests.formation (ours): the fight that waits inside, -1 none.
+
+Column names are those of data/ff4_gba.json; a field without a name there is unknown_N. Not built yet: the worlds, scenes/, effects/, icons/,
+sounds/; Advance's songs as sound.
 """
 
 
@@ -84,6 +88,11 @@ FIGHTS = {'ready': 'waits', 'guard': 'guards', 'step': 'strides', 'bare hands': 
 FIGHTS_PSP = {'waits': 0, 'guards': 1, 'strides': 2, 'walks on': 3, 'kneels': 4, 'is hit': 5, 'chants': 6, 'chants on': 7, 'strikes': 8, 'arm raised': 13, 'cheers': 14, 'lies': 11}
 
 
+#: pictures fChara_N of the PSP disc that hold only a red cross
+CROSSES = (231, 232, 233, 238)
+#: the chest of the PSP disc (mo_takarabako_N of data/FPC.lzs, shut and open) for a chest of Advance: (its place's look, its square) -> N. The disc's maps leave the chests out and its
+#: program is closed, so which one stands where is told by the colours of Advance's (MEDIUM)
+BOXES = {(2, 41): 2, (19, 41): 2, (7, 76): 1, (9, 76): 1, (14, 76): 1, (26, 76): 3, (12, 76): 2, (11, 94): 1, (10, 94): 1, (24, 2): 5, (23, 34): 1, (22, 34): 1, (15, 13): 8, (16, 13): 9, (6, 65): 6, (21, 65): 5}
 #: figures of Advance with six pictures and more that do not turn: three crystals and a spark
 THINGS = (141, 142, 143, 211)
 
@@ -132,7 +141,7 @@ def loop(riff):
 class Builder:
     def __init__(self, rom, psp=None):
         import ff4_gba_media, ff4_concord
-        self.r = ff4_gba_media.Media(rom); self.c = ff4_concord.Concord(); self.names = {}; self.psp = None; self.id = 'ff4-advance'
+        self.r = ff4_gba_media.Media(rom); self.c = ff4_concord.Concord(); self.names = {}; self.squares = {}; self._disc = self._scenes = None; self._boxes = {}; self.psp = None; self.id = 'ff4-advance'
         if psp:
             import ff4_psp
             self.psp = ff4_psp.Archive(psp); self.id = 'ff4-psp'; self.ogg = shutil.which('ffmpeg')
@@ -213,6 +222,14 @@ class Builder:
                 row['fr'] = words.text(p, 'fr') if p is not None else ''; row['ja'] = words.text(p, 'jp') if p is not None else ''
             rows.append(row)
         T['texts'] = self.table('texts', {'en': 'text', 'fr': 'text', 'ja': 'text'} if self.psp else {'en': 'text'}, rows, 'the texts as the scripts of Advance number them' + ('; en, fr, ja: the text of the PSP disc that the same command of the same script shows (psp), where one is found' if self.psp else ''))
+        P, talk, C, self.looks = ff4_people.Dwellers(r).tables([m for m, x in enumerate(T['maps']['rows']) if x['map']], lambda i: rows[i]['en'], len(people), self.turning)
+        self.drawn = [(ff4_people.name_of(f, look, f + 1 if self.psp and f >= 15 else f), *self.drawn_as(f, look)) for f, look in self.looks]
+        T['figures']['rows'] += [{'name': name, 'walk': walk, 'ticks': ticks} for name, _sheet, walk, ticks in self.drawn]
+        T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P), 'keeps': 'list:u16'}, P, 'the people of each map in a new game (tools/ff4_people.py) in the columns every module shares; kind, number (the figure), floor, script and place are the game\'s own')
+        T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game, page by page: their scripts, followed with every flag at 0 up to a scene, a question, a shop or a fight')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, ff4_people.Dwellers(r).exits([m for m, x in enumerate(T['maps']['rows']) if x['map']]),
+                                'the doors of each map; to_number: the map as the game writes it, to_map: its row, -1 for a world, which the module has not; ' + module_ways.SAYS)
+        T['chests'] = self.table('chests', module_people.kinds(module_people.CHEST_COLUMNS, C), C, 'the chests of each map in the columns every module shares; mark: the flag by which the game remembers it; formation: who guards it, -1 nobody')
         if self.psp:
             end = '.ogg' if self.ogg else '.at3'
             rows = [{'name': title, 'file': f + end, 'file_old': f + '-sfc' + end if old else '', 'number': number, 'lead': lead, 'loop_first': first, 'loop_last': last} for _made, title, f, old, number, lead, first, last in self.songs_psp()]
@@ -241,19 +258,33 @@ class Builder:
         free = [(abs(x - w // 2) + abs(y - h // 2), y, x) for y in range(h) for x in range(w) if rows[y][x] == '.']
         return rows, (min(free)[2], min(free)[1]) if free else None
 
+    def numbered(self, m):
+        """(planes from back to front, {square: its number on the map's own sheets}, {(x, y) of a chest: number of the square with the chest open}, {number: the squares lying in it from back to front}).
+        An opened chest is a square of its own: the program puts another square on the chest's plane (0x529E0), and what the module draws lies over the whole square."""
+        r = self.r; h = r.row('maps', m); squares = r.look(h['look'])[2]; w, _n, L, F = r.layout(m)
+        use = [k for k in (0, 1) if h['flags'] >> k & 1 and k < len(L)] or [0]; L = {k: L[i] for i, k in enumerate(use)}; use.reverse(); layers = [L[k] for k in use]      # only the planes shown are stored, in order; the one behind first
+        number = {v: i + 1 for i, v in enumerate(sorted({v for layer in layers for v in layer if v < len(squares)}))}; opened = {}; made = {}
+        for c in r.chests(m) if F and h['chests'] else ():
+            plane = 0 if c['layer'] == 1 else 1
+            if not c['open'] or plane not in use: continue
+            for i in (i for i, v in enumerate(F[0]) if v == c['square']):
+                whole = tuple(c['open'] if k == plane else layer[i] for k, layer in zip(use, layers)); opened[i % w, i // w] = made.setdefault(whole, len(number) + 1 + len(made))
+        return layers, number, opened, {v: k for k, v in made.items()}
+
     def map_advance(self, m, name, tilesets):
         """The map `m` of Advance as a map of a module, its squares on sheets of its own (NAME-1, NAME-2): a square of the game is a tile here."""
         import ff4_gba_media as M
-        r = self.r; h = r.row('maps', m); pal, tiles, squares = r.look(h['look']); w, n, L, F = r.layout(m)
-        use = [k for k in (0, 1) if h['flags'] >> k & 1 and k < len(L)] or [0]; layers = [L[use.index(k)] for k in reversed(use)]      # the plane behind first
-        used = sorted({v for layer in layers for v in layer if v < len(squares)}); number = {v: i + 1 for i, v in enumerate(used)}; sheets = []
-        for k in range(len(used) // 256 + 1):
-            mine = [v for v in used if number[v] // 256 == k]; c = M.Picture(256, 16 * (max(number[v] for v in mine) % 256 // 16 + 1) if mine else 16)
-            for v in mine:
-                q = M.Picture(16, 16); t0 = number[v] % 256
-                for i, e in enumerate(squares[v]):
-                    t = (e & 0x3FF) - 0x200
-                    if 0 <= t < len(tiles): q.tile(tiles[t], (i & 1) * 8, (i >> 1) * 8, (e >> 12) * 16, e & 0x400, e & 0x800)
+        r = self.r; h = r.row('maps', m); pal, tiles, squares = r.look(h['look']); w, n, _L, F = r.layout(m); layers, number, _opened, made = self.numbered(m); sheets = []
+        at = {i: (v,) for v, i in number.items()} | made; most = max(at)
+        for k in range(most // 256 + 1):
+            mine = [i for i in at if i // 256 == k]; c = M.Picture(256, 16 * (max(i % 256 for i in mine) // 16 + 1) if mine else 16)
+            for t0 in mine:
+                q = M.Picture(16, 16)
+                for v in at[t0]:
+                    for i, e in enumerate(squares[v] if v < len(squares) else ()):
+                        t = (e & 0x3FF) - 0x200
+                        if 0 <= t < len(tiles): q.tile(tiles[t], (i & 1) * 8, (i >> 1) * 8, (e >> 12) * 16, e & 0x400, e & 0x800)
+                t0 %= 256
                 for y in range(16): c.rows[t0 // 16 * 16 + y][t0 % 16 * 16:t0 % 16 * 16 + 16] = q.rows[y]
             big = M.Picture(512, 2 * len(c.rows))                                    # each dot doubled: FFSeraph's field walks squares of 32
             for y, row in enumerate(c.rows): line = bytes(v for v in row for _ in (0, 1)); big.rows[2 * y][:] = line; big.rows[2 * y + 1][:] = line
@@ -263,24 +294,65 @@ class Builder:
         return {'map': name, 'size': [w, n], 'dots': 32, 'sheets': sheets, 'layers': [{'under': True, 'tiles': [[number.get(layer[y * w + x], 0) for x in range(w)] for y in range(n)]} for layer in layers],
                 'walls': rows, 'start': {'x': start[0], 'y': start[1], 'facing': 'down'}}
 
-    def map_psp(self, scenes, file, own, name, tilesets):
-        """A map of the PSP disc as a map of a module: its tiles are those of the game's own sheets (SET-base, SET-var, SET-anm), 256 each, as the disc numbers them.
-        A map that uses all three gets two sheets of its own with the tiles it uses (NAME-1, NAME-2), because the field holds two sheets a map today."""
+    def chest_squares(self, c):
+        """(what is drawn over chest `c` while it is shut, and when it was opened): numbers of squares of its map, 0 for none. On the PSP's maps there is only the ground, so both are drawn."""
+        m = c['map']; at = c['x'], c['y']
+        if not self.psp:
+            if m not in self.squares: self.squares[m] = self.numbered(m)[2]
+            return 0, self.squares[m].get(at, 0)
+        if m not in self.squares:
+            plan = self.plan_psp(m); self.squares[m] = {xy: plan['boxes'][n] for xy, n in self.boxes(m).items() if n in plan['boxes']} if plan else {}
+        return self.squares[m].get(at, (0, 0))
+
+    def boxes(self, m):
+        """{(x, y): number of the disc's chest} of the chests of map `m` that Advance shows; what lies hidden in a pot or in the grass has no picture there either."""
+        r = self.r; h = r.row('maps', m)
+        if not h['chests']: return {}
+        w, _h, L, F = r.layout(m); out = {}; L = dict(zip((k for k in (0, 1) if h['flags'] >> k & 1), L))
+        for c in r.chests(m) if F else ():
+            plane = 0 if c['layer'] == 1 else 1
+            for i in (i for i, v in enumerate(F[0]) if v == c['square'] and c['open'] and plane in L): out[i % w, i // w] = BOXES.get((h['look'], L[plane][i]), 1)
+        return out
+
+    def plan_psp(self, m):
+        """How map `m` of the disc is laid on sheets: file, map, set, parts (the game's own sheets it uses), number ({tile: number} when it gets sheets of its own, else None), boxes ({chest: (shut, open)})."""
         import ff4_psp_media as P
-        w, h, layers, levels = scenes.layout(file, own); group = scenes.sets(file)[own]
-        parts = sorted({t >> 8 for k, layer in enumerate(layers) for t in layer if (t or not k) and t < 768})
+        if self._scenes is None: self._scenes = P.Scenes(self.psp), {int(k): v for k, v in self.scenes().items()}
+        scenes, where = self._scenes
+        if m not in where: return None
+        file, own = where[m].split('/'); w, h, layers, _levels = scenes.layout(file, own); group = scenes.sets(file)[own]; parts = sorted({t >> 8 for k, layer in enumerate(layers) for t in layer if (t or not k) and t < 768})
         if not group or not parts or not 0 < w <= 1024 or not 0 < h <= 1024: return None
         if any('%s_%s.tm2' % (group, ('base', 'var', 'anm')[p]) not in scenes.inside(file) for p in parts): return None      # the set of this map is not told for sure: left out
+        used = sorted({t for k, layer in enumerate(layers) for t in layer if (t or not k) and t < 768 and scenes.tile(file, group, t)[0] is not None}); kinds = sorted(set(self.boxes(m).values()))
+        if len(used) + 2 * len(kinds) > 511: kinds = []
+        number = {t: i + 1 for i, t in enumerate(used)} if (len(parts) > 2 or kinds) and len(used) <= 511 else None; first = len(used) + 1
+        return {'file': file, 'own': own, 'group': group, 'parts': parts, 'number': number, 'boxes': {n: (first + 2 * i, first + 2 * i + 1) for i, n in enumerate(kinds)}}
+
+    def box(self, n):
+        """(shut, open) of the disc's chest `n`, each as 32 rows of RGBA."""
+        if n not in self._boxes:
+            import ff4_psp, ff4_psp_media as P
+            u = self.psp.file('data/FPC.lzs'); (at, size), = [(a, z) for name, _k, a, z in ff4_psp.contents(u) if name == 'mo_takarabako_%d.tm2' % n]; d = P.tim2(u[at:at + size]).rgba()
+            self._boxes[n] = [[bytes(d[256 * y + 128 * k:256 * y + 128 * k + 128]) for y in range(32)] for k in (0, 1)]
+        return self._boxes[n]
+
+    def map_psp(self, m, name, tilesets):
+        """A map of the PSP disc as a map of a module: its tiles are those of the game's own sheets (SET-base, SET-var, SET-anm), 256 each, as the disc numbers them.
+        A map that uses all three, or has chests to draw, gets sheets of its own with the tiles it uses (NAME-1, NAME-2), because the field holds two sheets a map today."""
+        import ff4_psp_media as P
+        plan = self.plan_psp(m)
+        if plan is None: return None
+        scenes = self._scenes[0]; file, group, parts, number = plan['file'], plan['group'], plan['parts'], plan['number']; w, h, layers, levels = scenes.layout(file, plan['own'])
         word = lambda t, k: 0 if (not t and k) or t >= 768 else parts.index(t >> 8) * 256 + (t & 255)
         sheets = [slug('%s_%s' % (group, ('base', 'var', 'anm')[p]), 0, set()) for p in parts]
-        used = sorted({t for k, layer in enumerate(layers) for t in layer if (t or not k) and t < 768 and scenes.tile(file, group, t)[0] is not None})
-        if len(parts) > 2 and len(used) <= 511:
-            number = {t: i + 1 for i, t in enumerate(used)}; word = lambda t, k: number.get(t, 0) if (t or not k) else 0; sheets = []
-            for s in range(len(used) // 256 + 1):
-                mine = [t for t in used if number[t] // 256 == s]; lines = max(number[t] % 256 // 16 for t in mine) + 1 if mine else 1; dots = bytearray(512 * 4 * 32 * lines)
-                for t in mine:
-                    at = number[t] % 256; cell = scenes.tile(file, group, t)[0]
-                    for y in range(32): p = ((at // 16 * 32 + y) * 512 + at % 16 * 32) * 4; dots[p:p + 128] = cell[y]
+        if number is not None:
+            word = lambda t, k: number.get(t, 0) if (t or not k) else 0; sheets = []; cells = {i: scenes.tile(file, group, t)[0] for t, i in number.items()}
+            for n, (shut, opened) in plan['boxes'].items(): cells[shut], cells[opened] = self.box(n)
+            for s in range(max(cells) // 256 + 1):
+                mine = [i for i in cells if i // 256 == s]; lines = max(i % 256 // 16 for i in mine) + 1 if mine else 1; dots = bytearray(512 * 4 * 32 * lines)
+                for i in mine:
+                    at = i % 256
+                    for y in range(32): p = ((at // 16 * 32 + y) * 512 + at % 16 * 32) * 4; dots[p:p + 128] = cells[i][y]
                 with open(os.path.join(tilesets, '%s-%d.png' % (name, s + 1)), 'wb') as f: f.write(P.png(512, 32 * lines, bytes(dots)))
                 sheets.append('%s-%d' % (name, s + 1))
         rows, start = self.walls(levels[0] if levels else None, w, h)
@@ -304,6 +376,47 @@ class Builder:
         """The same of a figure of Advance, each dot doubled: its pictures 0, 1 look down, 2, 3 up, 4, 5 to the left, and of each pair the first stands; what follows are poses of events."""
         colours = colours + [(0, 0, 0)] * 16; picture = lambda k, mirror=False: module_pictures.doubled(pictures[k].rows, colours, mirror)
         return dict(zip(('down', 'down step', 'up', 'up step', 'left', 'left step'), map(picture, range(6)))), [picture(k) for k in range(6, len(pictures))]
+
+    def pictures(self, f):
+        """The pictures of figure `f` of Advance as RGBA, each dot doubled: 0, 1 down, 2, 3 up, 4, 5 to the left, further poses; a thing has fewer."""
+        c, colours = self.r.figure(f); colours = colours + [(0, 0, 0)] * 16
+        if f == ff4_people.HEARTH:                                               # twelve tiles that are three pictures of 16 x 16, not one of 32 x 24
+            rows = c[0].rows; c = [[bytes(rows[8 * k + y][16 * half:16 * half + 16]) for half in (0, 1) for y in range(8)] for k in range(3)]
+        else: c = [x.rows for x in c]
+        return [module_pictures.doubled(rows, colours) for rows in c]
+
+    @property
+    def disc(self):
+        """{number: (width, height, RGBA)} of the pictures fChara_N of the disc: N is the member's number up to 14, and from 15 on one more than Advance's number of the figure (the 210 that both
+        have were laid beside each other). Four hold a red cross and are left out."""
+        if self._disc is None:
+            import ff4_psp, ff4_psp_media as P
+            self._disc = {}
+            for path in ['data/FPC.lzs'] + sorted(x for x in self.psp.files if x.startswith('data/CN_') and x.endswith('_char.lzs')):
+                u = self.psp.file(path)
+                for n, _kind, at, size in ff4_psp.contents(u) or ():
+                    m = re.match(r'fChara_(\d+)\.tm2$', n)
+                    if m and int(m.group(1)) not in self._disc and int(m.group(1)) not in CROSSES: pic = P.tim2(u[at:at + size]); self._disc[int(m.group(1))] = pic
+        return self._disc
+
+    def of_disc(self, f): return self.disc.get(f if f < 15 else f + 1)
+
+    def turning(self, f):
+        """Has figure `f` a picture for each side? None: this version has no picture of it at all."""
+        if not self.psp: return len(self.pictures(f)) >= 6
+        pic = self.of_disc(f); return None if pic is None else pic.h == 96
+
+    def drawn_as(self, f, look):
+        """(sheet, walk, ticks) of figure `f` as tools/ff4_people.py says it is drawn."""
+        if not self.psp: return ff4_people.sheet_of(self.pictures(f), look)
+        pic = self.of_disc(f); whole = pic.w, pic.h, bytes(pic.rgba()); poses, more = self.walk_psp(pic) if pic.h == 96 and pic.w >= 128 else (None, [])
+        if poses and look[0] == 'walk': return module_pictures.sheet(poses, more, battle=False), [0, 1, 0, 2], look[1]            # three pictures a side, where Advance has two
+        if pic.h == 96: cells = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)] + ([(2, 3), (1, 4), (0, 4), (0, 3), (0, 5), (1, 5)] if f < 15 else [(0, 3)]); wide = high = 32   # the poses in Advance's order, by sight
+        else:
+            old = self.r.figure(f)[0][0]; wide, high = (2 * old.w, 2 * old.h) if old.w > 16 and pic.w % (2 * old.w) == pic.h % (2 * old.h) == 0 else (min(32, pic.w), pic.h); cells = [(row, k) for row in range(pic.h // high) for k in range(pic.w // wide)]
+        have = [module_pictures.cut(whole, wide * k, high * row, wide, high) for row, k in cells if wide * (k + 1) <= pic.w]
+        if look[0] == 'shows': look = 'shows', tuple((min(k, len(have) - 1), mirror) for k, mirror in look[1]), look[2]
+        return ff4_people.sheet_of(have, look)
 
     def character(self, i, battle=None):
         """The sheet of member `i` (module_pictures.py). Advance: figure i and the member's fifteen poses, whose names are the makers' own; what Dimensions has no cell for (the two swings of a sword,
@@ -361,8 +474,6 @@ class Builder:
         os.makedirs(out, exist_ok=True); T = self.tables()
         if 'tables' in only:
             folder('tables')
-            for name, t in T.items():
-                with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             fights = dict(self.battle_psp()) if self.psp else {}
             for i, n in enumerate(self.named('members', r.count('members'))): module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i, fights.get(i)))     # the table `figures` names these sheets, so they come with the tables
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy IV as a game module, built from your own copy of Final Fantasy IV Advance.\nIt is your game: keep it on your machine and give it to nobody.\n')
@@ -417,7 +528,7 @@ class Builder:
                         if not n.lower().endswith('.tm2'): continue
                         b = u[at:at + size]; m = re.match(r'fChara_(\d+)\.tm2$', n)
                         if walkers and not m: continue
-                        name = 'unnamed-%d' % int(m.group(1)) if walkers else slug(n[:-4], 0, set())             # fChara_N is figure N of Advance (people name it as N - 1)
+                        name = 'unnamed-%d' % int(m.group(1)) if walkers else slug(n[:-4], 0, set())             # from 15 on fChara_N is figure N - 1 of Advance
                         if name in seen:
                             again += seen[name] != hash(b); continue
                         seen[name] = hash(b); pic = P.tim2(b); poses, more = self.walk_psp(pic) if walkers else (None, [])
@@ -425,11 +536,10 @@ class Builder:
                         else: put('figures' if walkers else 'tilesets', name, pic)
                 made['same name, other picture'] = again
             if 'maps' in only:
-                scenes = P.Scenes(self.psp); made['maps'] = 0; made['maps with three sheets'] = 0
-                where = {int(k): v for k, v in self.scenes().items()}
+                made['maps'] = 0; made['maps with three sheets'] = 0
                 for m, row in enumerate(T['maps']['rows']):
-                    if not row['map'] or m not in where: continue
-                    file, own = where[m].split('/'); one = self.map_psp(scenes, file, own, row['map'], folder('tilesets'))
+                    if not row['map']: continue
+                    one = self.map_psp(m, row['map'], folder('tilesets'))
                     if one is None: made['maps left out'] = made.get('maps left out', 0) + 1; continue
                     module_check.map_written(row['map'], one, out)
                     with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
@@ -469,6 +579,11 @@ class Builder:
                 with open(os.path.join(folder('music'), f + '.mid'), 'wb') as h: h.write(r.song_midi(i))
             made['music'] = len(self.songs())
         if 'tables' in only:
+            for name, sheet, _walk, _ticks in self.drawn: module_pictures.write(os.path.join(folder('figures'), name + '.png'), sheet)
+            for c in T['chests']['rows']: c['closed'], c['opened'] = self.chest_squares(c)
+            made['people'] = len(T['people']['rows']); made['chests that are seen to open'] = sum(c['opened'] > 0 for c in T['chests']['rows'])
+            for name, t in T.items():
+                with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             begin = T['maps']['rows'][START]['map']
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
             m, tables = module_check.load(out)
@@ -517,7 +632,9 @@ def check(rom, psp=None):
     """Build the tables into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
     import module_check
     with tempfile.TemporaryDirectory() as tmp:
-        b = Builder(rom, psp); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out)
+        b = Builder(rom, psp); out = os.path.join(tmp, 'modules', b.id)
+        if psp: b.ogg = None                                          # the songs are not written here, and only an Ogg is looked for
+        made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out)
         again = None if psp else redrawn(out, rom); judged = module_pictures.judged(out)
         seen = True                                                   # a sheet whose every colour is see-through draws nothing: one sheet is asked
         if not psp:
@@ -527,13 +644,18 @@ def check(rom, psp=None):
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'texts')}
-        names = b.named('monsters', 283)
+        names = b.named('monsters', 283); who, boxes, ways = (tables[k]['rows'] for k in ('people', 'chests', 'exits'))
+        stand = (len(who), sum(p['moves'] for p in who), sum(bool(p['says']) for p in who), sum(p['figure'] is None for p in who), sum(p['over'] for p in who), sum(p['heals'] > 0 for p in who), T['talk'])
+        lie = (len(boxes), len({c['mark'] for c in boxes}), sum(c['closed'] > 0 for c in boxes), sum(c['opened'] > 0 for c in boxes), sum(c['gil'] > 0 for c in boxes), sum(c['formation'] >= 0 for c in boxes)); lead_on = (len(ways), sum(e['to_map'] >= 0 for e in ways))
     return [('the checker of the format finds nothing wrong with the module; its sheets have colours one sees', seen, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15, 'bag': 1, 'starting_bag': 0}, T),
+            ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15 + len(b.looks), 'people': len(who), 'talk': stand[-1], 'chests': len(boxes), 'exits': len(ways), 'bag': 1, 'starting_bag': 0}, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1214}, lead),
+            ('who is on the maps in a new game: people and things, who walks, who says something, who is not seen, who is asked over a counter, who makes whole, pages of speech', stand == ((908, 176, 569, 122, 82, 20, 547) if psp else (1029, 191, 612, 121, 84, 20, 605)), stand),
+            ('chests, marks, drawn shut, drawn open, with gil, with a fight', lie == ((500, 492, 429, 429, 17, 23) if psp else (536, 509, 0, 455, 19, 29)), lie),
+            ('doors, and those to a map of the module', lead_on == ((1295, 886) if psp else (1439, 1032)), lead_on),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names))),
-            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride (FuSoYa of PSP hides his feet)', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) >= judged['sheets'] - bool(psp), judged)] + ([
+            ('every sheet of a figure is laid out as Dimensions\' own, and those of the fifteen members have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 15 and judged.get('feet further apart in the step to the side', 0) >= 100, judged)] + ([
             ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 495 and again[0] == again[1] > 50, (made.get('maps'), again))] if not psp else [])
 
 

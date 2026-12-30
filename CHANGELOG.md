@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **People, chests and doors in the last three game modules without them: `ff4-advance`, `ff4-psp` and `ff5-advance`.** 1,029, 908 and 1,245 people and things of a new game stand, walk and answer; 536, 500 and 341 chests can be opened; doors lead from map to map. The PSP look
+  uses the disc's own figures and words. **`ff5-advance` also has walls of its own on all 541 maps**, by the game's own tile properties; before it borrowed Android's for 356. **Build the three modules again** to get them; their towns do not hang together over a world yet.
+  New readers `ff4_people.py` and `ff5_people.py` (who is on a map and what they do); FFSentinel `371c4b0`.
 - **The story on the maps of Final Fantasy IV (Super Famicom, SNES, PlayStation) and V (Super Famicom, PlayStation, Advance).** The Maps page has a list *Story* with named points, 45 from the first evening in Baron to the last journey and 43 from the meteorite to the fourth tablet: each shows who stands on the map then and which script a person or a square leads to.
   The chosen point stays when another map is opened. *Saved game...* takes your own battery file (`.srm`) or memory card and shows the maps as they are in it. New tick *People as figures*: everybody drawn in place, in the map's colours, behind what stands before them.
   The points are worked out by running the game's own scripts; FFSentinel `9ea53ca`, `bb710fe`. The other games of the cartridge age follow.
@@ -35,6 +38,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy V Advance: where a map's exits lead, and chests with gil.** The square and direction of arrival were read a byte off, and such chests showed 0 gil. All 1,283 exits now agree with the cartridge's. FFSentinel `371c4b0`.
+- **Final Fantasy IV Advance, script words:** the command that adds a person who keeps still said that he does not block the way; he does.
 - **Final Fantasy V (Super Famicom, PlayStation, Advance): the events of the squares of a map were other maps' events.** Squares have a table of lists of their own (D8/E080 in the cartridge, 703 lists; 815 in Advance); they were read with the lists of the people. Maps, Script Tools and Compare with Android now
   show what really happens there; 769 events have a partner on Android instead of 590. FFSentinel `54f5130`.
 - **Play the songs of a game into its module, `--from`:** a module that has gained maps behind the old ones (`ff3-famicom` with its worlds) takes the songs of the one built before along; it was refused. FFSentinel `aff5172`.

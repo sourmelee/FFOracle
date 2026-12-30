@@ -504,8 +504,8 @@ ways that a script leads and slanted stairs one can walk. Android's look, scenes
 **Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is
 built from Android alone, under Android's numbers, with its maps as they are (they are maps of a module already), its pictures, Ogg songs and twelve languages [HIGH: built, checker
 passes]. **Its walls are read**: Android walks on quarters of a square, each chip with four (directions open, kind) pairs; kind 1 is closed [HIGH where, `IsPassMoveEnable`; MEDIUM
-meaning: 1,063 of 1,166 people one talks to stand on squares the rule leaves free]. `ff5-advance` is the same game from Advance; Android's walls are laid on the 356 maps both versions have
-[MEDIUM], walls of its own are open. The module of Android also carries the people, exits, chests and fights of its maps as tables, a monster's picture and a song's title
+meaning: 1,063 of 1,166 people one talks to stand on squares the rule leaves free]. `ff5-advance` is the same game from Advance, with walls out of the game's own tile
+properties on all 541 maps [HIGH: the program's rule for a step, C0/1658], people, chests and doors (`ff5_people.py`); `ff4-advance` and `ff4-psp` have theirs from `ff4_people.py`. The module of Android also carries the people, exits, chests and fights of its maps as tables, a monster's picture and a song's title
 [HIGH: read from the library and looked at]. Scenes are converted in neither [open]. Tests: `TestModuleOfV` (needs `FF5_GBA_ROM`) and `TestModuleOfAndroidV` (needs `FF5_ANDROID_FOLDER`).
 
 ## Final Fantasy IV on the WonderSwan Color: what is there

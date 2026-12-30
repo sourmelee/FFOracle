@@ -192,7 +192,7 @@ def checks(r):
     out.append(('worlds of the right size', sum(len(r.world_image(k)[0].rows) in (4096, 2304, 1024, 720) for k in range(5)), 5))
     F = r.figures(); out.append(('figures with colours and pictures', sum(len(r.figure(i)[0]) > 0 for i in range(len(F))), len(F)))
     P = [r.monster(i) for i in range(r.count('pictures'))]; R = [r.row('pictures', i) for i in range(len(P))]; n = sum(q['width'] * q['height'] == (6 if q['picture'] < 0x20 else r.thing(r.at(r.MONSTERS + 8 * (q['picture'] - 0x20) + 4))[1]) for q in R)
-    out.append(('battle pictures with width x height tiles', n, len(P))); out.append(('party pictures of 6 or 9 tiles', sum(len(r.fighter(i, k)[0].rows) == 24 for i in range(20) for k in range(15)), 300))
+    out.append(('battle pictures with width x height tiles', n, len(P))); out.append(('party pictures of 6 or 9 tiles, or two rows of a pose that lies', sum(len(r.fighter(i, k)[0].rows) == 24 or (k, r.fighter(i, k)[0].w, len(r.fighter(i, k)[0].rows)) == (9, 24, 16) for i in range(20) for k in range(15)), 300))
     out.append(('portraits of 16 tiles', sum(r.thing(r.at(r.FACES + 96 * i + 4 * k))[1] == 16 for i in range(15) for k in range(12)), 180)); out.append(('battle scenes', sum(len(r.scene(i)[0].rows) == 128 for i in range(1, 23)), 22))
     out.append(('pictures of attacks', len(r.effects()), 105)); H = {r.song(i)[0]: r.song(i) for i in range(r.NSONGS)}; T = sorted((t, r.track(t)[1]) for t in {t for h in H.values() for t in h[4]})
     out.append(('song tracks that end before the next begins', sum(e <= n[0] for (_t, e), n in zip(T, T[1:])), len(T) - 1)); W = r.samples()

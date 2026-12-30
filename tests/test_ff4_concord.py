@@ -127,9 +127,9 @@ class TestFinalFantasyV(unittest.TestCase):
         self.assertIn(100306, self.c.to('maps', 225, 'android'))                # Android cut a house out of the town's map
         self.assertEqual(p['neighbours'][0], 387)                               # exits of other pairs lead to the same map
         self.assertEqual((p['chests']['same_item'], p['chests']['items']), (176, 177))
-        self.assertEqual(self.c.pair('events', 'android')['equal'], [590, 1928])
+        self.assertEqual(self.c.pair('events', 'android')['equal'], [769, 1928])
         self.assertEqual(self.c.pair('shops', 'android')['equal'], [56, 64])
-        self.assertEqual(self.c.pair('songs', 'android')['equal'], [29, 72])
+        self.assertEqual(self.c.pair('songs', 'android')['equal'], [30, 72])
 
     def test_bosses_stand_higher_in_advance(self):
         self.assertEqual(self.c.to('monsters', 5, 'gba-usa'), [5])
@@ -180,7 +180,7 @@ class TestModule(unittest.TestCase):
     def test_the_psp_look_passes_the_format(self):
         import ff4_module
         lines = ff4_module.check(os.environ['FF4_GBA_ROM'], os.environ['FF4_PSP_FOLDER'])
-        self.assertEqual(len(lines), 5)
+        self.assertGreaterEqual(len(lines), 9)                                   # with people, chests and doors
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 

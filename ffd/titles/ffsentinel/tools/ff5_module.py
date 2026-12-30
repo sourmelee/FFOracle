@@ -16,7 +16,7 @@ import argparse, glob, json, os, re, struct, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind, plain
-import module_pictures
+import ff5_people, module_people, module_pictures, module_ways
 #: cell of a character's sheet: picture of the field sprite (two a way; 5, 6 an arm up, 12 the head bowed, 15 lying) and pose of the figure in battle, by sight beside Dimensions' own sheet,
 #: whose twelve cells these twelve poses are [MEDIUM; Android's sheets of the same poses have the same numbers in its btlanm_sp.dat]
 FIELD = {'down': 0, 'down step': 1, 'left': 2, 'left step': 3, 'up': 4, 'waves': 6, 'waves wide': 5, 'eyes shut': 12, 'fallen forward': 15}
@@ -45,14 +45,16 @@ PLAN = """The recipe of the modules `ff5-advance` and `ff5-android` (source of e
                        walls, its pictures, songs as Ogg and twelve languages (docs/games/ff5-module.md)
   monsters/, faces/, figures/, backdrops/, music/     Advance's pictures and the songs as MIDI
 
-Not in the module of Advance yet: walls of its own (its tile properties are not read; with the Android game beside it, Android's walls are laid on the maps both have), doors, chests, people, scenes; the worlds; songs with sound."""
+  tables/people, talk, chests, exits     who stands on each map in a new game and what they say, what the chests hold, where the doors lead (tools/ff5_people.py); the walls of the
+                       maps are the game's own, side by side
+
+Not in the module of Advance yet: scenes; the worlds; songs with sound."""
 
 
 class Builder:
-    def __init__(self, rom, walls=None):
-        """``walls``: the folder of the Android game, whose walls are laid on the maps it shares with the cartridge; without it every square is free."""
+    def __init__(self, rom):
         import ff5_gba_media, ff5_script, ff5_concord
-        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.android = None; self.walls_from = walls; self._walls = None
+        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.who = ff5_people.Dwellers(self.r); self.opened = {}
         self.id = 'ff5-advance'; self.names = {}
         self.source = lambda where: {**EDITION, 'from': where}
 
@@ -132,6 +134,12 @@ class Builder:
             except Exception: en = ''
             rows.append({'en': en, 'lead': self.lead('messages', i)})
         T['texts'] = self.table('texts', {'en': 'text'}, rows, 'the texts as Advance numbers them; signs of the game stand as <hex>')
+        P, talk, C, X, self.drawn = self.who.tables([m for m, x in enumerate(T['maps']['rows']) if x['map']], len(people))
+        T['figures']['rows'] += [{'name': name, 'walk': walk, 'ticks': ticks} for name, _sheet, walk, ticks in self.drawn]
+        T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P), 'keeps': 'list:u16'}, P, 'the people of each map in a new game (tools/ff5_people.py) in the columns every module shares; list, sprite, movement and look are the game\'s own')
+        T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game, page by page: their events, followed with every flag at 0 up to a scene, a question, a shop or a fight')
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'i32'}, X, 'the doors of each map; to_number: the map as the game writes it, to_map: its row, -1 for a world, which the module has not; ' + module_ways.SAYS)
+        T['chests'] = self.table('chests', module_people.kinds(module_people.CHEST_COLUMNS, C), C, 'the chests of each map in the columns every module shares; mark: the number of the chest, by which the game remembers it (09D4); magic: a spell it teaches, battle: the fight that guards it (event_battles), -1 none')
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': '', 'file': 'unnamed-%d.mid' % i, 'lead': i} for i in range(72)], 'the 72 songs that have the cartridge\'s numbers; the game writes no titles')
         T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
                               "the bag of the format's provider items: every row of the table items has a place, by its own number; 99 of one (from play: the routine that adds an item is not read)")
@@ -154,28 +162,9 @@ class Builder:
 
     def has_map(self, m): return bool(self.planes(m))
 
-    def walls(self, m):
-        """(lines of walls, squares told) of a map of the cartridge's numbers: the walls of the Android maps that lie on it (data/ff5_concord.json: a square
-        of Android + its offset is the square here). Squares no Android map tells stay free."""
-        if self._walls is None:
-            self._walls = {}
-            if self.walls_from:
-                import ff5_android_module
-                a = ff5_android_module.Android(self.walls_from); pair = self.c.pair('maps', 'android') or {'from': {}, 'offsets': {}}
-                for n, info, layers, floors, _events in a.maps():
-                    lead = pair['from'].get(str(n)); off = pair['offsets'].get(str(n))
-                    if lead is not None and off and layers: self._walls.setdefault(lead, []).append((a.walls(info, layers, floors)[0], off))
-        grid = [['.'] * 64 for _ in range(64)]; told = set()
-        for rows, (dx, dy) in self._walls.get(self.lead('maps', m), []):
-            for y, line in enumerate(rows):
-                for x, c in enumerate(line):
-                    q = ((x + dx) % 64, (y + dy) % 64)
-                    if q not in told or c == '.': grid[q[1]][q[0]] = c            # where two Android maps tell a square, free wins
-                    told.add(q)
-        return [''.join(r) for r in grid], len(told)
-
     def composed(self, m):
-        """(layers, squares) of a map of 64 x 64 squares as the cartridge shows it (module_pictures.planes): the halves of its three planes, mixed by the arithmetic of its header."""
+        """(layers, squares) of a map of 64 x 64 squares as the cartridge shows it (module_pictures.planes): the halves of its three planes, mixed by the arithmetic of its header.
+        The squares of its opened chests come last; self.opened says which: {(map, x, y): number}."""
         import ff5_gba_media as G
         r = self.r; h = r.header(m); T4, T2 = r.map_tiles(h); s = h[8] & 63; ts = r.tilemap(r.ptr(G.T_SET, s))[2]; pr = r.b[G.PRIORITY + 1024 * s:G.PRIORITY + 1024 * s + 1024]
         maths, main, sub = r.b[G.LAYERS + 3 * (h[4] & 63):][:3]; main |= 1; v = int.from_bytes(h[12:16], 'little'); tile = {}; halves = {}; blank = [bytes(8)] * 8
@@ -186,19 +175,31 @@ class Builder:
             except Exception: continue
             if len(t) != 4096: continue
             tile[l] = list(t); T = T2 if l == 2 else T4
-            for t in set(tile[l]):
+            for t in {*tile[l], *((ff5_people.OPEN,) if l == 0 else ())}:
                 corners = []
                 for q in range(4):
                     n = (t // 16 * 2 + (q >> 1)) * 32 + t % 16 * 2 + (q & 1); e = ts[n]
                     corners.append((T[e & 0x3FF] if e & 0x3FF < len(T) else blank, (e >> 12) * (4 if l == 2 else 16), e >> 10 & 1, e >> 11 & 1, pr[n] & 1))
                 halves[l, t] = module_pictures.halves(corners)
-        return module_pictures.planes(64, 64, tile, halves, r.palette(r.ptr(G.T_PAL, h[0x16])), maths, main, sub)
+        pal = r.palette(r.ptr(G.T_PAL, h[0x16])); layers, squares = module_pictures.planes(64, 64, tile, halves, pal, maths, main, sub)
+        chests = [(c['x'], c['y']) for c in self.s.objects(m)['chests'] if 0 in tile and tile[0][c['y'] * 64 + c['x']] == ff5_people.SHUT]
+        if chests:                                                                 # the same squares with the tile the game puts there, everything under the figures in one
+            other, drawn = module_pictures.planes(len(chests), 1, {l: [ff5_people.OPEN if l == 0 else t[y * 64 + x] for x, y in chests] for l, t in tile.items()}, halves, pal, maths, main, sub); known = {}
+            for k, (x, y) in enumerate(chests):
+                rows = [bytes(128)] * 16
+                for one in other:
+                    n = one['tiles'][0][k]
+                    if one['under'] and n: rows = [module_pictures.over(a, b) for a, b in zip(rows, drawn[n - 1])]
+                whole = b''.join(rows)
+                if whole not in known: squares.append(rows); known[whole] = len(squares)
+                self.opened[m, x, y] = known[whole]
+        return layers, squares
 
     def map_advance(self, m, name, tilesets):
         """The map as a map of a module: its squares on sheets of its own (NAME-1, NAME-2), a square of the game a tile here."""
-        walls, told = self.walls(m); self.told = told; layers, squares = self.composed(m)
+        walls = (self.who.walls(m) or (['.' * 64] * 64,))[0]; layers, squares = self.composed(m)
         return {'map': name, 'size': [64, 64], 'dots': 32, 'sheets': module_pictures.tilesets(tilesets, name, squares), 'layers': layers,
-                'walls': walls, 'start': dict(zip(('y', 'x'), min((abs(x - 32) + abs(y - 32), y, x) for y in range(64) for x in range(64) if walls[y][x] == '.')[1:]), facing='down')}
+                'walls': walls, 'start': dict(zip(('y', 'x'), min((abs(x - 32) + abs(y - 32), y, x) for y in range(64) for x in range(64) if walls[y][x] != '#')[1:]), facing='down')}
 
     def character(self, who, job=None):
         """The sheet of a member (module_pictures.py), as the Freelancer or in a job: field sprite 0x4D + who and the twelve poses of the figure in battle, each dot doubled.
@@ -212,8 +213,8 @@ class Builder:
         return module_pictures.sheet(walk, [field(k) for k in range(6, c.w // 16) if k not in FIELD.values()] + more)
 
     def manifest(self, tables, start=None):
-        return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy V (%s)' % ('maps as on Android' if self.android else 'as on Advance'), 'author': 'built by tools/ff5_module.py from the owner\'s own files', 'version': '1', 'saves': 1,
-                'local': True, 'sources': [dict(EDITION)] + ([{'game': 'ff5', 'edition': 'android'}] if self.android else []), 'ruleset': RULESET, 'cheats': {'everything': True, 'party': True},
+        return {'format': 'module/1', 'id': self.id, 'title': 'Final Fantasy V (as on Advance)', 'author': 'built by tools/ff5_module.py from the owner\'s own files', 'version': '1', 'saves': 1,
+                'local': True, 'sources': [dict(EDITION)], 'ruleset': RULESET, 'cheats': {'everything': True, 'party': True},
                 'tables': {k: 'tables/%s.json' % k for k in tables}, 'start': {'party': [0], **({'map': start} if start else {})}}
 
     def write(self, out, only):
@@ -223,24 +224,24 @@ class Builder:
         full = lambda pal: list(pal) + [(0, 0, 0)] * (256 - len(pal))
         os.makedirs(out, exist_ok=True); T = self.tables(); begin = None
         if 'maps' in only:
-            if True:                                                   # (the module of Android has a builder of its own)
-                made['maps'] = made['maps with two sheets'] = 0
-                for m, row in enumerate(T['maps']['rows']):
-                    if not row['map']: continue
-                    one = self.map_advance(m, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
-                    with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
-                    with open(os.path.join(folder('maps'), row['map'] + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
-                    made['maps'] += 1; made['maps with two sheets'] += len(one['sheets']) > 1; made['maps with walls from Android'] = made.get('maps with walls from Android', 0) + bool(self.told)
-                begin = T['maps']['rows'][START]['map'] or None
-        elif self.android:
-            for row in T['maps']['rows']: row['map'] = ''
+            made['maps'] = made['maps with two sheets'] = made['squares closed'] = made['squares closed on some sides'] = 0
+            for m, row in enumerate(T['maps']['rows']):
+                if not row['map']: continue
+                one = self.map_advance(m, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
+                with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
+                with open(os.path.join(folder('maps'), row['map'] + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
+                made['maps'] += 1; made['maps with two sheets'] += len(one['sheets']) > 1; made['squares closed'] += sum(x.count('#') for x in one['walls']); made['squares closed on some sides'] += sum(len(x) - x.count('#') - x.count('.') for x in one['walls'])
+            begin = T['maps']['rows'][START]['map'] or None
+            for c in T['chests']['rows']: c['opened'] = self.opened.get((c['map'], c['x'], c['y']), 0)
+            made['chests that are seen to open'] = sum(c['opened'] > 0 for c in T['chests']['rows'])
         if 'tables' in only:
             folder('tables')
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(MEMBERS):
                 module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
-            with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of Final Fantasy V Advance%s.\nIt is your game: keep it on your machine and give it to nobody.\n' % (' and of the Android game' if self.android else ''))
+            for name, sheet, _walk, _ticks in self.drawn: module_pictures.write(os.path.join(folder('figures'), name + '.png'), sheet)
+            with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of Final Fantasy V Advance.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
             ids = self.monster_ids(); names = self.names['monsters']; made['monsters'] = 0
@@ -287,21 +288,29 @@ def check(rom, android=None):
         import ff5_android_module; return ff5_android_module.check(android)
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
-        judged = module_pictures.judged(out); again = None if android else module_pictures.redrawn(out, b.r.map_image)
+        judged = module_pictures.judged(out); again = module_pictures.redrawn(out, b.r.map_image)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'texts')}
-        names = b.names['monsters']
-    want = {'monsters': 502, 'weapons': 128, 'armour': 96, 'consumables': 32, 'items': 256, 'magic': 256, 'jobs': 26, 'formations': 639, 'shops': 64, 'figures': 5, 'characters': 5, 'maps': 547, 'texts': T['texts'], 'songs': 72, 'bag': 1, 'starting_bag': 0}
-    if android: want['maps_android'] = 582
+        names = b.names['monsters']; who, boxes, ways = (tables[k]['rows'] for k in ('people', 'chests', 'exits')); lines = {}
+        for m, row in enumerate(tables['maps']['rows']):
+            if row['map']:
+                with open(os.path.join(out, 'maps', row['map'] + '.json'), encoding='utf-8') as f: lines[m] = json.load(f)['walls']
+        shut = lambda r: lines[r['map']][r['y']][r['x']] == '#'; stand = [sum(map(shut, rows)) for rows in (who, boxes, ways)]
+        there = len(who), sum(p['moves'] for p in who), sum(bool(p['says']) for p in who), sum(p['figure'] is None for p in who), sum(p['over'] for p in who), sum(p['heals'] > 0 for p in who), T['talk']
+        lie = len(boxes), sum(c['opened'] > 0 for c in boxes), sum(c['gil'] > 0 for c in boxes), sum(c['battle'] >= 0 for c in boxes), len(ways), sum(e['to_map'] >= 0 for e in ways)
+    want = {'monsters': 502, 'weapons': 128, 'armour': 96, 'consumables': 32, 'items': 256, 'magic': 256, 'jobs': 26, 'formations': 639, 'shops': 64, 'figures': 5 + len(b.drawn), 'characters': 5, 'maps': 547, 'texts': T['texts'], 'songs': 72, 'bag': 1, 'starting_bag': 0,
+            'people': len(who), 'talk': there[-1], 'chests': len(boxes), 'exits': len(ways)}
     return [('the checker of the format reads the module and finds nothing wrong', True, made),
             ('the packed tables read back the same', back is True, len(packed)),
             ('rows of the tables', T == want, T),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 256, 'magic': 256, 'jobs': 20, 'formations': 512, 'maps': 512, 'texts': lead['texts']} and lead['texts'] > 1500, lead),
-            ('every monster has a file name of its own', len(set(names)) == 502 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))] + ([
+            ('every monster has a file name of its own', len(set(names)) == 502 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))] + [
             ('maps built, and every sixteenth drawn from the module\'s own files, layer by layer, is the cartridge\'s own picture of it: order of the half planes, layer 3, colour arithmetic', made.get('maps', 0) > 400 and again[0] == again[1] > 25, (made.get('maps'), again)),
-            ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) == judged['sheets'], judged)] if not android else [
-            ('Android\'s maps built as they are, each naming the map of Advance it lies on', made.get('maps', 0) > 500 and sum(row['lead'] >= 0 for row in tables['maps_android']['rows']) == 449, (made.get('maps'), made.get('tilesets'), sum(row['lead'] >= 0 for row in tables['maps_android']['rows'])))])
+            ('who is on the maps in a new game: people and things, who walks, who says something, who is not seen, who is asked over a counter, who makes whole, pages of speech', there == (1245, 170, 404, 117, 159, 5, 435), there),
+            ('chests, those seen to open, with gil, with a fight; doors, and those to a map of the module', lie == (341, 295, 37, 38, 1302, 1269), lie),
+            ('walls out of the game\'s own properties: squares closed, closed on some sides; people, chests and doors that stand on a closed square', stand[1] > 0.95 * len(boxes) and stand[0] < 0.2 * len(who) and stand[2] < 0.1 * len(ways), (made['squares closed'], made['squares closed on some sides'], stand)),
+            ('every sheet of a figure is laid out as Dimensions\' own, and those of the five have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 5, judged)]
 
 
 def main():
@@ -342,9 +351,7 @@ def main():
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     only = [k for k in a.only.split(',') if k in KINDS]
-    walls = a.android or os.path.join(a.root or '', 'Analysis', 'ff5', 'android', 'extracted_obb', 'ffv', 'raw')
-    if os.path.isfile(walls): import ff5_android_module; walls = ff5_android_module.folder_of(walls)
-    for k, v in Builder(rom, walls if os.path.isfile(os.path.join(walls, 'mpkh0.dat')) else None).write(a.out, only).items(): print('%-30s %d' % (k, v))
+    for k, v in Builder(rom).write(a.out, only).items(): print('%-30s %d' % (k, v))
     print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
     return 0
 
