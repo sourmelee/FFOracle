@@ -80,6 +80,13 @@ class VectorsTests(unittest.TestCase):
             counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
         self.assertEqual(counted, {"maywear": 21, "open": 6, "holdsboth": 3, "wears": 30, "takesoff": 10, "strips": 10, "canstrip": 8, "arranges": 16, "strongest": 30, "shown": 6, "counts": 24})
 
+    def test_the_answers_about_magic_and_things_as_lines(self):
+        counted = {}
+        for said in vectors().magic_of_program():
+            self.assertRegex(said, r"^program [a-z]+( -?\d+)* =( -?\d+)*$")
+            counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
+        self.assertEqual(counted, {"commands": 14, "spells": 13, "opens": 2, "casts": 59, "uses": 20, "chooses": 14})
+
 
 @unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
 class ModuleTests(unittest.TestCase):
@@ -91,7 +98,7 @@ class ModuleTests(unittest.TestCase):
             self.assertRegex("\n".join(said), r"18 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
-            for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "start.map=lux-501"):
+            for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "slot.resources=ffd-use", "start.map=lux-501"):
                 self.assertIn(line, card)
             room = json.loads((out / "maps" / "lux-501.json").read_text(encoding="utf-8"))
             self.assertEqual((room["size"], room["sheets"], [l["under"] for l in room["layers"]], room["start"]),

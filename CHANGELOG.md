@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy Dimensions as a game module: magic, and items used from the menu.** `tools/ffd_module.py` names the provider `ffd-use` in the module's ruleset; **build the module `ffd` again**, else FFSeraph's page of magic stays closed. `tools/ffd_module_vectors.py` also writes the
+  original program's answers about the commands of magic, their lists, which spells can be cast, what a spell and a thing do outside battle (`menu_use_vectors.json`, 122 lines), and asks the reference (`ffd/menus/use.py`) about a module's own tables.
 - **Final Fantasy IX as a game module: shops and synthesis.** The module `ff9` has the game's 38 shops with a name and a place each, after the scripts that open them (30 tables with 2,587 rows, new: `shop_names`), and names the rules that read them: buying, selling, and making a thing
   out of two others. FFSeraph's test program opens every shop from the cheat *Shops*. **Build the module `ff9` again** to get them. FFSentinel `9e08e60`.
 - **Final Fantasy VII as a game module brings what a battle shows** (`tools/ff7_module.py`): 29 monsters and eight grounds of battle out of your Record Keeper dump, by their names in the game (`monsters/`, `backdrops/`, the tables

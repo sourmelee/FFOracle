@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``, ``ffd-equipment``).
+"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``, ``ffd-equipment``, ``ffd-magic``, ``ffd-use``).
 
     python tools/ffd_module_vectors.py --program OUT                      the original program's own answers
     python tools/ffd_module_vectors.py MODULE [--out OUT] [--cases 300] [--seed 7]
     python tools/ffd_module_vectors.py --example FOLDER --like MODULE     a small module with made-up tables of the same names
 
 **--program** rewrites ``tests/fixtures/job_oracle_vectors.json``, the cells and lists of ``menu_ability_vectors.json`` and what is worn of
-``menu_equip_vectors.json`` and ``battle_oracle_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up tables;
-``tools/job_oracle.py``, ``ability_oracle.py``, ``menu_oracle.py``, ``battle_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
-(``ffd.jobs.progression``, ``ffd.menus.ability``, ``ffd.menus.equip``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
+``menu_equip_vectors.json`` and ``battle_oracle_vectors.json``, and the magic and the use of things of ``menu_use_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up tables;
+``tools/job_oracle.py``, ``ability_oracle.py``, ``menu_oracle.py``, ``battle_oracle.py``, ``use_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
+(``ffd.jobs.progression``, ``ffd.menus.ability``, ``ffd.menus.equip``, ``ffd.menus.use``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
 your built ``modules/ffd`` on your machine. ``--like`` lends the example its map, sheet of tiles and figure.
 
 A line is a case: who is asked, the question, what goes in, ``=``, what must come out. A list stands as its length and its members.
@@ -37,6 +37,14 @@ A line is a case: who is asked, the question, what goes in, ``=``, what must com
         = VALUE*7 ATTACK ACCURACY GUARD*4 HITSWITH WEAKTO HALVES NOTHINGFROM HEALEDBY STRONGAGAINST GUARDSAGAINST GIVES KEEPSOUT ALWAYS EFFECT*32 (KIND ATTACK ACCURACY)*2
         WHO: KINDS CLASS MARKS FIXED LEFTHANDED                                  BAG: [SLOT ITEM*] [ITEM COUNT ...]
         THINGS: [ITEM KIND MARKS JOBS STRENGTH*4 LIFT*5 ELEMENT HALF NONE ABSORBED RACE STATUS ALWAYS EFFECT MUCH GIVENMARKS ...]
+    program commands SIDE KNOWNFAMILIES [INNATE*] [CELL*] [LEARNED*] [COMMAND RANKS FLAGS ...] [FAMILIES LISTS SIDE ORDER MENU ...] = [COMMAND ON ...]
+    program spells FAMILIES LISTS MENU STATES MP GATE [FAMILY LEVEL MARKS COST SPECIAL STATUSMODE MASK ...] [KNOWN*] [CASTABLE*] = COLUMNS [SPELL*] [CAN*]
+    program opens FAMILY LEVEL [LEVELS*] = 0 or 1
+    program casts SPELL*12 PAYS CASTER TARGET ALL [BODY*9 ...] [DICE*] = 0 or 1, [HP MP STATES ...] DICEUSED
+    program uses ITEM*6 SPELL*12 CASTER TARGET ALL OWNHP OWNMP [BODY*9 ...] [DICE*] = 0 or 1, [HP MP STATES ...] OWNHP OWNMP DICEUSED
+    program chooses KIND USE EVENT SPELL MARKS MUCH SAVEPOINT BARRED = 0 or 1
+        SPELL: COST FILLS WAY BASIS FORMULA POWER FACTOR FLAGS SPECIAL EVENT STATUSMODE MASK       ITEM: KIND USE EVENT SPELL MARKS MUCH
+        BODY: HERE HP MP MOSTHP MOSTMP STATES LEVEL INTELLECT MIND                                 GATE: 1 where Teleport works
     program level [TOTAL*] EXPERIENCE = INDEX              program adds [TOTAL*] EXPERIENCE MORE = EXPERIENCE
 
     ffd-levels start C = LEVEL EXPERIENCE OWN*7            ffd-levels experience C LEVEL = E      ffd-levels level C E = LEVEL
@@ -81,12 +89,14 @@ from ffd.menus import ability_vectors as AV  # noqa: E402
 from ffd.menus import equip as Q  # noqa: E402
 from ffd.menus import vectors as QV  # noqa: E402
 from ffd.menus import use as U  # noqa: E402
+from ffd.menus import use_vectors as UV  # noqa: E402
 
 CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
 PROGRAM = ROOT / "tests" / "fixtures" / "job_oracle_vectors.json"
 CELLS = ROOT / "tests" / "fixtures" / "menu_ability_vectors.json"
 WORN = ROOT / "tests" / "fixtures" / "menu_equip_vectors.json"
 BATTLE = ROOT / "tests" / "fixtures" / "battle_oracle_vectors.json"
+USE = ROOT / "tests" / "fixtures" / "menu_use_vectors.json"
 REMEMBERED = [10] * 5                                    # what Recollect knows in a new game (InitGameData)
 OWN = ("hp", "mp", "strength", "speed", "vitality", "intellect", "mind")
 SHARES = ("hp_pct", "mp_pct", "str_pct", "spd_pct", "vit_pct", "int_pct", "mnd_pct")
@@ -291,6 +301,106 @@ def worn_of_program() -> list[str]:
     return out
 
 
+SPELL = (U.G_COST, U.G_KIND, U.G_MODE, U.G_SRC, U.G_FORMULA, U.G_POWER, U.G_FACTOR, U.G_FLAGS, U.G_SPECIAL, U.G_EVENT, U.G_STMODE, U.G_STMASK)
+WIDE = (U.G_KIND, U.G_MODE, U.G_SRC, U.G_FORMULA, U.G_POWER, U.G_FACTOR, U.G_SPECIAL)        # signed words; the rest are bytes but for the mask
+
+
+def spell_of(w, spell: int) -> list:
+    return [w.gs16(spell, at) if at in WIDE else w.g16(spell, at) if at == U.G_STMASK else w.g8(spell, at) for at in SPELL]
+
+
+def bodies(w) -> list:
+    """The eight places of the party: who stands there, and what the menu's routines read of them."""
+    out = []
+    for place in range(8):
+        chara = w.party_member(place)
+        m = w.m(chara)
+        level = int.from_bytes(w.gc[m + U.M_LEVEL:m + U.M_LEVEL + 1], "little", signed=True) + 1
+        out.append([0] * 9 if chara == -1 else [1, w.mi32(m, U.M_HP), w.mi32(m, U.M_MP), w.mi32(m, U.M_MAXHP), w.mi32(m, U.M_MAXMP), Q._u32(w.gc, m + U.M_STATUS), level, w.mi32(m, U.M_INT), w.mi32(m, U.M_MND)])
+    return out
+
+
+def now_of(places) -> list:
+    return pairs((b[1], b[2], b[5]) if b[0] else (0, 0, 0) for b in places)
+
+
+def magic_of_program() -> list[str]:
+    """What the program says about the lists of the Magic screen, a spell that is cast from the menu and a thing that is used."""
+    out = []
+    for c in json.loads(USE.read_text(encoding="utf-8"))["cases"]:
+        case, a = c["case"], c["args"]
+        if case not in ("commands", "mklist", "potential", "magic", "effect", "select"):
+            continue
+        ok, wrong = UV.replay(c)
+        assert ok, wrong
+        before, (after, ret) = UV.decode_world(c["state"]), UV.run(c)
+        gc = before.gc
+        spells = range(Q._i32(gc, U.MGC_COUNT))
+        if case in ("commands", "mklist", "potential"):
+            m = before.m(a["chara"])
+            owner = U.MEMBER_BASE + int.from_bytes(gc[m + U.M_INDEX:m + U.M_INDEX + 1], "little", signed=True) * U.MEMBER_SIZE
+            known = [s for s in spells if U.is_magic_learn(before, owner, s)]
+        if case == "commands":
+            many = min(len(before.abilities) // U.E.ABIL_SIZE, Q._i32(gc, U.ABIL_COUNT))
+            some = lambda count, at: [Q._s16(gc, m + at + 2 * k) for k in range(max(0, Q._s16(gc, m + count)))]
+            innate, cells = some(U.M_INNATE_N, U.M_INNATE), some(U.M_SLOTS, U.M_ABIL)
+            many = max([many, *(i + 1 for i in innate + cells)])
+            side = before.bag()
+            learned = [i for i in range(min(many, 128)) if (gc[U.BAG_ABIL + 0x10 * side + (i >> 3)] | gc[owner + U.M_ABIL_BITS + (i >> 3)]) >> (i & 7) & 1]
+            families = 0
+            for s in known:
+                families |= 1 << (before.g8(s, U.G_CAT) & 31)
+            abilities = pairs((before.abilities[U.E.ABIL_SIZE * i + U.A_CMD], Q._u16(before.abilities, U.E.ABIL_SIZE * i + U.A_ON), before.abilities[U.E.ABIL_SIZE * i + U.A_HIDE]) for i in range(many))
+            table = pairs((before.cmd(i, U.C_CATS, "I"), before.cmd(i, U.C_CMD_MODE, "H"), before.cmd(i, U.C_SIDE), before.cmd(i, U.C_SORT), before.cmd(i, U.C_FIELD)) for i in range(Q._i32(gc, U.CMD_COUNT)))
+            listed = after.cmd_list[:Q._i32(after.gc, U.CMD_N)]
+            out.append(line("program", "commands", [gc[m + U.M_SIDE], families, *row(innate), *row(cells), *row(learned), *abilities, *table], pairs((i, after.cmd_on[i]) for i in listed)))
+        elif case == "mklist":
+            families = before.cmd(a["cmd"], U.C_CATS, "I")
+            if families & 1 or not a["cmd"]:                                    # a list with the things of the bag: no command of the Magic screen is one
+                continue
+            table = pairs((before.g8(s, U.G_CAT), before.g8(s, U.G_LEVEL), before.g8(s, U.G_USE), before.g8(s, U.G_COST), before.gs16(s, U.G_SPECIAL), before.g8(s, U.G_STMODE), before.g16(s, U.G_STMASK)) for s in spells)
+            castable = [s for s in spells if gc[m + U.M_CASTABLE + (s >> 3)] >> (s & 7) & 1]
+            gate = int(Q._i32(gc, U.GAME_MODE) == 3 and bool(before.teleport_enabled))
+            count = Q._i32(after.gc, U.L_COUNT)
+            shown = [Q._i32(after.gc, U.L_IDS + 4 * k) for k in range(count)]
+            out.append(line("program", "spells", [families, before.cmd(a["cmd"], U.C_CMD_MODE, "H"), before.cmd(a["cmd"], U.C_FIELD), Q._u32(gc, m + U.M_STATUS), before.mi32(m, U.M_MP), gate, *table, *row(known), *row(castable)],
+                            [Q._i32(after.gc, U.L_MODE), *row(shown), *row(k for k in range(count) if shown[k] and U.is_list_select(after, k))]))
+        elif case == "potential":
+            family, level = before.g8(a["spell"], U.G_CAT), before.g8(a["spell"], U.G_LEVEL)
+            if family < 20 and level:
+                out.append(line("program", "opens", [family, level, *row(Q._s16(gc, m + U.M_POTENTIAL + 2 * k) & 0xFFFFFFFF for k in range(20))], [ret]))
+        elif case == "select":
+            item = before.bag_slot(a["slot"])
+            if item:
+                save = int(bool(before.menu8(U.MN_FLAGS) >> 2 & 1 and before.save_enabled))
+                out.append(line("program", "chooses", [*item_of(before, item), save, int(gc[U.NO_USE] != 0)], [ret]))
+        else:
+            caster, target, every = before.menu32(U.MN_CASTER), before.menu32(U.MN_TARGET), int(before.menu32(U.MN_ALL) == 1)
+            item = item_of(before, a["data"]) if case == "effect" else None
+            raises = item is not None and item[1] in (U.CAT_MAXHP, U.CAT_MAXMP)
+            who = [before.party_member(k) for k in range(8)]
+            if raises:                                                          # these are for the place that is asked, the others for the one the menu shows
+                target, every = a["pos"], 0
+            there = [k for k in who if k != -1]
+            spell = item[3] if item else a["spell"]
+            if len(set(there)) < len(there) or not 0 <= target < 8 or not 0 <= caster < 8 or who[caster] == -1 or (item and (a["pos"] > 7 or who[a["pos"]] == -1 or not raises and not spell)):
+                continue
+            if not raises:
+                before.member_equip_status(who[caster])                         # the routine does so first
+            places = bodies(before)
+            used = len(before.rand_values[:after.rand_used])
+            assert used == after.rand_used
+            m, own = before.m(who[a["pos"] if item else caster]), (U.M_HP_BONUS, U.M_MP_BONUS)
+            told = [*spell_of(before, spell), *([] if item else [a["menu"]]), caster, target, every]
+            given = [*(item or []), *told, *([Q._s16(gc, m + at) for at in own] if item else []), *pairs(places), *row(before.rand_values[:used])]
+            out.append(line("program", "uses" if item else "casts", given, [ret, *now_of(bodies(after)), *([Q._s16(after.gc, m + at) for at in own] if item else []), used]))
+    return out
+
+
+def item_of(w, item: int) -> list:
+    return [w.item_u8(item, U.I_TYPE), w.item_u8(item, U.I_CAT), w.item_u16(item, U.I_EVENT), w.item_u16(item, U.I_MAGIC), w.item_u16(item, U.I_USE), Q._s16(w.gc, U.ITEMS + U.ITEM_SIZE * item + U.I_PARAM)]
+
+
 # ------------------------------------------------------- the reference on a module
 class Module:
     def __init__(self, folder: Path):
@@ -315,8 +425,10 @@ class Module:
         self.items = [self.as_item(r) for r in rows("items")]
         self.wearing = [(r["equip_type_mask"], r["equip_class"]) for r in rows("jobs")]
         self.commands = [P.CommandDef(i, "", 0, 0, 0, 0, 0, 0, 0, 0, r["category_mask"], 0, 0, 0, 0, 0, 0) for i, r in enumerate(rows("commands"))]
+        self.command_rows = rows("commands")
         self.links = [(r["magic"], r["known_with"]) for r in rows("magic_links")]
         self.most = rows("scenarios")[0]["start_job_cap"]
+        self.places = json.loads((folder / "module.json").read_text(encoding="utf-8"))["ruleset"]["party"]["active"]
 
     def knows(self, learned, spell) -> bool:
         """IsMagicLearn without the party's shared spells: learned, or through a spell it goes with."""
@@ -411,6 +523,9 @@ class Module:
         for k, name in enumerate(("str_bonus", "spd_bonus", "vit_bonus", "int_bonus", "mnd_bonus")):
             it.put(0x40 + 2 * k, r[name] & 0xFFFF, "u16")
         it.set32(0x34, r["auto_status"])
+        it.b[0x18] = r.get("use_category", 0)
+        for at, name in ((0x1A, "field_event"), (0x1C, "use_magic"), (0x20, "use_flags")):
+            it.put(at, r.get(name, 0), "u16")
         it.set32(0x5C, r["job_mask"])
         return it
 
@@ -436,6 +551,11 @@ class Module:
 
     def used(self, level, job, job_level, own, abilities, spells, cells, hand=0, worn=(0, 0, 0, 0, 0)):
         """SetMemberEquipStatus: the values, the commands of battle, and the numbers of what is worn."""
+        m = self.reckoned(level, job, job_level, own, abilities, spells, cells, hand, worn)
+        return [m.i32(0x1F0 + 4 * k) for k in range(7)], [m.get(0x414 + 2 * k, "i16") for k in range(m.get(0x412, "i16"))], [Q.calc_view_atc(m.b), m.i32(0x210), *(m.i32(at) for at in (0x214, 0x218, 0x21C, 0x220))]
+
+    def reckoned(self, level, job, job_level, own, abilities, spells, cells, hand=0, worn=(0, 0, 0, 0, 0)):
+        """The record of a member after SetMemberEquipStatus."""
         effects = self.effects(job, job_level, abilities, spells, cells, worn)
         m = B.Member()
         for k, v in enumerate(self.worth(level, job, job_level, own)[:7]):
@@ -444,7 +564,79 @@ class Module:
         for k, i in enumerate(worn):
             m.put(0x4E + 2 * k, i, "u16")
         member_equip_status(self, m, {i: (d.stat_mask, d.stat_flat, d.stat_pct, d.command) for i, d in enumerate(self.abilities)}, REMEMBERED, passive=lambda member: effects.write(member.b))
-        return [m.i32(0x1F0 + 4 * k) for k in range(7)], [m.get(0x414 + 2 * k, "i16") for k in range(m.get(0x412, "i16"))], [Q.calc_view_atc(m.b), m.i32(0x210), *(m.i32(at) for at in (0x214, 0x218, 0x21C, 0x220))]
+        return m
+
+    def caster(self, people) -> "Caster":
+        """The menu's world with some characters in the party, each (character, level, job, job level, abilities, spells, cells, worn)."""
+        w = Caster(self)
+        for place in range(8):
+            chara = people[place][0] if place < len(people) else -1
+            U._w32(w.gc, Q.PARTY + 0x20 * U._i32(w.gc, Q.PARTY_NO) + 4 * place, chara)
+            if chara < 0:
+                continue
+            c, level, job, job_level, abilities, spells, cells, worn = people[place]
+            m, p = w.m(c), self.people[c]
+            w.gc[m:m + U.MEMBER_SIZE] = self.reckoned(level, job, job_level, [p[k] for k in OWN], abilities, spells, cells, p.get("left_handed", 0), worn).b[:U.MEMBER_SIZE]
+            w.gc[m + U.M_INDEX], w.gc[m + U.M_SIDE] = c, p["side_mask"]
+            for at, bits in ((U.M_MAGIC_BITS, spells), (U.M_ABIL_BITS, abilities)):
+                for i in bits:
+                    w.gc[m + at + (i >> 3)] |= 1 << (i & 7)
+            for count, at, what in ((U.M_INNATE_N, U.M_INNATE, self.innate(job, abilities)), (U.M_SLOTS, U.M_ABIL, list(cells)[:self.slots(job, job_level)])):
+                U._w16(w.gc, m + count, len(what))
+                for k, i in enumerate(what):
+                    U._w16(w.gc, m + at + 2 * k, i)
+            for k, at in ((0, U.M_HP_BONUS), (1, U.M_MP_BONUS)):
+                U._w16(w.gc, m + at, p[OWN[k]])
+        return w
+
+
+class Quiet(Q.World):
+    """What SetMemberEquipStatus reckons is there already: here it is only its last pass, the spells that may be cast."""
+
+    def member_equip_status(self, chara):
+        pass
+
+
+class Caster(U.UseWorld, Quiet):
+    """The world of the menu's Magic and Item screens with a module's tables."""
+
+    def __init__(self, module: Module):
+        links = len(module.links).to_bytes(2, "big") + b"".join(s.to_bytes(2, "big") + k.to_bytes(2, "big") for s, k in module.links)
+        abilities = bytearray(Q.ABIL_SIZE * max(0x80, len(module.abilities)))
+        super().__init__(abilities=abilities, commands=bytearray(U.CMD_SIZE * len(module.command_rows)), links=links)
+        for at, many in ((U.MGC_COUNT, len(module.magic)), (U.CMD_COUNT, len(module.command_rows)), (U.ABIL_COUNT, len(module.abilities)), (U.GAME_MODE, 3)):
+            U._w32(self.gc, at, many)
+        for i, it in enumerate(module.items):
+            self.gc[Q.ITEMS + Q.ITEM_SIZE * i:Q.ITEMS + Q.ITEM_SIZE * (i + 1)] = it.b
+        for i, d in enumerate(module.abilities):
+            a = U.E.ABIL_SIZE * i
+            abilities[a + U.A_CMD], abilities[a + U.A_HIDE] = d.command, d.flags130
+            U._w16(abilities, a + U.A_ON, d.rank)
+        self.abilities = abilities
+        for i, r in enumerate(module.magic):
+            for at, name in ((U.G_CAT, "school"), (U.G_LEVEL, "level"), (U.G_COST, "mp_cost"), (U.G_USE, "target_flags"), (U.G_EVENT, "menu_use"), (U.G_STMODE, "status_mode"), (U.G_TARGET, "target_class")):
+                self.magic[U.MGC_SIZE * i + at] = r[name]
+            for at, name in ((U.G_KIND, "effect_kind"), (U.G_MODE, "effect_cat"), (U.G_SRC, "hp_basis"), (U.G_FORMULA, "formula"), (U.G_POWER, "power"), (U.G_FACTOR, "factor"), (U.G_SPECIAL, "special"), (U.G_STMASK, "status_mask"), (U.G_FLAGS, "flags")):
+                U._w16(self.magic, U.MGC_SIZE * i + at, r[name])
+        for i, r in enumerate(module.command_rows):
+            c = U.CMD_SIZE * i
+            U._w16(self.commands, c + U.C_CMD_MODE, r["list_flags"])
+            U._w32(self.commands, c + U.C_CATS, r["category_mask"])
+            for at, name in ((U.C_SIDE, "side_mask"), (U.C_SORT, "menu_sort"), (U.C_FIELD, "menu_flags")):
+                self.commands[c + at] = r[name]
+        self.chance = 1
+
+    def get_rand(self) -> int:
+        """Four throws of FFSeraph's own dice, the first the highest byte."""
+        v = 0
+        for _ in range(4):
+            x = self.chance
+            x ^= x << 13 & 0xFFFFFFFF
+            x ^= x >> 17
+            x ^= x << 5 & 0xFFFFFFFF
+            self.chance = x
+            v = v << 8 | x >> 8 & 255
+        return v
 
 
 class Dressed(Q.World):
@@ -592,6 +784,80 @@ def from_module(m: Module, cases: int, seed: int) -> list[str]:
         abilities, spells, at = some(min(128, len(m.abilities))), some(min(256, len(m.magic)), r.choice((0, .02, .2))), r.randint(1, top)
         values, commands, numbers = m.used(at, job, level, [m.people[c][k] for k in OWN], abilities, spells, cells, m.people[c]["left_handed"], worn)
         out.append(line("ffd-equipment", "worth", [c, at, job, level, *row(abilities), *row(spells), *cells, *worn], [*values, *numbers, *row(commands)]))
+    if "menu_flags" not in m.command_rows[0]:                                   # a module from before its magic
+        return out
+    r = random.Random(seed + 1)                                                 # of its own, so that what stood before stays as it was
+    some = lambda n, chance=.25: sorted(i for i in range(n) if r.random() < chance)
+    for _ in range(cases * 2):
+        c, job, cells, worn = r.choice(many), r.randrange(len(m.jobs)), [0] * A.CELLS, [0] * 5
+        level = r.randint(0, 20) if job < HELD and m.jobs[job].ap_enabled else 0
+        seat, at = m.seat(m.slots(job, level), cells)
+        for ability in r.sample(listed, min(len(listed), r.randint(0, 5))):
+            A.add_member_slot_ability(seat, at, ability)
+        cells = m.cells(seat, at)
+        abilities, spells = some(min(128, len(m.abilities)), r.choice((0, .1, .5, 1))), some(min(256, len(m.magic)), r.choice((0, .05, .4, 1)))
+        gives = [i for i, it in enumerate(m.items) if it.b[0x19]]
+        if gives and r.random() < .2:
+            worn[4] = r.choice(gives)
+        w = m.caster([(c, r.randint(1, top), job, level, abilities, spells, cells, worn)])
+        w.member_equip_status(c)
+        said = [U.create_member_menu_command(w, c)]
+        for k in range(said[0]):
+            command = w.cmd_list[k]
+            U.make_list_mgc(w, c, command)
+            places = [U._i32(w.gc, U.L_IDS + 4 * n) for n in range(U._i32(w.gc, U.L_COUNT))]
+            said += [command, w.cmd_on[command], 3 if w.cmd(command, U.C_CMD_MODE, "H") & 4 else 2, len(places)]
+            for s in places:
+                said += [s, w.g8(s, U.G_COST), w.g8(s, U.G_TARGET) >> 1 & 1, 1 - (w.gc[w.m(c) + U.M_CASTABLE + (s >> 3)] >> (s & 7) & 1)] if s else [0] * 4
+        out.append(line("ffd-magic", "lists", [c, job, level, *row(abilities), *row(spells), *cells, *worn], said))
+    active = min(m.places, len(m.people))
+    castable = [i for i, s in enumerate(m.magic) if s["target_flags"] & 1]
+    usable = [i for i, it in enumerate(m.items) if it.b[0x20] & 9 and not (1 <= it.type <= 0x17 and it.type != 0xF)]
+    out.append(line("ffd-use", "casts", [len(m.magic)], row(castable)))
+    out.append(line("ffd-use", "offers", [len(m.items)], row(usable)))
+
+    def standing():
+        """Some characters by chance, hurt and with what they carry."""
+        people = [(c, r.randint(1, top), r.choice(held), r.randint(0, 20), (), (), [0] * A.CELLS, [0] * 5) for c in r.sample(many, r.randint(1, active))]
+        people = [(c, level, job, at if m.jobs[job].ap_enabled else 0, *rest) for c, level, job, at, *rest in people]
+        w, told = m.caster(people), []
+        w.chance = r.randrange(1, 1 << 32)
+        for place, (c, level, job, at, *_rest) in enumerate(people):
+            o = w.m(c)
+            hp, mp = (w.mi32(o, k) for k in (U.M_MAXHP, U.M_MAXMP))
+            hp, mp = r.choice((0, 1, hp, hp, r.randint(1, max(1, hp)), r.randint(1, max(1, hp)))), r.choice((0, mp, mp, r.randint(0, mp)))
+            mood = r.choice((0, 0, 0, r.getrandbits(15), 1 << r.randrange(15))) & ~0x80
+            w.set_mi32(o, U.M_HP, hp)
+            w.set_mi32(o, U.M_MP, mp)
+            U._w32(w.gc, o + U.M_STATUS, mood | (0 if hp else 0x80))
+            told += [c, level, job, at, hp, mp, mood]
+        return w, people, [w.chance, len(people), *told]
+
+    def after(w, people):
+        return [x for c, *_rest in people for o in (w.m(c),) for x in (w.mi32(o, U.M_HP), w.mi32(o, U.M_MP), U._u32(w.gc, o + U.M_STATUS) & ~0x80)]
+
+    for _ in range(cases * 2 if castable else 0):
+        w, people, told = standing()
+        spell, caster, target = r.choice(castable), r.randrange(len(people)), r.randrange(len(people))
+        every = int(bool(w.g8(spell, U.G_TARGET) & 2) and r.random() < .4)
+        o = w.m(people[caster][0])
+        states = U._u32(w.gc, o + U.M_STATUS)
+        may = not states & 0xC8 and not (states & 0x20 and not (w.g8(spell, U.G_STMODE) == 1 and w.g16(spell, U.G_STMASK) & 0x20)) and w.g8(spell, U.G_COST) <= w.mi32(o, U.M_MP) and not w.g8(spell, U.G_EVENT) and w.gs16(spell, U.G_SPECIAL) != U.SP_TELEPORT
+        for at, v in ((U.MN_CASTER, caster), (U.MN_TARGET, target), (U.MN_ALL, every)):
+            w.set_menu32(at, v)
+        done = U.use_magic(w, spell, True) if may else 0
+        out.append(line("ffd-use", "cast", [*told, caster, spell, w.g8(spell, U.G_COST), target, every], [done, *after(w, people), w.chance]))
+    for _ in range(cases if usable else 0):
+        w, people, told = standing()
+        item, target = r.choice(usable), r.randrange(len(people))
+        o, kind = w.m(people[target][0]), w.item_u8(item, U.I_CAT)
+        for at, v in ((U.MN_CASTER, target), (U.MN_TARGET, target), (U.MN_ALL, int(kind == U.CAT_ALL))):
+            w.set_menu32(at, v)
+        w.set_bag_slot(0, item)
+        w.set_count(item, 2)
+        own = [U._s16(w.gc, o + at) for at in (U.M_HP_BONUS, U.M_MP_BONUS)]
+        done = U.item_effect(w, item, target, item) if kind < 9 and not w.item_u16(item, U.I_EVENT) and not w.item_u16(item, U.I_USE) & 8 else 0
+        out.append(line("ffd-use", "use", [*told, item, target], [done, *after(w, people), *(U._s16(w.gc, o + at) - v for at, v in zip((U.M_HP_BONUS, U.M_MP_BONUS), own)), w.count(item), w.chance]))
     return out
 
 
@@ -706,6 +972,28 @@ def example(folder: Path, like: Path) -> None:
     for i, name, cost, marks, types, keeps in ((10, "Both hands", 1, 2, 0, 0), (11, "Two weapons", 1, 4, 0, 0), (12, "Heavy things", 2, 0, 0x7F0000, 0), (13, "Never asleep", 1, 0, 0, 8)):
         abilities[i].update(name=name, cost=cost, category=0, command=0, flags130=0, stat_mask=0, flags12c=marks, equip_types=types, flags124=keeps)
     tables["abilities"]["columns"].update(equip_types="u32", flags124="i16")
+    # Magic: commands with lists, some alike in their order, and spells that heal, change what one carries, or do nothing here.
+    cast = random.Random(20261233)
+    for i, c in enumerate(tables["commands"]["rows"]):
+        c.update(help=f"What {c['name']} is.", list_flags=cast.choice((1, 1, 5)), side_mask=cast.choice((0, 0, 0, 1, 2, 3)), menu_sort=cast.randrange(4), menu_flags=0 if i < 5 else cast.choice((3, 3, 11, 13, 2)))
+    tables["commands"]["columns"].update(help="text", list_flags="u16", side_mask="u8", menu_sort="u8", menu_flags="u8")
+    for i, s in enumerate(tables["magic"]["rows"]):
+        s.update(help=f"What spell {i} does.", level=cast.choice((0, 1, 1, 2, 3, 4)), mp_cost=cast.randrange(0, 25), target_flags=cast.choice((1, 43, 43, 42)), target_class=cast.choice((1, 5, 15, 7)), effect_kind=cast.choice((0, 1, 1, 2)),
+                 effect_cat=cast.choice((2, 2, 2, 1)), hp_basis=cast.choice((0, 0, 2)), formula=cast.randrange(8), power=cast.randrange(80), factor=cast.choice((0, 0, 2, 30)), special=cast.choice((0, 0, 0, 0, 0, 1, 2, 3, 7)),
+                 menu_use=0, status_mode=cast.choice((0, 0, 1, 2)), status_mask=cast.choice((0x80, 0x140, 0x20, 0x10, 0x30, 0x8, 0x3, 0x5F7F, 0xDF7F, 0x2003, 1 << cast.randrange(16))), flags=cast.choice((0, 0x20, 0x201)))
+    plain = dict(level=0, mp_cost=0, target_flags=43, target_class=5, effect_kind=0, effect_cat=0, hp_basis=0, formula=2, power=0, factor=0, special=0, menu_use=0, status_mode=0, status_mask=0, flags=0)
+    for i, name, more in ((2, "Mend", dict(level=1, mp_cost=3, target_class=15, effect_kind=1, effect_cat=2, power=20)), (3, "Wake", dict(level=1, mp_cost=9, status_mode=2, status_mask=0x80)), (4, "Croak", dict(level=2, mp_cost=2, status_mode=1, status_mask=0x20)),
+                          (5, "Gate", dict(level=1, mp_cost=1, special=7, menu_use=4)), (6, "Drink", dict(effect_kind=1, effect_cat=2, formula=6, power=50, factor=2)), (7, "Loosen", dict(status_mode=2, status_mask=0x5F7F))):
+        tables["magic"]["rows"][i].update(plain, name=name, **more)              # the tests ask for these by name
+    tables["magic"]["columns"].update({k: "u16" if k in ("status_mask", "flags") else "u8" for k in plain})
+    for t in things:
+        t.update(use_category=0, field_event=0, use_magic=0, use_flags=0)
+    for name, how in (("Tea", dict(use_category=1, use_magic=6, use_flags=0x15)), ("Wooden Star", dict(use_category=5, use_magic=3, use_flags=0x15)), ("Iron Star", dict(use_category=4, use_magic=6, use_flags=0x15)), ("Silver Star", dict(use_category=7, use_flags=0x15)),
+                      ("Old Key", {}), ("Wooden Key", dict(use_category=13, field_event=3, use_flags=0x21)), ("Iron Key", dict(use_category=10, field_event=1, use_flags=0x838)), ("Silver Key", dict(use_category=8, primary_stat=5, item_type=0, use_flags=0x15))):
+        for t in things:
+            if t["name"] == name:
+                t.update(how)
+    tables["items"]["columns"].update(use_category="u8", field_event="u16", use_magic="u16", use_flags="u16")
     table("bag", {"table": "text", "first": "u16", "many": "u16", "most": "u8"}, [{"table": "items", "first": 0, "many": len(things), "most": 99}])
     table("starting_bag", {"slot": "u16", "number": "u16", "count": "u8"}, [])
     table("figures", {"name": "text", "walk": "list:u8", "ticks": "u8"}, [{"name": "walker", "walk": [1, 0, 2, 0], "ticks": 4}, {"name": "walker-fighter", "walk": [1, 0, 2, 0], "ticks": 4}])
@@ -714,8 +1002,8 @@ def example(folder: Path, like: Path) -> None:
         (folder / "tables" / f"{name}.json").write_text(json.dumps(made, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
     manifest = {"format": "module/1", "id": "example-jobs", "title": "Example with jobs", "author": "FFOracle", "version": "1", "saves": 1, "local": False,
                 "sources": [{"game": "example", "edition": "made up for this page"}],
-                "ruleset": {"name": "example", "party": {"active": 4, "reserve": 0, "parties": 1}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs", "ffd-abilities"], "resources": ["mp", "items"],
-                            "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["jobs", "abilities", "equipment", "status", "order", "config", "cheats"], "look": "ffseraph"},
+                "ruleset": {"name": "example", "party": {"active": 4, "reserve": 0, "parties": 1}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use"],
+                            "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["items", "magic", "jobs", "abilities", "equipment", "status", "order", "config", "cheats"], "look": "ffseraph"},
                 "cheats": {"everything": True, "party": True}, "tables": {name: f"tables/{name}.json" for name in tables}, "start": {"party": [0, 1, 2], "map": "room"}}
     (folder / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     done = subprocess.run([sys.executable, "-B", str(CHECKER), str(folder), "--pack-maps", "--pack", str(folder / "tables.ffmd"), "--card", str(folder / "ffseraph-game.txt")], capture_output=True, text=True)
@@ -735,8 +1023,8 @@ def main(argv=None) -> int:
     p.add_argument("--like", type=Path, metavar="MODULE")
     a = p.parse_args(argv)
     if a.program:
-        said = from_program() + cells_of_program() + worn_of_program()
-        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json, menu_equip_vectors.json, battle_oracle_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
+        said = from_program() + cells_of_program() + worn_of_program() + magic_of_program()
+        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json, menu_equip_vectors.json, battle_oracle_vectors.json, menu_use_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
         print(f"{a.program}: {len(said)} cases")
     if a.example:
         if not a.like:

@@ -63,7 +63,7 @@ MODULE = {
     "id": "ffd", "title": "Final Fantasy Dimensions", "version": "1", "saves": 1,
     # the rules are named "dimensions": "ffd" on a card is the name of FFSeraph's own, sealed rules of the game
     "ruleset": {"name": "dimensions", "party": {"active": 5, "reserve": 0, "parties": 2}, "turns": "ffd-atb", "growth": ["ffd-levels"],
-                "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items"], "equipment": "ffd-equipment",
+                "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use"], "equipment": "ffd-equipment",
                 "battle": "ffd-battle", "monsters": "ffd-ai",
                 "menus": ["items", "magic", "equipment", "abilities", "jobs", "order", "status", "config", "save", "cheats"], "look": "ffseraph"},
     "cheats": {"everything": True, "party": True},
