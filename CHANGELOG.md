@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-30
+
 ### Added
 
 - **People and chests for Final Fantasy V (Android) and VI (Advance) as game modules.** V: 2,218 people, things and places in a new game, with the pictures of their animations (doors, flames, sails, the airship's propellers), what they say, and 348 chests, pots and barrels, closed and opened. VI: 1,250 people
@@ -28,7 +30,6 @@ commit as the changelog entry.
 - **The battle shows of Final Fantasy VII, VIII and IX have their sounds.** Tick *Sound* under the picture in the Effect Player (on by itself): the disc's own sound program plays them, with the console's echo, in step with the pictures at 100 % speed.
   *Save sound...* writes a WAV file. The song of the battle is left out. Nothing needs to be installed on Windows and macOS; Linux needs one of `pw-play`, `paplay`, `aplay` or `ffplay`.
 - **Names, HP and bars in the battle shows of Final Fantasy VII, VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
-- **Names, HP and bars in the battle shows of Final Fantasy VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
 - **Final Fantasy Dimensions as a game module: both parties.** `tools/ffd_module.py` writes a new table `parties` (the Warriors of Light and those of Darkness, who stands where and in which row when the first chapter has ended, followed through the game's
   own scripts), says that five fight and three go along, and names the provider `ffd-parties`: each party has its own bag, its own gil, and what it has learned together. **Build the module `ffd` again** to get them. `tools/ffd_module_vectors.py` also writes the
   original program's answers about line-ups, who comes and goes, which party and bag are in use, and both bags becoming one (`field_party_vectors.json`, `field_side_vectors.json`, `field_pdata_vectors.json`, 356 lines), and asks the reference about whole stories made by chance. FFSentinel `278c520`.
