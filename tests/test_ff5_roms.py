@@ -128,17 +128,18 @@ class ScriptTests(unittest.TestCase):
     def setUp(self):
         script = tool("ff5_script").Script.__new__(tool("ff5_script").Script)
         script.events, script.maps = 120, 2
-        script.event_list = lambda i: ([([bytes((0xFE, 5))], 70), ([], 71)], [9], 0)
+        script.lists, script.r = 10, SimpleNamespace(gba=False)
+        script.event_list = lambda i, square=False: ([([], 72)], [], 0) if square else ([([bytes((0xFE, 5))], 70), ([], 71)], [9], 0)
         script.event = lambda i: [(0, b"\xcd\x47\x00", f"call event {i}", [("event", 71)]), (3, b"\xff", "end", [])]
         script.said = lambda i, limit=150: "Hello"
-        found = {"people": [{"x": 3, "y": 4, "list": 6, "sprite": 0x44}] * 2, "triggers": [], "exits": [], "chests": []}
+        found = {"people": [{"x": 3, "y": 4, "list": 6, "sprite": 0x44}] * 2, "triggers": [{"x": 5, "y": 6, "list": 6, "square": 1}], "exits": [], "chests": []}
         self.service = RomEventService(SimpleNamespace(
             script=script, map_numbers=range(2), place=lambda n: "Town", objects=lambda n: found,
             tables=SimpleNamespace(name=lambda *a: "")))
 
     def test_a_map_lists_conditions_dialogue_and_commands(self):
         events = self.service.events(0, 1)["events"]
-        self.assertEqual([e["event_id"] for e in events], [70, 71])                        # the same list once
+        self.assertEqual([e["event_id"] for e in events], [70, 71, 72])                    # the same list once; a square's list 6 is another one
         self.assertEqual(events[0]["summary"], "person at 3,4, picture 44, list 6: flag 05 on")
         self.assertTrue(events[1]["summary"].endswith("always"))
         lines = self.service.packets(events[0]["scripts"])

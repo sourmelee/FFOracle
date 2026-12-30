@@ -35,6 +35,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy V (Super Famicom, PlayStation, Advance): the events of the squares of a map were other maps' events.** Squares have a table of lists of their own (D8/E080 in the cartridge, 703 lists; 815 in Advance); they were read with the lists of the people. Maps, Script Tools and Compare with Android now
+  show what really happens there; 769 events have a partner on Android instead of 590. FFSentinel `54f5130`.
 - **Play the songs of a game into its module, `--from`:** a module that has gained maps behind the old ones (`ff3-famicom` with its worlds) takes the songs of the one built before along; it was refused. FFSentinel `aff5172`.
 - **Final Fantasy IV (Super Famicom, SNES, PlayStation): conditions of people and event squares were named the wrong way round.** "flags 9 on" was a flag that has to be off, and the other way. Seen in the program itself (00/F263) while the story was worked out.
 - **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats (song 8 after 13 seconds instead of 70). All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to

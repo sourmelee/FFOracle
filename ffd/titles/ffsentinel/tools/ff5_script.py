@@ -62,14 +62,22 @@ class Script:
         k = self.r.b[0xE9C00 + 26 * m + 2]; return self.name('places', k) if k else ''
 
     # -- event lists ------------------------------------------------------------------------------
-    def list_at(self, i):
+    SQUARES = {False: (0x18E080, 703), True: (0x3BAA9C, 815)}                 # the lists of squares, SNES (C0/0674 to 046A) and Advance
+
+    def list_at(self, i, square=False):
+        if square:
+            at = self.SQUARES[self.r.gba][0]; return at + self.r.u(at + 2 * i), at + self.r.u(at + 2 * i + 2)
         at = 0x3BE268 if self.r.gba else 0xE0000; a = at + self.r.u(at + 2 * i)
         return a, 0x3C08D2 if self.r.gba and i + 1 == self.lists else at + self.r.u(at + 2 * i + 2)
 
-    def event_list(self, i):
-        """(rows of (conditions, event), dialogue numbers, bytes left). The Advance lists keep the numbers of the SNES scripts;
+    def lists_of(self, q):
+        """`event_list` of a person or a square of `objects`: people and squares have a table of lists each. What none is (the last map's end) has no rows."""
+        square = 'square' in q; return self.event_list(q['list'], square) if q['list'] < (self.SQUARES[self.r.gba][1] if square else self.lists) else ([], [], 0)
+
+    def event_list(self, i, square=False):
+        """(rows of (conditions, event), dialogue numbers, bytes left) of a person's list, or of a square's. The Advance lists keep the numbers of the SNES scripts;
         routine 0x0A3BF4 turns them into its own with the table at 0x142C58."""
-        b = self.r.b; p, z = self.list_at(i); rows = []; cond = []; talk = []
+        b = self.r.b; p, z = self.list_at(i, square); rows = []; cond = []; talk = []
         while p < z:
             c = b[p]
             if c == 0xFF: rows.append((cond, self.own_event(self.r.u(p + 1)))); cond = []; p += 3
@@ -96,7 +104,7 @@ class Script:
         r, b, gba = self.r, self.r.b, self.r.gba; out = {'exits': [], 'triggers': [], 'people': [], 'chests': []}
         def rows(at, size):
             a, z = r.u(at + 2 * m), r.u(at + 2 * m + 2); return [b[at + k:at + k + size] for k in range(a, z, size)]
-        for x, y, lo, hi in rows(0x3BCE0C if gba else 0xE2400, 4): out['triggers'].append({'x': x, 'y': y, 'list': lo | hi << 8})
+        for x, y, lo, hi in rows(0x3BCE0C if gba else 0xE2400, 4): out['triggers'].append({'x': x, 'y': y, 'list': lo | hi << 8, 'square': 1})
         if gba:
             a, z = r.u(0x13CA84 + 2 * m), r.u(0x13CA84 + 2 * m + 2)
             for k in range(a, z):
@@ -231,9 +239,10 @@ def checks(s):
     """name -> (good, total)"""
     out = {}; r = s.r
     v = [s.event_list(i) for i in range(s.lists)]; out['event lists, read to the last byte'] = sum(x[2] == 0 for x in v), len(v)
+    w = [s.event_list(i, True) for i in range(s.SQUARES[r.gba][1])]; out['lists of squares, read to the last byte'] = sum(x[2] == 0 for x in w), len(w); v += w
     e = [ev for rows, _t, _l in v for _c, ev in rows]; out['events named by lists exist'] = sum(x < s.events for x in e), len(e)
     o = [s.objects(m) for m in range(s.maps - 1)]
-    q = [x['list'] for m in o for k in ('triggers', 'people') for x in m[k]]; out['lists named by people and triggers exist'] = sum(x < s.lists for x in q), len(q)
+    q = [x for m in o for k in ('triggers', 'people') for x in m[k]]; out['lists named by people and squares exist'] = sum(x['list'] < (s.SQUARES[r.gba][1] if 'square' in x else s.lists) for x in q), len(q)
     q = [x['map'] for m in o for x in m['exits']]; out['exits lead to a map'] = sum(x < s.maps + 1 for x in q), len(q)
     q = [c['number'] for m in o for c in m['chests']]; n = len(set(q)); out['chests, numbers without a gap'] = n, max(q) + 1
     n = 0; k = 0
@@ -249,14 +258,14 @@ def checks(s):
 def main():
     A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     A.add_argument('rom'); A.add_argument('--check', action='store_true')
-    for k in ('event', 'list', 'map', 'ai'): A.add_argument('--' + k, type=int)
+    for k in ('event', 'list', 'square', 'map', 'ai'): A.add_argument('--' + k, type=int)
     a = A.parse_args(); s = Script(open_rom(a.rom))
     if a.check:
         for k, (x, n) in checks(s).items(): print('%-50s %d / %d' % (k, x, n))
     if a.event is not None:
         for p, c, t, _l in s.event(a.event): print('%04X  %-24s %s' % (p, c[:8].hex(' '), t))
-    if a.list is not None:
-        rows, talk, left = s.event_list(a.list)
+    if a.list is not None or a.square is not None:
+        rows, talk, left = s.event_list(a.list) if a.square is None else s.event_list(a.square, True)
         for cond, ev in rows: print('%s -> event %d' % (' and '.join(map(s.condition, cond)) or 'always', ev))
         for t in talk: print('says %d "%s"' % (t, s.said(t)))
     if a.map is not None:

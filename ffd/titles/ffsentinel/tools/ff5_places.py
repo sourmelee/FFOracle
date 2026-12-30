@@ -32,7 +32,7 @@ class Lead:
         for m in range(LEAD_MAPS):
             h = self.r.header(m); w = lambda k: h[k] | h[k + 1] << 8; o = self.s.objects(m); o['tilemap'] = ((w(12) | w(14) << 16) & 0x3FF) - 1; o['music'] = h[25]
             for q in o['people'] + o['triggers']:
-                rows, talk, _left = self.s.event_list(q['list']); q['events'] = [e for _c, e in rows]
+                rows, talk, _left = self.s.lists_of(q); q['events'] = [e for _c, e in rows]
                 q['said'] = set(talk) | {n for e in q['events'] for k, n in self.refs(e) if k == 'dialogue'}
             self.maps[m] = o
         self.tilemaps = {}

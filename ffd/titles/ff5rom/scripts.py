@@ -44,7 +44,7 @@ class RomEventService:
                 if (kind, item["list"]) in seen:
                     continue
                 seen.add((kind, item["list"]))
-                out += self._list(item["list"], self._who(kind, item))
+                out += self._list(item, self._who(kind, item))
         return {"events": out}
 
     @staticmethod
@@ -52,10 +52,10 @@ class RomEventService:
         look = f", picture {item['sprite']:02X}" if kind == "person" else ""
         return f"{kind} at {item['x']},{item['y']}{look}, list {item['list']}"
 
-    def _list(self, number, who):
-        """The rows of an event list as events; its dialogues lead each of them."""
-        script = self.game.script
-        rows, talk, _left = script.event_list(number)
+    def _list(self, item, who):
+        """The rows of the event list of a person or square as events; its dialogues lead each of them."""
+        script, number = self.game.script, item["list"]
+        rows, talk, _left = script.lists_of(item)
         said = [(-1, f'list dialogue {k}: {n}  "{script.said(n)}"', [("dialogue", n)]) for k, n in enumerate(talk)]
         if not rows:
             return [self._pack(number, who, said)] if said else []

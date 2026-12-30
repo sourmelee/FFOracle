@@ -118,25 +118,15 @@ class RomGame:
         if kind == "chests":
             fight = f", after a fight: {self.script.battle(item['battle'])}" if "battle" in item else ""
             return self.tables.row("chests", item["number"]).name + fight
-        rows, talk, _left = self.script.event_list(item["list"])
+        rows, talk, _left = self.script.lists_of(item)
         says = f": {self.script.said(talk[0], 60)}" if talk else f": event {rows[0][1]}" if rows else ""
         return f"list {item['list']}" + (f", picture {item['sprite']:02X}" if kind == "people" else "") + says
 
     @staticmethod
     def starts(item: dict, summary: str) -> bool:
         """Does the event with this summary belong to the person or trigger?"""
-        return f"at {item['x']},{item['y']}," in summary or f"list {item['list']}:" in summary
-
-    @cached_property
-    def list_users(self) -> Dict[int, List[int]]:
-        """Event list -> maps whose people or triggers name it."""
-        out = defaultdict(list)
-        for number in self.map_numbers:
-            found = self.objects(number)
-            for item in found["triggers"] + found["people"]:
-                if number not in out[item["list"]]:
-                    out[item["list"]].append(number)
-        return dict(out)
+        kind = "trigger" if "square" in item else "person"                    # both count their lists from 0
+        return summary.startswith(kind) and (f"at {item['x']},{item['y']}," in summary or f"list {item['list']}:" in summary)
 
     # ------------------------------------------------------------- text
     def dialogue(self, number: int) -> str:
