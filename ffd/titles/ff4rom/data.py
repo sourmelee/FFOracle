@@ -89,22 +89,13 @@ class RomGame(NamedStory):
         own, around = ("" if name == NO_NAME else name for name in (self.rom.place(number), self.rom.place(self.regions.get(number, number))))
         return own if around in (own, "") else f"{own} ({around})".strip()
 
-    def story_look(self, number: int, marks):
-        now = self._at(number, marks)
-        return [(p["x"], p["y"], p["now"]) for kind in ("people", "triggers") for p in now[kind]]
-
-    def _at(self, number: int, marks) -> dict:
-        """The objects of a map with the marks of a point of the story: who is there, and the script each person and point leads to then (``now``)."""
-        found = self.objects(number)
-        there = self.story.stands(marks, number) if number < WORLD else []
-        people = [p for p, here in zip(found["people"], there) if here]
-        return {**found, "people": [{**p, "now": self.story.row(marks, self.rows_of("people", p)[0])} for p in people],
-                "triggers": [{**p, "now": self.story.row(marks, self.rows_of("triggers", p)[0])} for p in found["triggers"]]}
+    def story_rows(self, kind, item):
+        return self.rows_of(kind, item)[0]
 
     def objects(self, number: int, state=None) -> dict:
         """Exits, triggers, people and chests of a map or world. ``state``: a point of the story (``map_states``), for who is there then."""
         if state is not None:
-            return self._at(number, self.story_marks(state))
+            return self.objects_at(number, self.story_marks(state))
         if number not in self._objects:
             rom, world, found = self.rom, number in self.world_numbers, {"exits": [], "triggers": [], "people": [], "chests": []}
             for p in rom.world_points(number - WORLD) if world else rom.points(number):

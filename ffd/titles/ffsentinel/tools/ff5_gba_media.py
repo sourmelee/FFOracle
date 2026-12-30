@@ -170,8 +170,8 @@ class Advance(Figures, Mp2000, Rom):
             if e & 0x3FF < len(T): c.tile(T[e & 0x3FF], n % 32 * 8, n // 32 * 8, (e >> 12) * 16, e >> 10 & 1, e >> 11 & 1)
         return c, self.palette(self.ptr(T_PAL, h[0x16]))
 
-    def map_image(self, m):
-        """1024 x 1024 RGB rows. The header is the SNES record plus two bytes; tile priority is a table of its own."""
+    def map_image(self, m, people=None):
+        """1024 x 1024 RGB rows. The header is the SNES record plus two bytes; tile priority is a table of its own. ``people``: which of the map's people to draw (a truth value for each, or True for all)."""
         b = self.b; h = self.header(m); T4, T2 = self.map_tiles(h)
         pal = self.palette(self.ptr(T_PAL, h[0x16])); s = h[8] & 63; _w, _h, ts = self.tilemap(self.ptr(T_SET, s))
         pr = b[PRIORITY + 1024 * s:PRIORITY + 1024 * s + 1024]; v = int.from_bytes(h[12:16], 'little'); main, sub = b[LAYERS + 3 * (h[4] & 63) + 1:][:2]; main |= 1
@@ -187,10 +187,11 @@ class Advance(Figures, Mp2000, Rom):
                     if e & 0x3FF < len(T):
                         c[pr[n] & 1].tile(T[e & 0x3FF], (k & 63) * 16 + (q & 1) * 8, (k >> 6) * 16 + (q >> 1) * 8, (e >> 12) * step, e >> 10 & 1, e >> 11 & 1)
             planes[l, 0], planes[l, 1] = c
-        order = [k for k in ((2, 1), (0, 1), (1, 1), (0, 0), (1, 0), (2, 0)) if k in planes]; out = []; maths = b[LAYERS + 3 * (h[4] & 63)]
+        if people: more, own = self.people_planes(m, people); planes.update(more); pal = (list(pal) + [(0, 0, 0)] * 128)[:128] + own; main |= 16
+        order = [k for k in ((2, 1), (4, 3), (0, 1), (1, 1), (4, 2), (0, 0), (1, 0), (2, 0)) if k in planes]; out = []; maths = b[LAYERS + 3 * (h[4] & 63)]
         def top(rows, x):
             for l, r in rows:
-                if r[x]: return l, pal[r[x]]
+                if r[x]: return (l if l < 4 or r[x] > 191 else 6), pal[r[x]]                  # 6: sprites that take no part in the mixing
             return 5, pal[0]
         for y in range(1024):
             M = [(k[0], planes[k].rows[y]) for k in order if main >> k[0] & 1]; S = [(k[0], planes[k].rows[y]) for k in order if sub >> k[0] & 1]

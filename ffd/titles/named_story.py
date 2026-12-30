@@ -1,7 +1,7 @@
 """The list *Story* of the Maps page for games that keep their story in many marks and not in one number (Final Fantasy I to VI).
 
 A game takes ``NamedStory`` in and says which list of checkpoints is its own (``STORY``), what the reader of the scripts needs (``story_source``) and
-what a map shows with given marks (``story_look``). The checkpoints and their marks come from FFSentinel's ``tools/story.py``; a saved game gives its
+which conditions and scripts a person or square of a map has (``story_rows``). The checkpoints and their marks come from FFSentinel's ``tools/story.py``; a saved game gives its
 own marks. Nothing here needs Tk.
 """
 from __future__ import annotations
@@ -36,9 +36,21 @@ class NamedStory:
         """The marks of a point of the list: a checkpoint's key or a saved game."""
         return self._saved[state[1]][1] if isinstance(state, tuple) else self.story.state(state)
 
+    def story_rows(self, kind: str, item: dict) -> list:
+        """The rows (conditions, script) of a person or square, as the reader's ``row`` takes them."""
+        raise NotImplementedError
+
+    def objects_at(self, number: int, marks) -> dict:
+        """The objects of a map with the marks of a point of the story: who is there, and the script each person and square leads to then (``now``)."""
+        found = self.objects(number)
+        there = self.story.stands(marks, number) if found["people"] else []
+        now = lambda kind, item: {**item, "now": self.story.row(marks, self.story_rows(kind, item))}
+        return {**found, "people": [now("people", p) for p, here in zip(found["people"], there) if here], "triggers": [now("triggers", t) for t in found["triggers"]]}
+
     def story_look(self, number: int, marks):
         """What a map shows with these marks, for telling whether anything is another than at the point before."""
-        raise NotImplementedError
+        now = self.objects_at(number, marks)
+        return [(p["x"], p["y"], p["now"]) for kind in ("people", "triggers") for p in now[kind]]
 
     def map_states(self, number: int) -> List[tuple]:
         """(point, label), the map as it is listed first; a point at which the map is as at the one before says so."""

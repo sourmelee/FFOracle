@@ -60,6 +60,18 @@ class Story:
         done = {x for r in self.rows for x in r['run']}; return [n for n in self.scripts() if n not in done and self.touches(n)]
 
 
+def bits(q, at, n):
+    """The numbers of the bits that are set among the n from byte `at` on, the lowest bit of a byte first."""
+    return {i for i in range(n) if q[at + (i >> 3)] >> (i & 7) & 1}
+
+
+def words_sum(q, step=2, last=None):
+    """The sum of the words at 0, `step`, ... of a copy of work RAM, each carry added to the next, as the cartridges check their battery."""
+    a = c = 0
+    for i in range(0, len(q) - 1 if last is None else last, step): a += (q[i] | q[i + 1] << 8) + c; c = a >> 16; a &= 0xFFFF
+    return a
+
+
 def on_card(b, name, size):
     """The files with this name (or its beginning) on a PlayStation memory card, whatever stands before the card in the file; a single file (header `SC`) is taken as it is."""
     if b[:2] == b'SC' and len(b) >= size: return [b[:size]]
@@ -79,8 +91,7 @@ class FF4(Story):
     GAME = 'ff4'
 
     def new(self):
-        r = self.game; bits = lambda name, n: {i for i in range(n) if r.b[r.table(name)[0] + (i >> 3)] >> (i & 7) & 1}
-        return {'flags': bits('event_flags', 256), 'people': bits('npc_flags', 512)}
+        r = self.game; return {'flags': bits(r.b, r.table('event_flags')[0], 256), 'people': bits(r.b, r.table('npc_flags')[0], 512)}
 
     def steps(self, script):
         """The commands, with those of a repeated block as often as they count (once): a flag is on or off."""
@@ -149,22 +160,109 @@ class FF4(Story):
         return self._four(b, True)
 
     def _four(self, b, summed):
-        out = []; bits = lambda q, at, n: {i for i in range(n) if q[at + (i >> 3)] >> (i & 7) & 1}
+        out = []
         for k in range(min(4, len(b) // 0x800)):
-            q = b[0x800 * k:0x800 * k + 0x800]; a = c = 0
-            if q[0x7FE:] != b'\xe4\x1b': continue
-            for i in range(0x7FA): a += (q[i] | q[i + 1] << 8) + c; c = a >> 16; a &= 0xFFFF
-            if summed and a != q[0x7FC] | q[0x7FD] << 8: continue
+            q = b[0x800 * k:0x800 * k + 0x800]
+            if q[0x7FE:] != b'\xe4\x1b' or summed and words_sum(q, 1, 0x7FA) != q[0x7FC] | q[0x7FD] << 8: continue
             m = q[0x702] + 256 * (q[0x701] > 0); t = int.from_bytes(q[0x6A4:0x6A7], 'little')
             out.append(('game %d, %d:%02d' % (k + 1, t // 3600, t // 60 % 60), {'flags': bits(q, 0x280, 256), 'people': bits(q, 0x2E0, 512), 'chests': bits(q, 0x2A0, 512), 'map': m}))
         return out
 
 
-GAMES = {'ff4': FF4}
+class FF5(Story):
+    """Final Fantasy V, Super Famicom, PlayStation and Advance: 512 flags (0A14, 0A34; none is set at the start) and a bit for each list of the people (0A54, begun from D8/E000): who has it stands there (C0/3FBF).
+    Scripts are counted as in the cartridge; Advance has a table that gives its own numbers. ``game``: a `ff5_script.Script`."""
+    GAME = 'ff5'; MOMENT = {*range(0x100, 0x110), *range(0x1F8, 0x200)}        # flags of the moment: what one has done on this map, that a scene plays; a list of checkpoints does not follow them
+    BITS = {False: (0x18E000, 128), True: (0x141898, 144)}      # Advance: the same 128 bytes, found by them
+
+    def new(self):
+        at, n = self.BITS[self.game.r.gba]; return {'flags': set(), 'people': bits(self.game.r.b, at, 8 * n)}
+
+    def steps(self, script, seen=()):
+        """[(code of the cartridge, operands)], those of the scripts it calls (CD) or starts after a while (D1; a scene goes on in them) too. A question is answered with yes; Advance has the answer in a script of its own (72, 73), and what follows a battle that may be lost (A5)."""
+        g = self.game; gba = g.r.gba
+        for _p, c, _text, _links in g.event(g.own_event(script) if not seen else script):
+            code, more = c[0], c[1:]
+            if gba:
+                o = g.ops.get(code); code = int(o['snes'], 16) if o and o.get('snes') and len(o['snes']) == 4 else None
+                if c[0] in (0x44, 0x45, 0x46, 0x47): more = bytes([0xFE + (c[0] >> 1 & 1)])
+            word = lambda k: more[k] | more[k + 1] << 8
+            goes = [word(0)] if code == 0xCD else [word(1)] if code == 0xD1 else []
+            if gba and c[0] in (0x72, 0x73, 0xA5): goes = [word(2)]
+            if goes:
+                for n in goes:
+                    if n not in seen and len(seen) < 8: yield from self.steps(n, seen + (n,))
+            elif code is not None: yield code, more
+
+    def run(self, s, script):
+        for code, more in self.steps(script):
+            if code in (0xA2, 0xA3, 0xA4, 0xA5): (s['flags'].discard if code & 1 else s['flags'].add)(more[0] + 256 * (code > 0xA3))
+            elif code in (0xCA, 0xCB): (s['people'].discard if code & 1 else s['people'].add)(more[0] | more[1] << 8)
+        s['flags'] -= self.MOMENT; return s
+    def touches(self, script): return any(code in (0xCA, 0xCB) or code in (0xA2, 0xA3, 0xA4, 0xA5) and more[0] + 256 * (code > 0xA3) not in self.MOMENT for code, more in self.steps(script))
+    def scripts(self): return sorted(self._starts())
+
+    def holds(self, s, conditions, loose=False):
+        """Whether a row of a list holds; ``loose``: flags of the moment may be as they like. The way one looks and the button are taken as the row wants them; what asks for a number in memory is not known here and does not hold."""
+        for c in conditions:
+            if c[0] in (0xFE, 0xFD, 0xFC, 0xFB):
+                if not (loose and c[1] + 256 * (c[0] < 0xFD) in self.MOMENT) and (c[1] + 256 * (c[0] < 0xFD) in s['flags']) != (c[0] in (0xFE, 0xFC)): return False
+            elif c[0] not in (0xF7, 0xF6) and c[1:3] != b'\xda\x05': return False
+        return True
+
+    def row(self, s, rows): return next((e for c, e in rows if self.holds(s, c)), None)
+
+    def _starts(self):
+        if not hasattr(self, '_places'):
+            g = self.game; self._places = {}; back = {g.own_event(i): i for i in range(1939, -1, -1)} if g.r.gba else None
+            for m in range(g.maps - 1):
+                o = g.objects(m)
+                for kind in ('triggers', 'people'):
+                    for q in o[kind]:
+                        rows = [(c, back.get(e, -1) if back else e) for c, e in g.lists_of(q)[0]]
+                        for _c, e in rows: self._places.setdefault(e, []).append((m, 'person' if kind == 'people' else 'square', q['list'], rows))
+        return self._places
+    def places(self, script): return self._starts().get(script, [])
+
+    def stopped(self, s, place):
+        m, kind, n, rows = place
+        return 'person of list %d is not there' % n if kind == 'person' and n not in s['people'] else ''
+
+    def check(self):
+        out = super().check(); free = set(self.book.get('called', ()))
+        for r, script, s in self.walk():
+            if script in free: continue
+            found = [p for p in self.places(script) if not self.stopped(s, p)]
+            if found and not any(self.holds(s, c, True) for p in found for c, e in p[3] if e == script): out.append((r['key'], script, 'its row does not hold: ' + ' or '.join(sorted({', '.join(map(self.game.condition, c)) for p in found for c, e in p[3] if e == script}))[:160]))
+        return out
+
+    def stands(self, s, m): return [q['list'] in s['people'] for q in self.game.objects(m)['people']]
+
+    def saves(self, b):
+        """Super Famicom: four games of 700h bytes, the first 600h a copy of work RAM 0500 to 0AFF; 1FF8 + 2n holds E41B when game n is in use, 1FF0 + 2n the sum of its words (C2/F588). PlayStation: a file of the memory card holds the same from
+        300h on [MEDIUM]. Advance: 60h + AB0h n: the sum of the u32 behind it, `GM`, the state in an order of its own (docs/games/ff5-gba.md) [MEDIUM: no real save seen]."""
+        out = []; word = lambda q, at: q[at] | q[at + 1] << 8
+        ram = lambda q: {'flags': bits(q, 0x514, 512), 'people': bits(q, 0x554, 1024), 'chests': bits(q, 0x4D4, 512), 'map': word(q, 0x5D6)}
+        for i, q in enumerate(on_card(b, b'BASLUS-00879', 0x2000)): out.append(('file %d' % (i + 1), ram(q[0x300:0x900])))
+        if out: return out
+        if self.game.r.gba:
+            for k in range(4):
+                q = b[0x60 + 0xAB0 * k:0x60 + 0xAB0 * k + 0xA90]
+                if len(q) < 0xA90 or q[4:6] not in (b'GM', b'MG') or sum(int.from_bytes(q[i:i + 4], 'little') for i in range(4, 0xA90, 4)) & 0xFFFFFFFF != int.from_bytes(q[:4], 'little'): continue
+                s = q[8:]; out.append(('game %d' % (k + 1), {'flags': bits(s, 0x5AE, 512), 'people': bits(s, 0x5EE, 1152), 'chests': bits(s, 0x56E, 512), 'map': word(s, 0x688)}))
+            return out
+        for k in range(4 if len(b) >= 0x2000 else 0):
+            q = b[0x700 * k:0x700 * k + 0x600]
+            if b[0x1FF8 + 2 * k:0x1FFA + 2 * k] == b'\x1b\xe4' and words_sum(q) == word(b, 0x1FF0 + 2 * k): out.append(('game %d' % (k + 1), ram(q)))
+        return out
+
+
+GAMES = {'ff4': FF4, 'ff5': FF5}
 
 
 def open_game(name, path):
     if name == 'ff4': import ff4_rom; return FF4(ff4_rom.Rom(path))
+    if name == 'ff5': import ff5_script; return FF5(ff5_script.Script(ff5_script.open_rom(path)))
     raise SystemExit('no story for ' + name)
 
 

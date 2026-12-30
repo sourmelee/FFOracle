@@ -12,9 +12,9 @@
   "data/ff5_event_opcodes.json": "566f096706b987fb5f42d27d0d3e41e25ee916954cbb3fc259a0dcd773449ccd",
   "schemas/ff5_android_boot_data_ad.json": "dd31fa6eb85ccf73e570aa82aa60be37be0d2feb5984ad1a10380247435ea4ad",
   "tools/ff5_rom.py": "f39297bf75b17836cea53972294f08c49bcd274da0f0562cb4ac893eddc5d88d",
-  "tools/ff5_script.py": "9e2fc594ce1bee7800d18921ce36aa64f1c4d184baa09aeeb36c66e6fd592b27",
-  "tools/ff5_snes_media.py": "2f1886ec3919fc63f31d907b9b4f99ed87021276c9ec163a8698740e94d738ad",
-  "tools/ff5_gba_media.py": "0b684eae0680a46ed924dea0d408b836b9a07398ab9cd29d7e842bd9db4fc034",
+  "tools/ff5_script.py": "3b704d35c7d209e3a62c7eee1d7f8e5dee071efa064029deff1f18042be1df24",
+  "tools/ff5_snes_media.py": "b7049e101bc9e5e05eee9e0df1f00f122804aa11cc2378b4cd4a87029cf7c7d7",
+  "tools/ff5_gba_media.py": "de44ab57be8649f00fb743566c0a63e81befabc8053646e758194454b410f562",
   "tools/ff5_psx.py": "0997d0efd8b49e3a5b059f9b27912c305fe7377d50d9522964b845d37fc18e87",
   "tools/chd.py": "fea305749354c976742007295a3c3d191ffb5dd51ec49d2b2241566c3c05e732",
   "schemas/ff5_snes_gba.json": "ff09108b805ab709b26869a0e9a0d388a39560906907598247ed17b437a760ed",
@@ -342,8 +342,9 @@
   "tools/ff5_android_people.py": "6bc13ba0407cfd27edb937618ab3f3ac10562b980daea1d9c4da560da8ae29da",
   "tools/battle_songs.py": "71130206dab9846e3a9be4e2e14fa0090edb80d7262cc5ed75e1c1fd14430121",
   "data/battle_songs.json": "a160d2a585363cffb9ea8e53b24b591319d270a343d3e3c227f225b1c32cbe89",
-  "tools/story.py": "9488e1f97b3871e1c69ea6af404c34cf654c7882e3dbc8efdae0fc191803a961",
-  "data/story/ff4.json": "a0cf52ed84b0341c2d5b5e0383826f53baa5fd1c476171dcd2e7d79286d80f1b"
+  "tools/story.py": "4ab3117694f85a0fa8ac4072961174a3dfd343a573ab4bd7427e189e7afd0038",
+  "data/story/ff4.json": "a0cf52ed84b0341c2d5b5e0383826f53baa5fd1c476171dcd2e7d79286d80f1b",
+  "data/story/ff5.json": "a7bf24c00b16712c14ba5c76868b7579517bd744e50b8af3fbe57c2c1601e47a"
  },
  "later": {
   "data/ff5_psx_banks.json": "54f5130edfa88cc4be5fc9b390c46de61ac6a1df",
@@ -401,10 +402,14 @@
   "tools/ff6_snes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff4_rom.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/ff4_snes_media.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
-  "tools/story.py": "24a65631d498bf46077d835fe20cd751dceafbba",
-  "data/story/ff4.json": "24a65631d498bf46077d835fe20cd751dceafbba",
+  "tools/story.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "data/story/ff4.json": "bb710fe88829a42ed612d782b3d384e5406bfb14",
   "data/ff6_gba.json": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff3_nes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
-  "tools/ff3_module.py": "6816da47f68affe93437208f4934eb1ace4989a7"
+  "tools/ff3_module.py": "6816da47f68affe93437208f4934eb1ace4989a7",
+  "tools/ff5_script.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "tools/ff5_snes_media.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "tools/ff5_gba_media.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "data/story/ff5.json": "bb710fe88829a42ed612d782b3d384e5406bfb14"
  }
 }

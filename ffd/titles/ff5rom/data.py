@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from PIL import Image
 
 from ..ffsentinel import tool
+from ..named_story import NamedStory
 
 LABELS = {"ff5-snes": "SNES", "ff5-gba": "Advance", "ff5-psx": "PlayStation"}
 WORLDS = 5                                 # maps 0-4 are the three worlds and two sea floors
@@ -20,9 +21,10 @@ READERS = {"ff5-snes": ("ff5_snes_media", "Media"), "ff5-gba": ("ff5_gba_media",
            "ff5-psx": ("ff5_psx", "Anthology")}
 
 
-class RomGame:
+class RomGame(NamedStory):
     """Reads one edition. Parsed parts are kept."""
     worlds = WORLDS
+    STORY = "ff5"
 
     def __init__(self, key: str, path):
         module, name = READERS[key]
@@ -59,8 +61,16 @@ class RomGame:
         """Place name on one line. SNES and PlayStation leave it empty where the game shows none."""
         return " ".join(self.script.place(number).split())
 
-    def objects(self, number: int) -> dict:
-        """Exits, triggers, people and chests; the last map number has no entry of its own."""
+    def story_source(self):
+        return self.script
+
+    def story_rows(self, kind, item):
+        return self.script.lists_of(item)[0]
+
+    def objects(self, number: int, state=None) -> dict:
+        """Exits, triggers, people and chests; the last map number has no entry of its own. ``state``: a point of the story (``map_states``), for who is there then."""
+        if state is not None:
+            return self.objects_at(number, self.story_marks(state))
         if number not in self._objects:
             empty = {"exits": [], "triggers": [], "people": [], "chests": []}
             self._objects[number] = self.script.objects(number) if number + 1 < self.script.maps else empty
@@ -72,8 +82,15 @@ class RomGame:
         return {f["key"]: int.from_bytes(raw[f["at"]:f["at"] + f["width"]], "little")
                 for f in self.rom.tables["map_headers"]["fields"]}
 
-    def map_image(self, number: int):
-        """(image, pixels per tile). World maps are drawn at half size: 2048 x 2048, 8 pixels a tile."""
+    #: what the Maps page can draw into a map's picture, beside its marks
+    map_layers = {"figures": "People as figures"}
+
+    def map_image(self, number: int, layers=(), state=None):
+        """(image, pixels per tile). World maps are drawn at half size: 2048 x 2048, 8 pixels a tile. ``layers``: "figures" for the people where they stand
+        on entering, among the layers of the map; ``state``: the point of the story, for who is there."""
+        if "figures" in layers and number >= WORLDS and self.objects(number)["people"]:
+            rows = self.rom.map_image(number, True if state is None else self.story.stands(self.story_marks(state), number))
+            return Image.frombytes("RGB", (1024, len(rows)), b"".join(rows)), 16
         if number not in self._images:
             if number < WORLDS:
                 rows, palette = self.rom.world_image(number)
@@ -120,7 +137,8 @@ class RomGame:
             return self.tables.row("chests", item["number"]).name + fight
         rows, talk, _left = self.script.lists_of(item)
         says = f": {self.script.said(talk[0], 60)}" if talk else f": event {rows[0][1]}" if rows else ""
-        return f"list {item['list']}" + (f", picture {item['sprite']:02X}" if kind == "people" else "") + says
+        now = "" if "now" not in item or len(rows) < 2 and item["now"] is not None else ", now nothing" if item["now"] is None else f", now event {item['now']}"
+        return f"list {item['list']}" + (f", picture {item['sprite']:02X}" if kind == "people" else "") + now + says
 
     @staticmethod
     def starts(item: dict, summary: str) -> bool:

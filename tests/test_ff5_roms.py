@@ -234,6 +234,16 @@ class Retail:
             self.assertEqual(image.width, 2048 if number < 5 else 1024)
             maps.draw_objects(image, self.game.objects(number), tile, maps.KINDS)
 
+    def test_the_story_of_a_map(self):
+        game = self.game
+        states = game.map_states(72)                                                    # Castle Tycoon
+        self.assertEqual((len(states), states[0], states[1][0], states[-1][0]), (44, (None, "at any time"), "start", "tablet4"))
+        self.assertEqual([len(game.objects(72, key)["people"]) for key in (None, "start", "world3")], [22, 12, 9])
+        drawn = [game.map_image(72, ("figures",), key)[0].tobytes() for key in (None, "start", "world3")]
+        self.assertEqual(len({*drawn, game.map_image(72)[0].tobytes()}), 4)
+        self.assertIn("now ", game.line("triggers", game.objects(72, "world3")["triggers"][0]))
+        self.assertGreater(sum("looks as before" not in label for _key, label in game.map_states(32)), 3)       # Tule
+
     def test_every_script_reads(self):
         service = RomEventService(self.game)
         for group, _pack, number in service.maps():

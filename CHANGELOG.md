@@ -20,9 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
-- **The story on the maps of Final Fantasy IV (Super Famicom, SNES, PlayStation).** The Maps page has a list *Story* with 45 named points, from the first evening in Baron to the last journey: each shows who stands on the map then and which script a person or a square leads to.
+- **The story on the maps of Final Fantasy IV (Super Famicom, SNES, PlayStation) and V (Super Famicom, PlayStation, Advance).** The Maps page has a list *Story* with named points, 45 from the first evening in Baron to the last journey and 43 from the meteorite to the fourth tablet: each shows who stands on the map then and which script a person or a square leads to.
   The chosen point stays when another map is opened. *Saved game...* takes your own battery file (`.srm`) or memory card and shows the maps as they are in it. New tick *People as figures*: everybody drawn in place, in the map's colours, behind what stands before them.
-  The points are worked out by running the game's own scripts; FFSentinel `9ea53ca`. The other games of the cartridge age follow.
+  The points are worked out by running the game's own scripts; FFSentinel `9ea53ca`, `bb710fe`. The other games of the cartridge age follow.
 - **The world maps in the game modules of Final Fantasy III (Famicom) and VI (Advance).** `ff3-famicom` has the floating continent, the world below flooded and dry, and the sea floor; `ff6-advance` has the World of Balance and the World of Ruin. One leaves a town onto the
   world and goes on to the next on foot, over land and through forests; walls are the games' own rules for one who walks. New with them: ways that a scene or a script leads (Figaro Castle, Vector, the shops' doors back into the street), and VI's slanted stairs, which shut one in before. On foot one
   gets to 54 maps in III (10 before) and 68 in VI (21 before). Ships, chocobos and the airship are not in yet. **Build the modules `ff3-famicom` and `ff6-advance` again** to get them; any program of FFSeraph's branch `modules` from `9ca52b8` on opens them. FFSentinel `6816da4`.

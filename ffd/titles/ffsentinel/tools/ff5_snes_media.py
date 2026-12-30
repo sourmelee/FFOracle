@@ -123,6 +123,38 @@ class Figures:
         return self.npc_colours(-max([(v, -q) for (s, q), v in self._worn.items() if s == i], default=(0, 0))[1])
 
 
+    LOOKS = 8, 9, 10, 11, 12, 0x22, 0x21, 15                                  # C0/4000: the pose of one who always moves in his place, by the way he looks
+
+    def person_pose(self, kind, look):
+        """The pose (C0/2A95) in which one stands on entering: byte 5 of his record says how he moves, bits 5 to 7 of byte 6 the way he looks (C0/39DC, 3F47): up, right, down, left, then poses of their own."""
+        if kind & 0x70 not in (0, 0x50): return self.LOOKS[look >> 5]
+        p = 2 * (look >> 5); return p + 0x40 if p < 8 and kind & 0x70 == 0x50 else p
+
+    def person(self, sprite, kind, look):
+        """(upper half, lower half), 16 x 8 each, of one of the people as he stands."""
+        T = self.npc_tiles(sprite); at = self.FIELD_POSES + 16 * self.person_pose(kind, look); half = Canvas(16, 8), Canvas(16, 8)
+        for k in range(4):
+            t, a = self.b[at + 4 * k + 2:at + 4 * k + 4]
+            if t < len(T): half[k >> 1].tile(T[t], 8 * (k & 1), 0, 0, a & 0x40, a & 0x80)
+        return half
+
+    def people_planes(self, m, there=None):
+        """({(4, priority): plane}, colours from 128 on) with the people of a map, three dots above their square (C0/3B18). ``there``: which of them, None or True for all. Bits 3 and 4 of the look give the upper and the lower half
+        their priority, bits 0 to 2 the colours (C0/3EE9, 3F0A)."""
+        planes = {(4, 2): Canvas(1024, 1024), (4, 3): Canvas(1024, 1024)}; a, z = self.u(self.PEOPLE + 2 * m), self.u(self.PEOPLE + 2 * m + 2)
+        rows = [self.b[self.PEOPLE + q:self.PEOPLE + q + 7] for q in range(a, z, 7)]
+        for i, r in reversed(list(enumerate(rows))):                                                          # the first one stands before the others
+            if there not in (None, True) and not there[i]: continue
+            x0, y0, look = 16 * (r[3] & 63), 16 * (r[4] & 63) - 3, r[6]
+            for n, half in enumerate(self.person(r[2], r[5], look)):
+                c = planes[4, 2 + (look >> 3 + n & 1)].rows; other = planes[4, 3 - (look >> 3 + n & 1)].rows
+                for y, line in enumerate(half.rows, y0 + 8 * n):
+                    if 0 <= y < 1024:
+                        for x, v in enumerate(line, x0):
+                            if v and x < 1024: c[y][x] = 128 + 16 * (look & 7) + v; other[y][x] = 0
+        return planes, [c for p in range(8) for c in (list(self.npc_colours(p)) + [(0, 0, 0)] * 16)[:16]]
+
+
 class Media(Figures, Rom):
     # -- field maps -------------------------------------------------------------------------------
     def header(self, m): return self.b[0xE9C00 + 26 * m:0xE9C00 + 26 * m + 26]
@@ -157,8 +189,8 @@ class Media(Figures, Rom):
                 e = ts[t + 256 * q]; c.tile(T[(e & 0x3FF) % len(T)], t % 16 * 16 + (q & 1) * 8, t // 16 * 16 + (q >> 1) * 8, (e >> 10 & 7) * 16, e & 0x4000, e & 0x8000)
         return c, colours(self.b[0x3BB00 + 256 * h[0x16]:0x3BC00 + 256 * h[0x16]])
 
-    def map_image(self, m):
-        """1024 x 1024 RGB rows: three layers, priorities and colour arithmetic as the PPU does them."""
+    def map_image(self, m, people=None):
+        """1024 x 1024 RGB rows: three layers, priorities and colour arithmetic as the PPU does them. ``people``: which of the map's people to draw among them (a truth value for each, or True for all)."""
         b = self.b; h = self.header(m); T4, T2 = self.map_tiles(h)
         pal = colours(b[0x3BB00 + 256 * h[0x16]:0x3BB00 + 256 * h[0x16] + 256])
         ts = lzss(b, 0xF0000 + self.u(0xF0000 + 2 * (h[8] & 63)))[0]; ts = struct.unpack('<1024H', ts)
@@ -178,7 +210,8 @@ class Media(Figures, Rom):
                     x = (i & 63) * 16 + (q & 1) * 8; y = (i >> 6) * 16 + (q >> 1) * 8; dst = c[e >> 13 & 1].rows
                     for k, r in enumerate(cache[e]): dst[y + k][x:x + 8] = r
             planes[l, 0], planes[l, 1] = c
-        order = ((2, 1), (0, 1), (1, 1), (0, 0), (1, 0), (2, 0)); solid = bytes([0]) + b'\xff' * 255; out = []
+        if people: more, own = self.people_planes(m, people); planes.update(more); pal = (list(pal) + [(0, 0, 0)] * 128)[:128] + own; main |= 16
+        order = [k for k in ((2, 1), (4, 3), (0, 1), (1, 1), (4, 2), (0, 0), (1, 0), (2, 0)) if k in planes]; solid = bytes([0]) + b'\xff' * 255; out = []
         def screen(mask, y):
             """(colour, layer) per pixel, layer 5 = backdrop."""
             col = 0; lay = 0; done = 0
@@ -194,7 +227,7 @@ class Media(Figures, Rom):
                 q = seen.get(key)
                 if q is None:
                     c, l, d, k = key; q = pal[c]
-                    if k and maths >> (l - 1 if l else 5) & 1:
+                    if k and maths >> (l - 1 if l else 5) & 1 and not (l == 5 and c < 192):                  # sprites of the first four palettes are left alone
                         q = [x - z if maths & 0x80 else x + z for x, z in zip(q, pal[d])]
                         q = [x // 2 for x in q] if maths & 0x40 else q
                         q = [max(0, min(255, x)) for x in q]
