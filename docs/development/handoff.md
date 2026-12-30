@@ -310,6 +310,9 @@ compared: 27 shows, every picture the same as before in memory, registers and pi
 what a map shows with given marks (`story_look`) and takes `state` in `objects` and `map_image`. The points and their order are FFSentinel's `tools/story.py` with `data/story/GAME.json` (`docs/games/story.md` there: how a list is checked against the game). In `rom_pages.py`: the chosen point stays between maps
 (`story_stays`), *Saved game...* (`add_saved`). Done: `ff4rom`, with *People as figures*. On the way the conditions of FF4's events turned out to be named the wrong way round; mended in FFSentinel `9ea53ca`. Next: VI, V, III, II, I. Tests: `test_ff4_roms`.
 
+**Unreleased, 2026-12-30: the worlds in the modules of III (Famicom) and VI (Advance)** (owner: "Yes please"). From FFSentinel `6816da4`: `ff3_module.py` writes the four worlds as maps 512 to 515, `ff6_module.py` the World of Balance and the World of Ruin as maps 0 and 1,
+with walls by the programs' own rules [HIGH], ways that a scene or a script leads, and VI's slanted stairs walked round the corner. Tests: `TestModuleOfIII` (`FF3_NES_ROM`), `TestModuleOfVI` (`FF6_GBA_ROM`). Open: vehicles, maps that go round (FFSentinel's lane of `ffd` has them), VI's levels.
+
 **Unreleased, 2026-12-30: the battle's music in the shows of VII, VIII and IX** (owner: "Of course"; an option, off by itself). `"music": true` in what the page asks of the bench, the tick *Music* in `stage_page.py` (it needs *Sound* and makes the show again), FFSentinel's `psx_voice.py` and
 `battle_songs.py` with `data/battle_songs.json` (which song each battle has, from the fields of the three games). Tests: `test_stage_page`, with a disc of VIII too. Nobody has listened yet, as for the sounds.
 

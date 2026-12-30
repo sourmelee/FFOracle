@@ -145,6 +145,11 @@ class Media(Rom):
             rows += [b''.join(big[t][k] for t in line) for k in range(16)]
         return 16 * n, 16 * n, rows
 
+    def world_rules(self, w):
+        """What the 256 tiles of world 0 or 1 do, a word each (EE/9B0B, 512 bytes a world; read at EE/21D1): bit 0 closed for a chocobo (EE/1BEE), 1 no landing, 4 closed on foot
+        (EE/1EDC, 1F2A, 1F78, 1FC5: the four steps), 5 hides the legs, 6 battles come by chance (EE/1DB0), 8 to 10 the ground behind them, 13 the Veldt. The trench has none."""
+        return [self.u(self.at(0x2E9B0B) + 512 * w + 2 * t) for t in range(256)]
+
     def world_changes(self, w):
         """[(event flag, x, y, width, height, tiles)]: patches laid over the world map when a flag is set (EE/9429)."""
         b = self.b; a, e = (self.u(0x2EB260 + 3 * k, 3) & 0x3FFFFF for k in (w, w + 1)); out = []; base = self.u(0x2EB260, 3) & 0x3FFFFF

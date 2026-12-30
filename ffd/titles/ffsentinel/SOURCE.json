@@ -27,7 +27,11 @@
   "data/ff5_psx_banks.json": "a883ccd32e5f8ba9b64457440e969b6e2b5485e98402e3405af94a85673bb5e3",
   "tools/ff6_rom.py": "e203961df7871b596fc23464ac1fc0637dd9bee014e3a1dc2be54f586d7fe271",
   "tools/ff6_script.py": "5e6776c7e590b8d91e10773b42cc7ba3d85327df531188b3d03aa670de728e29",
+<<<<<<< HEAD
   "tools/ff6_snes_media.py": "03c040ada80db5d5aeb0da898d5eebbe7db6e861a4f2439019e60eaa7a9fa0f3",
+=======
+  "tools/ff6_snes_media.py": "aaef82a81c2eaf25172949849e1a15c37a0005f112883a1a62ef545e88e81cca",
+>>>>>>> 3caee7b (Game modules ff3-famicom and ff6-advance: the world maps, ways that a scene or a script leads, VI's slanted stairs; FFSentinel 6816da4)
   "tools/ff6_snes_anim.py": "cfa6da998eb1dceae26b6e618357252a9b5416c973470dccdfdcdd0e0cbc9e1c",
   "tools/ff6_snes_sound.py": "bf391b7caac46596fbc0bc66e5c284b18f3f08fa419c100116e5c47bca0c6610",
   "schemas/ff6_snes.json": "44a1c25d8aa27d6024929b8215223085137787aef799159a7760cda03d633b00",
@@ -41,7 +45,7 @@
   "data/ff6_psx_banks.json": "64639a41dba9eee246974e40c739a2645ed892e11c6168ac6015ae6ee53b0ad3",
   "tools/ff6_gba.py": "dabea4311253032cfc4bf0541b19b6a12ac63c885e342b3bb653111f44bca4f2",
   "tools/mp2000.py": "c77e1f78324e53c675431d6fcabdb8ddc8fc5e09870e5cb15cc46b5f5ac3e520",
-  "data/ff6_gba.json": "4c54af654aa0693dc880efebb4b2a18a1139bf24119bc905a0056a7bce81413b",
+  "data/ff6_gba.json": "f064967b986072a532fc2cb0292ffbdf56eb193ab031d93e496c6fbb939aa471",
   "tools/ff6_android.py": "9d10937ab60989be4ed1f430f4412940813ee4865d118a529ea3ed14414ab337",
   "tools/ff6_obb.py": "effd79fe3ada7d58cd463a76c7484f27c8765846bf8f3ef8e4236ff615623785",
   "tools/flb.py": "44122828024f86a5e27c59c57331fdbe0d8d24394688b1058866e0a0c1ec8d1a",
@@ -122,7 +126,7 @@
   "tools/ff2_nes_sound.py": "2c420673094173b16e28d9de7b68b19c594a00adde7a0fb6b71ec80e0a38f38b",
   "data/ff2_nes.json": "9ee827209b9623b8381cf081b7ab94d48df078db978bf3088e2610fd116b3741",
   "tools/ff3_nes.py": "36fe5c3fd2a1c03a21027672a8c837cf63387b2e241b1ef039a1dbc637f6d35f",
-  "tools/ff3_nes_media.py": "d2060e26587484ca0042063c694ed5610d20aa798925f6657ebb5a56decee402",
+  "tools/ff3_nes_media.py": "1b29c0b8fb3b78147e34ef57853bda19cfc5475b4ffdf60e4d9a4eee7e804029",
   "tools/ff3_nes_sound.py": "05c63adfef04bcc75a1e351bb697a6fdaf8642f01fc61a3c541ed017a02c482e",
   "tools/ff3_nes_rules.py": "78edda15673286599f52c10086484f9d4ab46ac441894a81d1a69881aabde80d",
   "tools/mos6502.py": "650299b603349056838a4345e472b8260a120610c6c3af6a3ba8126aac735c61",
@@ -285,7 +289,7 @@
   "data/ff4_concord.json": "6bf6ae42e3909fdf71186afb80decca5aa5df83f931b989539b2e4d76b569173",
   "tools/ff4_module.py": "3adfecba214cceddb2a14ce6ffe51bccda6c36d7bd94f7eb6488a9ea46895e27",
   "tools/module_check.py": "99f1f00240024b18e36633230dffd2e5ce82ebb8c9b5ef61209f4f154969dbae",
-  "tools/module_ways.py": "6776bab6c56c6d6f8d1553a7ea7deaf7ef519e529a073268298628d849dfa025",
+  "tools/module_ways.py": "6fd857e93f82cabc5c5b242b463d3136fa587981b954f836c865a8e507752afe",
   "tools/module_people.py": "78c0fec7f681a326015313966e0207a61e651c6b7b838621fc9bf63dc4c4a47e",
   "tools/module_songs.py": "84e77fbcff686b37f49cb152d9e73fa0773567e261dd568a524bba7ad6da0055",
   "tools/module_songs_play.py": "2a0b899a9ee3a01f74ca8ece1ac1d3e6eee1639a1d145ba16cc5d78c2f3b1b43",
@@ -302,10 +306,10 @@
   "tools/ff5_android_module.py": "d2e54f99aa3c8f347234730f832d4d4a1c7cb60f433294473c17041c31999f62",
   "tools/ff6_concord.py": "3d3b454a811cdb92f6bd860dbc8853bb7f1b0be09b7d1af5b8427dff2bf99ef8",
   "data/ff6_concord.json": "e38e53d0bfe8c212e210dcf523271bc90bd1dea59a4129e0c339007b2956efea",
-  "tools/ff6_module.py": "a7f6f5b6c56fcfbe9daef27fb3bb914a4097f627afffd2c1e95cc89b9a0af20d",
+  "tools/ff6_module.py": "fbfb3c06661bf72e8309d0d6a6dc8a696b66aeaa99142fb30fa5092bef3024ce",
   "tools/ff3_concord.py": "ab19404f06c791c94d633d183de778b6c17b89656020e72c372158a25d95e609",
   "data/ff3_concord.json": "5ed9638aff6436cfef197aa4576a83be293eda5fac826b62ae9c6687b3393719",
-  "tools/ff3_module.py": "a9de47b74c1bcd3fc619a888baff8f9d4e6ca8641aa695677712fb70a75fbf5a",
+  "tools/ff3_module.py": "c7972ebf0c8ea2f41ab75806a4ffa7c87624ab87baa8915a234c75e94a456ce0",
   "tools/ff1_concord.py": "534ecc688624250ef7514cad07ae3ec49568170e252e0df3c08b506b5a3f34ce",
   "data/ff1_concord.json": "35fc9337f65a4640594d4c7e90e6afa62259e14f9cf3726de10522e9916bd19a",
   "tools/ff2_concord.py": "7e92cd20aa04c64c171ac4f5656ac367e894c34c5331ae4e68791f57eca1ddd7",
@@ -375,13 +379,13 @@
   "tools/ff5_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
   "tools/ff5_android_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
   "tools/ff5_android_people.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
-  "tools/ff6_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/ff6_module.py": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff7_psx.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "tools/ff7_ai.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "tools/ff7_field.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "schemas/ff7_psx.json": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "data/ff7_field_commands.json": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
-  "tools/module_ways.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
+  "tools/module_ways.py": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/module_songs.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "tools/module_songs_play.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
   "tools/module_fights.py": "f5d2a0fe5cfdef0009afe501af8f1c6b5fcc9e1b",
@@ -398,10 +402,17 @@
   "tools/battle_songs.py": "589537747dee98e7f4adc2f8122a202c68966f6a",
   "data/battle_songs.json": "589537747dee98e7f4adc2f8122a202c68966f6a",
   "schemas/ff8_field_script.json": "589537747dee98e7f4adc2f8122a202c68966f6a",
+<<<<<<< HEAD
   "tools/ff6_snes_media.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/ff4_rom.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/ff4_snes_media.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/story.py": "24a65631d498bf46077d835fe20cd751dceafbba",
   "data/story/ff4.json": "24a65631d498bf46077d835fe20cd751dceafbba"
+=======
+  "tools/ff6_snes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
+  "data/ff6_gba.json": "6816da47f68affe93437208f4934eb1ace4989a7",
+  "tools/ff3_nes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
+  "tools/ff3_module.py": "6816da47f68affe93437208f4934eb1ace4989a7"
+>>>>>>> 3caee7b (Game modules ff3-famicom and ff6-advance: the world maps, ways that a scene or a script leads, VI's slanted stairs; FFSentinel 6816da4)
  }
 }

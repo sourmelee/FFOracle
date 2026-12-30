@@ -124,6 +124,7 @@ class Ways:
     def take(self, where, e):
         """Where a way leads from `where`, or None when it is not taken."""
         row, x, y, facing, behind = where
+        if e['facing_to'] < 4: facing = e['facing_to']
         if e['way'] == 1:
             if behind: return (*behind[-1], facing, behind[:-1])
             back = self.into(row)
@@ -132,7 +133,7 @@ class Ways:
         land = self.land(e['to_map'])
         if land is None: return None
         kept = () if e['way'] == 2 else (behind + ((row, x, y),))[-KEPT:] if e['remembers'] else behind
-        return (e['to_map'], *land.free(e['to_x'], e['to_y']), e['facing_to'] if e['facing_to'] < 4 else facing, kept)
+        return (e['to_map'], *land.free(e['to_x'], e['to_y']), facing, kept)
 
     def step(self, where, d):
         """(where one stands after a step in the direction d, the way it took or None)"""

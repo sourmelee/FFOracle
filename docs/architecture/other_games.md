@@ -475,7 +475,8 @@ exits, 241 of 241 and 234 of 235 chests can be reached. Fields filled from the S
 the Pixel Remasters. Open: scenes, a map that goes round, sound, FFSeraph's providers for both rulesets.
 
 **Final Fantasy III as a game module** (`ff3_module.py`, FFSentinel's `ff3-module.md`): `ff3-famicom`, built from the Famicom cartridge, the remake's numbers in a column beside [HIGH: built, checker
-passes, walked in FFSeraph on Linux with its six provider names added]. Walls by the program's rule of a step [HIGH for the rule; the two heights of a map are left out]. Test: `TestModuleOfIII`
+passes, walked in FFSeraph on Linux with its six provider names added]. Walls by the program's rule of a step [HIGH for the rule; the two heights of a map are left out]. Since 2026-12-30 with the four worlds as maps 512 to 515, who may cross a square as
+the program says it [HIGH: 4,096 cases equal on the bench], and ways that a scene leads. Test: `TestModuleOfIII`
 (needs `FF3_NES_ROM`). **The builders of IV, V, VI and III write the card FFSeraph reads and maps with squares of 32 dots**; the Tool Runner fills their fields from the Sources page
 (`Tool.sources`, `forms.source_value`) and from the Modules folder of *Your files*.
 
@@ -496,7 +497,8 @@ What stands on the maps (people, triggers, exits, chests) is four more kinds: th
 triggers and adds its own [HIGH: every record compared]. Tests: `TestFinalFantasyVI`.
 
 **Final Fantasy VI as a game module** (`ff6_module.py`, FFSentinel's `ff6-module.md`): `ff6-advance`, built from Advance alone [HIGH: built, checker passes]. Walls from the tile
-properties [MEDIUM: three witnesses; the bits for height and bridges are not read]. Android's look, scenes, battle grounds and the worlds are open. Test: `TestModuleOfVI` (needs
+properties [MEDIUM: three witnesses; height and bridges are read and not in the module yet]. Since 2026-12-30 with the World of Balance and the World of Ruin as maps 0 and 1 [HIGH: walls by the bit the program asks on foot],
+ways that a script leads and slanted stairs one can walk. Android's look, scenes, battle grounds, chocobos and the airship are open. Test: `TestModuleOfVI` (needs
 `FF6_GBA_ROM`).
 
 **Final Fantasy V as a game module** (`ff5_module.py`, `ff5_android_module.py`; FFSentinel's `ff5-module.md`). The module of Android comes first (owner, 2026-12-29): `ff5-android` is

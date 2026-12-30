@@ -28,20 +28,25 @@ RULESET = {'name': 'ff3', 'party': {'active': 4, 'reserve': 0, 'parties': 1}, 't
 FIGHTS = {'waits': 'stands (2)', 'guards': 'pose 5', 'strides': 'steps (1)', 'strikes': 'pose 6', 'kneels': 'tiles 8 to 13 (3)', 'arm raised': 'pose 7', 'cheers': 'tiles 24 to 29 (8, 17 to 20)', 'lies': 'lies (9)',
           'is hit': 'tiles 30 to 35 (4)', 'chants': 'pose 5', 'chants on': 'stands (2)'}
 KEY = (1, 2, 3)                                               # the colour the readers paint where a figure shows the ground
-EXITS = ('door', 'locked door', 'way', 'back', 'world')
+EXITS = ('door', 'locked door', 'way', 'back', 'world', 'scene', 'air')
+#: the worlds are rows of the table maps behind the 512 map numbers: the game's number of a world, its file, what we call it (the game writes no name)
+WORLDS = ((0, 'world-floating-continent', 'The floating continent'), (2, 'world-below-flooded', 'The world below, under the flood'), (3, 'world-below', 'The world below'), (4, 'world-under-the-sea', 'Under the sea'))
+SET_DOWN = {0: (88, 67)}                                       # the summit north of Nepto's lake: the road (map 92) lets one out onto a square that is closed on foot; one steps up from it to the dragon's nest. Open in the module
+BY = {4: 4}                                                   # how one travels there: under the sea nobody walks, only the craft goes (4 to 7 close the same squares)
 PLAN = """The recipe of the module `ff3-famicom` (source: Final Fantasy III, Famicom, Japan; rows keep the game's numbers, the lead of data/ff3_concord.json)
 
   tables/monsters, items, magic, spells, jobs, levels, growth, formations, encounters, shops, start     the game's tables (data/ff3_nes.json), with the names
-  tables/maps            all 512 map numbers: place, file in maps/, song, battles by chance; the place and map of the remake
+  tables/maps            all 512 map numbers and, as rows 512 to 515, the four worlds: place, file in maps/, song, battles by chance; the place and map of the remake
   tables/people, events, exits, chests      what stands on each map (tools/ff3_nes_media.py); a scene is one of the 256 lists of commands
+  tables/world_squares, world_regions      what each square of a world lets pass, whether battles come there and before which ground; the row of encounters of each part
   tables/scenes          the 256 scenes, command for command, as the game writes them (numbers only)
   tables/texts           the 1,712 texts, Japanese, and English from the fan translation when it is there;  tables/songs: the 65 songs
   tables/figures, characters      the party's figure for each of the 22 jobs, and the four who set out
   tables/bag, starting_bag        the bag the format's provider items reads
-  maps/, tilesets/       each map of the 58 places on a sheet of its 128 squares, each dot doubled to squares of 32 (the field walks 32); walls by the program's own rule of a step
+  maps/, tilesets/       each map of the 58 places on a sheet of its 128 squares, each dot doubled to squares of 32 (the field walks 32); walls by the program's own rule of a step; the four worlds, 256 by 256, the same way
   monsters/, figures/, backdrops/, music/     the game's pictures and its songs as MIDI
 
-Not in the module yet: the worlds, scenes turned into the module's own form, songs with sound, the two heights of a map (bridges), battles' shows."""
+Not in the module yet: ships, canoe, chocobos and craft of the air, worlds that go round at their edges, scenes turned into the module's own form, songs with sound, the two heights of a map (bridges), battles' shows."""
 
 
 def clean(text):
@@ -125,6 +130,7 @@ class Builder:
         except Exception: return False
 
     def tables(self):
+        import ff3_nes_media
         r, m, s = self.r, self.m, self.s; T = {}; two = {'name': 'text', 'name_en': 'text'}
         def named(what, i): a, b = self.name(what, i); return {'name': a, 'name_en': b}
         rows = [{**named('monsters', i), **self.row('monsters', 'gil', i), 'exp': r.row('exp', r.row('exp_rows', i)['row'])['exp'], 'remake': self.remake('monsters', i)} for i in range(231)]
@@ -177,10 +183,29 @@ class Builder:
             out.append({'name': a, 'name_en': b, 'title': b or a, 'map': slug('%s %d' % (b or 'unnamed', n), n, taken) if ok else '', 'song': h['song'], 'x': h['x'], 'y': h['y'], 'squares': h['tiles'],
                         'layout': m.layout_number(n >> 8, n & 255), 'encounters': r.row('map_rows', n)['encounters'], 'rate': r.row('map_rates', n)['of_256'], 'ground': r.row('map_battles', n)['ground'] & 31,
                         'place': self.places.get(n, ''), 'remake': self.remake('maps', n, True)})
+        for w, file, title in WORLDS:
+            x, y = m.comes_out(0, 114) if not w else ff3_nes_media.BELOW
+            out.append({'name': '', 'name_en': '', 'title': title, 'map': file, 'song': m.world_song(w, BY.get(w, 0)), 'x': x, 'y': y, 'squares': -1, 'layout': -1, 'encounters': -1, 'rate': r.row('rates', {0: 0, 2: 3, 3: 4, 4: 8}[w])['of_256'], 'ground': -1, 'place': '', 'remake': ''})
+        at_world = {w: 512 + i for i, (w, _f, _t) in enumerate(WORLDS)}; found = m.found((0, 3, 4, 2))
+        def outside(n):                                       # the world a map lies in: the one that one comes to it from; below it is the dry one where nothing tells
+            while n in found:
+                n = found[n]
+                if isinstance(n, str): return at_world[int(n[-1])]
+            return at_world[3 if n >> 8 else 0]
         T['maps'] = self.table('maps', {**two, 'title': 'text', 'map': 'text', 'place': 'text', 'remake': 'text'}, out,
-                               'the headers of all 512 map numbers; map: its file in maps/ (the maps of the 58 places); name: the place as the game shows it (of the place where the map itself shows none); x, y: where one enters; '
+                               'the headers of all 512 map numbers, then the worlds: 512 the floating continent, 513 the world below while it is flooded, 514 dry, 515 under the sea (titles ours, the game has none; song: on foot, under the sea that of the craft, 3B:A027; encounters -1: see world_regions; ground -1: see world_squares); map: its file in maps/ (the maps of the 58 places); name: the place as the game shows it (of the place where the map itself shows none); x, y: where one enters; '
                                'rate: of 256 a step, encounters: its row; place and remake: the place and the map of the 3D remake')
         P, V, X, C = [], [], [], []; talk = module_people.Talk(); at = {g: len(fig) + i for i, g in enumerate(self.faces)}; seen = r.b[0x1600:0x1640]
+        def way(n, x, y, kind, to, arrive=None, way=0, there=1, wide=1, high=1): a = arrive or (out[to]['x'], out[to]['y']); X.append({'map': n, 'x': x, 'y': y, 'wide': wide, 'high': high, 'kind': EXITS.index(kind), 'to_map': to, 'to_x': a[0], 'to_y': a[1], 'way': way, 'there': there})
+        def led(n, x, y, event):
+            """The ways that the scenes of an event lead: the scene chosen with no flag set is there in a new game, what the others lead to is not."""
+            G, w = (n >> 8, None) if n < 512 else (int(n > 512), WORLDS[n - 512][0]); record = s.event(event) or []; new = next((a for on, _off, a in record if not on), None); seen_ = set()
+            for a in [new] * (new is not None) + [a for _on, _off, a in record]:
+                to = m.after(a, G, w)
+                if to is None or to in seen_: continue
+                seen_.add(to); there = int(a == new)
+                if to[0] == 'map': way(n, x, y, 'scene', to[1], there=there) if self.built(to[1]) else None
+                else: way(n, x, y, 'scene', outside(n) if w is None else n, to[1], 2, there)
         for n in range(512):
             if not out[n]['map']: continue
             G, k = n >> 8, n & 255
@@ -191,15 +216,39 @@ class Builder:
                           'there': int(seen[32 * G + (who >> 3)] >> (who & 7) & 1 and (x, y) != (0, 0)), 'look': look, 'drawn_as': figure, 'figure': at.get(figure), 'says': talk.of(self.speaks(G, who)), 'shop': int(256 * G + who in shops)})
             chests = {(x, y): (chest, what, value, battle) for x, y, _w, chest, what, value, battle in m.holds(G, k)}
             for x, y, _sq, what, number in m.marks(G, k):
-                if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number})
-                elif what in EXITS: to = -1 if number is None else 256 * G + number; X.append({'map': n, 'x': x, 'y': y, 'kind': EXITS.index(what), 'to_map': to, 'to_x': out[to]['x'] if number is not None else 0, 'to_y': out[to]['y'] if number is not None else 0, 'way': (0, 0, 0, 1, 2)[EXITS.index(what)]})
+                if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number}); led(n, x, y, number)
+                elif what == 'world': way(n, x, y, 'world', outside(n), m.comes_out(G, k), 2)
+                elif what == 'back': way(n, x, y, 'back', -1, (0, 0), 1)
+                elif what in EXITS: way(n, x, y, what, 256 * G + number)
                 elif (x, y) in chests:
                     chest, kind_, value, battle = chests[x, y]
                     C.append({'map': n, 'x': x, 'y': y, 'mark': 256 * G + chest, 'number': -1 if kind_ == 'gil' else value, 'count': 20 if kind_ != 'gil' and 79 <= value <= 86 else 1, 'gil': value if kind_ == 'gil' else 0, 'opened': 0 if what == 'hidden' else 0x7D + 1, 'hidden': int(what == 'hidden'), 'battle': -1 if battle is None else battle, 'remake': self.remake('chests', 256 * G + chest)})
+        for w, _file, _title in WORLDS:
+            n = at_world[w]
+            for x, y, _sq, what, number in m.world_marks(w):
+                if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number}); led(n, x, y, number)
+                else: way(n, x, y, 'way', 256 * int(w > 0) + number)
+        ground = m.world(0); sky = [s_ == ff3_nes_media.SKY for s_ in ground]; land = lambda x, y: not sky[256 * (y & 255) + (x & 255)]
+        edge = [[sky[256 * y + x] and (land(x - 1, y) or land(x + 1, y) or land(x, y - 1) or land(x, y + 1)) for x in range(256)] for y in range(256)]
+        for y in range(256):                                  # in runs: the sky beside the land; whoever comes over it by air goes down
+            x = 0
+            while x < 256:
+                run = 0
+                while x + run < 256 and edge[y][x + run]: run += 1
+                for to, there in ((3, 1), (2, 0)) if run else (): way(512, x, y, 'air', at_world[to], ff3_nes_media.BELOW, 0, there, run)
+                x += run + 1
+        for w in (2, 3): way(at_world[w], *ff3_nes_media.ABOVE, 'air', -1, (0, 0), 1)
+        T['world_squares'] = self.table('world_squares', {'map': 'ref:maps'}, [{'map': at_world[w], 'square': i, **{k: int(not m.world_closed(w, by)[i]) for by, k in enumerate(('on_foot', 'by_chocobo', 'by_canoe', 'by_ship', 'by_air'))},
+                                         'battles': int(not a & 0x80 and a >> 6 & 1), 'ground': b if not a & 0x80 else -1, 'byte_1': a, 'byte_2': b} for w, _f, _t in WORLDS for i, (a, b) in enumerate(m.world_tiles(w)[2])],
+                                        'what the 128 squares of each world do (00500 + 100 a world): 1 where one who travels so may step (3E:C6CD); battles: they come by chance there; ground: the row of backdrops behind them (3E:C1A3, 3E:C049); -1: the square leads on')
+        T['world_regions'] = self.table('world_regions', {'map': 'ref:maps'}, [{'map': 512, 'x': 32 * (i & 3), 'y': 32 * (i >> 2), 'wide': 32, 'high': 32, 'encounters': r.row('world_regions', i)['encounters']} for i in range(16)]
+                                        + [{'map': 513, 'x': 0, 'y': 0, 'wide': 256, 'high': 256, 'encounters': r.row('other_regions', 2)['encounters']}] + [{'map': 514, 'x': 32 * (i & 7), 'y': 32 * (i >> 3), 'wide': 32, 'high': 32, 'encounters': r.row('lower_regions', i)['encounters']} for i in range(64)]
+                                        + [{'map': 515, 'x': 0, 'y': 0, 'wide': 256, 'high': 256, 'encounters': r.row('other_regions', 6)['encounters']}],
+                                        'the row of encounters by where one walks in a world (3D:BCD1), under the sea by where the craft goes; the continent fills the first 128 by 128 squares of its world, the rest is sky')
         T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game: the lines of the scene their record chooses with no flag set (3C:9319, 3C:92F3), in English where the fan translation is there')
         T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P)}, P, 'the people of each map in the columns every module shares (format.md, "People and chests"): person (256 higher in the second group), look: the byte that says how they look at first; drawn_as: their figure in the game; there: in a new game (01600), and not waiting at 0, 0; shop: they keep one')
         T['events'] = self.table('events', {'map': 'ref:maps'}, V, 'squares that begin an event when stepped on: the number of the event, whose conditions choose a scene')
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to the map one came from, 4 out to the world (to_map -1); locked doors lead on like the others, for the module has no keys yet; ' + module_ways.SAYS)
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to where one came from, 4 out to the world at the place the map names; 5 the scene of an event leads there (there 0: only once the story has set a flag); 6 by air: over the sky around the floating continent (3E:C566) down to the world below, and up again to where one left (3E:C966), closed on foot; the module goes down to the dry world, for the flooded one (there 0) dries by a scene; locked doors lead on like the others, for the module has no keys yet; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', {**module_people.kinds(module_people.CHEST_COLUMNS, C), 'battle': 'i32', 'remake': 'i32'}, C, 'chests and things hidden in walls and pots, in the columns every module shares; mark: the number of the chest (256 higher in the second group); an opened chest is square 7D; battle: the formation that guards it, -1 none; remake: the flag of its box there')
         T['scenes'] = self.table('scenes', {'commands': 'list:u8', 'numbers': 'list:i16', 'remake': 'text'},
                                  [{'commands': [c for c, _v in s.scene(i)[0] or []], 'numbers': [-1 if v is None else v for _c, v in s.scene(i)[0] or []], 'remake': self.remake('events', i, True)} for i in range(256)],
@@ -216,7 +265,11 @@ class Builder:
     # ---- maps
     def walls(self, n):
         """32 lines of walls by the program's rule of a step (3F:E396): closed where a square has height 3 and is not one that acts, and where a chest stands."""
-        m = self.m; G, k = n >> 8, n & 255; squares, _end = m.layout(m.layout_number(G, k)); does = m.tiles(m.header(G, k)['tiles'])[2]; out = []
+        m = self.m
+        if n >= 512:                                          # a world: 256 lines, closed on foot (under the sea: to the craft)
+            w = WORLDS[n - 512][0]; shut = m.world_closed(w, BY.get(w, 0)); down = SET_DOWN.get(w)
+            return [''.join('#' if shut[s] and (x, y) != down else '.' for x, s in enumerate(m.world_row(w, y)[0])) for y in range(256)]
+        G, k = n >> 8, n & 255; squares, _end = m.layout(m.layout_number(G, k)); does = m.tiles(m.header(G, k)['tiles'])[2]; out = []
         for y in range(32):
             line = ''
             for x in range(32):
@@ -226,14 +279,19 @@ class Builder:
         return out
 
     def map_built(self, n, name, tilesets):
-        import ff4_psp_media
-        m = self.m; G, k = n >> 8, n & 255; h = m.header(G, k); squares, _end = m.layout(m.layout_number(G, k))
-        w, ht, rgb = m.draw([0] + list(range(128)), 16, m.patterns(G, k), m.tiles(h['tiles']), m.palette(G, k))
+        import ff4_psp_media, ff3_nes_media
+        m = self.m
+        if n >= 512:
+            v = WORLDS[n - 512][0]; h = dict(zip('xy', ff3_nes_media.BELOW if v else m.comes_out(0, 114))); squares, side = m.world(v), 256
+            w, ht, rgb = m.draw([0] + list(range(128)), 16, m.world_patterns(v), m.world_tiles(v), m.world_palette(v))
+        else:
+            G, k = n >> 8, n & 255; h = m.header(G, k); (squares, _end), side = m.layout(m.layout_number(G, k)), 32
+            w, ht, rgb = m.draw([0] + list(range(128)), 16, m.patterns(G, k), m.tiles(h['tiles']), m.palette(G, k))
         with open(os.path.join(tilesets, name + '-1.png'), 'wb') as f: f.write(ff4_psp_media.png(*twice(w, ht, rgba(rgb))))
         walls = self.walls(n); x0, y0 = h['x'], h['y']; moved = 0
-        if not any('.' in line for line in walls): walls = ['.' * 32] * 32
-        if not (0 <= x0 < 32 and 0 <= y0 < 32) or walls[y0][x0] != '.': y0, x0 = min((abs(x - h['x']) + abs(y - h['y']), y, x) for y in range(32) for x in range(32) if walls[y][x] == '.')[1:]; moved = 1
-        return {'map': name, 'size': [32, 32], 'dots': 32, 'sheets': [name + '-1'], 'layers': [{'under': True, 'tiles': [[(squares[32 * y + x] & 127) + 1 for x in range(32)] for y in range(32)]}],
+        if not any('.' in line for line in walls): walls = ['.' * side] * side
+        if not (0 <= x0 < side and 0 <= y0 < side) or walls[y0][x0] != '.': y0, x0 = min((abs(x - h['x']) + abs(y - h['y']), y, x) for y in range(side) for x in range(side) if walls[y][x] == '.')[1:]; moved = 1
+        return {'map': name, 'size': [side, side], 'dots': 32, 'sheets': [name + '-1'], 'layers': [{'under': True, 'tiles': [[(squares[side * y + x] & 127) + 1 for x in range(side)] for y in range(side)]}],
                 'walls': walls, 'start': {'x': x0, 'y': y0, 'facing': 'up'}}, moved
 
     def walks(self, g, rows):
@@ -259,12 +317,13 @@ class Builder:
         def folder(name): os.makedirs(d(name), exist_ok=True); return d(name)
         os.makedirs(out, exist_ok=True); T = self.tables(); begin = None
         if 'maps' in only:
-            made['maps'] = made['squares closed'] = made['entries moved'] = 0
+            made['maps'] = made['worlds'] = made['squares closed'] = made['entries moved'] = 0
             for n, row in enumerate(T['maps']['rows']):
                 if not row['map']: continue
                 one, moved = self.map_built(n, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
                 with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
                 with open(os.path.join(folder('maps'), row['map'] + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
+                if n >= 512: made['worlds'] += 1; continue
                 made['maps'] += 1; made['squares closed'] += sum(line.count('#') for line in one['walls']); made['entries moved'] += moved
             begin = T['maps']['rows'][START]['map'] or None
         else:
@@ -288,7 +347,7 @@ class Builder:
             for g, walk in self.faces.items(): module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % g), module_pictures.sheet(walk, battle=False))
         if 'backdrops' in only:
             made['backdrops'] = 0
-            for g in sorted({row['ground'] for row in T['maps']['rows'] if row['map']}):
+            for g in sorted({row['ground'] for row in T['maps']['rows'] if row['map'] and row['ground'] >= 0} | {row['ground'] for row in T['world_squares']['rows'] if row['battles']}):
                 try: w, h, rgb = m.ground_picture(g)
                 except Exception: continue
                 with open(os.path.join(folder('backdrops'), 'unnamed-%d.png' % g), 'wb') as f: f.write(png(w, h, rgba(rgb))); made['backdrops'] += 1
@@ -320,13 +379,14 @@ def check(rom, english=None):
             if row['map']:
                 with open(os.path.join(out, 'maps', row['map'] + '.json'), encoding='utf-8') as f: walls[n] = json.load(f)['walls']
         for name in ('people', 'exits', 'chests', 'events'):
-            for x in tables[name]['rows']: stand[name] += 1; stand[name + ' free'] += walls[x['map']][x['y']][x['x']] == '.'
+            for x in tables[name]['rows']:
+                if x['map'] < 512: stand[name] += 1; stand[name + ' free'] += walls[x['map']][x['y']][x['x']] == '.'
         free = lambda n, x, y: 0 <= x < 32 and 0 <= y < 32 and walls[n][y][x] == '.'; talk = [0, 0]     # a witness the walls were not made from: people stand where one can speak to them
         for x in tables['people']['rows']:
             if (x['x'], x['y']) == (0, 0): continue               # waiting off the stage until a scene calls them
             talk[1] += 1; talk[0] += any(free(x['map'], x['x'] + k * dx, x['y'] + k * dy) for k in (0, 1, 2) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         reach = [0, 0]                                             # the walls agree with the program's own walk: from the entry one comes to the doors it finds
-        for n in walls:
+        for n in (n for n in walls if n < 512):
             seen, todo = set(), [(tables['maps']['rows'][n]['x'], tables['maps']['rows'][n]['y'])]
             while todo:
                 x, y = todo.pop()
@@ -336,16 +396,21 @@ def check(rom, english=None):
                 if k[3] in ('door', 'locked door', 'way'): reach[1] += 1; reach[0] += (k[0], k[1]) in seen
         judged = module_pictures.judged(out, len(b.names['figures'])); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
         names = b.names['monsters']; english_there = sum(bool(row['en']) for row in tables['texts']['rows'])
+        out_ = [(x['to_map'], x['to_x'], x['to_y']) for x in tables['exits']['rows'] if x['way'] == 2]; dry = [walls[n][y][x] == '.' for n, x, y in out_]          # a witness the worlds' walls were not made from: where the game sets one down on foot
+        into = [walls[x['map']][x['y']][x['x']] == '.' for x in tables['exits']['rows'] if 512 <= x['map'] < 515 and x['kind'] == EXITS.index('way')]; regions = Counter()
+        for x in tables['world_regions']['rows']: regions[x['map']] += x['wide'] * x['high']
     share = made['squares closed'] / (1024 * made['maps'])
     return [('the checker of the format reads the module and finds nothing wrong; the card FFSeraph reads is written', card, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scenes'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 512, 1712, 65, 122, 4, 256, 1, 0)
+            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scenes'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 516, 1712, 65, 122, 4, 256, 1, 0)
              and T['people'] > 1000 and T['chests'] > 380 and T['exits'] > 1000, T),
             ('rows that name their partner in the 3D remake, as the concordance has them', remake['monsters'] == 226 and remake['items'] == 193 and remake['magic'] == 56 and remake['jobs'] == 22 and remake['maps'] > 340 and remake['chests'] > 300, remake),
             ('every monster has a file name of its own; texts in English where the translation is there', len(set(names)) == 231 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names) and (english is None or english_there > 1500), (len(set(names)), english_there)),
             ('maps built with walls by the rule of a step: people stand on a free square, beside one or behind a counter; from the entry one walks to the doors the program\'s own walk reaches; chests are closed, events and exits free',
              made['maps'] > 390 and 0.2 < share < 0.95 and talk[0] > 0.98 * talk[1] and reach[0] > 0.9 * reach[1] and stand['chests free'] == 0 and stand['events free'] == stand['events'] and stand['exits free'] == stand['exits'],
              {'maps': made['maps'], 'closed': round(share, 3), 'people one can speak to': tuple(talk), 'doors reached': tuple(reach), 'entries moved': made['entries moved']}),
+            ('the four worlds: every way in from a world above the water lies on a square open on foot, and every place where the game lets one out into a world is one to stand on', len(out_) > 60 and all(dry) and len(into) == 139 and all(into) and regions[514] == 65536 and made['worlds'] == 4,
+             {'ways in': len(into), 'places one is let out at': len(set(out_)), 'on a free square': len({p for p, d in zip(out_, dry) if d}), 'worlds': made['worlds']}),
             ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) >= judged['sheets'] - 2, judged)]
 
 

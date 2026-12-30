@@ -323,7 +323,7 @@ class TestModuleOfVI(unittest.TestCase):
     def test_the_module_passes_the_format_and_has_walls(self):
         import ff6_module
         lines = ff6_module.check(os.environ['FF6_GBA_ROM'])
-        self.assertGreaterEqual(len(lines), 6)                                   # the sixth: walls, and what witnesses them
+        self.assertEqual(len(lines), 10)                                          # the seventh: walls, and what witnesses them; the eighth: the two worlds
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
@@ -334,7 +334,7 @@ class TestModuleOfIII(unittest.TestCase):
     def test_the_module_passes_the_format_and_has_walls_and_the_card(self):
         import ff3_module
         lines = ff3_module.check(os.environ['FF3_NES_ROM'], os.environ.get('FF3_ENGLISH') or None)
-        self.assertEqual(len(lines), 7)
+        self.assertEqual(len(lines), 8)                                           # the seventh: the four worlds
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 

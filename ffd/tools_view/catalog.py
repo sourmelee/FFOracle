@@ -385,14 +385,14 @@ TOOLS: List[Tool] = [
          sources={'nes': 'title:ff2-nes', 'english': 'title:ff2-names', 'names': 'title:ff1-gba'}),
     Tool('ffsentinel:ff3-module', 'Final Fantasy III: build a game module', 'Versions and modules',
          "Your Famicom cartridge as a module/1 folder for FFSeraph's second core: tables with the 3D "
-         "remake's numbers beside the game's, the 402 maps of the 58 places with walls, what stands on "
-         'them, pictures, songs as MIDI, Japanese and, with the fan translation, English.',
+         "remake's numbers beside the game's, the 402 maps of the 58 places and the four worlds with "
+         'walls, what stands on them, pictures, songs as MIDI, Japanese and, with the fan translation, English.',
          'ffd/titles/ffsentinel/tools/ff3_module.py',
          notes='--plan prints the recipe. --nes is the Japanese cartridge, --english the fan translation '
                '(the translated file, or its patch as .ips or .zip); or Analysis/ff3/nes below --root. '
                '--modules is the folder that holds your modules (the module is written into ff3-famicom '
-               'there); 17 seconds, 14 MB. FFSeraph walks its first map once its list of rules has the six '
-               'names of this game; the test program of 2026-12-29 answers "It needs a newer FFSeraph".' + RUN,
+               'there); 17 seconds, 15 MB. A module built anew has notes and no sound: take the songs of the old '
+               'one along with "Play the songs of a game into its module" (--from).' + RUN,
          sources={'nes': 'title:ff3-nes', 'english': 'patch:ff3-nes'}),
     Tool('ffsentinel:ff5-module', 'Final Fantasy V: build a game module', 'Versions and modules',
          "With --look android: your Android game as a module/1 folder for FFSeraph's second core, from "

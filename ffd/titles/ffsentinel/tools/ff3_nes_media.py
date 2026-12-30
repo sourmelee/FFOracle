@@ -22,6 +22,10 @@ import ff3_nes
 BANK = 0x2000
 SIZES = (0x1A, 8, 8, 0x0E, 8, 0x10, 0x10, 0x10)               # tiles in the eight parts of a map's pictures (3E:DF00)
 WORLD_ROWS = {0: 0x9000, 1: 0x9000, 2: 0x9200, 3: 0x9400, 4: 0x9600}     # 3E:CC42
+#: bits of a world square's first byte that, all set, close it to one who travels (3E:C6AB, list 3E:C6CD): on foot, by chocobo, canoe, ship, and four craft of the air
+WORLD_CLOSED = (0x01, 0x03, 0x02, 0x04, 0x10, 0x10, 0x10, 0x10)
+SKY = 0x64                                                     # the square around the floating continent: an airship that comes over it goes down to the world below (3E:C566)
+BELOW, ABOVE = (32, 222), (32, 224)                            # where it comes out below (3E:C574, 3E:C578, and 7), and the square there that leads up again to where it left (3E:C966)
 #: by size: where the pictures lie, tiles across and down (2F:A4B4, 2F:A4CC); size 6 is drawn from 144 tiles by a plan of 18 by 12
 MONSTER_SIZES = {0: (0x40000, 4, 4), 1: (0x41000, 4, 6), 2: (0x44000, 6, 6), 3: (0x48000, 6, 6), 4: (0x4C000, 6, 12), 5: (0x4D200, 12, 6), 6: (None, 18, 12)}
 #: by size: where the bits of its colours lie and how many bytes each picture has (2F:A8D8, 2F:A8E4)
@@ -103,9 +107,10 @@ class Maps:
                 if level != 3: todo.append((x, y, level))
         return {(x, y) for x, y, _level in seen}, [met[k] for k in sorted(met, key=lambda k: (k[1], k[0]))]
 
-    def found(self):
+    def found(self, order=(0, 2, 3, 4)):
         """{map (256 higher in the second group): where one comes from} for every map one gets into from a world: by ways reached on foot, else by the
-        scenes of squares and people there (commands FA and, on a world, FB). A map that is missing lies behind something a scene opens, or is not used."""
+        scenes of squares and people there (commands FA and, on a world, FB). A map that is missing lies behind something a scene opens, or is not used.
+        ``order``: the world that is asked first is named where two lead to one map."""
         scripts = ff3_nes.Scripts(self.r); out = {}
 
         def leads(record, group, world=None):
@@ -121,7 +126,7 @@ class Maps:
                 if n in out: continue
                 out[n] = come; group, number = n >> 8, n & 255; met = self.reached(group, number)[1]
                 todo += [(256 * group + m[4], n) for m in met if m[3] in ('door', 'locked door', 'way')]
-        worlds = [(w, int(w > 0), m) for w in (0, 2, 3, 4) for m in self.world_marks(w)]
+        worlds = [(w, int(w > 0), m) for w in order for m in self.world_marks(w)]
         follow((256 * g + m[4], 'world %d' % w) for w, g, m in worlds if m[3] == 'map')
         more = True
         while more:                                                 # scenes after doors: a map that has a door is told by its door
@@ -271,13 +276,44 @@ class Maps:
     def world_palette(self, world):
         p = 0x1640 + ((world & 6) << 3); return [tuple(self.b[p + 4 * k:p + 4 * k + 4]) for k in range(4)]      # 3A:9091
 
-    def world_picture(self, world):
-        own = 0x0A * BANK + 0x1400 + 0x400 * (world & 6)                                   # 3E:DDC6: 128 tiles of all worlds, then 128 of this one
-        return self.draw(self.world(world), 256, self.b[0x0A * BANK + 0xC00:0x0A * BANK + 0x1400] + self.b[own:own + 0x800], self.world_tiles(world), self.world_palette(world))
+    def world_patterns(self, world):
+        """The 256 tiles of 8 by 8 a world draws with (3E:DDC6): 128 of all worlds, then 128 of this one."""
+        own = 0x0A * BANK + 0x1400 + 0x400 * (world & 6); return self.b[0x0A * BANK + 0xC00:0x0A * BANK + 0x1400] + self.b[own:own + 0x800]
+
+    def world_picture(self, world): return self.draw(self.world(world), 256, self.world_patterns(world), self.world_tiles(world), self.world_palette(world))
 
     def entrance(self, world, number):
         """The map a square of a world leads into: the square's second byte is the number (3E:C1C3)."""
         return self.b[0x800 + (0x40 if world else 0) + number]
+
+    def world_closed(self, world, by=0):
+        """[bool] of the 128 squares of a world: closed to one who travels ``by`` (the byte at 42: 0 on foot, 1 a chocobo, 2 a canoe, 3 a ship, 4 to 7
+        craft of the air): all bits of the list at 3E:C6CD are set in the square's first byte (3E:C6AB)."""
+        return [a & WORLD_CLOSED[by] == WORLD_CLOSED[by] for a, _b in self.world_tiles(world)[2]]
+
+    def world_song(self, world, by=0):
+        """The song of a world: eight ways to travel a row (3B:A006, list 3B:A027; the floating continent has one row for worlds 0 and 1)."""
+        return self.b[0x76027 + 8 * max(0, world - 1) + by]
+
+    def crosses(self, world, square, by):
+        """The owner's program itself asked whether a square of a world lets one step on it (3E:C69B on the bench of tools/mos6502.py): True or False.
+        What a step sets off (an event, a battle) is held back by the byte at 6C, as the program does it itself while a scene plays."""
+        import mos6502
+        if not hasattr(self, '_bench'): self._bench = mos6502.Bench(); self._bench.mmc3(self.b)
+        m = self._bench.mem; k = world >> 1; m[0x0400:0x0500] = self.b[0x500 + 0x100 * k:0x600 + 0x100 * k]; m[0x7000] = square; m[0x80], m[0x81] = 0, 0x70
+        m[0x42], m[0x78], m[0x6C] = by, world, 1; return not self._bench.call(0xC69B).c
+
+    def after(self, scene, group, world=None):
+        """Where one stands when a scene is over: ('map', number, 256 higher in the second group), ('world', (x, y)), or None: where one was. FA goes to
+        a map; F9 out to a place of the world (3B:B750, 3F:E2DF); FB, on a world, into the map of that entrance once the scene is over (3B:B76C, 3E:C1E4,
+        3E:C1AE); D8 goes back to the title. ``world``: the world the scene plays on, None on a map."""
+        at, outside = None, world is not None
+        for command, n in ff3_nes.Scripts(self.r).scene(scene)[0] or []:
+            if command == 0xFA: at, outside = ('map', 256 * group + n), False
+            elif command == 0xF9: at, outside = ('world', (self.b[0x880 + n], self.b[0x8C0 + n])), True
+            elif command == 0xFB and outside: at = ('map', 256 * group + self.entrance(group, n))
+            elif command == 0xD8: return None
+        return at
 
     # -- pictures ---------------------------------------------------------------------------------
     def patterns(self, group, number):
@@ -466,6 +502,8 @@ def checks(m):
              sum(max([sum(w in kind for _x, _y, _s, w, _n in m.marks(g, n)) for kind in (('event',), ('door', 'locked door', 'way'), ('chest', 'hidden'))]) <= 16 for g in (0, 1) for n in range(256)), 512),
             ('squares of the four worlds that lead into a map, whose place in the list of maps is filled (not 0 behind the last entry)',
              *2 * (sum(1 for w in (0, 2, 3, 4) for _x, _y, _s, what, _n in m.world_marks(w) if what == 'map'),)),
+            ('squares of the four worlds, eight ways to travel each, which the program itself, run on the bench, lets one step on as is read here',
+             sum(m.crosses(w, s, by) != m.world_closed(w, by)[s] for w in (0, 2, 3, 4) for by in range(8) for s in range(128)), 4 * 8 * 128),
             ('chests and hidden things of all maps, each kind once, in which the program itself, run on the bench, finds what is read here: an item, 20 of arrows, or gil, and a battle or none',
              sum(m.opened(g, c, w == 'hidden', gold) == held for g, c, w, gold, held in cases), len(cases)),
             ('chests of maps that chose a list of their own (not the first of the group) which one can stand beside on foot, each in one place only; 19 more lie behind something else',
