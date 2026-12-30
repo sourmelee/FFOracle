@@ -398,8 +398,9 @@ Not an edition: three tools of FFSentinel, copied unchanged into `ffd/titles/ffs
   FFSeraph's own core.
   The table `outfits` says which of the 101 sheets a member wears in a job; a member's seven own numbers are the bytes `ReadStartData` puts at
   +0x3c to +0x4c (`docs/formats/job_progression.md`, 8) [HIGH: FFSeraph's new-game values equal the sealed core's for all 21 characters].
-- **`tools/ffd_module_vectors.py`**: `--program OUT` writes `tests/fixtures/job_oracle_vectors.json` and, of `menu_ability_vectors.json`, `menu_equip_vectors.json`, `battle_oracle_vectors.json` and `menu_use_vectors.json`, what is about the cells, what is worn, magic and what is used
-  (the original program's answers) as lines of numbers for FFSeraph's `seraph_neutral_ffd_tests`; `MODULE --out OUT` asks `ffd.jobs.progression`, `ffd.jobs.passives`, `ffd.menus.ability`, `ffd.menus.equip` and `ffd.menus.use` about a module's own tables; `--example FOLDER --like MODULE` writes a
+  The table `parties` is what nine named scripts of the first chapter make of the two parties (`LINE_UPS`), run through `ffd.field.party_ops`; the builder stops when one of those scripts is not there.
+- **`tools/ffd_module_vectors.py`**: `--program OUT` writes `tests/fixtures/job_oracle_vectors.json` and, of `menu_ability_vectors.json`, `menu_equip_vectors.json`, `battle_oracle_vectors.json`, `menu_use_vectors.json`, `field_party_vectors.json`, `field_side_vectors.json` and `field_pdata_vectors.json`, what is about the cells, what is worn, magic, what is used and the parties with their bags
+  (the original program's answers) as lines of numbers for FFSeraph's `seraph_neutral_ffd_tests`; `MODULE --out OUT` asks `ffd.jobs.progression`, `ffd.jobs.passives`, `ffd.menus.ability`, `ffd.menus.equip`, `ffd.menus.use`, `ffd.field.party_ops` and `ffd.field.party_data_ops` about a module's own tables; `--example FOLDER --like MODULE` writes a
   small module with made-up tables and names (its map and pictures lent by FFSentinel's example).
 - **`tools/ff7_module.py`** (this repository's own, because it draws with the Record Keeper reader): builds the module `ff7` from the
   owner's Record Keeper dump by FFSentinel's recipe `data/ff7_module_recipe.json` (copied unchanged): the maps the recipe names with their

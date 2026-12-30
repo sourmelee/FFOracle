@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``, ``ffd-equipment``, ``ffd-magic``, ``ffd-use``).
+"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``, ``ffd-equipment``, ``ffd-magic``, ``ffd-use``, ``ffd-parties``).
 
     python tools/ffd_module_vectors.py --program OUT                      the original program's own answers
     python tools/ffd_module_vectors.py MODULE [--out OUT] [--cases 300] [--seed 7]
     python tools/ffd_module_vectors.py --example FOLDER --like MODULE     a small module with made-up tables of the same names
 
 **--program** rewrites ``tests/fixtures/job_oracle_vectors.json``, the cells and lists of ``menu_ability_vectors.json`` and what is worn of
-``menu_equip_vectors.json`` and ``battle_oracle_vectors.json``, and the magic and the use of things of ``menu_use_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up tables;
-``tools/job_oracle.py``, ``ability_oracle.py``, ``menu_oracle.py``, ``battle_oracle.py``, ``use_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
-(``ffd.jobs.progression``, ``ffd.menus.ability``, ``ffd.menus.equip``, ``ffd.menus.use``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
+``menu_equip_vectors.json`` and ``battle_oracle_vectors.json``, the magic and the use of things of ``menu_use_vectors.json``, and the parties and bags of ``field_party_vectors.json``, ``field_side_vectors.json`` and ``field_pdata_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up tables;
+``tools/job_oracle.py``, ``ability_oracle.py``, ``menu_oracle.py``, ``battle_oracle.py``, ``use_oracle.py``, ``field_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
+(``ffd.jobs.progression``, ``ffd.menus.ability``, ``ffd.menus.equip``, ``ffd.menus.use``, ``ffd.field.party_ops``, ``ffd.field.party_data_ops``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
 your built ``modules/ffd`` on your machine. ``--like`` lends the example its map, sheet of tiles and figure.
 
 A line is a case: who is asked, the question, what goes in, ``=``, what must come out. A list stands as its length and its members.
@@ -45,6 +45,10 @@ A line is a case: who is asked, the question, what goes in, ``=``, what must com
     program chooses KIND USE EVENT SPELL MARKS MUCH SAVEPOINT BARRED = 0 or 1
         SPELL: COST FILLS WAY BASIS FORMULA POWER FACTOR FLAGS SPECIAL EVENT STATUSMODE MASK       ITEM: KIND USE EVENT SPELL MARKS MUCH
         BODY: HERE HP MP MOSTHP MOSTMP STATES LEVEL INTELLECT MIND                                 GATE: 1 where Teleport works
+    program linesup WHO*8 (HP STATES ROW)*24 (WHO ROW)*5 = WHO*8 (HP STATES ROW)*24
+    program comes WHO*8 (HP STATES ROW)*24 WHO COMES KEEPSROW ROW NAMED PLACE INSISTS = WHO*8 (HP STATES ROW)*24
+    program leads LED CARRIED (WHO*8)*3 PARTY? PARTY BAG? BAG = LED CARRIED (WHO*8)*3 FIRST        FIRST: the place of who is seen on the map, -1 where the party stays
+    program unites GIL*3 TURNED USES*18 [ITEM KIND USE MARKS FIRST SECOND ...] [ITEM COUNT ...]*3 [ABILITY*]*3 [SPELL*]*3 = GIL [ITEM COUNT ...] [ABILITY*] [SPELL*]     in the order of the bag
     program level [TOTAL*] EXPERIENCE = INDEX              program adds [TOTAL*] EXPERIENCE MORE = EXPERIENCE
 
     ffd-levels start C = LEVEL EXPERIENCE OWN*7            ffd-levels experience C LEVEL = E      ffd-levels level C E = LEVEL
@@ -64,6 +68,13 @@ A line is a case: who is asked, the question, what goes in, ``=``, what must com
     ffd-equipment wear C JOB CELL*6 WORN*5 [ITEM COUNT ...] PART ITEM = 0 or 1, WORN*5 [ITEM COUNT ...]     ITEM 0 takes off; a refusal changes nothing
     ffd-equipment strongest C JOB CELL*6 WORN*5 [ITEM COUNT ...] = 0 or 1, WORN*5 [ITEM COUNT ...]
     ffd-equipment worth C LEVEL JOB JOBLEVEL [ABILITY*] [SPELL*] CELL*6 WORN*5 = VALUE*7 SHOWNATTACK ACCURACY GUARD*4 [COMMAND*]
+    ffd-parties start = [WHO*]*PARTIES [WHO* in the back row]
+    ffd-parties story [OP A B C D ...] = LED CARRIED (WHO*PLACES)*PARTIES (HP STATES ROW)*CHARACTERS (GIL [ITEM COUNT ...] [ABILITY*] [SPELL*])*BAGS [ORDER*]
+        OP: 0 party A is led, 1 bag A is carried, 2 A comes (place B or -1, row C or -1, insists D), 3 A goes, 4 A comes to the first place and nobody else stays, 5 A has B HP and carries C,
+            6 so many (B) of thing A, 7 the purse holds A, 8 everybody learns A (0 ability, 1 spell) B, 9 the bags become one.   ORDER: of the bag after 9, when that came last
+    ffd-parties gain C JOB LEVEL MOST POINTS MORE [ABILITY*] [SPELL*] [ABILITY*] [SPELL*] = as ffd-jobs gain      the second two: known by everybody who carries the bag
+    ffd-parties takes C JOB JOBLEVEL*20 [KNOWN JOB*] [ABILITY*] [SPELL*] [ABILITY*] [SPELL*] = [ABILITY*] [SPELL*]
+    ffd-parties worth C LEVEL JOB JOBLEVEL [ABILITY*] [SPELL*] CELL*6 [ABILITY*] [SPELL*] = VALUE*7 [COMMAND*] [OFFERED ABILITY*]
 Values: hp, mp, strength, speed, vitality, intellect, mind. Guards: defence, evasion, magic defence, magic evasion.
 """
 from __future__ import annotations
@@ -82,6 +93,10 @@ sys.path.insert(0, str(ROOT))
 from ffd.battle import actor as B  # noqa: E402
 from ffd.battle.derive import member_equip_status  # noqa: E402
 from ffd.battle.vectors import unruns  # noqa: E402
+from ffd.field import party_data_ops as PD  # noqa: E402
+from ffd.field import party_ops as PO  # noqa: E402
+from ffd.field.hazards import Member as Body  # noqa: E402
+from ffd.field.vm_vars import FieldMem  # noqa: E402
 from ffd.jobs import passives as E  # noqa: E402
 from ffd.jobs import progression as P  # noqa: E402
 from ffd.menus import ability as A  # noqa: E402
@@ -97,6 +112,7 @@ CELLS = ROOT / "tests" / "fixtures" / "menu_ability_vectors.json"
 WORN = ROOT / "tests" / "fixtures" / "menu_equip_vectors.json"
 BATTLE = ROOT / "tests" / "fixtures" / "battle_oracle_vectors.json"
 USE = ROOT / "tests" / "fixtures" / "menu_use_vectors.json"
+FIELD = {kind: ROOT / "tests" / "fixtures" / f"field_{kind}_vectors.json" for kind in ("party", "side", "pdata")}
 REMEMBERED = [10] * 5                                    # what Recollect knows in a new game (InitGameData)
 OWN = ("hp", "mp", "strength", "speed", "vitality", "intellect", "mind")
 SHARES = ("hp_pct", "mp_pct", "str_pct", "spd_pct", "vit_pct", "int_pct", "mnd_pct")
@@ -397,6 +413,55 @@ def magic_of_program() -> list[str]:
     return out
 
 
+def bits_of(gc, at: int, size: int) -> list:
+    return [i for i in range(8 * size) if gc[at + (i >> 3)] >> (i & 7) & 1]
+
+
+def parties_of_program() -> list[str]:
+    """What the program says about who stands where after a script's commands 0x17, 0x18 and 0x71, and what 0x6F makes of the three bags."""
+    out = []
+    cases = {kind: json.loads(path.read_text(encoding="utf-8"))["vectors"] for kind, path in FIELD.items()}
+    told = lambda state, side: [*state["tables"][side], *(x for m in state["members"] for x in m)]
+    for c in cases["party"]:
+        s, op = c["state"], bytes.fromhex(c["state"]["op"])
+        given, answer = told(s, s["side"]), told(c["expect"], s["side"])
+        if op[0] == 0x17:
+            line_up = [x for k in range(5) for x in (int.from_bytes(op[1 + 2 * k:2 + 2 * k], "big", signed=True), op[2 + 2 * k])]
+            out.append(line("program", "linesup", [*given, *line_up], answer))
+        elif op[0] == 0x18:
+            who, comes, value, place = (s["bank2"][v] if op[2] >> k & 1 else v for k, v in enumerate(op[3:7]))
+            out.append(line("program", "comes", [*given, who, int(comes != 0), 1 - (op[1] & 1), value, op[1] >> 1 & 1, place, op[1] >> 2 & 1], answer))
+    for c in cases["side"]:
+        s, e, op = c["state"], c["expect"], bytes.fromhex(c["state"]["op"])
+        if max(s["side"], s["bag"], op[2] if op[1] & 1 else 0, op[3] if op[1] & 2 else 0) < 3:
+            out.append(line("program", "leads", [s["side"], s["bag"], *sum(s["tables"], []), op[1] & 1, op[2], op[1] >> 1 & 1, op[3]],
+                            [e["side"], e["bag"], *sum(e["tables"], []), e["hooks"][0][1] if e["hooks"] else -1]))
+    for c in cases["pdata"]:
+        s = c["state"]
+        if s["op"][:2] != "6f":
+            continue
+        before = bytearray(0x50000)
+        for at, there in s["gc"]:
+            before[at:at + len(there) // 2] = bytes.fromhex(there)
+        after = bytearray(before)
+        for at, there in c["expect"]["gc"]:
+            after[at:at + len(there) // 2] = bytes.fromhex(there)
+        counts = [[PD._r32(before, PD.BAG_QTY + PD.BAG_STRIDE * b + 4 * i) for i in range(PD.BAG_SLOTS)] for b in range(3)]
+        there = sorted({i for bag in counts for i, n in enumerate(bag) if n > 0})
+        signed = lambda gc, at: int.from_bytes(gc[at:at + 2], "little", signed=True)
+        thing = lambda i, at=PD.ITEMS: [i, before[at + PD.ITEM_SIZE * i + 0x10], before[at + PD.ITEM_SIZE * i + 0x18], int.from_bytes(before[at + PD.ITEM_SIZE * i + 0x20:at + PD.ITEM_SIZE * i + 0x22], "little"),
+                                        signed(before, at + PD.ITEM_SIZE * i + 0x38), signed(before, at + PD.ITEM_SIZE * i + 0x3A)]
+        many = lambda i: PD._r32(after, PD.BAG_QTY + 4 * i)
+        order = [PD._r32(after, PD.BAG_LIST + 4 * k) for k in range(sum(many(i) > 0 for i in range(PD.BAG_SLOTS)))]
+        assert set(order) == {i for i in range(PD.BAG_SLOTS) if many(i) > 0}
+        assert not any(after[PD.BAG_QTY + PD.BAG_STRIDE:PD.BAG_QTY + 3 * PD.BAG_STRIDE]) or all(PD._r32(after, PD.BAG_QTY + PD.BAG_STRIDE * b + 4 * i) <= 0 for b in (1, 2) for i in range(PD.BAG_SLOTS))
+        out.append(line("program", "unites", [*(PD._r32(before, PD.GIL + 4 * b) for b in range(3)), PD._r32(before, PD.SORT_MODE), *s["order"], *row(x for i in there for x in thing(i)),
+                                              *(x for bag in counts for x in pairs((i, n) for i, n in enumerate(bag) if n > 0)), *(x for b in range(3) for x in row(bits_of(before, PD.ABIL_TAB + 0x10 * b, 0x10))),
+                                              *(x for b in range(3) for x in row(bits_of(before, PD.MAGIC_TAB + 0x20 * b, 0x20)))],
+                        [PD._r32(after, PD.GIL), *pairs((i, many(i)) for i in order), *row(bits_of(after, PD.ABIL_TAB, 0x10)), *row(bits_of(after, PD.MAGIC_TAB, 0x20))]))
+    return out
+
+
 def item_of(w, item: int) -> list:
     return [w.item_u8(item, U.I_TYPE), w.item_u8(item, U.I_CAT), w.item_u16(item, U.I_EVENT), w.item_u16(item, U.I_MAGIC), w.item_u16(item, U.I_USE), Q._s16(w.gc, U.ITEMS + U.ITEM_SIZE * item + U.I_PARAM)]
 
@@ -428,7 +493,8 @@ class Module:
         self.command_rows = rows("commands")
         self.links = [(r["magic"], r["known_with"]) for r in rows("magic_links")]
         self.most = rows("scenarios")[0]["start_job_cap"]
-        self.places = json.loads((folder / "module.json").read_text(encoding="utf-8"))["ruleset"]["party"]["active"]
+        sizes = json.loads((folder / "module.json").read_text(encoding="utf-8"))["ruleset"]["party"]
+        self.places, self.parties = sizes["active"] + sizes["reserve"], rows("parties")
 
     def knows(self, learned, spell) -> bool:
         """IsMagicLearn without the party's shared spells: learned, or through a spell it goes with."""
@@ -452,15 +518,15 @@ class Module:
         m = self.member(job, [job_level if k == job else 0 for k in range(HELD)]) if job < HELD else None
         return [*final, P.slot_capacity(J, m) if m else J.base_slots]
 
-    def taught(self, levels, known, abilities, spells):
-        """SetJobStatus(m, true): what the levels of the jobs known have taught is given again."""
+    def taught(self, levels, known, abilities, spells, together=((), ())):
+        """SetJobStatus(m, true): what the levels of the jobs known have taught is given again; not what everybody who carries the bag knows (``together``: abilities, spells)."""
         abilities, spells = set(abilities), set(spells)
         for j in range(min(HELD, len(self.jobs))):
             if j in known and self.jobs[j].ap_enabled:
                 for e in self.jobs[j].learn[:levels[j]]:
-                    if e.kind == P.LEARN_ABILITY and 0 <= e.ident < 128:
+                    if e.kind == P.LEARN_ABILITY and 0 <= e.ident < 128 and e.ident not in together[0]:
                         abilities.add(e.ident)
-                    elif e.kind == P.LEARN_MAGIC and 0 <= e.ident < 256 and not self.knows(spells, e.ident):
+                    elif e.kind == P.LEARN_MAGIC and 0 <= e.ident < 256 and not self.knows(spells | set(together[1]), e.ident):
                         spells.add(e.ident)
         return sorted(abilities), sorted(spells)
 
@@ -588,6 +654,66 @@ class Module:
             for k, at in ((0, U.M_HP_BONUS), (1, U.M_MP_BONUS)):
                 U._w16(w.gc, m + at, p[OWN[k]])
         return w
+
+
+class Story:
+    """The parties and bags of a module's game as the story's commands move them: the program's own tables (``ffd.field.party_ops``, ``party_data_ops``)."""
+
+    def __init__(self, module: Module):
+        self.gc, self.items = bytearray(0x50000), len(module.items)
+        for i, it in enumerate(module.items):
+            self.gc[PD.ITEMS + PD.ITEM_SIZE * i:PD.ITEMS + PD.ITEM_SIZE * i + len(it.b)] = it.b
+        self.bodies, self.places = {}, module.places
+        for c in range(len(module.people)):
+            self.bodies[c] = Body(hp=1, max_hp=1, status=0)
+            self.bodies[c].value = 0
+        self.sides, self.led = [], 0
+        for party in module.parties:
+            self.sides.append(PO.PartyState([*party["members"], *[-1] * (PO.PARTY_SLOTS - len(party["members"]))], self.bodies))
+            for who, back in zip(party["members"], party["back"]):
+                if who >= 0:
+                    self.bodies[who].value = back
+        self.order = []
+
+    def bag(self) -> int:
+        return PD._r32(self.gc, PD.BAG_NO)
+
+    def do(self, op, a, b, c, d) -> None:
+        now = self.sides[self.led]
+        self.order = []
+        if op == 0:
+            self.led = a
+        elif op == 1:
+            PD._set_bag(self.gc, a)
+        elif op == 2:                                                            # the program's party has eight places; those a module has not are taken here
+            shut = [k for k in range(self.places, PO.PARTY_SLOTS)]
+            for k in shut:
+                now.slots[k] = 1000 + k
+            PO.run_party_op(FieldMem(), bytes([0x18, (c >= 0) | (b >= 0) << 1 | d << 2, 0, a, 1, max(c, 0), max(b, 0)]), now)
+            for k in shut:
+                now.slots[k] = -1
+        elif op == 3:
+            PO.run_party_op(FieldMem(), bytes([0x18, 0, 0, a, 0, 0, 0]), now)
+        elif op == 4:
+            PO.run_party_op(FieldMem(), bytes([0x17, a, b, *[0xFF, 0] * 4]), now)
+        elif op == 5:
+            self.bodies[a].hp, self.bodies[a].status = b, c | (0 if b else 0x80)
+        elif op == 6:
+            PD._w32(self.gc, PD.BAG_QTY + PD.BAG_STRIDE * self.bag() + 4 * a, b)
+        elif op == 7:
+            PD._w32(self.gc, PD.GIL + 4 * self.bag(), a)
+        elif op == 8:
+            at = (PD.MAGIC_TAB + 0x20 * self.bag() if a else PD.ABIL_TAB + 0x10 * self.bag()) + (b >> 3)
+            self.gc[at] |= 1 << (b & 7)
+        else:
+            PD.merge_party_data(self.gc, U.ITEM_SORT_ORDER)
+            self.order = [i for i in (PD._r32(self.gc, PD.BAG_LIST + 4 * k) for k in range(PD.BAG_SLOTS)) if i]
+
+    def told(self, abilities: int, spells: int) -> list:
+        counts = [[(i, PD._r32(self.gc, PD.BAG_QTY + PD.BAG_STRIDE * b + 4 * i)) for i in range(self.items)] for b in range(3)]
+        return [self.led, self.bag(), *(x for s in self.sides for x in s.slots[:self.places]), *(x for m in self.bodies.values() for x in (m.hp, m.status & ~0x80, int(m.value != 0))),
+                *(x for b in range(3) for x in (PD._r32(self.gc, PD.GIL + 4 * b), *pairs((i, n) for i, n in counts[b] if n > 0),
+                                                *row(i for i in bits_of(self.gc, PD.ABIL_TAB + 0x10 * b, 0x10) if i < abilities), *row(i for i in bits_of(self.gc, PD.MAGIC_TAB + 0x20 * b, 0x20) if i < spells))), *row(self.order)]
 
 
 class Quiet(Q.World):
@@ -858,6 +984,44 @@ def from_module(m: Module, cases: int, seed: int) -> list[str]:
         own = [U._s16(w.gc, o + at) for at in (U.M_HP_BONUS, U.M_MP_BONUS)]
         done = U.item_effect(w, item, target, item) if kind < 9 and not w.item_u16(item, U.I_EVENT) and not w.item_u16(item, U.I_USE) & 8 else 0
         out.append(line("ffd-use", "use", [*told, item, target], [done, *after(w, people), *(U._s16(w.gc, o + at) - v for at, v in zip((U.M_HP_BONUS, U.M_MP_BONUS), own)), w.count(item), w.chance]))
+    # --- parties and bags
+    out.append(line("ffd-parties", "start", [], [x for p in m.parties for x in row(p["members"])] + row(sorted({w for p in m.parties for w, back in zip(p["members"], p["back"]) if w >= 0 and back}))))
+    things, tops = [i for i in range(1, len(m.items))], (128, min(256, len(m.magic)))
+    for _ in range(cases):
+        story, steps = Story(m), []
+        for _step in range(r.randint(3, 40)):
+            op = r.choice((0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 4, 5, 5, 6, 6, 6, 6, 6, 7, 8, 8, 8, 9) if _step % 5 else (0, 1, 2, 6, 8))
+            who = r.choice(many)
+            place = r.choice((-1, r.randrange(m.places)))
+            kind = r.randrange(2)
+            steps.append({0: (r.randrange(len(m.parties)), 0, 0, 0), 1: (r.randrange(3), 0, 0, 0), 2: (who, place, r.choice((-1, 0, 1)), r.randrange(2) if place >= 0 else 0), 3: (who, 0, 0, 0), 4: (who, r.randrange(2), 0, 0),
+                          5: (who, r.choice((0, 0, 1, r.randrange(1, 500))), r.choice((0, 0x40, r.getrandbits(15) & ~0x80)), 0), 6: (r.choice(things), r.choice((1, 60, 99, r.randrange(1, 100))), 0, 0),
+                          7: (r.choice((0, r.randrange(1000), 99999999, 60000000)), 0, 0, 0), 8: (kind, r.randrange(tops[kind]), 0, 0), 9: (0, 0, 0, 0)}[op])
+            steps[-1] = (op, *steps[-1])
+        if r.random() < .5:
+            steps.append((9, 0, 0, 0, 0))
+        for step in steps:
+            story.do(*step)
+        out.append(line("ffd-parties", "story", pairs(steps), story.told(*tops)))
+    for _ in range(cases):
+        job = r.choice([j for j in held if m.jobs[j].ap_enabled] or held)
+        level = r.randint(0, 20)
+        most, points, more = max(level, r.choice((3, 20))), 0, r.choice((r.randrange(20), r.randrange(1000), r.randrange(4000)))
+        abilities, spells, both = some(128, .1), some(tops[1], .1), (some(128, r.choice((.1, .5))), some(tops[1], r.choice((.1, .5))))
+        who = m.member(job, [level if k == job else 0 for k in range(HELD)], [most if k == job else 0 for k in range(HELD)], points, abilities, spells)
+        given = [r.choice(many), job, level, most, points, more, *row(abilities), *row(spells), *row(both[0]), *row(both[1])]
+        got = P.add_ap(m.jobs, who, more, shared_abilities=both[0], is_magic_learned=lambda mm, s, known=set(both[1]): m.knows(mm.magic | known, s)) if P.is_member_add_ap_enable(m.jobs[job], who) else P.AddApResult(False, [], 0, [])
+        out.append(line("ffd-parties", "gain", given, [who.job_levels[job], who.job_ap[job], got.levels_gained, *pairs(got.learned), *row(sorted(who.abilities)), *row(sorted(who.magic))]))
+        levels, known = [r.choice((0, r.randint(0, 20))) for _ in range(HELD)], some(len(held), .6)
+        after_ = m.taught(levels, known, abilities, spells, both)
+        out.append(line("ffd-parties", "takes", [r.choice(many), r.choice(held), *levels, *row(known), *row(abilities), *row(spells), *row(both[0]), *row(both[1])], [*row(after_[0]), *row(after_[1])]))
+        few = min(128, len(m.abilities))
+        abilities, both = [a for a in abilities if a < few], ([a for a in both[0] if a < few], both[1])
+        c, job_level, at = r.choice(many), level if m.jobs[job].ap_enabled else 0, r.randint(1, top)
+        all_, spells_ = sorted({*abilities, *both[0]}), sorted({*spells, *both[1]})
+        cells, _begins = m.sets(job, job_level, all_, [(r.randrange(0, 9), r.choice(listed)) for _ in range(4)])
+        values, commands, _ = m.used(at, job, job_level, [m.people[c][k] for k in OWN], all_, spells_, cells)
+        out.append(line("ffd-parties", "worth", [c, at, job, job_level, *row(abilities), *row(spells), *cells, *row(both[0]), *row(both[1])], [*values, *row(commands), *row(m.offers(all_, 0))]))
     return out
 
 
@@ -996,13 +1160,14 @@ def example(folder: Path, like: Path) -> None:
     tables["items"]["columns"].update(use_category="u8", field_event="u16", use_magic="u16", use_flags="u16")
     table("bag", {"table": "text", "first": "u16", "many": "u16", "most": "u8"}, [{"table": "items", "first": 0, "many": len(things), "most": 99}])
     table("starting_bag", {"slot": "u16", "number": "u16", "count": "u8"}, [])
+    table("parties", {"name": "text", "members": "list:i16", "back": "list:u8"}, [{"name": "Those who set out", "members": [0, 1, 2], "back": [0, 1, 0]}, {"name": "Those who stayed", "members": [3, -1, 4], "back": [1, 0, 0]}, {"name": "", "members": [], "back": []}])
     table("figures", {"name": "text", "walk": "list:u8", "ticks": "u8"}, [{"name": "walker", "walk": [1, 0, 2, 0], "ticks": 4}, {"name": "walker-fighter", "walk": [1, 0, 2, 0], "ticks": 4}])
     table("outfits", {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, [{"character": 0, "job": 2, "figure": 1}, {"character": 1, "job": 2, "figure": 1}])
     for name, made in tables.items():
         (folder / "tables" / f"{name}.json").write_text(json.dumps(made, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
     manifest = {"format": "module/1", "id": "example-jobs", "title": "Example with jobs", "author": "FFOracle", "version": "1", "saves": 1, "local": False,
                 "sources": [{"game": "example", "edition": "made up for this page"}],
-                "ruleset": {"name": "example", "party": {"active": 4, "reserve": 0, "parties": 1}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use"],
+                "ruleset": {"name": "example", "party": {"active": 4, "reserve": 2, "parties": 3}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use", "ffd-parties"],
                             "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["items", "magic", "jobs", "abilities", "equipment", "status", "order", "config", "cheats"], "look": "ffseraph"},
                 "cheats": {"everything": True, "party": True}, "tables": {name: f"tables/{name}.json" for name in tables}, "start": {"party": [0, 1, 2], "map": "room"}}
     (folder / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -1023,8 +1188,8 @@ def main(argv=None) -> int:
     p.add_argument("--like", type=Path, metavar="MODULE")
     a = p.parse_args(argv)
     if a.program:
-        said = from_program() + cells_of_program() + worn_of_program() + magic_of_program()
-        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json, menu_equip_vectors.json, battle_oracle_vectors.json, menu_use_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
+        said = from_program() + cells_of_program() + worn_of_program() + magic_of_program() + parties_of_program()
+        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json, menu_equip_vectors.json, battle_oracle_vectors.json, menu_use_vectors.json, field_party_vectors.json, field_side_vectors.json, field_pdata_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
         print(f"{a.program}: {len(said)} cases")
     if a.example:
         if not a.like:

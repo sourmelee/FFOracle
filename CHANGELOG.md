@@ -21,6 +21,9 @@ commit as the changelog entry.
 ### Added
 
 - **Names, HP and bars in the battle shows of Final Fantasy VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
+- **Final Fantasy Dimensions as a game module: both parties.** `tools/ffd_module.py` writes a new table `parties` (the Warriors of Light and those of Darkness, who stands where and in which row when the first chapter has ended, followed through the game's
+  own scripts), says that five fight and three go along, and names the provider `ffd-parties`: each party has its own bag, its own gil, and what it has learned together. **Build the module `ffd` again** to get them. `tools/ffd_module_vectors.py` also writes the
+  original program's answers about line-ups, who comes and goes, which party and bag are in use, and both bags becoming one (`field_party_vectors.json`, `field_side_vectors.json`, `field_pdata_vectors.json`, 356 lines), and asks the reference about whole stories made by chance. FFSentinel `278c520`.
 - **Final Fantasy Dimensions as a game module: magic, and items used from the menu.** `tools/ffd_module.py` names the provider `ffd-use` in the module's ruleset; **build the module `ffd` again**, else FFSeraph's page of magic stays closed. `tools/ffd_module_vectors.py` also writes the
   original program's answers about the commands of magic, their lists, which spells can be cast, what a spell and a thing do outside battle (`menu_use_vectors.json`, 122 lines), and asks the reference (`ffd/menus/use.py`) about a module's own tables.
 - **Final Fantasy IX as a game module: people, chests and songs.** The eleven places of the module `ff9` have their ten chests, with what the game's own scripts give, drawn closed and opened; the moogle of the spring speaks, and the spring gives HP and MP back; eight songs play

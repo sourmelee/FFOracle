@@ -59,6 +59,12 @@ def chunks(b):
     return out
 
 
+def bag(r):
+    """[(place, table, row, how many)] of a bag: what lies in it stands by its table and row."""
+    tables = [r.text() for _ in range(r.u16())]
+    return [(r.u32(), tables[r.u16()], r.i32(), r.i32()) for _ in range(r.u32())]
+
+
 def stones(r): return {r.u32(): (r.i32(), r.u32()) for _ in range(r.u32())}
 
 
@@ -76,10 +82,9 @@ def read(b):
             v = [{'row': r.i32(), 'level': r.i32(), 'experience': r.u32(), 'own': r.row(), 'added': r.row(), 'hp': r.i32(), 'mp': r.i32(), 'mood': r.i32(), 'worn': r.row()}
                  for _ in range(r.u32())]
         elif name == 'GAMS':
-            v = {'party': r.row(), 'known': r.flags()}; tables = [r.text() for _ in range(r.u16())]
-            v['bag'] = [(r.u32(), tables[r.u16()], r.i32(), r.i32()) for _ in range(r.u32())]  # place, table, row, how many
+            v = {'party': r.row(), 'known': r.flags(), 'bag': bag(r)}
             v.update({'gil': r.u32(), 'chance': r.u32(), 'order of spells': r.i32()})
-        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST'):
+        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST', 'BTLS', 'ROAD', 'PRTS'):
             version = r.u16()
             if not 1 <= version <= NEWEST.get(name, 1): raise ValueError(f'{name} is version {version}')
             if name == 'STON': v = {'characters': [stones(r) for _ in range(r.u32())], 'stock': stones(r)}
@@ -95,6 +100,12 @@ def read(b):
             elif name == 'LIMT': v = [{'level': r.i32(), 'gauge': r.i32(), 'known': r.u32(), 'beaten': r.i32(), 'used': r.row()} for _ in range(r.u32())]
             elif name == 'LRND': v = [{'points': r.row(), 'set': r.flags()} for _ in range(r.u32())]
             elif name == 'CHST': v = r.row()
+            elif name == 'BTLS': v = {'left by scripts': [r.u8() for _ in range(r.u32())], 'run from': r.u32(), 'in the back row': r.flags()}
+            elif name == 'ROAD': v = {'kept by the rule of the way': r.row(), 'fights won': r.row(), 'no battles': bool(r.u8())}
+            elif name == 'PRTS':  # the parties and bags that wait; the party that is led and the bag that is carried are in GAMS, what is known with that bag is here
+                many, led = r.u32(), r.i32(); v = {'led': led, 'parties': [r.row() for _ in range(many)]}; many, carried = r.u32(), r.i32()
+                v.update({'carried': carried, 'bags': [{**({} if k == carried else {'bag': bag(r), 'gil': r.u32()}), 'abilities': r.flags(), 'spells': r.flags()} for k in range(many)]})
+                if not (0 <= led < len(v['parties']) and 0 <= carried < many) or v['parties'][led]: raise ValueError('PRTS: the party that is led waits, or is not there')
             else: v = {'cards': r.row(), 'designs': r.flags(), 'shops visited': r.flags()}
         else:
             out[name] = f'not known to this reader: {len(data)} bytes' + (', and it must be known' if flags & 1 else ''); continue
@@ -123,7 +134,16 @@ def lines(s, names=None):
         yield (f"  {names('characters', who)}: level {c['level']}, experience {c['experience']}, HP {c['hp']}, MP {c['mp']}; " +
                ', '.join(f'{n} {v}' for n, v in zip(rule['values'], c['own'])) + '; wears ' + ', '.join(f'{n} {v if v >= 0 else "-"}' for n, v in zip(rule['places'], c['worn'])) +
                (f"; job {jobs[who]['job']}, cells {' '.join(map(str, jobs[who]['cells']))}" if jobs and jobs[who]['cells'] else ''))
+    if 'PRTS' in s:
+        p = s['PRTS']
+        yield f"party {p['led']} is led, bag {p['carried']} is carried"
+        for k, party in enumerate(p['parties']):
+            if k != p['led'] and any(who >= 0 for who in party): yield f"  party {k} waits: " + ', '.join(names('characters', who) if who >= 0 else '-' for who in party)
+        for k, b in enumerate(p['bags']):
+            known = f"{sum(b['abilities'])} abilities and {sum(b['spells'])} spells known to all who carry it"
+            yield f"  bag {k}: " + (known if k == p['carried'] else f"gil {b['gil']}, {len(b['bag'])} kinds, {known}")
     if 'CHST' in s: yield f"{len(s['CHST'])} chests opened: " + ' '.join(map(str, s['CHST'][:40])) + (' ...' if len(s['CHST']) > 40 else '')
+    if 'ROAD' in s: yield f"{len(s['ROAD']['fights won'])} fights at a place won" + (', no battle comes on the way' if s['ROAD']['no battles'] else '')
     if 'MADE' in s: yield f"{sum(s['MADE']['cards'])} cards, {sum(s['MADE']['designs'])} things known how to make, {sum(s['MADE']['shops visited'])} shops visited"
     more = [n if not isinstance(s[n], str) else f'{n} ({s[n]})' for n in s if n not in NEEDED]
     if more: yield 'also: ' + ', '.join(more)

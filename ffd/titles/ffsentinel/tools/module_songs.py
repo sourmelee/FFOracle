@@ -86,6 +86,15 @@ def wav(rate, channels, samples):
 def swapped(samples): s = array.array('h', samples); s.byteswap(); return s
 
 
+def taken(folder, name, ogg, first=-1, last=-1, repeats=1):
+    """An Ogg Vorbis file as the game has it, written unchanged as music/NAME.ogg; the common columns of its row."""
+    frames = ogg_head(ogg)[2]
+    if last >= frames: raise ValueError('%s: the loop ends at sample %d of %d' % (name, last, frames))
+    os.makedirs(os.path.join(folder, 'music'), exist_ok=True)
+    with open(os.path.join(folder, 'music', name + '.ogg'), 'wb') as f: f.write(ogg)
+    return {'file': name + '.ogg', 'loop_first': first, 'loop_last': last, 'repeats': int(repeats)}
+
+
 def keep(folder, name, rate, channels, samples, first=-1, last=-1, repeats=1, tool=None):
     """Writes music/NAME.ogg, or NAME.wav where there is no ffmpeg on the machine (`tool`: its path, '' for none), and gives the common columns of its row.
     `samples`: array 'h' or bytes, the channels in turn. An encoder keeps every sample at its place, so a loop's numbers hold for both."""

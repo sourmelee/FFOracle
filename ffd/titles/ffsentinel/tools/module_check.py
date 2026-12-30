@@ -151,6 +151,8 @@ def load(folder):
     songs(folder, tables)
     battle_pictures(folder, tables)
     dwellers(tables, all_maps)
+    import module_fights; module_fights.check(tables, need)
+    parties(tables, rules['party'], start)
     return m, tables
 
 
@@ -345,6 +347,26 @@ def songs(folder, tables):
             need(frames > 0, f'music/{file} is empty'); first, last = r.get(a, -1), r.get(z, -1)
             need((first, last) in ((-1, -1), (0, 0)) or 0 <= first < last, f'songs row {n}: {a} {first} and {z} {last} are no loop')
             need(first < frames, f'songs row {n}: {a} {first} lies behind the end of music/{file} ({frames} samples)')
+
+
+# ---------------------------------------------------------------------------------------------- several parties
+def parties(tables, sizes, start):
+    """The table `parties`, when it has the column `members` (format.md, "Several parties"): who stands where in each party of a new game."""
+    t = tables.get('parties')
+    if t is None or 'members' not in t['kinds']: return
+    k, many = t['kinds'], len(tables['characters']['rows']) if 'characters' in tables else 0
+    need(k.get('name') == ('text',) and k['members'][0] == 'list' and k['members'][1] in ('i8', 'i16', 'i32'), 'parties: name is text, members a list of numbers that may be -1')
+    need(k.get('back', ('list', 'u8')) == ('list', 'u8'), 'parties.back is list:u8')
+    need(len(t['rows']) == sizes['parties'], f'parties has {len(t["rows"])} rows, and ruleset.party says {sizes["parties"]} parties')
+    for n, row in enumerate(t['rows']):
+        there = [v for v in row['members'] if v != -1]
+        need(all(0 <= v < many for v in there) and len(set(there)) == len(there), f'parties row {n}: members are characters, nobody twice, -1 for an empty place')
+        need(len(row['members']) <= sizes['active'] + sizes['reserve'], f'parties row {n}: more members than a party has places')
+        need('back' not in row or len(row['back']) == len(row['members']) and set(row['back']) <= {0, 1}, f'parties row {n}: back says 0 or 1 for each of the members')
+    if start is not None and t['rows']:
+        first = list(t['rows'][0]['members'])
+        while first and first[-1] == -1: first.pop()
+        need(start['party'] == first, 'start.party is not who stands in the first row of parties')
 
 
 # ---------------------------------------------------------------------------------------------- people and chests
@@ -876,8 +898,29 @@ def self_test():
             try: load(tmp)
             except Wrong: wrong_people += 1
             else: raise AssertionError(f'somebody wrong passed: {name}.{column} {v}')
+    wrong_fights = 0
+    for column, v in (('mark', -1), ('mark', 65536), ('battle', None), ('map', None), ('wide', 0), ('needs', 4000), ('asked', 2), ('facing', 4), ('says', [99]), ('figure', 9), ('x', 5000), ('y', 'gone'), ('battle', 'gone')):
+        with open(os.path.join(EXAMPLE, 'tables', 'fights.json'), encoding='utf-8') as f: t = json.load(f)
+        if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
+        else: t['columns'][column] = t['columns'][column] if ':' in t['columns'][column] else 'i32'; t['rows'][1][column] = v
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(EXAMPLE, tmp, dirs_exist_ok=True)
+            with open(os.path.join(tmp, 'tables', 'fights.json'), 'w', encoding='utf-8') as f: json.dump(t, f)
+            try: load(tmp)
+            except Wrong: wrong_fights += 1
+            else: raise AssertionError(f'a wrong fight passed: {column} {v}')
+    wrong_parties, sizes, begins = 0, {'active': 2, 'reserve': 1, 'parties': 2}, {'party': [1, 0]}
+    def two(kinds=None, **change):
+        rows = [{'name': 'One', 'members': [1, 0], 'back': [0, 1]}, {'name': 'Other', 'members': [-1, 2, 1], 'back': [0, 0, 1]}]; rows[1].update(change)
+        return {'characters': {'rows': [{}] * 3}, 'parties': {'kinds': {'name': ('text',), 'members': ('list', 'i16'), 'back': ('list', 'u8'), **(kinds or {})}, 'rows': rows}}
+    parties(two(), sizes, begins)
+    for table_, sizes_, begins_ in ((two(members=[3]), sizes, begins), (two(members=[2, 2, 0]), sizes, begins), (two(members=[0, 1, 2, -1], back=[0] * 4), sizes, begins), (two(back=[0]), sizes, begins), (two(back=[0, 2, 0]), sizes, begins),
+                    (two({'members': ('list', 'u8')}), sizes, begins), (two({'name': ('u8',)}), sizes, begins), (two(), {**sizes, 'parties': 3}, begins), (two(), sizes, {'party': [0, 1]})):
+        try: parties(table_, sizes_, begins_)
+        except Wrong: wrong_parties += 1
+        else: raise AssertionError('a wrong party passed')
     print(f'self-test: the example has {len(tables)} tables and {sum(len(t["rows"]) for t in tables.values())} rows, packs into {len(b)} bytes and comes back the same; '
-          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused; {wrong_songs} wrong songs and {wrong_people} wrong people and chests refused')
+          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused; {wrong_songs} wrong songs, {wrong_people} wrong people and chests, {wrong_fights} wrong fights and {wrong_parties} wrong parties refused')
 
 
 def main():

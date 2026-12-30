@@ -47,7 +47,7 @@ class WallsTests(unittest.TestCase):
 
     def test_the_plan_needs_no_file(self):
         said = builder().plan()
-        for word in ("jobs: 83 columns, name, name_ja, help", "ffd-jobs", "party 5 in 2 parties", "begins on map 501 of group 0"):
+        for word in ("jobs: 83 columns, name, name_ja, help", "ffd-jobs", "party 5 in 3 parties", "ffd-parties", "begins on map 501 of group 0"):
             self.assertIn(word, said)
 
 
@@ -87,6 +87,13 @@ class VectorsTests(unittest.TestCase):
             counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
         self.assertEqual(counted, {"commands": 14, "spells": 13, "opens": 2, "casts": 59, "uses": 20, "chooses": 14})
 
+    def test_the_programs_parties_and_bags(self):
+        counted = {}
+        for said in vectors().parties_of_program():
+            self.assertRegex(said, r"^program [a-z]+( -?\d+)* =( -?\d+)*$")
+            counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
+        self.assertEqual(counted, {"linesup": 56, "comes": 113, "leads": 132, "unites": 55})
+
 
 @unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
 class ModuleTests(unittest.TestCase):
@@ -95,11 +102,13 @@ class ModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "modules" / "ffd"
             counted = b.build(b.open_source(RAW), out, "start", said.append)
-            self.assertRegex("\n".join(said), r"18 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
+            self.assertRegex("\n".join(said), r"19 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
-            for line in ("ruleset=dimensions", "module=ffd", "party=5 0 2", "slot.abilities=ffd-jobs", "slot.resources=ffd-use", "start.map=lux-501"):
+            for line in ("ruleset=dimensions", "module=ffd", "party=5 3 3", "slot.abilities=ffd-jobs", "slot.resources=ffd-use", "slot.resources=ffd-parties", "start.party=0 3 1 2", "start.map=lux-501"):
                 self.assertIn(line, card)
+            parties = json.loads((out / "tables" / "parties.json").read_text(encoding="utf-8"))["rows"]        # as the first chapter's scripts leave them
+            self.assertEqual([(p["name"], p["members"], p["back"]) for p in parties], [("Warriors of Light", [0, 3, 1, 2], [0, 1, 0, 1]), ("Warriors of Darkness", [4, 6, 5, 7], [0, 1, 1, 0]), ("", [], [])])
             room = json.loads((out / "maps" / "lux-501.json").read_text(encoding="utf-8"))
             self.assertEqual((room["size"], room["sheets"], [l["under"] for l in room["layers"]], room["start"]),
                              ([21, 14], ["sheet-19-0", "sheet-20-0"], [True, False], {"x": 6, "y": 10, "facing": "up"}))

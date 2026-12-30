@@ -62,14 +62,19 @@ KINDS = {"u8": "u8", "s8": "i8", "u16be": "u16", "s16be": "i16", "u32be": "u32",
 MODULE = {
     "id": "ffd", "title": "Final Fantasy Dimensions", "version": "1", "saves": 1,
     # the rules are named "dimensions": "ffd" on a card is the name of FFSeraph's own, sealed rules of the game
-    "ruleset": {"name": "dimensions", "party": {"active": 5, "reserve": 0, "parties": 2}, "turns": "ffd-atb", "growth": ["ffd-levels"],
-                "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use"], "equipment": "ffd-equipment",
+    "ruleset": {"name": "dimensions", "party": {"active": 5, "reserve": 3, "parties": 3}, "turns": "ffd-atb", "growth": ["ffd-levels"],
+                "abilities": ["ffd-jobs", "ffd-abilities", "ffd-magic"], "resources": ["mp", "items", "ffd-use", "ffd-parties"], "equipment": "ffd-equipment",
                 "battle": "ffd-battle", "monsters": "ffd-ai",
                 "menus": ["items", "magic", "equipment", "abilities", "jobs", "order", "status", "config", "save", "cheats"], "look": "ffseraph"},
     "cheats": {"everything": True, "party": True},
-    #: the test room: a house of the first town (group 0, map 501), which is FFSeraph's own walking fixture; the four who set out
-    "start": {"group": 0, "map": 501, "party": [0, 1, 2, 3]},
+    #: the test room: a house of the first town (group 0, map 501), which is FFSeraph's own walking fixture; the party is the first of PARTIES
+    "start": {"group": 0, "map": 501},
 }
+#: The parties by the game's own numbers (event command 0x71): what each is called here. The third is led in one scene of the story, what somebody remembers; it has no name.
+PARTIES = ("Warriors of Light", "Warriors of Darkness", "")
+#: The scripts that make both parties what they are when the first chapter has ended, (group, map, event) in the story's order: their commands
+#: 0x17, 0x18 and 0x71 say who stands where and in which row (docs/formats/events.md, "Party-table ops").
+LINE_UPS = ((0, 400, 8), (0, 1500, 6), (0, 1600, 12), (0, 1700, 2), (0, 2010, 14), (0, 2011, 13), (0, 2011, 2), (0, 2011, 4), (0, 2901, 0))
 FACINGS = ("up", "down", "left", "right")                       # the game's own numbers of directions, and the format's
 ROWS = ("up", "down", "left", "right")
 #: flags of a square (ffd.field.chips F_*) that the format's walls cannot say yet, by what they are counted as
@@ -223,6 +228,34 @@ class Game:
                                "added to what level and job give (docs/formats/job_progression.md, 8.1); side_mask: 1 Light, 2 Dark; job_system, bit 0: "
                                "can change jobs; name: FFOracle's list"}}
 
+    def parties(self) -> dict:
+        """Who stands where in each party when the first chapter has ended: the story's own commands, run by the reference (``ffd.field.party_ops``)."""
+        from ffd.events.android import parse_android_event_pack
+        from ffd.field import party_ops as O
+        from ffd.field.hazards import Member
+        from ffd.field.vm_vars import FieldMem
+        members = {n: Member(hp=1, max_hp=1, mp=0, max_mp=0, status=0) for n in range(24)}
+        for m in members.values():
+            m.value = 0
+        sides, led = [O.PartyState([-1] * O.PARTY_SLOTS, members) for _ in PARTIES], 0
+        for group, number, event in LINE_UPS:
+            found = [e for e in parse_android_event_pack(self.names.map_records[(group, number)])["events"] if e["event_id"] == event]
+            if len(found) != 1:
+                raise ValueError(f"map {number} of group {group} has no event {event}: this is another edition of the game")
+            for command in found[0]["scripts"]:
+                if command[:1] == b"\x71" and command[1] & 1:
+                    led = command[2]
+                elif command[:1] in (b"\x17", b"\x18"):
+                    O.run_party_op(FieldMem(), command, sides[led])
+        rows = []
+        for name, side in zip(PARTIES, sides):
+            there = list(side.slots)
+            while there and there[-1] == -1:
+                there.pop()
+            rows.append({"name": name, "members": there, "back": [int(who != -1 and members[who].value != 0) for who in there]})
+        return {"table": "parties", "columns": {"name": "text", "members": "list:i16", "back": "list:u8"}, "rows": rows, "source": {
+            **EDITION, "from": "the event commands 0x17, 0x18 and 0x71 of the scripts of the first chapter (" + ", ".join("%d/%d/%d" % at for at in LINE_UPS) + "); the names are FFOracle's"}}
+
     # ------------------------------------------------------------------ figures
     def walk(self) -> dict:
         """How a walking sheet of the game is cut: {'cells': {facing: [standing, stride, stride] as (x, y, w, h)}, 'foot', 'walk', 'ticks'}."""
@@ -359,7 +392,7 @@ def plan() -> str:
               "  bag, starting_bag: the bag of the provider items (a new game's bag is not read yet)",
               "maps: the game's own layers and tiles; walls by the game's rule of passing, square by square",
               "figures: the characters' own sheets as they are, and each of the eight in each job (NAME-JOB: the own walk, the job's battle)",
-              f"begins on map {MODULE['start']['map']} of group {MODULE['start']['group']} with characters {MODULE['start']['party']}",
+              f"begins on map {MODULE['start']['map']} of group {MODULE['start']['group']} with the first of {len(PARTIES)} parties, as the story's scripts line it up",
               f"rules: party {rules['party']['active']} in {rules['party']['parties']} parties; " + ", ".join(
                   [rules["turns"], *rules["growth"], *rules["abilities"], *rules["resources"], rules["equipment"], rules["battle"], rules["monsters"]]),
               "menu: " + ", ".join(rules["menus"]) + "; look: " + rules["look"]]
@@ -465,6 +498,8 @@ def build(source, out: Path, maps="start", log=print) -> dict:
     made["outfits"] = {"table": "outfits", "source": {**EDITION, "from": "who looks how in which job: the sheet of the job's record (model, model_kind) in the member's colours; without a row a member keeps their own"},
                        "columns": {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, "rows": outfits}
     made["characters"] = game.characters(figures)
+    made["parties"] = game.parties()
+    party = made["parties"]["rows"][0]["members"]
     for name in RECORDS:
         made[name] = game.records(name)
     # Item 0 is "nothing" and is written "-" in the game's own lists: no item, so it has no name here and no bag holds it.
@@ -490,12 +525,12 @@ def build(source, out: Path, maps="start", log=print) -> dict:
         (out / "tables" / f"{name}.json").write_text(json.dumps(table, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
     counted["tables"], counted["rows"], counted["figures"] = len(made), sum(len(t["rows"]) for t in made.values()), own
     who = made["characters"]["rows"]
-    for row in MODULE["start"]["party"]:
+    for row in party:
         if row >= len(who) or who[row]["figure"] is None:
             raise ValueError(f"character {row}, with whom the module begins, has no walking sheet")
     manifest = {"format": "module/1", "id": MODULE["id"], "title": MODULE["title"], "author": "", "version": MODULE["version"], "saves": MODULE["saves"],
                 "local": True, "sources": [dict(EDITION)], "ruleset": MODULE["ruleset"], "cheats": MODULE["cheats"],
-                "tables": {name: f"tables/{name}.json" for name in made}, "start": {"party": MODULE["start"]["party"], "map": names[start_key]}}
+                "tables": {name: f"tables/{name}.json" for name in made}, "start": {"party": party, "map": names[start_key]}}
     (out / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     (out / "README.txt").write_text("Final Fantasy Dimensions as a game module of FFSeraph, built from your own copy of the Android game.\n"
                                     "It is your game: keep it on your machine and give it to nobody.\n", encoding="utf-8", newline="\n")
