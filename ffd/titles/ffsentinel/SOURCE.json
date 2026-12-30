@@ -27,11 +27,7 @@
   "data/ff5_psx_banks.json": "a883ccd32e5f8ba9b64457440e969b6e2b5485e98402e3405af94a85673bb5e3",
   "tools/ff6_rom.py": "e203961df7871b596fc23464ac1fc0637dd9bee014e3a1dc2be54f586d7fe271",
   "tools/ff6_script.py": "5e6776c7e590b8d91e10773b42cc7ba3d85327df531188b3d03aa670de728e29",
-<<<<<<< HEAD
-  "tools/ff6_snes_media.py": "03c040ada80db5d5aeb0da898d5eebbe7db6e861a4f2439019e60eaa7a9fa0f3",
-=======
   "tools/ff6_snes_media.py": "aaef82a81c2eaf25172949849e1a15c37a0005f112883a1a62ef545e88e81cca",
->>>>>>> 3caee7b (Game modules ff3-famicom and ff6-advance: the world maps, ways that a scene or a script leads, VI's slanted stairs; FFSentinel 6816da4)
   "tools/ff6_snes_anim.py": "cfa6da998eb1dceae26b6e618357252a9b5416c973470dccdfdcdd0e0cbc9e1c",
   "tools/ff6_snes_sound.py": "bf391b7caac46596fbc0bc66e5c284b18f3f08fa419c100116e5c47bca0c6610",
   "schemas/ff6_snes.json": "44a1c25d8aa27d6024929b8215223085137787aef799159a7760cda03d633b00",
@@ -402,17 +398,13 @@
   "tools/battle_songs.py": "589537747dee98e7f4adc2f8122a202c68966f6a",
   "data/battle_songs.json": "589537747dee98e7f4adc2f8122a202c68966f6a",
   "schemas/ff8_field_script.json": "589537747dee98e7f4adc2f8122a202c68966f6a",
-<<<<<<< HEAD
-  "tools/ff6_snes_media.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
+  "tools/ff6_snes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff4_rom.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/ff4_snes_media.py": "edd1d9ac5e5ef1be74f32726b33a3c9b9150eea8",
   "tools/story.py": "24a65631d498bf46077d835fe20cd751dceafbba",
-  "data/story/ff4.json": "24a65631d498bf46077d835fe20cd751dceafbba"
-=======
-  "tools/ff6_snes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
+  "data/story/ff4.json": "24a65631d498bf46077d835fe20cd751dceafbba",
   "data/ff6_gba.json": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff3_nes_media.py": "6816da47f68affe93437208f4934eb1ace4989a7",
   "tools/ff3_module.py": "6816da47f68affe93437208f4934eb1ace4989a7"
->>>>>>> 3caee7b (Game modules ff3-famicom and ff6-advance: the world maps, ways that a scene or a script leads, VI's slanted stairs; FFSentinel 6816da4)
  }
 }
