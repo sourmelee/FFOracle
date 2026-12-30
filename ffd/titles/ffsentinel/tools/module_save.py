@@ -79,7 +79,7 @@ def read(b):
             v = {'party': r.row(), 'known': r.flags()}; tables = [r.text() for _ in range(r.u16())]
             v['bag'] = [(r.u32(), tables[r.u16()], r.i32(), r.i32()) for _ in range(r.u32())]  # place, table, row, how many
             v.update({'gil': r.u32(), 'chance': r.u32(), 'order of spells': r.i32()})
-        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE'):
+        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST'):
             version = r.u16()
             if not 1 <= version <= NEWEST.get(name, 1): raise ValueError(f'{name} is version {version}')
             if name == 'STON': v = {'characters': [stones(r) for _ in range(r.u32())], 'stock': stones(r)}
@@ -94,6 +94,7 @@ def read(b):
                                     'forgotten': r.u32()} for _ in range(r.u32())], 'characters': [{'with': r.u32(), 'bonds': r.row()} for _ in range(r.u32())]}
             elif name == 'LIMT': v = [{'level': r.i32(), 'gauge': r.i32(), 'known': r.u32(), 'beaten': r.i32(), 'used': r.row()} for _ in range(r.u32())]
             elif name == 'LRND': v = [{'points': r.row(), 'set': r.flags()} for _ in range(r.u32())]
+            elif name == 'CHST': v = r.row()
             else: v = {'cards': r.row(), 'designs': r.flags(), 'shops visited': r.flags()}
         else:
             out[name] = f'not known to this reader: {len(data)} bytes' + (', and it must be known' if flags & 1 else ''); continue
@@ -122,6 +123,7 @@ def lines(s, names=None):
         yield (f"  {names('characters', who)}: level {c['level']}, experience {c['experience']}, HP {c['hp']}, MP {c['mp']}; " +
                ', '.join(f'{n} {v}' for n, v in zip(rule['values'], c['own'])) + '; wears ' + ', '.join(f'{n} {v if v >= 0 else "-"}' for n, v in zip(rule['places'], c['worn'])) +
                (f"; job {jobs[who]['job']}, cells {' '.join(map(str, jobs[who]['cells']))}" if jobs and jobs[who]['cells'] else ''))
+    if 'CHST' in s: yield f"{len(s['CHST'])} chests opened: " + ' '.join(map(str, s['CHST'][:40])) + (' ...' if len(s['CHST']) > 40 else '')
     if 'MADE' in s: yield f"{sum(s['MADE']['cards'])} cards, {sum(s['MADE']['designs'])} things known how to make, {sum(s['MADE']['shops visited'])} shops visited"
     more = [n if not isinstance(s[n], str) else f'{n} ({s[n]})' for n in s if n not in NEEDED]
     if more: yield 'also: ' + ', '.join(more)

@@ -11,7 +11,7 @@ import argparse, collections, functools, json, os, re, shutil, subprocess, sys, 
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import pr_game, pr_media, pr_moving, pr_concord  # noqa: E402
-import module_pictures, module_ways
+import module_people, module_pictures, module_ways
 from ff4_module import kind, slug  # noqa: E402
 
 FACINGS = 'WalkB', 'Default', 'WalkL', 'WalkR'  # up, down, left, right
@@ -31,13 +31,18 @@ START = {1: 'Map_20020', 2: 'Map_20010', 3: 'Map_20010', 4: 'Map_20011_1', 5: 'M
 #: a value of the collision layer -> the sides of a square that stay open (1 up, 2 down, 4 left, 8 right). ``MapConstants/CollisionId``: the value names the solid part of the square; the game sends a ray from the middle of one square to the middle of the next
 SIDES = {0: '.', 1: '#', 2: 'e', 3: '7', 4: 'd', 5: 'b', 6: 'c', 7: '3', 8: '5', 9: '9', 10: 'a', 11: '6', 12: '.', 13: '.'}
 LEVELS = ('Bottom', 'Ground', 'Upper')
-STANDS, WAYS, CHEST, PEOPLE, EVENTS, POINT = (0, 6, 17), 3, 7, (6, 17), (2, 8, 9, 28, 30), 0
+STANDS, WAYS, CHEST, PEOPLE, EVENTS, POINT, PLAYED, AREA, RELAY = (0, 6, 17), 3, 7, (6, 17), (2, 8, 9, 28, 30), 0, 1, 13, 16
+FACING = {1: 0, 2: 3, 4: 1, 8: 2}          # the game's bits (1 north, 2 east, 4 south, 8 west) -> up 0, down 1, left 2, right 3
+#: move_speed_id -> steps of the game (30 a second) a square; the player's own is 6 [HIGH: seconds a square 0.24, half 0.48, double 0.12, a quarter 0.96, four times 0.06, an eighth 1.92, one and a half 0.16, in ``FieldEntityConstants``; others go like the player]
+PACES = {1: 12, 2: 3, 3: 24, 4: 2, 5: 48, 6: 4}
+#: move_interval_id -> steps of the game they stand between two squares, on average [HIGH: 3.15 seconds, half, double, three times; times 0.8 to 1.2 by lot, ``FieldNonPlayerAreaMoveController``]
+PAUSES = {0: 1, 2: 47, 3: 189, 4: 284}
 PLAN = """A module of a Pixel Remaster (ff1-pixel ... ff6-pixel). Source: the game's own files, Steam or Android, and nothing else.
 
   tables/  every table of the game (91 to 96), column for column; the row's place is the row's number in the game, places without a row are empty; so the 121 rules of tools/pr_rules.py read
            here what they read in the game. `lead`: the number in the first version of the game (data/pr_concord.json), -1 where there is none
   tables/items, characters, figures, bag, starting_bag     what the format asks for: the bag's items with name, help, price and the row of their own table; who can be in the party; the figures' sheets (tools/module_pictures.py: laid out as Dimensions' own)
-  tables/maps, people, exits, chests, events, arrivals     every floor with its name, song and place in the first version, and what stands on it
+  tables/maps, people, talk, exits, chests, events, arrivals     every floor with its name, song and place in the first version, and what stands on it: who walks where and what they say in a new game, what the chests hold (columns every module shares, format.md)
   tables/texts, songs                                      every line of the languages asked for under its key; the songs with the points where they start again
   maps/, tilesets/   every floor on sheets of the squares it uses, each dot doubled (the field walks 32); walls with open and shut sides; water as it looks at rest
   figures/, monsters/, faces/, icons/hand.png, music/      walking figures with their walk, monsters, portraits, the hand, songs as Ogg
@@ -52,6 +57,18 @@ def colour(row, x): return row[4 * x:4 * x + 4]
 
 
 def whole(rows): return [r.ljust(64, b'\0') for r in rows] + [bytes(64)] * (16 - len(rows))          # some squares lie on the edge of a sheet that is no multiple of 16
+
+
+def laid(under, over):
+    """A square over another one."""
+    out = []
+    for a, b in zip(whole(under), whole(over)):
+        r = bytearray(a)
+        for i in range(0, 64, 4):
+            k = b[i + 3]; w = r[i + 3] * (255 - k) // 255; t = k + w
+            if k: r[i:i + 4] = bytes(((b[i + j] * k + r[i + j] * w) // t for j in range(3))) + bytes((t,))
+        out.append(bytes(r))
+    return out
 
 
 def doubled(rows): return [r for row in rows for r in (b''.join(row[i:i + 4] * 2 for i in range(0, len(row), 4)),) * 2]
@@ -114,8 +131,37 @@ def leads(g, script):
     return known[script]
 
 
+#: a script goes on over these no further: what comes after is a scene, a fight, or the answer of the player
+SCENES = ('ChangeMap', 'ChangeScript', 'SetEntities', 'Encount', 'EncountBoss', 'Select', 'Exit')
+
+
+def told(g, script):
+    """[(key, {place in the text: its words})] of what a script says when it is asked in a new game (no flag set, no answer given), up to the first thing that makes a scene of it."""
+    leads(g, script); path = g._ways_by_script[1].get((g.rows('script').get(script, {}).get('script_name') or '').lower()); out = []; flags = {}; back = []; tags = {}; at = steps = 0
+    if not path: return out
+    try: commands = g.script(path).commands
+    except pr_game.NoScript: return out
+    while at < len(commands) and steps < 1000:
+        c = commands[at]; steps += 1; at += 1
+        if c.name == 'Branch':
+            v = c.whole[1] if len(c.words) < 3 or c.words[2] in ('', 'imm') else 0; v0 = flags.get((c.words[0], c.whole[0]), 0); how = {'\uff1d': v == v0, '=': v == v0, '\u2260': v != v0}.get(c.words[1])
+            if how is None: break
+            if how: at = c.whole[2]
+        elif c.name.startswith('Branch') or c.name in SCENES: break
+        elif c.name == 'Jump': at = c.whole[0]
+        elif c.name == 'Call': back.append(at); at = c.whole[0]
+        elif c.name == 'Return':
+            if not back: break
+            at = back.pop()
+        elif c.name in ('SetFlag', 'ResetFlag'): flags[c.words[0], c.whole[0]] = int(c.name == 'SetFlag')
+        elif c.name == 'Tag': tags[c.words[0].strip('()')] = c.words[1]
+        elif c.name in ('Msg', 'MsgFunfare') and c.words and c.words[0]: out.append((c.words[0], dict(tags)))
+    return out
+
+
 class Builder:
     def __init__(self, folder, languages=('en',)):
+        self.opened = {}; self.unsaid = collections.Counter()
         self.cut = {}; self.g = pr_game.Game(folder); self.n = self.g.number; self.id = 'ff%d-pixel' % self.n; self.languages = languages; self.edition = 'pixel-remaster-' + ('steam' if self.g.platform.lower().startswith(('steam', 'windows')) else 'android')
         self.pairs = {k: {b: a for a, b in pr_concord.pairs(self.n, k).items()} if k in pr_concord.book()['games'][str(self.n)] else {} for k in ('monsters', 'items', 'spells', 'characters', 'shops', 'fights', 'songs')}; self.old = pr_concord.pairs(self.n, 'maps')
 
@@ -133,6 +179,20 @@ class Builder:
     def words(self, key, lang='en'): return re.sub(r'\s+', ' ', pr_game.plain(self.g.text(key, lang)).replace('\\n', ' ')).strip()
 
     def name(self, table, i): return re.sub(r'\s+', ' ', pr_game.plain(self.g.title(table, i)).split('>')[-1]).strip()
+
+    @functools.cached_property
+    def signs(self):
+        """{the sign of a name in the texts: the name}: the game's own list, in III the four in their order."""
+        out = {r['tag_name']: self.words(r['mes_id_name'], self.languages[0]) for r in self.g.table('character_default_name').rows}; out.update(FULL_SPACE=' ', HALF_SPACE=' ', HALF_COLON=':')
+        return {**{'PC%d' % (i + 1): c[1] for i, c in enumerate(self.characters()[:4])}, **out}
+
+    def pages(self, key, tags=()):
+        """[(who speaks, a page of what is said)] of a line of the game, its signs resolved: names, and what a script puts in; signs of waiting, colour and place are left out, one that a script fills in is three dots, and lines are broken where the window ends."""
+        g, lang = self.g, self.languages[0]; signs = {**self.signs, **{k: self.words(v, lang) for k, v in dict(tags).items()}}; glue = '' if lang in ('ja', 'zht', 'zhc', 'th') else ' '
+        def clean(t):
+            t = re.sub(r'\(([A-Z][A-Z_0-9]+)\)', lambda m: signs.get(m[1], m[0]), pr_game.plain(t)); t = re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', '', t.replace('\\n', glue).replace('\n', glue))).strip()
+            self.unsaid.update(re.findall(r'\([A-Z][A-Z_0-9]+\)', t)); return re.sub(r'\([A-Z][A-Z_0-9]+\)', '...', t)
+        who = clean(g.lines(lang).speaker(key)); return [(who, t) for t in map(clean, re.split(r'<P>|<AUTO_P>', g.text(key, lang) or '')) if t]
 
     LEADS = {'monster': 'monsters', 'content': 'items', 'ability': 'spells', 'product_group': 'shops', 'monster_party': 'fights', 'bgm_asset': 'songs', 'character_status': 'characters'}
 
@@ -184,13 +244,22 @@ class Builder:
             name = '' if re.match(r'map_\d', name, re.I) else name; area = self.name('area', r['area_id']) if r.get('area_id') else ''      # a floor without words of its own bears the name of its file
             maps.append({'name': name, 'title': name if name.startswith(area) else (area + ' ' + name).strip(), 'map': self.files[f], 'package': p, 'number': r.get('id', 0), 'song': r.get('bgm_id', 0), 'width': F.width, 'height': F.height, 'lead': old[0] if old else -1, 'lead_right': old[1] if old else 0, 'lead_down': old[2] if old else 0})
         T['maps'] = self.table('maps', maps, "every floor; map: its file in maps/; number: its row in the table map, 0 without one; song: a row of bgm_asset; name: what the floor is called, title: with the place it belongs to (the table area); lead: the map of the first version, whose square (x, y) is (x + lead_right, y + lead_down) here", {'name': 'text', 'title': 'text', 'lead': 'i16', 'lead_right': 'i16', 'lead_down': 'i16'})
-        place = {f: i for i, (_p, f) in enumerate(floors)}; numbered = {r['id']: place[f] for f, r in row.items() if f in place}; P, X, C, E, A = [], [], [], [], []; asset = {r['id']: (r.get('asset_name') or '').lower() for r in g.table('mapobject').rows}
+        place = {f: i for i, (_p, f) in enumerate(floors)}; numbered = {r['id']: place[f] for f, r in row.items() if f in place}; P, X, C, E, A = [], [], [], [], []; talk = {}; asset = {r['id']: (r.get('asset_name') or '').lower() for r in g.table('mapobject').rows}
         for m, (p, f) in enumerate(floors):
+            around = [(o.values['object_type'], o.source, o.values.get('object_id'), int(o.x // 16), int(o.y // 16), max(1, int(o.width // 16)), max(1, int(o.height // 16))) for o in g.floor(p, f).objects if o.values.get('object_type') in (AREA, RELAY)]
             for o in g.floor(p, f).objects:
                 v = o.values; k = v.get('object_type'); one = {'map': m, 'x': int(o.x // 16), 'y': int(o.y // 16), 'level': next((i for i, q in enumerate(LEVELS) if o.layer.startswith(q)), 1), 'scene': (o.source or '')}; size = {'wide': max(1, int(o.width + 15) // 16), 'high': max(1, int(o.height + 15) // 16)}; num = lambda key: whole_number(v.get(key))
-                if k in PEOPLE: P.append({**one, 'figure': at.get(asset.get(num('asset_id'), '')), 'picture': asset.get(num('asset_id'), ''), 'facing': num('direction'), 'script': num('script_id'), 'solid': int(bool(v.get('collision'))), 'shop': int(k == 17)})
+                if k in PEOPLE: 
+                    area = next((a[3:] for a in around if a[0] == AREA and a[1] == o.source and a[2] == num('link_object_id')), None) if num('move_type') == 2 else None; over = [i for a in around if a[0] == RELAY and a[1] in ('', o.source)
+                            for dx, dy in module_people.STEPS for i in range(1, min(module_people.FAR, a[6] if dy else a[5]) + 1) if a[3] <= one['x'] - dx * i < a[3] + a[5] and a[4] <= one['y'] - dy * i < a[4] + a[6]]
+                    lines = [q for key, tags in (told(g, num('script_id')) if num('script_id') else ()) for q in self.pages(key, tags)] or (self.pages(v['message_key']) if v.get('message_key') else [])
+                    P.append({**one, 'figure': at.get(asset.get(num('asset_id'), '')), 'says': [talk.setdefault(q, len(talk)) for q in lines], 'facing': FACING.get(num('direction'), 1), 'solid': int(v.get('collision') is not False), 'turns': int(v.get('turn_around') is not False and asset.get(num('asset_id')) not in self.still),
+                              'moves': int(bool(area)), 'treads': int(bool(v.get('idling'))), 'pause': PAUSES.get(num('move_interval_id'), 95), 'pace': PACES.get(num('move_speed_id'), 6), **dict(zip(('area_x', 'area_y', 'area_wide', 'area_high'), area or (0,) * 4)), 'over': max(over, default=0),
+                              'there': int(not o.source), 'picture': asset.get(num('asset_id'), ''), 'script': num('script_id'), 'shop': num('product_group_id') if k == 17 else 0, 'way': num('move_type')})
                 elif k == WAYS: X.append({**one, **size, 'to_map': numbered.get(num('map_id'), -1), 'to_number': num('map_id'), 'to_point': num('point_id')})
-                elif k == CHEST: C.append({**one, 'item': num('content_id'), 'count': num('content_num'), 'flag': num('flag_id'), 'script': num('script_id')})
+                elif k == CHEST: 
+                    gil = items[num('content_id')]['kind'] == 5; C.append({**one, 'mark': num('flag_id'), 'number': -1 if gil else num('content_id') or -1, 'count': 1 if gil else max(1, num('content_num')), 'gil': num('content_num') if gil else 0, 'solid': int(v.get('collision') is not False),
+                                                                          'closed': 0, 'opened': 0, 'there': int(not o.source), 'script': num('script_id')})
                 elif k in EVENTS: E.append({**one, **size, 'kind': k, 'script': num('script_id')})
                 elif k == POINT: A.append({**one, 'number': num('object_id'), 'facing': num('direction')})
         for e in E:                                                          # towns of V and VI are left by a script that asks which world it is
@@ -201,9 +270,10 @@ class Builder:
         for x in X:
             a = come.get((x['to_map'], x['to_point'])); x.update(to_x=a['x'] if a else 0, to_y=a['y'] if a else 0, way=2 * x.pop('forgets', 0), script=x.get('script', 0), facing_to={1: 0, 2: 3, 4: 1, 8: 2}.get(a['facing'], 4) if a else 4, there=int(not x['scene'] and bool(a)))
         about = "; level: the layer it is on (0 Bottom, 1 Ground, 2 Upper); scene: the part of the story's entity file that brings it, empty for what is always there"; ref = {'map': 'ref:maps', 'scene': 'text'}
-        T['people'] = self.table('people', P, 'NPC and ShopNPC of each floor; picture: its asset; script: a row of the table script; facing as the game counts it' + about, {**ref, 'figure': 'ref:figures', 'picture': 'text'})
+        T['talk'] = self.table('talk', [{'speaker': a, 'text': b} for a, b in talk], 'what people say, a page a row: the line that a person names, or what the script they name says in a new game, up to its first choice, fight or scene; names put in for their signs', module_people.TALK_COLUMNS)
+        T['people'] = self.table('people', P, 'NPC and ShopNPC of each floor in the common columns (format.md, "People and chests"); picture: its asset; script: a row of the table script; shop: a row of product_group; way: how the game moves them (1 on the spot, 2 about in an area, 3 along a line, which is not walked here)' + about, {**ref, **module_people.PEOPLE_COLUMNS, 'picture': 'text'})
         T['exits'] = self.table('exits', X, 'GotoMap of each floor: where it lies and its size; behind them the events whose script, with no flag set, does nothing but lead to another map (script: a row of the table script, else 0); to_map: a row of maps (-1: not a floor of its own), to_point: the arrival there, a row of arrivals, whose square and direction (1 north, 2 east, 4 south, 8 west) stand here as to_x, to_y, facing_to; there: 0 for those a part of the story brings; ' + module_ways.SAYS + about, {**ref, 'to_map': 'i32'})
-        T['chests'] = self.table('chests', C, 'TreasureBox of each floor; item: a row of items (kind 5 there: gil, count says how much)' + about, ref)
+        T['chests'] = self.table('chests', C, 'TreasureBox of each floor in the common columns (format.md, "People and chests"); mark: its flag, by which the game remembers it; opened: the last picture of its squares; script: a row of the table script, most of them a fight before one gets it, which is not fought here' + about, {**ref, **module_people.CHEST_COLUMNS})
         T['events'] = self.table('events', E, 'what starts a script by itself: 2 an event, 8 a thing that opens, 9 a save point, 28 chance, 30 a switch' + about, ref)
         T['arrivals'] = self.table('arrivals', A, 'PointIn of each floor: number is what to_point of an exit names' + about, ref)
         keys = sorted({k for l in self.languages for k in g.lines(l)}); T['texts'] = self.table('texts', [{'key': k, **{l: g.text(k, l) for l in self.languages}} for k in keys], 'every line under the key that scripts and tables name, with the signs of the game in it', {'key': 'text', **{l: 'text' for l in self.languages}})
@@ -223,15 +293,21 @@ class Builder:
         """{small name: picture} of the sprites of a figure."""
         p = self.g.under(RES + folder + '/', '.png'); return {k.lower(): v for k, v in pr_media.sprites(self.g.home(p[0])).items()} if p else {}
 
+    @functools.cached_property
+    def standing(self):
+        """The assets of everybody who stands on a floor."""
+        g = self.g; have = {o.values.get('asset_id') for p in g.maps for f in g.floors(p) for o in g.floor(p, f).objects if o.values.get('object_type') in PEOPLE}; return {(r.get('asset_name') or '').lower() for r in g.table('mapobject').rows if r['id'] in have}
+
     @functools.lru_cache(None)
     def walkers(self):
-        """The assets that can walk to all four sides; ``walks``: {asset: (path, acts)}. ``large``: those whose walk does not fit a cell of 48 x 48 (most of FF6: 25 or 26 dots tall); they have the double sheet."""
-        self.walks = {}; self.large = set()
+        """The assets that can walk to all four sides, and of those that stand on a floor the ones with a single way (a keeper, a crystal: ``still``, the same picture whichever way they look); ``walks``: {asset: (path, acts)}. ``large``: those whose walk does not fit a cell of 48 x 48 (most of FF6: 25 or 26 dots tall); they have the double sheet."""
+        self.walks = {}; self.large = set(); self.still = {}
         for p in self.g.under(RES + 'Chara/Map/', '/anim_info.json'):
             asset = p.split('/')[-2].lower(); a = {x['name']: x for x in self.g.data(p)['animation']}
-            if not set(FACINGS) <= set(a) or any(len(a[k]['frames']) < 2 for k in FACINGS) or not self.shown('Chara/Map/' + p.split('/')[-2]): continue
-            self.walks[asset] = p, a
-        self.every = dict(self.walks); self.unseen = [k for k in self.walks if any(module_pictures.empty(q) for way, q in self.walk(k)[0].items() if way in ('up', 'down', 'left'))]          # an asset with a way that shows nothing: no figure
+            if not self.shown('Chara/Map/' + p.split('/')[-2]): continue
+            if set(FACINGS) <= set(a) and all(len(a[k]['frames']) > 1 for k in FACINGS): self.walks[asset] = p, a
+            elif 'Default' in a and asset in self.standing: self.still[asset] = p, {k: a['Default'] for k in FACINGS}
+        self.every = dict(self.walks); self.walks.update(self.still); self.unseen = [k for k in self.walks if any(module_pictures.empty(q) for way, q in self.walk(k)[0].items() if way in ('up', 'down', 'left'))]          # an asset with a way that shows nothing: no figure
         for asset in self.unseen: del self.walks[asset]
         self.large = {k for k in self.walks if self.walk(k)[1]}
         for asset in [k for k in self.large if self.walk(k)[1]]: del self.walks[asset]          # larger than 96 dots: none so far
@@ -321,7 +397,7 @@ class Builder:
         back = live.back
         if live.seas: _n, c, _t = next(iter(live.seas.values())); back = tuple(min(1.0, a + .5 * b) for a, b in zip(c['_OceanBaseColor'], c['_OceanAddColor']))          # the sea's own colour under half a wave
         if any(back[:3]): one = tile('back', lambda: [pr_moving.bytes4((*back[:3], 1.0)) * 16] * 16); layers.append((True, [[one] * W for _ in range(H)]))
-        over_ = False
+        over_ = False; under = []
         for q in LEVELS + ('Ceil',):
             l = next((l for l in live.layers if l.name == 'TileGroup/%sLayer' % q), None)
             if l and any(l.squares):
@@ -330,10 +406,20 @@ class Builder:
                     line = []
                     for x in range(W):
                         s = l.squares[y * W + x]; m = water[0][y * W + x] if water else 0
+                        if s and live.regions.get((None, x, y), live.regions.get((l.name.split('/')[1], x, y))): s = live.of(s, 0, (x, y), l.name.split('/')[1])          # waits in its last picture
                         line.append(0 if not s else tile((s, l.opacity), lambda s=s, o=l.opacity: self.thin(live.S.square(s), o)) if not m else tile((s, m, l.name), lambda s=s, m=m, w=water, l=l: self.calm(live, l.name, s, m, w[1], w[2])))
                     rows.append(line)
+                if not over_: under.append((len(layers), l))
                 layers.append((not over_, rows))
             if q == level: over_ = True
+        for o in F.objects:                                                  # a chest opened: everything under the figures there, with the last picture of the squares that wait for it
+            x, y = int(o.x // 16), int(o.y // 16)
+            if o.values.get('object_type') != CHEST or not (0 <= x < W and 0 <= y < H): continue
+            last = {}
+            for k, l in under:
+                s = l.squares[y * W + x]; show = live.shows.get(s & 0x1FFFFFFF)
+                if show and (show[0][0] <= 10 or (None, x, y) in live.regions or (l.name.split('/')[1], x, y) in live.regions): last[k] = self.thin(live.S.square(s & ~0x1FFFFFFF | show[-1][1]), l.opacity)
+            if last: self.opened[floor, x, y] = tile(('opened', x, y), lambda: functools.reduce(laid, [last.get(k) or pictures[rows[y][x]] or [bytes(64)] * 16 for k, (_u, rows) in enumerate(layers) if _u]))
         layers = layers or [(True, [[0] * W for _ in range(H)])]; layers[0] = (True, layers[0][1]); name = floor.lower(); sheets = []
         for k in range((len(pictures) + 255) // 256):
             sheets.append('%s-%d' % (name, k + 1))
@@ -373,12 +459,14 @@ class Builder:
                 made['more than two sheets'] += len(one['sheets']) > 2; made['squares'] += row['width'] * row['height']; made['squares shut'] += sum(l.count('#') for l in one['walls']); made['squares open to some sides'] += sum(s not in '#.' for l in one['walls'] for s in l)
         else:
             for row in T['maps']['rows']: row['map'] = ''
+        names = {i: f for i, f in enumerate(f for p in g.maps for f in g.floors(p))}
+        for c in T['chests']['rows']: c['opened'] = self.opened.get((names[c['map']], c['x'], c['y']), 0); made['chests that are seen to open'] += c['opened'] > 0
         for a in self.figure_names:                                              # the tables name them, so they are always there
             if 'figures' in only or 'tables' in only:
                 fighters = self.fighters.get(a, []); keep('figures', self.file(a) + '.png', module_pictures.png(self.character(a, fighters[0] if fighters else None)))
                 if 'figures' in only:
                     for other in fighters[1:]: keep('figures', self.file(other) + '.png', module_pictures.png(self.character(a, other))); made['members in another job'] += 1
-        made['figures with the double sheet'] = len(self.large); made['figures with a way that shows nothing, left out'] = len(self.unseen); made['poses cut at the edge'] = sum(v > 0 for v in self.cut.values()); made['dots lost there'] = sum(self.cut.values()) // 4
+        made['figures with one way alone'] = len(self.still.keys() & self.walks.keys()); made['figures with the double sheet'] = len(self.large); made['figures with a way that shows nothing, left out'] = len(self.unseen); made['poses cut at the edge'] = sum(v > 0 for v in self.cut.values()); made['dots lost there'] = sum(self.cut.values()) // 4
         if 'faces' in only or 'tables' in only:
             for row, (_i, _name, asset, _j) in zip(T['characters']['rows'], self.characters()):
                 if row['face']: p = self.shown('Chara/Face/' + self.face(asset)); keep('faces', row['face'], (p.get('default_00') or next(iter(p.values()))).png()) if p else row.update(face='')      # beside it lie the toad, the pig and the small one
@@ -434,6 +522,27 @@ class Builder:
         T['songs'] = self.table('songs', rows, "the table bgm_asset by its own numbers: the title is the one in the game's own sound player; loop: samples between which it goes on; file: empty where the song was not built", {'name': 'text', 'file': 'text', 'asset': 'text'})
 
 
+def answers(G, folder):
+    """Who answers from every free square of a built module's maps to every side, by the common rule (tools/module_people.py) and by the game's own (``FieldPlayerController::GetSearchRange``: one square ahead, and
+    through a place of RelayInteraction there, a counter or a grille, as many more as it is deep) [equal, only by the common rule, only by the game's]."""
+    town = module_people.Town(folder); names = {f.lower(): (p, f) for p in G.maps for f in G.floors(p)}; out = [0, 0, 0]; town.go = lambda way: None
+    for row, one in enumerate(town.maps):
+        town.row = row
+        if not one['map']: continue
+        town.come()
+        if not town.here: continue
+        land = town.land(row); relays = [(int(o.x // 16), int(o.y // 16), max(1, int(o.width // 16)), max(1, int(o.height // 16))) for o in G.floor(*names[one['map']]).objects if o.values.get('object_type') == RELAY and not o.source]; looks = [p.facing for p in town.here]; town.marks = {c['mark'] for c in town.boxes}
+        for y in range(land.h):
+            for x in range(land.w):
+                if land.blocked(x, y) or any(p.r['solid'] and p.on(x, y) for p in town.here): continue
+                for d, (dx, dy) in enumerate(module_people.STEPS):
+                    reach = 1 + sum(r[3] if dy else r[2] for r in relays if r[0] <= x + dx < r[0] + r[2] and r[1] <= y + dy < r[1] + r[3])
+                    game = next((p.r['row'] for k in range(1, reach + 1) for p in town.here if p.r['says'] and p.on(x + dx * k, y + dy * k)), -1); town.x, town.y, town.facing, town.turned = x, y, d, None; here = town.ask()
+                    for p, look in zip(town.here, looks): p.facing = look
+                    if (here, game) != (-1, -1): out[0 if here == game else 1 if game < 0 else 2] += 1
+    return out
+
+
 def check(folder, floors=None):
     """Tables, figures and maps (all, or those named) built into a folder of their own and judged. [(what, whether it holds, what was seen)]"""
     import module_check
@@ -449,9 +558,11 @@ def check(folder, floors=None):
             for r in T[kind_]:
                 w = walls.get(r['map'])
                 if w and r['y'] < len(w) and r['x'] < len(w[0]): seen[kind_] += 1; seen[kind_ + ' on open squares'] += w[r['y']][r['x']] != '#'
+        spoken = answers(G, out) if not floors else [1, 0, 0]
         lead = {k: sum(r['lead'] >= 0 for r in T[k]) for k in ('monster', 'items', 'ability', 'characters', 'maps', 'monster_party', 'product_group', 'bgm_asset')}
     return [('the checker of the format reads the module and finds nothing wrong', True, dict(made)), ('the packed tables read back the same', back is True, made['bytes of the packed tables']), ('every table of the game comes back value for value from the module', same, len(G.tables)),
             ('one arrives on open squares', seen['arrivals on open squares'] >= .92 * seen['arrivals'], dict(seen)), ('rows that name their number in the first version', all(v for k, v in lead.items() if k != 'characters'), lead),
+            ('who answers from where: as the game reaches over counters and grilles, but for a few through a wall beside them', spoken[0] > 20 * (spoken[1] + spoken[2]) and spoken[2] < 3, spoken),
             ('the sheets are laid out as Dimensions\' own, and nobody stands in a stride', judged['sheets'] == judged['laid out as Dimensions\''] and judged['feet further apart in the step to the side'] >= .6 * judged['sheets'], judged)]
 
 

@@ -18,6 +18,12 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **People and chests in game modules.** The six Pixel Remasters are built with everybody who stands on their maps in a new game (2,541 people), who walks about and where, what they say, and what 1,880 chests hold and how they look opened;
+  FFSeraph's test program lets one speak to them and open the chests, and keeps what is opened in a saved game. The columns are the same for every game, so a further module needs no code. Keepers, crystals and others that are drawn from one side only
+  are seen now; they were missing. New in Advanced > Tool Runner: *Who stands on the maps of a game module*. **Build a module again** to give it its people. FFSentinel `d0f2870`.
+
 ## [0.71.0] - 2026-12-30
 
 ### Added

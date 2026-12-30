@@ -148,6 +148,8 @@ def load(folder):
     look(folder, tables)
     menu_sounds(folder, tables)
     ways(tables)
+    songs(folder, tables)
+    dwellers(tables, all_maps)
     return m, tables
 
 
@@ -320,6 +322,54 @@ def ways(tables):
     for n, row in enumerate(t['rows']):
         for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'exits row {n}: {c} is {least} to {most}, not {row.get(c)}')
         for c in ('x', 'y', 'to_x', 'to_y'): need(abs(row[c]) <= 4096, f'exits row {n}: {c} lies on no map')
+
+
+def songs(folder, tables):
+    """The table `songs` against the files in music/ (format.md, "Songs on the maps"; the rule: tools/module_songs.py). A file that is not .ogg or .wav (a MIDI) is kept, but nobody hears it."""
+    import module_songs as S
+    t = tables.get('songs')
+    if t is None or 'file' not in t['kinds']: return
+    need(t['kinds']['file'] == ('text',), 'songs.file is text')
+    for c in ('number', 'loop_first', 'loop_last', 'repeats', 'old_first', 'old_last'): need(c not in t['kinds'] or t['kinds'][c][0] in NUMBERS, f'songs.{c} is a number')
+    if 'maps' in tables and 'song' in tables['maps']['kinds']: need(tables['maps']['kinds']['song'][0] in NUMBERS, 'maps.song is a number: that of a song, or -1 for a map that says nothing')
+    told = [r.get('number', i) for i, r in enumerate(t['rows'])]; need(len(set(told)) == len(told), 'songs: two rows have one number')
+    for n, r in enumerate(t['rows']):
+        need(r.get('repeats', 1) in (0, 1), f'songs row {n}: repeats is 0 or 1')
+        for column, a, z in (('file', 'loop_first', 'loop_last'), ('file_old', 'old_first', 'old_last')):
+            file = r.get(column) or ''
+            if not file.endswith(S.PLAYED): continue
+            path = os.path.join(folder, 'music', file); need(os.path.isfile(path), f'songs row {n}: music/{file} is not there')
+            try: frames = S.head(path)[2]
+            except (ValueError, struct.error, IndexError) as e: raise Wrong(f'music/{file} {e}')
+            need(frames > 0, f'music/{file} is empty'); first, last = r.get(a, -1), r.get(z, -1)
+            need((first, last) in ((-1, -1), (0, 0)) or 0 <= first < last, f'songs row {n}: {a} {first} and {z} {last} are no loop')
+            need(first < frames, f'songs row {n}: {a} {first} lies behind the end of music/{file} ({frames} samples)')
+
+
+# ---------------------------------------------------------------------------------------------- people and chests
+def dwellers(tables, lands):
+    """The tables `people`, when it has the column `says`, and `chests`, when it has `mark` (format.md, "People and chests"; the rule: tools/module_people.py). `lands`: {name of a map: the map}."""
+    import module_people as P
+    numbers = lambda t, name, columns: [need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'{name}.{c} is a number') for c in columns]
+    for name, marked, needed, allowed, within in (
+            ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'there': (0, 1)}),
+            ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'solid': (0, 1), 'there': (0, 1)})):
+        t = tables.get(name)
+        if t is None or marked not in t['kinds']: continue
+        need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), f'the table {name} needs the table maps with a column map, the names of the files')
+        for c in needed: need(c in t['kinds'], f'{name} has no column {c}')
+        numbers(t, name, [c for c in (*needed, *allowed) if c != 'says'])
+        if name == 'people':
+            need(t['kinds']['says'] == ('list', 'ref', 'talk') and t['kinds']['figure'] == ('ref', 'figures'), 'people.says is list:ref:talk, and people.figure ref:figures')
+            need(all(tables['talk']['kinds'].get(c) == ('text',) for c in P.TALK_COLUMNS), 'the table talk has two columns of text, speaker and text')
+        else: need('bag' in tables or all(r.get('number', -1) < 0 for r in t['rows']), 'a chest holds something of the bag, and there is no table bag')
+        many = len(tables['maps']['rows'])
+        for n, row in enumerate(t['rows']):
+            for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'{name} row {n}: {c} is {least} to {most}, not {row.get(c)}')
+            need(row['map'] is not None and 0 <= row['map'] < many, f'{name} row {n}: map is no row of maps')
+            for c in ('x', 'y'): need(abs(row[c]) <= 4096, f'{name} row {n}: {c} lies on no map')
+            land = lands.get(tables['maps']['rows'][row['map']]['map']) if name == 'chests' else None
+            for c in ('closed', 'opened') if land else (): need(not row.get(c) or row[c] >> 8 < len(land['sheets']), f'{name} row {n}: {c} is on a sheet its map does not have')
 
 
 # ---------------------------------------------------------------------------------------------- figures
@@ -771,8 +821,45 @@ def self_test():
             try: load(tmp)
             except Wrong: wrong_ways += 1
             else: raise AssertionError(f'a wrong way passed: {column} {v}')
+    with open(os.path.join(doors_of, 'tables', 'songs.json'), encoding='utf-8') as f: songs_ = json.load(f)
+    wrong_songs = 0
+    for column, v in (('file', 'nothing.wav'), ('file', 'a-town.wav'), ('number', 11), ('repeats', 2), ('loop_first', 5000), ('loop_last', 900), ('loop_first', -2), ('old_first', 4000), ('song', 'ten')):
+        t = copy.deepcopy(songs_)
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(doors_of, tmp, dirs_exist_ok=True); name = 'songs'
+            if column == 'song':
+                name = 'maps'
+                with open(os.path.join(tmp, 'tables', 'maps.json'), encoding='utf-8') as f: t = json.load(f)
+                t['columns']['song'] = 'text'; [r.update(song=v) for r in t['rows']]
+            else:
+                if isinstance(v, int): t['columns'][column] = 'i32'
+                t['rows'][0][column] = v
+            with open(os.path.join(tmp, 'tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f)
+            try: load(tmp)
+            except Wrong: wrong_songs += 1
+            else: raise AssertionError(f'a wrong song passed: {column} {v}')
+    for damage in (lambda b: b[:20], lambda b: b'RIFX' + b[4:], lambda b: b[:34] + b'\x08\x00' + b[36:], lambda b: b[:44]):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(doors_of, tmp, dirs_exist_ok=True); path = os.path.join(tmp, 'music', 'open-land.wav')
+            with open(path, 'rb') as f: whole = f.read()
+            with open(path, 'wb') as f: f.write(damage(whole))
+            try: load(tmp)
+            except Wrong: wrong_songs += 1
+            else: raise AssertionError('a damaged song passed')
+    lived_in = os.path.join(os.path.dirname(EXAMPLE), 'example-people'); load(lived_in); wrong_people = 0
+    for name, column, v in (('people', 'facing', 4), ('people', 'moves', 2), ('people', 'pause', 0), ('people', 'pace', 0), ('people', 'says', [99]), ('people', 'figure', 9), ('people', 'map', None), ('people', 'x', 5000), ('people', 'x', 'gone'), ('chests', 'mark', -1),
+                            ('chests', 'count', 0), ('chests', 'number', -2), ('chests', 'solid', 2), ('chests', 'opened', 300), ('chests', 'y', 'gone')):
+        with open(os.path.join(lived_in, 'tables', name + '.json'), encoding='utf-8') as f: t = json.load(f)
+        if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
+        else: t['columns'][column] = t['columns'][column] if ':' in t['columns'][column] else 'i32'; t['rows'][1][column] = v
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(lived_in, tmp, dirs_exist_ok=True)
+            with open(os.path.join(tmp, 'tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f)
+            try: load(tmp)
+            except Wrong: wrong_people += 1
+            else: raise AssertionError(f'somebody wrong passed: {name}.{column} {v}')
     print(f'self-test: the example has {len(tables)} tables and {sum(len(t["rows"]) for t in tables.values())} rows, packs into {len(b)} bytes and comes back the same; '
-          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused')
+          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused; {wrong_songs} wrong songs and {wrong_people} wrong people and chests refused')
 
 
 def main():

@@ -282,11 +282,11 @@
   "tools/song_match.py": "3ade487e13c8c5c0b1b474cf02e77701c30acab515f34c99832754e768af352b",
   "data/ff4_concord.json": "6bf6ae42e3909fdf71186afb80decca5aa5df83f931b989539b2e4d76b569173",
   "tools/ff4_module.py": "3adfecba214cceddb2a14ce6ffe51bccda6c36d7bd94f7eb6488a9ea46895e27",
-  "tools/module_check.py": "6472a8e4e28cae0e06ba7c34c20bb341d74f52fab8135083fb21de2d5faa8087",
+  "tools/module_check.py": "b9ba7bbf95e7bd0377772be2041fbca2f25cbd9bec57c71e20234b81af4c2934",
   "tools/module_ways.py": "cff451e8b723a78f3bf3ae6d91b5d491e54f3b0748ca67fdc795bab6662bad1b",
-  "tools/module_save.py": "7d7b84b337e8ba0fd0a8a833e81ec8765caeb60ad1bc0a9992ba636cbf16f0f8",
+  "tools/module_save.py": "4188c95d62616d1143828cabfe35d7bf017c771c74ef078d6ecd2d29913bfe99",
   "tools/module_pictures.py": "b6b0f50394a670ae67508121b7181748769fae687c899e2fe6809d3845976bd6",
-  "data/module_providers.json": "cfbe2ce2dd0b031ee5511f6c7d47d8e7275414416d10c2358a80b66cf9a0d640",
+  "data/module_providers.json": "bdeb2d825fbee2f6229addd7692a0711e47ff5e82a479125fb12efa835c25f2f",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "8f1407343e976decfc76054240a1acf623244d085de6c44d621c035c9e37d8f7",
   "data/ff5_concord.json": "6604da335bb1b2246f19b0f195cb12928f0a0460281ff5460fdb937ad0f2f9e7",
@@ -328,7 +328,9 @@
   "tools/pr_effect_play.py": "82c0c9430d81aa4c491fd21367d0730a92d16afdd136246e711f57ec88647188",
   "tools/pr_shader.py": "5597f75666ff949dac584b33a1743db3bf5b4e34e99f3372bda650195d102af8",
   "tools/pr_moving.py": "faee538d0695f2f636e41c0c11e77f1a3ca7deb4ca804dabc8355513e330720f",
-  "tools/pr_module.py": "81125f909fe1af194a2dc632b6868d6be1b3c5dccc74dce3ba7ec40c204d9999"
+  "tools/pr_module.py": "82ef979fb35ea247cc530da456f713613f171a1a00b21087f859095be31ac3a7",
+  "tools/module_people.py": "51e3c5b54c9ee62f417a6cea811ba143c9eb2540914801d766d06987da54f3f7",
+  "tools/module_songs.py": "c6129699d1f91c6540ae21c1adfc1beda6049670ae1f48cfa157818dd92ae9b1"
  },
  "later": {
   "tools/ff9_stage.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
@@ -355,6 +357,11 @@
   "data/ff9_module_recipe.json": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
   "tools/ff9_module_tables.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
   "tools/ff9_use.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
-  "data/module_providers.json": "919257adb19ad17ea08b096f6ff9a2e3edf2cd2d"
+  "data/module_providers.json": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c",
+  "tools/module_check.py": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c",
+  "tools/module_people.py": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c",
+  "tools/module_songs.py": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c",
+  "tools/module_save.py": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c",
+  "tools/pr_module.py": "d0f2870e95a14ba7dda38b8105efdb45fa12a22c"
  }
 }

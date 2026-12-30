@@ -441,6 +441,10 @@ jobs [HIGH], items (215 of 256) and magic (202 of 256), both by Japanese name [M
 words) [MEDIUM]; its maps lie on the cartridge's by the tile numbers Android keeps as chip numbers (449 of 582, an offset each; 176 of 177 chests on the same square
 hold the partner item) [HIGH]; 590 of 1,928 events, 56 of 64 shops and 29 of 72 songs follow from the paired maps [MEDIUM].
 
+**People and chests of the game modules** (2026-12-30; `module_people.py`, FFSentinel's `docs/modules/format.md`, "People and chests"; Tool Runner `ffsentinel:module-people`): who stands on each map in a new game, whether they stand in the way, walk about
+and how fast, what they say, over how many closed squares they are heard (a counter), and what the chests hold. The six Pixel Remasters have them out of their entity files, scripts and program [HIGH; how those stand who do not walk about: MEDIUM]; what a story changes is
+not in them.
+
 **Saved games of the game modules** (2026-12-29; `module_save.py`, FFSentinel's `docs/modules/format.md`, "Saved games"; Tool Runner `ffsentinel:module-save`):
 a second reader of the files FFSeraph's module program writes, beside FFSeraph's own [HIGH: six kept files read to the last byte, damaged ones refused].
 

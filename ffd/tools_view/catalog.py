@@ -478,6 +478,11 @@ TOOLS: List[Tool] = [
          notes='Give the folder of a module. --through: with walls that stop nobody, as the key G of FFSeraph\'s test program; '
                '--closed names the ways that lead out of the module and the maps one does not reach; --rule prints the rule in words; '
                '--route 5000 writes a walk that FFSeraph\'s own test follows step for step.'),
+    Tool('ffsentinel:module-people', 'Who stands on the maps of a game module', 'Versions and modules',
+         'How many people a module has in a new game, how many walk about and have something to say, and what its chests hold.',
+         'ffd/titles/ffsentinel/tools/module_people.py',
+         notes='Give the folder of a module. --rule prints in words who moves when, who is spoken to and what a chest does; '
+               '--route 5000 writes a walk that FFSeraph\'s own test follows step for step.'),
     Tool('ffsentinel:module-save', 'What a saved game of a module holds', 'Versions and modules',
          'The party with levels and values, where it stands, gil, the bag, the time played: a saved game that FFSeraph\'s test program wrote (*.ffmsave).',
          'ffd/titles/ffsentinel/tools/module_save.py',

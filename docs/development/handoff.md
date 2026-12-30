@@ -302,6 +302,10 @@ on Linux). Not in it: battles, Trance, shops, people, texts. With it two faults 
 **Unreleased, 2026-12-29: Final Fantasy VIII as a game module** (owner: "in the same spirit as the FFVII module"). `tools/ff8_module.py`, in the Tool Runner beside VII's, builds through `tools/ff7_module.py` with FFSentinel's `ff8_module_tables.py` and recipe: four places of Dollet, joined
 by the ways the game's own fields have (tables `maps` and `exits`), eleven figures, 39 tables, look and sounds. From FFSentinel `a95e662` also what the menus make and trade: refining, cards, shops, the junk shop, magazines (`ff8_trade.py`, copied unchanged). Check: `tests/test_ffrk.py` (a made-up module; the whole one with `FFRK_DATA` and `FF8_PSX_DISC`). Not in it: monsters, battles, the card game, texts.
 
+**Unreleased, 2026-12-30: people and chests in game modules.** From FFSentinel `d0f2870`: `module_people.py` (Tool Runner `ffsentinel:module-people`) is the reference rule for who stands, walks and answers on a module's maps and what a chest
+gives; the tables `people`, `talk` and `chests` have common columns (FFSentinel `docs/modules/format.md`, "People and chests"), which `pr_module.py` writes for the six Pixel Remasters and FFSeraph plays (branch `modules`, `src/neutral/people.*`) [HIGH: 30,000 steps a
+module agree person by person]. The other builders write people and chests in their own columns so far. `module_songs.py` came with it, because the checker asks it. Not in it: what a story changes, scenes, choices, shops behind a counter.
+
 **Unreleased, 2026-12-29: saved games of modules.** From FFSentinel `9e50b88`: `module_save.py` (Tool Runner `ffsentinel:module-save`) prints what a `*.ffmsave` of FFSeraph's
 module program holds; layout in FFSeraph `src/neutral/save.h`, rules in its `docs/MODULES.md`, rule 6 [HIGH: FFSentinel `tools/verify.py` reads six kept files to the last byte]. For the module
 builders here: new rows go at the end of their tables, or `saves` in the recipe is raised. Tests: `test_tools_view`, `test_ffd_module` 26 passed, 3 skipped (no retail files).
