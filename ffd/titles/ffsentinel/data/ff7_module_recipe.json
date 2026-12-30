@@ -62,7 +62,7 @@
    "map": "md1stin"
   }
  },
- "songs_about": "`song`: the number a song of the disc calls itself (tools/ff7_sound.py DISC --list), as it plays when the story first lets one walk there. `battle_song`: the one the field's script names for battles; where it names none the field's song goes on through them (80011F1C asks for no other). `won_song`: ENEMY6/FAN2.SND, the only song the disc keeps for the end of a battle beside OVER2.SND. tools/module_songs_play.py plays the songs into the module.",
+ "songs_about": "`song`: the number a song of the disc calls itself (tools/ff7_sound.py DISC --list), as it plays when the story first lets one walk there. `battle_song`: the one the field's script names for battles; where it names none the field's song goes on through them (80011F1C asks for no other). `won_song`: ENEMY6/FAN2.SND, `lost_song`: ENEMY6/OVER2.SND, the two songs the disc keeps for the end of a battle. tools/module_songs_play.py plays the songs into the module.",
  "maps": [
   {
    "name": "md1stin",
@@ -72,6 +72,7 @@
    "why": "Both pictures side by side (2026-12-30): the train at its platform, the stairs beside it, above them the street with the house of two green lamps. One map for three fields of the game: md1stin (the platform), md1_1 (the street with the house) and md1_2 (the street behind the gate)",
    "song": 3,
    "won_song": 47,
+   "lost_song": 59,
    "song_why": "Song 0 of md1stin, md1_1 and md1_2 calls itself 3 and is the only one they begin before the end of the mission; none of them names a song for battles [HIGH]",
    "sheets": ["md1stin-1", "md1stin-2"],
    "start": {"x": 2, "y": 26, "facing": "right"},
@@ -175,6 +176,7 @@
    "why": "By eye, both pictures side by side (2026-12-29): a cross-walk, a catwalk from its middle up to a door with yellow and black stripes. The game's field nrthmk drawn by tools/ff7_scene.py; md1_1, md1_2 and nmkin_1 look otherwise",
    "song": 3,
    "won_song": 47,
+   "lost_song": 59,
    "song_why": "Its first script plays song 0 of the field while the story number is below 27; that song calls itself 3 (tools/ff7_field.py DISC --show nrthmk) [HIGH]",
    "sheets": ["nrthmk-1", "nrthmk-2"],
    "start": {"x": 9, "y": 16, "facing": "up"},
@@ -224,6 +226,7 @@
    "song": 7,
    "battle_song": 8,
    "won_song": 47,
+   "lost_song": 59,
    "song_why": "While the story number is below 27 the first script plays song 1 of the field, which calls itself 7, and names song 2, number 8, for battles (04B1, 04B3) [HIGH]",
    "sheets": ["nmkin_1-1", "nmkin_1-2"],
    "start": {"x": 15, "y": 34, "facing": "up"},
@@ -280,6 +283,7 @@
    "song": 7,
    "battle_song": 8,
    "won_song": 47,
+   "lost_song": 59,
    "song_why": "The same (02E6, 02E8) [HIGH]",
    "sheets": ["nmkin_4-1", "nmkin_4-2", "nmkin_4-3"],
    "start": {"x": 21, "y": 26, "facing": "down"},
@@ -348,6 +352,7 @@
    "song": 7,
    "battle_song": 8,
    "won_song": 47,
+   "lost_song": 59,
    "song_why": "The same (035F, 0361); the Guard Scorpion has no song of its own [HIGH]",
    "sheets": ["nmkin_5-1", "nmkin_5-2"],
    "start": {"x": 23, "y": 49, "facing": "up"},
@@ -411,7 +416,8 @@
   {"number": 3, "name": "The bombing mission", "file": "bombing-mission", "why": "the fields of the mission begin it (md1stin to nmkin_5); the disc has no titles"},
   {"number": 7, "name": "In the reactor", "file": "in-the-reactor", "why": "the fields of the reactor play it until the bomb is set"},
   {"number": 8, "name": "A battle", "file": "a-battle", "why": "the scripts of the fields name it for battles; 278 files of the disc have it"},
-  {"number": 47, "name": "A battle won", "file": "a-battle-won", "why": "ENEMY6/FAN2.SND"}
+  {"number": 47, "name": "A battle won", "file": "a-battle-won", "why": "ENEMY6/FAN2.SND"},
+  {"number": 59, "name": "Game over", "file": "game-over", "why": "ENEMY6/OVER2.SND"}
  ],
  "ways_about": "The ways between the maps are the ways out of the fields (tools/ff7_field.py --show FIELD), some over fields the dump has no picture of; the squares are set by hand beside both pictures. `at`: x, y, wide, high; a closed square or one outside the map is taken by walking against it.",
  "ways": [

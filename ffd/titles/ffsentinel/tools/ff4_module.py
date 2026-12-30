@@ -39,6 +39,9 @@ RULESET = {'name': 'ff4', 'party': {'active': 5, 'reserve': 9, 'parties': 1}, 't
 #: rows of Advance's members that the game's list of names does not reach: (the row whose name it bears, our word for the form). Row 12 starts at level 1 with
 #: 600 HP and is row 9 of the cartridge, the paladin; row 13 starts with the values of row 3; row 14 (level 50, 2,943 HP) is row 13 of the cartridge and bears the 13th name.
 FORMS = {12: (0, 'paladin'), 13: (3, 'grown'), 14: (12, '')}
+#: songs of the PSP disc that Advance's list of the makers' names (songs 151 to 197) does not name in the same letters: BGM_FINALBATT there, the two that follow
+#: BGM_EPILOGUE1 [HIGH], and the last dungeon's: song 200 of Advance is the song of the seventeen maps of the Lunar Subterrane and no other file fits them [MEDIUM]
+MORE_SONGS = {'BGM_FINALBATTLE': 196, 'BGM_EPILOGUE2': 198, 'BGM_EPILOGUE3': 199, 'BGM_LASTDUN': 200}
 LEVEL = ('unknown_0', 'unknown_1', 'unknown_2', 'unknown_3', 'exp', 'strength', 'agility', 'vitality', 'wisdom', 'will')
 PLAN = """The recipe of the modules `ff4-advance` and `ff4-psp` (source of every table but the PSP's songs: Final Fantasy IV Advance, USA; rows keep the game's numbers)
 
@@ -54,7 +57,9 @@ tables/                 written as JSON and packed into tables.ffmd
   formations            the row of formations; monsters, x, y, kind and last word of each monster as lists; lead
   shops                 kind, items
   figures               the walking figure of each member: name, cell, foot, the columns of the walk, ticks (docs/modules/format.md)
-  maps                  name (the place), map (the name of its file in maps/); lead
+  maps                  name (the place), map (the name of its file in maps/); lead; song (docs/modules/format.md, "Songs on the maps"): the song that the map of the
+                        same number in the Japanese cartridge names, as the number of Advance's song with the same melody; -1 where Advance has a map the cartridge
+                        has not. Where Advance itself keeps the song of a map is not found. Needs that cartridge (--snes)
   songs                 name, file; lead (the song of the cartridge with the same melody)
   texts                 en; lead (the message of the cartridge, in the one row of numbers of tools/ff4_events.py); the row is the number scripts use
 monsters/NAME.png       pictures 0 to 282 by the monster's name; changed forms, summons and parts as unnamed-NUMBER
@@ -66,7 +71,8 @@ figures/NAME.png        the member as a walking figure: four rows (up, down, lef
 music/NAME.mid          songs by their title in the game's own list, else by the makers' name
 
 `ff4-psp` (--look psp): the same tables; monsters/NAME.png from the PSP disc's pictures of the same number; songs: name, file, file_old (the
-Super Famicom style, where the disc has it), number (the song of Advance), lead, loop_first, loop_last; music/NAME.ogg and NAME-sfc.ogg;
+Super Famicom style, where the disc has it), number (the song of Advance), lead, loop_first, loop_last, repeats (0: the disc's file has no
+loop and is played once), old_first, old_last (the loop of the older style); music/NAME.ogg and NAME-sfc.ogg;
 texts: en, fr, ja from the disc's text that the same command of the same script shows, psp (its number there, or -1 and Advance's English).
 faces/NAME.png (one face), figures/NAME-battle.png (the sheet of the member in battle), figures/unnamed-N.png (the walking figure N of
 Advance's people from 15 on: the disc's fChara_N+1, below that fChara_N), backdrops/unnamed-N.png, tilesets/NAME.png (the sheets of tiles under the disc's own names); maps:
@@ -139,9 +145,12 @@ def loop(riff):
 
 
 class Builder:
-    def __init__(self, rom, psp=None):
+    def __init__(self, rom, psp=None, snes=None):
         import ff4_gba_media, ff4_concord
-        self.r = ff4_gba_media.Media(rom); self.c = ff4_concord.Concord(); self.names = {}; self.squares = {}; self._disc = self._scenes = None; self._boxes = {}; self.psp = None; self.id = 'ff4-advance'
+        self.r = ff4_gba_media.Media(rom); self.c = ff4_concord.Concord(); self.names = {}; self.squares = {}; self._disc = self._scenes = None; self._boxes = {}; self.psp = None; self.id = 'ff4-advance'; self.snes = None
+        if snes:
+            import ff4_rom
+            self.snes = ff4_rom.Rom(snes)
         if psp:
             import ff4_psp
             self.psp = ff4_psp.Archive(psp); self.id = 'ff4-psp'; self.ogg = shutil.which('ffmpeg')
@@ -149,6 +158,13 @@ class Builder:
 
     def lead(self, what, n):
         v = self.c.back(what, n, 'gba-usa'); return -1 if v is None else v
+
+    def song_of(self, lead):
+        """The song (its number in Advance) of a map by its number in the Japanese cartridge; 0, which is no song here, for that cartridge's silence and
+        its number 68, behind the songs (one map, a waterfall); -1 where nothing is known."""
+        if lead < 0 or not self.snes: return -1
+        n = self.snes.map_info(lead)['song']; to = self.c.d['kinds']['songs']['editions']['gba-usa']['to']
+        return 0 if not n or n >= len(to) else -1 if to[n] is None else to[n]
 
     def table(self, name, columns, rows, where):
         """A table as written. `columns`: {name: kind}, or None to work the kinds of plain numbers out."""
@@ -207,9 +223,11 @@ class Builder:
             whole = bool(own) if self.psp else self.has_map(m)
             row = {'name': place, 'map': (slug(own, m, taken) if own else slug('%s %d' % (place or 'unnamed', m), m, taken)) if whole else '', 'lead': self.lead('maps', m)}
             if self.psp: row['place'] = scenes.get(m, '').split('/')[0]
+            if self.snes: row['song'] = self.song_of(row['lead'])
             rows.append(row)
         T['maps'] = self.table('maps', {'name': 'text', 'map': 'text', 'place': 'text'} if self.psp else {'name': 'text', 'map': 'text'}, rows,
-                               'the maps of Advance; name: the place as the game writes it; map: the name of its file in maps/, empty where none is built' + ('; place: the file of the PSP disc that holds its tiles and figures (data/ff4_psp.json)' if self.psp else ''))
+                               'the maps of Advance; name: the place as the game writes it; map: the name of its file in maps/, empty where none is built' + ('; place: the file of the PSP disc that holds its tiles and figures (data/ff4_psp.json)' if self.psp else '')
+                               + ('; song: what the map lead of the Japanese cartridge names, as the number of the song with the same melody' if self.snes else ''))
         between = self.c.d.get('between', {}).get('gba-usa>psp-usa', {}).get('texts', {}); rows = []
         if self.psp: import ff4_psp; words = ff4_psp.Texts(self.psp)
         for i in range(r.d['text']['count']):
@@ -232,7 +250,8 @@ class Builder:
         T['chests'] = self.table('chests', module_people.kinds(module_people.CHEST_COLUMNS, C), C, 'the chests of each map in the columns every module shares; mark: the flag by which the game remembers it; formation: who guards it, -1 nobody')
         if self.psp:
             end = '.ogg' if self.ogg else '.at3'
-            rows = [{'name': title, 'file': f + end, 'file_old': f + '-sfc' + end if old else '', 'number': number, 'lead': lead, 'loop_first': first, 'loop_last': last} for _made, title, f, old, number, lead, first, last in self.songs_psp()]
+            rows = [{'name': title, 'file': f + end, 'file_old': f + '-sfc' + end if old else '', 'number': number, 'lead': lead, 'loop_first': first, 'loop_last': last, 'repeats': int(first >= 0),
+                     **dict(zip(('old_first', 'old_last'), loop(self.psp.file('sound/SFC/%s.at3' % made)) if old else (-1, -1)))} for made, title, f, old, number, lead, first, last in self.songs_psp()]
             T['songs'] = self.table('songs', {'name': 'text', 'file': 'text', 'file_old': 'text'}, rows, 'the files of sound/ and sound/SFC/ of the PSP disc; number: the song of Advance with the same name of its makers')
             T['songs']['source'] = {'game': 'ff4', 'edition': 'psp-usa', 'from': T['songs']['source']['from']}
         else: T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': n, 'file': f + '.mid', 'number': i, 'lead': self.lead('songs', i)} for i, n, f in self.songs()], 'the songs from 151 on, song_names')
@@ -451,8 +470,8 @@ class Builder:
         made = {name: v for v, name in ff4_concord.made_names(self.r).items()}; a = self.psp; taken = set(); out = []
         old = {p[10:-4] for p in a.files if p.startswith('sound/SFC/')}
         for name in sorted(p[6:-4] for p in a.files if p.startswith('sound/') and p.count('/') == 1 and p.endswith('.at3')):
-            v = made.get(name, -1); title = self.r.song_name(v) if v >= 0 else ''; title = '' if title == name else title
-            lead = self.c.back('songs', name, 'psp-usa'); first, last = loop(a.file('sound/%s.at3' % name))
+            v = made.get(name, MORE_SONGS.get(name, -1)); title = (self.r.song_name(v) or '') if v >= 0 else ''; title = '' if title == name else title
+            lead = self.lead('songs', v) if name in MORE_SONGS else self.c.back('songs', name, 'psp-usa'); first, last = loop(a.file('sound/%s.at3' % name))
             out.append((name, title, slug(title or name, 0, taken), name in old, v, -1 if lead is None else lead, first, last))
         return out
 
@@ -495,7 +514,8 @@ class Builder:
                 for name, _t, f, old, *_ in self.songs_psp():
                     for path, out_name in (('sound/%s.at3' % name, f), ('sound/SFC/%s.at3' % name, f + '-sfc'))[:2 if old else 1]:
                         b = self.psp.file(path); target = os.path.join(folder('music'), out_name)
-                        if self.ogg: subprocess.run([self.ogg, '-hide_banner', '-loglevel', 'error', '-y', '-i', 'pipe:0', '-c:a', 'libvorbis', '-q:a', '5', target + '.ogg'], input=b, check=True)
+                        # ffmpeg counts the time of this kind of file wrongly (a tenth of the length): without asetpts the Ogg says it is that short, and its loop is cut
+                        if self.ogg: subprocess.run([self.ogg, '-hide_banner', '-loglevel', 'error', '-y', '-i', 'pipe:0', '-af', 'asetpts=N/SR/TB', '-c:a', 'libvorbis', '-q:a', '5', target + '.ogg'], input=b, check=True)
                         else:
                             with open(target + '.at3', 'wb') as h: h.write(b)
                         made['music'] += 1
@@ -586,7 +606,7 @@ class Builder:
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             begin = T['maps']['rows'][START]['map']
             with open(d('module.json'), 'w', encoding='utf-8') as f: json.dump(self.manifest(T, begin if begin and os.path.isfile(d('maps', begin + '.json')) else None), f, ensure_ascii=False, indent=1)
-            m, tables = module_check.load(out)
+            m, tables = module_check.load(out, os.path.isdir(d('music')))
             with open(d('tables.ffmd'), 'wb') as f: f.write(module_check.pack(tables))
             with open(d('ffseraph-game.txt'), 'w', encoding='utf-8', newline='\n') as f: f.write(module_check.card(m))   # the card FFSeraph reads
             made['packed'] = os.path.getsize(d('tables.ffmd'))
@@ -628,13 +648,13 @@ def redrawn(folder, rom, every=8):
     return same, tried
 
 
-def check(rom, psp=None):
+def check(rom, psp=None, snes=None):
     """Build the tables into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
     import module_check
     with tempfile.TemporaryDirectory() as tmp:
-        b = Builder(rom, psp); out = os.path.join(tmp, 'modules', b.id)
+        b = Builder(rom, psp, snes); out = os.path.join(tmp, 'modules', b.id)
         if psp: b.ogg = None                                          # the songs are not written here, and only an Ogg is looked for
-        made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out)
+        made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out, not psp)
         again = None if psp else redrawn(out, rom); judged = module_pictures.judged(out)
         seen = True                                                   # a sheet whose every colour is see-through draws nothing: one sheet is asked
         if not psp:
@@ -644,24 +664,28 @@ def check(rom, psp=None):
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'spells', 'characters', 'formations', 'maps', 'songs', 'texts')}
+        songs = {row['number'] for row in tables['songs']['rows']}; heard = [row.get('song', -1) for row in tables['maps']['rows']]
         names = b.named('monsters', 283); who, boxes, ways = (tables[k]['rows'] for k in ('people', 'chests', 'exits'))
         stand = (len(who), sum(p['moves'] for p in who), sum(bool(p['says']) for p in who), sum(p['figure'] is None for p in who), sum(p['over'] for p in who), sum(p['heals'] > 0 for p in who), T['talk'])
         lie = (len(boxes), len({c['mark'] for c in boxes}), sum(c['closed'] > 0 for c in boxes), sum(c['opened'] > 0 for c in boxes), sum(c['gil'] > 0 for c in boxes), sum(c['formation'] >= 0 for c in boxes)); lead_on = (len(ways), sum(e['to_map'] >= 0 for e in ways))
     return [('the checker of the format finds nothing wrong with the module; its sheets have colours one sees', seen, made),
             ('the packed tables read back the same', back is True, len(packed)),
             ('rows of the tables', T == {'monsters': 283, 'items': 325, 'equipment': 230, 'spells': 308, 'characters': 15, 'levels': T['levels'], 'spell_lists': T['spell_lists'], 'spells_learned': T['spells_learned'], 'formations': 751, 'shops': 46, 'maps': 499, 'songs': 95 if psp else 69, 'texts': 6287, 'figures': 15 + len(b.looks), 'people': len(who), 'talk': stand[-1], 'chests': len(boxes), 'exits': len(ways), 'bag': 1, 'starting_bag': 0}, T),
-            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 44 if psp else 49, 'texts': 1214}, lead),
+            ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 48 if psp else 49, 'texts': 1214}, lead),
             ('who is on the maps in a new game: people and things, who walks, who says something, who is not seen, who is asked over a counter, who makes whole, pages of speech', stand == ((908, 176, 569, 122, 82, 20, 547) if psp else (1029, 191, 612, 121, 84, 20, 605)), stand),
             ('chests, marks, drawn shut, drawn open, with gil, with a fight', lie == ((500, 492, 429, 429, 17, 23) if psp else (536, 509, 0, 455, 19, 29)), lie),
             ('doors, and those to a map of the module', lead_on == ((1295, 886) if psp else (1439, 1032)), lead_on),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names))),
             ('every sheet of a figure is laid out as Dimensions\' own, and those of the fifteen members have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 15 and judged.get('feet further apart in the step to the side', 0) >= 100, judged)] + ([
-            ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 495 and again[0] == again[1] > 50, (made.get('maps'), again))] if not psp else [])
+            ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 495 and again[0] == again[1] > 50, (made.get('maps'), again))] if not psp else []) + (
+            [('maps whose song the Japanese cartridge names: in all; with a song of the module; silent', [sum(n >= 0 for n in heard), sum(n > 0 and n in songs for n in heard), heard.count(0)] == [306, 303, 3],
+              [sum(n >= 0 for n in heard), sum(n > 0 and n in songs for n in heard), heard.count(0)])] if snes else [])
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root'); ap.add_argument('--gba'); ap.add_argument('--psp', help='the PSP disc (.chd) or the folder with PAC0.BIN and PAC1.BIN'); ap.add_argument('--look', choices=('advance', 'psp'), default='advance')
+    ap.add_argument('--snes', help="the Japanese cartridge (Super Famicom), which says what song each map has")
     ap.add_argument('--out'); ap.add_argument('--only', default=','.join(KINDS))
     ap.add_argument('--modules', help='instead of --out: the folder that holds your modules (such as FFSeraph-modules-test/modules); the module is written into its own folder there')
     for x in ('plan', 'check'): ap.add_argument('--' + x, action='store_true')
@@ -670,13 +694,14 @@ def main():
     if a.plan: print(PLAN); return 0
     rom = a.gba or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff4', 'gba', '*.gba')))), None)
     if not rom: ap.error('Final Fantasy IV Advance is needed: --gba ROM or --root ROOT')
+    snes = a.snes or next(iter(sorted(glob.glob(os.path.join(a.root or '', 'Analysis', 'ff4', 'snes', '*Japan*.sfc')))), None)
     psp = None
     if a.look == 'psp':
         folder = os.path.join(a.root or '', 'Analysis', 'ff4', 'psp'); psp = a.psp or (folder if os.path.isfile(os.path.join(folder, 'PAC0.BIN')) else next(iter(sorted(glob.glob(os.path.join(folder, '*.chd')))), None))
         if not psp: ap.error('the PSP disc is needed: --psp DISC or --root ROOT')
     if a.check:
         bad = 0
-        for what, ok, said in check(rom, psp): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
+        for what, ok, said in check(rom, psp, snes): bad += not ok; print('%s %s: %s' % ('ok  ' if ok else 'FAIL', what, said))
         return 1 if bad else 0
     if not a.out: ap.error('--out DIR/modules/ff4-advance or DIR/modules/ff4-psp, or --modules DIR/modules, is needed')
     inside = os.path.abspath(a.out)
@@ -684,7 +709,8 @@ def main():
         if os.path.isdir(os.path.join(inside, '.git')): ap.error('the module is the owner\'s game and is not built inside a repository: ' + inside)
         inside = os.path.dirname(inside)
     only = [k for k in a.only.split(',') if k in KINDS]
-    for k, v in Builder(rom, psp).write(a.out, only).items(): print('%-10s %d' % (k, v))
+    for k, v in Builder(rom, psp, snes).write(a.out, only).items(): print('%-10s %d' % (k, v))
+    if not snes: print('The maps have no songs: the Japanese cartridge is needed for them (--snes ROM)')
     print('\nThe module is in %s\nTo walk its first map: FFSeraph\'s program with  --module "%s"  (docs/modules/format.md)' % (a.out, a.out))
     return 0
 

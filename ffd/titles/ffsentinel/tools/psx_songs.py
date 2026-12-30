@@ -51,15 +51,27 @@ class Silent(spu.Spu):
 
 
 class Round:
-    """Looks at a driver before every step. `begin`: the step at which the round begins, None while none is known; `end`: the step at which it begins again, or at which the song has ended."""
-    def __init__(self, driver): self.driver = driver; self.seen = {}; self.before = self.begin = self.end = None
+    """Looks at a driver before every step. `begin`: the step at which the round begins, None while none is known; `end`: the step at which it begins again, or at which the song has ended.
+    The tempo is not among what the tracks say. Where its fraction stands lets a place come again a step or two sooner (IX's song 4: once 31,102, then always 31,104): the length that most of the next `MORE` places say is
+    the round's, and `begin` may be a step before the song's first. Where the tempo itself is another when the tracks stand as before, the lengths grow or shrink from place to place, and it is no round yet: the search
+    begins anew from there (VII's song 34 ends slower than it begins and stays so; its round begins the second time)."""
+    MORE = 256
+
+    def __init__(self, driver): self.driver = driver; self.seen = {}; self.before = self.begin = self.end = self.back = None; self.long = []
 
     def look(self, k):
         now = self.driver.state()
-        if now is None: self.end = k
-        elif now != self.before:
-            if now in self.seen: self.begin, self.end = self.seen[now], k
-            self.seen[now] = k; self.before = now
+        if now is None: self.end = k; return True
+        if now != self.before:
+            self.before = now
+            if now not in self.seen: self.long = []                                                                       # not a round: what comes now was not heard before
+            else:
+                self.back = self.back if self.long else k; self.long.append(k - self.seen[now])
+            self.seen[now] = k
+        if self.long and (len(self.long) >= self.MORE or k - self.back >= self.long[0]):
+            most = lambda x: max(sorted(set(x)), key=x.count)
+            if len(self.long) >= 64 and abs(most(self.long[2:34]) - most(self.long[-32:])) > 2: self.seen = {now: k}; self.long = []; return False
+            round_ = most(self.long); self.begin, self.end = self.back - round_, self.back
         return self.end is not None
 
     def nearly(self, short=24, long=72000):
@@ -100,6 +112,39 @@ def way(driver, n, longest=900.0):
     raise ValueError('song %s neither ends nor comes round in %d seconds' % (n, longest))
 
 
+class Noted(Silent):
+    """Plays nothing and keeps every note that begins: (step, voice, pitch, where its wave starts)."""
+    def __init__(self): super().__init__(); self.k = 0; self.notes = []
+    def write(self, address, v):
+        super().write(address, v); a = address - spu.BASE - 0x188
+        if a in (0, 2) and v: self.notes += [(self.k, i, self.regs[8 * i + 2], self.regs[8 * i + 3]) for i in range(8 * a, 8 * a + (16 if a == 0 else 8)) if v >> i - 8 * a & 1]
+
+
+def twice(make, n, longest=900.0, most=60000):
+    """A proof of a round that does not look at the tracks: the notes that begin in one round begin again in the next. (notes of the round, of the next one, those without a partner within eight steps on the same wave and
+    pitch: a voice that takes a tone up again counts as a note); None for a song that ends or does not come round. Of a round longer than `most` steps that much is looked at."""
+    chip = Noted(); d = make(chip); d.begin(n); r = Round(d); k = 0; until = int(longest * RATE / d.STEP)
+    while k < until and not r.look(k): chip.k = k; d.step(); k += 1
+    if r.end is None or r.begin is None: return None
+    long = min(r.end - r.begin, most)
+    while k < r.end + long: chip.k = k; d.step(); k += 1
+    sides = []
+    for a in (r.begin, r.end):
+        waves = {}
+        for t, _voice, pitch, wave in chip.notes:
+            if a <= t < a + long: waves.setdefault(wave, []).append((t - a, pitch))
+        sides.append(waves)
+    alone = 0
+    for wave in set(sides[0]) | set(sides[1]):
+        rest = list(sides[1].get(wave, ()))
+        for t, pitch in sides[0].get(wave, ()):
+            found = next((x for x in rest[:64] if abs(x[0] - t) <= 8 and abs(x[1] - pitch) <= max(8, pitch >> 5)), None)
+            if found: rest.remove(found)
+            else: alone += 1
+        alone += len(rest)
+    return sum(map(len, sides[0].values())), sum(map(len, sides[1].values())), alone
+
+
 class Song:
     """`left`, `right`: samples, numbers that may go beyond 16 bits. `first`, `last`: the round, both heard, -1 with a song that is played once; behind `last` the sound goes on for a moment (nobody plays it, packed sound
     needs it). `repeats`: 1, or 0 for once."""
@@ -137,7 +182,7 @@ def render(make, n, longest=900.0, chip=None):
         for x in (left, right):
             for i in range(fade): x[heard - fade + i] *= 1 - i / fade
         return Song(left, right, -1, -1, 0, 'ends after %.1f seconds' % (at(end) / RATE) if _last_heard(left, right) else 'is silence')
-    return closed(left, right, first, round_, 'goes round from %.1f seconds on, %.1f seconds long' % (at(begin) / RATE, round_ / RATE))
+    return closed(left, right, first, round_, 'goes round from %.1f seconds on, %.1f seconds long' % (max(0, at(begin)) / RATE, round_ / RATE))
 
 
 def closed(left, right, first, round_, said, rate=RATE):
@@ -188,6 +233,7 @@ def test(say=print):
     notes = [(0x1000, 100), (0x1200, 480), (0x1400, 240), (0x0C00, 360)]; checks = {}
     a = render(lambda c: Example(c, notes, 1), 0); step = Example.STEP; checks['a tune that goes round: its round is as long as its notes'] = a.repeats == 1 and abs(a.last - a.first + 1 - 1080 * step) <= 1 and abs(a.first - 101 * step - SETTLE * RATE) <= 1
     checks['the sound goes on over the seam as it does inside'] = max(abs(a.left[a.last] - a.left[a.first - 1]), abs(a.right[a.last] - a.right[a.first - 1])) < abs(a.top()) * .05
+    checks['the next round begins the same notes'] = twice(lambda c: Example(c, notes, 1), 0) == (3, 3, 0)
     b = render(lambda c: Example(c, notes, None), 0); checks['a tune that ends is played once and falls silent'] = b.repeats == 0 and b.first == b.last == -1 and 1180 * step < len(b.left) < 1180 * step + 3 * RATE and abs(b.left[-1]) < 50
     checks['the samples are woven, 16 bits'] = len(b.samples()) == 4 * len(b.left)
     for k, v in checks.items(): say('yes' if v else 'NO ', k)

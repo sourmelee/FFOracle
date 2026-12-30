@@ -41,6 +41,11 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **The songs of the game module `ff4-psp`.** Its recordings said they were a tenth as long as they are, so a loop would have been cut; its 306 maps that the Japanese cartridge also has now name their songs (put that cartridge below `Analysis/ff4/snes`, or give it with `--snes`), jingles are played
+  once, and the older style has its own loops. Four songs more have their number, the one of the last dungeon among them. **Build the module again**, with its music. FFSentinel `2541255`.
+- **Songs of VII, VIII and IX played into a module** went round up to 17 milliseconds too soon, mostly those that go round from their first note, and song 34 of VII, which ends slower than it begins, came back at the wrong tempo. Every round of the three games was looked at a second time: the notes that
+  begin in it begin again in the next one. Songs that a module has already stay as they are; delete their files in `music/` and play them again to get the new ones. FFSentinel `3c6fb85`.
+- **The checker of game modules** refuses a loop that ends behind the end of its file.
 - **Final Fantasy V Advance: where a map's exits lead, and chests with gil.** The square and direction of arrival were read a byte off, and such chests showed 0 gil. All 1,283 exits now agree with the cartridge's. FFSentinel `371c4b0`.
 - **Final Fantasy IV Advance, script words:** the command that adds a person who keeps still said that he does not block the way; he does.
 - **Final Fantasy V (Super Famicom, PlayStation, Advance): the events of the squares of a map were other maps' events.** Squares have a table of lists of their own (D8/E080 in the cartridge, 703 lists; 815 in Advance); they were read with the lists of the people. Maps, Script Tools and Compare with Android now

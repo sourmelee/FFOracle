@@ -69,8 +69,8 @@ def providers():
     with open(PROVIDERS, encoding='utf-8') as f: return json.load(f)
 
 
-def load(folder):
-    """(manifest, {table name: table}) of a folder, checked. Raises Wrong."""
+def load(folder, music=True):
+    """(manifest, {table name: table}) of a folder, checked. Raises Wrong. `music` False: the files of music/ are not there yet and are not asked for."""
     path = os.path.join(folder, 'module.json')
     need(os.path.isfile(path), 'there is no module.json')
     with open(path, encoding='utf-8') as f: m = json.load(f)
@@ -148,7 +148,7 @@ def load(folder):
     look(folder, tables)
     menu_sounds(folder, tables)
     ways(tables, all_maps)
-    songs(folder, tables)
+    songs(folder, tables, music)
     battle_pictures(folder, tables)
     dwellers(tables, all_maps)
     import module_fights; module_fights.check(tables, need)
@@ -425,7 +425,7 @@ def ways(tables, lands):
         for c, m in (('level', land(row['map'])), ('to_level', land(row['to_map']))): need(not m or row.get(c, 0) <= len(m.get('levels', ())), f'exits row {n}: {c} {row.get(c)} is a level its map does not have')
 
 
-def songs(folder, tables):
+def songs(folder, tables, music=True):
     """The table `songs` against the files in music/ (format.md, "Songs on the maps"; the rule: tools/module_songs.py). A file that is not .ogg or .wav (a MIDI) is kept, but nobody hears it."""
     import module_songs as S
     t = tables.get('songs')
@@ -439,13 +439,13 @@ def songs(folder, tables):
         need(r.get('repeats', 1) in (0, 1), f'songs row {n}: repeats is 0 or 1')
         for column, a, z in (('file', 'loop_first', 'loop_last'), ('file_old', 'old_first', 'old_last')):
             file = r.get(column) or ''
-            if not file.endswith(S.PLAYED): continue
+            if not music or not file.endswith(S.PLAYED): continue
             path = os.path.join(folder, 'music', file); need(os.path.isfile(path), f'songs row {n}: music/{file} is not there')
             try: frames = S.head(path)[2]
             except (ValueError, struct.error, IndexError) as e: raise Wrong(f'music/{file} {e}')
             need(frames > 0, f'music/{file} is empty'); first, last = r.get(a, -1), r.get(z, -1)
             need((first, last) in ((-1, -1), (0, 0)) or 0 <= first < last, f'songs row {n}: {a} {first} and {z} {last} are no loop')
-            need(first < frames, f'songs row {n}: {a} {first} lies behind the end of music/{file} ({frames} samples)')
+            for c, v in ((a, first), (z, last)): need(v < frames, f'songs row {n}: {c} {v} lies behind the end of music/{file} ({frames} samples)')
 
 
 # ---------------------------------------------------------------------------------------------- several parties
