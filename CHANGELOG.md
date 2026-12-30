@@ -18,6 +18,8 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-30
+
 ### Added
 
 - **What a saved game of a module holds** (Advanced > Tool Runner): the party, where it stands, gil, the bag and the time played, out of the files FFSeraph's module program now writes (`*.ffmsave`).

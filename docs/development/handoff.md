@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · [Development index](README.md) · [Research workflows](../user_guide/research_workflows.md)
 
-Snapshot: **2026-12-29**. This is the portable continuation entry point for
+Snapshot: **2026-12-30**. This is the portable continuation entry point for
 FFOracle, both a research toolkit and an end-user documentation archive. Update
 this file's snapshot and current-state sections as work changes. The rules below
 apply to every handoff update; they are not an invitation to repeat old session
@@ -334,6 +334,12 @@ Then (owner: events first, then the PSP look; the DS remake left alone): the cop
 messages and events, and both modules have a table `texts`. Eleven tests in `tests/test_ff4_concord.py` pass.
 Then (owner: finish IV's scenes, then V): the copy is at FFSentinel `5c1c964`; IV has 177 of 235 scenes and shops by their wares; **Final Fantasy V has
 its concordance** (`ff5_concord.py`, a fourth entry in the Tool Runner's group). **Android is in V's concordance for all ten kinds** (FFSentinel `f9d845b`): monsters, battles, jobs and maps [HIGH], items, magic, messages, events, shops and songs [MEDIUM]; 133 of its maps, the wordless events and 43 songs are open. **V is built as game modules** (FFSentinel `e4afa47`, `ff5_module.py` and `ff5_android_module.py`, the Tool Runner's *Final Fantasy V: build a game module*): **`ff5-android` first, from Android alone, with walls** (Android walks on quarters of a square), with the people, exits and chests of its maps as tables; `ff5-advance` beside it, with Android's walls on the maps both have. Twenty tests in that file pass with the game files named (`FF5_GBA_ROM`, `FF5_ANDROID_FOLDER`). **VI has its concordance** (FFSentinel `d60af2f`, `ff6_concord.py`): American cartridge, PlayStation, Advance and Android keep the Japanese cartridge's numbers (Android needs the ROM out of its archive at `Analysis/ff6/android/rom.bin`, with `libFF6.so` beside it). The people, triggers, exits and chests of its maps are in the same file, for every version (FFSentinel `dcb1ccd`). **III is built as a game module** (FFSentinel `c977108`, `ff3_module.py`); the builders of IV, V, VI and III write FFSeraph's card and 32-dot maps and were walked in FFSeraph on Linux; the Tool Runner fills fields from the Sources page (`Tool.sources`). **III is matched across its versions** (FFSentinel `fffa472`, `ff3_concord.py`): Famicom, fan translation, DS, PSP; messages and the scenes that only speak are open. **VI is built as a game module** (FFSentinel `1520a94`, `ff6_module.py`): `ff6-advance`, with walls. Next for V: scenes from Android's events (they wait for the module's scene form); squares closed in part; walls of Advance's own; then VI.
+
+**0.71.0, 2026-12-30** (owner: "Of course"): what several sessions had put on `main` since 0.70.0. The battle shows of Final Fantasy VII, VIII and IX in the Effect Player, by each disc's own battle program; the
+Card Table for VIII (by the rules of each region) and IX; particles that fly on VIII's Maps page; VIII's settings of battle, limits, cards and their sources in the Data Browser; the Effect Player, songs, saves, moving
+maps, Rules of Battle and Battle Calculator of the Pixel Remasters; versions of I to VI matched; and builders of game modules for FFSeraph in the Tool Runner. Checked before the number was set, on commit 962c071 (Linux, Python
+3.12), every test file in a process of its own: 152 files, 2,506 tests, 146 skipped for a missing file. One file failed, `test_ff4_concord`, because the builders check one or two things more than its three tests
+counted; all of those checks pass, and the tests now ask for at least six. The two commits that came after (modules `ff9` and `ffd`) were tested by the files they touch. Nothing was run on Windows.
 
 **0.70.0, 2026-12-29** (owner: "Release"): Final Fantasy IV for Nintendo DS as an edition (Maps, Script Tools with the scenes inside battles, Battle Calculator with things, commands and time, Data Browser, Text,
 Gallery, Music, Saves, Compare with the older versions) and the rules of battle of the Pixel Remasters that were waiting (99 beside the Steam programs). Checked before the number was set, on commit ad9f24e, in one run of

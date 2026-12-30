@@ -172,7 +172,7 @@ class TestModule(unittest.TestCase):
     def test_the_tables_pass_the_format(self):
         import ff4_module
         lines = ff4_module.check(os.environ['FF4_GBA_ROM'])
-        self.assertEqual(len(lines), 6)                                         # the sixth: maps drawn again from the module
+        self.assertGreaterEqual(len(lines), 6)                                   # the sixth: maps drawn again from the module
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
@@ -302,7 +302,7 @@ class TestModuleOfV(unittest.TestCase):
     def test_the_advance_look_passes_the_format(self):
         import ff5_module
         lines = ff5_module.check(os.environ['FF5_GBA_ROM'])
-        self.assertEqual(len(lines), 6)                                         # the sixth: planes drawn again from the module's sheets
+        self.assertGreaterEqual(len(lines), 6)                                   # the sixth: planes drawn again from the module's sheets
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
@@ -312,7 +312,7 @@ class TestModuleOfAndroidV(unittest.TestCase):
     def test_android_alone_makes_a_module_with_walls(self):
         import ff5_module
         lines = ff5_module.check(None, os.environ['FF5_ANDROID_FOLDER'])           # no other game file is needed
-        self.assertEqual(len(lines), 6)                                         # the fifth: walls; the sixth: people stand on free squares
+        self.assertGreaterEqual(len(lines), 6)                                   # the fifth: walls; the sixth: people stand on free squares
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
@@ -323,7 +323,7 @@ class TestModuleOfVI(unittest.TestCase):
     def test_the_module_passes_the_format_and_has_walls(self):
         import ff6_module
         lines = ff6_module.check(os.environ['FF6_GBA_ROM'])
-        self.assertEqual(len(lines), 6)                                         # the sixth: walls, and what witnesses them
+        self.assertGreaterEqual(len(lines), 6)                                   # the sixth: walls, and what witnesses them
         for what, ok, said in lines:
             self.assertTrue(ok, (what, said))
 
