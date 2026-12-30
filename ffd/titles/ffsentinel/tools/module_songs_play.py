@@ -223,13 +223,16 @@ def taken(module, other):
         for c in ('file', 'file_old', 'notes'):
             if r.get(c) and not os.path.isfile(os.path.join(module.folder, 'music', r[c])): shutil.copyfile(os.path.join(other, 'music', r[c]), os.path.join(module.folder, 'music', r[c])); many += 1
     here, theirs = module.maps, old.maps; lack = [c for c in ('song', 'song_choice') if theirs and c in theirs['columns'] and (here is None or c not in here['columns'])]; songs = 0
-    if lack and here is not None and 'song' not in lack and [r['map'] for r in here['rows']] != [r['map'] for r in theirs['rows']]: raise SystemExit('the maps of the two modules stand in another order')
+    if lack and here is not None and 'song' not in lack and [r['map'] for r in here['rows']][:len(theirs['rows'])] != [r['map'] for r in theirs['rows']]: raise SystemExit('the maps of the two modules stand in another order')
     if lack and here is None: module.maps, module.at['maps'] = theirs, 'tables/maps.json'; module.write(theirs, module.at['maps']); songs = len(theirs['rows'])
     elif lack:                                                                                      # by the name of the map; two rows of one name have one song
         by = {r['map']: r for r in theirs['rows'] if r['map']}; pairs = zip(here['rows'], theirs['rows']) if 'song' not in lack else ((r, by.get(r['map'], {})) for r in here['rows'])
         for r, t in pairs:
             for c in ('song', 'song_choice'):
                 if c in theirs['columns']: r[c] = t.get(c, S.NOTHING)
+            songs += r['song'] >= 0
+        for r in here['rows'][len(theirs['rows']):] if 'song' not in lack else ():                     # maps that came behind the old ones since: the song they say
+            if 'song_choice' in theirs['columns']: r['song_choice'] = S.NOTHING
             songs += r['song'] >= 0
         for c in ('song', 'song_choice'):
             if c in theirs['columns']: here['columns'][c] = theirs['columns'][c]

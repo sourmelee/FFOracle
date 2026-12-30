@@ -35,6 +35,7 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Play the songs of a game into its module, `--from`:** a module that has gained maps behind the old ones (`ff3-famicom` with its worlds) takes the songs of the one built before along; it was refused. FFSentinel `aff5172`.
 - **Final Fantasy IV (Super Famicom, SNES, PlayStation): conditions of people and event squares were named the wrong way round.** "flags 9 on" was a flag that has to be off, and the other way. Seen in the program itself (00/F263) while the story was worked out.
 - **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats (song 8 after 13 seconds instead of 70). All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
 - **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats: 8 (after 13 seconds instead of 70), 9, 22, 24, 30, 45, 69 and 71. All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
