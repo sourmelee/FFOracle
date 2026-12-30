@@ -38,6 +38,18 @@ def holds(row, x, y): r = full(row); return r['x'] <= x < r['x'] + r['wide'] and
 def at(rows, where, x, y, asked, won=()): return next((r for r in rows if r['map'] == where and full(r)['asked'] == asked and holds(r, x, y) and waits(r, won)), None)
 
 
+def of_recipe(book, source, said, talk):
+    """The table `fights` of a recipe whose squares are set by hand (VII, VIII, IX): `fights` with map, at (x, y, wide, high), battle, mark and what stands in ALLOWED; `figure` and `facing` by name. `said(lines)` gives the pages
+    [(speaker, text)] of what stands in `says` and `after`; `talk`: a module_people.Talk, filled on."""
+    row = {m['name']: i for i, m in enumerate(book['maps'])}; lands = {m['name']: m['walls'] for m in book['maps']}; figures = [f['name'] for f in book['figures']]; out = []
+    for n, f in enumerate(book.get('fights', [])):
+        x, y, wide, high = f['at']; walls = lands[f['map']]
+        if not (0 <= x and 0 <= y and x + wide <= len(walls[0]) and y + high <= len(walls)): raise ValueError('fight %d of the recipe lies beside the map %s' % (n, f['map']))
+        out.append({'map': row[f['map']], 'x': x, 'y': y, 'wide': wide, 'high': high, 'battle': f['battle'], 'mark': f['mark'], 'needs': f.get('needs', -1), 'asked': f.get('asked', 0), 'figure': figures.index(f['figure']) if f.get('figure') else None,
+                    'facing': ('up', 'down', 'left', 'right').index(f.get('facing', 'down')), 'there': f.get('there', 1), **{k: talk.of(said(f[k])) if f.get(k) else [] for k in ('says', 'after')}})
+    return {'table': 'fights', 'source': dict(source, **{'from': "the battles the game's own scripts begin; the squares by hand (the recipe)"}), 'columns': dict(COLUMNS), 'rows': out}
+
+
 def check(tables, need):
     """The table `fights`, when it has the column `mark`; `need(true, sentence)` refuses."""
     t = tables.get('fights')

@@ -213,26 +213,33 @@ class Module:
 
 
 def taken(module, other):
-    """The songs of the same module built before: files, rows and what its maps name. Returns (files copied, maps whose song was set)."""
+    """The songs of the same module built before: files, rows and what its maps name. A song the new module already plays stays as it is, file and row. Returns (files copied, maps whose song was set)."""
     old = Module(other)
     if old.id != module.id or not old.songs: raise SystemExit('%s is no module %s with songs' % (other, module.id))
-    os.makedirs(os.path.join(module.folder, 'music'), exist_ok=True); many = 0
-    for r in old.songs['rows']:
+    os.makedirs(os.path.join(module.folder, 'music'), exist_ok=True); many = 0; rows = (module.songs or {'rows': []})['rows']
+    mine = {r.get('number', i): r for i, r in enumerate(rows) if (r.get('file') or '').endswith(S.PLAYED) and os.path.isfile(os.path.join(module.folder, 'music', r['file']))}
+    for i, r in enumerate(old.songs['rows']):
+        if r.get('number', i) in mine: continue
         for c in ('file', 'file_old', 'notes'):
             if r.get(c) and not os.path.isfile(os.path.join(module.folder, 'music', r[c])): shutil.copyfile(os.path.join(other, 'music', r[c]), os.path.join(module.folder, 'music', r[c])); many += 1
-    mine, theirs = module.maps, old.maps; lack = [c for c in ('song', 'song_choice') if theirs and c in theirs['columns'] and (mine is None or c not in mine['columns'])]; songs = 0
-    if lack and mine is not None and 'song' not in lack and [r['map'] for r in mine['rows']] != [r['map'] for r in theirs['rows']]: raise SystemExit('the maps of the two modules stand in another order')
-    if lack and mine is None: module.maps, module.at['maps'] = theirs, 'tables/maps.json'; module.write(theirs, module.at['maps']); songs = len(theirs['rows'])
+    here, theirs = module.maps, old.maps; lack = [c for c in ('song', 'song_choice') if theirs and c in theirs['columns'] and (here is None or c not in here['columns'])]; songs = 0
+    if lack and here is not None and 'song' not in lack and [r['map'] for r in here['rows']] != [r['map'] for r in theirs['rows']]: raise SystemExit('the maps of the two modules stand in another order')
+    if lack and here is None: module.maps, module.at['maps'] = theirs, 'tables/maps.json'; module.write(theirs, module.at['maps']); songs = len(theirs['rows'])
     elif lack:                                                                                      # by the name of the map; two rows of one name have one song
-        by = {r['map']: r for r in theirs['rows'] if r['map']}; rows = zip(mine['rows'], theirs['rows']) if 'song' not in lack else ((r, by.get(r['map'], {})) for r in mine['rows'])
-        for r, t in rows:
+        by = {r['map']: r for r in theirs['rows'] if r['map']}; pairs = zip(here['rows'], theirs['rows']) if 'song' not in lack else ((r, by.get(r['map'], {})) for r in here['rows'])
+        for r, t in pairs:
             for c in ('song', 'song_choice'):
                 if c in theirs['columns']: r[c] = t.get(c, S.NOTHING)
             songs += r['song'] >= 0
         for c in ('song', 'song_choice'):
-            if c in theirs['columns']: mine['columns'][c] = theirs['columns'][c]
-        module.write(mine, module.at['maps'])
-    module.songs = old.songs; module.keep(); return many, songs
+            if c in theirs['columns']: here['columns'][c] = theirs['columns'][c]
+        module.write(here, module.at['maps'])
+    table = old.songs; blank = {c: '' if kind == 'text' else 0 for c, kind in table['columns'].items()}
+    for c, kind in (module.songs or {'columns': {}})['columns'].items() if mine else (): table['columns'].setdefault(c, kind)
+    table['rows'] = [mine.get(r.get('number', i), r) for i, r in enumerate(table['rows'])] + [r for n, r in mine.items() if n not in {r.get('number', i) for i, r in enumerate(old.songs['rows'])}]
+    for r in table['rows']:
+        for c, kind in table['columns'].items(): r.setdefault(c, {**blank, **S.WITHOUT}.get(c, '' if kind == 'text' else 0))
+    module.songs = table; module.keep(); return many, songs
 
 
 def play(folder, path, which='maps', jobs=0, minutes=0.0, tool=None, say=print):

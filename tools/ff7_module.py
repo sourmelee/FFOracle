@@ -122,17 +122,30 @@ def laid_out(whole, sheet: dict):
     return pictures.sheet(poses)
 
 
+#: a small ball of light, for what lies on a map and is no chest (Materia); drawn here, every dot twice
+ORB = ("..kkkk..", ".kggggk.", "kgwwgggk", "kgwggggk", "kggggddk", "kgggdddk", ".kddddk.", "..kkkk..")
+ORB_INKS = {"k": (8, 48, 24, 255), "g": (56, 208, 96, 255), "w": (216, 255, 224, 255), "d": (24, 136, 64, 255)}
+
+
 def chest_sheet(game, chest: dict):
     """A sheet of tiles with a closed chest on its second square and an opened one on the third; the first stays empty, as 0 stands for nothing in the table ``chests``.
-    The dump draws a chest on 32 x 32 dots, a square of the module: taken dot for dot."""
+    The dump draws a chest on 32 x 32 dots, a square of the module, or on 16 x 16, which are taken twice as large, dot for dot; ``loose`` in the recipe: as files of
+    their own instead of parts of one. Behind them what ``more`` names (``drawn: orb``)."""
     from PIL import Image
     from ffd.titles.ffrk import tiles as T
-    out = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    for square, name in ((1, chest["from"]["closed"]), (2, chest["from"]["opened"])):
-        picture = game.store.part(f"lang/ab/{chest['from']['object']}.png", name)
-        if (picture.w, picture.h) != (32, 32):
+    out, of = Image.new("RGBA", (512, 512), (0, 0, 0, 0)), chest["from"]
+    for square, name in ((1, of["closed"]), (2, of["opened"])):
+        picture = game.store.picture(f"lang/ab/{of['object']}/{name}") if of.get("loose") else game.store.part(f"lang/ab/{of['object']}.png", name)
+        if (picture.w, picture.h) not in ((32, 32), (16, 16)):
             raise ValueError(f"{name} is {picture.w} x {picture.h} dots, a square has 32 x 32")
-        out.paste(picture.image(), (32 * square, 0))
+        out.paste(picture.image().convert("RGBA").resize((32, 32), Image.NEAREST), (32 * square, 0))
+    for square, one in enumerate(chest.get("more", ()), start=3):
+        if one.get("drawn") != "orb":
+            raise ValueError(f"nobody knows how {one['name']} is drawn")
+        for y, row in enumerate(ORB):
+            for x, ink in enumerate(row):
+                if ink in ORB_INKS:
+                    out.paste(ORB_INKS[ink], (32 * square + 8 + 2 * x, 12 + 2 * y, 32 * square + 10 + 2 * x, 14 + 2 * y))
     return T.paletted(out)
 
 
@@ -191,7 +204,8 @@ def _written(m: dict, layout, sheets) -> str:
     lines = ['{"map": %s, "size": %s, "dots": 32, "sheets": %s,' % (json.dumps(m["name"]), json.dumps([layout.width, layout.height]), json.dumps(list(sheets))), ' "layers": [']
     for n, (words, over) in enumerate(layers):
         lines += ['  {"under": %s, "tiles": [' % json.dumps(not over)] + rows([[int(v) for v in row] for row in words]) + ["  ]}" + ("," if n < len(layers) - 1 else "")]
-    lines += [" ],", ' "walls": ['] + rows(m["walls"]) + [" ],", ' "start": %s}' % json.dumps(m["start"])]
+    front = [' "front": ['] + rows(m["front"]) + [" ],"] if m.get("front") else []                  # which figures stand before the layers over them, square by square
+    lines += [" ],", ' "walls": ['] + rows(m["walls"]) + [" ],"] + front + [' "start": %s}' % json.dumps(m["start"])]
     return "\n".join(lines) + "\n"
 
 

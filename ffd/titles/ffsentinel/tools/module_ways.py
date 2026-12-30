@@ -63,9 +63,9 @@ def of_recipe(book, source):
                      'facing_to': module_check.FACINGS.index(w['facing']) if w['facing'] else 4})
     source = dict(source, **{'from': 'the recipe: which places are joined by the game\'s own fields, the squares by hand; ' + SAYS})
     places = [{'map': m['name'], 'title': m['place']} for m in book['maps']] + [{'map': '', 'title': p['place']} for p in beyond]
-    songs = any('song' in m for m in book['maps'])                                      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
-    if songs: [p.update(song=m.get('song', -1)) for p, m in zip(places, [*book['maps'], *beyond])]
-    return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({'song': 'i16'} if songs and name == 'maps' else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
+    songs = [c for c in ('song', 'battle_song', 'won_song') if any(c in m for m in book['maps'])]      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
+    for p, m in zip(places, [*book['maps'], *beyond]): p.update({c: m.get(c, -1) for c in songs})
+    return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({c: 'i16' for c in songs} if name == 'maps' else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
 
 
 class Land:
@@ -148,6 +148,8 @@ class Ways:
         return (there, e) if there else (where, None)
 
     # -- how far one gets ---------------------------------------------------------------------------------------------
+    def stands(self, row, x, y): return False                         # somebody or something that never makes way (tools/module_people.py)
+
     def around(self, where):
         """The squares one reaches without taking a way, as {(x, y): (square before, direction)}, and the ways one can take: {row of exits: (square, direction or 'a')}."""
         row, x, y, _f, behind = where; land = self.land(row); seen = {(x, y): None}; todo = collections.deque([(x, y)]); ways = {}
@@ -159,7 +161,7 @@ class Ways:
                 if went or not land.inside(i, j) or land.blocked(i, j):
                     e = self.at(row, i, j)
                     if e and self.take((row, i, j, d, behind) if went else (row, *p, d, behind), e): ways.setdefault(e['row'], (p, d)); continue
-                if went and (i, j) not in seen: seen[(i, j)] = (p, d); todo.append((i, j))
+                if went and (i, j) not in seen and not self.stands(row, i, j): seen[(i, j)] = (p, d); todo.append((i, j))
             for e in asked:
                 if e['x'] <= p[0] < e['x'] + e['wide'] and e['y'] <= p[1] < e['y'] + e['high'] and self.at(row, *p, True) is e: ways.setdefault(e['row'], (p, 'a'))
         return seen, ways

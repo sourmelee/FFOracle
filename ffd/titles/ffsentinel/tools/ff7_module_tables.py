@@ -18,9 +18,9 @@ and the battles from BATTLE/SCENE.BIN. A scene repeats a monster and an attack w
 too once the bytes behind its end are left off [HIGH: compared, 352 monsters, 760 attacks, 341 monsters with scripts], so one table holds each once.
 Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the disc.
 """
-import argparse, json, os, random, struct, sys
+import argparse, json, os, random, re, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_ai, ff7_battle_made_up, ff7_encounters, ff7_field, ff7_menus, module_ways, ff7_psx as F, ff7_sound, spu
+import ff7_ai, ff7_battle_made_up, ff7_encounters, ff7_field, ff7_menus, module_fights, module_people, module_ways, ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -333,7 +333,26 @@ def tables(g, book=None):
     if book and book.get('maps'):
         out.update(module_ways.of_recipe(book, book['module']['sources'][0]))
         out['encounters'] = {'table': 'encounters', 'source': dict(source, **{'from': 'the fields of the owner\'s disc (tools/ff7_encounters.py); which part of a map stands for which field, by hand'}), 'columns': dict(ff7_encounters.COLUMNS), 'rows': ff7_encounters.rows_of(_fields_of(g), book)}
+        if book.get('people'): out.update(dwellers(_fields_of(g), book, out))
     return out
+
+
+def dwellers(g, book, made):
+    """The tables `people`, `talk`, `chests` and `fights` of the recipe: what is said comes from the texts of the fields by number, what a chest holds is named there by its number in the bag or its Materia."""
+    fields = {f.name: f for f in g.every_field}; talk = module_people.Talk(); stones = [r['name'] for r in made['materia']['rows']]; source = book['module']['sources'][0]
+    def pages(field, numbers):
+        """A text's first line is the speaker when the words behind it stand between quotation marks; a page of the game stays one; marks of colour go, and the game's own line breaks."""
+        out = []
+        for i in numbers:
+            whole = fields[field].texts[i]; name, _, rest = whole.partition('\n'); speaks = rest.startswith('\u201c')
+            for page in (rest if speaks else whole).split('\f'):
+                plain = lambda t: ' '.join(re.sub(r'\{(\w[^}]*)\}', lambda m: m[1] if m[1] in F.CHARACTERS else '', t).split())
+                out.append((plain(name) if speaks else '', plain(page).strip('\u201c\u201d')))
+        return out
+    said = lambda lines: pages(lines['field'], lines['texts'])
+    holds = lambda c: {'mark': c['mark'], 'number': c.get('item', -1), 'count': c.get('count', 1), 'stone': stones.index(c['materia']) if c.get('materia') else -1}
+    out = {'fights': module_fights.of_recipe(book, source, said, talk)}
+    out.update(module_people.of_recipe(book, source, lambda p: pages(p['field'], p['says']), holds, talk)); return out
 
 
 #: bytes of a record that the schema gives no field, and what stands there in every record of the disc

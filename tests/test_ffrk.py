@@ -182,9 +182,15 @@ class ModuleTests(Kept):
     def test_the_whole_module_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder(), self.folder / "modules" / "ff7", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF7_PSX_DISC"])
-        self.assertIn("35 tables, 4737 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("44 tables, 5055 rows. Nothing wrong found", "\n".join(said))
         manifest = json.loads((out / "module.json").read_text(encoding="utf-8"))
-        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (35, 2))
+        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (44, 2))
+        self.assertEqual(sorted(p.stem for p in (out / "maps").glob("*.map")), ["md1stin", "nmkin_1", "nmkin_4", "nmkin_5", "nrthmk"])   # the bombing mission, from the platform to the core
+        rows = {name: json.loads((out / "tables" / f"{name}.json").read_text(encoding="utf-8"))["rows"] for name in ("exits", "people", "chests", "fights", "songs", "encounters")}
+        self.assertEqual([len(r) for r in rows.values()], [10, 3, 4, 4, 4, 6])
+        self.assertTrue(all((out / "music" / row["file"]).is_file() for row in rows["songs"]))
+        square = json.loads((out / "maps" / "md1stin.json").read_text(encoding="utf-8"))
+        self.assertEqual((square["sheets"][-1], len(square["front"]), square["front"][3][8]), ("things", 42, "3"))    # a sheet of chests behind the map's own; the street lies above the stairs
         self.assertEqual((len(list((out / "monsters").iterdir())), len(list((out / "backdrops").iterdir()))), (29, 8))   # what a battle shows besides the party
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window.png"])                # the game's own look: the frame and the hand
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])   # and its menu's sounds
@@ -247,6 +253,20 @@ class ModuleTests(Kept):
         sheet = module_builder("ff7").chest_sheet(types.SimpleNamespace(store=types.SimpleNamespace(part=part)), chest).convert("RGBA")
         self.assertEqual((sheet.size, sheet.getpixel((31, 0))[3], sheet.getpixel((32, 0)), sheet.getpixel((95, 31)), sheet.getpixel((96, 0))[3]), ((512, 512), 0, (90, 0, 0, 255), (200, 0, 0, 255), 0))
 
+    def test_a_chest_in_files_of_its_own_and_what_is_no_chest(self):
+        """A chest of 16 x 16 dots fills the square, every dot four times; a ball of light stands on the square behind the two."""
+        import types
+        chest = module_builder().recipe()["chest_pictures"]
+        shades = {f"lang/ab/{chest['from']['object']}/{chest['from'][state]}": shade for state, shade in (("closed", 90), ("opened", 200))}
+        dots = lambda shade: np.dstack([np.indices((16, 16)).sum(axis=0).astype(np.uint8) % 2 * shade] + [np.zeros((16, 16), np.uint8)] * 2 + [np.full((16, 16), 255, np.uint8)])
+        store = types.SimpleNamespace(picture=lambda address: Picture(16, 16, pixels=dots(shades[address])))
+        sheet = module_builder().chest_sheet(types.SimpleNamespace(store=store), chest).convert("RGBA")
+        at = lambda x, y: sheet.getpixel((x, y))
+        self.assertEqual([at(32, 0), at(34, 0), at(35, 1), at(36, 0), at(66, 0)], [(0, 0, 0, 255), (90, 0, 0, 255), (90, 0, 0, 255), (0, 0, 0, 255), (200, 0, 0, 255)])
+        self.assertEqual((at(96, 0)[3], at(96 + 16, 20)[3], at(128, 20)[3]), (0, 255, 0))
+        with self.assertRaises(ValueError):
+            module_builder().chest_sheet(types.SimpleNamespace(store=store), {**chest, "more": [{"name": "x", "drawn": "cube"}]})
+
     def test_the_module_of_ix_is_built_the_same_way(self):
         builder = module_builder("ff9")
         book = json.loads(json.dumps(builder.recipe()))
@@ -302,7 +322,9 @@ class ModuleTests(Kept):
         book = json.loads(json.dumps(builder.recipe()))
         book["maps"] = [{"name": "room", "place": "a made-up room", "from": {"dump": "Record Keeper", "map": 104001}, "label": "LOW",
                          "sheets": [f"room-{n + 1}" for n in range(sheets)], "start": {"x": 0, "y": 0, "facing": "down"},
-                         "walls": ["." * len(drawn[104001][0])] * len(drawn[104001])}]
+                         "walls": ["." * len(drawn[104001][0])] * len(drawn[104001]), "front": ["3" * len(drawn[104001][0])] * len(drawn[104001])}]
+        for name in ("ways", "people", "chests", "chest_pictures", "fights", "songs"):            # those of the real places; the made-up room has none
+            del book[name]
         from ffd.titles import ffsentinel
         made_up = ffsentinel.tool("ff7_module_tables").made_up(ffsentinel.load_json("schemas/ff7_psx.json"), 1)     # the game's tables, with numbers of no game
         book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}]
@@ -319,6 +341,7 @@ class ModuleTests(Kept):
         self.assertIn("Nothing wrong found", "\n".join(said))
         for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.json", "maps/room.map", "tilesets/room-1.png", "figures/walker.png", "monsters/met.png", "backdrops/floor.png"):
             self.assertTrue((out / name).is_file(), name)
+        self.assertEqual(json.loads((out / "maps" / "room.json").read_text(encoding="utf-8"))["front"], book["maps"][0]["front"])    # who stands before what is painted over them
         self.assertIn("start.map=room", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
         rows = {name: json.loads((out / "tables" / f"{name}.json").read_text(encoding="utf-8"))["rows"] for name in ("monster_pictures", "backdrops")}
         self.assertEqual(rows["backdrops"], [{"ground": 0, "picture": "floor"}, {"ground": 3, "picture": "floor"}])

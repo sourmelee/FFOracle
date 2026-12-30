@@ -251,7 +251,7 @@ def song_numbers(g): return sorted(numbered(g))
 
 
 def turns(song):
-    """{place behind a C8, where a repeat begins: how far its counter matters}, counted from the song's first byte behind its head: to the end when C9 closes it, not at all when CA does unless F0 or F1 leaves it at a number."""
+    """{place behind a C8, where a repeat begins: (how far its counter matters, the place that closes it)}, counted from the song's first byte behind its head: to the end when C9 closes it, not at all when CA does unless F0 or F1 leaves it at a number."""
     seen, _drums = song.walk(); out = {}
     for at in (p for p, c in seen.items() if c == 0xC8):
         p, deep, far = at + 1, 0, 0
@@ -263,7 +263,7 @@ def turns(song):
             elif c == 0xCA: break
             elif c in (0xF0, 0xF1): far = max(far, song.b[p + 1] + 1)
             p += 1 + (COMMANDS[c][0] if sort(c) == 'command' else 0)
-        out[at + 1] = far
+        out[at + 1] = far, p
     return out
 
 
@@ -271,7 +271,7 @@ class Driver:
     """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py): what comes out is what its commands, envelopes,
     slides and times make, not a description of them. Sounds without the chip's echo; a `chip` that has one gets it from the game's own routines, for whole
     songs (`tools/psx_songs.py`: `begin`, `step`, `state`); the memory it empties (800388E8) is the chip's own here."""
-    SONG, TRACKS, LONG, AT = 0x8009A108, 0x80096608, 0x108, 0x80180000         # which channels play, what the program keeps of each; where a song is put here
+    SONG, TRACKS, LONG, AT, KEPT = 0x8009A108, 0x80096608, 0x108, 0x80180000, 0x80083580         # which channels play, what the program keeps of each; where a song is put here, and where 80029AF0 copies what stands behind its head and plays it
     STEP = 44100 * 0x43D1 / 4233600                                             # samples between two steps of the program: root counter 2 counts 43D1h eighths of the clock
 
     BATTLE = 8, 'FIELD/4SBWY_1.DAT'                                              # the song 280 of 343 orders of the fields give their battles (command F6), and a field that has it
@@ -304,7 +304,7 @@ class Driver:
     def state(self):
         """Where the song's channels stand, None once all have ended (800308D4 counts their rests, two bytes in one halfword; 80033224, 80033264 and 80033420 their repeats)."""
         import psx_songs
-        return psx_songs.where(self.m, self.m.w[self.m.at(self.SONG) >> 2], self.TRACKS, self.LONG, (0x56,), 0xB8, 0xBA, self.AT + 16, self.far)
+        return psx_songs.where(self.m, self.m.w[self.m.at(self.SONG) >> 2], self.TRACKS, self.LONG, (0x56,), 0xB8, 0xBA, self.KEPT, self.far)
 
     def effect(self, number, longest=6.0):
         """[(left, right)] at 44,100 a second of a sound, from its first sample to its last that is heard."""

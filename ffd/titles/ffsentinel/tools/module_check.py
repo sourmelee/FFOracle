@@ -334,8 +334,9 @@ def songs(folder, tables):
     if t is None or 'file' not in t['kinds']: return
     need(t['kinds']['file'] == ('text',), 'songs.file is text')
     for c in ('number', 'loop_first', 'loop_last', 'repeats', 'old_first', 'old_last'): need(c not in t['kinds'] or t['kinds'][c][0] in NUMBERS, f'songs.{c} is a number')
-    if 'maps' in tables and 'song' in tables['maps']['kinds']: need(tables['maps']['kinds']['song'][0] in NUMBERS, 'maps.song is a number: that of a song, or -1 for a map that says nothing')
-    told = [r.get('number', i) for i, r in enumerate(t['rows'])]; need(len(set(told)) == len(told), 'songs: two rows have one number')
+    for of, c in (('maps', 'song'), ('maps', 'battle_song'), ('maps', 'won_song'), ('battles', 'song')):
+        if of in tables and c in tables[of]['kinds']: need(tables[of]['kinds'][c][0] in NUMBERS, f'{of}.{c} is a number: that of a song, or -1 for one that says nothing')
+    told = [n for n in (r.get('number', i) for i, r in enumerate(t['rows'])) if n >= 0]; need(len(set(told)) == len(told), 'songs: two rows have one number')
     for n, r in enumerate(t['rows']):
         need(r.get('repeats', 1) in (0, 1), f'songs row {n}: repeats is 0 or 1')
         for column, a, z in (('file', 'loop_first', 'loop_last'), ('file_old', 'old_first', 'old_last')):
@@ -376,7 +377,7 @@ def dwellers(tables, lands):
     numbers = lambda t, name, columns: [need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'{name}.{c} is a number') for c in columns]
     for name, marked, needed, allowed, within in (
             ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'heals': (0, 7), 'there': (0, 1)}),
-            ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'solid': (0, 1), 'there': (0, 1)})):
+            ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'stone': (-1, 65535), 'solid': (0, 1), 'there': (0, 1)})):
         t = tables.get(name)
         if t is None or marked not in t['kinds']: continue
         need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), f'the table {name} needs the table maps with a column map, the names of the files')

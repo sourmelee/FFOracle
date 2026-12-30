@@ -29,15 +29,16 @@ RATE, SETTLE, JOIN, BEHIND = 44100, 4.0, .03, 2048
 def where(m, mask, tracks, long, rests, repeats, counters, place, far):
     """Where the tracks of a song in Square's form AKAO stand, for a driver's `state`: `mask` has a bit for each that still plays (None once there is none), their records lie `long` bytes apart from `tracks` on.
     In a record: its place in the song at 0, `rests` the ticks left of its note and until it is let go, at 4 the places where up to four repeats begin, `repeats` how deep it stands in them, `counters` how often each came round.
-    `far`: {place where a repeat begins, counted from `place` (the song): how far its counter matters} (`turns` of the game's tool); what goes round for ever counts on without end and is left out."""
+    `far`: {place where a repeat begins, counted from `place` (the song): how far its counter matters, or that and the place that closes it} (`turns` of the game's tool); what goes round for ever counts on without end
+    and is left out, and so is a repeat a track has left by a jump: it stays among the four and nobody asks for it any more (VII's songs 4, 8, 11, 17, 26)."""
     if not mask: return None
     out = [mask]
     for i in range(24):
         if not mask >> i & 1: continue
         p = m.at(tracks + long * i); deep = []
         for q in range(m.h[p + repeats >> 1] + 1):
-            begins = m.w[p + 4 + 4 * q >> 2] - place; most = far.get(begins, 0)
-            if most: deep.append((begins, min(most, m.h[p + counters + 2 * q >> 1])))
+            begins = m.w[p + 4 + 4 * q >> 2] - place; most = far.get(begins, 0); most, closes = most if isinstance(most, tuple) else (most, 1 << 32)
+            if most and begins <= m.w[p >> 2] - place <= closes: deep.append((begins, min(most, m.h[p + counters + 2 * q >> 1])))
         out.append((m.w[p >> 2], *(m.h[p + r >> 1] for r in rests), tuple(deep)))
     return tuple(out)
 

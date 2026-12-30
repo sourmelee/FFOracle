@@ -18,6 +18,18 @@ commit as the changelog entry.
 
 ## [Unreleased]
 
+### Added
+
+- **Final Fantasy VII as a game module: the bombing mission, from the platform to the Guard Scorpion.** The module `ff7` has five places of your Record Keeper dump instead of one (platform and street, bridge, reactor, two platforms with their walkways) with the ways the
+  disc's own fields have between them, Biggs, Jessie and Wedge with what they say, the four finds of the mission, the two guards beside the train and the Guard Scorpion at the wheel, the battles that come by chance after the game's own tables, and four songs: the
+  mission's, the reactor's, the battle's and that of a battle won. 44 tables with 5,055 rows. **Build the module `ff7` again** to get them; they need a program of FFSeraph's branch `modules` from `2da21e6` on. New for every builder: a recipe may name `fights`, `encounters`, `front`
+  (who stands before what is painted over them), a stone in a chest, chests from files of their own, and the songs of battles (`battle_song`, `won_song`). FFSentinel `f5d2a0f`.
+
+### Fixed
+
+- **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats (song 8 after 13 seconds instead of 70). All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
+  get them; a module that has a song already keeps the one it has.
+
 ## [0.72.0] - 2026-12-30
 
 ### Added
