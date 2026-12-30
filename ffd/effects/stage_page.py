@@ -89,6 +89,7 @@ class StagedShows:
     """What a disc can show. A game's own class names the bench and fills in the lists."""
     STAGE = ""                             # the reader, such as ``ff7_stage``
     PROGRAM = "the battle program of the disc"
+    EMPTY = {}                             # (group, number) -> why the game may show nothing for it
     WINDOWS = False                        # the bench leaves names, HP and numbers out unless it is asked for them
 
     def __init__(self, game):
@@ -330,6 +331,8 @@ class StagePage(ShowPage):
             return f"{name}: cannot be shown ({reel.error})."
         if not reel.count:
             return f"{name}: the battle is set up; the first time that takes some seconds, later it is kept ..."
+        if done and not reel.steps:                        # no file, no sound, nobody's HP
+            return f"{name}: the game has no show for this. " + self.shows.EMPTY.get((reel.entry.group, reel.entry.number), "")
         what = "its figures, camera and light" if self.shows.WINDOWS and not reel.query.get("windows") else "its figures, camera, light and numbers"
         return (f"{name}: {reel.count} pictures, {reel.seconds:.1f} s" + ("" if done else " so far")
                 + f". Shown by {self.shows.PROGRAM}: {what}, painted as the console paints them.")

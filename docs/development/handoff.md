@@ -304,7 +304,7 @@ by the ways the game's own fields have (tables `maps` and `exits`), eleven figur
 
 **Unreleased, 2026-12-30: faster battle shows, names, HP and numbers, and sounds** (owner: "Do what works best for now", "Yes"). FFSentinel `1e3344b` (`docs/platforms/psx-bench.md` says how the bench works and what was
 compared: 27 shows, every picture the same as before in memory, registers and picture memory). `stage_page.py`: `--shelf` (`shelf()`), the tick box (`_extras` in `show_tab.py`, `StagedShows.WINDOWS`). Then the sounds ("add their sounds"): `psx_voice.py`, `spu.py` with the echo, `ffd/services/sound_out.py`, the tick
-*Sound* and *Save sound...*. Tests: `test_stage_page` (the kept battle goes on the same, sounds too; with a disc), `test_sound_out`. **Not run on Windows, and nobody has listened yet**: play a show of each game there. Next: the leftover sweeps.
+*Sound* and *Save sound...*. Tests: `test_stage_page` (the kept battle goes on the same, sounds too; with a disc), `test_sound_out`. **Not run on Windows, and nobody has listened yet**: play a show of each game there. The sweeps left over are done: every item, command and eidolon of IX, every item and command of VIII.
 
 **Unreleased, 2026-12-30: songs of game modules.** From FFSentinel `2625592`: `module_songs_play.py` plays the songs of a console game into a module that is built (Tool Runner `ffsentinel:module-songs-play`); the recipes of VII and VIII name `songs` as IX's does. `tools/ff7_module.py`
 has `song_options` and `add_songs` for the three builders: `--songs maps|all|none`, `--songs-from OLD`. A build of VIII with its songs takes some four minutes, since song 3 comes round only after eleven; `--songs-from` avoids it. Tests: `test_module_songs`. Next: a player for the sampled

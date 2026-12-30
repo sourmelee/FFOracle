@@ -54,6 +54,7 @@ commit as the changelog entry.
 
 - **English of Final Fantasy III (Famicom) as a game module**: the builder takes the complete translation patch before the early partial one, and no longer shows Japanese lines that the partial one left in place as nonsense letters.
 - **Final Fantasy IX: *Items* and *Throw* in the Effect Player showed nothing** in 0.71.0: the game passes over an order for something that is not in the bag, and the bench's bag was empty.
+- Effect Player: when the game has no show for an entry, the page says so and why (Defend; *Card* on a soldier, who has no card). *Card* now succeeds on whoever has one. FFSentinel `0625ce7`.
 - Final Fantasy VIII: shows that paint parts of the picture on a sheet of their own were incomplete, such as the splinters of spell 14.
 
 ## [0.71.0] - 2026-12-30

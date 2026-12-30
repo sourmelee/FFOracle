@@ -16,6 +16,8 @@ class Ff8Shows(StagedShows):
     THEIRS = "Opponents' attacks"
     first_battle = 15
     WINDOWS = True
+    EMPTY = {("Commands", 29): "Card works only on an opponent that has a card. The soldiers have none: choose another battle, such as 40.",
+             ("Items", 30): "In a new game nobody comes for the greens yet."}
 
     @cached_property
     def members(self):

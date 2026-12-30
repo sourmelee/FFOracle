@@ -227,7 +227,11 @@ def names(g, kind, battle=15):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.calls.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1)); command = KINDS[kind][0]; fifth = 0
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.calls.clear(); stage.told.clear(); stage.lives.clear()
+    if kind == 'commands' and number == 29:                                                                         # Card: nearly always works on one who is almost beaten
+        for t in targets if targets is not None else [3]:
+            if t > 2: stage.m.write(FIGHTERS + FIGHTER * t + 0x20, struct.pack('<I', 1))
+    stage.tell(); stage.blind = not (painted and painted(1)); command = KINDS[kind][0]; fifth = 0
     if kind == 'limits': stage.press(number); _who, command, number, fifth, _t, _r = LIMITS[number]
     elif command is None: command, number = number, 0
     if kind == 'magic': stage.stock(user, number); limit = min(limit, 300) if number == 50 else limit                     # Scan turns the one it looks at until the player presses a button

@@ -22,7 +22,7 @@ FF7, FF8, FF9 = (os.environ.get(f"FF{n}_PSX_DISC") for n in (7, 8, 9))
 
 
 class MadeUp:
-    """A bench whose show is five pictures of one colour each; number 9 cannot be shown."""
+    """A bench whose show is five pictures of one colour each; number 9 cannot be shown, at number 8 nothing happens."""
 
     def __init__(self):
         self.asked, self.number = [], 0
@@ -41,7 +41,7 @@ class MadeUp:
             yield b"X", 0, 0, 0, 0, b"Refused: no such order"
             return
         for i in range(1, 6):
-            if i == 3:
+            if i == 3 and number != 8:
                 yield b"S", i, 8, 0, 0, b"Goblin loses 5 HP"
             yield b"P", i, 4 * (i - 1), 4, 2, zlib.compress(bytes((40 * i, 0, 0)) * 8)
         if self.asked[-1].get("sound"):
@@ -54,6 +54,7 @@ class MadeUp:
 
 class Few(stage_page.StagedShows):
     THEIRS = "Theirs"
+    EMPTY = {("Magic", 8): "She only waits."}
     members, battles, first_battle = ["Ann", "Ben", "Cy"], ["0  Goblin", "3  2 Goblin"], 3
 
     def __init__(self):
@@ -67,7 +68,7 @@ class Few(stage_page.StagedShows):
 
     def groups(self, battle):
         order = stage_page.Order
-        return {"Magic": [Entry("Magic", 1, "Fire", order("magic", 1)), Entry("Magic", 2, "Cure", order("magic", 2, opponents=False)), Entry("Magic", 9, "Broken", order("magic", 9))],
+        return {"Magic": [Entry("Magic", 1, "Fire", order("magic", 1)), Entry("Magic", 2, "Cure", order("magic", 2, opponents=False)), Entry("Magic", 9, "Broken", order("magic", 9)), Entry("Magic", 8, "Defend", order("magic", 8))],
                 "Limits": [Entry("Limits", 3, "Leap", order("limits", 3, by=2, several=True))],
                 self.THEIRS: [Entry(self.THEIRS, 5, "Bite", order("enemies", 5, by=n)) for n in self.opponents(battle)]}
 
@@ -148,7 +149,7 @@ class PageTests(unittest.TestCase):
             until(root, lambda: tab.reel.done, 5)
             q = tab.shows.bench.asked[-1]
             return q["party"], q["user"], q["at"]
-        fire, cure, _broken = groups["Magic"]
+        fire, cure, *_rest = groups["Magic"]
         self.assertEqual(asked(fire), ([0, 1], 0, [4]))
         self.assertEqual(asked(cure), ([0, 1], 0, [0]))
         self.assertEqual(asked(fire, by="Ben", aim="all opponents"), ([1, 0], 0, [4, 5]))
@@ -160,6 +161,19 @@ class PageTests(unittest.TestCase):
         until(root, lambda: tab.reel.done, 5)                                                               # the entry on show goes on in the new battle
         self.assertIn("5 pictures, 0.3 s", tab._describe(True))
 
+
+    def test_a_show_in_which_nothing_happens_says_why(self):
+        class Tab(stage_page.StagePage):
+            def _find(self, edition):
+                return type("Game", (), {"path": "made-up.chd"})
+
+            def shows_of(self, game):
+                return Few()
+        root, tab = page(self, Tab, FFData())
+        tab.on_data_change()
+        tab._open(next(e for e in tab._all_groups()["Magic"] if e.number == 8))
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual(tab._describe(True), "Defend: the game has no show for this. She only waits.")
 
     def test_the_sound_begins_where_the_picture_stands(self):
         class Tab(stage_page.StagePage):
@@ -315,6 +329,10 @@ class RetailTests(unittest.TestCase):
         until(root, lambda: tab.reel.done, 110)
         self.assertEqual((tab.reel.error, tab.reel.count), ("", 59))
         self.assertTrue(any("G-Soldier (3) loses" in words for _n, _who, words in tab.reel.steps))
+        card = next(e for e in groups["Commands"] if e.number == 29)
+        tab._open(card)                                                                                     # a soldier has no card
+        until(root, lambda: tab.reel.done, 110)
+        self.assertIn("choose another battle, such as 40", tab._describe(True))
 
     @unittest.skipUnless(FF7, "set FF7_PSX_DISC to the first disc of Final Fantasy VII (.chd, USA)")
     def test_an_attack_and_a_spell_by_the_program_of_the_disc(self):
