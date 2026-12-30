@@ -338,7 +338,8 @@
   "tools/pr_effect_play.py": "82c0c9430d81aa4c491fd21367d0730a92d16afdd136246e711f57ec88647188",
   "tools/pr_shader.py": "5597f75666ff949dac584b33a1743db3bf5b4e34e99f3372bda650195d102af8",
   "tools/pr_moving.py": "faee538d0695f2f636e41c0c11e77f1a3ca7deb4ca804dabc8355513e330720f",
-  "tools/pr_module.py": "82ef979fb35ea247cc530da456f713613f171a1a00b21087f859095be31ac3a7"
+  "tools/pr_module.py": "82ef979fb35ea247cc530da456f713613f171a1a00b21087f859095be31ac3a7",
+  "tools/ff5_android_people.py": "6bc13ba0407cfd27edb937618ab3f3ac10562b980daea1d9c4da560da8ae29da"
  },
  "later": {
   "data/ff5_psx_banks.json": "0625ce799c14fc2b1f848ef884de499dabdfc2b2",
@@ -362,6 +363,14 @@
   "tools/ff9_sound.py": "0625ce799c14fc2b1f848ef884de499dabdfc2b2",
   "tools/psx_songs.py": "0625ce799c14fc2b1f848ef884de499dabdfc2b2",
   "tools/spu.py": "0625ce799c14fc2b1f848ef884de499dabdfc2b2",
-  "tools/spu_song.py": "0625ce799c14fc2b1f848ef884de499dabdfc2b2"
+  "tools/spu_song.py": "0625ce799c14fc2b1f848ef884de499dabdfc2b2",
+  "schemas/ff5_android_boot_data_ad.json": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/module_check.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/module_people.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/module_pictures.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/ff5_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/ff5_android_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/ff5_android_people.py": "47538b11a61959b2ac85cf66e11b03dd2186c622",
+  "tools/ff6_module.py": "47538b11a61959b2ac85cf66e11b03dd2186c622"
  }
 }

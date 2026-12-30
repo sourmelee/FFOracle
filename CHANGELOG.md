@@ -20,6 +20,8 @@ commit as the changelog entry.
 
 ### Added
 
+- **People and chests for Final Fantasy V (Android) and VI (Advance) as game modules.** V: 2,218 people, things and places in a new game, with the pictures of their animations (doors, flames, sails, the airship's propellers), what they say, and 348 chests, pots and barrels, closed and opened. VI: 1,250 people
+  and things, who walks only on the squares the game marks, 298 chests. Both read out of the games' programs. **Build the modules `ff5-android` and `ff6-advance` again** to get them; they need a program of FFSeraph's branch `modules` from `81dbc97` on. FFSentinel `0a97f46`.
 - **Songs for the game modules of VII, VIII, IX, I to III for the Famicom, and Dimensions.** Tool Runner, *Play the songs of a game into its module*: the songs a module's maps name, or every song of the game, as files that come round without a gap. VII, VIII and IX are played by the game's
   own sound program with the console's echo, the Famicom games by their cartridge's routine, Dimensions brings its own files. *What songs a game module has* lists them with their lengths and maps. The builders `ff7_module.py`, `ff8_module.py` and `ff9_module.py` play the songs of their
   places by themselves (`--songs maps`), all with `--songs all`, none with `--songs none`; **`--songs-from OLD` takes them from the module built before**, which is a matter of seconds. The recipes of VII and VIII say which song each place has. FFSentinel `1e3344b`.
