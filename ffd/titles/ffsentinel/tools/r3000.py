@@ -7,7 +7,7 @@
 Blocks of instructions are turned into Python and kept, so a routine of 10,000 steps takes some milliseconds. A block that runs often is made again as a longer piece, on over jumps with a
 fixed end and past branches that are not taken, with its registers in variables of their own. `m.b`, `m.h`, `m.w` are
 the memory in bytes, halves and words: index = address & 1FFFFFh, half of it, a quarter of it; `m.at(address)` gives the byte index.
-`m.hooks[address] = function(machine)` stands in for a routine: it gets the arguments in m.r[4:8] and returns what v0 shall hold.
+`m.hooks[address] = function(machine)` stands in for a routine: it gets the arguments in m.r[4:8] and returns what v0 shall hold; `GO_ON`: it has only looked, the routine runs.
 `m.go()` goes on after a hook has raised Pause; `m.state()` and `m.restore(s)` keep a moment and come back to it.
 `m.io(address, size, value or None)` is asked for everything outside memory and scratchpad; by itself it refuses.
 
@@ -41,6 +41,9 @@ PLAIN_IN, PLAIN_OUT = set(range(32)) - {15, 28, 29, 31}, {0, 2, 4, 6, 12, 13, 14
 
 class Pause(Exception):
     """Raised by a hook that has done its work, to stop a program there; `Machine.go` goes on behind it."""
+
+
+GO_ON = object()                                                                                            # what a hook returns that has only looked: the routine itself runs
 
 
 class Hooks(dict):
@@ -163,9 +166,10 @@ class Machine:
             f = blocks.get(pc)
             if f is None:
                 if pc in hooks:
-                    try: r[2] = (hooks[pc](self) or 0) & M
+                    try: v = hooks[pc](self)
                     except Pause: self.pc = r[31]; raise
-                    pc = r[31]; continue
+                    if v is GO_ON: pc = self._plain(pc, r); continue
+                    r[2] = (v or 0) & M; pc = r[31]; continue
                 f = self._translate(pc)
             pc = f(r)
             if self.steps > end: raise Refused('no end after %d steps, at %08X' % (limit, pc))

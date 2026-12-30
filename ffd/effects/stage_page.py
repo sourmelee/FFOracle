@@ -17,7 +17,8 @@ from typing import Dict, List, Optional, Sequence
 
 from PIL import Image
 
-from ..gui_stub import tk, ttk
+from ..gui_stub import filedialog, tk, ttk
+from ..services.sound_out import SoundOut, write_wav
 from .show_tab import ShowPage
 from .shows import Entry, Reel
 
@@ -136,7 +137,7 @@ class StagedReel(Reel):
     """A show whose pictures come from the bench."""
     def __init__(self, shows: StagedShows, entry: Entry, query: dict):
         super().__init__(shows, entry, "", 0, 0)
-        self.query, self.blanks, self._asked = query, [], None
+        self.query, self.blanks, self.sound = query, [], None              # sound: (16 bits a sample, how many a second, channels)
 
     @property
     def rate(self) -> float:
@@ -160,6 +161,8 @@ class StagedReel(Reel):
                 self.frames.append((w, h, data))
             elif kind == b"S":
                 self.steps.append((max(0, n - 1), None, data.decode()))
+            elif kind == b"W":
+                self.sound = data, w, h
             elif kind == b"X":
                 raise ValueError(data.decode().partition(": ")[2] or data.decode())
             elif kind == b"E":
@@ -202,7 +205,51 @@ class StagePage(ShowPage):
 
     def _extras(self, row):
         self.windows = tk.BooleanVar(value=False)
+        self.sound = tk.BooleanVar(value=True)
+        self.sound_box = ttk.Checkbutton(row, text="Sound", variable=self.sound, command=self._sound_changed)
+        self.sound_box.pack(side="left", padx=(0, 8))
         self.windows_box = ttk.Checkbutton(row, text="Names, HP and numbers", variable=self.windows, command=lambda: self._open(self.entry))
+        ttk.Button(row, text="Save sound...", command=self.save_sound).pack(side="right", padx=(4, 0))
+        self.out = SoundOut()
+
+    # ------------------------------------------------------------- the sounds: the page's clock leads, they are begun where it stands
+    def _sound_changed(self):
+        if self.sound.get() and self.reel is not None and self.reel.sound is None and self.entry is not None:
+            self._open(self.entry)                         # it was made without
+        else:
+            self._set_clock()
+
+    def _set_clock(self):
+        super()._set_clock()
+        reel = self.reel
+        if self.playing and reel is not None and reel.done and reel.sound and self.sound.get() and self.speed.get() == "100 %":
+            self.out.play(*reel.sound, self.index / reel.rate)
+        elif self.out.playing:
+            self.out.stop()
+
+    def _tick(self):
+        super()._tick()
+        if self.playing and not self.out.playing and self.out.words is not None and self.reel.done and self.reel.sound and self.sound.get() and self.speed.get() == "100 %":
+            self._set_clock()                              # the show was still being made when it began to play
+
+    def _pause(self):
+        super()._pause()
+        self.out.stop()
+
+    def _close(self):
+        self.out.stop()
+        super()._close()
+
+    def save_sound(self):
+        reel = self.reel
+        if reel is None or not reel.sound:
+            self.note.config(text="There is no sound yet: tick Sound and wait until the show is complete." if reel is None or not reel.done or not self.sound.get() else "This show asks for no sound.")
+            return
+        path = filedialog.asksaveasfilename(parent=self, defaultextension=".wav", initialfile=self._file(".wav"), filetypes=[("Sound", "*.wav")])
+        if path:
+            data, rate, channels = reel.sound
+            write_wav(path, data, rate, channels)
+            self.note.config(text=f"Saved {path}")
 
     def _build(self):
         super()._build()
@@ -272,6 +319,8 @@ class StagePage(ShowPage):
         query = {"battle": battle, "party": party, "kind": order.kind, "number": order.number, "user": user, "at": at}
         if shows.WINDOWS and self.windows.get():
             query["windows"] = True
+        if self.sound.get():
+            query["sound"] = True
         return StagedReel(shows, entry, query)
 
     def _describe(self, done) -> str:
@@ -288,4 +337,5 @@ class StagePage(ShowPage):
     def destroy(self):
         if self.shows is not None:
             self.shows.close()
+        self.out.close()
         super().destroy()

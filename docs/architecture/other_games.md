@@ -105,10 +105,13 @@ battle on, and gives it an order.
   loading another disc ends it; a new order ends the show before it. `StagedReel` keeps the pictures packed (about 40 kB each).
 - That process runs the program and has others paint (`psx_paint.py`, as many as the computer has cores but one, four at most); each picture is the one a single process would paint. A battle that has begun is kept in
   `data/cache/stages` (`shelf()`; `FFORACLE_GUI_CACHE` moves it), about 1.4 MB each and the last 40. These files hold memory of your own game: Git leaves the folder out, and it may be deleted at any time.
-- Final Fantasy VIII paints names, HP and numbers of damage in a list of their own, IX names, HP, MP and bars. They are left out unless *Names, HP and numbers* is ticked (`StagedShows.WINDOWS`, `"windows"` in the order).
+- **Sounds** (`"sound"` in the order): what the battle asks of its sound program is asked of the same program a second time, beside a sound chip in Python (`psx_voice.py`, `spu.py`), in a process of its own. The bench hands the whole sound over before the end
+  of a show (`b"W"`); `StagedReel.sound` keeps it, and `ffd/services/sound_out.py` plays it through what the system brings (`winsound`, `afplay`, `aplay` ...). The page's clock leads: `_set_clock` begins the sound where the picture stands, so sliding,
+  looping and pausing need nothing more. At other speeds it is silent. The echo follows the public description of the chip [MEDIUM: not compared with a console]; the battle's song is left out.
+- Names, HP, MP and bars are lists of their own in all three games, in Final Fantasy VIII the numbers of damage too. They are left out unless *Names, HP and numbers* is ticked (`StagedShows.WINDOWS`, `"windows"` in the order).
 - A game joins with a class of `StagedShows` (who can act, the battles, what each can do and at whom), a small `StagePage`, the capability `effects` in `editions.py` and its family in `WITH_STAGE` of `registry.py`.
   See `ffd/titles/ff7psx/shows_tab.py`, `ff8psx/shows_tab.py` and `ff9psx/shows_tab.py`; the last hands all loaded discs to the bench (`discs`), because battles and their grounds are spread over them.
-- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP (30,000 in Final Fantasy IX, whose HP are two bytes), so that no show ends the battle; the bars stand still, so that nobody else acts. Sounds are listed, not heard.
+- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP (30,000 in Final Fantasy IX, whose HP are two bytes), so that no show ends the battle; the bars stand still, so that nobody else acts.
 
 HIGH for what is seen: it is the game's own program, and the HP lost are those of its rules. The order of mixing and the edges of polygons follow the public description of the chip; its dithering is left out. On two
 slow cores a picture takes 0.05 to 0.07 seconds, about as long as the game shows it. The first show in a battle begins after 6 to 7 seconds, any later one after less than one.

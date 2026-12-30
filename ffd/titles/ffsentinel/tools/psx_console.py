@@ -21,7 +21,7 @@ import zlib
 from array import array
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from psx_gpu import Gpu
-from r3000 import M, Machine, Pause, Refused
+from r3000 import GO_ON, M, Machine, Pause, Refused
 
 #: routines of the libraries that `Console` stands in for; 'nothing' takes a list of routines that need not do anything
 NAMES = ('LoadImage', 'StoreImage', 'MoveImage', 'ClearImage', 'DrawOTag', 'DrawPrim', 'PutDrawEnv', 'PutDispEnv', 'ClearOTag', 'ClearOTagR', 'nothing')
@@ -107,6 +107,24 @@ class Console:
 
     def restore(self, s): g = self.gpu; self.m.restore(s[0]); g.v[:] = s[1]; g.forget(); g.area, g.offset, g.page, g.window, g.mark, self.seed, self.shown, self.drawn = s[2:]
 
+    def listen(self, routines):
+        """Writes down in `calls` what a program asks of its sound routines, so that `psx_voice.py` can ask the same of them beside a sound chip: (blank, routine, arguments, [(address, bytes)]) with what
+        the arguments point to. ``routines``: address -> how much stands there: a number of bytes, 'bank' (waves with a head: AKAO, length at 14h), 'set' (length at 10h), 'size' (the second argument says it), 0; or a function of the machine that
+        gives the pieces. A routine that has a hook keeps it."""
+        self.calls = []; H = self.m.hooks
+        def ear(a, much, before):
+            def f(m):
+                args = m.r[4:8]; at = args[0]; n = much
+                if callable(much): pieces = much(m)
+                else:
+                    if not 0x80010000 <= at < 0x80200000: n = 0
+                    elif n == 'size': n = args[1]
+                    elif n in ('bank', 'set'): n = 0x40 + 16 * m._get(at + 0x1C, 4) + m._get(at + (0x14 if n == 'bank' else 0x10), 4) if m.bytes(at, 4) == b'AKAO' else 0
+                    pieces = [(at, m.bytes(at, min(n, 0x80200000 - at, 0x80000)))] if n else []
+                self.calls.append((self.clock, a, args, pieces)); return before(m) if before else GO_ON
+            return f
+        for a, much in routines.items(): H[a] = ear(a, much, H.get(a))
+
     def rows(self): """(across, down, RGB) of the part that was painted last."""; x, y, w, h = self.drawn; return w, h, self.gpu.rows(x, y, w, h)
 
 
@@ -166,12 +184,14 @@ class Shelf:
 RECORD = struct.Struct('<cIIHHI')                              # what `serve` writes before each piece: kind, number of the picture, blanks of the television since the order, across, down, bytes that follow
 
 
-def serve(begin, run, lines=None, out=None, painters=None, shelf=None):
-    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit", "windows" (names, HP and numbers, where a stage leaves them out by itself)} and writes
-    records: b'B' the battle has begun (with the id), b'S' something that happens, in words, b'P' a picture (RGB, packed with zlib), b'E' the end with what was read and which sounds were asked for
+def serve(begin, run, lines=None, out=None, painters=None, shelf=None, voice=None):
+    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit", "windows" (names, HP and numbers, where a stage leaves them out by itself), "sound"} and writes
+    records: b'B' the battle has begun (with the id), b'S' something that happens, in words, b'P' a picture (RGB, packed with zlib), b'W' its sound (two channels of 16 bits, `across` a second, not packed; before the end), b'E' the end with what was read and which sounds were asked for
     (JSON), b'X' why it stopped. A new line ends the show before it. ``begin(battle, party, hardy)`` makes a stage, ``run(stage, state, kind, number, user, at, painted, limit)`` yields its pictures.
-    ``painters``: how many processes paint (`psx_paint.py`); by itself all of the computer's cores but one, four at most. 0: this one paints too. ``shelf``: a `Shelf` for the moments when battles have begun; `begin` then takes ``ready=False`` too."""
+    ``painters``: how many processes paint (`psx_paint.py`); by itself all of the computer's cores but one, four at most. 0: this one paints too. ``shelf``: a `Shelf` for the moments when battles have begun; `begin` then takes ``ready=False`` too. ``voice``: the words that start `psx_voice.py` for these discs."""
     from psx_paint import Painters, Recorder
+    from psx_voice import Speaker
+    speaker = None
     cores = os.cpu_count() or 1; n = min(4, cores - 1) if painters is None else painters; pool = Painters(n) if n else None; room = threading.Semaphore(3 * n + 3); ready = queue.Queue(); gone = []
     lines = lines or sys.stdin; out = out or sys.stdout.buffer; stage = state = key = None; waiting = queue.Queue()
 
@@ -209,12 +229,16 @@ def serve(begin, run, lines=None, out=None, painters=None, shelf=None):
                         stage = begin(*wanted); state = stage.state()
                         if shelf: shelf.keep(stage, state, wanted)
                     key = wanted
+                    if speaker: speaker.close(); speaker = None
                     if pool: stage.gpu = Recorder(stage.gpu)
-                send(b'B', q.get('id', 0)); start = None
+                send(b'B', q.get('id', 0)); start = None; heard = 0; sound = q.get('sound') and voice
+                if sound and (speaker is None or speaker.dead): speaker = Speaker(voice, stage.begun)
+                if sound: speaker.begin()
                 if hasattr(stage, 'menu'): stage.menu = bool(q.get('windows'))
                 if pool: stage.restore(state); pool.begin(stage.gpu)
                 for f, s in run(stage, state, q['kind'], q['number'], q.get('user', 0), q.get('at'), lambda f: f % every == 0, q.get('limit', 3000)):
                     start = s.clock if start is None else start
+                    if sound: speaker.calls([(c[0] - start, *c[1:]) for c in s.calls[heard:]], s.clock - start); heard = len(s.calls)
                     for words in s.tell(): send(b'S', f, s.clock - start, b=words.encode())
                     if pool:
                         if f % every == 0: room.acquire()
@@ -222,8 +246,13 @@ def serve(begin, run, lines=None, out=None, painters=None, shelf=None):
                         if by is not None: send(b'P', f, s.clock - start, by=by)
                     elif f % every == 0: w, h, rgb = s.rows(); send(b'P', f, s.clock - start, w, h, zlib.compress(rgb, 1))
                     if gone or not waiting.empty() and waiting.queue[0] is not None: break
+                else:
+                    if sound and start is not None:
+                        b = speaker.end()
+                        if b: send(b'W', 0, 0, speaker.RATE, 2, b)
                 send(b'E', f, b=json.dumps({'reads': stage.reads, 'sounds': stage.sounds}).encode())
             except Exception as e: send(b'X', f, b=('%s: %s' % (type(e).__name__, e)).encode())
     finally:
         ready.put((None, None, [], b'')); writer.join(20)
         if pool: pool.close()
+        if speaker: speaker.close()

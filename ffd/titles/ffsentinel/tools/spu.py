@@ -21,6 +21,7 @@ import sys
 
 BASE = 0x1F801C00
 FILTERS = (0, 0), (60, 0), (115, -52), (98, -55), (122, -60)
+SMALL = [[(v - 16 * (v > 7) << 12) >> shift for v in range(16)] for shift in range(13)]                  # what four bits stand for
 
 
 def _curve():
@@ -39,8 +40,10 @@ CURVE = _curve()
 def block(b, at, old, older):
     """28 samples of a block of 16 bytes and its flags (1 the wave ends here, 2 it goes on at the repeat, 4 the repeat begins here)."""
     shift, f = b[at] & 15, min(4, b[at] >> 4 & 7); p, q = FILTERS[f]; out = []; shift = 9 if shift > 12 else shift
-    for i in range(28):
-        v = b[at + 2 + (i >> 1)] >> 4 * (i & 1) & 15; v = (v - 16 * (v > 7) << 12) >> shift; v = max(-32768, min(32767, v + (old * p + older * q + 32 >> 6))); older, old = old, v; out.append(v)
+    small = SMALL[shift]
+    for c in b[at + 2:at + 16]:
+        for v in (small[c & 15], small[c >> 4]):
+            v += old * p + older * q + 32 >> 6; v = -32768 if v < -32768 else 32767 if v > 32767 else v; older, old = old, v; out.append(v)
     return out, b[at + 1], old, older
 
 
@@ -115,7 +118,7 @@ class Echo:
 
 class Spu:
     def __init__(self, echo=False):
-        self.echo = Echo() if echo else None
+        self.echo = Echo() if echo else None; self.known = {}
         self.ram = bytearray(0x80000); self.regs = [0] * 256; self.voices = [Voice() for _i in range(24)]; self.noise, self.noise_wait = 1, 0; self.swept = 0; self.begun = 0
 
     def load(self, at, data): self.ram[at:at + len(data)] = data
@@ -147,35 +150,72 @@ class Spu:
 
     def fetch(self, v):
         """The next block of a voice's wave."""
-        at = v.at & 0x7FFF0; samples, flags, v.old, v.older = block(self.ram, at, v.old, v.older); v.now = v.ring + samples
+        at = v.at & 0x7FFF0; key = bytes(self.ram[at:at + 16]), v.old, v.older; got = self.known.get(key)          # waves go round and round: a block is unpacked once
+        if got is None:
+            if len(self.known) > 20000: self.known.clear()
+            got = self.known[key] = block(self.ram, at, v.old, v.older)
+        samples, flags, v.old, v.older = got; v.now = v.ring + samples
         if flags & 4 and not v.back_set: v.back = at
         v.at = v.back if flags & 1 else at + 16; v.stops = flags & 3 == 1          # an end without a repeat silences the voice behind this block
 
     def run(self, n):
         """n pairs (left, right), each -32768 to 32767."""
-        r = self.regs; out = []; wet = []; sent = r[0x198 >> 1] | r[0x19A >> 1] << 16; big = [((x & 0x7FFF) << 1 ^ 0x8000) - 0x8000 for x in (r[0x180 >> 1], r[0x182 >> 1])]; bent = r[0x190 >> 1] | r[0x192 >> 1] << 16; noisy = r[0x194 >> 1] | r[0x196 >> 1] << 16; control = r[0x1AA >> 1]
-        side = [[((x & 0x7FFF) << 1 ^ 0x8000) - 0x8000 for x in (r[8 * i], r[8 * i + 1])] for i in range(24)]
-        for _k in range(n):
-            self.noise_wait += 4 + (control >> 8 & 3)
-            if self.noise_wait >= 0x8000 >> (control >> 10 & 15) and noisy:
-                self.noise_wait = 0; x = self.noise; self.noise = (x << 1 | (x >> 15 ^ x >> 12 ^ x >> 11 ^ x >> 10 ^ 1) & 1) & 0xFFFF
-            left = right = 0; before = 0; far = [0.0, 0.0]
-            for i, v in enumerate(self.voices):
-                if v.env.phase == 'off': before = 0; continue
-                p = v.place >> 12; w = v.now; f = v.place >> 4 & 255
-                x = (self.noise ^ 0x8000) - 0x8000 if noisy >> i & 1 else CURVE[255 - f] * w[p] + CURVE[511 - f] * w[p + 1] + CURVE[256 + f] * w[p + 2] + CURVE[f] * w[p + 3]
-                x = x * v.env.level / 32768; v.env.step(r[8 * i + 4], r[8 * i + 5]); left += x * side[i][0]; right += x * side[i][1]
-                if sent >> i & 1: far[0] += x * side[i][0]; far[1] += x * side[i][1]
-                pitch = r[8 * i + 2]
-                if bent >> i & 1 and i: pitch = max(0, int(((pitch ^ 0x8000) - 0x8000) * (before + 32768) / 32768)) & 0xFFFF
-                before = x; v.place += min(pitch, 0x4000)
-                while v.place >> 12 >= 28:
-                    v.place -= 28 << 12; v.ring = w[28:31]
-                    if v.stops: v.env.phase = 'off'; v.env.level = 0; break
-                    self.fetch(v); w = v.now
-            out.append((left / 32768 * big[0] / 32768, right / 32768 * big[1] / 32768)); wet.append(far)
-        if self.echo and out: back = self._echo([f[0] / 32768 for f in wet], [f[1] / 32768 for f in wet]); out = [(a + c, b + d) for (a, b), c, d in zip(out, *back)]
-        return [tuple(max(-32768, min(32767, int(x))) for x in p) for p in out]
+        return [tuple(max(-32768, min(32767, int(x))) for x in p) for p in zip(*self.mixed(n))]
+
+    def mixed(self, n):
+        """The next n samples of the left and of the right side as the voices and the echo add up, before the chip cuts them to 16 bits. One voice after the other: a voice only looks at the one before it, and only if it is bent by it."""
+        r = self.regs; wide = lambda x: ((x & 0x7FFF) << 1 ^ 0x8000) - 0x8000; word = lambda a: r[a >> 1] | r[(a >> 1) + 1] << 16; bent, noisy, sent = word(0x190), word(0x194), word(0x198); control = r[0x1AA >> 1]
+        left, right, far_left, far_right = [0.0] * n, [0.0] * n, [0.0] * n, [0.0] * n; hiss = before = None
+        if noisy:
+            hiss = []; wait, x, pace, limit = self.noise_wait, self.noise, 4 + (control >> 8 & 3), 0x8000 >> (control >> 10 & 15)
+            for _k in range(n):
+                wait += pace
+                if wait >= limit: wait = 0; x = (x << 1 | (x >> 15 ^ x >> 12 ^ x >> 11 ^ x >> 10 ^ 1) & 1) & 0xFFFF
+                hiss.append((x ^ 0x8000) - 0x8000)
+            self.noise_wait, self.noise = wait, x
+        else: self.noise_wait += n * (4 + (control >> 8 & 3))
+        for i, v in enumerate(self.voices):
+            if v.env.phase == 'off' or not n: before = None; continue
+            x = self._voice(v, i, n, hiss if noisy >> i & 1 else None, (before or [0.0] * n) if bent >> i & 1 and i else None); before = x if bent >> i + 1 & 1 else None; a, b = wide(r[8 * i]), wide(r[8 * i + 1])
+            if a: left = [p + q * a for p, q in zip(left, x)]
+            if b: right = [p + q * b for p, q in zip(right, x)]
+            if sent >> i & 1 and self.echo: far_left = [p + q * a for p, q in zip(far_left, x)]; far_right = [p + q * b for p, q in zip(far_right, x)]
+        a, b = (wide(x) / 32768 / 32768 for x in (r[0x180 >> 1], r[0x182 >> 1])); left = [p * a for p in left]; right = [p * b for p in right]
+        if self.echo and n: back = self._echo([x / 32768 for x in far_left], [x / 32768 for x in far_right]); left = [p + q for p, q in zip(left, back[0])]; right = [p + q for p, q in zip(right, back[1])]
+        return left, right
+
+    def mix(self, n):
+        """The same as two lists of 16 bits: left, right."""
+        return [[-32768 if x < -32768 else 32767 if x > 32767 else int(x) for x in side] for side in self.mixed(n)]
+
+    def _voice(self, v, i, n, hiss, bend):
+        """n samples of a voice with its envelope, before the two loudnesses."""
+        r = self.regs; e = v.env; pitch = min(r[8 * i + 2], 0x4000); a, b = r[8 * i + 4], r[8 * i + 5]; out = []; add = out.append; w, place = v.now, v.place; curve = CURVE; phase = None; own = r[8 * i + 2]; own = (own ^ 0x8000) - 0x8000
+        for k in range(n):
+            if hiss: x = hiss[k]
+            else: p = place >> 12; f = place >> 4 & 255; x = curve[255 - f] * w[p] + curve[511 - f] * w[p + 1] + curve[256 + f] * w[p + 2] + curve[f] * w[p + 3]
+            level = e.level; x = x * level / 32768; add(x)
+            if e.phase != phase:                                                                              # what the envelope does from here on, until the next part of it begins
+                phase = e.phase; curved = down = False; part = True
+                if phase == 'attack': shift, step, curved = a >> 10 & 31, a >> 8 & 3, a >> 15
+                elif phase == 'decay': shift, step, down, curved = a >> 4 & 15, 0, True, True
+                elif phase == 'sustain': shift, step, down, curved = b >> 8 & 31, b >> 6 & 3, b >> 14 & 1, b >> 15; part = not (shift == 31 and step == 3)
+                else: shift, step, down, curved = b & 31, 0, True, b >> 5 & 1
+                pause = 1 << max(0, shift - 11); much = (step - 8 if down else 7 - step) << max(0, 11 - shift); slower = curved and not down; bows = curved and down; low = ((a & 15) + 1) * 0x800
+            if part:
+                e.wait += 1
+                if e.wait >= (pause * 4 if slower and level > 0x6000 else pause):
+                    e.wait = 0; level += much * level >> 15 if bows else much; level = 0 if level < 0 else 0x7FFF if level > 0x7FFF else level; e.level = level
+                    if phase == 'attack' and level == 0x7FFF: e.phase = 'decay'
+                    if e.phase == 'decay' and level <= low: e.phase = 'sustain'
+                    if phase == 'release' and level == 0: e.phase = 'off'
+            place += pitch if bend is None else min(max(0, int(own * (bend[k] + 32768) / 32768)) & 0xFFFF, 0x4000)
+            while place >= 0x1C000:
+                place -= 0x1C000; v.ring = w[28:31]
+                if v.stops: e.phase = 'off'; e.level = 0; break
+                self.fetch(v); w = v.now
+            if e.phase == 'off': out += [0.0] * (n - k - 1); break
+        v.place = place; return out
 
     def _echo(self, left, right):
         """What the voices sent into the echo comes back, with the loudness of the echo (1F801D84, 86); its master switch is bit 7 of 1F801DAA."""
@@ -238,9 +278,13 @@ class Quick(Spu):
         self.noise_wait, self.noise = at, x; return self.np.array(out, dtype=self.np.float64)
 
     def run(self, n): return [tuple(p) for p in self.sound(n).tolist()]
+    def mix(self, n): return self.sound(n).T.tolist()
 
     def sound(self, n):
         """n rows of (left, right) as an array of 16 bits."""
+        return self.np.clip(self.np.trunc(self.mixed(n)), -32768, 32767).astype(self.np.int16).T
+
+    def mixed(self, n):
         np = self.np; r = self.regs; mix = np.zeros((2, n)); far = np.zeros((2, n)); word = lambda a: r[a >> 1] | r[(a >> 1) + 1] << 16; bent, noisy, sent = word(0x190), word(0x194), word(0x198); wide = lambda x: ((x & 0x7FFF) << 1 ^ 0x8000) - 0x8000
         hiss = self.hiss(n, noisy, r[0x1AA >> 1]); before = None
         for i, v in enumerate(self.voices):
@@ -267,48 +311,33 @@ class Quick(Spu):
             before = x if many == n else np.concatenate((x, np.zeros(n - many)))
         out = np.stack([mix[s] / 32768 * wide(r[(0x180 >> 1) + s]) / 32768 for s in (0, 1)])
         if self.echo and n: out = out + np.array(self._echo(far[0] / 32768, far[1] / 32768))
-        return np.clip(np.trunc(out), -32768, 32767).astype(np.int16).T
+        return out
 
 
 class QuickEcho(Echo):
-    """The echo in stretches as short as its shortest way back; only the damping, which leans on the sample before, goes one by one."""
+    """The same echo: numpy for the two filters, and `step` written out for a row of rounds, with every place of the memory counted from its end (so that none has to be turned round)."""
     def __init__(self, numpy): super().__init__(); self.np = numpy; self.half = numpy.array(self.HALF); self.before = [numpy.zeros(38), numpy.zeros(38)]; self.after = [numpy.zeros(38), numpy.zeros(38)]
 
-    def tune(self, regs):
-        old = self.memory; super().tune(regs)
-        if self.memory is not old: self.memory = self.np.zeros(len(self.memory))
-        k = self.k; n = len(self.memory); row = []                              # what `stretch` does in its order: (reads, place)
-        for mine, back in (('same_l', 'from_same_l'), ('same_r', 'from_same_r'), ('other_l', 'from_other_r'), ('other_r', 'from_other_l')): row += [(True, k[back]), (False, k[mine])]
-        row += [(True, k['early%d_%s' % (i, s)]) for s in 'lr' for i in (1, 2, 3, 4)]
-        for i in '12':
-            for s in 'lr': at = k['pass%s_%s' % (i, s)]; row += [(True, (at - k['d' + i]) % n), (False, at)]
-        apart = [2048]
-        for i, (reads, at) in enumerate(row):                                   # a stretch must be so short that whoever reads finds what one round after the other would leave there
-            for j, (other, to) in enumerate(row):
-                if other or i == j and not reads: continue
-                if reads: apart.append((at - to) % n if j < i else (to - at) % n)
-                elif j < i: apart.append((at - to) % n)
-        self.longest = min(d for d in apart if d)
-
     def stretch(self, left, right):
-        """`step` for as many rounds as nothing written comes back in."""
-        np, k, m, n = self.np, self.k, self.memory, len(self.memory); many = len(left); row = self.now + np.arange(many); iir, wall = k['iir'], k['wall']
-        for x, mine, back in ((left * k['in_l'], 'same_l', 'from_same_l'), (right * k['in_r'], 'same_r', 'from_same_r'), (left * k['in_l'], 'other_l', 'from_other_r'), (right * k['in_r'], 'other_r', 'from_other_l')):
-            old = float(m[(self.now + k[mine] - 1) % n]); made = []
-            for v in (x + m[(row + k[back]) % n] * wall).tolist(): old = (v - old) * iir + old; made.append(old)
-            m[(row + k[mine]) % n] = made
-        out = [sum(k['c%d' % i] * m[(row + k['early%d_%s' % (i, s)]) % n] for i in (1, 2, 3, 4)) for s in 'lr']
-        for i in '12':
-            for side, s in enumerate('lr'): at = row + k['pass%s_%s' % (i, s)]; a = k['a' + i]; back = m[(at - k['d' + i]) % n]; y = out[side] - a * back; m[at % n] = y; out[side] = y * a + back
-        self.now = (self.now + many) % n; return out
+        """`step` for as many rounds as there are samples."""
+        k, m, n, now = self.k, self.memory, len(self.memory), self.now; at = lambda name, less=0: (k[name] - less) % n - n; iir, wall, il, ir, c1, c2, c3, c4, a1, a2 = (k[x] for x in ('iir', 'wall', 'in_l', 'in_r', 'c1', 'c2', 'c3', 'c4', 'a1', 'a2'))
+        sl, sr, ol, or_ = (at(x) for x in ('same_l', 'same_r', 'other_l', 'other_r')); sl1, sr1, ol1, or1 = (at(x, 1) for x in ('same_l', 'same_r', 'other_l', 'other_r')); fsl, fsr, fol, for_ = (at(x) for x in ('from_same_l', 'from_same_r', 'from_other_l', 'from_other_r'))
+        l1, l2, l3, l4, r1, r2, r3, r4 = (at('early%d_%s' % (i, s)) for s in 'lr' for i in (1, 2, 3, 4)); p1l, p1r, p2l, p2r = (at('pass%s_%s' % (i, s)) for i in '12' for s in 'lr'); b1l, b1r, b2l, b2r = (at('pass%s_%s' % (i, s), k['d' + i]) for i in '12' for s in 'lr'); outl, outr = [], []
+        for x, y in zip(left, right):
+            x *= il; y *= ir
+            old = m[now + sl1]; m[now + sl] = (x + m[now + fsl] * wall - old) * iir + old; old = m[now + sr1]; m[now + sr] = (y + m[now + fsr] * wall - old) * iir + old
+            old = m[now + ol1]; m[now + ol] = (x + m[now + for_] * wall - old) * iir + old; old = m[now + or1]; m[now + or_] = (y + m[now + fol] * wall - old) * iir + old
+            x = c1 * m[now + l1] + c2 * m[now + l2] + c3 * m[now + l3] + c4 * m[now + l4]; y = c1 * m[now + r1] + c2 * m[now + r2] + c3 * m[now + r3] + c4 * m[now + r4]
+            old = m[now + b1l]; x -= a1 * old; m[now + p1l] = x; x = x * a1 + old; old = m[now + b1r]; y -= a1 * old; m[now + p1r] = y; y = y * a1 + old
+            old = m[now + b2l]; x -= a2 * old; m[now + p2l] = x; outl.append(x * a2 + old); old = m[now + b2r]; y -= a2 * old; m[now + p2r] = y; outr.append(y * a2 + old); now += 1
+            if now == n: now = 0
+        self.now = now; return outl, outr
 
     def run(self, left, right):
-        np = self.np; ins = [np.concatenate((b, x)) for b, x in zip(self.before, (left, right))]; n = len(left); self.before = [x[len(x) - 38:] for x in ins]; first = self.odd % 2; low = [np.convolve(x, self.half, 'valid')[first::2] for x in ins]; made = [[], []]
-        for at in range(0, len(low[0]), self.longest):
-            for side, y in zip(made, self.stretch(low[0][at:at + self.longest], low[1][at:at + self.longest])): side.append(y)
+        np = self.np; ins = [np.concatenate((b, x)) for b, x in zip(self.before, (left, right))]; n = len(left); self.before = [x[len(x) - 38:] for x in ins]; first = self.odd % 2; low = [np.convolve(x, self.half, 'valid')[first::2].tolist() for x in ins]; made = self.stretch(*low)
         outs = []
         for i in (0, 1):
-            mid = np.zeros(n); mid[first::2] = 2 * np.concatenate(made[i]) if made[i] else 0; x = np.concatenate((self.after[i], mid)); self.after[i] = x[len(x) - 38:]; outs.append(np.convolve(x, self.half, 'valid'))
+            mid = np.zeros(n); mid[first::2] = made[i]; mid *= 2; x = np.concatenate((self.after[i], mid)); self.after[i] = x[len(x) - 38:]; outs.append(np.convolve(x, self.half, 'valid'))
         self.odd = (self.odd + n) % 2; return outs
 
 
@@ -349,7 +378,14 @@ def test(say=print):
     for a, v in ((0x1F801D80, 0x3FFF), (0x1F801D82, 0x3FFF), (0x1F801C00, 0x3FFF), (0x1F801C02, 0x1FFF), (0x1F801C04, 0x1000), (0x1F801C06, 0x1010 // 8), (0x1F801C08, 0x000F), (0x1F801C0A, 0x1FC0), (0x1F801D88, 1)): s.write(a, v)
     a = s.run(2800); tops = [i for i in range(1, len(a)) if a[i - 1][0] <= 0 < a[i][0]]; gaps = {tops[i] - tops[i - 1] for i in range(3, len(tops))}; loud = max(x for x, _y in a[1000:]), max(y for _x, y in a[1000:])
     s.write(0x1F801C0A, 0x1FC0 | 5); s.write(0x1F801D8C, 1); b = s.run(4000); end = next((i for i in range(len(b)) if all(p == (0, 0) for p in b[i:])), None)
-    checks = {'the wave comes round every 28 samples at 44,100 a second': gaps == {28}, 'left is twice as loud as right': abs(loud[0] - 2 * loud[1]) <= 3 and 20000 < loud[0] < 32768,
+    rooms = {}
+    for kind, row in {'large room': (0xE3, 0xA9, 0x6F60, 0x4FA8, 0xBCE0, 0x4510, 0xBEF0, 0xA680, 0x5680, 0x52C0, 0xDFB, 0xB58, 0xD09, 0xA3C, 0xBD9, 0x973, 0xB59, 0x8DA, 0x8D9, 0x5E9, 0x7EC, 0x4B0, 0x6EF, 0x3D2, 0x5EA, 0x31D, 0x31C, 0x238, 0x154, 0xAA, 0x8000, 0x8000)}.items():
+        e = Spu(True); e.load(0x1010, bytes([0, 0, 0x77] + 13 * [0]) + bytes([0, 1] + 14 * [0]))                                # one block that knocks, then silence
+        for a, v in ((0x1F801D80, 0x3FFF), (0x1F801D82, 0x3FFF), (0x1F801D84, 0x2800), (0x1F801D86, 0x2800), (0x1F801DA2, 0xF204), (0x1F801DAA, 0xC080), (0x1F801D98, 1), (0x1F801C00, 0x3FFF), (0x1F801C02, 0x3FFF), (0x1F801C04, 0x1000), (0x1F801C06, 0x1010 // 8), (0x1F801C08, 0x000F), (0x1F801C0A, 0x1FC0),
+                     *((0x1F801DC0 + 2 * i, v) for i, v in enumerate(row)), (0x1F801D88, 1)): e.write(a, v)
+        out = [abs(p[0]) for _ in range(300) for p in e.run(441)]; first = next(i for i in range(200, len(out)) if out[i] > 2); wait = min(row[a] - row[b] for a in (10, 11, 18, 19) for b in (12, 13, 14, 15, 20, 21, 22, 23) if row[a] > row[b] and a % 2 == b % 2) * 8      # from a wall to the nearest tap behind it, in steps of 4 samples at 22,050 a second
+        parts = [max(out[i:i + 22050]) for i in range(first, len(out) - 22050, 22050)]; rooms[kind] = 0 <= first - wait < 60 and parts[0] > 4 * parts[1] > 0 and parts[-1] < 3
+    checks = {'the echo of a knock comes when the nearest tap says and dies away': all(rooms.values()), 'the wave comes round every 28 samples at 44,100 a second': gaps == {28}, 'left is twice as loud as right': abs(loud[0] - 2 * loud[1]) <= 3 and 20000 < loud[0] < 32768,
               'a voice let go falls silent': end is not None and 0 < end < 4000 and s.voices[0].env.phase == 'off', 'the curve makes a whole': all(abs(CURVE[255 - f] + CURVE[511 - f] + CURVE[256 + f] + CURVE[f] - 1) < 1e-9 for f in range(256))}
     try: checks['the quick chip and the plain one give the same samples'] = same()
     except ImportError: say('--  the quick chip: no numpy on this machine')

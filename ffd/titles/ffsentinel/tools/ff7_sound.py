@@ -153,7 +153,7 @@ class Song(Tracks):
     """'AKAO', number, length, kind of reverb, when it was made (six bytes in decimal), channels as bits, a place for each channel counted from behind itself."""
     def __init__(self, b, at=0):
         if b[at:at + 4] != b'AKAO': raise ValueError('no song at %X' % at)
-        self.number, self.length, self.reverb = struct.unpack_from('<3H', b, at + 4); self.made = b[at + 10:at + 16]; b = b[at + 16:at + 16 + self.length]; self.mask = u32(b, 0); starts = {}; p = 4
+        self.number, self.length, self.reverb = struct.unpack_from('<3H', b, at + 4); self.made = b[at + 10:at + 16]; self.whole = bytes(b[at:at + 16 + self.length]); b = b[at + 16:at + 16 + self.length]; self.mask = u32(b, 0); starts = {}; p = 4
         for c in range(24):
             if self.mask >> c & 1: starts[c] = p + 2 + u16(b, p); p += 2
         super().__init__(b, starts, 'song %d' % self.number); self.head = p
@@ -238,15 +238,73 @@ class Sound:
         return self.g.kept('songs', find_all)
 
 
+def numbered(g):
+    """{number a song calls itself: the first Song of the disc with it} (39 and 45 come in two states)."""
+    def make():
+        out = {}
+        for (n, _h), (song, _places) in Sound(g).songs().items(): out.setdefault(n, song)
+        return out
+    return g.kept('songs by number', make)
+
+
+def song_numbers(g): return sorted(numbered(g))
+
+
+def turns(song):
+    """{place behind a C8, where a repeat begins: how far its counter matters}, counted from the song's first byte behind its head: to the end when C9 closes it, not at all when CA does unless F0 or F1 leaves it at a number."""
+    seen, _drums = song.walk(); out = {}
+    for at in (p for p, c in seen.items() if c == 0xC8):
+        p, deep, far = at + 1, 0, 0
+        while p in seen and sort(seen[p]) != 'end':
+            c = seen[p]
+            if c == 0xC8: deep += 1
+            elif deep: deep -= c in (0xC9, 0xCA)
+            elif c == 0xC9: far = 0x10000; break
+            elif c == 0xCA: break
+            elif c in (0xF0, 0xF1): far = max(far, song.b[p + 1] + 1)
+            p += 1 + (COMMANDS[c][0] if sort(c) == 'command' else 0)
+        out[at + 1] = far
+    return out
+
+
 class Driver:
     """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py): what comes out is what its commands, envelopes,
-    slides and times make, not a description of them. Without the chip's echo."""
+    slides and times make, not a description of them. Sounds without the chip's echo; a `chip` that has one gets it from the game's own routines, for whole
+    songs (`tools/psx_songs.py`: `begin`, `step`, `state`); the memory it empties (800388E8) is the chip's own here."""
+    SONG, TRACKS, LONG, AT = 0x8009A108, 0x80096608, 0x108, 0x80180000         # which channels play, what the program keeps of each; where a song is put here
     STEP = 44100 * 0x43D1 / 4233600                                             # samples between two steps of the program: root counter 2 counts 43D1h eighths of the clock
 
-    def __init__(self, g):
-        self.m = m = r3000.Machine(); m.load(0x80010000, g.main); m.r[28] = 0x80062D44; self.chip = spu.Spu(); m.io = self.chip.io; b = g.read('SOUND/INSTR.ALL')
+    BATTLE = 8, 'FIELD/4SBWY_1.DAT'                                              # the song 280 of 343 orders of the fields give their battles (command F6), and a field that has it
+
+    def __init__(self, g, chip=None, battle=False):
+        """``battle``: a chip with the echo that song 8 leaves behind; the song itself is stopped."""
+        chip = chip or (spu.quick(True) if battle else None); self.g = g; self.m = m = r3000.Machine(); m.load(0x80010000, g.main); m.r[28] = 0x80062D44; self.chip = chip or spu.Spu(); m.io = self.chip.io; m.hooks[0x800388E8] = lambda m: 0; b = g.read('SOUND/INSTR.ALL')
         self.chip.load(u32(b, 0), b[16:16 + u32(b, 4)]); m.write(0x80075F28, g.read('SOUND/INSTR.DAT')); m.write(0x80089580, g.read('SOUND/EFFECT.ALL'))      # as 8002988C leaves them
         gp = m.at(0x80062D44); m.w[gp + 0x230 >> 2] = 0x80089580; m.w[gp + 0x240 >> 2] = 0x8008A580; m.call(0x800294BC)
+        if battle: self.room()
+
+    def room(self):
+        """The echo is a matter of the song that plays: its kind stands in the song's head (80029AF0), how loud it is in a command (A8h and on). So the battles' song begins and is stopped."""
+        number, field = self.BATTLE; b = F.lzs(self.g.read(field)); at = b.find(b'AKAO' + struct.pack('<H', number)); self.m.write(self.AT, b[at:at + 16 + u16(b, at + 6)]); self.ask(0x10, self.AT)
+        for _ in range(45): self.step()
+        self.ask(0xF0)
+        for _ in range(20): self.step()
+
+    def begin(self, n):
+        """The song that calls itself n, as a field begins it (request 10h of 8002DA7C), as loud as can be (C0h)."""
+        song = numbered(self.g)[n]; m = self.m; m.write(self.AT, song.whole); self.far = turns(song); self.ask(0x10, self.AT); self.ask(0xC0, 0x7F); self.step()                 # requests are answered at the next step
+
+    def ask(self, what, *values):
+        m = self.m; m.h[m.at(0x8009A000) >> 1] = what
+        for k, v in enumerate(values): m.w[m.at(0x8009A004 + 4 * k) >> 2] = v
+        m.call(0x8002DA7C)
+
+    def step(self): self.m.call(0x800308D4)
+
+    def state(self):
+        """Where the song's channels stand, None once all have ended (800308D4 counts their rests, two bytes in one halfword; 80033224, 80033264 and 80033420 their repeats)."""
+        import psx_songs
+        return psx_songs.where(self.m, self.m.w[self.m.at(self.SONG) >> 2], self.TRACKS, self.LONG, (0x56,), 0xB8, 0xBA, self.AT + 16, self.far)
 
     def effect(self, number, longest=6.0):
         """[(left, right)] at 44,100 a second of a sound, from its first sample to its last that is heard."""

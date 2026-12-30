@@ -17,6 +17,7 @@ import ff9_battle as Z
 import ff9_psx as X
 import ff9_tables as Q
 from psx_console import M, Console, Pause, Shelf, Refused, png, serve
+from psx_voice import save
 
 CHARACTERS = ('Zidane', 'Vivi', 'Garnet', 'Steiner', 'Freya', 'Quina', 'Eiko', 'Amarant', 'Beatrix')
 #: kind -> {command of the battle: the character who gives it here}; their actions are in `command_lists` | HIGH: tables `commands`, `command_sets`, `trance_sets`
@@ -38,6 +39,7 @@ class Stage(Console):
         self.reads, self.sounds, self.told, self.lives = [], [], [], {}; self.disc = disc_for(g, battle); m.io = self._chips
         m.load(0x80010000, self.disc.program()); m.r[28] = 0x80070514; sector = self.disc.start; m.write(0x80066660, struct.pack('<2h', 1024, 512))      # how large the chip's picture is: written by ResetGraph, asked for by SetDrawArea and SetDrawEnv (80014378)
         H[0x80022AC4] = lambda m: sector; H[0x8001E3C0] = lambda m: int(b'SLUS_012' in m.bytes(m.r[5], 24)); H[0x800230B8] = self._request; H[0x8005C8BC] = self._sound
+        self.listen({0x800553EC: 0x2000, 0x8005546C: 0, 0x8005553C: 0, 0x80055D80: 'bank', 0x80055DF4: 0, 0x80055E14: 'size', 0x80056048: 'bank'})
         H[0x80015C58] = self._vsync; H[0x80015F38] = self._each_blank; H[0x800137C8] = self._list_and_place; H[0x80064738] = self._windows; H[0x80064644] = lambda m: 0; H[0x800646D8] = lambda m: 0; H[0x80064864] = lambda m: 0
         m.call(0x80016BB8); m.call(0x80016A28); m.call(0x8001CB78)                                                    # the geometry unit, the picture memory, the places of the game's state
         for a in (0x8001CB08, 0x8001D268): m.call(a, limit=1 << 28)                                                   # the lists of the disc, what is always needed
@@ -46,7 +48,8 @@ class Stage(Console):
         for f, n, a, b in ((Z.BATTLES, battle, 0x7FC, 0x804), (6, Z.ground_of(self.disc, battle), 0x800, 0x808)): first, many, _s = self.disc.folders[f].get(n) or self._gone(f, n); m._put(T + a, 4, first); m._put(T + b, 4, many)
         m._put(T + 0xE, 2, battle); m.call(0x80012900, BATTLE, limit=1 << 28); H[0x800C1184] = lambda m: 2             # neither side takes the other by surprise
         m._put(T + 0x848, 1, group)                                                                                   # which of the battle's groups comes (800C9600; -1: by chance)
-        if ready: self.begin(); self.nourish(hardy)
+        self.begun = []
+        if ready: self.begin(); self.nourish(hardy); self.begun, self.calls = self.calls, []
 
     def _gone(self, folder, number): raise ValueError('the ground of this battle (file %d/%d) is on another disc' % (folder, number))
 
@@ -128,8 +131,8 @@ class Stage(Console):
         for _ in range(50): self.step()                                                                               # until the word "Back attack!" would be gone
 
     def nourish(self, hardy=True):
-        """HP and MP that no show ends the battle and every order can be paid."""
-        m = self.m
+        """HP and MP that no show ends the battle and every order can be paid; 99 of every item, since an order for one that is not in the bag is passed over without a word (a new game's bag is empty)."""
+        m = self.m; m.write(m._get(m._get(0x8006794C, 4) + 0x1C, 4) + 0x574, bytes(b for i in range(255) for b in (i, 99)) + b'\0\0')
         for i, a in self.fighters().items():
             most = m._get(a + 0x24, 4)
             if i < 4: m.write(most, struct.pack('<2H', 9999, 999)); m.write(a + 0x28, struct.pack('<2H', 9999, 999))
@@ -210,7 +213,7 @@ def giver(g, kind, number):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1))
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.calls.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1))
     if kind == 'opponents': command = 0x2F
     else:
         command, who = giver(stage.disc, kind, number)
@@ -224,9 +227,9 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc', nargs='+'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=67); A('--group', type=int, default=0)
     A('--party', default='0,1,2,3'); A('--user', type=int); A('--at', default='4', help='0 to 3 the party, 4 to 7 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS))
-    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--windows', '--menu', dest='menu', action='store_true', help='with names, HP, MP and bars'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true')
+    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--windows', '--menu', dest='menu', action='store_true', help='with names, HP, MP and bars'); A('--wav', help='with --order: a file for its sounds (outside Git)'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true')
     a = ap.parse_args(); g = X.Game(a.disc) if len(a.disc) > 1 else X.Disc(a.disc[0])
-    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc])); return
+    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc]), voice=['ff9', *a.disc]); return
     party = [int(x) for x in a.party.split(',')]; at = [int(x) for x in a.at.split(',')]; stages = {}
     def stage(kind, number):
         """A battle in which the one who gives the order stands, and his place."""
@@ -236,10 +239,13 @@ def main():
     if a.order:
         if a.out: os.makedirs(a.out, exist_ok=True)
         f = 0; s, k, user = stage(a.order[0], int(a.order[1], 0))
+        first = 0
         for f, _s in run(s, k, a.order[0], int(a.order[1], 0), user, at, (lambda f: f % a.every == 0) if a.out else None, a.limit):
+            first = first or s.clock
             for w in s.tell(): print('%4d  %s' % (f, w))
             if a.out and f % a.every == 0: png(os.path.join(a.out, '%04d.png' % f), *s.rows())
         print('%d pictures' % f)
+        if a.wav: save(a.wav, ['ff9', *a.disc], s, first)
     for n, name in names(g, a.sweep, a.battle).items() if a.sweep else ():
         t = time.time(); f = 0
         try:
@@ -252,12 +258,13 @@ def main():
 
 
 def check(g):
-    """A few orders, each of which must end, read a show and take HP from the one it is aimed at."""
+    """A few orders, each of which must end, read a show and take HP from the one it is aimed at; an item is taken out of the bag."""
     ok = True; s = Stage(g); k = s.state()
-    for kind, n, user, at in (('black magic', 25, 1, 4), ('attack', 1, 0, 4), ('opponents', 0, 4, 1)):
+    for kind, n, user, at in (('black magic', 25, 1, 4), ('attack', 1, 0, 4), ('opponents', 0, 4, 1), ('throw', 1, 0, 4), ('items', 236, 0, 0)):
         s.restore(k); hp = lambda: s.m._get(s.fighters()[at] + 0x28, 2); before = hp(); f = 0
         for f, _s in run(s, k, kind, n, user, [at]): pass
-        read = [q for _f, q, _n in s.reads]; good = 20 < f < 2999 and hp() < before and (bool(read) or kind != 'black magic'); ok &= good
+        read = [q for _f, q, _n in s.reads]; bag = s.m._get(s.m._get(0x8006794C, 4) + 0x1C, 4) + 0x575 + 2 * n if kind in ('items', 'throw') else None
+        good = 20 < f < 2999 and (hp() < before or kind == 'items') and (bool(read) or kind in ('attack', 'opponents')) and (bag is None or s.m._get(bag, 1) == 98); ok &= good
         print('%s %s %d: %d pictures, read %s, HP lost %d' % ('ok  ' if good else 'BAD ', kind, n, f, ' '.join(read), before - hp()))
     return ok
 

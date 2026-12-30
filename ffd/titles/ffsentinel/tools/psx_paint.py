@@ -72,6 +72,7 @@ class Recorder(Gpu):
             q = words[i:i + k]; i += k
             if len(q) < k: break
             if 0x20 <= c < 0x80:
+                if c == 0x60 and not self.mark & 2: self._wipes(q)
                 self.painted.add(self.area)
                 if c & 0xE4 == 0x24: self.page = self.page & ~0x9FF | q[4 if not c & 16 else 5] >> 16 & 0x9FF; uv = q[2::3 if c & 16 else 2]; u = [a & 255 for a in uv]; v = [a >> 8 & 255 for a in uv]; self._dots(min(u), max(u), min(v), max(v)) if self.sheets else None
                 elif c & 0xE4 == 0x64 and self.sheets: u, v = q[2] & 255, q[2] >> 8 & 255; e = q[3] if c >> 3 & 3 == 0 else 0x100010; self._dots(u, u + (e & 1023), v, v + (e >> 16 & 511))
@@ -89,6 +90,11 @@ class Recorder(Gpu):
                 if len(b) >= 2 * wide * high: Gpu.put(self, x, y, wide, high, b)
             elif c not in (0, 1): self.unknown += 1
         self.known = self.settings()
+
+    def _wipes(self, q):
+        """A plain rectangle over the whole area makes a clean sheet too."""
+        x0, y0, x1, y1 = self.area; x, y = s11(q[1]) + self.offset[0], s11(q[1] >> 16) + self.offset[1]; box = x, y, q[2] & 1023, q[2] >> 16 & 511
+        if covers(box, (x0, y0, x1 - x0 + 1, y1 - y0 + 1)): self.wiped.append(box)
 
     def _dots(self, u0, u1, v0, v1):
         """A polygon or rectangle takes its dots from the present page: remembered when that page lies over a sheet."""

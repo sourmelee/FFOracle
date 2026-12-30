@@ -139,23 +139,66 @@ class Sounds:
         return out
 
 
+def turns(song):
+    """{place behind a C8, where a repeat begins: how far its counter matters}: to the end when C9 closes it (so many times), not at all when CA does (for ever) unless a command inside leaves it at a number (FE08, FE09)."""
+    out = {}
+    for events, _end in song.tracks:
+        for i, (at, c, _v) in enumerate(events):
+            if c != 0xC8: continue
+            deep = far = 0
+            for _at, d, v in events[i + 1:]:
+                if d == 0xC8: deep += 1
+                elif deep: deep -= d in (0xC9, 0xCA)
+                elif d == 0xC9: far = 0x10000; break
+                elif d == 0xCA: break
+                elif d in (0xFE08, 0xFE09): far = max(far, v[0] + 1)
+            out[at + 1] = far
+    return out
+
+
+def song_numbers(_disc):
+    """The numbers command 0B5 of a field can give; 45 is silence."""
+    return range(SONGS)
+
+
 class Driver:
     """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py), as `ff7_sound.Driver` does for VII: what comes out is what its commands, envelopes and times make. Without the
-    chip's echo. The program is begun as 80011BA8 begins it: `root/27` (the 146 sounds) at 80067468, `root/28` and `root/29` (the waves always there) into the chip; its step is 8001AD60, called by root counter 2."""
+    chip's echo for sounds; a `chip` that has one (`spu_fast.chip(echo=True)`) gets it from the game's own routines, by the kind each song names (its halfword 8) and as deep as its command FE02 says, for whole songs
+    (`tools/psx_songs.py`: `begin`, `step`, `state`). The program is begun as 80011BA8 begins it: `root/27` (the 146 sounds) at 80067468, `root/28` and `root/29` (the waves always there) into the chip; its step is 8001AD60, called by root counter 2."""
     STEP = 44100 * 0x44E8 / 4233600                                             # samples between two steps: the counter counts 44E8h eighths of the clock (80014C30)
     SOUNDS, WAVES = 0x80067468, 0x801B0000
+    PLACE, SONG, TRACKS, LONG = 0x8005F388, 0x80073D70, 0x80070D60, 0x110                 # where a song is put (80037E14: the first of two places), what the program keeps of it, its tracks
 
-    def __init__(self, disc):
+    ECHO = 0x2800                                                                # how loud song 5 makes the echo, and 49 others of the 98
+
+    def __init__(self, disc, chip=None, battle=False):
+        """``battle``: a chip with the echo as a battle's song sets it."""
         import r3000
         import spu
-        self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); m.r[28] = 0x8005EC24; self.chip = chip = spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks
+        chip = chip or (spu.quick(True) if battle else None)
+        self.disc = disc; self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); m.r[28] = 0x8005EC24; self.chip = chip = chip or spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks
         for a in (0x8003D23C, 0x8003DEC4, 0x8003E464, 0x8003E154, 0x8003E2D4, 0x8003DF74, 0x80014834, 0x8001A198, 0x80047460, 0x80042634): H[a] = lambda m: 0      # the library of the chip: its beginning, waiting, echo; counters that stand still
         for a in (0x800473C4, 0x80047498, 0x80047204, 0x80047244, 0x80047254): H[a] = lambda m: 1                                                              # events and the counter: said to be there
+        if chip.echo: del H[0x8003DF74], H[0x8001A198]; H[0x8003EB84] = lambda m: 0                                                                         # the echo: on and off, its kind; the memory it empties is the chip's own here
         def begin(m): self.at = m.r[4]; return 0
         def send(m): chip.load(self.at, m.bytes(m.r[4], m.r[5])); m.w[m.at(0x80074ED4) >> 2] = 0; return 0
         H[0x8003E404], H[0x800147A8] = begin, send
         m.call(0x80012CC8); m.write(self.SOUNDS, disc.read('root/27')); m.call(0x80012D08, self.SOUNDS)
         for name in ('root/28', 'root/29'): m.write(self.WAVES, disc.read(name)); m.call(0x80013A5C, self.WAVES, 1)
+        if battle: m._put(m._get(0x80074F08, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80077290, 4, m._get(0x80077290, 4) | 0x80)                              # a song sets it so: 80016884 hands it to the chip
+
+    def begin(self, n):
+        """Song n as a field begins it (commands 0B5 and 0B4): its waves into the chip (80037E60 calls 80013EE4), the song, 80012EAC, as loud as can be (80013710)."""
+        b = self.disc.read('root/%d' % (FIRST_SONG + n)); _two, song, size, waves, _bytes = struct.unpack_from('<5I', b); m = self.m
+        if b[waves:waves + 4] == b'AKAO': m.write(self.WAVES, b[waves:]); m.call(0x80013EE4, self.WAVES, 1)
+        self.far = turns(Song(b[song:song + size])); m.write(self.PLACE, b[song:song + size]); m.call(0x80012EAC, self.PLACE); m.call(0x80013710, 0, 0x7F)
+
+    def step(self): self.m.call(0x8001AD60)
+
+    def state(self):
+        """Where the song's tracks stand, None once all have ended (8001AA28 counts their rests, 8001D7EC, 8001D83C and 8001D9B8 their repeats)."""
+        import psx_songs
+        return psx_songs.where(self.m, self.m.w[self.m.at(self.SONG + 4) >> 2], self.TRACKS, self.LONG, (0x62, 0x64), 0xD4, 0x70, self.PLACE, self.far)
 
     def effect(self, number, longest=6.0):
         """[(left, right)] at 44,100 a second of a sound of the game, as 8001313C plays it for the menus, from its first sample to its last that is heard."""

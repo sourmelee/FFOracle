@@ -113,6 +113,11 @@ def song_of(disc, number):
     song = found[SONG][number]; bank, = struct.unpack_from('<I', song, 20); return song, next(v for v in found[WAVES].values() if struct.unpack_from('<I', v, 4)[0] == bank)
 
 
+def song_numbers(disc):
+    """The songs of folder 9 on this disc."""
+    return sorted({k for _f, _n, k, _v in things(disc, SONG, (SONGS,))})
+
+
 class Sounds:
     def __init__(self, disc): self.disc = disc
     def songs(self): return {k: Song(v) for _f, _n, k, v in things(self.disc, SONG, (SONGS, 1))}
@@ -127,17 +132,23 @@ class Driver:
     1/10010) go where they say (80056700); its step is 8005D6BC, called by root counter 2. A song is begun by 80055290 with the place where it stands."""
     STEP = 44100 * 0x44E8 / 4233600                                                                     # samples between two steps: the counter counts 44E8h eighths of the clock (80056B18)
     MENUS, WAVES_OF_MENUS, AT = (1, 10010), 132, 0x80180000
+    SONG, TRACKS, LONG_ONE = 0x8007F858, 0x8007BD48, 0x134                                                # what the program keeps of the song that plays, its tracks
 
-    def __init__(self, disc, echo=False):
+    ECHO = 0x2800                                                                                       # how loud song 0 makes the echo, and most others
+
+    def __init__(self, disc, echo=False, chip=None, battle=False):
+        """``battle``: a chip with the echo as a battle's song sets it."""
         import r3000
         import spu
-        self.disc = disc; self.echo = echo
-        self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.r[28] = 0x80070514; self.chip = chip = spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks; files = disc.archive(*self.MENUS); self.sounds = files.of(SOUND)
+        chip = chip or (spu.quick(True) if battle else None)
+        self.disc = disc; echo = echo or bool(chip and chip.echo); self.echo = echo
+        self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.r[28] = 0x80070514; self.chip = chip = chip or spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks; files = disc.archive(*self.MENUS); self.sounds = files.of(SOUND)
         def begin(m): self.at = m.r[4]; return 0
         def send(m): chip.load(self.at, m.bytes(m.r[4], m.r[5])); self.at += m.r[5]; return 0
         H[0x8005652C], H[0x80056644] = begin, send
         for a in (0x800566D0, 0x80056CBC, 0x80056CCC, 0x80056E8C, 0x80056FCC, 0x80016ED0, *((0x800185A0,) if echo else (0x8005C86C, 0x80056DBC))): H[a] = lambda m: 0   # waiting for the chip, the counter's event, emptying the echo's memory; or the echo altogether
         m.call(0x8005681C); m.write(self.AT, files.of(WAVES)[self.WAVES_OF_MENUS]); m.call(0x80056700, self.AT, 1)
+        if battle: m._put(m._get(0x80080A10, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80083160, 4, m._get(0x80083160, 4) | 0x80)      # a song sets it so: 80058D9C hands it to the chip
 
     def effect(self, number, longest=6.0):
         """[(left, right)] at 44,100 a second of a sound of the menus, asked for as 8002F488 does (in the middle, as loud as can be), from its first sample to its last that is heard."""
@@ -152,6 +163,17 @@ class Driver:
         import spu_song
         m = self.m; song, waves = song_of(self.disc, number); m.write(self.AT, waves); m.call(0x80056700, self.AT, 1); tape = spu_song.record(m, self.chip, lambda: m.call(0x8005D6BC), self.STEP, self.echo)
         m.write(self.AT, song); m.call(0x80055290, self.AT); return tape
+
+    def begin(self, number):
+        """Song `number`, as loud as it can be, for `psx_songs.py`, which finds its round from where its tracks stand (`state`)."""
+        m = self.m; song, waves = song_of(self.disc, number); m.write(self.AT, waves); m.call(0x80056700, self.AT, 1); self.far = E.turns(Song(song)); m.write(self.AT, song); m.call(0x80055290, self.AT); m.call(0x800559C8, 0, 0x7F)
+
+    def step(self): self.m.call(0x8005D6BC)
+
+    def state(self):
+        """Where the song's tracks stand, None once all have ended (8005D384 counts their rests, 800602A4, 800602F4 and 80060470 their repeats)."""
+        import psx_songs
+        return psx_songs.where(self.m, self.m.w[self.m.at(self.SONG + 4) >> 2], self.TRACKS, self.LONG_ONE, (0x96, 0x98), 0xF4, 0xA2, self.AT, self.far)
 
     def song(self, number):
         """`spu_song.Song` of song `number` (file 9/number), as loud as it can be: its samples and where it comes round."""

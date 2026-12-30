@@ -16,6 +16,7 @@ import ff8_monsters as M
 import ff8_psx as E
 import ff8_tables as T
 from psx_console import Console, Pause, Shelf, Refused, png, serve
+from psx_voice import save
 
 #: kind -> (command of the order, table of the kernel with the names, first and last number)
 KINDS = {'magic': (2, 'magic', 1, 56), 'GFs': (0xFE, 'gfs', 0, 15), 'items': (4, 'items', 1, 32), 'attack': (1, 'commands', 1, 1), 'blue magic': (15, 'blue_magic', 0, 15), 'commands': (None, 'commands', 23, 34), 'limits': (None, None, 0, 0), 'opponents': (8, None, 0, 15)}
@@ -38,6 +39,7 @@ class Stage(Console):
         m.load(0x80010000, g.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); m.r[28] = 0x8005EC24
         H[0x80038760] = self._read; H[0x800393C8] = self._poll; H[0x80042634] = self._vsync; H[0x8004D4F0] = self._register; H[0x8004D268] = self._over; H[0x80049A14] = self._area
         H[0x8001302C] = lambda m: self._sound('sound %d' % m.r[4]); H[0x8001307C] = lambda m: self._sound('sound of the show')
+        self.listen({0x8001302C: 0, 0x8001307C: 0x2000, 0x8001313C: 0, 0x80014034: 'bank', 0x80014094: 'bank', 0x80014400: 'set', 0x80013A5C: 'bank', 0x80014348: 0, 0x80014368: 0, 0x800144E4: 0, 0x80013300: 0, 0x8001336C: 0})
         H[0x80026EC4] = self._opened; H[0x80026F14] = lambda m: self.threads.pop(m.r[4], None) and 0; H[0x80026FE0] = self._change
         for a in (0x80011E18, 0x80011BA8, 0x80011D0C, 0x80011B60, 0x80011D3C): m.call(a, limit=1 << 28)              # list of files, letters, pictures of windows
         m.write(0x80078E00, g.read('root/128')); m.write(0x800773C8, g.read('root/22')); m.write(0x800780B0, bytes((self.party + (255,) * 4)[:4]))      # the kernel, and a new game; who is shown
@@ -49,7 +51,8 @@ class Stage(Console):
         for slot, r in enumerate(self.records): m.call(0x80022E08, r, slot); m.call(0x800231E0, r, slot)          # what a character is worth: ff8_junction.py
         m._put(0x80082C08, 2, battle); m._put(0x8005F158, 1, 3); m.call(0x80023D60, 0, limit=1 << 28); m._put(0x8005F146, 1, 0); self.threads.clear()      # the whirl before a battle is passed over
         m.write(0x80098000, bytes(0xA4000)); m.load(0x80098000, g.read('root/25')); H[0x800D0714] = self._flip; H[0x8009B690] = self._poll; self.live = True; self._begun = False
-        if ready: self.begin(); self.nourish(hardy)
+        self.begun = []
+        if ready: self.begin(); self.nourish(hardy); self.begun, self.calls = self.calls, []
 
     # -- hooks ----------------------------------------------------------------------------------------------------------------------------------
     def _chips(self, address, size, value=None):
@@ -224,7 +227,7 @@ def names(g, kind, battle=15):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1)); command = KINDS[kind][0]; fifth = 0
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.calls.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1)); command = KINDS[kind][0]; fifth = 0
     if kind == 'limits': stage.press(number); _who, command, number, fifth, _t, _r = LIMITS[number]
     elif command is None: command, number = number, 0
     if kind == 'magic': stage.stock(user, number); limit = min(limit, 300) if number == 50 else limit                     # Scan turns the one it looks at until the player presses a button
@@ -237,16 +240,19 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc', nargs='+'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=15); A('--party', default='0,1,2')
     A('--user', type=int, default=0); A('--at', default='3', help='0 to 2 the party, 3 to 6 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS)); A('--mortal', action='store_true', help='leave everybody the HP that he has')
-    A('--windows', action='store_true', help='with names, HP and numbers of damage'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true'); a = ap.parse_args(); g = E.Disc(a.disc[0])
-    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc])); return
+    A('--windows', action='store_true', help='with names, HP and numbers of damage'); A('--wav', help='with --order: a file for its sounds (outside Git)'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true'); a = ap.parse_args(); g = E.Disc(a.disc[0])
+    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc]), voice=['ff8', *a.disc]); return
     party = [int(x) for x in a.party.split(',')]; s = Stage(g, a.battle, party, hardy=not a.mortal); k = s.state(); s.menu = a.windows; at = [int(x) for x in a.at.split(',')]
     if a.order:
         if a.out: os.makedirs(a.out, exist_ok=True)
         f = 0
+        first = 0
         for f, _s in run(s, k, a.order[0], int(a.order[1], 0), a.user, at, (lambda f: f % a.every == 0) if a.out else None, a.limit):
+            first = first or s.clock
             for w in s.tell(): print('%4d  %s' % (f, w))
             if a.out and f % a.every == 0: png(os.path.join(a.out, '%04d.png' % f), *s.rows())
         print('%d pictures' % f)
+        if a.wav: save(a.wav, ['ff8', *a.disc], s, first)
     for n, name in names(g, a.sweep, a.battle).items() if a.sweep else ():
         t = time.time(); f = 0
         try:

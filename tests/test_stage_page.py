@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
+import wave
 import zlib
 from pathlib import Path
 from unittest import mock
@@ -43,6 +44,8 @@ class MadeUp:
             if i == 3:
                 yield b"S", i, 8, 0, 0, b"Goblin loses 5 HP"
             yield b"P", i, 4 * (i - 1), 4, 2, zlib.compress(bytes((40 * i, 0, 0)) * 8)
+        if self.asked[-1].get("sound"):
+            yield b"W", 0, 0, 8000, 2, bytes(range(256)) * 32                                            # a quarter of a second
         yield b"E", 5, 0, 0, 0, b"{}"
 
     def close(self):
@@ -158,6 +161,58 @@ class PageTests(unittest.TestCase):
         self.assertIn("5 pictures, 0.3 s", tab._describe(True))
 
 
+    def test_the_sound_begins_where_the_picture_stands(self):
+        class Tab(stage_page.StagePage):
+            def _find(self, edition):
+                return type("Game", (), {"path": "made-up.chd"})
+
+            def shows_of(self, game):
+                return Few()
+
+        class Out:
+            words, playing = [], False
+
+            def __init__(self):
+                self.heard = []
+
+            def play(self, pcm, rate, channels, seconds):
+                self.playing = True
+                self.heard.append((len(pcm), rate, channels, round(seconds, 2)))
+
+            def stop(self):
+                self.playing = False
+            close = stop
+        with mock.patch.object(stage_page, "SoundOut", Out):
+            root, tab = page(self, Tab, FFData())
+        tab.on_data_change()
+        tab._open(tab._all_groups()["Magic"][0])
+        until(root, lambda: tab.out.heard, 5)
+        self.assertEqual(tab.out.heard[0][:3], (8192, 8000, 2))
+        until(root, lambda: len(tab.out.heard) > 1, 5)                                                       # the show begins anew, and so does its sound
+        self.assertEqual(tab.out.heard[1][3], 0)
+        tab._pause()
+        self.assertFalse(tab.out.playing)
+        tab.index = 3
+        tab.again.set(False)
+        tab._run()
+        self.assertEqual(tab.out.heard[-1][3], round(3 / tab.reel.rate, 2))
+        tab.speed.set("50 %")                                                                                # slower: without sound
+        tab._set_clock()
+        self.assertFalse(tab.out.playing)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(stage_page.filedialog, "asksaveasfilename", return_value=str(Path(folder) / "a.wav")):
+            tab.save_sound()
+            with wave.open(str(Path(folder) / "a.wav")) as sound:
+                self.assertEqual((sound.getnchannels(), sound.getframerate(), sound.getnframes()), (2, 8000, 2048))
+        asked = len(tab.shows.bench.asked)
+        tab.sound_box.invoke()                                                                               # off: nothing is made again
+        self.assertEqual((len(tab.shows.bench.asked), tab.out.playing), (asked, False))
+        tab._open(tab._all_groups()["Magic"][1])
+        until(root, lambda: tab.reel.done, 5)
+        self.assertNotIn("sound", tab.shows.bench.asked[-1])
+        tab.sound_box.invoke()                                                                               # on again: this show was made without
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual((tab.shows.bench.asked[-1]["sound"], tab.shows.bench.asked[-1]["number"]), (True, 2))
+
     def test_names_and_numbers_are_asked_for_where_the_bench_leaves_them_out(self):
         class Bare(Few):
             WINDOWS = True
@@ -191,23 +246,26 @@ class RetailTests(unittest.TestCase):
     @unittest.skipUnless(FF8, "set FF8_PSX_DISC to a disc of Final Fantasy VIII (.chd, USA)")
     def test_a_battle_that_has_begun_is_kept_and_goes_on_the_same(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, FFORACLE_GUI_CACHE=folder):
-            seen = []
+            seen, sounds = [], []
             for windows in (False, False, True):
                 bench = stage_page.Bench("ff8_stage", [FF8])
                 try:
-                    bench.ask({"battle": 15, "party": [0, 1, 2], "kind": "attack", "number": 1, "user": 0, "at": [3], "limit": 12, "windows": windows})
+                    bench.ask({"battle": 15, "party": [0, 1, 2], "kind": "attack", "number": 1, "user": 0, "at": [3], "limit": 40, "windows": windows, "sound": True})
                     pictures = []
                     for kind, n, _clock, _w, _h, data in bench.records():
                         self.assertNotEqual(kind, b"X", data)
                         if kind == b"P":
                             pictures.append(zlib.decompress(data))
+                        elif kind == b"W":
+                            sounds.append(data)
                         elif kind == b"E":
                             break
                     seen.append(pictures)
                 finally:
                     bench.close()
                 self.assertEqual(len(list((Path(folder) / "stages").iterdir())), 1)
-            self.assertEqual((len(seen[0]), seen[0] == seen[1]), (12, True))
+            self.assertEqual((len(seen[0]), seen[0] == seen[1]), (40, True))
+            self.assertEqual((sounds[0] == sounds[1] == sounds[2], len(sounds[0]) > 100000, max(sounds[0]) > 0), (True, True, True))
             below = 3 * 320 * 170                                                                                # names and HP stand below line 170
             self.assertTrue(all(a[below:] != b[below:] for a, b in zip(seen[0], seen[2])))
 
@@ -232,6 +290,11 @@ class RetailTests(unittest.TestCase):
         self.assertEqual((tab.reel.error, tab.reel.count), ("", 54))
         self.assertTrue(any("Goblin (4) loses" in words for _n, _who, words in tab.reel.steps))
         self.assertEqual(tab.reel.query["party"], [0, 1, 2, 3])
+        for group, number in (("Items", 236), ("Throw", 1)):                                                  # only what is in the bag is used
+            tab._open(next(e for e in groups[group] if e.number == number))
+            until(root, lambda: tab.reel.done, 110)
+            self.assertGreater(tab.reel.count, 60)
+            self.assertTrue(any(words.startswith("reads") for _n, _who, words in tab.reel.steps))
 
     @unittest.skipUnless(FF8, "set FF8_PSX_DISC to a disc of Final Fantasy VIII (.chd, USA)")
     def test_final_fantasy_viii(self):

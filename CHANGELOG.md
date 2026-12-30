@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **The battle shows of Final Fantasy VII, VIII and IX have their sounds.** Tick *Sound* under the picture in the Effect Player (on by itself): the disc's own sound program plays them, with the console's echo, in step with the pictures at 100 % speed.
+  *Save sound...* writes a WAV file. The song of the battle is left out. Nothing needs to be installed on Windows and macOS; Linux needs one of `pw-play`, `paplay`, `aplay` or `ffplay`.
+- **Names, HP and bars in the battle shows of Final Fantasy VII, VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
 - **Names, HP and bars in the battle shows of Final Fantasy VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
 - **Final Fantasy Dimensions as a game module: both parties.** `tools/ffd_module.py` writes a new table `parties` (the Warriors of Light and those of Darkness, who stands where and in which row when the first chapter has ended, followed through the game's
   own scripts), says that five fight and three go along, and names the provider `ffd-parties`: each party has its own bag, its own gil, and what it has learned together. **Build the module `ffd` again** to get them. `tools/ffd_module_vectors.py` also writes the
@@ -39,17 +42,15 @@ commit as the changelog entry.
   are seen now; they were missing. New in Advanced > Tool Runner: *Who stands on the maps of a game module*. **Build a module again** to give it its people. FFSentinel `d0f2870`.
 - **People and chests for Final Fantasy I, II and III (Famicom) as game modules**, too: 1,496 people in a new game; how fast they walk and how long they rest is read out of the three programs. FFSentinel `63a66f3`.
 
-### Fixed
-
-- **English of Final Fantasy III (Famicom) as a game module**: the builder takes the complete translation patch before the early partial one, and no longer shows Japanese lines that the partial one left in place as nonsense letters.
-
 ### Changed
 
 - **The battle shows of Final Fantasy VII, VIII and IX are made two to four times as fast**, at about the pace of the game on two cores: FFSentinel's bench translates longer pieces of the program, and several processes paint. A battle that has begun once
-  is kept in `data/cache/stages`, so a later show in it begins in under a second instead of 6 to 15. FFSentinel `ece6b94`.
+  is kept in `data/cache/stages`, so a later show in it begins in under a second instead of 6 to 15. FFSentinel `1e3344b`.
 
 ### Fixed
 
+- **English of Final Fantasy III (Famicom) as a game module**: the builder takes the complete translation patch before the early partial one, and no longer shows Japanese lines that the partial one left in place as nonsense letters.
+- **Final Fantasy IX: *Items* and *Throw* in the Effect Player showed nothing** in 0.71.0: the game passes over an order for something that is not in the bag, and the bench's bag was empty.
 - Final Fantasy VIII: shows that paint parts of the picture on a sheet of their own were incomplete, such as the splinters of spell 14.
 
 ## [0.71.0] - 2026-12-30
