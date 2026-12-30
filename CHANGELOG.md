@@ -25,7 +25,7 @@ commit as the changelog entry.
   original program's answers about the commands of magic, their lists, which spells can be cast, what a spell and a thing do outside battle (`menu_use_vectors.json`, 122 lines), and asks the reference (`ffd/menus/use.py`) about a module's own tables.
 - **Final Fantasy IX as a game module: people, chests and songs.** The eleven places of the module `ff9` have their ten chests, with what the game's own scripts give, drawn closed and opened; the moogle of the spring speaks, and the spring gives HP and MP back; eight songs play
   (forest, nest, cavern, Dali's underground, battle, won, lost, the way out of the forest), each as the game's own sound program plays it, with the console's echo, and coming round where the song does. The songs add some two minutes to a build. **Build the module `ff9` again**, now
-  from disc 1. New for every builder: a recipe may name `people`, `chests`, `chest_pictures` and `songs`. FFSentinel `291bb43`.
+  from disc 1. New for every builder: a recipe may name `people`, `chests`, `chest_pictures` and `songs`. FFSentinel `95bd670`.
 - **Final Fantasy IX as a game module: shops and synthesis.** The module `ff9` has the game's 38 shops with a name and a place each, after the scripts that open them (30 tables with 2,587 rows, new: `shop_names`), and names the rules that read them: buying, selling, and making a thing
   out of two others. FFSeraph's test program opens every shop from the cheat *Shops*. **Build the module `ff9` again** to get them. FFSentinel `9e08e60`.
 - **Final Fantasy VII as a game module brings what a battle shows** (`tools/ff7_module.py`): 29 monsters and eight grounds of battle out of your Record Keeper dump, by their names in the game (`monsters/`, `backdrops/`, the tables

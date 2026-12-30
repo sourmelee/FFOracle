@@ -70,6 +70,7 @@ def columns(schema, name):
 def schema(): return json.load(open(Q.SCHEMA, encoding='utf-8'))
 
 
+PLAIN = str.maketrans('\u2018\u2019\u201c\u201d', "''" + '""')     # the game's bent marks: the second core's font draws them as wide as a letter
 def table(name, cols, rows, src): return {'table': name, 'source': src, 'columns': cols, 'rows': rows}
 
 
@@ -103,6 +104,7 @@ def tables(disc, book=None, more=1):
         away = sorted({m['field'] for m in book['maps']} - set(disc.folders[4]))
         if away: raise ValueError('this disc does not hold the fields of the module (%s): give disc 1' % ', '.join(map(str, away)))
         out.update(dwellers(disc, book, src))
+    for t in out.values(): t['rows'] = [{k: v.translate(PLAIN) if isinstance(v, str) else v for k, v in r.items()} for r in t['rows']]
     return out
 
 
