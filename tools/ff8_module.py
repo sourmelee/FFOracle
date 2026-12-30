@@ -14,7 +14,7 @@ names read them (levels, weapons, GFs, Junction, the stocks of spells, what item
     FOLDER/module.json  ffseraph-game.txt  tables.ffmd
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/NAME.json
-    FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav
+    FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav      FOLDER/music/NAME.ogg
 
 Monsters, battles, shops, cards and texts are not built yet. The module is your game: write it outside every repository, such as
 ``modules/ff8`` beside FFSeraph. Nothing of Final Fantasy Dimensions is read or written. PATH is the app's data folder or an archive of it.
@@ -57,9 +57,9 @@ def plan(book: dict) -> str:
     return BUILDER.plan(book, TABLES, SCHEMA)
 
 
-def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> list:
+def build(game, book: dict, out: Path, log=print, disc=None, tables=None, music=True) -> list:
     """Write the module into ``out``, checked and packed; ``disc`` as ``opened`` takes it, or made-up ``tables``. Returns the notes."""
-    return BUILDER.build(game, book, out, log, disc=disc, tables=tables, by=TABLES, opened=opened)
+    return BUILDER.build(game, book, out, log, disc=disc, tables=tables, by=TABLES, opened=opened, music=music)
 
 
 def main(argv=None) -> int:
@@ -69,6 +69,7 @@ def main(argv=None) -> int:
     p.add_argument("--disc", type=Path, help="your disc 1 of Final Fantasy VIII (PlayStation, USA), an image: the game's own tables, look and sounds")
     p.add_argument("--out", type=Path, help="the folder to write the module into, outside every repository (modules/ff8 beside FFSeraph)")
     p.add_argument("--recipe", type=Path, help="a recipe of your own instead of FFSentinel's")
+    BUILDER.song_options(p)
     a = p.parse_args(argv)
     book = recipe(a.recipe)
     if a.plan:
@@ -80,10 +81,10 @@ def main(argv=None) -> int:
     found = data.open_files(a.ffrk)
     if found is None:
         p.error(f"{a.ffrk} is not a Record Keeper dump")
-    for line in build(data.FfrkGame(found), book, a.out, disc=a.disc):
+    for line in build(data.FfrkGame(found), book, a.out, disc=a.disc, music=a.songs != "none" and not a.songs_from):
         print("note:", line)
     print(f"written: {a.out}")
-    return 0
+    return BUILDER.add_songs(a)
 
 
 if __name__ == "__main__":

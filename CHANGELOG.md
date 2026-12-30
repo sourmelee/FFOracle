@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **Songs for the game modules of VII, VIII, IX, I to III for the Famicom, and Dimensions.** Tool Runner, *Play the songs of a game into its module*: the songs a module's maps name, or every song of the game, as files that come round without a gap. VII, VIII and IX are played by the game's
+  own sound program with the console's echo, the Famicom games by their cartridge's routine, Dimensions brings its own files. *What songs a game module has* lists them with their lengths and maps. The builders `ff7_module.py`, `ff8_module.py` and `ff9_module.py` play the songs of their
+  places by themselves (`--songs maps`), all with `--songs all`, none with `--songs none`; **`--songs-from OLD` takes them from the module built before**, which is a matter of seconds. The recipes of VII and VIII say which song each place has. FFSentinel `1e3344b`.
 - **The battle shows of Final Fantasy VII, VIII and IX have their sounds.** Tick *Sound* under the picture in the Effect Player (on by itself): the disc's own sound program plays them, with the console's echo, in step with the pictures at 100 % speed.
   *Save sound...* writes a WAV file. The song of the battle is left out. Nothing needs to be installed on Windows and macOS; Linux needs one of `pw-play`, `paplay`, `aplay` or `ffplay`.
 - **Names, HP and bars in the battle shows of Final Fantasy VII, VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.

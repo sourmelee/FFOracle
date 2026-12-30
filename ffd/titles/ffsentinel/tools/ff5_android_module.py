@@ -21,7 +21,7 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
-import module_pictures, module_ways
+import ff5_android_people, module_people, module_pictures, module_ways
 
 EDITION = {'game': 'ff5', 'edition': 'android'}
 KINDS = ('tables', 'monsters', 'faces', 'figures', 'backdrops', 'tilesets', 'maps', 'music', 'sounds')
@@ -99,24 +99,19 @@ class Android:
         7 whether the picture goes dark [HIGH: read in the event]."""
         import ff5_maps
         table = ff5_maps.opcode_table(); people, exits, chests, battles = [], [], [], []; groups = (self.c.pair('events', 'android') or {}).get('groups', {})
-        for n, info, _layers, _floors, events in self.maps():
+        for n, info, layers, floors, events in self.maps():
             if n % 100000 >= 9999 or n not in row_of: continue
+            here, boxes = self.dwellers.rows_of(row_of[n], info, layers, floors, events); people += [{**p, 'lead_event': groups.get(str(n * 1000 + p['event']), [-1])[0]} for p in here]; chests += boxes
             bank = n // 100000 * 100000
             for e in events:
-                r = e['record']; x, y, w, h = r[2], r[3], max(1, r[4]), max(1, r[5]); there = self.there(r); sheet, variant = struct.unpack_from('>H', r, 0x2D)[0], r[0x2F]; said = []; last = None; lead = groups.get(str(n * 1000 + e['id']), [-1])[0]
+                r = e['record']; x, y, w, h = r[2], r[3], max(1, r[4]), max(1, r[5]); there = self.there(r); last = None
                 for raw in e['commands']:
                     name, a = ff5_maps.decode_command(raw, table)
-                    if name == 'MESSAGE' and a['text'] >= 0: said.append(a['text'])
-                    elif name == 'VARIABLE_SET_LIST' and a['bank'] == 2: last = dict(map(tuple, a['pairs']))
+                    if name == 'VARIABLE_SET_LIST' and a['bank'] == 2: last = dict(map(tuple, a['pairs']))
                     elif name == 'CALL' and last is not None:
                         here = {'map': row_of[n], 'event': e['id'], 'x': x, 'y': y}; v = lambda k: last.get(k, 0)
                         if a['event'] == 260: exits.append({**here, 'wide': w, 'high': h, 'layer': r[0x30], 'start': r[10], 'to_number': bank + v(0), 'to_map': row_of.get(bank + v(0), -1), 'to_layer': v(1), 'to_x': v(2), 'to_y': v(3), 'way': 0, 'facing_to': v(4), 'sound': v(5), 'unknown_6': v(6), 'fades': v(7), 'unknown_8': v(8), 'there': int(there and r[10] in (1, 6, 7, 8)), 'asked': int(r[10] in (1, 8))})
-                        elif a['event'] == 259: chests.append({**here, 'holds': v(8), 'count': v(9), 'gil': v(10), 'unknown_11': v(11), 'unknown_12': v(12), 'unknown_13': v(13), 'unknown_14': v(14)})
                         elif a['event'] == 257: battles.append({**here, 'formation': v(0), 'unknown_1': v(1), 'unknown_4': v(4), 'unknown_5': v(5), 'unknown_6': v(6), 'unknown_7': v(7)})
-                if sheet:
-                    file = 'unnamed-%d-%d' % (sheet, variant)
-                    people.append({'map': row_of[n], 'event': e['id'], 'x': x, 'y': y, 'layer': r[0x30], 'sheet': file + '.png' if os.path.isfile(self.path('fldchr%d_%d.dat' % (sheet, variant))) else '', 'sheet_number': sheet, 'variant': variant,
-                                   'start': r[10], 'blocks': r[8] & 1, 'facing': r[0x3B], 'movement': r[0x3A], 'texts': said, 'lead_event': lead})
         return people, exits, chests, battles
 
     @staticmethod
@@ -196,8 +191,7 @@ class Android:
                                                     'x': [m['x'] for m in r['monsters']], 'y': [m['y'] for m in r['monsters']], 'monster_flags': [m['flags'] for m in r['monsters']], 'lead': self.lead('formations', i)})
         T['formations'] = self.table('formations', {'monsters': 'list:ref:monsters', 'x': 'list:i16', 'y': 'list:i16', 'monster_flags': 'list:u8', 'script': 'i16', 'abp': 'i16', 'escape': 'i16', 'layout': 'i16'}, rows, 'form.bin (docs/games/ff5-android-battle.md)')
         people = [slug(r[1][0], i, set()) for i, r in enumerate(self.words(4)[:5])]; self.people = people
-        T['figures'] = self.table('figures', *module_pictures.table(people),
-                                  'fldchr10_0 to fldchr14_0, the five without a job, laid as Dimensions lays its own sheets out (tools/module_pictures.py)')
+        figures = module_pictures.table(people)[1]; self.dwellers = ff5_android_people.Dwellers(self, figures)
         T['characters'] = self.table('characters', {'name': 'text', 'face': 'text', 'figure': 'ref:figures'}, [{'name': r[1][0], 'face': people[i] + '.png', 'figure': i} for i, r in enumerate(self.words(4)[:5])],
                                      'the first five names of system_message.dat, part 4; faces face0_0 to face4_0')
         places = [r[1][0] for r in self.words(10)]; offsets = (self.c.pair('maps', 'android') or {}).get('offsets', {}); taken = set(); rows = []
@@ -219,9 +213,14 @@ class Android:
                                 [{'name': title.get(i, ''), 'file': self.song_files[i] + '.ogg', 'number': i, 'loop_first': a, 'loop_last': z, 'repeats': rep, 'lead': self.lead('songs', i)} for i, a, z, rep in self.songs()],
                                 'snd0_ID.dat: an Ogg file behind a head with the loop\'s first and last sample; repeats: bgm_loop.dat; name: the title the game\'s music player shows for it (sound_player of boot_data_ad.dat: title, file)')
         row_of = {row['number']: i for i, row in enumerate(T['maps']['rows'])}; people, exits, chests, battles = self.stands(row_of)
-        T['people'] = self.table('people', {'map': 'ref:maps', 'sheet': 'text', 'texts': 'list:ref:texts', 'lead_event': 'i32'}, people, 'the events of the maps that have a figure: where it stands, its sheet in figures/, how it starts (1 = when spoken to), the texts it shows; lead_event: the cartridge\'s event it plays, where the concordance knows one')
+        T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, people), 'lead_event': 'i32'}, people, 'the events of the maps that have a figure or answer, in the columns every module shares (docs/games/ff5-module.md says how each is filled); then the game\'s own: event, layer, '
+                                 'sheet_number and variant (fldchrS_V.dat), record, group and animation (field_anm.dat), start (1 = when spoken to), blocks, movement; lead_event: the cartridge\'s event it plays, where the concordance knows it')
+        T['talk'] = self.table('talk', module_people.TALK_COLUMNS, self.dwellers.talk.rows(), 'what people and places say in a new game, page by page: msg0.dat in English, by the commands of their event with every flag 0, up to the first thing that is not speech')
+        T['figures'] = self.table('figures', module_pictures.table(())[0], figures, 'laid as Dimensions lays its own sheets out (tools/module_pictures.py): fldchr10_0 to fldchr14_0, the five without a job; then the sheets of people (unnamed-SHEET-VARIANT) and of things: '
+                                  'unnamed-SHEET-VARIANT-RECORD-ANIMATION, the pictures of an animation of field_anm.dat')
         T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'u32'}, exits, 'events that set the variables of bank 2 and call the common event 260: the map they lead to (to_map: its row, -1 where none is there) and the square of arrival; start: how the event starts (1 asked for, 6 stepped on, 7 stood on); there: it stands on its map in a new game and starts by one of these; layer: the one it lies on; ' + module_ways.SAYS)
-        T['chests'] = self.table('chests', {'map': 'ref:maps'}, chests, 'events that call the common event 259: holds = the item (0 with gil), count, gil')
+        T['chests'] = self.table('chests', {**module_people.kinds(module_people.CHEST_COLUMNS, chests), 'battle': 'i32'}, chests, 'events that call the common event 259, in the columns every module shares; mark: their flag of bank 3; closed and opened: '
+                                 'the picture of its event, and the one it leaves behind (0: none); battle: the formation that jumps out of it, or -1')
         T['map_battles'] = self.table('map_battles', {'map': 'ref:maps', 'formation': 'ref:formations'}, [b for b in battles if 0 <= b['formation'] < len(T['formations']['rows'])], 'events that call the common event 257: the battle they start')
         import ff5_places
         sold = {}
@@ -281,6 +280,7 @@ class Android:
         os.makedirs(out, exist_ok=True); T = self.tables(); begin = None
         if 'maps' in only:
             made.update({'maps': 0, 'tilesets': 0, 'squares': 0, 'squares closed': 0, 'squares half closed': 0, 'starts moved': 0}); name_of = {row['number']: row['map'] for row in T['maps']['rows']}; sheets = set()
+            with open(os.path.join(folder('tilesets'), ff5_android_people.CHESTS + '.png'), 'wb') as f: f.write(ff4_psp_media.png(*self.dwellers.chest_sheet()))
             for n, info, layers, floors, _events in self.maps():
                 name = name_of.get(n)
                 if not name: continue
@@ -291,7 +291,12 @@ class Android:
                         if t not in names: names.append(t)
                         place[k] = names.index(t)
                 if not names: name_of[n] = ''; continue
+                own = [c for c in T['chests']['rows'] if c['closed'] and T['maps']['rows'][c['map']]['number'] == n]
+                if own:
+                    for c in own: c['closed'] += 256 * len(names); c['opened'] += 256 * len(names) if c['opened'] else 0
+                    names.append(ff5_android_people.CHESTS); made['chests seen closed'] = made.get('chests seen closed', 0) + len(own)
                 for t in names:
+                    if t == ff5_android_people.CHESTS: continue
                     if t not in sheets: picture('mc' + t[6:].replace('-', '_') + '.dat', 'tilesets', t); sheets.add(t)
                 rows, closed, half, _walk = self.walls(info, layers, floors); s = info['spawn']; free = [(abs(x - s['x']) + abs(y - s['y']), y, x) for y in range(h) for x in range(w) if rows[y][x] == '.']
                 if not free: rows = ['.' * w] * h; free = [(0, min(max(s['y'], 0), h - 1), min(max(s['x'], 0), w - 1))]; closed = 0
@@ -310,12 +315,15 @@ class Android:
             begin = next((row['map'] for row in T['maps']['rows'] if row['map'] and row['name'] == 'Tule' and row['number'] < 100000), None) or (towns[0] if towns else None)
         else:
             for row in T['maps']['rows']: row['map'] = ''
+            for c in T['chests']['rows']: c['closed'] = c['opened'] = 0
         if 'tables' in only:
             folder('tables')
             for name, t in T.items():
                 with open(d('tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f, ensure_ascii=False, indent=0)
             for i, n in enumerate(self.people):
                 module_pictures.write(os.path.join(folder('figures'), n + '.png'), self.character(i))
+            for n, make in self.dwellers.make.items(): module_pictures.write(os.path.join(folder('figures'), n + '.png'), make())
+            made['figures of people and things'] = len(self.dwellers.make)
             with open(d('README.txt'), 'w', encoding='utf-8') as f: f.write('Final Fantasy V as a game module, built from your own copy of the Android game.\nIt is your game: keep it on your machine and give it to nobody.\n')
             made['tables'] = len(T)
         if 'monsters' in only:
@@ -358,11 +366,11 @@ def check(folder):
     """Build the tables and maps into a folder of their own, run the format's checker, pack and read back. [(what, ok, said)]"""
     import module_check
     with tempfile.TemporaryDirectory() as tmp:
-        b = Android(folder); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
+        b = Android(folder); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps', 'music')); _m, tables = module_check.load(out)
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'songs', 'shops')}
-        judged = module_pictures.judged(out); walked = Counter()
+        judged = module_pictures.judged(out, 5); every = module_pictures.judged(out); here = [p for p in tables['people']['rows'] if p['there']]; people = len(here), sum(p['moves'] for p in here), sum(bool(p['says']) for p in here), sum(p['over'] for p in here); walked = Counter()
         for n, info, layers, floors, events in b.maps():                           # who is talked to stands on a free square of the layer walked
             if not layers or info['width'] >= 200 or n % 100000 >= 9999: continue
             rows, _c, _h, walk = b.walls(info, layers, floors)
@@ -376,5 +384,6 @@ def check(folder):
              and sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']) >= 495 and T['people'] > 3000 and T['exits'] > 1500 and T['chests'] > 300, {**T, 'monsters with a picture': sum(bool(r['picture'] or r['figure_picture']) for r in tables['monsters']['rows']), 'songs with a title': sum(bool(r['name']) for r in tables['songs']['rows'])}),
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 384, 'items': 215, 'magic': 175, 'jobs': 22, 'formations': 512, 'maps': 449, 'songs': 27, 'shops': 50}, lead),
             ('maps written as they are, with walls from the chips of the layer walked', made['maps'] >= 570 and 0.3 < share < 0.8, (made['maps'], made['tilesets'], round(share, 3), made['squares half closed'], made['starts moved'])),
+            ('people, things and chests in the columns every module shares: who is there in a new game, who walks, who says something; every picture of theirs on a sheet; chests seen closed', people == (2218, 165, 409, 159) and T['talk'] == 535 and every.get('sheets') == every.get('laid out as Dimensions\'') == T['figures'] == 388 and made['chests seen closed'] == 328, (people, T['talk'], every, made['chests seen closed'])),
             ('people one talks to stand on free squares (those behind counters do not)', walked['people'] > 800 and walked['on a free square'] / walked['people'] > 0.85, dict(walked)),
             ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) == judged['sheets'], judged)]

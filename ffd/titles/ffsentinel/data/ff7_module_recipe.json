@@ -61,6 +61,7 @@
    "map": "nrthmk"
   }
  },
+ "songs_about": "`song`: the number a song of the disc calls itself (tools/ff7_sound.py DISC --list), as it plays when the story first lets one walk there. tools/module_songs_play.py plays the songs into the module.",
  "maps": [
   {
    "name": "nrthmk",
@@ -71,6 +72,8 @@
    },
    "label": "MEDIUM",
    "why": "By eye, both pictures side by side (2026-12-29): a cross-walk, a catwalk from its middle up to a door with yellow and black stripes. The game's field nrthmk drawn by tools/ff7_scene.py; md1_1, md1_2 and nmkin_1 look otherwise",
+   "song": 3,
+   "song_why": "Its first script plays song 0 of the field while the story number is below 27; that song calls itself 3 (tools/ff7_field.py DISC --show nrthmk) [HIGH]",
    "sheets": [
     "nrthmk-1",
     "nrthmk-2"
@@ -115,6 +118,14 @@
     "##################",
     "##################"
    ]
+  }
+ ],
+ "songs": [
+  {
+   "number": 3,
+   "name": "The bombing mission",
+   "file": "bombing-mission",
+   "why": "the fields of the mission begin it (md1stin to nmkin_5); the disc has no titles"
   }
  ],
  "characters": [

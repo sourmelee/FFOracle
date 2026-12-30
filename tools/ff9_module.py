@@ -59,9 +59,9 @@ def plan(book: dict) -> str:
     return BUILDER.plan(book, TABLES, SCHEMA)
 
 
-def build(game, book: dict, out: Path, log=print, disc=None, tables=None) -> list:
+def build(game, book: dict, out: Path, log=print, disc=None, tables=None, music=True) -> list:
     """Write the module into ``out``, checked and packed; ``disc`` as ``opened`` takes it, or made-up ``tables``. Returns the notes."""
-    return BUILDER.build(game, book, out, log, disc=disc, tables=tables, by=TABLES, opened=opened)
+    return BUILDER.build(game, book, out, log, disc=disc, tables=tables, by=TABLES, opened=opened, music=music)
 
 
 def main(argv=None) -> int:
@@ -71,6 +71,7 @@ def main(argv=None) -> int:
     p.add_argument("--disc", type=Path, help="your disc of Final Fantasy IX (PlayStation, USA), an image of any of the four: the game's own tables, looks and sounds")
     p.add_argument("--out", type=Path, help="the folder to write the module into, outside every repository (modules/ff9 beside FFSeraph)")
     p.add_argument("--recipe", type=Path, help="a recipe of your own instead of FFSentinel's")
+    BUILDER.song_options(p)
     a = p.parse_args(argv)
     book = recipe(a.recipe)
     if a.plan:
@@ -82,10 +83,10 @@ def main(argv=None) -> int:
     found = data.open_files(a.ffrk)
     if found is None:
         p.error(f"{a.ffrk} is not a Record Keeper dump")
-    for line in build(data.FfrkGame(found), book, a.out, disc=a.disc):
+    for line in build(data.FfrkGame(found), book, a.out, disc=a.disc, music=a.songs != "none" and not a.songs_from):
         print("note:", line)
     print(f"written: {a.out}")
-    return 0
+    return BUILDER.add_songs(a)
 
 
 if __name__ == "__main__":

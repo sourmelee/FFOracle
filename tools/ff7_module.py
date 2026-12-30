@@ -11,7 +11,7 @@ dump and writes the module under the game's own names:
     FOLDER/module.json  ffseraph-game.txt  tables.ffmd
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/characters.json  figures.json
-    FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav
+    FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav      FOLDER/music/NAME.ogg
     FOLDER/monsters/NAME.png             FOLDER/backdrops/NAME.png
 
 That is what walking needs. The game's own tables come from ``--disc`` (a disc image of the PlayStation game, USA, or its folder of
@@ -37,6 +37,8 @@ sys.path.insert(0, str(ROOT))
 
 RECIPE = "data/ff7_module_recipe.json"
 CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
+#: plays a console game's songs into a module that is built
+PLAYER = CHECKER.with_name("module_songs_play.py")
 #: two cells of the port's sheet (column, row) that lie elsewhere on Dimensions' own
 CELLS = {(3, 1): "waves wide", (2, 5): "walks on"}
 
@@ -193,7 +195,7 @@ def _written(m: dict, layout, sheets) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TABLES, opened=opened) -> list:
+def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TABLES, opened=opened, music=True) -> list:
     """Write the module into ``out`` (which must be empty or new) and have it checked and packed. Returns the notes.
     ``disc``: the PlayStation game as FFSentinel's ``ff7_psx.Game`` opens it, for the game's own tables; or ``tables``: those tables
     as ``ff7_module_tables`` writes them (made-up ones, for tests). ``by`` and ``opened``: the same for another game's disc
@@ -255,7 +257,7 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
         made = writer.tables(g, book) if "gfs" in book or "ways" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along, the ways between its places
         made["look"], icons = writer.look(g, book["look"])
         made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
-        if "songs" in book:                                      # played by the game's own sound program: a quarter of a minute each
+        if music and "songs" in book:                            # played by the game's own sound program: a quarter of a minute each
             made["songs"] = writer.songs(g, book, str(out), log)
     writer.write_icons(str(out), icons)
     writer.write_sounds(str(out), heard)
@@ -282,6 +284,20 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
     return notes
 
 
+def song_options(p) -> None:
+    """``--songs`` and ``--songs-from`` for the builders of this kind."""
+    p.add_argument("--songs", choices=("maps", "all", "none"), default="maps", help="the songs of its places (the default; a quarter of a minute to three minutes each), every song of the game (half an hour), or none")
+    p.add_argument("--songs-from", type=Path, metavar="MODULE", help="take the songs from the same module built before instead of playing them again")
+
+
+def add_songs(a) -> int:
+    """What the builder does not do itself, by FFSentinel's ``module_songs_play.py`` on the module that is built: every song, or the songs of a module built before."""
+    if a.songs != "all" and not a.songs_from:
+        return 0
+    say = ["--from", str(a.songs_from)] if a.songs_from else [str(a.disc), "--songs", "all"]
+    return subprocess.run([sys.executable, "-B", str(PLAYER), str(a.out), *say]).returncode
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--plan", action="store_true", help="print what the recipe makes; needs no game file")
@@ -289,6 +305,7 @@ def main(argv=None) -> int:
     p.add_argument("--disc", type=Path, help="your disc of Final Fantasy VII (PlayStation, USA), an image or its folder of files: the game's own tables are written too")
     p.add_argument("--out", type=Path, help="the folder to write the module into, outside every repository (modules/ff7 beside FFSeraph)")
     p.add_argument("--recipe", type=Path, help="a recipe of your own instead of FFSentinel's")
+    song_options(p)
     a = p.parse_args(argv)
     book = recipe(a.recipe)
     if a.plan:
@@ -300,11 +317,11 @@ def main(argv=None) -> int:
     found = data.open_files(a.ffrk)
     if found is None:
         p.error(f"{a.ffrk} is not a Record Keeper dump")
-    notes = build(data.FfrkGame(found), book, a.out, disc=a.disc)
+    notes = build(data.FfrkGame(found), book, a.out, disc=a.disc, music=a.songs != "none" and not a.songs_from)
     for line in notes:
         print("note:", line)
     print(f"written: {a.out}")
-    return 0
+    return add_songs(a)
 
 
 if __name__ == "__main__":

@@ -484,6 +484,18 @@ TOOLS: List[Tool] = [
          'ffd/titles/ffsentinel/tools/module_people.py',
          notes='Give the folder of a module. --rule prints in words who moves when, who is spoken to and what a chest does; '
                '--route 5000 writes a walk that FFSeraph\'s own test follows step for step.'),
+    Tool('ffsentinel:module-songs', 'What songs a game module has', 'Versions and modules',
+         'Every song with its length, where it comes round and how many maps play it; what cannot be heard, and why.',
+         'ffd/titles/ffsentinel/tools/module_songs.py',
+         notes='Give the folder of a module. --rule prints in words which song plays where one comes to; '
+               '--route 5000 writes which song plays along a walk, as FFSeraph\'s own test plays it.'),
+    Tool('ffsentinel:module-songs-play', 'Play the songs of a game into its module', 'Versions and modules',
+         'Songs of Final Fantasy VII, VIII and IX by the game\'s own sound program, of I to III by their cartridge\'s routine, of Dimensions from its files: written into a built module as Ogg files that come round without a gap.',
+         'ffd/titles/ffsentinel/tools/module_songs_play.py',
+         notes='Give the folder of the module, then what it was built from: the disc, the cartridge, or Dimensions\' raw_obb folder. '
+               '--songs maps (the default) plays the songs of its maps, --songs all every one (half an hour for a disc), --songs 3,17 those numbers. '
+               '--minutes 10 begins no song after ten minutes; run it again to go on. --from OTHER takes the songs from the same module built before. '
+               'ffmpeg makes Ogg files; without it they are WAV and ten times as large.'),
     Tool('ffsentinel:module-save', 'What a saved game of a module holds', 'Versions and modules',
          'The party with levels and values, where it stands, gil, the bag, the time played: a saved game that FFSeraph\'s test program wrote (*.ffmsave).',
          'ffd/titles/ffsentinel/tools/module_save.py',

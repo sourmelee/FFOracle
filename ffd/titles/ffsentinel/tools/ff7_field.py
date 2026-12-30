@@ -225,7 +225,7 @@ class Field:
 
     @property
     def battles(self):
-        """Two tables of 24 bytes: used, how rare, six battles with weights, two for back attacks, one from both sides, one for attacks from the sides."""
+        """Two tables of 24 bytes: used, how rare, six battles with weights, two from behind, one from the side, one from both sides (tools/ff7_encounters.py)."""
         b = self.part('battles'); out = []
         for k in range(2):
             q = [u16(b, 24 * k + 2 + 2 * i) for i in range(10)]; out.append({'used': b[24 * k], 'rate': b[24 * k + 1], 'battles': [(x & 1023, x >> 10) for x in q[:6]], 'special': [(x & 1023, x >> 10) for x in q[6:]]})

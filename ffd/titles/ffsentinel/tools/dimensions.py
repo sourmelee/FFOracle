@@ -145,9 +145,8 @@ class Android:
         return message_table(b[places[scenario]:places[scenario + 1]])
 
     # ---- maps
-    def maps(self):
-        """{(group, map): header dict}."""
-        out = {}
+    def map_records(self):
+        """(group, map, pack, record) of every map."""
         for name in self.files:
             m = re.fullmatch(r'mpkh(\d+)\.dat', name)
             if m:
@@ -156,8 +155,17 @@ class Android:
                     blob = self.files.get('mpk%d_%d.dat' % (g, pack), b'')
                     for number, at, size in entries:
                         if size > 0 and at + size <= len(blob):
-                            out[g, number] = dict(android_map(blob[at:at + size]), pack=pack, size=size)
-        return out
+                            yield g, number, pack, blob[at:at + size]
+
+    def maps(self):
+        """{(group, map): header dict}."""
+        return {(g, number): dict(android_map(b), pack=pack, size=len(b)) for g, number, pack, b in self.map_records()}
+
+    def scripts(self):
+        """(group, map, event, line, bytes) of every line of every map's scripts."""
+        for g, number, _pack, b in self.map_records():
+            for event, line, code in android_scripts(b):
+                yield g, number, event, line, code
 
 
 def message_table(b):
@@ -219,6 +227,21 @@ def android_map(b):
     p += 1 + 7 * n
     h['left'] = events + 4 - p
     return h
+
+
+def android_scripts(b):
+    """(event, line, bytes) of an Android map record's scripts: behind the map u8 count; per event 63 bytes, s16 count and lines
+    with a u8 length (the i-mode records have 60 bytes there). They must end with the record."""
+    p = struct.unpack_from('>i', b, 0)[0] + 4
+    n, p = b[p], p + 1
+    for _ in range(n):
+        event = struct.unpack_from('>H', b, p)[0]
+        k, p = struct.unpack_from('>h', b, p + 63)[0], p + 65
+        for line in range(k):
+            yield event, line, b[p + 1:p + 1 + b[p]]
+            p += 1 + b[p]
+    if p != len(b):
+        raise ValueError('map record: scripts end at %d of %d' % (p, len(b)))
 
 
 def imode_map(b):

@@ -66,6 +66,7 @@
    "map": "doopen_1"
   }
  },
+ "songs_about": "`song`: the number command 0B5 of a field's script gives (tools/ff8_field.py DISC --show FIELD), as it plays when the story first lets one walk there; what the story changes later is not told by a map. tools/module_songs_play.py plays the songs into the module.",
  "maps": [
   {
    "name": "doopen_1",
@@ -76,6 +77,8 @@
    },
    "label": "MEDIUM",
    "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): the fountain with a statue in a round mosaic, the hotel behind it, two cars at the right. The dump has it once",
+   "song": 3,
+   "song_why": "Command 0B5 in the field's script 35 loads song 3 while its story number is set to 81, just before one walks there for the first time; from 82 on it is 6 (script 74) [HIGH]",
    "sheets": [
     "doopen-1-1",
     "doopen-1-2"
@@ -125,6 +128,8 @@
    },
    "label": "MEDIUM",
    "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): the pub's sign, a dark blue car, a brick bridge that crosses over the street",
+   "song": 17,
+   "song_why": "The field loads none: song 17, begun at the landing (dosea_2, story 65), still plays when one comes here for the first time (story 75 to 80); no field on the way loads another [HIGH]",
    "sheets": [
     "dotown-3-1"
    ],
@@ -170,6 +175,8 @@
    },
    "label": "MEDIUM",
    "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): a long bridge on arches with lamps between broken pillars. The dump has it again as 108007",
+   "song": 6,
+   "song_why": "The field loads none before story 125: song 6, begun on the central square at 82, still plays when one comes here for the first time (92) [HIGH]",
    "sheets": [
     "domt1-1-1",
     "domt1-1-2"
@@ -224,6 +231,8 @@
    },
    "label": "MEDIUM",
    "why": "By eye, the dump's picture beside the game's field drawn by tools/ff8_background.py (2026-12-29): steps between rocks and a paved path to the right through a wood. The dump has it again as 108008",
+   "song": 6,
+   "song_why": "As on the bridge before it: song 6 plays on until the field's own song 4 (story 125) [HIGH]",
    "sheets": [
     "domt2-1-1",
     "domt2-1-2",
@@ -410,6 +419,26 @@
    "facing": null,
    "label": "HIGH that the two fields are joined (ways out of both, tools/ff8_field.py --ground); MEDIUM for the edge of the dump's picture",
    "why": "field 143 leaves to 149 far at the upper left"
+  }
+ ],
+ "songs": [
+  {
+   "number": 3,
+   "name": "Dollet, the central square",
+   "file": "dollet-square",
+   "why": "doopen_1 begins it (81), the town's first fields too; the disc has no titles"
+  },
+  {
+   "number": 6,
+   "name": "Dollet, the way up",
+   "file": "dollet-way-up",
+   "why": "begun on the square at 82, heard over the bridge and up the mountain"
+  },
+  {
+   "number": 17,
+   "name": "Dollet, the landing",
+   "file": "dollet-landing",
+   "why": "the beach (dosea_2) begins it, heard as far as the streets"
   }
  ],
  "characters": [

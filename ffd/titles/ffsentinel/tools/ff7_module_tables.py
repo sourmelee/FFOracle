@@ -20,7 +20,7 @@ Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the d
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_ai, ff7_battle_made_up, ff7_field, ff7_menus, ff7_psx as F, ff7_sound, spu
+import ff7_ai, ff7_battle_made_up, ff7_encounters, ff7_field, ff7_menus, module_ways, ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -144,6 +144,13 @@ def menu_sounds(g, book):
     return _menu_sounds([(e, book[e]['sound']) for e in EVENTS if e in book], source), {name: spu.wav(ff7_sound.Driver(g).effect(n)) for name, n in {book[e]['sound']: book[e]['number'] for e in EVENTS if e in book}.items()}
 
 
+
+def songs(g, book, folder, log=print):
+    """The table `songs` and the songs in FOLDER/music, as the recipe's `songs` name them, played by the game's own sound program (tools/module_songs_play.py)."""
+    import module_songs_play
+    return module_songs_play.of_recipe('ff7', g, book, folder, {'game': GAME, 'edition': g.schema['edition']}, log)
+
+
 def made_up_sounds():
     """Sounds of no game: short square tones, so many beats and so many dots of a wave a beat."""
     def tone(*waves): return spu.wav([(v, v) for wide in waves for i in range(900) for v in [(1 if i // wide % 2 else -1) * (900 - i) * 4]], 22050)
@@ -217,6 +224,7 @@ MORE = {
     'monster_scripts': (lambda s: {'monster': 'u16', **SCRIPT}, 'What a monster does: a script for each event that has one (tools/ff7_ai.py), up to its end', 'ff7-ai'),
     'battles': (lambda s: {**{n: k for n, k in _scene(s, 'setups').items() if n != 'unread_6'}, **PLACES}, 'The 1,024 battles: their setup, and the monsters with their places', 'ff7-battle'),
     'battle_scripts': (lambda s: {'battle': 'u16', **SCRIPT}, 'Scripts of a battle itself', 'ff7-ai'),
+    'field_random_table': (lambda s: {'number': 'u8'}, 'The 256 numbers of the field, each once: what decides whether a battle comes (FIELD.BIN 800E0638)', 'ff7-encounters'),
     'character_scripts': (lambda s: {'character': 'u8', **SCRIPT}, 'Scripts of the characters and of what they carry (kernel, part 2, from 61Ch)', 'ff7-ai'),
 }
 FIRST_OWN = 256                                                                # attacks below are the kernel's, also where a scene repeats them
@@ -227,11 +235,14 @@ def _code(raw):
     at, _command, rest = ff7_ai.steps(raw)[-1]; return list(raw[:at + 1 + len(rest)])
 
 
+def _fields_of(g): fields = ff7_field.Game.__new__(ff7_field.Game); fields.__dict__ = g.__dict__; return fields      # the same disc, as the reader of the fields has it
+
+
 def more(g):
     """{name: rows} of the tables of MORE from a disc."""
     out = {n: [] for n in MORE}; names, help = g.names('attacks'), g.texts('magic_help')
     out['limits'] = [{'name': names[128 + i].strip(), 'help': help[128 + i], **g.limit(i)} for i in range(128)]
-    fields = ff7_field.Game.__new__(ff7_field.Game); fields.__dict__ = g.__dict__; menus = ff7_menus.Menus(fields); kinds = menus.shop_kinds()
+    fields = _fields_of(g); out['field_random_table'] = [{'number': n} for n in ff7_encounters.dice_of(g)]; menus = ff7_menus.Menus(fields); kinds = menus.shop_kinds()
     try: opened = menus.openers()
     except FileNotFoundError: opened = {}                                      # a folder of files without the list of their places on the disc: the shops stay without a place's name
     for i in range(ff7_menus.SHOP_COUNT):
@@ -294,13 +305,14 @@ def plan(schema):
         lines.append('  %-16s %3d rows  %s (read by %s)\n      %s' % (name, rows or t['count'], t['label'], READ_BY[name], ', '.join('%s %s' % kv for kv in columns(schema, name).items())))
     lines.append('%d tables from outside the kernel:' % len(MORE))
     for name, (cols, label, reader) in MORE.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in cols(schema).items())))
+    lines.append('  %-16s %s (read by %s)\n      %s' % ('encounters', 'The battles on the way, for the maps of the recipe', 'ff7-encounters', ', '.join('%s %s' % kv for kv in ff7_encounters.COLUMNS.items())))
     lines.append('and %d tables no kernel has in that form, written from those:' % len(NEUTRAL))
     for name, (cols, label, reader) in NEUTRAL.items(): lines.append('  %-16s %s (read by %s)\n      %s' % (name, label, reader, ', '.join('%s %s' % kv for kv in (cols or LOOK).items())))
     return '\n'.join(lines)
 
 
-def tables(g):
-    """{name: the table as the format writes it} from a disc (ff7_psx.Game)."""
+def tables(g, book=None):
+    """{name: the table as the format writes it} from a disc (ff7_psx.Game). `book`: the recipe, whose maps say which fields they stand for; without it there are no maps and no battles on the way."""
     source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'INIT/KERNEL.BIN, the main program and the menu of names of the owner\'s disc, by schemas/ff7_psx.json'}
     out = {}
     for name, (of, rows, names, helps) in TABLES.items():
@@ -318,6 +330,9 @@ def tables(g):
         out[name] = {'table': name, 'source': source, 'columns': columns(g.schema, name), 'rows': made}
     out.update(neutral(out)); outside = dict(source, **{'from': 'the programs of the menu and BATTLE/SCENE.BIN of the owner\'s disc, by schemas/ff7_psx.json'})
     out.update((n, {'table': n, 'source': outside, 'columns': MORE[n][0](g.schema), 'rows': rows}) for n, rows in more(g).items())
+    if book and book.get('maps'):
+        out.update(module_ways.of_recipe(book, book['module']['sources'][0]))
+        out['encounters'] = {'table': 'encounters', 'source': dict(source, **{'from': 'the fields of the owner\'s disc (tools/ff7_encounters.py); which part of a map stands for which field, by hand'}), 'columns': dict(ff7_encounters.COLUMNS), 'rows': ff7_encounters.rows_of(_fields_of(g), book)}
     return out
 
 
@@ -350,7 +365,7 @@ KINDS = [(0, 0, (0x62, 0x0C, 5), 'any'), (0, 2, range(12), 'levels'), (0, 3, (0,
 OFTEN = [2, 4, 1, 2, 3, 1, 2, 3, 1, 14, 8, 0, 1, 20, 1, 8, 1, 3]
 
 
-def made_up(schema, seed=1):
+def made_up(schema, seed=1, maps=('room',)):
     """Tables of the same names and columns with numbers of no game, shaped so that the rules have something to do: curves that exist,
     values a rule can lift, slots in pairs. For tests and examples; `raw` and the reference rules take them like real ones."""
     r = random.Random(seed); source = {'game': 'example', 'edition': 'made up for this page', 'from': 'made up by tools/ff7_module_tables.py --made-up %d' % seed}
@@ -421,6 +436,10 @@ def made_up(schema, seed=1):
     made_up_limits(out, random.Random('%d limits' % seed)); out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]; out['menu_sounds'] = made_up_sounds()[0]
     for name, rows in made_up_more(schema, out, random.Random('%d more' % seed)).items(): out[name] = {'table': name, 'source': source, 'columns': MORE[name][0](schema), 'rows': rows}
     for name, rows in ff7_battle_made_up.more(schema, out, random.Random('%d battles' % seed)).items(): out[name] = {'table': name, 'source': source, 'columns': MORE[name][0](schema), 'rows': rows}
+    out['materia']['rows'][10]['ap'] = [12, 60, 190, 500]                        # the first strike has all its five levels: the last one matters on the way
+    r = random.Random('%d encounters' % seed); numbers = list(range(256)); r.shuffle(numbers)
+    for name, cols, rows in (('field_random_table', MORE['field_random_table'][0](schema), [{'number': n} for n in numbers]), ('maps', {'map': 'text', 'title': 'text'}, [{'map': n, 'title': ''} for n in maps]),
+                             ('encounters', dict(ff7_encounters.COLUMNS), ff7_encounters.made_up_rows(r, len(maps), len(out['battles']['rows'])))): out[name] = {'table': name, 'source': source, 'columns': cols, 'rows': rows}
     return out
 
 
