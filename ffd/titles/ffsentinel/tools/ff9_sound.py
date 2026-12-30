@@ -136,8 +136,11 @@ class Driver:
 
     ECHO = 0x2800                                                                                       # how loud song 0 makes the echo, and most others
 
-    def __init__(self, disc, echo=False, chip=None, battle=False):
-        """``battle``: a chip with the echo as a battle's song sets it."""
+    BATTLE = 0, None                                                                                    # the song of most battles (tools/battle_songs.py)
+    LOW = 0x80004000                                                                                    # a place for a battle's song that no call of a battle writes over (the console's own memory)
+
+    def __init__(self, disc, echo=False, chip=None, battle=False, song=None):
+        """``battle``: a chip with the echo as a battle's song sets it, and that song's waves (``song``: another than 0), which are there before the battle loads its own."""
         import r3000
         import spu
         chip = chip or (spu.quick(True) if battle else None)
@@ -148,7 +151,8 @@ class Driver:
         H[0x8005652C], H[0x80056644] = begin, send
         for a in (0x800566D0, 0x80056CBC, 0x80056CCC, 0x80056E8C, 0x80056FCC, 0x80016ED0, *((0x800185A0,) if echo else (0x8005C86C, 0x80056DBC))): H[a] = lambda m: 0   # waiting for the chip, the counter's event, emptying the echo's memory; or the echo altogether
         m.call(0x8005681C); m.write(self.AT, files.of(WAVES)[self.WAVES_OF_MENUS]); m.call(0x80056700, self.AT, 1)
-        if battle: m._put(m._get(0x80080A10, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80083160, 4, m._get(0x80083160, 4) | 0x80)      # a song sets it so: 80058D9C hands it to the chip
+        self.song = song or self.BATTLE
+        if battle: self.waves(self.song[0]); m._put(m._get(0x80080A10, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80083160, 4, m._get(0x80083160, 4) | 0x80)      # a song sets it so: 80058D9C hands it to the chip
 
     def effect(self, number, longest=6.0):
         """[(left, right)] at 44,100 a second of a sound of the menus, asked for as 8002F488 does (in the middle, as loud as can be), from its first sample to its last that is heard."""
@@ -166,7 +170,13 @@ class Driver:
 
     def begin(self, number):
         """Song `number`, as loud as it can be, for `psx_songs.py`, which finds its round from where its tracks stand (`state`)."""
-        m = self.m; song, waves = song_of(self.disc, number); m.write(self.AT, waves); m.call(0x80056700, self.AT, 1); self.far = E.turns(Song(song)); m.write(self.AT, song); m.call(0x80055290, self.AT); m.call(0x800559C8, 0, 0x7F)
+        self.waves(number); self.far = E.turns(Song(self.whole)); self.music(self.AT)
+
+    def waves(self, number): self.whole, waves = song_of(self.disc, number); self.m.write(self.AT, waves); self.m.call(0x80056700, self.AT, 1)
+
+    def music(self, at=LOW):
+        """The song whose waves went in last, from its beginning."""
+        m = self.m; m.write(at, self.whole); m.call(0x80055290, at); m.call(0x800559C8, 0, 0x7F)
 
     def step(self): self.m.call(0x8005D6BC)
 

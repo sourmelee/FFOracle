@@ -2062,9 +2062,9 @@
    "inline": false,
    "stack": -1,
    "evidence": "data and handler",
-   "name": "set state byte CBh",
-   "what": "one value",
-   "sure": "open"
+   "name": "song of the battles",
+   "what": "value: the song that the battles from here on are fought to (800781A3; 80038030 loads and begins it)",
+   "sure": "HIGH"
   },
   "0CC": {
    "routine": "800B6478",

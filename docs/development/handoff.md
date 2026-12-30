@@ -306,6 +306,9 @@ by the ways the game's own fields have (tables `maps` and `exits`), eleven figur
 compared: 27 shows, every picture the same as before in memory, registers and picture memory). `stage_page.py`: `--shelf` (`shelf()`), the tick box (`_extras` in `show_tab.py`, `StagedShows.WINDOWS`). Then the sounds ("add their sounds"): `psx_voice.py`, `spu.py` with the echo, `ffd/services/sound_out.py`, the tick
 *Sound* and *Save sound...*. Tests: `test_stage_page` (the kept battle goes on the same, sounds too; with a disc), `test_sound_out`. **Not run on Windows, and nobody has listened yet**: play a show of each game there. The sweeps left over are done: every item, command and eidolon of IX, every item and command of VIII.
 
+**Unreleased, 2026-12-30: the battle's music in the shows of VII, VIII and IX** (owner: "Of course"; an option, off by itself). `"music": true` in what the page asks of the bench, the tick *Music* in `stage_page.py` (it needs *Sound* and makes the show again), FFSentinel's `psx_voice.py` and
+`battle_songs.py` with `data/battle_songs.json` (which song each battle has, from the fields of the three games). Tests: `test_stage_page`, with a disc of VIII too. Nobody has listened yet, as for the sounds.
+
 **Unreleased, 2026-12-30: the bombing mission in the module `ff7`.** From FFSentinel `f5d2a0f`: the recipe has five maps with `front`, `ways`, `people`, `chests`, `fights`, `encounters` and the songs of battles; `chest_sheet` in `tools/ff7_module.py` takes chests from files of their own and draws a ball of
 light for Materia. Rounds of VII's songs mended (`ff7_sound.py`, `psx_songs.py`). Built and tested with `FFRK_DATA` and `FF7_PSX_DISC` (44 tables, 5,055 rows), walked in FFSeraph on Linux. Next: the scenes of the mission and the way back.
 

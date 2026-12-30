@@ -274,21 +274,26 @@ class Driver:
     SONG, TRACKS, LONG, AT, KEPT = 0x8009A108, 0x80096608, 0x108, 0x80180000, 0x80083580         # which channels play, what the program keeps of each; where a song is put here, and where 80029AF0 copies what stands behind its head and plays it
     STEP = 44100 * 0x43D1 / 4233600                                             # samples between two steps of the program: root counter 2 counts 43D1h eighths of the clock
 
-    BATTLE = 8, 'FIELD/4SBWY_1.DAT'                                              # the song 280 of 343 orders of the fields give their battles (command F6), and a field that has it
+    BATTLE = 8, 'FIELD/4SBWY_1.DAT'                                              # the song most orders of the fields give their battles (command F6; tools/battle_songs.py), and a field that has it
 
-    def __init__(self, g, chip=None, battle=False):
-        """``battle``: a chip with the echo that song 8 leaves behind; the song itself is stopped."""
+    def __init__(self, g, chip=None, battle=False, song=None):
+        """``battle``: a chip with the echo that the battle's song leaves behind; the song itself is stopped. ``song``: (its number, a field that has it) where it is not song 8."""
         chip = chip or (spu.quick(True) if battle else None); self.g = g; self.m = m = r3000.Machine(); m.load(0x80010000, g.main); m.r[28] = 0x80062D44; self.chip = chip or spu.Spu(); m.io = self.chip.io; m.hooks[0x800388E8] = lambda m: 0; b = g.read('SOUND/INSTR.ALL')
         self.chip.load(u32(b, 0), b[16:16 + u32(b, 4)]); m.write(0x80075F28, g.read('SOUND/INSTR.DAT')); m.write(0x80089580, g.read('SOUND/EFFECT.ALL'))      # as 8002988C leaves them
         gp = m.at(0x80062D44); m.w[gp + 0x230 >> 2] = 0x80089580; m.w[gp + 0x240 >> 2] = 0x8008A580; m.call(0x800294BC)
+        self.song = song or self.BATTLE
         if battle: self.room()
 
     def room(self):
         """The echo is a matter of the song that plays: its kind stands in the song's head (80029AF0), how loud it is in a command (A8h and on). So the battles' song begins and is stopped."""
-        number, field = self.BATTLE; b = F.lzs(self.g.read(field)); at = b.find(b'AKAO' + struct.pack('<H', number)); self.m.write(self.AT, b[at:at + 16 + u16(b, at + 6)]); self.ask(0x10, self.AT)
+        number, field = self.song; b = F.lzs(self.g.read(field)); at = b.find(b'AKAO' + struct.pack('<H', number)); self.whole = b[at:at + 16 + u16(b, at + 6)]; self.music()
         for _ in range(45): self.step()
         self.ask(0xF0)
         for _ in range(20): self.step()
+
+    def music(self):
+        """The battle's song from its beginning, as loud as the battle has it. Its waves are the ones that are always there."""
+        self.m.write(self.AT, self.whole); self.ask(0x10, self.AT)
 
     def begin(self, n):
         """The song that calls itself n, as a field begins it (request 10h of 8002DA7C), as loud as can be (C0h)."""

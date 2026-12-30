@@ -82,7 +82,7 @@ For **Final Fantasy VII**, **Final Fantasy VIII** and **Final Fantasy IX** the d
 it reaches (*as usual* follows the game's data), **Battle** the opponents and the place; the group *Opponents' attacks* follows the battle. The first show in a battle takes some seconds to begin; the battle is then kept
 (`data/cache/stages`, about 1.4 MB each, may be deleted), and later shows begin at once. On a slow computer the player waits for pictures; once a show is complete it plays at the game's pace.
 Tick **Names, HP and numbers** to see the windows of the battle in the picture. *What happens when* lists HP and MP lost and won, files read and sounds asked for.
-**Sound** plays the show's sounds once it is complete, at 100 % speed (on Linux one of `pw-play`, `paplay`, `aplay` or `ffplay` must be there); *Save sound* writes them as WAV. *Save animation* writes every picture, without sound. The disc
+**Sound** plays the show's sounds once it is complete, at 100 % speed (on Linux one of `pw-play`, `paplay`, `aplay` or `ffplay` must be there); tick **Music** too to hear the battle's own song under them, from its beginning; *Save sound* writes what is heard as WAV. *Save animation* writes every picture, without sound. The disc
 itself is needed (`.chd`), not a folder with its files. Super Nova in *Final Fantasy VII* is only on disc 3; its 2,078 pictures take several minutes to make.
 
 For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Choose a kind at the top left (heroes, bosses, abilities, theatre, maps, menus),

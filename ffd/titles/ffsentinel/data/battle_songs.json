@@ -1,0 +1,49 @@
+{
+ "about": "Which song a battle is fought to: tools/battle_songs.py. usual: for every battle that is not listed; orders of of: how many of the orders found name it.",
+ "ff7": {
+  "usual": 8,
+  "orders": 280,
+  "of": 347,
+  "battles": {
+   "3": [ 324],
+   "11": [ 290, 386, 412, 456, 464, 468, 480, 527, 555, 576, 595, 644, 652, 679, 740, 807, 980],
+   "13": [ 671],
+   "17": [ 786],
+   "51": [ 292, 925],
+   "53": [ 488, 743],
+   "55": [ 947],
+   "82": [ 924],
+   "85": [ 908]
+  },
+  "files": {
+   "3": "FIELD/MD1STIN.DAT",
+   "8": "FIELD/Q_1.DAT",
+   "11": "FIELD/Q_2.DAT",
+   "13": "FIELD/FSHIP_2.DAT",
+   "17": "FIELD/BLACKBG2.DAT",
+   "51": "FIELD/TRACKIN.DAT",
+   "53": "FIELD/SHPIN_3.DAT",
+   "55": "FIELD/SOUTHMK2.DAT",
+   "82": "FIELD/LASTMAP.DAT",
+   "85": "FIELD/LAS4_4.DAT"
+  }
+ },
+ "ff8": {
+  "usual": 5,
+  "orders": 62,
+  "of": 109,
+  "battles": {
+   "13": [ 29, 62, 63, 79, 83, 84, 104, 118, 119, 147, 161, 164, 175, 190, 194, 216, 317, 363, 372, 377, 410, 431, 436, 441, 462, 483, 794, 795, 796, 810],
+   "59": [ 321, 326, 354]
+  }
+ },
+ "ff9": {
+  "usual": 0,
+  "orders": 455,
+  "of": 486,
+  "battles": {
+   "35": [ 0, 2, 21, 52, 57, 73, 74, 75, 76, 83, 107, 116, 200, 211, 294, 303, 326, 330, 525, 890, 891, 931, 932, 933, 934, 935, 936],
+   "111": [ 191]
+  }
+ }
+}

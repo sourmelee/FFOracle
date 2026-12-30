@@ -227,6 +227,32 @@ class PageTests(unittest.TestCase):
         until(root, lambda: tab.reel.done, 5)
         self.assertEqual((tab.shows.bench.asked[-1]["sound"], tab.shows.bench.asked[-1]["number"]), (True, 2))
 
+    def test_music_is_an_option_and_needs_the_sound(self):
+        class Tab(stage_page.StagePage):
+            def _find(self, edition):
+                return type("Game", (), {"path": "made-up.chd"})
+
+            def shows_of(self, game):
+                return Few()
+        with mock.patch.object(stage_page, "SoundOut", mock.MagicMock):
+            root, tab = page(self, Tab, FFData())
+        tab.on_data_change()
+        asked = tab.shows.bench.asked
+        tab._open(tab._all_groups()["Magic"][0])
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual((asked[-1]["sound"], "music" in asked[-1]), (True, False))                          # off by itself
+        tab.sound_box.invoke()
+        tab.music_box.invoke()                                                                               # music alone would be silence: the sound comes with it
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual((tab.sound.get(), asked[-1]["sound"], asked[-1]["music"]), (True, True, True))
+        many = len(asked)
+        tab.sound_box.invoke()
+        tab.music_box.invoke()                                                                               # neither: nothing is made
+        self.assertEqual(len(asked), many)
+        tab.sound_box.invoke()                                                                               # the show that is there has the music in its sound
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual((len(asked), "music" in asked[-1]), (many + 1, False))
+
     def test_names_and_numbers_are_asked_for_where_the_bench_leaves_them_out(self):
         class Bare(Few):
             WINDOWS = True
@@ -261,10 +287,10 @@ class RetailTests(unittest.TestCase):
     def test_a_battle_that_has_begun_is_kept_and_goes_on_the_same(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, FFORACLE_GUI_CACHE=folder):
             seen, sounds = [], []
-            for windows in (False, False, True):
+            for windows, music in ((False, False), (False, True), (True, False)):
                 bench = stage_page.Bench("ff8_stage", [FF8])
                 try:
-                    bench.ask({"battle": 15, "party": [0, 1, 2], "kind": "attack", "number": 1, "user": 0, "at": [3], "limit": 40, "windows": windows, "sound": True})
+                    bench.ask({"battle": 15, "party": [0, 1, 2], "kind": "attack", "number": 1, "user": 0, "at": [3], "limit": 40, "windows": windows, "sound": True, "music": music})
                     pictures = []
                     for kind, n, _clock, _w, _h, data in bench.records():
                         self.assertNotEqual(kind, b"X", data)
@@ -279,7 +305,9 @@ class RetailTests(unittest.TestCase):
                     bench.close()
                 self.assertEqual(len(list((Path(folder) / "stages").iterdir())), 1)
             self.assertEqual((len(seen[0]), seen[0] == seen[1]), (40, True))
-            self.assertEqual((sounds[0] == sounds[1] == sounds[2], len(sounds[0]) > 100000, max(sounds[0]) > 0), (True, True, True))
+            self.assertEqual((sounds[0] == sounds[2], len(sounds[0]) > 100000, max(sounds[0]) > 0), (True, True, True))
+            loud = [sum(abs(x) for x in memoryview(b[:100000]).cast("h")) for b in sounds]
+            self.assertGreater(loud[1], 2 * loud[0])                                                             # the battle's song begins with the show
             below = 3 * 320 * 170                                                                                # names and HP stand below line 170
             self.assertTrue(all(a[below:] != b[below:] for a, b in zip(seen[0], seen[2])))
 

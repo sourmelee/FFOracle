@@ -205,20 +205,32 @@ class StagePage(ShowPage):
         self._battle = None
 
     def _extras(self, row):
+        ticks = ttk.Frame(row.master)                      # a row of their own: with the buttons they are too wide for a small window
+        ticks.pack(fill="x", pady=(4, 0), before=row)
         self.windows = tk.BooleanVar(value=False)
         self.sound = tk.BooleanVar(value=True)
-        self.sound_box = ttk.Checkbutton(row, text="Sound", variable=self.sound, command=self._sound_changed)
+        self.sound_box = ttk.Checkbutton(ticks, text="Sound", variable=self.sound, command=self._sound_changed)
         self.sound_box.pack(side="left", padx=(0, 8))
-        self.windows_box = ttk.Checkbutton(row, text="Names, HP and numbers", variable=self.windows, command=lambda: self._open(self.entry))
+        self.music = tk.BooleanVar(value=False)            # the battle's own song under the sounds
+        self.music_box = ttk.Checkbutton(ticks, text="Music", variable=self.music, command=self._music_changed)
+        self.music_box.pack(side="left", padx=(0, 8))
+        self.windows_box = ttk.Checkbutton(ticks, text="Names, HP and numbers", variable=self.windows, command=lambda: self._open(self.entry))
         ttk.Button(row, text="Save sound...", command=self.save_sound).pack(side="right", padx=(4, 0))
         self.out = SoundOut()
 
     # ------------------------------------------------------------- the sounds: the page's clock leads, they are begun where it stands
     def _sound_changed(self):
-        if self.sound.get() and self.reel is not None and self.reel.sound is None and self.entry is not None:
-            self._open(self.entry)                         # it was made without
+        reel = self.reel
+        if self.sound.get() and reel is not None and self.entry is not None and (reel.sound is None or bool(reel.query.get("music")) != self.music.get()):
+            self._open(self.entry)                         # it was made without, or with other music
         else:
             self._set_clock()
+
+    def _music_changed(self):
+        if self.music.get():
+            self.sound.set(True)                           # music is a part of the sound
+        if self.reel is not None and self.entry is not None and self.sound.get():
+            self._open(self.entry)
 
     def _set_clock(self):
         super()._set_clock()
@@ -322,6 +334,8 @@ class StagePage(ShowPage):
             query["windows"] = True
         if self.sound.get():
             query["sound"] = True
+            if self.music.get():
+                query["music"] = True
         return StagedReel(shows, entry, query)
 
     def _describe(self, done) -> str:

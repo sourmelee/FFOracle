@@ -171,8 +171,10 @@ class Driver:
 
     ECHO = 0x2800                                                                # how loud song 5 makes the echo, and 49 others of the 98
 
-    def __init__(self, disc, chip=None, battle=False):
-        """``battle``: a chip with the echo as a battle's song sets it."""
+    BATTLE = 5, None                                                             # the song of most battles: what 80038030 begins when no field said another with command 0CB (tools/battle_songs.py)
+
+    def __init__(self, disc, chip=None, battle=False, song=None):
+        """``battle``: a chip with the echo as a battle's song sets it, and that song's waves (``song``: another than 5), which are there before the battle loads its own."""
         import r3000
         import spu
         chip = chip or (spu.quick(True) if battle else None)
@@ -185,13 +187,20 @@ class Driver:
         H[0x8003E404], H[0x800147A8] = begin, send
         m.call(0x80012CC8); m.write(self.SOUNDS, disc.read('root/27')); m.call(0x80012D08, self.SOUNDS)
         for name in ('root/28', 'root/29'): m.write(self.WAVES, disc.read(name)); m.call(0x80013A5C, self.WAVES, 1)
-        if battle: m._put(m._get(0x80074F08, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80077290, 4, m._get(0x80077290, 4) | 0x80)                              # a song sets it so: 80016884 hands it to the chip
+        self.song = song or self.BATTLE
+        if battle: self.waves(self.song[0]); m._put(m._get(0x80074F08, 4) + 0x48, 4, self.ECHO << 12); m._put(0x80077290, 4, m._get(0x80077290, 4) | 0x80)                              # a song sets it so: 80016884 hands it to the chip
 
     def begin(self, n):
         """Song n as a field begins it (commands 0B5 and 0B4): its waves into the chip (80037E60 calls 80013EE4), the song, 80012EAC, as loud as can be (80013710)."""
-        b = self.disc.read('root/%d' % (FIRST_SONG + n)); _two, song, size, waves, _bytes = struct.unpack_from('<5I', b); m = self.m
+        self.waves(n); self.far = turns(Song(self.whole)); self.music()
+
+    def waves(self, n):
+        b = self.disc.read('root/%d' % (FIRST_SONG + n)); _two, song, size, waves, _bytes = struct.unpack_from('<5I', b); m = self.m; self.whole = b[song:song + size]
         if b[waves:waves + 4] == b'AKAO': m.write(self.WAVES, b[waves:]); m.call(0x80013EE4, self.WAVES, 1)
-        self.far = turns(Song(b[song:song + size])); m.write(self.PLACE, b[song:song + size]); m.call(0x80012EAC, self.PLACE); m.call(0x80013710, 0, 0x7F)
+
+    def music(self):
+        """The song whose waves went in last, from its beginning (80038030 does the same when a battle begins)."""
+        m = self.m; m.write(self.PLACE, self.whole); m.call(0x80012EAC, self.PLACE); m.call(0x80013710, 0, 0x7F)
 
     def step(self): self.m.call(0x8001AD60)
 

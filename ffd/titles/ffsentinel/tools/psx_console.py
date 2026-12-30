@@ -185,7 +185,7 @@ RECORD = struct.Struct('<cIIHHI')                              # what `serve` wr
 
 
 def serve(begin, run, lines=None, out=None, painters=None, shelf=None, voice=None):
-    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit", "windows" (names, HP and numbers, where a stage leaves them out by itself), "sound"} and writes
+    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit", "windows" (names, HP and numbers, where a stage leaves them out by itself), "sound", "music" (the battle's song under the sounds)} and writes
     records: b'B' the battle has begun (with the id), b'S' something that happens, in words, b'P' a picture (RGB, packed with zlib), b'W' its sound (two channels of 16 bits, `across` a second, not packed; before the end), b'E' the end with what was read and which sounds were asked for
     (JSON), b'X' why it stopped. A new line ends the show before it. ``begin(battle, party, hardy)`` makes a stage, ``run(stage, state, kind, number, user, at, painted, limit)`` yields its pictures.
     ``painters``: how many processes paint (`psx_paint.py`); by itself all of the computer's cores but one, four at most. 0: this one paints too. ``shelf``: a `Shelf` for the moments when battles have begun; `begin` then takes ``ready=False`` too. ``voice``: the words that start `psx_voice.py` for these discs."""
@@ -232,8 +232,8 @@ def serve(begin, run, lines=None, out=None, painters=None, shelf=None, voice=Non
                     if speaker: speaker.close(); speaker = None
                     if pool: stage.gpu = Recorder(stage.gpu)
                 send(b'B', q.get('id', 0)); start = None; heard = 0; sound = q.get('sound') and voice
-                if sound and (speaker is None or speaker.dead): speaker = Speaker(voice, stage.begun)
-                if sound: speaker.begin()
+                if sound and (speaker is None or speaker.dead): speaker = Speaker(voice, stage.begun, wanted[0])
+                if sound: speaker.begin(bool(q.get('music')))
                 if hasattr(stage, 'menu'): stage.menu = bool(q.get('windows'))
                 if pool: stage.restore(state); pool.begin(stage.gpu)
                 for f, s in run(stage, state, q['kind'], q['number'], q.get('user', 0), q.get('at'), lambda f: f % every == 0, q.get('limit', 3000)):

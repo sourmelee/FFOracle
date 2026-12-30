@@ -227,7 +227,7 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc', nargs='+'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=67); A('--group', type=int, default=0)
     A('--party', default='0,1,2,3'); A('--user', type=int); A('--at', default='4', help='0 to 3 the party, 4 to 7 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS))
-    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--windows', '--menu', dest='menu', action='store_true', help='with names, HP, MP and bars'); A('--wav', help='with --order: a file for its sounds (outside Git)'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true')
+    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--windows', '--menu', dest='menu', action='store_true', help='with names, HP, MP and bars'); A('--wav', help='with --order: a file for its sounds (outside Git)'); A('--music', action='store_true', help='with --wav: the battle\'s song under them'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true')
     a = ap.parse_args(); g = X.Game(a.disc) if len(a.disc) > 1 else X.Disc(a.disc[0])
     if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc]), voice=['ff9', *a.disc]); return
     party = [int(x) for x in a.party.split(',')]; at = [int(x) for x in a.at.split(',')]; stages = {}
@@ -245,7 +245,7 @@ def main():
             for w in s.tell(): print('%4d  %s' % (f, w))
             if a.out and f % a.every == 0: png(os.path.join(a.out, '%04d.png' % f), *s.rows())
         print('%d pictures' % f)
-        if a.wav: save(a.wav, ['ff9', *a.disc], s, first)
+        if a.wav: save(a.wav, ['ff9', *a.disc], s, first, a.music)
     for n, name in names(g, a.sweep, a.battle).items() if a.sweep else ():
         t = time.time(); f = 0
         try:
