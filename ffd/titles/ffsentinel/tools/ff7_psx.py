@@ -15,7 +15,7 @@ DISC is a .chd of any of the three discs, or a folder with the files of one. Tab
 the same files but for films, the program's name, one field picture and, on the third, SNOVA. Evidence: docs/games/ff7-psx.md.
 Read-only; prints short records of your own file (clean-room rule).
 """
-import argparse, json, os, struct, sys, zlib
+import argparse, bisect, json, os, struct, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import chd
@@ -106,8 +106,21 @@ class Folder:
             for f in files:
                 q = os.path.join(at, f); self.sizes[os.path.relpath(q, path).replace(os.sep, '/')] = os.path.getsize(q)
 
+        if 'PLACES.TXT' in self.sizes:                                                                # a line "place name" for each file: programs that ask for places of the disc can run then
+            self.at = {n: (int(l), self.sizes.get(n, 0)) for l, _s, n in (x.partition(' ') for x in self.read('PLACES.TXT').decode().split('\n') if x)}; self.disc = Placed(self)
+
     def read(self, name):
         with open(os.path.join(self.root, name), 'rb') as f: return f.read()
+
+
+class Placed:
+    """Reads a folder's files by their places on the disc."""
+    def __init__(self, folder): self.folder = folder; self.starts = sorted((l, n) for n, (l, _s) in folder.at.items())
+
+    def read(self, sector, n):
+        k = bisect.bisect(self.starts, (sector, '\x7f')) - 1; at, name = self.starts[k]; p = 2048 * (sector - at); out = self.folder.read(name)[p:p + n]
+        if p >= 2048 * (self.folder.sizes[name] + 2047 >> 11): raise ValueError('no file at place %d' % sector)
+        return out + bytes(n - len(out))
 
 
 class Image:

@@ -1252,8 +1252,9 @@
     },
     {
      "at": 154,
-     "name": "unread_9a",
-     "type": "u16"
+     "name": "silence",
+     "type": "u16",
+     "note": "bit 0 clear: while it is silenced it does nothing but the first attack of `manipulated` (BATTLE.X 800A2430)"
     },
     {
      "at": 156,

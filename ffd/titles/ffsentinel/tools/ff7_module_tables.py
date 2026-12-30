@@ -20,7 +20,7 @@ Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the d
 """
 import argparse, json, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_ai, ff7_field, ff7_menus, ff7_psx as F, ff7_sound, spu
+import ff7_ai, ff7_battle_made_up, ff7_field, ff7_menus, ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -339,8 +339,7 @@ def raw(schema, name, t):
 #: rows of the made-up tables: few, but number 25 of the accessories and the Materia the rules know by number must be there
 MADE_UP = {'characters': 3, 'curves': 16, 'growth_steps': 3, 'commands': 32, 'attacks': 128, 'items': 16, 'weapons': 16, 'armour': 8, 'accessories': 32, 'materia': 96, 'materia_effects': 24,
            'magic_order': 56, 'element_bits': 32, 'magic_menu_orders': 6, 'starting_characters': 3, 'new_game_characters': 3, 'new_game': 1, 'random_table': 256}
-#: the made-up bag: the example's own table of items has three rows
-MADE_UP_BAG = ('items', 0, 3, 99), ('weapons', 128, MADE_UP['weapons'], 99), ('armour', 256, MADE_UP['armour'], 9), ('accessories', 288, MADE_UP['accessories'], 99)
+MADE_UP_BAG = ('items', 0, MADE_UP['items'], 99), ('weapons', 128, MADE_UP['weapons'], 99), ('armour', 256, MADE_UP['armour'], 9), ('accessories', 288, MADE_UP['accessories'], 99)
 #: what the rules know a Materia by, whatever a table says: its number -> (kind, kind within it)
 BY_NUMBER = {7: (1, 4), 10: (1, 4), 11: (0, 3), 13: (0, 2), 0x2C: (7, 5)}
 #: the kinds a made-up Materia is drawn from, and what its six values may be: (kind, kind within it, first value, the others)
@@ -389,7 +388,7 @@ def made_up(schema, seed=1):
         elif rest == 'spells': v = [r.randrange(56) if k < levels and r.random() < .85 else 255 for k in range(6)]
         elif rest == 'none': v = [255] * 6
         else: v += [r.randrange(256) for _k in range(5)]
-        return {'ap': ap[:4], 'equip_effect': pick(255, r.randrange(23)), 'statuses': [r.randrange(256) for _k in range(3)], 'element': pick(255, r.randrange(16)), 'kind': within << 4 | kind, 'values': v}
+        return {'ap': ap[:4], 'equip_effect': pick(255, r.randrange(21)), 'statuses': [r.randrange(256) for _k in range(3)], 'element': pick(255, r.randrange(16)), 'kind': within << 4 | kind, 'values': v}
     out = {}
     for name, (of, _rows, names, helps) in TABLES.items():
         made = []
@@ -421,6 +420,7 @@ def made_up(schema, seed=1):
                 if row[column] != 255 and row['who'] < 16: out[table]['rows'][row[column]]['characters'] |= 1 << row['who']
     made_up_limits(out, random.Random('%d limits' % seed)); out.update(neutral(out, MADE_UP_BAG)); out['look'] = made_up_look()[0]; out['menu_sounds'] = made_up_sounds()[0]
     for name, rows in made_up_more(schema, out, random.Random('%d more' % seed)).items(): out[name] = {'table': name, 'source': source, 'columns': MORE[name][0](schema), 'rows': rows}
+    for name, rows in ff7_battle_made_up.more(schema, out, random.Random('%d battles' % seed)).items(): out[name] = {'table': name, 'source': source, 'columns': MORE[name][0](schema), 'rows': rows}
     return out
 
 
@@ -456,13 +456,36 @@ def write(folder, made):
     return listed
 
 
+def example(folder):
+    """Writes the made-up tables (seed 1) into the example module of docs/modules, one row a line; what is written there by hand stays: names of people and of the first things, tables of no kernel. Returns {name: file}."""
+    made = made_up(F.data('schemas/ff7_psx.json'), 1); listed = {}
+    def held(name):
+        path = os.path.join(folder, 'tables', name + '.json')
+        if not os.path.exists(path): return None
+        with open(path, encoding='utf-8') as f: return json.load(f)
+    old = held('characters'); del made['new_game_characters']
+    if old: t = made['characters']; t['columns'] = {**old['columns'], **t['columns']}; t['source'] = old['source']; t['rows'] = [{**by_hand, **row, 'name': by_hand['name']} for row, by_hand in zip(t['rows'], old['rows'])]
+    old = held('items')
+    if old:                                                                    # the first three were there before the rest: a name, a kind and a price of their own
+        t = made['items']; t['columns'] = {**t['columns'], 'kind': 'u8', 'price': 'u32'}
+        for i, row in enumerate(t['rows']): row.update({'kind': i % 3, 'price': 50 * i + 50}); row.update({k: old['rows'][i][k] for k in ('name', 'kind', 'price', 'not_allowed')} if i < 3 else {})
+    for name, t in made.items():
+        listed[name] = 'tables/%s.json' % name; line = lambda x: json.dumps(x, ensure_ascii=False)
+        if name in ('look', 'menu_sounds') and held(name): continue
+        with open(os.path.join(folder, listed[name]), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('{"table": %s,\n "source": %s,\n "columns": %s,\n "rows": [\n%s\n ]}\n' % (line(name), line(t['source']), line(t['columns']), ',\n'.join('  ' + line(row) for row in t['rows'])))
+    return listed
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('disc', nargs='?', help='a disc image of Final Fantasy VII (USA), or its folder of files')
     p.add_argument('--plan', action='store_true', help='print the tables and their columns')
     p.add_argument('--out', help='the folder of the module: tables are written into FOLDER/tables')
     p.add_argument('--made-up', type=int, metavar='SEED', help='numbers of no game instead of a disc')
+    p.add_argument('--example', metavar='FOLDER', help='writes the made-up tables into the example module (docs/modules/example)')
     a = p.parse_args()
+    if a.example: print('%d tables' % len(example(a.example))); return 0
     if a.plan:
         print(plan(F.data('schemas/ff7_psx.json'))); return 0
     if (not a.disc and a.made_up is None) or not a.out: p.error('a disc (or --made-up SEED) and --out are needed, or --plan')
