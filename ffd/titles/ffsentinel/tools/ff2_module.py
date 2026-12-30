@@ -14,10 +14,10 @@ WonderSwan Color uses (-1 or empty: none). The module is the owner's game: it is
 import collections, functools, os, re, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ff1_module import Famicom, find, judged, run, seen, words
+from ff1_module import Famicom, find, judged, plain_line, run, seen, words
 from ff3_module import twice
 from ff4_module import slug
-import module_pictures, module_ways
+import module_people, module_pictures, module_ways
 
 #: titles of the songs as the player of the PSP version lists them, by their number there, which is also that of Dawn of Souls (docs/games/ff2-psp.md)
 TITLES = dict(enumerate(('Opening Theme', 'Battle Theme 1', 'Revival', 'Reunion', 'The Rebel Army', 'Town', 'Main Theme', 'Castle Pandaemonium', 'The Imperial Army', 'Chocobo Theme', 'Tower of the Magi', 'Escape!',
@@ -56,6 +56,25 @@ class Builder(Famicom):
 
     def name(self, get): return {'name': words(get(self.r), {}), 'name_en': words(get(self.en), self.icons_en) if self.en else ''}
     def english(self, k, i): return re.sub(r'(<09>|<0A>| )+', ' ', self.en.said(k, i)).strip() if self.en else ''
+
+    def begin(self, i):
+        """The name of one of the three who begin, as the table `characters` has it."""
+        p = self.r.party(i); v = self.c.to('characters', i, 'gba-usa') if self.dawn else []; return self.dawn.member_name(v[0]) if v else (self.en.party(i)['name'] if self.en else p['name'])
+
+    def said(self, kind):
+        """[(who speaks, a page)] of what a kind of person says when a new game's first question is theirs; keepers, services and things (from 192 on) have no line of their own."""
+        import ff2_nes, ff2_nes_people as Q
+        if kind >= 0xC0: return []
+        b = self.r.b; mem = bytearray(0x10000); mem[0x6000:0x6020] = b[0x0AE0:0x0B00]; mem[Q.FLAGS:Q.FLAGS + 0x20] = b[0x0AC0:0x0AE0]; mem[Q.PEOPLE] = mem[Q.PEOPLE + 10] = kind; lists = ff2_nes.BOOK['people']
+        for i in range(3): mem[0x6100 + 64 * i:0x6140 + 64 * i] = b[0x0F80 + 128 * i:0x0FC0 + 128 * i]; mem[0x6200 + 64 * i:0x6240 + 64 * i] = b[0x0FC0 + 128 * i:0x1000 + 128 * i]
+        line = Q.Model(self.r).speak(kind, mem); rom = self.en or self.r
+        if line is None: return []
+        def sign(m):                                                        # 18 a name of the list, 10 a member, 09 a new line, 0A a new page; the rest is colour and place
+            k = m[1].split(); return ' ' if k[0] == '09' else '\n' if k[0] == '0A' else words(rom.name(int(k[1], 16)), {}) if k[0] == '18' and len(k) > 1 else self.begin(int(k[1], 16)) if k[0] == '10' and len(k) > 1 and int(k[1], 16) < 3 else ''
+        out = []
+        for page in re.sub(r'<([^>]*)>', sign, rom.said(lists['lists'][kind >= lists['second_from']], line)).split('\n'):
+            page = plain_line(page); who = re.match(r"([A-Z][\w' ]{0,15}) ?\u201c(.*)$", page); out.append((who[1].strip(), who[2].strip('\u201d ')) if who else ('', page))
+        return out
 
     def monster(self, i):
         """(w, h, rows) of a monster, nothing where the ground of the battle shows (the first colour of a row, which no row uses again)."""
@@ -143,13 +162,15 @@ class Builder(Famicom):
                          'gil_chests': 0 if here else h[0] >> 7, 'later': self.later('maps', n)})
         T['maps'] = table('maps', {'name': 'text', 'title': 'text', 'place': 'text', 'map': 'text', 'later': 'i32'}, rows, 'maps 0 to 255 and, as row 256, the world; map: its file; the game shows no names of places: place and title are that of Dawn of Souls, by the concordance; x, y: where one enters (00:B000, 00:B100), on the world where a new game has the party (6010); '
                                'song: byte 15 of the map\'s sixteen; a battle at a step when the number drawn is below rate (0B:8000; on the world on foot 62B6); encounters: its row (0B:8100; the world\'s in world_zones)')
-        P, X, C, E = [], [], [], []
+        P, X, C, E = [], [], [], []; talk = module_people.Talk(); says = [talk.of(self.said(k)) for k in range(256)]
         for n in range(W):
             grid = self.m.squares(n); back = {v for v in range(0x39) if does[v][0] & 0xC0 == 0x40 or does[v][0] & 0xC0 == 0xC0}; shut = {v for v in range(128) if self.closed(n, v)}; way = self.m.header(n)[6]
-            for k, x, y, flags, there in self.m.people(n): P.append({'map': n, 'person': k, 'x': x, 'y': y, 'stands_still': flags >> 7, 'legs': flags >> 5 & 3, 'there': int(there), 'look': self.m.look(k), 'shop': k - 0xC0 if 0xC0 <= k < 0xDC else -1})
+            for k, x, y, flags, there in self.m.people(n): 
+                walk = r.b[0xFE00 + k]; P.append({'map': n, 'person': k, 'x': x, 'y': y, 'moves': 1 - (flags >> 7), 'treads': flags >> 6 & 1, 'legs': flags >> 5 & 3, 'pace': 6 * ((walk & 15) + 1), 'pause': 6 * ((walk >> 4) + 1), 'there': int(there), 'look': self.m.look(k),
+                                                  'over': module_people.behind(lambda i, j: 0 <= i < 32 and 0 <= j < 32 and grid[j][i] & 127 not in shut, x, y), 'figure': None, 'says': says[k], 'shop': k - 0xC0 if 0xC0 <= k < 0xDC else -1})
             for x, y, what, number in marks[n]:
                 if number is None: continue
-                if what == 'chest': kind, v = r.chest(number); C.append({'map': n, 'x': x, 'y': y, 'chest': number, 'holds': 2 if kind == 'gil' else 1, 'value': v, 'battle': number & 31 if number >= 0xE0 else -1, 'later': self.later('chests', number)})
+                if what == 'chest': kind, v = r.chest(number); C.append({'map': n, 'x': x, 'y': y, 'mark': number, 'number': -1 if kind == 'gil' else v, 'gil': v if kind == 'gil' else 0, 'battle': number & 31 if number >= 0xE0 else -1, 'later': self.later('chests', number)})
                 elif number or what != 'door': tx, ty = self.m.entry(number); X.append({'map': n, 'x': x, 'y': y, 'kind': {'door': 0, 'way': 1, 'special': 2}[what], 'to_map': number, 'to_x': tx, 'to_y': ty})
             for x, y, what in self.m.leaves(n):                    # only those that can be stepped on from a square that is not one of them
                 v = grid[y][x] & 127
@@ -165,9 +186,10 @@ class Builder(Famicom):
                 if a & 0x80: to, tx, ty = self.world.entrance(b); X.append({'map': W, 'x': x, 'y': y, 'kind': 1, 'to_map': to, 'to_x': tx, 'to_y': ty})
                 elif a & 0x40: E.append({'map': W, 'x': x, 'y': y, 'what': 'special', 'number': b})
         for x in X: x.update(way=(0, 0, 0, 2, 1)[x['kind']])
-        T['people'] = table('people', {'map': 'ref:maps', 'person': 'ref:persons', 'shop': 'i32'}, P, '00:B500, 00:BE00: kind of person, square, stands still, legs (1 never moves them, 2 moves them where it stands); there: in a new game; look: figures/unnamed-LOOK.png (25 shows nothing); shop: the one it keeps')
+        T['talk'] = table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what each kind of person says in a new game (0E:97A0, tools/ff2_nes_people.py), in English where the unreleased American version is there')
+        T['people'] = table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P), 'person': 'ref:persons', 'shop': 'i32'}, P, '00:B500, 00:BE00, in the columns every module shares (format.md, "People and chests"): kind of person, square, legs (1 never moves them, 2 moves them where it stands); there: in a new game; look: figures/unnamed-LOOK.png (25 shows nothing); shop: the one it keeps; how they walk: 03:AF91 to 03:B15B, 03:BE00')
         T['exits'] = table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a way, 2 a door whose lock is open, 3 out to the world, 4 back to where one came from (to_map -1); of 3 and 4 only the squares one reaches first; ' + module_ways.SAYS)
-        T['chests'] = table('chests', {'map': 'ref:maps', 'battle': 'i32', 'later': 'i32'}, C, '00:8C00; holds 1 an item (value: its number), 2 gil (value; numbers 208 to 223, 0E:8000); battle: the formation that guards it (numbers from 224 on), -1 none')
+        T['chests'] = table('chests', {**module_people.kinds(module_people.CHEST_COLUMNS, C), 'battle': 'i32', 'later': 'i32'}, C, '00:8C00, in the columns every module shares; mark: the number of the chest, by which the game remembers it; gil: numbers 208 to 223, 0E:8000; battle: the formation that guards it (numbers from 224 on), -1 none')
         T['events'] = table('events', {'map': 'ref:maps', 'what': 'text'}, E, 'scene: the square starts a scene, 7 and more of that number, 3 to 6 under a condition (0F:CF0F); special: squares of the world, 0F:C995')
         # who and what is told
         def lines(k):
@@ -193,7 +215,7 @@ class Builder(Famicom):
         later = lambda who: (self.dawn.member_name(v[0]) if self.dawn and (v := self.c.to('characters', who, 'gba-usa')) else ''); shown = lambda i, who: later(i) or names[who][1]
         fig = [''] * 9
         for i, p in enumerate(people): fig[p['who']] = shown(i, p['who'])
-        fig = self.named('figures', fig); T['figures'] = table('figures', *module_pictures.table(fig), 'the nine who fight: on the map 02:9B00 (the party is drawn as the first who stands, 0F:E4B3), in battle 09:9E00; sheets as Dimensions lays its own out (tools/module_pictures.py), each dot doubled; two further poses: a stroke with the left hand, the bow')
+        fig = self.named('figures', fig); self.figured(T, fig, 'the nine who fight: on the map 02:9B00 (the party is drawn as the first who stands, 0F:E4B3), in battle 09:9E00; sheets as Dimensions lays its own out (tools/module_pictures.py), each dot doubled; two further poses: a stroke with the left hand, the bow')
         rows = []; numbers = [k for k, v in people[0].items() if isinstance(v, int) and k not in ('who', 'evasion', 'magic_defence')]
         for i, p in enumerate(people):
             m, s = b[at(i):at(i) + 64], b[at(i) + 64:at(i) + 128]
@@ -215,7 +237,7 @@ def check(rom, english=None, names=None):
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom, english, names); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out); T = {k: len(t['rows']) for k, t in tables.items()}; say = judged(b, out, tables, made)
         later = {k: sum(1 for row in tables[k]['rows'] if row['later'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'formations', 'maps', 'chests', 'shops', 'persons', 'scenes', 'songs', 'characters', 'words')}
-    return say + [('rows of the tables', (T['monsters'], T['items'], T['magic'], T['spells'], T['formations'], T['maps'], T['persons'], T['scenes'], T['shops'], T['words'], T['songs'], T['figures'], T['characters'], T['starting_bag']) == (128, 192, 40, 70, 256, 257, 256, 26, 28, 15, 30, 9, 9, 0), T),
+    return say + [('rows of the tables', (T['monsters'], T['items'], T['magic'], T['spells'], T['formations'], T['maps'], T['persons'], T['scenes'], T['shops'], T['words'], T['songs'], T['figures'], T['characters'], T['starting_bag']) == (128, 192, 40, 70, 256, 257, 256, 26, 28, 15, 30, 55, 9, 0), T),
                   ('rows that name their number in the later versions, as the concordance has them', (later['monsters'], later['magic'], later['formations'], later['maps'], later['shops'], later['scenes'], later['words'], later['characters']) == (128, 40, 256, 255, 28, 22, 15, 9) and later['persons'] == 206, later)]
 
 

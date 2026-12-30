@@ -12,11 +12,11 @@ number is the game's own; the column `remake` names the partner in the 3D remake
 name and text has an English twin (`name_en`, `en`) and files are named in English; without it they are `unnamed-NUMBER`. The module is the owner's
 game: it is written outside every repository and never given on. Read-only; standard library only.
 """
-import argparse, glob, json, os, re, sys, tempfile
+import argparse, functools, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
-import module_pictures, module_ways
+import module_people, module_pictures, module_ways
 
 EDITION = {'game': 'ff3', 'edition': 'nes-japan'}
 KINDS = ('tables', 'monsters', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
@@ -74,7 +74,7 @@ class Builder:
         v = self.c.to(what, n, 'nds-usa'); return (str(v[0]) if v else '') if text else (v[0] if v else -1)
 
     def said(self, i): return self.r.text(i) or ''
-    def english(self, i): return (self.en.text(i) or '') if self.en else ''
+    def english(self, i): return (self.r.english(self.en, i) or '') if self.en else ''          # nothing where a translation left the Japanese in place
     def name(self, what, i): return clean(self.said(self.lists[what][0] + i)), clean(self.english(self.lists[what][0] + i))
 
     def table(self, name, columns, rows, where):
@@ -83,6 +83,31 @@ class Builder:
             if k in kinds: continue
             v = [row[k] for row in rows]; kinds[k] = 'list:' + kind([x for one in v for x in one]) if isinstance(v[0], list) else kind(v)
         return {'table': name, 'source': self.source(where), 'columns': kinds, 'rows': rows}
+
+    @functools.cached_property
+    def faces(self):
+        """{figure: its walk} of everybody on the maps who is seen: in the colours of the first map that has them."""
+        m = self.m; first = {}; out = {}
+        for n in range(512):
+            for who, _x, _y, look in m.people(n >> 8, n & 255) if self.built(n) else (): first.setdefault(m.figure_of(n >> 8, who), (n, look))
+        self.unseen = 0
+        for g, (n, look) in sorted(first.items()):
+            two = m.figure_colours(n >> 8, n & 255); walk = self.walks(g, [two[look >> 3 & 1], two[look >> 2 & 1]])
+            if module_pictures.empty(walk['down']): self.unseen += 1; continue          # who is there and not seen
+            walk = {k: v for k, v in walk.items() if not module_pictures.empty(v)}; walk.setdefault('up', walk['down']); walk.setdefault('left', walk['down']); out[g] = walk
+        return out
+
+    def speaks(self, G, who):
+        """[(who speaks, a page)] of what a person says in a new game: the lines and messages of the scene their record chooses with no flag set, up to its first step or fight. Keepers (E0 on) have no line."""
+        record = self.s.person(G, who) if who < 0xE0 else None; out = []
+        scene = self.s.scene(next((a for on, _off, a in record[0] if not on), -1))[0] if record and any(not on for on, _off, _a in record[0]) else None
+        for command, n in scene or ():
+            if command < 0xD0 or command == 0xF7: break
+            i = (768 if G else 512) + record[1][n] if command == 0xF0 and n < len(record[1]) else 256 + n if command == 0xF1 else None
+            for page in re.split(r'/\s*/', self.english(i) or self.said(i)) if i is not None else ():
+                page = re.sub(r'\s+', ' ', re.sub('\u2025+', '...', re.sub(r'<[^>]*>', '', page.replace('<0C>', '...').replace('/', ' ')).replace('\u3000', ' '))).strip(); name = re.match(r"([A-Z][\w.' ]{0,14}): ?(.+)$", page)
+                if page: out.append((name[1], name[2]) if name else ('', page))
+        return out
 
     def named(self, what, titles):
         if what not in self.names: taken = set(); self.names[what] = [slug(t, i, taken) for i, t in enumerate(titles)]
@@ -135,7 +160,7 @@ class Builder:
         T['start'] = self.table('start', {}, [self.row('start', 0)], 'what a new game begins with, as the cartridge writes it (data/ff3_nes.json, table start)')
         # figures and the four who set out
         fig = self.named('figures', [j['name_en'] or 'job %d' % i for i, j in enumerate(jobs)] + ['toad', 'tiny'] + ['%s %d' % (jobs[0]['name_en'] or 'job 0', k) for k in (2, 3, 4)])
-        T['figures'] = self.table('figures', *module_pictures.table(fig),
+        T['figures'] = self.table('figures', *module_pictures.table(fig + ['unnamed-%d' % g for g in self.faces]),
                                   'the party\'s figure: 0 to 21 the job of the one in front, 22 a toad, 23 tiny, 24 to 26 the first job in the second to fourth place; sheets as Dimensions lays its own out (tools/module_pictures.py); the step up and down is the pose turned over; each dot doubled')
         T['characters'] = self.table('characters', {'name': 'text', 'figure': 'ref:figures', 'job': 'ref:jobs'}, [{'name': '', 'figure': 0 if i == 0 else 23 + i, 'job': 0} for i in range(4)],
                                      'the four who set out: the player names them; all begin in the first job')
@@ -155,22 +180,27 @@ class Builder:
         T['maps'] = self.table('maps', {**two, 'title': 'text', 'map': 'text', 'place': 'text', 'remake': 'text'}, out,
                                'the headers of all 512 map numbers; map: its file in maps/ (the maps of the 58 places); name: the place as the game shows it (of the place where the map itself shows none); x, y: where one enters; '
                                'rate: of 256 a step, encounters: its row; place and remake: the place and the map of the 3D remake')
-        P, V, X, C = [], [], [], []
+        P, V, X, C = [], [], [], []; talk = module_people.Talk(); at = {g: len(fig) + i for i, g in enumerate(self.faces)}; seen = r.b[0x1600:0x1640]
         for n in range(512):
             if not out[n]['map']: continue
             G, k = n >> 8, n & 255
-            for who, x, y, look in m.people(G, k): P.append({'map': n, 'person': 256 * G + who, 'x': x, 'y': y, 'look': look, 'figure': m.figure_of(G, who), 'shop': int(256 * G + who in shops)})
+            walls = self.walls(n); free = lambda x, y: 0 <= x < 32 and 0 <= y < 32 and walls[y][x] == '.'
+            for who, x, y, look in m.people(G, k):
+                step, rest = m.pace(G, who); figure = m.figure_of(G, who)
+                P.append({'map': n, 'person': 256 * G + who, 'x': x, 'y': y, 'facing': (1, 0, 2, 3)[look & 3], 'moves': 1 - (look >> 7), 'treads': look >> 6 & 1, 'pace': 6 * (step + 1), 'pause': 6 * (rest + 1), 'over': module_people.behind(free, x, y),
+                          'there': int(seen[32 * G + (who >> 3)] >> (who & 7) & 1 and (x, y) != (0, 0)), 'look': look, 'drawn_as': figure, 'figure': at.get(figure), 'says': talk.of(self.speaks(G, who)), 'shop': int(256 * G + who in shops)})
             chests = {(x, y): (chest, what, value, battle) for x, y, _w, chest, what, value, battle in m.holds(G, k)}
             for x, y, _sq, what, number in m.marks(G, k):
                 if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number})
                 elif what in EXITS: to = -1 if number is None else 256 * G + number; X.append({'map': n, 'x': x, 'y': y, 'kind': EXITS.index(what), 'to_map': to, 'to_x': out[to]['x'] if number is not None else 0, 'to_y': out[to]['y'] if number is not None else 0, 'way': (0, 0, 0, 1, 2)[EXITS.index(what)]})
                 elif (x, y) in chests:
                     chest, kind_, value, battle = chests[x, y]
-                    C.append({'map': n, 'x': x, 'y': y, 'chest': 256 * G + chest, 'hidden': int(what == 'hidden'), 'holds': 2 if kind_ == 'gil' else 1, 'value': value, 'battle': -1 if battle is None else battle, 'remake': self.remake('chests', 256 * G + chest)})
-        T['people'] = self.table('people', {'map': 'ref:maps'}, P, 'the people of each map: person (256 higher in the second group), square, how they look at first, their figure; shop: they keep one')
+                    C.append({'map': n, 'x': x, 'y': y, 'mark': 256 * G + chest, 'number': -1 if kind_ == 'gil' else value, 'count': 20 if kind_ != 'gil' and 79 <= value <= 86 else 1, 'gil': value if kind_ == 'gil' else 0, 'opened': 0 if what == 'hidden' else 0x7D + 1, 'hidden': int(what == 'hidden'), 'battle': -1 if battle is None else battle, 'remake': self.remake('chests', 256 * G + chest)})
+        T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game: the lines of the scene their record chooses with no flag set (3C:9319, 3C:92F3), in English where the fan translation is there')
+        T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P)}, P, 'the people of each map in the columns every module shares (format.md, "People and chests"): person (256 higher in the second group), look: the byte that says how they look at first; drawn_as: their figure in the game; there: in a new game (01600), and not waiting at 0, 0; shop: they keep one')
         T['events'] = self.table('events', {'map': 'ref:maps'}, V, 'squares that begin an event when stepped on: the number of the event, whose conditions choose a scene')
         T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to the map one came from, 4 out to the world (to_map -1); locked doors lead on like the others, for the module has no keys yet; ' + module_ways.SAYS)
-        T['chests'] = self.table('chests', {'map': 'ref:maps', 'battle': 'i32', 'remake': 'i32'}, C, 'chests and things hidden in walls and pots; holds 1 an item (value: its number), 2 gil (value); battle: the formation that guards it, -1 none; remake: the flag of its box there')
+        T['chests'] = self.table('chests', {**module_people.kinds(module_people.CHEST_COLUMNS, C), 'battle': 'i32', 'remake': 'i32'}, C, 'chests and things hidden in walls and pots, in the columns every module shares; mark: the number of the chest (256 higher in the second group); an opened chest is square 7D; battle: the formation that guards it, -1 none; remake: the flag of its box there')
         T['scenes'] = self.table('scenes', {'commands': 'list:u8', 'numbers': 'list:i16', 'remake': 'text'},
                                  [{'commands': [c for c, _v in s.scene(i)[0] or []], 'numbers': [-1 if v is None else v for _c, v in s.scene(i)[0] or []], 'remake': self.remake('events', i, True)} for i in range(256)],
                                  'the 256 scenes as the game writes them: commands and the number behind each (-1 none), docs/games/ff3-nes.md; remake: the script of the remake that does the same, `map:number`')
@@ -253,17 +283,9 @@ class Builder:
                 try: w, h, rgb = m.monster_picture(i)
                 except Exception: continue
                 with open(os.path.join(folder('monsters'), n + '.png'), 'wb') as f: f.write(png(w, h, rgba(rgb, tuple(rgb[:3])))); made['monsters'] += 1
-        if 'figures' in only:
-            made['figures'] = len(self.names['figures']); first = {}
-            for n in range(512):
-                if not self.built(n): continue
-                for who, _x, _y, look in m.people(n >> 8, n & 255): first.setdefault(m.figure_of(n >> 8, who), (n, look))
-            for g, (n, look) in sorted(first.items()):
-                two = m.figure_colours(n >> 8, n & 255)
-                walk = self.walks(g, [two[look >> 3 & 1], two[look >> 2 & 1]])
-                if module_pictures.empty(walk['down']): made['figures without a picture'] = made.get('figures without a picture', 0) + 1; continue      # who is there and not seen
-                walk = {k: v for k, v in walk.items() if not module_pictures.empty(v)}; walk.setdefault('up', walk['down']); walk.setdefault('left', walk['down'])
-                module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % g), module_pictures.sheet(walk, battle=False)); made['figures'] += 1
+        if 'figures' in only or 'tables' in only:                                 # the tables name them
+            made['figures'] = len(self.names['figures']) + len(self.faces); made['figures without a picture'] = self.unseen
+            for g, walk in self.faces.items(): module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % g), module_pictures.sheet(walk, battle=False))
         if 'backdrops' in only:
             made['backdrops'] = 0
             for g in sorted({row['ground'] for row in T['maps']['rows'] if row['map']}):
@@ -312,12 +334,12 @@ def check(rom, english=None):
                 seen.add((x, y)); todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
             for k in b.m.reached(n >> 8, n & 255)[1]:
                 if k[3] in ('door', 'locked door', 'way'): reach[1] += 1; reach[0] += (k[0], k[1]) in seen
-        judged = module_pictures.judged(out); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
+        judged = module_pictures.judged(out, len(b.names['figures'])); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
         names = b.names['monsters']; english_there = sum(bool(row['en']) for row in tables['texts']['rows'])
     share = made['squares closed'] / (1024 * made['maps'])
     return [('the checker of the format reads the module and finds nothing wrong; the card FFSeraph reads is written', card, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scenes'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 512, 1712, 65, 27, 4, 256, 1, 0)
+            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scenes'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 512, 1712, 65, 122, 4, 256, 1, 0)
              and T['people'] > 1000 and T['chests'] > 380 and T['exits'] > 1000, T),
             ('rows that name their partner in the 3D remake, as the concordance has them', remake['monsters'] == 226 and remake['items'] == 193 and remake['magic'] == 56 and remake['jobs'] == 22 and remake['maps'] > 340 and remake['chests'] > 300, remake),
             ('every monster has a file name of its own; texts in English where the translation is there', len(set(names)) == 231 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names) and (english is None or english_there > 1500), (len(set(names)), english_there)),
@@ -342,7 +364,7 @@ def main():
     a = ap.parse_args()
     if a.modules and not a.out: a.out = os.path.join(a.modules, 'ff3-famicom')
     if a.plan: print(PLAN); return 0
-    rom = a.nes or (find(a.root, ('*Japan*.nes',)) if a.root else None); english = a.english or (find(a.root, ('*T-Eng*.nes', '*.zip', '*.ips')) if a.root else None)
+    rom = a.nes or (find(a.root, ('*Japan*.nes',)) if a.root else None); english = a.english or (find(a.root, ('*.zip', '*.ips', '*T-Eng*.nes')) if a.root else None)
     if not rom: ap.error('the Japanese cartridge is needed: --nes or --root')
     if a.check:
         bad = 0

@@ -271,13 +271,13 @@ def redrawn(folder, picture, every=16):
     return good, tried, round(worst, 4)
 
 
-def judged(folder):
-    """What the sheets of the table `figures` of a built module say for themselves: {what: how many}. Who steps to the side has the feet further apart than who stands (the first modules of IV
+def judged(folder, many=None):
+    """What the sheets of the table `figures` of a built module (or its first ``many``: the members) say for themselves: {what: how many}. Who steps to the side has the feet further apart than who stands (the first modules of IV
     and VI stood in their stride and walked by standing still)."""
     import collections, json, ffrk_media
     c = collections.Counter()
     with open(os.path.join(folder, 'tables', 'figures.json'), encoding='utf-8') as f: names = [r['name'] for r in json.load(f)['rows']]
-    for name in names:
+    for name in names[:many]:
         with open(os.path.join(folder, 'figures', name + '.png'), 'rb') as f: q = ffrk_media.read_png(f.read())
         c['sheets'] += 1; c['laid out as Dimensions\''] += (right := (q.w, q.h) in ((WIDE, HIGH), (2 * WIDE, 2 * HIGH)))
         if not right: continue

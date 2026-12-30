@@ -67,6 +67,22 @@ CHEST_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'mark': 'u16', 'numb
 TALK_COLUMNS = {'speaker': 'text', 'text': 'text'}
 
 
+class Talk(dict):
+    """For builders: the table `talk` while it is filled, every page once."""
+    def of(self, pages): return [self.setdefault(p, len(self)) for p in pages if p[1]]
+    def rows(self): return [{'speaker': a, 'text': b} for a, b in self]
+
+
+def kinds(columns, rows):
+    """For builders: the kinds of the common columns that these rows have."""
+    return {k: v for k, v in columns.items() if rows and k in rows[0]}
+
+
+def behind(open_, x, y):
+    """For builders without a word of their game about counters: 1 when nobody can stand beside (x, y), but somebody behind one closed square. `open_(x, y)`: a square of the map one may stand on."""
+    return int(not any(open_(x + dx, y + dy) for dx, dy in STEPS) and any(open_(x + 2 * dx, y + 2 * dy) for dx, dy in STEPS))
+
+
 class Lots:
     def __init__(self, row, arrivals): self.x = ((row + 1) * 2654435761 + arrivals * 40503) & 0xFFFFFFFF or 1
 

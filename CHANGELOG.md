@@ -28,6 +28,11 @@ commit as the changelog entry.
 - **People and chests in game modules.** The six Pixel Remasters are built with everybody who stands on their maps in a new game (2,541 people), who walks about and where, what they say, and what 1,880 chests hold and how they look opened;
   FFSeraph's test program lets one speak to them and open the chests, and keeps what is opened in a saved game. The columns are the same for every game, so a further module needs no code. Keepers, crystals and others that are drawn from one side only
   are seen now; they were missing. New in Advanced > Tool Runner: *Who stands on the maps of a game module*. **Build a module again** to give it its people. FFSentinel `d0f2870`.
+- **People and chests for Final Fantasy I, II and III (Famicom) as game modules**, too: 1,496 people in a new game; how fast they walk and how long they rest is read out of the three programs. FFSentinel `63a66f3`.
+
+### Fixed
+
+- **English of Final Fantasy III (Famicom) as a game module**: the builder takes the complete translation patch before the early partial one, and no longer shows Japanese lines that the partial one left in place as nonsense letters.
 
 ## [0.71.0] - 2026-12-30
 
