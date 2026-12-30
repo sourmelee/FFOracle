@@ -296,8 +296,8 @@
   "data/module_providers.json": "182da108d2fa0158380c660ec1bb2df4719c2e28524fba9fe1eda8870fb76c1f",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "8f1407343e976decfc76054240a1acf623244d085de6c44d621c035c9e37d8f7",
-  "data/ff5_concord.json": "6604da335bb1b2246f19b0f195cb12928f0a0460281ff5460fdb937ad0f2f9e7",
-  "tools/ff5_places.py": "07fdc863bfce0d9b005a3729d023a2232477ad0ba85ede651cbfa4cedf085b28",
+  "data/ff5_concord.json": "63b59d3194e6ac45ccd5f6fc6a3ad30ab734dba1eb44bb9666ddd98f99096846",
+  "tools/ff5_places.py": "c4a07e2c7ea56c9127ff23a8e64cecc77f6c1b2771fdce5bcb96c272f28cd115",
   "tools/ff5_module.py": "73e79a50976b1772f40aefa6c28932066f6b5041e5fa2bcea5e16e42a4e68fd0",
   "tools/ff5_android_module.py": "d2e54f99aa3c8f347234730f832d4d4a1c7cb60f433294473c17041c31999f62",
   "tools/ff6_concord.py": "3d3b454a811cdb92f6bd860dbc8853bb7f1b0be09b7d1af5b8427dff2bf99ef8",
@@ -410,6 +410,9 @@
   "tools/ff5_script.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
   "tools/ff5_snes_media.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
   "tools/ff5_gba_media.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
-  "data/story/ff5.json": "bb710fe88829a42ed612d782b3d384e5406bfb14"
+  "data/story/ff5.json": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "tools/ff5_concord.py": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "data/ff5_concord.json": "bb710fe88829a42ed612d782b3d384e5406bfb14",
+  "tools/ff5_places.py": "bb710fe88829a42ed612d782b3d384e5406bfb14"
  }
 }
