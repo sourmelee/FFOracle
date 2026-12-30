@@ -147,11 +147,12 @@ def load(folder):
     figures(folder, tables, start)
     look(folder, tables)
     menu_sounds(folder, tables)
-    ways(tables)
+    ways(tables, all_maps)
     songs(folder, tables)
     battle_pictures(folder, tables)
     dwellers(tables, all_maps)
     import module_fights; module_fights.check(tables, need)
+    import module_scenes; module_scenes.check(tables, {n: all_maps[r['map']]['size'] for n, r in enumerate(tables['maps']['rows']) if r['map'] in all_maps} if 'maps' in tables and 'map' in tables['maps']['kinds'] else {}, need)
     parties(tables, rules['party'], start)
     return m, tables
 
@@ -203,6 +204,8 @@ def files(folder, m, book):
 # ---------------------------------------------------------------------------------------------- a map
 #: who stands on a square: nothing of the figure, its upper part, its lower part or both lie before the layers over the figures (not before those on top)
 FRONT = '.123'
+ROUND = ('', 'x', 'y', 'xy')                                # which way a map or a layer goes round, as two bits
+LEVELS = 3                                                  # the most levels beside the first
 
 
 def map_written(name, m, folder=None):
@@ -228,24 +231,60 @@ def map_written(name, m, folder=None):
         need(isinstance(l, dict) and type(l.get('under')) is bool, f'map {name} layer {n}: under is true or false')
         need('top' not in l or l['top'] is True, f'map {name} layer {n}: top is true or not there')
         need('light' not in l or l['light'] is True, f'map {name} layer {n}: light is true or not there')
-        need(not set(l) - {'under', 'top', 'light', 'tiles'}, f'map {name} layer {n}: an entry this format does not know: ' + ', '.join(sorted(set(l) - {'under', 'top', 'light', 'tiles'})))
+        need(not set(l) - {'under', 'top', 'light', 'tiles', 'round', 'pace'}, f'map {name} layer {n}: an entry this format does not know: ' + ', '.join(sorted(set(l) - {'under', 'top', 'light', 'tiles', 'round', 'pace'})))
+        need('round' not in l or l['round'] in ROUND[1:], f'map {name} layer {n}: round is x, y or xy')
+        need('pace' not in l or isinstance(l['pace'], list) and len(l['pace']) == 2 and all(type(v) is int and 0 <= v < 256 for v in l['pace']) and l['pace'] != [16, 16], f'map {name} layer {n}: pace is [across, down], each 0 to 255 sixteenths of the map\'s, not both 16')
         rows = l.get('tiles')
         need(isinstance(rows, list) and len(rows) == h and all(isinstance(r, list) and len(r) == w for r in rows), f'map {name} layer {n}: tiles are {h} rows of {w}')
         for y, row in enumerate(rows):
             for x, v in enumerate(row):
                 need(type(v) is int and 0 <= v < 65536 and (v >> 8) < len(sheets), f'map {name} layer {n}, square {x},{y}: {v!r} is not a tile of its sheets (sheet * 256 + tile, 0 for nothing)')
-    walls = m.get('walls')
-    need(isinstance(walls, list) and len(walls) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(WALLS) for r in walls),
-         f'map {name}: walls are {h} lines of {w} signs: "." free, "#" blocked, "+" open whatever the sides say, 0 to e the sides that are open (1 up, 2 down, 4 left, 8 right)')
+    need('round' not in m or m['round'] in ROUND[1:], f'map {name}: round is x, y or xy')
+    need('view' not in m or m['view'] == 'free', f'map {name}: view is "free" or not there')
+    need('beyond' not in m or type(m['beyond']) is int and 0 < m['beyond'] < 65536 and m['beyond'] >> 8 < len(sheets), f'map {name}: beyond is a tile of its sheets')
+    walls = m.get('walls'); lined = lambda rows, signs: isinstance(rows, list) and len(rows) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(signs) for r in rows)
+    need(lined(walls, WALLS), f'map {name}: walls are {h} lines of {w} signs: "." free, "#" blocked, "+" open whatever the sides say, 0 to e the sides that are open (1 up, 2 down, 4 left, 8 right)')
+    levels = m.get('levels', [])
+    need('levels' not in m or isinstance(levels, list) and 1 <= len(levels) <= LEVELS and all(isinstance(l, dict) for l in levels), f'map {name}: levels are 1 to {LEVELS} more levels, each with walls')
+    need('levels' in m or 'lifts' not in m, f'map {name}: lifts lead to a level, and the map has only one')
+    for n, l in enumerate((m, *levels)):
+        need(n == 0 or lined(l.get('walls'), WALLS) and not set(l) - {'walls', 'front', 'lifts', 'round'}, f'map {name}, level {n}: it has walls as the map has, and may have front, lifts and round, nothing else')
+        need(n == 0 or 'round' not in l or l['round'] in ROUND and l['round'] != m.get('round', ''), f'map {name}, level {n}: round is x, y, xy or empty, where one does not walk round on it as on the first level')
+        need(n == 0 or 'front' not in l or lined(l['front'], FRONT) and any(set(r) != {'.'} for r in l['front']), f'map {name}, level {n}: front is {h} lines of {w} signs as the map\'s, not all of them "."')
+        need('lifts' not in l or lined(l['lifts'], '.' + ''.join(str(k) for k in range(len(levels) + 1) if k != n)) and any(set(r) != {'.'} for r in l['lifts']), f'map {name}, level {n}: lifts are {h} lines of {w} signs, not all of them ".": "." nothing, else the number of another level (0 the first)')
     if 'front' in m:
         front = m['front']
         need(isinstance(front, list) and len(front) == h and all(isinstance(r, str) and len(r) == w and set(r) <= set(FRONT) for r in front) and any(set(r) != {'.'} for r in front),
              f'map {name}: front is {h} lines of {w} signs, not all of them ".": "." the figure lies under the layers over it, 1 its upper part lies before them, 2 its lower part, 3 both')
+    if 'behind' in m:
+        far = m['behind']; whole = lambda k, low, high: type(far.get(k, low)) is int and low <= far.get(k, low) <= high
+        pair = lambda k, low, high, no: k not in far or isinstance(far[k], list) and len(far[k]) == 2 and all(type(v) is int and low <= v <= high for v in far[k]) and far[k] != no
+        need(isinstance(far, dict) and far and not set(far) - {'colour', 'picture', 'pictures', 'ticks', 'pace', 'drift'}, f'map {name}: behind has colour, picture, pictures, ticks, pace and drift, nothing else')
+        need('colour' not in far or isinstance(far['colour'], list) and len(far['colour']) == 3 and all(type(v) is int and 0 <= v < 256 for v in far['colour']) and any(far['colour']), f'map {name}: the colour behind is [red, green, blue], each 0 to 255; black is what it is without one')
+        need('picture' in far or set(far) == {'colour'}, f'map {name}: behind has pictures, ticks, pace and drift only with a picture')
+        if 'picture' in far:
+            need(isinstance(far['picture'], str) and FILE.match(far['picture'] + '.png'), f'map {name}: the picture behind is a name of backdrops/NAME.png')
+            need(('pictures' in far) == ('ticks' in far) and ('pictures' not in far or whole('pictures', 2, 255) and whole('ticks', 1, 65535)), f'map {name}: pictures (2 to 255) behind one another come with ticks (the steps of the game each is seen)')
+            need(pair('pace', 0, 255, [16, 16]) and pair('drift', -128, 127, [0, 0]), f'map {name}: pace behind is [across, down] in sixteenths of the map\'s, drift is [across, down] in dots a step of the game; neither is there where it says nothing')
+            if folder is not None:
+                path = os.path.join(folder, 'backdrops', far['picture'] + '.png'); need(os.path.isfile(path), f'map {name}: backdrops/{far["picture"]}.png is not there')
+                with open(path, 'rb') as f: across, down = struct.unpack('>2I', f.read(24)[16:24])
+                many = far.get('pictures', 1); need(across >= 16 and down % many == 0 and down // many >= 16, f'map {name}: backdrops/{far["picture"]}.png is {across} x {down} dots; it should hold {many} pictures one below the other, each at least 16 x 16')
+    if 'moving' in m:
+        moving = m['moving']; need(isinstance(moving, list) and 1 <= len(moving) < 65536, f'map {name}: moving is a list of tiles')
+        for v in moving:
+            need(isinstance(v, list) and len(v) == 4 and all(type(k) is int for k in v), f'map {name}: a tile that moves is [tile, pictures, ticks, how]')
+            need(0 < v[0] < 65536 and v[0] >> 8 < len(sheets) and v[1] >= 2 and (v[0] & 255) + v[1] <= 256 and 1 <= v[2] < 65536 and v[3] in (0, 1), f'map {name}: {v} is no tile that moves: a tile of its sheets, how many pictures (it and the tiles after it, at least 2), the steps of the game each is seen, 0 they come round or 1 they go back and forth')
+        need([v[0] for v in moving] == sorted({v[0] for v in moving}), f'map {name}: the tiles that move stand in their order, each once')
     start = m.get('start')
     need(isinstance(start, dict) and type(start.get('x')) is int and type(start.get('y')) is int and start.get('facing') in FACINGS, f'map {name}: start has x, y and facing (' + ', '.join(FACINGS) + ')')
     need(0 <= start['x'] < w and 0 <= start['y'] < h and walls[start['y']][start['x']] != '#', f'map {name}: the start must lie on a free square of the map')
-    need(not set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'front', 'start'}, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'front', 'start'})))
+    known = {'map', 'size', 'dots', 'sheets', 'layers', 'walls', 'front', 'start', 'round', 'view', 'beyond', 'lifts', 'levels', 'behind', 'moving'}
+    need(not set(m) - known, f'map {name}: an entry this format does not know: ' + ', '.join(sorted(set(m) - known)))
     return m
+
+
+def edges(m): return any(k in m for k in ('round', 'view', 'beyond')) or any('round' in l or 'pace' in l for l in m['layers'])
 
 
 def map_pack(m):
@@ -253,11 +292,22 @@ def map_pack(m):
     pad = lambda b: bytes(b) + b'\0' * (-len(b) % 4)
     w, h = m['size']; under = sum(1 for l in m['layers'] if l['under'])
     top = sum(1 for l in m['layers'] if l.get('top')); front = m.get('front')
-    body = struct.pack('<HHHBBBBHHBB', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], top, (1 if front else 0) | (2 if any(l.get('light') for l in m['layers']) else 0))
+    body = struct.pack('<HHHBBBBHHBB', w, h, m['dots'], len(m['layers']), under, len(m['sheets']), FACINGS.index(m['start']['facing']), m['start']['x'], m['start']['y'], top, (1 if front else 0) | (2 if any(l.get('light') for l in m['layers']) else 0) | (4 if edges(m) else 0) | (8 if m.get('levels') else 0) | (16 if m.get('behind') else 0) | (32 if m.get('moving') else 0))
     body += pad(b''.join(s.encode('ascii') + b'\0' for s in m['sheets']))
     for l in m['layers']: body += pad(struct.pack(f'<{w * h}H', *[v for row in l['tiles'] for v in row]))
     body += pad(bytes(WALLS[c] for row in m['walls'] for c in row))
     if front: body += pad(bytes(FRONT.index(c) for row in front for c in row))
+    if edges(m):
+        body += struct.pack('<HBB', m.get('beyond', 0), ROUND.index(m.get('round', '')) | (4 if m.get('view') else 0), 0)
+        for l in m['layers']: body += struct.pack('<BBBB', ROUND.index(l.get('round', '')), *l.get('pace', (16, 16)), 0)
+    if m.get('levels'):
+        lifts = lambda l: pad(bytes(0 if c == '.' else int(c) + 1 for row in l['lifts'] for c in row)) if 'lifts' in l else pad(bytes(w * h))
+        body += bytes([len(m['levels'])] + [1 + ROUND.index(l['round']) if 'round' in l else 0 for l in m['levels']]).ljust(4, b'\0') + lifts(m)
+        for l in m['levels']: body += pad(bytes(WALLS[c] for row in l['walls'] for c in row)) + pad(bytes(FRONT.index(c) for row in l['front'] for c in row) if 'front' in l else bytes(w * h)) + lifts(l)
+    if m.get('behind'):
+        far = m['behind']; body += struct.pack('<4BH2b2BH', *far.get('colour', (0, 0, 0)), far.get('pictures', 1) if 'picture' in far else 0, far.get('ticks', 0), *far.get('drift', (0, 0)), *far.get('pace', (16, 16)), 0)
+        if 'picture' in far: body += pad(far['picture'].encode('ascii') + b'\0')
+    if m.get('moving'): body += struct.pack('<HH', len(m['moving']), 0) + b''.join(struct.pack('<HBBHH', tile, many, how, ticks, 0) for tile, many, ticks, how in m['moving'])
     return MAP_MAGIC + struct.pack('<HHI', MAP_VERSION, 0, 12 + len(body)) + body
 
 
@@ -268,7 +318,7 @@ def map_read(b):
     need(version == MAP_VERSION and zero == 0, f'version {version} is not read here')
     need(size == len(b) and size % 4 == 0, 'the size in the header does not fit the file')
     w, h, dots, layers, under, sheets, facing, x, y, top, flags = struct.unpack_from('<HHHBBBBHHBB', b, 12)
-    need(1 <= w <= 1024 and 1 <= h <= 1024 and dots in (16, 32) and 1 <= layers <= 8 and 1 <= under <= layers and sheets >= 1 and facing < 4 and top <= layers - under and flags < 4 and (top or not flags & 2), 'the head of the map is not one this format knows')
+    need(1 <= w <= 1024 and 1 <= h <= 1024 and dots in (16, 32) and 1 <= layers <= 8 and 1 <= under <= layers and sheets >= 1 and facing < 4 and top <= layers - under and flags < 64 and (top or not flags & 2), 'the head of the map is not one this format knows')
     at = 28; names = []
     for _ in range(sheets):
         end = b.find(b'\0', at); need(end > at, 'the name of a sheet is cut off or empty')
@@ -292,10 +342,57 @@ def map_read(b):
         need(at + cells <= len(b), 'the marks of who lies in front are cut off')
         lies = b[at:at + cells]; at = filled(at + cells)
         need(all(v < len(FRONT) for v in lies) and any(lies), 'a square has a mark this format does not know, or none has one')
+    more = {}
+    if flags & 4:
+        need(at + 4 + 4 * layers <= len(b), 'what is said of the edges is cut off')
+        beyond, bits, zero = struct.unpack_from('<HBB', b, at); at += 4
+        need(bits < 8 and not zero and beyond >> 8 < sheets, 'what is said of the edges is not what this format knows')
+        more = {**({'round': ROUND[bits & 3]} if bits & 3 else {}), **({'view': 'free'} if bits & 4 else {}), **({'beyond': beyond} if beyond else {})}; said = bool(more)
+        for l in out_layers:
+            bits, across, down, zero = b[at:at + 4]; at += 4
+            need(bits < 4 and not zero, 'what is said of the edges is not what this format knows')
+            if bits: l['round'] = ROUND[bits]
+            if (across, down) != (16, 16): l['pace'] = [across, down]
+            said = said or 'round' in l or 'pace' in l
+        need(said, 'the part about the edges says nothing')
+    lines = lambda marks, signs: [''.join(signs[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)]
+    if flags & 8:
+        need(at + 4 <= len(b) and 1 <= b[at] <= LEVELS, 'the number of levels is not one this format knows')
+        many = b[at]; around = b[at + 1:at + 4]; at += 4; levels = []
+        need(all(v <= 4 and (not v or n < many and ROUND[v - 1] != more.get('round', '')) for n, v in enumerate(around)), 'how one walks round on a level is not what this format knows')
+
+        def plane(at, right, what):
+            need(at + cells <= len(b), what + ' of a level are cut off'); marks = b[at:at + cells]; need(all(right(v) for v in marks), 'a square of a level has a mark this format does not know'); return marks, filled(at + cells)
+        for n in range(many + 1):
+            level = {}
+            if n: marks_, at = plane(at, lambda v: v in SIGNS, 'the walls'); level['walls'] = lines(marks_, SIGNS); marks_, at = plane(at, lambda v: v < len(FRONT), 'the marks of who lies in front'); level.update({'front': lines(marks_, FRONT)} if any(marks_) else {})
+            marks_, at = plane(at, lambda v: v <= many + 1 and v != n + 1, 'the lifts'); level.update({'lifts': lines(marks_, '.' + ''.join(map(str, range(many + 1))))} if any(marks_) else {})
+            if n and around[n - 1]: level['round'] = ROUND[around[n - 1] - 1]
+            levels.append(level)
+        more.update(levels[0]); more['levels'] = levels[1:]
+    if flags & 16:
+        need(at + 12 <= len(b), 'what lies behind is cut off')
+        red, green, blue, many, ticks, right, down, across, along, zero = struct.unpack_from('<4BH2b2BH', b, at); at += 12; far = {**({'colour': [red, green, blue]} if red or green or blue else {})}
+        need(not zero, 'what lies behind is not what this format knows')
+        if many:
+            end = b.find(b'\0', at); need(end >= at, 'the name of what lies behind is cut off')
+            try: far['picture'] = b[at:end].decode('ascii')
+            except UnicodeDecodeError: raise Wrong('the name of what lies behind is not plain letters') from None
+            need(FILE.match(far['picture'] + '.png') and (ticks > 0) == (many > 1), 'what lies behind is not what this format knows'); at = filled(end + 1)
+            far.update({**({'pictures': many, 'ticks': ticks} if many > 1 else {}), **({'pace': [across, along]} if (across, along) != (16, 16) else {}), **({'drift': [right, down]} if right or down else {})})
+        else: need(far and (ticks, right, down, across, along) == (0, 0, 0, 16, 16), 'what lies behind is not what this format knows')
+        more['behind'] = far
+    if flags & 32:
+        need(at + 4 <= len(b), 'the tiles that move are cut off'); many, zero = struct.unpack_from('<HH', b, at); at += 4
+        need(many and not zero and at + 8 * many <= len(b), 'the tiles that move are cut off, or there are none'); more['moving'] = moving = []
+        for _ in range(many):
+            tile, pictures, how, ticks, zero = struct.unpack_from('<HBBHH', b, at); at += 8
+            need(tile and tile >> 8 < sheets and pictures >= 2 and (tile & 255) + pictures <= 256 and how < 2 and ticks and not zero and (not moving or moving[-1][0] < tile), 'a tile that moves is not one this format knows')
+            moving.append([tile, pictures, ticks, how])
     need(at == len(b), 'bytes after the last part')
     need(x < w and y < h and marks[y * w + x] != 1, 'the start does not lie on a free square of the map')
     return {'size': [w, h], 'dots': dots, 'sheets': names, 'layers': out_layers, 'walls': [''.join(SIGNS[v] for v in marks[r * w:(r + 1) * w]) for r in range(h)],
-            **({'front': [''.join(FRONT[v] for v in lies[r * w:(r + 1) * w]) for r in range(h)]} if lies else {}), 'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
+            **({'front': lines(lies, FRONT)} if lies else {}), **more, 'start': {'x': x, 'y': y, 'facing': FACINGS[facing]}}
 
 
 def maps(folder):
@@ -313,7 +410,7 @@ def maps(folder):
 
 
 # ---------------------------------------------------------------------------------------------- the ways between maps
-def ways(tables):
+def ways(tables, lands):
     """The table `exits`, when it has the column `way` (format.md, "Ways between maps"; the rule: tools/module_ways.py). Without that column nobody walks through it."""
     import module_ways
     t = tables.get('exits')
@@ -321,10 +418,11 @@ def ways(tables):
     need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), 'the ways of the table exits need the table maps with a column map, the names of the files')
     for c in module_ways.NEEDED: need(c in t['kinds'], f'exits has no column {c}')
     for c in (*module_ways.NEEDED, *module_ways.ALLOWED): need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'exits.{c} is a number')
-    many = len(tables['maps']['rows']); within = {'way': (0, 2), 'facing_to': (0, 4), 'wide': (1, 1024), 'high': (1, 1024), 'there': (0, 1), 'asked': (0, 1), 'remembers': (0, 1), 'map': (0, many - 1), 'to_map': (-1, many - 1)}
+    many = len(tables['maps']['rows']); within = {'way': (0, 2), 'facing_to': (0, 4), 'wide': (1, 1024), 'high': (1, 1024), 'there': (0, 1), 'asked': (0, 1), 'remembers': (0, 1), 'map': (0, many - 1), 'to_map': (-1, many - 1), 'level': (-1, LEVELS), 'to_level': (0, LEVELS)}; land = lambda n: lands.get(tables['maps']['rows'][n]['map']) if n >= 0 else None
     for n, row in enumerate(t['rows']):
         for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'exits row {n}: {c} is {least} to {most}, not {row.get(c)}')
         for c in ('x', 'y', 'to_x', 'to_y'): need(abs(row[c]) <= 4096, f'exits row {n}: {c} lies on no map')
+        for c, m in (('level', land(row['map'])), ('to_level', land(row['to_map']))): need(not m or row.get(c, 0) <= len(m.get('levels', ())), f'exits row {n}: {c} {row.get(c)} is a level its map does not have')
 
 
 def songs(folder, tables):
@@ -334,7 +432,7 @@ def songs(folder, tables):
     if t is None or 'file' not in t['kinds']: return
     need(t['kinds']['file'] == ('text',), 'songs.file is text')
     for c in ('number', 'loop_first', 'loop_last', 'repeats', 'old_first', 'old_last'): need(c not in t['kinds'] or t['kinds'][c][0] in NUMBERS, f'songs.{c} is a number')
-    for of, c in (('maps', 'song'), ('maps', 'battle_song'), ('maps', 'won_song'), ('battles', 'song')):
+    for of, c in (('maps', 'song'), ('maps', 'battle_song'), ('maps', 'won_song'), ('maps', 'lost_song'), ('battles', 'song')):
         if of in tables and c in tables[of]['kinds']: need(tables[of]['kinds'][c][0] in NUMBERS, f'{of}.{c} is a number: that of a song, or -1 for one that says nothing')
     told = [n for n in (r.get('number', i) for i, r in enumerate(t['rows'])) if n >= 0]; need(len(set(told)) == len(told), 'songs: two rows have one number')
     for n, r in enumerate(t['rows']):
@@ -376,8 +474,8 @@ def dwellers(tables, lands):
     import module_people as P
     numbers = lambda t, name, columns: [need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'{name}.{c} is a number') for c in columns]
     for name, marked, needed, allowed, within in (
-            ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'heals': (0, 7), 'there': (0, 1)}),
-            ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'stone': (-1, 65535), 'solid': (0, 1), 'there': (0, 1)})):
+            ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'heals': (0, 7), 'level': (-1, LEVELS), 'there': (0, 1)}),
+            ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'stone': (-1, 65535), 'solid': (0, 1), 'level': (0, LEVELS), 'there': (0, 1)})):
         t = tables.get(name)
         if t is None or marked not in t['kinds']: continue
         need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), f'the table {name} needs the table maps with a column map, the names of the files')
@@ -395,6 +493,8 @@ def dwellers(tables, lands):
             for c in ('x', 'y'): need(abs(row[c]) <= 4096, f'{name} row {n}: {c} lies on no map')
             land = lands.get(tables['maps']['rows'][row['map']]['map'])
             need(not land or all(0 <= k < land['size'][0] * land['size'][1] for k in row.get('keeps', ())), f'{name} row {n}: keeps names a square its map does not have')
+            need(not land or row.get('level', 0) <= len(land.get('levels', ())), f'{name} row {n}: level {row.get("level")} is a level its map does not have')
+            need(row.get('level', 0) >= 0 or not row.get('solid', 1) and not row.get('moves', 0) and not row['says'], f'{name} row {n}: who is on no level (-1) is only seen: not solid, does not walk about and says nothing')
             if name != 'chests': continue
             for c in ('closed', 'opened') if land else (): need(not row.get(c) or row[c] >> 8 < len(land['sheets']), f'{name} row {n}: {c} is on a sheet its map does not have')
 
@@ -841,21 +941,40 @@ def self_test():
     tried_map(lambda m: m['layers'][1].update(light=True))                   # light, and not on top
     plain = copy.deepcopy(room); del plain['front']; del plain['layers'][2]
     assert map_pack(plain)[26:28] == b'\0\0' and map_read(map_pack(plain)) == {k: v for k, v in plain.items() if k != 'map'}, 'a map without the marks is packed as before they were known'
-    for at in range(len(packed)):
-        for flip in (0x01, 0x80, 0xFF):
-            bad = bytearray(packed); bad[at] ^= flip
-            try: map_read(bytes(bad))
+    # a map that goes round, with a second level; what is wrong about either; damage to its packed form
+    tall = copy.deepcopy(room); size = tall['size']; blank = ['.' * size[0]] * size[1]; mark = lambda sign: [sign + '.' * (size[0] - 1)] + blank[1:]
+    tall.update(round='x', view='free', beyond=1, lifts=mark('1'), levels=[{'walls': blank, 'front': mark('3'), 'lifts': mark('0'), 'round': 'y'}, {'walls': blank}]); tall['layers'][0].update(round='xy', pace=[8, 16])
+    twice = map_pack(map_written('room', tall, EXAMPLE)); assert map_read(twice) == {k: v for k, v in tall.items() if k != 'map'}, 'a map that goes round, with levels, does not come back as written'
+    for change in (dict(round='z'), dict(view='wide'), dict(beyond=0), dict(beyond=9 << 8), dict(levels=[]), dict(levels=[{}]), dict(levels=[{'walls': blank[1:]}]), dict(levels=[{'walls': blank, 'name': 'roof'}]), dict(levels=[{'walls': blank, 'round': 'x'}]), dict(levels=[{'walls': blank, 'round': 'z'}]), dict(levels=[{'walls': blank}] * 4),
+                   dict(lifts=mark('0')), dict(lifts=mark('3')), dict(lifts=blank)):
+        tried_map(lambda m: (m.clear(), m.update(copy.deepcopy(tall)), m.update(change)))
+    tried_map(lambda m: m.update(lifts=mark('1')))                           # a lift, and one level
+    for change in (dict(round=''), dict(pace=[16, 16]), dict(pace=[8])): tried_map(lambda m: m['layers'][0].update(change))
+    # what lies behind everything, and tiles that move
+    sea = copy.deepcopy(tall); sea.update(behind={'colour': [0, 9, 255], 'picture': 'sea', 'pictures': 4, 'ticks': 15, 'pace': [16, 8], 'drift': [1, -1]}, moving=[[1, 2, 14, 0], [3, 3, 30, 1]])
+    far = map_pack(map_written('room', sea)); assert map_read(far) == {k: v for k, v in sea.items() if k != 'map'}, 'a map with something behind it does not come back as written'
+    for part in ({'colour': [1, 2, 3]}, {'picture': 'sky'}, {'picture': 'sky', 'pace': [0, 0]}): one = {**room, 'behind': part}; assert map_read(map_pack(map_written('room', one))) == {k: v for k, v in one.items() if k != 'map'}, f'{part} does not come back as written'
+    for change in (dict(behind={}), dict(behind={'colour': [0, 0, 0]}), dict(behind={'colour': [1, 2]}), dict(behind={'pace': [1, 1]}), dict(behind={'picture': 'Sky'}), dict(behind={'picture': 'sky', 'pictures': 2}), dict(behind={'picture': 'sky', 'pictures': 1, 'ticks': 3}),
+                   dict(behind={'picture': 'sky', 'pace': [16, 16]}), dict(behind={'picture': 'sky', 'drift': [0, 200]}), dict(behind={'picture': 'sky', 'far': 1}), dict(moving=[]), dict(moving=[[1, 2, 14]]), dict(moving=[[0, 2, 14, 0]]), dict(moving=[[1, 1, 14, 0]]),
+                   dict(moving=[[250, 7, 14, 0]]), dict(moving=[[1, 2, 0, 0]]), dict(moving=[[1, 2, 14, 2]]), dict(moving=[[3, 2, 14, 0], [1, 2, 14, 0]]), dict(moving=[[1 << 12, 2, 14, 0]])):
+        tried_map(lambda m: m.update(change))
+    tried_map(lambda m: m.update(behind={'picture': 'sky'}))                 # the picture is not there
+    for whole in (packed, twice, far):
+        for at in range(len(whole)):
+            for flip in (0x01, 0x80, 0xFF):
+                bad = bytearray(whole); bad[at] ^= flip
+                try: map_read(bytes(bad))
+                except Wrong: pass
+        for n in range(len(whole)):
+            try: map_read(whole[:n])
             except Wrong: pass
-    for n in range(len(packed)):
-        try: map_read(packed[:n])
-        except Wrong: pass
-        else: raise AssertionError('a cut-off map passed')
+            else: raise AssertionError('a cut-off map passed')
     doors_of = os.path.join(os.path.dirname(EXAMPLE), 'example-ways'); load(doors_of); wrong_ways = 0
     with open(os.path.join(doors_of, 'tables', 'exits.json'), encoding='utf-8') as f: ways_ = json.load(f)
-    for column, v in (('way', 3), ('map', 9), ('to_map', 5), ('to_map', -2), ('wide', 0), ('facing_to', 5), ('there', 2), ('x', None), ('to_y', 'gone')):
+    for column, v in (('way', 3), ('map', 9), ('to_map', 5), ('to_map', -2), ('level', 1), ('to_level', 1), ('level', -2), ('wide', 0), ('facing_to', 5), ('there', 2), ('x', None), ('to_y', 'gone')):
         t = copy.deepcopy(ways_)
         if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
-        else: t['columns'][column] = 'i32'; t['rows'][1][column] = v
+        else: t['columns'][column] = 'i32'; [r.setdefault(column, 0) for r in t['rows']]; t['rows'][1][column] = v
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(doors_of, tmp, dirs_exist_ok=True)
             with open(os.path.join(tmp, 'tables', 'exits.json'), 'w', encoding='utf-8') as f: json.dump(t, f)

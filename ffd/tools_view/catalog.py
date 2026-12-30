@@ -421,14 +421,15 @@ TOOLS: List[Tool] = [
     Tool('tools/ffd_module.py', 'Final Fantasy Dimensions: build a game module', 'Versions and modules',
          "Your Android game as a module/1 folder for FFSeraph's second core, beside FFSeraph's own rules "
          'of the game: the twelve record tables of boot_data.dat a field a column, what each character '
-         'begins with, the maps with the game\'s own walls (which sides of a square are open), the walking '
-         'figures cut as field_anm.dat says. Checked and packed by module_check.py.',
+         'begins with, the maps with the game\'s own walls on every layer one can stand on, their doors, '
+         'people and what they say, chests and songs, the walking figures. Checked and packed by module_check.py.',
          'tools/ffd_module.py',
          notes='--plan prints what is made and needs no file. --android takes main.obb or a folder of its '
                'files (Android/raw_obb, proper_obb). --out takes a folder outside every repository, such as '
                'modules/ffd beside FFSeraph: the module is your game and stays on your machine. --maps: '
-               'start (the house the module begins in; the default), all, or names with commas. Maps whose '
-               'layers wrap are not written, and what the format cannot say yet is counted, not guessed.',
+               'start (the house the module begins in; the default), all (half a minute, about 200 MB with the '
+               'songs), or names with commas; its door leads out only when the other maps are there too. '
+               '--no-music leaves the songs out. What the format cannot say yet is counted, not guessed.',
          sources={'android': 'archive:obb'}, module_id='ffd'),
     Tool('tools/ff7_module.py', 'Final Fantasy VII: build a game module', 'Versions and modules',
          'The module ff7 for FFSeraph\'s second core from your Record Keeper dump, under the game\'s own '

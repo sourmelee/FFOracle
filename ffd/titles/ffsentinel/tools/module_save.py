@@ -84,7 +84,7 @@ def read(b):
         elif name == 'GAMS':
             v = {'party': r.row(), 'known': r.flags(), 'bag': bag(r)}
             v.update({'gil': r.u32(), 'chance': r.u32(), 'order of spells': r.i32()})
-        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST', 'BTLS', 'ROAD', 'PRTS'):
+        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST', 'BTLS', 'ROAD', 'PRTS', 'LEVL'):
             version = r.u16()
             if not 1 <= version <= NEWEST.get(name, 1): raise ValueError(f'{name} is version {version}')
             if name == 'STON': v = {'characters': [stones(r) for _ in range(r.u32())], 'stock': stones(r)}
@@ -100,6 +100,9 @@ def read(b):
             elif name == 'LIMT': v = [{'level': r.i32(), 'gauge': r.i32(), 'known': r.u32(), 'beaten': r.i32(), 'used': r.row()} for _ in range(r.u32())]
             elif name == 'LRND': v = [{'points': r.row(), 'set': r.flags()} for _ in range(r.u32())]
             elif name == 'CHST': v = r.row()
+            elif name == 'LEVL':  # on which level of its map each square of SPOT lies; there only when one of them is not the first
+                v = {'party': r.u8(), 'behind': [r.u8() for _ in out['SPOT']['behind']]} if 'SPOT' in out else None
+                if v is None or max(v['party'], *v['behind'], 0) not in (1, 2, 3): raise ValueError('LEVL says nothing, or names a level no map has')
             elif name == 'BTLS': v = {'left by scripts': [r.u8() for _ in range(r.u32())], 'run from': r.u32(), 'in the back row': r.flags()}
             elif name == 'ROAD': v = {'kept by the rule of the way': r.row(), 'fights won': r.row(), 'no battles': bool(r.u8())}
             elif name == 'PRTS':  # the parties and bags that wait; the party that is led and the bag that is carried are in GAMS, what is known with that bag is here
@@ -124,7 +127,7 @@ def lines(s, names=None):
     g, m, at = s['GAME'], s['META'], s['SPOT']
     yield f"{g['title']} ({g['id']}, saves {g['saves']}, rules {g['ruleset']}, version {g['version']}), by FFSeraph {m['FFSeraph']}"
     yield f"saved {time.strftime('%Y-%m-%d %H:%M', time.localtime(m['saved at']))}, played {m['seconds'] // 3600}:{m['seconds'] // 60 % 60:02}"
-    yield f"stands on {at['map'] or 'no map'} {at['x']},{at['y']}, looks {FACING[at['facing']]}" + (f" ({s['CARD']['place']})" if s['CARD']['place'] else '') + f"; {len(at['behind'])} squares to come back to"
+    yield f"stands on {at['map'] or 'no map'} {at['x']},{at['y']}, looks {FACING[at['facing']]}" + (f", level {s['LEVL']['party']}" if 'LEVL' in s else '') + (f" ({s['CARD']['place']})" if s['CARD']['place'] else '') + f"; {len(at['behind'])} squares to come back to"
     game, rule = s['GAMS'], s['RULE']
     yield f"gil {game['gil']}, {len(game['bag'])} kinds in the bag, {sum(game['known'])} of {len(s['CHAR'])} characters met"
     jobs = s['JOBS']['characters'] if 'JOBS' in s else []
@@ -158,8 +161,11 @@ def self_test():
     parts = [('GAME', 1, text('module-x') + struct.pack('<I', 1) + text('x') + text('X') + text('1')), ('META', 1, struct.pack('<QI', 0, 60) + text('0')),
              ('CARD', 1, text('A') + struct.pack('<i', 1) + row(0) + row(-1) + text('')), ('SPOT', 1, text('room') + struct.pack('<iiII', 1, 2, 3, 0)),
              ('RULE', 1, struct.pack('<H', 1) + text('hp') + struct.pack('<H', 0) + b'\1'), ('CHAR', 1, struct.pack('<IiiI', 1, 0, 1, 0) + row(9) + row(0) + struct.pack('<iii', 9, 0, 0) + row()),
-             ('GAMS', 1, row(0) + struct.pack('<I', 1) + b'\1' + struct.pack('<H', 1) + text('items') + struct.pack('<IIHii', 1, 0, 0, 3, 7) + struct.pack('<IIi', 5, 1, 0)), ('LATE', 0, b'??')]
+             ('GAMS', 1, row(0) + struct.pack('<I', 1) + b'\1' + struct.pack('<H', 1) + text('items') + struct.pack('<IIHii', 1, 0, 0, 3, 7) + struct.pack('<IIi', 5, 1, 0)), ('LEVL', 1, struct.pack('<HB', 1, 2)), ('LATE', 0, b'??')]
     good = pack(parts); read(good); wrong = 0
+    for level in (b'\0', b'\4', b'\1\1', b''):
+        try: read(pack([(n, f, struct.pack('<H', 1) + level if n == 'LEVL' else d) for n, f, d in parts])); wrong += 1
+        except ValueError: pass
     for bad in [good[:n] for n in range(len(good))] + [good + b'\0'] + [good[:i] + bytes([good[i] ^ 1 << k]) + good[i + 1:] for i in range(len(good)) for k in range(8)] + [pack(parts[1:]), pack(parts + parts[:1])]:
         try: read(bad)
         except (ValueError, IndexError): continue

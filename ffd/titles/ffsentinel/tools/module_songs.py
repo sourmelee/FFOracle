@@ -37,8 +37,8 @@ begins again when whoever laid the song over it says so. When one has come to an
 
 A battle: the song the battle names itself (`song` of the table battles), else the one its map names for battles (`battle_song` of maps), is laid over
 the map's as the battle begins. -1 in both: the map's song goes on through it. When the battle is won the map's `won_song` is laid over instead (-1: what
-plays goes on). When the battle is left, won or not, the map's song goes on where it stood. A battle out of the menu counts as one on the map
-where the party stands."""
+plays goes on). When the battle is left the map's song goes on where it stood. A battle out of the menu counts as one on the map
+where the party stands. When the game is over one hears the map's `lost_song` (-1: silence)."""
 
 #: the common columns of `songs`, and what holds without them
 COLUMNS = {'file': 'text', 'loop_first': 'i32', 'loop_last': 'i32', 'repeats': 'u8'}
@@ -121,7 +121,7 @@ class Songs:
     def __init__(self, folder):
         self.folder = folder; read = lambda *p: json.load(open(os.path.join(folder, *p), encoding='utf-8'))
         m = read('module.json'); table = lambda name: read(m['tables'][name])['rows'] if name in m['tables'] else []
-        said = lambda column, of='maps': [max(NOTHING, r.get(column, NOTHING)) for r in table(of)]; self.maps, self.fought, self.won, self.battles = said('song'), said('battle_song'), said('won_song'), said('song', 'battles')
+        said = lambda column, of='maps': [max(NOTHING, r.get(column, NOTHING)) for r in table(of)]; self.maps, self.fought, self.won, self.lost, self.battles = said('song'), said('battle_song'), said('won_song'), said('lost_song'), said('song', 'battles')
         self.rows = {}; self.start = m.get('start', {}).get('map', '')
         for i, r in enumerate(table('songs')): self.rows.setdefault(-2 - i if r.get('number', i) < 0 else r.get('number', i), {                    # one without a number, which no map can name, is kept below -1
                 **WITHOUT, 'name': '', 'file_old': '', 'old_first': -1, 'old_last': -1, **r})
@@ -131,6 +131,7 @@ class Songs:
         """The song a battle on that map lays over the map's; NOTHING: the map's goes on."""
         own = self.battles[battle] if 0 <= battle < len(self.battles) else NOTHING; return own if own != NOTHING else self.fought[row] if 0 <= row < len(self.fought) else NOTHING
     def of_victory(self, row): return self.won[row] if 0 <= row < len(self.won) else NOTHING
+    def of_defeat(self, row): return self.lost[row] if 0 <= row < len(self.lost) else NOTHING
     def heard(self, number): return number in self.rows and self.rows[number]['file'].endswith(PLAYED)
 
     def frames(self, number):
@@ -181,7 +182,7 @@ def places(folder):
 
 
 def listing(folder):
-    s = Songs(folder); on = {}; lines = []; fights = {*s.fought, *s.won, *s.battles}
+    s = Songs(folder); on = {}; lines = []; fights = {*s.fought, *s.won, *s.lost, *s.battles}
     for r in s.maps: on[r] = on.get(r, 0) + 1
     for number, r in sorted(s.rows.items()):
         if not s.heard(number): lines.append('%4s  %-34s %-30s %4d maps' % ('-' if number < 0 else number, r['name'][:34], 'not to be heard: ' + (r['file'] or 'no file'), on.get(number, 0))); continue

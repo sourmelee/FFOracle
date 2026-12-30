@@ -23,7 +23,7 @@ THE PLAYER ASKS (Enter, A), and nobody who speaks and no chest answers (tools/mo
 an `asked` fight on one's own square; an `asked` fight on the square before one; then ways.
 
 BEFORE it the lines `says` are spoken, then the battle begins. When it is won, the mark is kept and the lines `after` are spoken. Who gets away has not won: it
-waits on. After a battle that is lost everything is as it was before it."""
+waits on. A battle that is lost ends the game: the player loads a saved one, begins anew or leaves."""
 #: the columns the rule needs, and those it takes when they are there, with what holds without them
 FIGHTS = ('map', 'x', 'y', 'battle', 'mark')
 ALLOWED = {'wide': 1, 'high': 1, 'needs': -1, 'asked': 0, 'figure': None, 'facing': 1, 'there': 1, 'says': (), 'after': ()}

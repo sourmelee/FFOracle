@@ -53,20 +53,26 @@ ails them, added up (a spring, a bed, a friendly healer).
 
 CHESTS. A `solid` chest closes its square, opened or not. It holds `count` of what has the number `number` in the bag, or `gil`, or a new stone of the kind
 `stone` (a row of the table of the door `materia`), or nothing. It is opened when the bag or the stock has room, once: `mark` is what a saved game remembers, and chests with one mark (the same chest on two forms of a map) are
-opened together. `closed` and `opened` are the squares of the map's sheets drawn there, 0 for none."""
+opened together. `closed` and `opened` are the squares of the map's sheets drawn there, 0 for none.
+
+LEVELS AND SEAMS. Everybody and every chest is on one level of the map (`level`, 0 the first), and only who is on the same level stands in the way, answers or is asked. A
+lift takes those who walk about onto the other level as it takes the party. On a map that goes round (tools/module_ways.py --rule) the square before one, the ones behind a
+counter and the next one of somebody who walks lie beyond the seam; an area is asked with the square one comes to. Who is on no level (-1) is only seen, at one place,
+also where the map goes round."""
 
 STEPS = module_ways.STEPS
 WALK, DARK = 6, 12          # steps of the game a square of the party takes, and a change of maps
 FAR = 8                     # the most squares that may lie between the party and somebody who is spoken to
 #: the columns the rule needs, and those it takes when they are there, with what holds without them
 PEOPLE = ('map', 'x', 'y', 'figure', 'says')
-PEOPLE_ALLOWED = {'facing': 1, 'solid': 1, 'turns': 1, 'moves': 0, 'treads': 0, 'pause': 95, 'pace': 12, 'area_x': 0, 'area_y': 0, 'area_wide': 0, 'area_high': 0, 'keeps': (), 'over': 0, 'heals': 0, 'there': 1}
+WHEN = module_ways.WHEN     # what depends on the story
+PEOPLE_ALLOWED = {'facing': 1, 'solid': 1, 'turns': 1, 'moves': 0, 'treads': 0, 'pause': 95, 'pace': 12, 'area_x': 0, 'area_y': 0, 'area_wide': 0, 'area_high': 0, 'keeps': (), 'over': 0, 'heals': 0, 'level': 0, 'there': 1, **WHEN}
 CHESTS = ('map', 'x', 'y', 'mark')
-CHESTS_ALLOWED = {'number': -1, 'count': 1, 'gil': 0, 'stone': -1, 'solid': 1, 'closed': 0, 'opened': 0, 'there': 1}
+CHESTS_ALLOWED = {'number': -1, 'count': 1, 'gil': 0, 'stone': -1, 'solid': 1, 'closed': 0, 'opened': 0, 'level': 0, 'there': 1}
 #: the kinds builders write them in; `says` holds rows of the table `talk`
 PEOPLE_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'figure': 'ref:figures', 'facing': 'u8', 'solid': 'u8', 'turns': 'u8', 'moves': 'u8', 'treads': 'u8', 'pause': 'u16', 'pace': 'u8',
-                  'area_x': 'i16', 'area_y': 'i16', 'area_wide': 'u16', 'area_high': 'u16', 'keeps': 'list:u16', 'over': 'u8', 'heals': 'u8', 'there': 'u8', 'says': 'list:ref:talk'}
-CHEST_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'mark': 'u16', 'number': 'i32', 'count': 'u16', 'gil': 'u32', 'stone': 'i32', 'solid': 'u8', 'closed': 'u16', 'opened': 'u16', 'there': 'u8'}
+                  'area_x': 'i16', 'area_y': 'i16', 'area_wide': 'u16', 'area_high': 'u16', 'keeps': 'list:u16', 'over': 'u8', 'heals': 'u8', 'level': 'i8', 'there': 'u8', **{k: 'i32' for k in WHEN}, 'says': 'list:ref:talk'}
+CHEST_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'mark': 'u16', 'number': 'i32', 'count': 'u16', 'gil': 'u32', 'stone': 'i32', 'solid': 'u8', 'closed': 'u16', 'opened': 'u16', 'level': 'u8', 'there': 'u8'}
 TALK_COLUMNS = {'speaker': 'text', 'text': 'text'}
 
 
@@ -117,12 +123,12 @@ class Lots:
 
 
 class Somebody:
-    def __init__(self, r, lots):
-        self.r = r; self.x, self.y, self.facing = r['x'], r['y'], r['facing']; self.elapsed = 0; self.walking = False
-        self.wait = r['pause'] * lots.below(101) // 100 + 1 if r['moves'] == 1 else 0
+    def __init__(self, r, lots, land):
+        self.r = r; self.x, self.y, self.facing = r['x'], r['y'], r['facing']; self.elapsed = 0; self.walking = False; self.land = land; self.level = land.on(r['level']) if r['level'] >= 0 else -1
+        self.wait = r['pause'] if lots is None else r['pause'] * lots.below(101) // 100 + 1 if r['moves'] == 1 else 0
 
-    def to(self): d = STEPS[self.facing]; return self.x + d[0], self.y + d[1]
-    def on(self, x, y): return (self.x, self.y) == (x, y) or self.walking and self.to() == (x, y)
+    def to(self): return self.land.next(self.x, self.y, self.facing, self.level)
+    def on(self, x, y, level): return self.level == level and ((self.x, self.y) == (x, y) or self.walking and self.to() == (x, y))
 
 
 class Town(module_ways.Ways):
@@ -133,7 +139,7 @@ class Town(module_ways.Ways):
             if name not in m['tables']: return []
             with open(os.path.join(folder, m['tables'][name]), encoding='utf-8') as f: return json.load(f)['rows']
         self.talk = table('talk'); self.people = self.common(table('people'), PEOPLE, PEOPLE_ALLOWED); self.chests = self.common(table('chests'), CHESTS, CHESTS_ALLOWED)
-        self.row, self.x, self.y, self.facing, self.behind = self.begin; self.walking = 0; self.wary = False; self.blocked = False; self.arrivals = 0; self.dark = 0; self.next = None; self.marks = set(); self.turned = None; self.heard = -1
+        self.row, self.x, self.y, self.facing, self.behind, self.level = self.begin; self.walking = 0; self.wary = False; self.blocked = False; self.arrivals = 0; self.dark = 0; self.next = None; self.marks = set(); self.turned = None; self.heard = -1
         self.come()
 
     @staticmethod
@@ -141,45 +147,49 @@ class Town(module_ways.Ways):
 
     def come(self):
         land = self.land(self.row); lots = self.lots = Lots(self.row, self.arrivals)
-        self.here = [Somebody(r, lots) for r in self.people if r['there'] and r['map'] == self.row and land.inside(r['x'], r['y'])]
+        self.here = [Somebody(r, lots, land) for r in self.people if r['there'] and r['map'] == self.row and self.holds(r) and land.inside(r['x'], r['y'])]
         self.boxes = [c for c in self.chests if c['there'] and c['map'] == self.row and land.inside(c['x'], c['y'])]
 
-    def stands(self, row, x, y):
+    # what tools/module_scenes.py knows more of
+    def speaks(self, p): return bool(p.r['says'])
+    def asked(self, i, j): return False                               # a scene on the squares
+
+    def stands(self, row, x, y, level):
         """For who looks for a way and has been stopped before: a square closed for good, by somebody who stays there or by a chest."""
-        return self.wary and any(p['there'] and p['solid'] and p['map'] == row and (p['x'], p['y']) == (x, y) and not p.get('moves') for p in self.people + self.chests)
+        return self.wary and any(p['there'] and p['solid'] and p['map'] == row and (p['x'], p['y'], self.land(row).on(p['level'])) == (x, y, level) and not p.get('moves') for p in self.people + self.chests)
 
-    def taken(self, x, y, but=None):
-        return any(p is not but and p.r['solid'] and p.on(x, y) for p in self.here) or any(c['solid'] and (c['x'], c['y']) == (x, y) for c in self.boxes)
+    def taken(self, x, y, level, but=None):
+        return any(p is not but and p.r['solid'] and p.on(x, y, level) for p in self.here) or any(c['solid'] and (c['x'], c['y'], self.land(self.row).on(c['level'])) == (x, y, level) for c in self.boxes)
 
-    def party_on(self, x, y): d = STEPS[self.facing]; return (self.x, self.y) == (x, y) or bool(self.walking) and (self.x + d[0], self.y + d[1]) == (x, y)
+    def party_on(self, x, y, level): return self.level == level and ((self.x, self.y) == (x, y) or bool(self.walking) and self.land(self.row).next(self.x, self.y, self.facing, self.level) == (x, y))
 
     def step_of_the_game(self, held):
         """held: a direction, or None."""
         if self.turned: self.turned[0].facing = self.turned[1]; self.turned = None
         if self.dark:
-            if self.dark == DARK // 2: self.row, self.x, self.y, self.facing, self.behind = self.next; self.arrivals += 1; self.walking = 0; self.blocked = False; self.come()
+            if self.dark == DARK // 2: self.row, self.x, self.y, self.facing, self.behind, self.level = self.next; self.arrivals += 1; self.walking = 0; self.blocked = False; self.come()
             self.dark = (self.dark + 1) % (DARK + 1)
             return
         land = self.land(self.row); stood, faced = self.blocked, self.facing
         if not self.walking:
             self.blocked = False
             if held is not None:
-                self.facing = held; i, j = self.x + STEPS[held][0], self.y + STEPS[held][1]
-                if land.step(self.x, self.y, held) and not self.taken(i, j): self.walking = 1
+                self.facing = held; i, j = land.next(self.x, self.y, held, self.level)
+                if land.step(self.x, self.y, held, self.level) and not self.taken(i, j, self.level): self.walking = 1
                 else: self.blocked = True
         else: self.walking += 1
         e = None
         if self.walking == WALK:
-            self.x += STEPS[self.facing][0]; self.y += STEPS[self.facing][1]; self.walking = 0; e = self.at(self.row, self.x, self.y)
+            self.x, self.y = land.next(self.x, self.y, self.facing, self.level); self.walking = 0; self.level = land.lifted(self.x, self.y, self.level); e = self.at(self.row, self.x, self.y, False, self.level)
         elif self.blocked and (not stood or faced != self.facing):
-            i, j = self.x + STEPS[self.facing][0], self.y + STEPS[self.facing][1]
-            if not land.inside(i, j) or land.blocked(i, j): e = self.at(self.row, i, j)
+            i, j = land.next(self.x, self.y, self.facing, self.level)
+            if not land.inside(i, j) or land.blocked(i, j, self.level): e = self.at(self.row, i, j, False, self.level)
         if e: self.go(e)
         if not self.dark:
             for p in self.here: self.move(p, land)
 
     def go(self, e):
-        there = self.take((self.row, self.x, self.y, self.facing, self.behind), e)
+        there = self.take((self.row, self.x, self.y, self.facing, self.behind, self.level), e)
         if there: self.next = there; self.dark = 1
         return bool(there)
 
@@ -187,7 +197,7 @@ class Town(module_ways.Ways):
         r = p.r
         if p.walking:
             p.elapsed += 1
-            if p.elapsed >= r['pace']: p.x, p.y = p.to(); p.walking = False; p.elapsed = 0; p.wait = self.pause(r)
+            if p.elapsed >= r['pace']: p.x, p.y = p.to(); p.level = land.lifted(p.x, p.y, p.level); p.walking = False; p.elapsed = 0; p.wait = self.pause(r)
             return
         if r['moves'] != 1: return
         p.wait -= 1
@@ -201,25 +211,26 @@ class Town(module_ways.Ways):
     def pause(self, r): return max(1, r['pause'] * (80 + self.lots.below(41)) // 100)
 
     def free(self, p, land, d):
-        r = p.r; i, j = p.x + STEPS[d][0], p.y + STEPS[d][1]
+        r = p.r; i, j = land.next(p.x, p.y, d, p.level)
         if r['area_wide'] and not (r['area_x'] <= i < r['area_x'] + r['area_wide'] and r['area_y'] <= j < r['area_y'] + r['area_high']): return False
         if r['keeps'] and j * land.w + i not in r['keeps']: return False
-        if not land.step(p.x, p.y, d) or self.at(self.row, i, j) or self.at(self.row, i, j, True): return False
-        return not r['solid'] or not self.taken(i, j, p) and not self.party_on(i, j)
+        if not land.step(p.x, p.y, d, p.level) or self.at(self.row, i, j, False, p.level) or self.at(self.row, i, j, True, p.level): return False
+        return not r['solid'] or not self.taken(i, j, p.level, p) and not self.party_on(i, j, p.level)
 
     def ask(self):
         """Who or what answers: the row of `people`; -2 - the row of `chests`; -1 nobody (a way that is asked for may be taken)."""
         if self.turned: self.turned[0].facing = self.turned[1]; self.turned = None
         if self.dark or self.walking: return -1
-        land = self.land(self.row); d = STEPS[self.facing]; i, j = self.x + d[0], self.y + d[1]
-        p = next((p for p in self.here if p.r['says'] and p.on(i, j)), None)
+        land = self.land(self.row); level = self.level; i, j = land.next(self.x, self.y, self.facing, level)
+        p = next((p for p in self.here if self.speaks(p) and p.on(i, j, level)), None)
         if p is None:
-            c = next((c for c in self.boxes if c['mark'] not in self.marks and (c['x'], c['y']) in ((i, j), (self.x, self.y))), None)
+            c = next((c for c in self.boxes if c['mark'] not in self.marks and land.on(c['level']) == level and (c['x'], c['y']) in ((i, j), (self.x, self.y))), None)
             if c: self.marks.add(c['mark']); return -2 - c['row']
-            if land.inside(i, j) and land.blocked(i, j) and not any(p.on(i, j) for p in self.here):
-                p = next((p for k in range(1, FAR + 1) for p in self.here if p.r['says'] and p.r['over'] >= k and p.on(i + d[0] * k, j + d[1] * k)), None)
+            if land.inside(i, j) and land.blocked(i, j, level) and not any(p.on(i, j, level) for p in self.here):
+                p = next((p for k in range(1, FAR + 1) for p in self.here if self.speaks(p) and p.r['over'] >= k and p.on(*land.next(self.x, self.y, self.facing, level, k + 1), level)), None)
         if p is None:
-            e = self.at(self.row, self.x, self.y, True) or self.at(self.row, i, j, True)
+            if self.asked(i, j): return -1
+            e = self.at(self.row, self.x, self.y, True, level) or self.at(self.row, i, j, True, level)
             if e: self.go(e)
             return -1
         if p.r['turns'] and not p.walking:
@@ -229,8 +240,8 @@ class Town(module_ways.Ways):
 
     def state(self):
         """The party as numbers, and a sum over everybody on the map."""
-        all_ = ' '.join(f"{p.r['row']} {p.x} {p.y} {p.facing} {int(p.walking)} {p.elapsed}" for p in self.here)
-        return self.row, self.x, self.y, self.facing, self.walking, self.dark, len(self.behind), zlib.crc32(all_.encode())
+        all_ = ' '.join(f"{p.r['row']} {p.x} {p.y} {p.facing} {int(p.walking)} {p.elapsed}" + (f' {p.level}' if p.level else '') for p in self.here)
+        return (self.row, self.x, self.y, self.facing, self.walking, self.dark, len(self.behind), zlib.crc32(all_.encode()), *([self.level] if self.level else []))
 
 
 def route(town, many, seed=1):
@@ -244,11 +255,11 @@ def route(town, many, seed=1):
     while len(out) < many:
         if town.dark or town.walking: tick(dice.choice((None, town.facing, dice.randrange(4)))); continue
         if not plan:
-            seen, ways = town.around((town.row, town.x, town.y, town.facing, town.behind)); goals = []
+            seen, ways = town.around((town.row, town.x, town.y, town.facing, town.behind, town.level)); land = town.land(town.row); goals = []
             for n, (p, d) in ways.items(): goals.append((used['way', n], town.far(seen, p), ('way', n), p, d))
             for p in town.here + town.boxes:
-                x, y, row = (p.x, p.y, ('one', p.r['row'])) if isinstance(p, Somebody) else (p['x'], p['y'], ('chest', p['row']))
-                near = [((x - STEPS[d][0] * k, y - STEPS[d][1] * k), d) for d in range(4) for k in range(1, 2 + (p.r['over'] if isinstance(p, Somebody) else 0)) if (x - STEPS[d][0] * k, y - STEPS[d][1] * k) in seen]
+                x, y, on, row = (p.x, p.y, p.level, ('one', p.r['row'])) if isinstance(p, Somebody) else (p['x'], p['y'], land.on(p['level']), ('chest', p['row']))
+                near = [((*land.next(x, y, d ^ 1, on, k), on), d) for d in range(4) for k in range(1, 2 + (p.r['over'] if isinstance(p, Somebody) else 0)) if (*land.next(x, y, d ^ 1, on, k), on) in seen]
                 if near: q, d = min(near, key=lambda c: town.far(seen, c[0])); goals.append((used[row], town.far(seen, q), row, q, 'a%d' % d))
             if not goals: tick(dice.randrange(4)); continue
             _n, _far, row, p, d = min(goals); used[row] += 1; path = []
@@ -280,7 +291,7 @@ def main():
     if not a.module: ap.error('the folder of a module is needed')
     town = Town(a.module)
     if a.begin:
-        town.start = a.begin; row = next(i for i, r in enumerate(town.maps) if r['map'] == a.begin); town.row, town.x, town.y, town.facing, town.behind = row, *town.land(row).start, (); town.come()
+        town.start = a.begin; row = next(i for i, r in enumerate(town.maps) if r['map'] == a.begin); town.row, town.x, town.y, town.facing, town.behind, town.level = row, *town.land(row).start, (), 0; town.come()
     if a.route:
         text = ''.join(' '.join(map(str, s)) + '\n' for s in route(town, a.route))
         if a.out:

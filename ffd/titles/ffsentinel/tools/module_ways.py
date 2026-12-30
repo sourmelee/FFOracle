@@ -30,7 +30,17 @@ that begins inside a house can be left.
 
 One stands on the square of arrival or, when that is blocked, on the free one nearest to it (steps across and down counted together; of equally
 near ones the upper, of those the left one). One looks where one looked, unless `facing_to` says a direction (0 up, 1 down, 2 left, 3 right).
-A way into a map the module does not have is not taken."""
+A way into a map the module does not have is not taken.
+
+A MAP THAT GOES ROUND (`round`): the square beyond the last one across, down or both ways is the first, so nothing lies outside the map there. Over that
+seam the field's rule asks the sides of the squares the other way round, because it takes the direction from where the two squares lie: one that is
+left on the last square to the right is asked for its left side.
+
+LEVELS. A map may have more than one (0, the map's own walls, is the first). One stands on one level and only its walls count; it may go round otherwise
+than the first (`round` of the level). Who steps onto a square
+where that level has a lift is on the level it names from then on; arriving by a way or a saved game does not ask the lifts. A way lies on its
+`level` (-1: on all) and leads to `to_level` of the other map; the square remembered is remembered with its level. When nothing is remembered, one
+comes back to the level of the way that leads here (all: 0)."""
 
 #: for the `from` of a table exits: what the columns every game's have say
 SAYS = 'way: 0 to that square, the one left is remembered; 1 back to it; 2 out to that square, nothing is remembered (tools/module_ways.py --rule)'
@@ -39,7 +49,9 @@ STEPS = ((0, -1), (0, 1), (-1, 0), (1, 0))
 KEPT = 64
 #: the columns of `exits` the rule needs, and those it takes when they are there, with what holds without them
 NEEDED = ('map', 'x', 'y', 'to_map', 'to_x', 'to_y', 'way')
-ALLOWED = {'wide': 1, 'high': 1, 'remembers': 1, 'there': 1, 'asked': 0, 'facing_to': 4}
+#: what depends on the story, with what holds without the columns (tools/module_scenes.py --rule)
+WHEN = {'from': 0, 'before': -1, 'needs': -1, 'without': -1}
+ALLOWED = {'wide': 1, 'high': 1, 'remembers': 1, 'there': 1, 'asked': 0, 'facing_to': 4, 'level': -1, 'to_level': 0, **WHEN}
 
 
 #: the tables a recipe's maps and ways become
@@ -63,7 +75,7 @@ def of_recipe(book, source):
                      'facing_to': module_check.FACINGS.index(w['facing']) if w['facing'] else 4})
     source = dict(source, **{'from': 'the recipe: which places are joined by the game\'s own fields, the squares by hand; ' + SAYS})
     places = [{'map': m['name'], 'title': m['place']} for m in book['maps']] + [{'map': '', 'title': p['place']} for p in beyond]
-    songs = [c for c in ('song', 'battle_song', 'won_song') if any(c in m for m in book['maps'])]      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
+    songs = [c for c in ('song', 'battle_song', 'won_song', 'lost_song') if any(c in m for m in book['maps'])]      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
     for p, m in zip(places, [*book['maps'], *beyond]): p.update({c: m.get(c, -1) for c in songs})
     return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({c: 'i16' for c in songs} if name == 'maps' else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
 
@@ -73,28 +85,43 @@ class Land:
     through = False
     def __init__(self, m):
         import module_check
-        self.w, self.h = m['size']; self.marks = [[module_check.WALLS[c] for c in row] for row in m['walls']]; self.start = (m['start']['x'], m['start']['y'], module_check.FACINGS.index(m['start']['facing']))
+        self.w, self.h = m['size']; self.levels = [[[module_check.WALLS[c] for c in row] for row in l['walls']] for l in (m, *m.get('levels', []))]; self.start = (m['start']['x'], m['start']['y'], module_check.FACINGS.index(m['start']['facing']))
+        self.lifts = [[[-1 if c == '.' else int(c) for c in row] for row in l['lifts']] if 'lifts' in l else None for l in (m, *m.get('levels', []))]; self.around = [('x' in v, 'y' in v) for v in (l.get('round', m.get('round', '')) for l in (m, *m.get('levels', [])))]
 
     def inside(self, x, y): return 0 <= x < self.w and 0 <= y < self.h
-    def blocked(self, x, y): return self.marks[y][x] == 1
+    def blocked(self, x, y, level=0): return self.levels[level][y][x] == 1
 
-    def step(self, x, y, d):
+    def next(self, x, y, d, level=0, by=1):
+        """The square `by` steps on in the direction d on a level; it may lie outside where the map does not go round."""
+        i, j = x + STEPS[d][0] * by, y + STEPS[d][1] * by; across, down = self.around[self.on(level)]; return i % self.w if across else i, j % self.h if down else j
+
+    def step(self, x, y, d, level=0):
         """Whether one may step from x, y in the direction d: the field's own rule (CheckMovePass)."""
-        i, j = x + STEPS[d][0], y + STEPS[d][1]
+        i, j = self.next(x, y, d, level)
         if not self.inside(i, j): return False
         if self.through: return True
-        a, b = self.marks[y][x], self.marks[j][i]
+        a, b = self.levels[level][y][x], self.levels[level][j][i]
         if b in (1, 2): return b == 2
+        if (i, j) == (x, y): return True
+        if (i, j) != (x + STEPS[d][0], y + STEPS[d][1]): d = (0 if j < y else 1) if i == x else 2 if i < x else 3          # over the seam: the direction from where the two lie
         side = lambda v: v - 16 if v >= 16 else 15
         return bool((15 if a == 2 else side(a)) >> d & 1 and side(b) >> (d ^ 1) & 1)
 
-    def free(self, x, y):
-        if self.inside(x, y) and not self.blocked(x, y): return x, y
-        return min(((abs(i - x) + abs(j - y), j, i) for j in range(self.h) for i in range(self.w) if not self.blocked(i, j)), default=(0, y, x))[:0:-1]
+    def lifted(self, x, y, level):
+        """The level one is on after a step to x, y on `level`."""
+        return level if not self.lifts[level] or self.lifts[level][y][x] < 0 else self.lifts[level][y][x]
+
+    def free(self, x, y, level=0):
+        if self.inside(x, y) and not self.blocked(x, y, level): return x, y
+        return min(((abs(i - x) + abs(j - y), j, i) for j in range(self.h) for i in range(self.w) if not self.blocked(i, j, level)), default=(0, y, x))[:0:-1]
+
+    def on(self, level): return min(max(level, 0), len(self.levels) - 1)                                             # a level the map has
 
 
 class Ways:
-    """A module's maps and ways. `where` is (row of maps, x, y, facing, squares remembered)."""
+    """A module's maps and ways. `where` is (row of maps, x, y, facing, squares remembered, level); a square remembered is (row, x, y, level)."""
+    story = 0; set = frozenset()                                     # a new game; tools/module_scenes.py goes on from there
+
     def __init__(self, folder):
         self.folder = folder; read = lambda *p: json.load(open(os.path.join(folder, *p), encoding='utf-8'))
         m = read('module.json'); table = lambda name: read(m['tables'][name])['rows'] if name in m['tables'] else []
@@ -105,7 +132,7 @@ class Ways:
             if e['there']: self.on[e['map']].append(e)
         self.start = m['start']['map']; row = next((i for i, r in enumerate(self.maps) if r['map'] == self.start), None)
         if row is None: raise SystemExit('the table maps has no row for ' + self.start)
-        self.begin = (row, *self.land(row).start, ())
+        self.begin = (row, *self.land(row).start, (), 0)
 
     def land(self, row):
         """The map of a row, or None when the module has none."""
@@ -116,74 +143,79 @@ class Ways:
             else: self.lands[row] = None
         return self.lands[row]
 
-    def at(self, row, x, y, asked=False):
-        return next((e for e in self.on[row] if e['x'] <= x < e['x'] + e['wide'] and e['y'] <= y < e['y'] + e['high'] and bool(e['asked']) == asked), None)
+    def holds(self, r):
+        """Whether the story has a row there."""
+        return r['from'] <= self.story and (r['before'] < 0 or self.story < r['before']) and (r['needs'] < 0 or r['needs'] in self.set) and (r['without'] < 0 or r['without'] not in self.set)
+
+    def at(self, row, x, y, asked=False, level=0):
+        return next((e for e in self.on[row] if self.holds(e) and e['x'] <= x < e['x'] + e['wide'] and e['y'] <= y < e['y'] + e['high'] and bool(e['asked']) == asked and e['level'] in (-1, level)), None)
 
     def into(self, row): return next((e for e in self.exits if e['there'] and e['way'] == 0 and e['remembers'] and e['to_map'] == row and e['map'] != row and self.land(e['map'])), None)
 
     def take(self, where, e):
         """Where a way leads from `where`, or None when it is not taken."""
-        row, x, y, facing, behind = where
+        row, x, y, facing, behind, level = where
         if e['facing_to'] < 4: facing = e['facing_to']
         if e['way'] == 1:
-            if behind: return (*behind[-1], facing, behind[:-1])
+            if behind: return (*behind[-1][:3], facing, behind[:-1], behind[-1][3])
             back = self.into(row)
             if back is None: return None
-            return (back['map'], *self.land(back['map']).free(back['x'], back['y']), facing, ())
+            land = self.land(back['map']); on = land.on(back['level'])
+            return (back['map'], *land.free(back['x'], back['y'], on), facing, (), on)
         land = self.land(e['to_map'])
         if land is None: return None
-        kept = () if e['way'] == 2 else (behind + ((row, x, y),))[-KEPT:] if e['remembers'] else behind
-        return (e['to_map'], *land.free(e['to_x'], e['to_y']), facing, kept)
+        kept = () if e['way'] == 2 else (behind + ((row, x, y, level),))[-KEPT:] if e['remembers'] else behind; on = land.on(e['to_level'])
+        return (e['to_map'], *land.free(e['to_x'], e['to_y'], on), facing, kept, on)
 
     def step(self, where, d):
         """(where one stands after a step in the direction d, the way it took or None)"""
-        row, x, y, _f, behind = where; land = self.land(row); i, j = x + STEPS[d][0], y + STEPS[d][1]; went = land.step(x, y, d)
-        now = (row, i, j, d, behind) if went else (row, x, y, d, behind)
-        e = self.at(row, i, j) if went or not land.inside(i, j) or land.blocked(i, j) else None
+        row, x, y, _f, behind, level = where; land = self.land(row); i, j = land.next(x, y, d, level); went = land.step(x, y, d, level); on = land.lifted(i, j, level) if went else level
+        now = (row, i, j, d, behind, on) if went else (row, x, y, d, behind, level)
+        e = self.at(row, i, j, False, on) if went or not land.inside(i, j) or land.blocked(i, j, level) else None
         there = self.take(now, e) if e else None
         return (there, e) if there else (now, None)
 
     def ask(self, where):
         """The same for a question: what lies under one's feet, then what lies before one."""
-        row, x, y, d, _b = where; e = self.at(row, x, y, True) or self.at(row, x + STEPS[d][0], y + STEPS[d][1], True); there = self.take(where, e) if e else None
+        row, x, y, d, _b, level = where; e = self.at(row, x, y, True, level) or self.at(row, *self.land(row).next(x, y, d, level), True, level); there = self.take(where, e) if e else None
         return (there, e) if there else (where, None)
 
     # -- how far one gets ---------------------------------------------------------------------------------------------
-    def stands(self, row, x, y): return False                         # somebody or something that never makes way (tools/module_people.py)
+    def stands(self, row, x, y, level): return False                         # somebody or something that never makes way (tools/module_people.py)
 
     def around(self, where):
-        """The squares one reaches without taking a way, as {(x, y): (square before, direction)}, and the ways one can take: {row of exits: (square, direction or 'a')}."""
-        row, x, y, _f, behind = where; land = self.land(row); seen = {(x, y): None}; todo = collections.deque([(x, y)]); ways = {}
+        """The squares one reaches without taking a way, as {(x, y, level): (square before, direction)}, and the ways one can take: {row of exits: (square, direction or 'a')}."""
+        row, x, y, _f, behind, level = where; land = self.land(row); seen = {(x, y, level): None}; todo = collections.deque([(x, y, level)]); ways = {}
         asked = [e for e in self.on[row] if e['asked']]
         while todo:
             p = todo.popleft()
             for d in range(4):
-                i, j = p[0] + STEPS[d][0], p[1] + STEPS[d][1]; went = land.step(*p, d)
-                if went or not land.inside(i, j) or land.blocked(i, j):
-                    e = self.at(row, i, j)
-                    if e and self.take((row, i, j, d, behind) if went else (row, *p, d, behind), e): ways.setdefault(e['row'], (p, d)); continue
-                if went and (i, j) not in seen and not self.stands(row, i, j): seen[(i, j)] = (p, d); todo.append((i, j))
+                i, j = land.next(p[0], p[1], d, p[2]); went = land.step(p[0], p[1], d, p[2]); on = land.lifted(i, j, p[2]) if went else p[2]
+                if went or not land.inside(i, j) or land.blocked(i, j, p[2]):
+                    e = self.at(row, i, j, False, on)
+                    if e and self.take((row, i, j, d, behind, on) if went else (row, p[0], p[1], d, behind, p[2]), e): ways.setdefault(e['row'], (p, d)); continue
+                if went and (i, j, on) not in seen and not self.stands(row, i, j, on): seen[(i, j, on)] = (p, d); todo.append((i, j, on))
             for e in asked:
-                if e['x'] <= p[0] < e['x'] + e['wide'] and e['y'] <= p[1] < e['y'] + e['high'] and self.at(row, *p, True) is e: ways.setdefault(e['row'], (p, 'a'))
+                if e['x'] <= p[0] < e['x'] + e['wide'] and e['y'] <= p[1] < e['y'] + e['high'] and self.at(row, p[0], p[1], True, p[2]) is e: ways.setdefault(e['row'], (p, 'a'))
         return seen, ways
 
     def atlas(self):
         """How far one gets from the start: {row of maps: squares}, the ways taken, those that lead out of the module, squares of arrival that were moved."""
-        seen = collections.defaultdict(set); taken = set(); closed = set(); moved = set(); todo = [self.begin]; came = {self.begin[:3]}
+        spot = lambda w: (w[0], w[1], w[2], w[5]); seen = collections.defaultdict(set); taken = set(); closed = set(); moved = set(); todo = [self.begin]; came = {spot(self.begin)}
         while todo:
             where = todo.pop()
-            if where[1:3] in seen[where[0]] and where[:3] not in came: continue
+            if spot(where)[1:] in seen[where[0]] and spot(where) not in came: continue
             squares, ways = self.around(where); seen[where[0]] |= set(squares)
             for n in ways:
                 e = self.exits[n]
                 if n in taken and e['way'] == 1: continue
-                taken.add(n); there = self.take((*where[:3], 1, where[4]), e)
+                taken.add(n); there = self.take((*where[:3], 1, *where[4:]), e)
                 if there is None: continue
                 if e['way'] != 1 and there[1:3] != (e['to_x'], e['to_y']): moved.add(n)
-                if there[:3] in came or there[1:3] in seen[there[0]]: continue
-                came.add(there[:3]); todo.append(there)
+                if spot(there) in came or spot(there)[1:] in seen[there[0]]: continue
+                came.add(spot(there)); todo.append(there)
             for e in self.on[where[0]]:
-                if (self.into(where[0]) is None and not where[4] if e['way'] == 1 else self.land(e['to_map']) is None) and any((i, j) in squares for i in range(e['x'], e['x'] + e['wide']) for j in range(e['y'], e['y'] + e['high'])): closed.add(e['row'])
+                if (self.into(where[0]) is None and not where[4] if e['way'] == 1 else self.land(e['to_map']) is None) and any((i, j, l) in squares for i in range(e['x'], e['x'] + e['wide']) for j in range(e['y'], e['y'] + e['high']) for l in range(len(self.land(where[0]).levels)) if e['level'] in (-1, l)): closed.add(e['row'])
         return seen, taken, closed, moved
 
     def route(self, many):
@@ -215,7 +247,7 @@ def main():
     if not a.module: ap.error('the folder of a module is needed')
     Land.through = a.through; w = Ways(a.module)
     if a.route:
-        lines = ['%d %d %d %d %d %d' % (what, row, x, y, facing, len(behind)) for what, (row, x, y, facing, behind) in w.route(a.route)]; text = ''.join(s + '\n' for s in lines)
+        lines = ['%d %d %d %d %d %d' % (what, row, x, y, facing, len(behind)) + (' %d' % level if level else '') for what, (row, x, y, facing, behind, level) in w.route(a.route)]; text = ''.join(s + '\n' for s in lines)
         if a.out:
             with open(a.out, 'w', encoding='ascii', newline='\n') as f: f.write(text)
         else: sys.stdout.write(text)

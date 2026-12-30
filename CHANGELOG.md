@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **All maps of Final Fantasy Dimensions in its game module.** `ffd` (Tool Runner, *Versions and modules*; `tools/ffd_module.py`) had 1,192 maps without anybody on them; now it has all 1,655 that have tiles, with their doors (4,408), people and things (7,913) and what they say, chests (1,180) and
+  songs (44, with the chiptune versions). In FFSeraph's module program one leaves the house in Lux, walks through the town onto the world and on, over 85 maps on foot; the other chapters wait for the story's scenes. World maps go round at their edges, bridges are crossed above and below, tiles move, and
+  pictures lie behind the airships. What people say is what they say in a new game of their chapter. **Build the module `ffd` again** to get it; it needs a program of FFSeraph's branch `modules` from `65e033b` on. New option `--no-music` leaves the songs out, 124 MB of its 200. FFSentinel `39ff24e`.
 - **People, chests and doors in the last three game modules without them: `ff4-advance`, `ff4-psp` and `ff5-advance`.** 1,029, 908 and 1,245 people and things of a new game stand, walk and answer; 536, 500 and 341 chests can be opened; doors lead from map to map. The PSP look
   uses the disc's own figures and words. **`ff5-advance` also has walls of its own on all 541 maps**, by the game's own tile properties; before it borrowed Android's for 356. **Build the three modules again** to get them; their towns do not hang together over a world yet.
   New readers `ff4_people.py` and `ff5_people.py` (who is on a map and what they do); FFSentinel `371c4b0`.

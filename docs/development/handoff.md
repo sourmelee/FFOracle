@@ -323,6 +323,10 @@ light for Materia. Rounds of VII's songs mended (`ff7_sound.py`, `psx_songs.py`)
 has `song_options` and `add_songs` for the three builders: `--songs maps|all|none`, `--songs-from OLD`. A build of VIII with its songs takes some four minutes, since song 3 comes round only after eleven; `--songs-from` avoids it. Tests: `test_module_songs`. Next: a player for the sampled
 music of Advance (`mp2000.py`), so that IV, V and VI are heard too.
 
+**Unreleased, 2026-12-30: all maps of Final Fantasy Dimensions as a game module, with doors, people, chests and songs.** `tools/ffd_module.py --maps all` (24 seconds, 200 MB with the songs; `--no-music`) and the new `tools/ffd_module_events.py`; how: `docs/architecture/other_games.md`; numbers, checks and what is simpler than in the game: FFSentinel `docs/modules/ffd.md`,
+"The maps". With FFSentinel `39ff24e` the copies of `module_check`, `module_people`, `module_ways` and `module_save` know maps one walks round, levels, what lies behind and tiles that move, and `module_scenes.py` comes along because the checker asks it. Tests: `tests/test_ffd_module.py` (made-up events and maps; with `FFD_RAW_OBB` the first map of the owner's game).
+Next for this module: the maps' events as scenes and the shops, then the battle.
+
 **Unreleased, 2026-12-30: people, chests and songs of Final Fantasy IX as a game module.** From FFSentinel `291bb43`: the recipe names `people`, `chests`, `chest_pictures` and `songs`; `tools/ff7_module.py`, which builds the modules of VII, VIII and IX,
 writes the chest's sheet (`chest_sheet`) behind the maps that have one and calls the writer's `songs`. The songs are played by the game's own sound program on the bench (`ff9_sound.Driver`, `spu.py`, `spu_song.py`: the chip with its echo, many times faster than before);
 eight take some two minutes. The whole module is built and checked with `FFRK_DATA` and `FF9_PSX_DISC` (disc 1 now; 34 tables, 2,616 rows). Next for this module: its battles.
