@@ -219,13 +219,6 @@ def menu_sounds(disc, book):
     return T7._menu_sounds([(e, book[e]['sound']) for e in T7.EVENTS if e in book], source), {name: spu.wav(player(n)) for name, n in {book[e]['sound']: book[e]['number'] for e in T7.EVENTS if e in book}.items()}
 
 
-
-def songs(disc, book, folder, log=print):
-    """The table `songs` and the songs in FOLDER/music, as the recipe's `songs` name them, played by the game's own sound program (tools/module_songs_play.py). Song 3 goes round after eleven minutes and takes about two."""
-    import module_songs_play
-    return module_songs_play.of_recipe('ff8', disc, book, folder, {'game': GAME, 'edition': edition(data(SCHEMA))}, log)
-
-
 # -- made up -----------------------------------------------------------------------------------------------------------
 MADE_UP = {'characters': 11, 'magic': 24, 'gfs': 16, 'weapons': 33, 'commands': 39, 'command_attacks': 12}
 MADE_UP_SOURCE = 'made up by tools/ff8_module_tables.py --made-up %d'
