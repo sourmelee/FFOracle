@@ -149,6 +149,7 @@ def load(folder):
     menu_sounds(folder, tables)
     ways(tables)
     songs(folder, tables)
+    battle_pictures(folder, tables)
     dwellers(tables, all_maps)
     return m, tables
 
@@ -389,6 +390,20 @@ def png_size(path):
 #: the table `look`: a game's own look of the menus, its pictures in icons/NAME.png (format.md)
 LOOK_COLUMNS = {'name': ('text',), 'frame': ('text',), 'corner': ('u8',), 'inset': ('u8',), 'corners': ('list', 'u8'), 'hand': ('text',), 'ink': ('list', 'u8'),
                 'ink_heading': ('list', 'u8'), 'ink_dim': ('list', 'u8'), 'ink_shadow': ('list', 'u8')}
+
+
+def battle_pictures(folder, tables):
+    """The tables `monster_pictures` and `backdrops` against the files they name (format.md, "The pictures of a battle")."""
+    for name, by, least in (('monster_pictures', 'monster', (4, 4)), ('backdrops', 'ground', (160, 120))):
+        t = tables.get(name)
+        if t is None: continue
+        need(set(t['kinds']) == {by, 'picture'} and t['kinds']['picture'] == ('text',) and t['kinds'][by][0] in (*NUMBERS, 'ref'), f'{name} has the columns {by}, a number, and picture, a text')
+        if by == 'monster': need(t['kinds'][by] == ('ref', 'monsters'), 'monster_pictures.monster is ref:monsters')
+        told = [r[by] for r in t['rows']]; need(None not in told and len(set(told)) == len(told), f'{name}: two rows are about one {by}, or one about none')
+        for n, r in enumerate(t['rows']):
+            path = os.path.join(folder, 'monsters' if by == 'monster' else 'backdrops', r['picture'] + '.png')
+            need(FILE.fullmatch(r['picture'] + '.png') and os.path.isfile(path), f'{name} row {n}: {os.path.relpath(path, folder)} is not there')
+            size = png_size(path); need(all(a <= b <= 2048 for a, b in zip(least, size)), f'{os.path.relpath(path, folder)} is {size[0]} x {size[1]} dots: {least[0]} x {least[1]} to 2048 x 2048')
 
 
 def look(folder, tables):

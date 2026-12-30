@@ -12,6 +12,7 @@ dump and writes the module under the game's own names:
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/characters.json  figures.json
     FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav
+    FOLDER/monsters/NAME.png             FOLDER/backdrops/NAME.png
 
 That is what walking needs. The game's own tables come from ``--disc`` (a disc image of the PlayStation game, USA, or its folder of
 files), as FFSentinel's ``ff7_module_tables.py`` reads them from the kernel: characters, curves of growth, commands, attacks, items,
@@ -66,6 +67,9 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
                      f"{', '.join(m['sheets'])}; {len(m['walls'][0])} x {len(m['walls'])} squares, {sum(l.count('.') for l in m['walls'])} to walk on")
     for f in book["figures"]:
         lines.append(f"  figures/{f['name']}.png: " + (f"hero {f['from']['hero']} of the dump" if "hero" in f["from"] else f"figure {f['from']['figure']} of the dump's theatre"))
+    for what, of in (("monsters", "of"), ("backdrops", "grounds")):
+        for p in book.get(what, {}).get("pictures", ()):
+            lines.append(f"  {what}/{p['name']}.png: {'monster' if what == 'monsters' else 'ground'} {p['from'].get('monster', p['from'].get('ground'))} of the dump for {', '.join(map(str, p[of]))} [{p['label']}]")
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
     lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool(tables).plan(ffsentinel.load_json(schema)).splitlines()]
@@ -111,6 +115,51 @@ def laid_out(whole, sheet: dict):
         cell = cell.resize((wide * sheet["scale"], high * sheet["scale"]), Image.NEAREST)
         poses[name] = cell.width, cell.height, cell.tobytes()
     return pictures.sheet(poses)
+
+
+def battle_pictures(game, book: dict, out: Path, made: dict, table, notes: list) -> dict:
+    """What a battle shows besides the party (FFSentinel ``docs/modules/format.md``, "The pictures of a battle"): the monsters and the places the recipe
+    names, from the dump, with the tables that say whose they are. Returns the names of the tables written."""
+    from PIL import Image
+    from ffd.titles.ffrk import sheets as S
+    listed = {}
+    monsters = book.get("monsters")
+    if monsters and "monsters" in made:
+        (out / "monsters").mkdir(exist_ok=True)
+        rows, own = [], {}
+        for number, row in enumerate(made["monsters"]["rows"]):
+            own.setdefault((row.get("name") or "").strip(), []).append(number)
+        for p in monsters["pictures"]:
+            of = [n for name in p["of"] for n in own.get(name, ())]
+            if not of:
+                notes.append(f"{p['name']}: the game has nobody named {' or '.join(p['of'])}")
+                continue
+            number, part = int(p["from"]["monster"]), p["from"].get("part")
+            files = [s.files[0] for s in S.sheets(game) if s.kind == S.MONSTERS and s.number == number and (part is None or s.part == part)]
+            image = S.monster(game, files[0]) if files else None
+            if image is None:
+                raise LookupError(f"the dump has no picture {number} {part or ''} for {p['name']}")
+            image = image.resize((image.width * monsters["scale"], image.height * monsters["scale"]), Image.NEAREST)    # as large as the figures: dot for dot, that many times
+            image.save(out / "monsters" / f"{p['name']}.png")
+            rows += [{"monster": n, "picture": p["name"]} for n in of]
+        table("monster_pictures", {"monster": "ref:monsters", "picture": "text"}, sorted(rows, key=lambda r: r["monster"]))
+        listed["monster_pictures"] = "tables/monster_pictures.json"
+    if book.get("backdrops"):
+        (out / "backdrops").mkdir(exist_ok=True)
+        rows = []
+        for p in book["backdrops"]["pictures"]:
+            shows = game.shows("Grounds").get(int(p["from"]["ground"]))
+            if not shows:
+                raise LookupError(f"the dump has no ground of battle {p['from']['ground']} for {p['name']}")
+            tags = game.tags(shows[0])
+            tag = game.first_tag(tags)
+            whole = Image.new("RGBA", game.size(shows[0]), (0, 0, 0, 255))
+            whole.alpha_composite(game.draw(shows[0], tag, tags[tag][0]).convert("RGBA"))    # what moves over it stands still; what is clear is black
+            whole.convert("RGB").save(out / "backdrops" / f"{p['name']}.png")
+            rows += [{"ground": g, "picture": p["name"]} for g in p["grounds"]]
+        table("backdrops", {"ground": "u16", "picture": "text"}, sorted(rows, key=lambda r: r["ground"]))
+        listed["backdrops"] = "tables/backdrops.json"
+    return listed
 
 
 def _written(m: dict, layout, sheets) -> str:
@@ -196,6 +245,7 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
     who["columns"]["figure"] = "ref:figures"
     for row in who["rows"]:
         row["figure"] = figure.get(row["name"])
+    listed.update(battle_pictures(game, book, out, made, table, notes))
     listed = {**writer.write(str(out), made), **listed}
     if {"game": who["source"]["game"], "edition": who["source"]["edition"]} not in sources:
         sources.append({"game": who["source"]["game"], "edition": who["source"]["edition"]})

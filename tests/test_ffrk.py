@@ -54,6 +54,9 @@ def figure(folder, moves, like=None):
     return {folder + "img.png": out.getvalue(), folder + "img.json": json.dumps({"frames": parts}).encode()}, json.dumps({"action": action}).encode()
 
 
+SHAPES = figure                                             # by a name no test uses for something else
+
+
 def scene(*nodes, size=(320, 480), tags=None):
     return {"files": {}, "node": list(nodes), "tags": tags or {}, "size": size}
 
@@ -179,9 +182,10 @@ class ModuleTests(Kept):
     def test_the_whole_module_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder(), self.folder / "modules" / "ff7", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF7_PSX_DISC"])
-        self.assertIn("33 tables, 4691 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("35 tables, 4737 rows. Nothing wrong found", "\n".join(said))
         manifest = json.loads((out / "module.json").read_text(encoding="utf-8"))
-        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (33, 2))
+        self.assertEqual((len(manifest["tables"]), len(manifest["sources"])), (35, 2))
+        self.assertEqual((len(list((out / "monsters").iterdir())), len(list((out / "backdrops").iterdir()))), (29, 8))   # what a battle shows besides the party
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window.png"])                # the game's own look: the frame and the hand
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])   # and its menu's sounds
         who = json.loads((out / "tables" / "characters.json").read_text(encoding="utf-8"))
@@ -270,7 +274,11 @@ class ModuleTests(Kept):
         builder = module_builder()
         planned = builder.plan(builder.recipe())                                                  # the recipe itself needs no file
         self.assertTrue("maps/nrthmk.map" in planned and "materia_effects" in planned, planned)
+        self.assertTrue("monsters/guard-scorpion.png" in planned and "backdrops/reactor.png" in planned, planned)
         content, _squares, drawn = maps()
+        enemies = "lang/ab/character/enemy/"
+        more, base = SHAPES(enemies + "107099/", {"idle": 1})                                         # somebody to meet, and where
+        content.update({**more, enemies + "107099.sajson": base, "lang/ab/bg/10001/10001.json": content["lang/ab/original_scenario/battle_list/map/104001/map.json"]})
         game = data.FfrkGame(data.open_files(self.write("maps", content)))
         series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)
         sheets = len(next(t for t in tiles.build(game, series)[0] if any(q.number == 104001 for q in t.maps)).sheets)
@@ -283,15 +291,24 @@ class ModuleTests(Kept):
         book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}]
         book["characters"] = [{"name": made_up["characters"]["rows"][0]["name"], "figure": "walker"}]
         book["module"]["start"] = {"party": [0], "map": "room"}
+        met = made_up["monsters"]["rows"][1]["name"].strip()
+        book["monsters"]["pictures"] = [{"name": "met", "from": {"dump": "Record Keeper", "monster": 107099}, "of": [met], "label": "LOW"}]
+        book["backdrops"]["pictures"] = [{"name": "floor", "from": {"dump": "Record Keeper", "ground": 10001}, "grounds": [0, 3], "label": "LOW", "why": "made up"}]
         out = self.folder / "modules" / "ff7"
         said = []
         with self.assertRaises(ValueError):                                                       # the rules read the game's tables
             builder.build(game, book, out, said.append)
         self.assertEqual(builder.build(game, book, out, said.append, tables=made_up), [])
         self.assertIn("Nothing wrong found", "\n".join(said))
-        for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.json", "maps/room.map", "tilesets/room-1.png", "figures/walker.png"):
+        for name in ("module.json", "ffseraph-game.txt", "tables.ffmd", "maps/room.json", "maps/room.map", "tilesets/room-1.png", "figures/walker.png", "monsters/met.png", "backdrops/floor.png"):
             self.assertTrue((out / name).is_file(), name)
         self.assertIn("start.map=room", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
+        rows = {name: json.loads((out / "tables" / f"{name}.json").read_text(encoding="utf-8"))["rows"] for name in ("monster_pictures", "backdrops")}
+        self.assertEqual(rows["backdrops"], [{"ground": 0, "picture": "floor"}, {"ground": 3, "picture": "floor"}])
+        self.assertEqual({(made_up["monsters"]["rows"][r["monster"]]["name"].strip(), r["picture"]) for r in rows["monster_pictures"]}, {(met, "met")})
+        met = Image.open(out / "monsters" / "met.png")                                             # every dot twice, as the figures are
+        self.assertEqual(met.tobytes(), met.resize((met.width // 2, met.height // 2), Image.NEAREST).resize(met.size, Image.NEAREST).tobytes())
+        self.assertEqual((Image.open(out / "backdrops" / "floor.png").size, Image.open(out / "backdrops" / "floor.png").mode), ((320, 480), "RGB"))
         figure = Image.open(out / "figures" / "walker.png").convert("RGBA")
         self.assertEqual(figure.size, (256, 512))                                                 # laid out as Dimensions lays out a member's own sheet
         cell = lambda column, row: figure.crop((1 + column * 50, 1 + row * 50, 49 + column * 50, 49 + row * 50))
