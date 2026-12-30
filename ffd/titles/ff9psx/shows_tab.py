@@ -18,6 +18,7 @@ class Ff9Shows(StagedShows):
     STAGE = "ff9_stage"
     THEIRS = "Opponents' attacks"
     first_battle = 67
+    WINDOWS = True
 
     @property
     def discs(self):

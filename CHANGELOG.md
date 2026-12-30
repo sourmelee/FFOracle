@@ -20,6 +20,7 @@ commit as the changelog entry.
 
 ### Added
 
+- **Names, HP and bars in the battle shows of Final Fantasy VIII and IX**, in VIII the numbers of damage too: tick *Names, HP and numbers* under the picture in the Effect Player. Off by itself, as before.
 - **Final Fantasy Dimensions as a game module: magic, and items used from the menu.** `tools/ffd_module.py` names the provider `ffd-use` in the module's ruleset; **build the module `ffd` again**, else FFSeraph's page of magic stays closed. `tools/ffd_module_vectors.py` also writes the
   original program's answers about the commands of magic, their lists, which spells can be cast, what a spell and a thing do outside battle (`menu_use_vectors.json`, 122 lines), and asks the reference (`ffd/menus/use.py`) about a module's own tables.
 - **Final Fantasy IX as a game module: shops and synthesis.** The module `ff9` has the game's 38 shops with a name and a place each, after the scripts that open them (30 tables with 2,587 rows, new: `shop_names`), and names the rules that read them: buying, selling, and making a thing
@@ -35,6 +36,15 @@ commit as the changelog entry.
 ### Fixed
 
 - **English of Final Fantasy III (Famicom) as a game module**: the builder takes the complete translation patch before the early partial one, and no longer shows Japanese lines that the partial one left in place as nonsense letters.
+
+### Changed
+
+- **The battle shows of Final Fantasy VII, VIII and IX are made two to four times as fast**, at about the pace of the game on two cores: FFSentinel's bench translates longer pieces of the program, and several processes paint. A battle that has begun once
+  is kept in `data/cache/stages`, so a later show in it begins in under a second instead of 6 to 15. FFSentinel `ece6b94`.
+
+### Fixed
+
+- Final Fantasy VIII: shows that paint parts of the picture on a sheet of their own were incomplete, such as the splinters of spell 14.
 
 ## [0.71.0] - 2026-12-30
 

@@ -15,6 +15,7 @@ class Ff8Shows(StagedShows):
     STAGE = "ff8_stage"
     THEIRS = "Opponents' attacks"
     first_battle = 15
+    WINDOWS = True
 
     @cached_property
     def members(self):

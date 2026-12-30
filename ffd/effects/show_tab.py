@@ -100,6 +100,7 @@ class ShowPage(TabBase):
             var = tk.BooleanVar(value=True)
             ttk.Checkbutton(row, text=name, variable=var, command=lambda: self._draw(True)).pack(side="left", padx=2)
             self.layers.append(var)
+        self._extras(row)
         self.note = ttk.Label(middle, text="", wraplength=600, justify="left")
         self.note.pack(fill="x", pady=(4, 0))
         self.note.bind("<Configure>", lambda e: self.note.config(wraplength=max(200, e.width - 8)))
@@ -131,6 +132,9 @@ class ShowPage(TabBase):
         ttk.Label(top, text="Background").pack(side="left", padx=(8, 0))
         self.ground = tk.StringVar()
         self.ground_box = self._choice(top, self.ground, [], 15)
+
+    def _extras(self, row):
+        """What else a page can be told, beside the buttons that save."""
 
     def _choice(self, parent, variable, values, width):
         box = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", width=width)

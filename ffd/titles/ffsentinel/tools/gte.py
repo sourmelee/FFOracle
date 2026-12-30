@@ -17,6 +17,8 @@ def s16(v): return ((v & 0xFFFF) ^ 0x8000) - 0x8000
 def s32(v): return ((v & M) ^ 0x80000000) - 0x80000000
 
 
+T16 = [i - (i >> 15 << 16) for i in range(0x10000)]                # 16 bits as a number with its sign
+
 #: first guesses for one divided by d, 257 of them
 GUESS = [max(0, (0x40000 // (i + 0x100) + 1) // 2 - 0x101) for i in range(0x101)]
 
@@ -29,7 +31,7 @@ def divide(h, z):
 
 class Gte:
     """`d`: the 32 data registers, `c`: the 32 control registers, both as they are kept (32 bits without sign)."""
-    def __init__(self): self.d = [0] * 32; self.c = [0] * 32; self.flag = 0; self._k = None; self._div = {}; self._h = 0
+    def __init__(self): self.d = [0] * 32; self.c = [0] * 32; self.flag = 0; self._k = None; self._div = {}; self._h = 0; self.quick = {}
 
     # -- registers -------------------------------------------------------------------------------------------------------------------------
     def read(self, n):
@@ -136,7 +138,7 @@ class Gte:
         self._keep([self._mac(i + 1, ir[i] * t + v) for i, v in enumerate(sums)], shift, lm)
 
     def _quick(self, points, last):
-        """The same as `_project` for one or three points when nothing runs over but the place on the picture; False, with nothing changed that matters, when more does."""
+        """The same as `_project` for one or three points, unless the place that is added is so far that a sum could run over: then False."""
         d, c = self.d, self.c; k = self._k
         if k is None:
             m = self.matrix(0); t = [s32(v) for v in c[5:8]]
@@ -145,29 +147,116 @@ class Gte:
             if c[26] & 0xFFFF != self._h: self._h = c[26] & 0xFFFF; self._div = {}
         a, b, e, f, g, h, i, j, l, tx, ty, tz, ox, oy, qa, qb = k; div = self._div; flag = 0; out = []
         for n in points:
-            v = d[2 * n]; x = ((v & 0xFFFF) ^ 0x8000) - 0x8000; y = ((v >> 16) ^ 0x8000) - 0x8000; z = ((d[2 * n + 1] & 0xFFFF) ^ 0x8000) - 0x8000
+            v = d[2 * n]; x = T16[v & 0xFFFF]; y = T16[v >> 16]; z = T16[d[2 * n + 1] & 0xFFFF]
             X = tx + a * x + b * y + e * z >> 12; Y = ty + f * x + g * y + h * z >> 12; Z = tz + i * x + j * y + l * z >> 12
-            if not (-0x8000 <= X <= 0x7FFF and -0x8000 <= Y <= 0x7FFF and 0 < Z <= 0x7FFF): return False
-            q = div.get(Z, 0)
-            if q == 0: q = div[Z] = divide(self._h, Z)
-            if q is None: return False
-            p = q * X + ox; r = q * Y + oy
-            if not (-0x80000000 <= p <= 0x7FFFFFFF and -0x80000000 <= r <= 0x7FFFFFFF): return False
+            I, J, K, Q = X, Y, Z, Z
+            if not (-0x8000 <= X <= 0x7FFF and -0x8000 <= Y <= 0x7FFF and 0 <= Z <= 0x7FFF):
+                if X < -0x8000: I = -0x8000; flag |= 0x1000000
+                elif X > 0x7FFF: I = 0x7FFF; flag |= 0x1000000
+                if Y < -0x8000: J = -0x8000; flag |= 0x800000
+                elif Y > 0x7FFF: J = 0x7FFF; flag |= 0x800000
+                if Z < 0:
+                    Q = 0; flag |= 0x40000
+                    if Z < -0x8000: K = -0x8000; flag |= 0x400000
+                elif Z > 0x7FFF:
+                    K = 0x7FFF; flag |= 0x400000
+                    if Z > 0xFFFF: Q = 0xFFFF; flag |= 0x40000
+            q = div.get(Q, 0)
+            if q == 0: q = div[Q] = divide(self._h, Q)
+            if q is None: q = 0x1FFFF; flag |= 0x20000
+            p = q * I + ox; r = q * J + oy
+            if not (-0x80000000 <= p <= 0x7FFFFFFF and -0x80000000 <= r <= 0x7FFFFFFF): flag |= (0x10000 if p > 0x7FFFFFFF or r > 0x7FFFFFFF else 0) | (0x8000 if p < -0x80000000 or r < -0x80000000 else 0)
             u = p >> 16; w = r >> 16
             if u < -0x400: u = -0x400; flag |= 0x4000
             elif u > 0x3FF: u = 0x3FF; flag |= 0x4000
             if w < -0x400: w = -0x400; flag |= 0x2000
             elif w > 0x3FF: w = 0x3FF; flag |= 0x2000
-            out.append((u & 0xFFFF | (w & 0xFFFF) << 16, Z))
+            out.append((u & 0xFFFF | (w & 0xFFFF) << 16, Q))
         v = q * qa + qb
-        if not -0x80000000 <= v <= 0x7FFFFFFF: return False
+        if not -0x80000000 <= v <= 0x7FFFFFFF: flag |= 0x10000 if v > 0 else 0x8000
         d[24] = v & M; v >>= 12
         if v < 0: v = 0; flag |= 0x1000
         elif v > 0x1000: v = 0x1000; flag |= 0x1000
-        d[8] = v; d[9] = d[25] = X & M; d[10] = d[26] = Y & M; d[11] = d[27] = Z
+        d[8] = v; d[9:12] = I & M, J & M, K & M; d[25:28] = X & M, Y & M, Z & M
         if len(out) == 3: d[16] = d[19]; (d[12], d[17]), (d[13], d[18]), (d[14], d[19]) = out
-        else: d[12], d[13], d[14] = d[13], d[14], out[0][0]; d[16], d[17], d[18], d[19] = d[17], d[18], d[19], Z
+        else: d[12], d[13], d[14] = d[13], d[14], out[0][0]; d[16], d[17], d[18], d[19] = d[17], d[18], d[19], Q
         self.flag = flag | (0x80000000 if flag & 0x7F87E000 else 0); return True
+
+    # -- commands made for one instruction word ------------------------------------------------------------------------------------------------
+    def code(self, word):
+        """Python that does a command, for the bench: a function made for this word where there is one (`quick` holds them by name), else `do`."""
+        op = word & 63; name = 'c%07X' % (word & 0x1FFFFFF)
+        if name not in self.quick:
+            make = {0x01: self._one, 0x30: self._three, 0x06: self._round, 0x2D: self._depth, 0x2E: self._depth, 0x12: self._turn, 0x3D: self._share}.get(op); f = make and make(word)
+            self.quick[name] = f or (lambda: self.do(word))
+        return name + '()'
+
+    def _one(self, word):
+        return (lambda: self._quick((0,), True) or self.do(word)) if word & 0x80400 == 0x80000 else None
+
+    def _three(self, word):
+        return (lambda: self._quick((0, 1, 2), True) or self.do(word)) if word & 0x80400 == 0x80000 else None
+
+    def _round(self, word):
+        d = self.d
+        def f():
+            a, b, e = d[12:15]; ay = T16[a >> 16]; by = T16[b >> 16]; ey = T16[e >> 16]
+            v = T16[a & 0xFFFF] * (by - ey) + T16[b & 0xFFFF] * (ey - ay) + T16[e & 0xFFFF] * (ay - by)
+            if -0x80000000 <= v <= 0x7FFFFFFF: d[24] = v & M; self.flag = 0
+            else: self.do(word)
+        return f
+
+    def _depth(self, word):
+        d, c = self.d, self.c; four = word & 63 == 0x2E; k = 30 if four else 29
+        def f():
+            v = T16[c[k] & 0xFFFF] * ((d[16] & 0xFFFF if four else 0) + (d[17] & 0xFFFF) + (d[18] & 0xFFFF) + (d[19] & 0xFFFF))
+            if 0 <= v <= 0xFFFFFFF: d[24] = v; d[7] = v >> 12; self.flag = 0
+            else: self.do(word)
+        return f
+
+    def _within(self, x, y, z, low):
+        """Three numbers into IR1 to IR3 within the limits; the marks."""
+        flag = 0
+        if x < low: x = low; flag = 0x81000000
+        elif x > 0x7FFF: x = 0x7FFF; flag = 0x81000000
+        if y < low: y = low; flag |= 0x80800000
+        elif y > 0x7FFF: y = 0x7FFF; flag |= 0x80800000
+        if z < low: z = low; flag |= 0x400000
+        elif z > 0x7FFF: z = 0x7FFF; flag |= 0x400000
+        self.d[9:12] = x & M, y & M, z & M; self.flag = flag
+
+    def _turn(self, word):
+        """A matrix x a point, with a place added or none; the far colour (2) and the odd matrix (3) are left to `do`."""
+        n, who, add = word >> 17 & 3, word >> 15 & 3, word >> 13 & 3
+        if n == 3 or add == 2: return None
+        d, c, r, s, shift, low, i = self.d, self.c, 8 * n, 5 + 8 * add if add < 2 else None, 12 if word >> 19 & 1 else 0, 0 if word >> 10 & 1 else -0x8000, 2 * who
+        def f():
+            if s is None: tx = ty = tz = 0
+            else:
+                tx, ty, tz = c[s:s + 3]; tx = (tx ^ 0x80000000) - 0x80000000; ty = (ty ^ 0x80000000) - 0x80000000; tz = (tz ^ 0x80000000) - 0x80000000
+                if not (-0x40000000 < tx < 0x40000000 and -0x40000000 < ty < 0x40000000 and -0x40000000 < tz < 0x40000000): self.do(word); return
+            v0, v1, v2, v3, v4 = c[r:r + 5]
+            if i < 6: v = d[i]; x = T16[v & 0xFFFF]; y = T16[v >> 16]; z = T16[d[i + 1] & 0xFFFF]
+            else: x = T16[d[9] & 0xFFFF]; y = T16[d[10] & 0xFFFF]; z = T16[d[11] & 0xFFFF]
+            p = (tx << 12) + T16[v0 & 0xFFFF] * x + T16[v0 >> 16] * y + T16[v1 & 0xFFFF] * z >> shift; q = (ty << 12) + T16[v1 >> 16] * x + T16[v2 & 0xFFFF] * y + T16[v2 >> 16] * z >> shift
+            r_ = (tz << 12) + T16[v3 & 0xFFFF] * x + T16[v3 >> 16] * y + T16[v4 & 0xFFFF] * z >> shift
+            if not shift: p = (p & M ^ 0x80000000) - 0x80000000; q = (q & M ^ 0x80000000) - 0x80000000; r_ = (r_ & M ^ 0x80000000) - 0x80000000
+            d[25:28] = p & M, q & M, r_ & M
+            if low <= p <= 0x7FFF and low <= q <= 0x7FFF and low <= r_ <= 0x7FFF: d[9:12] = p & M, q & M, r_ & M; self.flag = 0
+            else: self._within(p, q, r_, low)
+        return f
+
+    def _share(self, word):
+        """IR0 x IR1 to IR3, and the colour."""
+        d, shift, low = self.d, 12 if word >> 19 & 1 else 0, 0 if word >> 10 & 1 else -0x8000
+        def f():
+            t = T16[d[8] & 0xFFFF]; x = t * T16[d[9] & 0xFFFF] >> shift; y = t * T16[d[10] & 0xFFFF] >> shift; z = t * T16[d[11] & 0xFFFF] >> shift
+            d[25:28] = x & M, y & M, z & M; self._within(x, y, z, low); x >>= 4; y >>= 4; z >>= 4
+            if x < 0 or x > 255: self.flag |= 0x200000; x = 0 if x < 0 else 255
+            if y < 0 or y > 255: self.flag |= 0x100000; y = 0 if y < 0 else 255
+            if z < 0 or z > 255: self.flag |= 0x80000; z = 0 if z < 0 else 255
+            d[20:23] = d[21], d[22], d[6] & 0xFF000000 | x | y << 8 | z << 16
+        return f
 
     def _light(self, n, shift, lm): self._keep(self._times(self.matrix(1), self.point(n)), shift, lm)
     def _shine(self, shift, lm): self._keep(self._times(self.matrix(2), self.point(3), [s32(v) for v in self.c[13:16]]), shift, lm)
@@ -239,6 +328,12 @@ def test():
         for n, v in ((24, 160 << 16), (25, 112 << 16), (26, r.choice((200, 512, 1000))), (27, r.randrange(-3000, 3000)), (28, r.randrange(1 << 25))): g.control(n, v); w.control(n, v)
         for n in range(20): v = r.getrandbits(32) if n > 5 or n % 2 else r.randrange(-big, big) & 0xFFFF | (r.randrange(-big, big) & 0xFFFF) << 16; g.write(n, v); w.write(n, v)
         for word in (0x4A280030, 0x4A180001) if turn & 1 else (0x4A180001, 0x4A280030): g.do(word); w.do(word); same('quick and whole', ([g.read(i) for i in range(32) if i not in (15, 28, 29)], g.look(31)), ([w.read(i) for i in range(32) if i not in (15, 28, 29)], w.look(31)))
+    for turn in range(6000):                                                                            # the commands made for one word beside `do`
+        g, w = Gte(), Gte(); word = r.choice((0x1400006, 0x158002D, 0x168002E, 0x198003D, 0x190003D, 0x198043D, 0x180001, 0x280030, 0x400012 | r.randrange(256) << 13 | r.randrange(2) << 10)); small = r.random() < .7
+        for n in range(31): v = r.getrandbits(32) if n < 5 or 8 <= n < 13 or 16 <= n < 21 or not small else r.randrange(-3000, 3000); g.control(n, v); w.control(n, v)
+        for n in range(31): v = r.getrandbits(32) if not small or n in (6, 20, 21, 22) else r.randrange(-3000, 3000) & 0xFFFF | (r.randrange(-3000, 3000) & 0xFFFF) << 16; g.write(n, v); w.write(n, v)
+        for _ in range(2): eval(g.code(word), dict(g.quick)); w._quick = lambda *a: False; w.do(word); same('%07X made and whole' % word, (g.d, g.look(31)), (w.d, w.look(31)))
+        n = r.randrange(16); v = r.getrandbits(32); g.control(n, v); w.control(n, v); eval(g.code(word), dict(g.quick)); w.do(word); same('%07X after another number' % word, (g.d, g.look(31)), (w.d, w.look(31)))
     g = Gte(); [g.write(12 + i, x & 0xFFFF | (y & 0xFFFF) << 16) for i, (x, y) in enumerate(((0, 0), (10, 0), (0, 10)))]; g.do(0x4B400006); same('which way round', s32(g.read(24)), 100)
     g.write(15, 0x00050005); same('a row of places', (g.read(12), g.read(13), g.read(14), g.read(15)), (10, 10 << 16, 0x50005, 0x50005))
     for v, n in ((0, 32), (1, 31), (M, 32), (0x80000000, 1), (0x0000FFFF, 16)): g.write(30, v); same('leading bits', g.read(31), n)

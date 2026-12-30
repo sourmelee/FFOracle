@@ -36,15 +36,77 @@ def _mixes():
 
 
 MIX = _mixes()
+LOW, HIGH = bytes(i & 15 for i in range(256)), bytes(i >> 4 for i in range(256))
+TIMES = [array('H', (min(31, a * b >> 7) << 5 * k for a in range(32) for b in range(256))) for k in range(3)]                 # [part of a dot << 8 | colour of 8 bits]: the part made darker or brighter, in its place
+SEEN = []                                                                                                                # dot -> its RGB, made when it is first asked for
+
+#: how two dots mix, all three parts at once: d behind, z before, both of 15 bits
+MIXED = ('z = ((d & 0x7FFF) + z - ((d ^ z) & 0x421) >> 1)',
+         'd &= 0x7FFF; s = d + z; k = s - ((d ^ z) & 0x8421) & 0x8420; z = s - k | k - (k >> 5)',
+         'd |= 0x8000; s = d - z + 0x108420; k = s - ((d ^ z) & 0x108420) & 0x108420; z = (s - k) & k - (k >> 5) & 0x7FFF',
+         'd &= 0x7FFF; z = z >> 2 & 0x1CE7; s = d + z; k = s - ((d ^ z) & 0x8421) & 0x8420; z = s - k | k - (k >> 5)')
+
+
+def _painter(tex, shade, mix, mark):
+    """Python for a triangle of one kind, row by row: `tex` 1 with a table of colours, 2 without; `shade`: the colour runs; `mix`: one of four ways or None; `mark`: every dot painted gets the mark. In a
+    table 10000h more stands for a black that is not clear. Places in the picture and colours run in steps of 1 / 1,048,576."""
+    q = 'C[T[W >> 12 & 0xFF00 | U >> 20 & 255]]' if tex == 1 else 'T[W >> 12 & 0xFF00 | U >> 20 & 255]'; M = ' | 0x8000' if mark else ''; steps = ('; U += ux; W += wx' if tex else '') + ('; r += rx; g += gx; h += hx' if shade else ''); L = []; A = L.append
+    A('def f(v, ys, ye, left, right, x0, y0, x1, y1, x2, y2, T, C, u0, ux, uy, w0, wx, wy, r0, rx, ry, g0, gx, gy, h0, hx, hy, MR=MR, MG=MG, MB=MB):')
+    A(' yl = y2 - y0; xl = x0 - x2; yu = y1 - y0; xu = x0 - x1; yd = y2 - y1; xd = x1 - x2'); A(' for y in range(ys, ye):'); A('  a = x0 - xl * (y - y0) // yl; b = x0 - xu * (y - y0) // yu if y < y1 else x1 - xd * (y - y1) // yd'); A('  if a > b: a, b = b, a')
+    A('  if a < left: a = left'); A('  if b > right: b = right'); A('  if a >= b: continue'); A('  X = a - x0; Y = y - y0; p = y * 1024')
+    if tex: A('  U = u0 + ux * X + uy * Y; W = w0 + wx * X + wy * Y')
+    if shade: A('  r = r0 + rx * X + ry * Y; g = g0 + gx * X + gy * Y; h = h0 + hx * X + hy * Y')
+    if not tex and not shade:
+        A('  for p in range(p + a, p + b): d = v[p]; z = C; %s; v[p] = z%s' % (MIXED[mix], M)); return '\n'.join(L)
+    A('  for p in range(p + a, p + b):')
+    if tex:
+        A('   q = %s%s' % (q, steps if not shade else '')); A('   if q:')
+        z = 'q' if not shade else 'MR[q << 8 & 0x1F00 | r >> 20] | MG[q << 3 & 0x1F00 | g >> 20] | MB[q >> 2 & 0x1F00 | h >> 20]'
+        if mix is None: A('    v[p] = %s%s' % (z, M or ' | q & 0x8000' if shade else '' if tex == 1 else M))
+        else: A('    if q & 0x8000: d = v[p]; z = %s; %s; v[p] = z | 0x8000' % (z if shade else 'q & 0x7FFF', MIXED[mix])); A('    else: v[p] = %s%s' % (z if shade else 'q & 0x7FFF', M))
+        if shade: A('   ' + steps[2:])
+    else:
+        z = 'r >> 23 | g >> 18 & 0x3E0 | h >> 13 & 0x7C00'; A('   %s%s' % ('v[p] = ' + z + M if mix is None else 'd = v[p]; z = %s; %s; v[p] = z%s' % (z, MIXED[mix], M), steps))
+    return '\n'.join(L)
+
+
+def _painters():
+    space = {'MR': TIMES[0], 'MG': TIMES[1], 'MB': TIMES[2]}; out = {}
+    for tex in range(3):
+        for shade in (False, True):
+            for mix in (None, 0, 1, 2, 3):
+                for mark in (0, 1):
+                    if tex or shade or mix is not None: exec(_painter(tex, shade, mix, mark), space); out[tex, shade, mix, mark] = space['f']
+    return out
+
+
+PAINT = _painters()
+
+
+def _row(way):
+    """One row of a rectangle whose dots `q` mix with what is there: those with the mark; `more` is the mark of the others."""
+    space = {}; exec('def f(v, p, row, more):\n for q in row:\n  if q:\n   if q & 0x8000: d = v[p]; z = q & 0x7FFF; %s; v[p] = z | 0x8000\n   else: v[p] = q & 0x7FFF | more\n  p += 1' % MIXED[way], space); return space['f']
+
+
+ROW = [_row(i) for i in range(4)]
 
 
 class Gpu:
     def __init__(self):
-        self.v = array('H', bytes(1024 * 512 * 2)); self.area = (0, 0, 1023, 511); self.offset = (0, 0); self.page = 0; self.window = 0; self.mark = 0; self.unknown = 0; self.blind = False      # blind: only moves, fills, pictures and settings, no painting
+        self.v = array('H', bytes(1024 * 512 * 2)); self.area = (0, 0, 1023, 511); self.offset = (0, 0); self.page = 0; self.window = 0; self.mark = 0; self.unknown = 0; self.plain = False; self.forget(); self.blind = False      # blind: only moves, fills, pictures and settings, no painting
 
     # -- the memory -------------------------------------------------------------------------------------------------------------------------
+    def forget(self): self._pages = {}; self._lists = {}; self._on = None                               # texture pages and lists of colours as they were read, and the drawing area they were read beside
+
+    def _changed(self, x, y, w, h):
+        """What was read of pages under a rectangle that changes goes."""
+        for k in [k for k in self._pages if k[0] < x + w and x < k[0] + k[4] and k[1] < y + h and y < k[1] + 256]: del self._pages[k]
+        for k in [k for k in self._lists if y <= k[1] < y + h and k[0] < x + w and x < k[0] + 256]: del self._lists[k]
+        if x + w > 1024 or y + h > 512: self._pages.clear(); self._lists.clear()
+
     def put(self, x, y, w, h, b):
         """Dots (2 bytes each) into a rectangle."""
+        if self._pages: self._changed(x & 1023, y & 511, w, h)
         d = array('H', bytes(b[:2 * w * h])); v = self.v; x &= 1023
         for r in range(h):
             p = (y + r & 511) * 1024; row = d[w * r:w * (r + 1)]; n = min(w, 1024 - x); v[p + x:p + x + n] = row[:n]
@@ -58,12 +120,14 @@ class Gpu:
     def move(self, x, y, w, h, to_x, to_y): self.put(to_x, to_y, w, h, self.get(x, y, w, h))
 
     def fill(self, x, y, w, h, rgb):
+        if self._pages: self._changed(x & 1023, y & 511, w, h)
         c = (rgb >> 3 & 31) | (rgb >> 11 & 31) << 5 | (rgb >> 19 & 31) << 10; row = array('H', [c]) * w
         for r in range(h): p = (y + r & 511) * 1024 + (x & 1023); n = min(w, 1024 - (x & 1023)); self.v[p:p + n] = row[:n]
 
     def rows(self, x, y, w, h):
         """A rectangle as RGB, 8 bits each."""
-        t = [i * 255 // 31 for i in range(32)]; d = struct.unpack('<%dH' % (w * h), self.get(x, y, w, h)); return b''.join(bytes((t[c & 31], t[c >> 5 & 31], t[c >> 10 & 31])) for c in d)
+        if not SEEN: t = [i * 255 // 31 for i in range(32)]; SEEN.extend([bytes((t[c & 31], t[c >> 5 & 31], t[c >> 10 & 31])) for c in range(0x8000)] * 2)
+        d = array('H'); d.frombytes(self.get(x, y, w, h)); return b''.join(map(SEEN.__getitem__, d))
 
     # -- commands ---------------------------------------------------------------------------------------------------------------------------
     def send(self, words):
@@ -102,6 +166,42 @@ class Gpu:
         if deep == 1: return lambda a, b: v[cp + (v[((b & mv | ov) + py) * 1024 + (px + ((a & mu | ou) >> 1) & 1023)] >> 8 * (a & 1) & 255) & 0x7FFFF]
         return lambda a, b: v[((b & mv | ov) + py) * 1024 + (px + (a & mu | ou) & 1023)]
 
+    def _page(self):
+        """The present texture page as a table [v << 8 | u]: numbers of colours, or dots when it has all colours. Kept until something changes there; a page under the drawing area is read anew each time."""
+        page, t, area = self.page, self.window, self.area; px, py, deep = (page & 15) * 64, (page >> 4 & 1) << 8, min(page >> 7 & 3, 2); wide = 64 << deep; k = px, py, deep, t, wide; found = self._pages.get(k)
+        if area != self._on: self._on = area; self._changed(area[0], area[1], area[2] - area[0] + 1, area[3] - area[1] + 1); found = self._pages.get(k)
+        if found is not None: return found
+        v = self.v; rows = []
+        for y in range(256):
+            p = (y + py) * 1024 + px; r = v[p:p + wide]
+            if px + wide > 1024: r = v[p:p + 1024 - px] + v[p + 1024 - px - 1024:p + wide - 1024]
+            rows.append(r)
+        if deep == 2: out = rows
+        else:
+            b = b''.join(r.tobytes() for r in rows)
+            if deep == 0: x = bytearray(65536); x[0::2] = b.translate(LOW); x[1::2] = b.translate(HIGH); b = bytes(x)
+            out = [b[i:i + 256] for i in range(0, 65536, 256)] if t else b
+        if t:
+            mu, mv, ou, ov = ~((t & 31) * 8) & 255, ~((t >> 5 & 31) * 8) & 255, (t >> 10 & 31 & t & 31) * 8, ((t >> 15 & 31) & (t >> 5 & 31)) * 8; cols = [a & mu | ou for a in range(256)]
+            out = [r[a] for r in (out[y & mv | ov] for y in range(256)) for a in cols]
+        elif deep == 2: out = [a for r in rows for a in r]
+        if not (px <= area[2] and area[0] < px + wide and py <= area[3] and area[1] < py + 256): self._pages[k] = out
+        return out
+
+    def _table(self, clut, rgb, solid):
+        """The colours of the present page, made darker or brighter by `rgb` unless that is None, with the mark when `solid` dots get one: None when the page's dots are colours themselves. 0 is clear;
+        a black that is not is 10000h."""
+        deep = self.page >> 7 & 3
+        if deep > 1: return None
+        x, y = (clut & 63) * 16, clut >> 6 & 511; mark = self.mark & 1 if solid else 0; k = x, y, deep, rgb, mark; c = self._lists.get(k)
+        if c is None:
+            p = y * 1024 + x; n = 16 if deep == 0 else 256; c = self.v[p:p + n].tolist(); c += [0] * (n - len(c))
+            if rgb: R, G, B = rgb; MR, MG, MB = TIMES; c = [q and (MR[q << 8 & 0x1F00 | R] | MG[q << 3 & 0x1F00 | G] | MB[q >> 2 & 0x1F00 | B] | q & 0x8000 or 0x10000) for q in c]
+            if mark: c = [q and q & 0xFFFF | 0x8000 for q in c]
+            left, top, right, bottom = self.area
+            if not (x <= right and left < x + n and top <= y <= bottom): self._lists[k] = c
+        return c
+
     def _polygon(self, c, q):
         n = 4 if c & 8 else 3; tex, shade, clear = c & 4, c & 16, c & 2; at, uv, col = [], [], [q[0]]; i = 1; clut = 0; ox, oy = self.offset
         for k in range(n):
@@ -114,7 +214,39 @@ class Gpu:
                 i += 1
         if not shade: col *= n
         col = [(w & 255, w >> 8 & 255, w >> 16 & 255) for w in col]; plain = tex and c & 1; mix = MIX[self.page >> 5 & 3] if clear else None; dot = self._texture(clut & 0x7FFF) if tex else None
+        if self.mark < 2 and not self.plain and self._fast(n, at, uv, col, clut & 0x7FFF, clear, plain, shade): return
         for t in ((0, 1, 2),) if n == 3 else ((0, 1, 2), (1, 2, 3)): self._triangle([at[j] for j in t], [col[j] for j in t], [uv[j] for j in t] if tex else None, dot, mix, plain, shade)
+
+    def _fast(self, n, at, uv, col, clut, clear, plain, shade):
+        """A polygon by the painter made for its kind; dots that a mark protects are left to `_triangle`."""
+        left, top, right, bottom = self.area; right += 1; v = self.v; T = C = None; tex = 0; run = shade and not plain and any(x != col[0] for x in col); mix = self.page >> 5 & 3 if clear else None
+        if uv:
+            T = self._page(); dyed = not run and not plain and col[0] != (128, 128, 128); C = self._table(clut, col[0] if dyed else None, mix is None and not run); tex = 1 if C else 2
+            if dyed and not C: run = True
+            if C and mix is None and not run and 0x10000 in C: return False
+        elif not run: C = col[0][0] >> 3 | col[0][1] >> 3 << 5 | col[0][2] >> 3 << 10
+        if not uv and not run and mix is None: C |= (self.mark & 1) << 15
+        paint = PAINT.get((tex, run, mix, self.mark & 1))
+        for t in ((0, 1, 2),) if n == 3 else ((0, 1, 2), (1, 2, 3)):
+            (y0, x0, i), (y1, x1, j), (y2, x2, k) = sorted([(at[m][1], at[m][0], m) for m in t])
+            if y0 == y2 or y2 - y0 > 511 or max(x0, x1, x2) - min(x0, x1, x2) > 1023: continue
+            area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); ys = y0 if y0 > top else top; ye = y2 if y2 <= bottom else bottom + 1
+            if not area or ys >= ye: continue
+            if paint is None:                                                                               # one colour, nothing mixed: rows at once
+                row = array('H', [C]) * (right - left if right > left else 0)
+                for y in range(ys, ye):
+                    a = x0 - (x0 - x2) * (y - y0) // (y2 - y0); b = x0 - (x0 - x1) * (y - y0) // (y1 - y0) if y < y1 else x1 - (x1 - x2) * (y - y1) // (y2 - y1)        # rounded up, in whole numbers
+                    if a > b: a, b = b, a
+                    a = a if a > left else left; b = b if b < right else right
+                    if a < b: p = y * 1024; v[p + a:p + b] = row[:b - a]
+                continue
+            f = 1048576 / area; h0, h1, w0, w1 = (y2 - y0) * f, (y1 - y0) * f, (x1 - x0) * f, (x2 - x0) * f                    # change by x: a h0 - b h1; by y: b w0 - a w1
+            if uv: (u, w), (e, g), (o, s) = uv[i], uv[j], uv[k]; e -= u; o -= u; g -= w; s -= w; U = round(u * 1048576) + 1049, round(e * h0 - o * h1), round(o * w0 - e * w1), round(w * 1048576) + 1049, round(g * h0 - s * h1), round(s * w0 - g * w1)
+            else: U = 0, 0, 0, 0, 0, 0
+            if run: K = [z for c0, c1, c2 in zip(col[i], col[j], col[k]) for z in (c0 * 1048576 + 2048, round((c1 - c0) * h0 - (c2 - c0) * h1), round((c2 - c0) * w0 - (c1 - c0) * w1))]
+            else: K = 0, 0, 0, 0, 0, 0, 0, 0, 0
+            paint(v, ys, ye, left, right, x0, y0, x1, y1, x2, y2, T, C, *U, *K)
+        return True
 
     def _triangle(self, at, col, uv, dot, mix, plain, shade):
         o = sorted(range(3), key=lambda j: (at[j][1], at[j][0])); (x0, y0), (x1, y1), (x2, y2) = (at[j] for j in o)
@@ -168,6 +300,29 @@ class Gpu:
         kind = c >> 3 & 3; x, y = s11(q[1]) + self.offset[0], s11(q[1] >> 16) + self.offset[1]; tex = c & 4; i = 2; u = t = clut = 0
         if tex: u, t, clut = q[2] & 255, q[2] >> 8 & 255, q[2] >> 16 & 0x7FFF; i = 3
         w, h = (q[i] & 1023, q[i] >> 16 & 511) if kind == 0 else (1, 1) if kind == 1 else (8, 8) if kind == 2 else (16, 16)
+        
+        if self.mark < 2 and not self.plain:
+            left, top, right, bottom = self.area; a, b = max(x, left), min(x + w, right + 1); n = b - a; v = self.v; mark = (self.mark & 1) << 15
+            if n <= 0: return
+            if not tex:
+                C = q[0] >> 3 & 31 | q[0] >> 6 & 0x3E0 | q[0] >> 9 & 0x7C00; paint = PAINT[0, False, self.page >> 5 & 3, self.mark & 1] if c & 2 else None; row = array('H', [C | mark]) * n; ys, ye = max(y, top), min(y + h, bottom + 1)
+                if paint: ys < ye and paint(v, ys, ye, left, right + 1, x, y, x + w, y, x, y + h, None, C, *(0,) * 15); ys < ye and paint(v, ys, ye, left, right + 1, x + w, y, x, y + h, x + w, y + h, None, C, *(0,) * 15); return
+                for Y in range(ys, ye): p = Y * 1024 + a; v[p:p + n] = row
+                return
+            rgb = q[0] & 0xFFFFFF; rgb = None if c & 1 or rgb == 0x808080 else (rgb & 255, rgb >> 8 & 255, rgb >> 16); T = self._page(); C = self._table(clut, rgb, not c & 2); mix = ROW[self.page >> 5 & 3] if c & 2 else None; u = u + a - x & 255
+            if C or not rgb:
+                for Y in range(max(y, top), min(y + h, bottom + 1)):
+                    s = (t + Y - y & 255) << 8; p = Y * 1024 + a; row = T[s + u:s + min(u + n, 256)]
+                    while len(row) < n: row = row + T[s:s + min(n - len(row), 256)]
+                    if C: row = [C[i] for i in row]
+                    if mix: mix(v, p, row, mark)
+                    elif 0 in row or 0x10000 in row:
+                        for i in row:
+                            if i: v[p] = i & 0xFFFF | mark
+                            p += 1
+                    else: v[p:p + n] = array('H', row if C or not mark else [i | mark for i in row])
+                return
+            u = u - a + x
         mix = MIX[self.page >> 5 & 3] if c & 2 else None; R, G, B = q[0] & 255, q[0] >> 8 & 255, q[0] >> 16 & 255; plain = tex and (c & 1 or (R, G, B) == (128, 128, 128)); left, top, right, bottom = self.area; v = self.v; setmark, keep = (self.mark & 1) << 15, self.mark & 2; dot = self._texture(clut) if tex else None
         one = R >> 3 | G >> 3 << 5 | B >> 3 << 10; a, b = max(x, left), min(x + w, right + 1)
         for Y in range(max(y, top), min(y + h, bottom + 1)):
@@ -209,6 +364,30 @@ def test():
     g = Gpu(); g.put(640, 0, 1, 1, struct.pack('<H', 0x3210)); g.put(0, 480, 4, 1, struct.pack('<4H', 0, 31, 0x8000 | 31 << 5, 31 << 10)); clut = 480 << 6; g.send([0x2D808080, xy(0, 0), clut << 16, xy(4, 0), 10 << 16 | 4, xy(0, 1), 1 << 8, xy(4, 1), 1 << 8 | 4]); same('a picture of 16 colours, 0 is clear', list(g.v[0:4]), [0, 31, 0x8000 | 31 << 5, 31 << 10])
     g.send([0xE100000A, 0x74808080, xy(100, 0), clut << 16]); same('the same as a small rectangle', list(g.v[100:104]), [0, 31, 0x8000 | 31 << 5, 31 << 10]); g.send([0x74408080, xy(200, 0), clut << 16]); same('half as blue', g.v[203], 15 << 10)
     g = Gpu(); g.send([0xE3000000 | 5 | 5 << 10, 0xE4000000 | 9 | 9 << 10, 0xE5000000 | 2, 0x60FFFFFF, xy(0, 0), xy(100, 100)]); same('the drawing area', sum(1 for i in g.v if i), 25)
+    import random
+    r = random.Random(1)
+    for way, text in enumerate(MIXED):
+        for _ in range(20000):
+            d, z = r.getrandbits(16), r.getrandbits(15); w = MIX[way][(d & 31) << 5 | z & 31] | MIX[way][d & 0x3E0 | z >> 5 & 31] << 5 | MIX[way][d >> 5 & 0x3E0 | z >> 10] << 10; space = {'d': d, 'z': z}
+            if _ < 3000 or _ % 40 == 0: exec(text, space); same('mixing %d: %X %X' % (way, d, z), space['z'], w)
+    far = dots = 0
+    for turn in range(1500):                                                                                # the painters made for a kind beside the plain way
+        a, b = Gpu(), Gpu(); a.plain = True; c = r.choice((0x20, 0x28)) | r.choice((0, 0x10)) | r.choice((0, 2)) | r.choice((0, 4, 5)); m = array('H', (r.choice((0, 0x7FFF, r.getrandbits(16))) for _ in range(64 * 64))).tobytes()
+        for g in (a, b): g.put(640, 0, 64, 64, m); g.put(0, 0, 64, 64, m); g.put(0, 480, 256, 1, m); g.mark = turn & 1; g.area = (3, 2, 60, 61)
+        n = 4 if c & 8 else 3; page = 10 | (turn >> 1 & 3) << 5 | (turn >> 3) % 3 << 7; q = [c << 24 | r.choice((0x808080, r.getrandbits(24)))]
+        for i in range(n):
+            if i and c & 16: q.append(r.getrandbits(24))
+            q.append(xy(r.randrange(-9, 70), r.randrange(-9, 70)))
+            if c & 4: q.append(r.randrange(64) | r.randrange(64) << 8 | (480 << 6 if i == 0 else page if i == 1 else 0) << 16)
+        for g in (a, b): g.send([0xE1000000 | page] + q)
+        for i in range(64):
+            for x, y in zip(a.v[1024 * i:1024 * i + 64], b.v[1024 * i:1024 * i + 64]): dots += 1; far += max(abs((x >> s & 31) - (y >> s & 31)) for s in (0, 5, 10)) > 2 or (x ^ y) >> 15
+    for turn in range(800):
+        a, b = Gpu(), Gpu(); a.plain = True; c = 0x60 | r.choice((0, 8, 16, 24)) | r.choice((0, 2)) | r.choice((0, 4, 5)); m = array('H', (r.choice((0, 0x7FFF, r.getrandbits(16))) for _ in range(64 * 64))).tobytes(); page = 10 | (turn >> 1 & 3) << 5 | (turn >> 3) % 3 << 7
+        q = [c << 24 | r.choice((0x808080, r.getrandbits(24))), xy(r.randrange(-9, 60), r.randrange(-9, 60))] + ([r.getrandbits(16) | 480 << 22] if c & 4 else []) + ([xy(r.randrange(80), r.randrange(80))] if not c & 24 else [])
+        for g in (a, b): g.put(640, 0, 64, 64, m); g.put(0, 0, 64, 64, m); g.put(0, 480, 256, 1, m); g.mark = turn & 1; g.area = (3, 2, 60, 61); g.send([0xE1000000 | page] + q)
+        if a.v != b.v: bad.append(('rectangle', turn, hex(c), hex(page), [(i & 1023, i >> 10, hex(a.v[i]), hex(b.v[i])) for i in range(1 << 16) if a.v[i] != b.v[i]][:3]))
+    if far * 500 > dots: bad.append(('painters: dots that differ', far, dots))
     g = Gpu(); g.send([0x30000000, xy(0, 0), 0x0000FF, xy(256, 0), 0, xy(0, 256)]); same('colours run', (g.v[0], g.v[128] & 31, g.v[255]), (0, 15 if g.v[128] & 31 == 15 else 16, 31))
     g = Gpu(); g.send([0x48FFFFFF, xy(0, 0), xy(5, 0), xy(5, 5), 0x55555555, 0x60FFFFFF, xy(9, 9), xy(1, 1)]); same('a row of lines ends', (sum(1 for i in g.v if i), g.v[9 * 1024 + 9]), (12, 0x7FFF)); g.move(0, 0, 6, 6, 100, 100); same('moved', g.get(100, 100, 6, 6), g.get(0, 0, 6, 6))
     print('ok' if not bad else 'NOT ok: %s' % bad[:5]); return bad

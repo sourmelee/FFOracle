@@ -13,7 +13,7 @@ DIR must stay outside Git. A picture takes about 0.4 seconds, a moment without o
 import argparse, os, struct, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff7_psx as F
-from psx_console import Console, Pause, Refused, png, serve
+from psx_console import Console, Pause, Shelf, Refused, png, serve
 
 #: kind -> (command of the order, first number of it among the attacks, how many)
 KINDS = {'magic': (2, 0, 54), 'summons': (3, 56, 16), 'enemy skills': (13, 72, 24), 'limits': (20, 128, 72), 'items': (4, 0, 105), 'attack': (1, 0, 1), 'commands': (None, 5, 23), 'enemies': (32, 0, 1024)}
@@ -171,7 +171,7 @@ def opponents(g, battle):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1))
     at = targets if targets is not None else [4]
     if kind == 'enemies': number = [F.u16(stage.g.scenes[stage.battle // 4], 0x840 + 2 * i) for i in range(32)].index(number)      # the order wants the place among the scene's 32 attacks (800B11B4)
     if kind == 'limits': number = stage.teach(user, number)
@@ -184,9 +184,9 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=300); A('--party', default='0,1,3')
-    A('--user', type=int, default=0); A('--at', default='4', help='0 to 2 the party, 4 to 9 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS)); A('--mortal', action='store_true', help='leave everybody the HP that he has'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--check', action='store_true'); a = ap.parse_args()
+    A('--user', type=int, default=0); A('--at', default='4', help='0 to 2 the party, 4 to 9 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS)); A('--mortal', action='store_true', help='leave everybody the HP that he has'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true'); a = ap.parse_args()
     g = F.Game(a.disc)
-    if a.serve: serve(lambda battle, party, hardy: Stage(g, battle, party, hardy=hardy), run); return
+    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in [a.disc]])); return
     s = Stage(g, a.battle, [int(x) for x in a.party.split(',')], hardy=not a.mortal); k = s.state(); at = [int(x) for x in a.at.split(',')]
     if a.order:
         if a.out: os.makedirs(a.out, exist_ok=True)

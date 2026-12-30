@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff9_battle as Z
 import ff9_psx as X
 import ff9_tables as Q
-from psx_console import M, Console, Pause, Refused, png, serve
+from psx_console import M, Console, Pause, Shelf, Refused, png, serve
 
 CHARACTERS = ('Zidane', 'Vivi', 'Garnet', 'Steiner', 'Freya', 'Quina', 'Eiko', 'Amarant', 'Beatrix')
 #: kind -> {command of the battle: the character who gives it here}; their actions are in `command_lists` | HIGH: tables `commands`, `command_sets`, `trance_sets`
@@ -36,7 +36,7 @@ class Stage(Console):
     def __init__(self, g, battle=67, party=(0, 1, 2, 3), say=None, ready=True, hardy=True, group=0):
         super().__init__(LIBRARY, say); self.g = g; self.battle, self.party = battle, tuple(party); m = self.m; H = m.hooks; self.frame = self.clock = self.every = 0; self.within = self._begun = self.menu = False
         self.reads, self.sounds, self.told, self.lives = [], [], [], {}; self.disc = disc_for(g, battle); m.io = self._chips
-        m.load(0x80010000, self.disc.program()); m.r[28] = 0x80070514; sector = self.disc.start
+        m.load(0x80010000, self.disc.program()); m.r[28] = 0x80070514; sector = self.disc.start; m.write(0x80066660, struct.pack('<2h', 1024, 512))      # how large the chip's picture is: written by ResetGraph, asked for by SetDrawArea and SetDrawEnv (80014378)
         H[0x80022AC4] = lambda m: sector; H[0x8001E3C0] = lambda m: int(b'SLUS_012' in m.bytes(m.r[5], 24)); H[0x800230B8] = self._request; H[0x8005C8BC] = self._sound
         H[0x80015C58] = self._vsync; H[0x80015F38] = self._each_blank; H[0x800137C8] = self._list_and_place; H[0x80064738] = self._windows; H[0x80064644] = lambda m: 0; H[0x800646D8] = lambda m: 0; H[0x80064864] = lambda m: 0
         m.call(0x80016BB8); m.call(0x80016A28); m.call(0x8001CB78)                                                    # the geometry unit, the picture memory, the places of the game's state
@@ -210,7 +210,7 @@ def giver(g, kind, number):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1))
     if kind == 'opponents': command = 0x2F
     else:
         command, who = giver(stage.disc, kind, number)
@@ -224,9 +224,9 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc', nargs='+'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=67); A('--group', type=int, default=0)
     A('--party', default='0,1,2,3'); A('--user', type=int); A('--at', default='4', help='0 to 3 the party, 4 to 7 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS))
-    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--menu', action='store_true', help='with the windows'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--check', action='store_true')
+    A('--mortal', action='store_true', help='the opponents keep their own HP'); A('--windows', '--menu', dest='menu', action='store_true', help='with names, HP, MP and bars'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true')
     a = ap.parse_args(); g = X.Game(a.disc) if len(a.disc) > 1 else X.Disc(a.disc[0])
-    if a.serve: serve(lambda battle, party, hardy: Stage(g, battle, party, hardy=hardy), run); return
+    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc])); return
     party = [int(x) for x in a.party.split(',')]; at = [int(x) for x in a.at.split(',')]; stages = {}
     def stage(kind, number):
         """A battle in which the one who gives the order stands, and his place."""

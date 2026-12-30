@@ -9,6 +9,8 @@ The addresses of the library routines differ in every program; give those that i
 painting but keeps the picture memory right, to run quickly to a moment. `c.rows()` is what the television shows. Sound, controllers and discs are the game's own matter:
 hooks of the user of this class. Left out: real time (a program waits for VSync, which only counts), interrupts, the sound chip.
 """
+import base64
+import hashlib
 import json
 import os
 import queue
@@ -16,6 +18,7 @@ import struct
 import sys
 import threading
 import zlib
+from array import array
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from psx_gpu import Gpu
 from r3000 import M, Machine, Pause, Refused
@@ -102,42 +105,125 @@ class Console:
     # -- to keep a moment -----------------------------------------------------------------------------------------------------------------------
     def state(self): g = self.gpu; return self.m.state(), g.v[:], g.area, g.offset, g.page, g.window, g.mark, self.seed, self.shown, self.drawn
 
-    def restore(self, s): g = self.gpu; self.m.restore(s[0]); g.v[:] = s[1]; g.area, g.offset, g.page, g.window, g.mark, self.seed, self.shown, self.drawn = s[2:]
+    def restore(self, s): g = self.gpu; self.m.restore(s[0]); g.v[:] = s[1]; g.forget(); g.area, g.offset, g.page, g.window, g.mark, self.seed, self.shown, self.drawn = s[2:]
 
     def rows(self): """(across, down, RGB) of the part that was painted last."""; x, y, w, h = self.drawn; return w, h, self.gpu.rows(x, y, w, h)
+
+
+def packed(x):
+    """Numbers, words, bytes, dots, and lists, tuples and dictionaries of them as something JSON can hold; `unpacked` makes them again."""
+    if isinstance(x, (bytes, bytearray)): return {'b': base64.b64encode(x).decode()}
+    if isinstance(x, array): return {'a': x.typecode, 'b': base64.b64encode(x.tobytes()).decode()}
+    if isinstance(x, tuple): return {'t': [packed(v) for v in x]}
+    if isinstance(x, list): return [packed(v) for v in x]
+    if isinstance(x, dict): return {'d': [[packed(k), packed(v)] for k, v in x.items()]}
+    if x is None or isinstance(x, (bool, int, float, str)): return x
+    raise TypeError(type(x).__name__)
+
+
+def unpacked(x):
+    if isinstance(x, list): return [unpacked(v) for v in x]
+    if not isinstance(x, dict): return x
+    if 'a' in x: v = array(x['a']); v.frombytes(base64.b64decode(x['b'])); return v
+    if 'b' in x: return base64.b64decode(x['b'])
+    if 't' in x: return tuple(unpacked(v) for v in x['t'])
+    return {unpacked(k): unpacked(v) for k, v in x['d']}
+
+
+class Shelf:
+    """A folder where the moment a battle has begun is kept, so that the next time it is only read: one file for each battle, party and disc, the oldest go when there are more than `most`. What it holds is
+    memory of the player's own game: it is for the computer it was made on."""
+    def __init__(self, folder, about, most=40):
+        self.folder, self.most = folder, most; here = os.path.dirname(os.path.abspath(__file__)); own = b''.join(open(os.path.join(here, f), 'rb').read() for f in sorted(os.listdir(here)) if f in ('psx_console.py', 'psx_gpu.py', 'r3000.py', 'gte.py') or f == os.path.basename(sys.argv[0]))
+        self.about = [about, hashlib.sha1(own).hexdigest()]                                                 # another disc or another bench: other files
+
+    def path(self, wanted): return os.path.join(self.folder, hashlib.sha1(json.dumps([self.about, wanted]).encode()).hexdigest() + '.stage')
+
+    def find(self, make, wanted):
+        """The stage as it was kept, or None. Everything but the console's memory is made anew; the program itself does not run for it."""
+        try:
+            with open(self.path(wanted), 'rb') as f: k = json.loads(zlib.decompress(f.read()))
+            facts, state = unpacked(k['facts']), unpacked(k['state'])
+        except (OSError, ValueError, KeyError, zlib.error): return None
+        run = Machine.call; Machine.call = lambda *a, **k: 0
+        try: stage = make(ready=False)
+        finally: Machine.call = run
+        vars(stage).update(facts); stage.restore(state); os.utime(self.path(wanted)); return stage, state
+
+    def keep(self, stage, state, wanted):
+        facts = {}
+        for k, v in vars(stage).items():
+            try: facts[k] = packed(v)
+            except TypeError: pass
+        try:
+            os.makedirs(self.folder, exist_ok=True); path = self.path(wanted); part = '%s.%d' % (path, os.getpid())
+            with open(part, 'wb') as f: f.write(zlib.compress(json.dumps({'facts': {'d': [[k, v] for k, v in facts.items()]}, 'state': packed(state)}).encode(), 1))
+            os.replace(part, path); old = sorted((os.path.join(self.folder, f) for f in os.listdir(self.folder) if f.endswith('.stage')), key=os.path.getmtime)
+            for f in old[:-self.most]: os.remove(f)
+        except OSError: pass                                                                                # no room, no right to write: it is only slower
 
 
 RECORD = struct.Struct('<cIIHHI')                              # what `serve` writes before each piece: kind, number of the picture, blanks of the television since the order, across, down, bytes that follow
 
 
-def serve(begin, run, lines=None, out=None):
-    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit"} and writes
+def serve(begin, run, lines=None, out=None, painters=None, shelf=None):
+    """Shows orders for another program, one after the other: reads a line of JSON for each from ``lines`` {"id", "battle", "party", "hardy", "kind", "number", "user", "at", "every", "limit", "windows" (names, HP and numbers, where a stage leaves them out by itself)} and writes
     records: b'B' the battle has begun (with the id), b'S' something that happens, in words, b'P' a picture (RGB, packed with zlib), b'E' the end with what was read and which sounds were asked for
-    (JSON), b'X' why it stopped. A new line ends the show before it. ``begin(battle, party, hardy)`` makes a stage, ``run(stage, state, kind, number, user, at, painted, limit)`` yields its pictures."""
+    (JSON), b'X' why it stopped. A new line ends the show before it. ``begin(battle, party, hardy)`` makes a stage, ``run(stage, state, kind, number, user, at, painted, limit)`` yields its pictures.
+    ``painters``: how many processes paint (`psx_paint.py`); by itself all of the computer's cores but one, four at most. 0: this one paints too. ``shelf``: a `Shelf` for the moments when battles have begun; `begin` then takes ``ready=False`` too."""
+    from psx_paint import Painters, Recorder
+    cores = os.cpu_count() or 1; n = min(4, cores - 1) if painters is None else painters; pool = Painters(n) if n else None; room = threading.Semaphore(3 * n + 3); ready = queue.Queue(); gone = []
     lines = lines or sys.stdin; out = out or sys.stdout.buffer; stage = state = key = None; waiting = queue.Queue()
-    def send(kind, number=0, clock=0, w=0, h=0, b=b''): out.write(RECORD.pack(kind, number, clock, w, h, len(b)) + b); out.flush()
+
+    def write():
+        """What is ready goes out in the order it was asked for; a picture is waited for."""
+        while True:
+            k, show, head, b = ready.get()
+            try:
+                if k is not None: head[3:] = pool.take(k); b = head.pop(); room.release()
+                if show is None: return
+                if show == shows[0]: out.write(RECORD.pack(*head, len(b)) + b); out.flush()
+            except Exception as e: gone.append(e); room.release()
+    shows = [0]; writer = threading.Thread(target=write, daemon=True); writer.start()
+    def send(kind, number=0, clock=0, w=0, h=0, b=b'', by=None): ready.put((by, shows[0], [kind, number, clock, w, h], b))
     def listen():
         for line in lines:
             if line.strip(): waiting.put(json.loads(line))
         waiting.put(None)
     threading.Thread(target=listen, daemon=True).start()
-    while True:
-        q = waiting.get()
-        while q and not waiting.empty():                                                                    # only the last order counts, if several wait
-            later = waiting.get()
-            if later is None: waiting.put(None); break
-            q = later
-        if q is None: return
-        every = max(1, q.get('every', 1)); f = 0
-        try:
-            wanted = q['battle'], tuple(q['party']), q.get('hardy', True)
-            if wanted != key: key = None; stage = begin(*wanted); state = stage.state(); key = wanted
-            send(b'B', q.get('id', 0)); start = None
-            for f, s in run(stage, state, q['kind'], q['number'], q.get('user', 0), q.get('at'), lambda f: f % every == 0, q.get('limit', 3000)):
-                start = s.clock if start is None else start
-                for words in s.tell(): send(b'S', f, s.clock - start, b=words.encode())
-                if f % every == 0: w, h, rgb = s.rows(); send(b'P', f, s.clock - start, w, h, zlib.compress(rgb, 1))
-                if not waiting.empty() and waiting.queue[0] is not None: break
-            send(b'E', f, b=json.dumps({'reads': stage.reads, 'sounds': stage.sounds}).encode())
-        except BrokenPipeError: return
-        except Exception as e: send(b'X', f, b=('%s: %s' % (type(e).__name__, e)).encode())
+    try:
+        while not gone:
+            q = waiting.get()
+            while q and not waiting.empty():                                                                # only the last order counts, if several wait
+                later = waiting.get()
+                if later is None: waiting.put(None); break
+                q = later
+            if q is None: return
+            every = max(1, q.get('every', 1)); f = 0; shows[0] += 1
+            try:
+                wanted = q['battle'], tuple(q['party']), q.get('hardy', True)
+                if wanted != key:
+                    key = None; found = shelf.find(lambda **k: begin(*wanted, **k), wanted) if shelf else None
+                    if found: stage, state = found
+                    else:
+                        stage = begin(*wanted); state = stage.state()
+                        if shelf: shelf.keep(stage, state, wanted)
+                    key = wanted
+                    if pool: stage.gpu = Recorder(stage.gpu)
+                send(b'B', q.get('id', 0)); start = None
+                if hasattr(stage, 'menu'): stage.menu = bool(q.get('windows'))
+                if pool: stage.restore(state); pool.begin(stage.gpu)
+                for f, s in run(stage, state, q['kind'], q['number'], q.get('user', 0), q.get('at'), lambda f: f % every == 0, q.get('limit', 3000)):
+                    start = s.clock if start is None else start
+                    for words in s.tell(): send(b'S', f, s.clock - start, b=words.encode())
+                    if pool:
+                        if f % every == 0: room.acquire()
+                        by = pool.picture(s.gpu, s.drawn, f % every == 0)
+                        if by is not None: send(b'P', f, s.clock - start, by=by)
+                    elif f % every == 0: w, h, rgb = s.rows(); send(b'P', f, s.clock - start, w, h, zlib.compress(rgb, 1))
+                    if gone or not waiting.empty() and waiting.queue[0] is not None: break
+                send(b'E', f, b=json.dumps({'reads': stage.reads, 'sounds': stage.sounds}).encode())
+            except Exception as e: send(b'X', f, b=('%s: %s' % (type(e).__name__, e)).encode())
+    finally:
+        ready.put((None, None, [], b'')); writer.join(20)
+        if pool: pool.close()

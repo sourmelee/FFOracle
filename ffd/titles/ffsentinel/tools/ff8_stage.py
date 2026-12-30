@@ -15,7 +15,7 @@ import ff8_battles as B
 import ff8_monsters as M
 import ff8_psx as E
 import ff8_tables as T
-from psx_console import Console, Pause, Refused, png, serve
+from psx_console import Console, Pause, Shelf, Refused, png, serve
 
 #: kind -> (command of the order, table of the kernel with the names, first and last number)
 KINDS = {'magic': (2, 'magic', 1, 56), 'GFs': (0xFE, 'gfs', 0, 15), 'items': (4, 'items', 1, 32), 'attack': (1, 'commands', 1, 1), 'blue magic': (15, 'blue_magic', 0, 15), 'commands': (None, 'commands', 23, 34), 'limits': (None, None, 0, 0), 'opponents': (8, None, 0, 15)}
@@ -36,11 +36,12 @@ class Stage(Console):
         super().__init__(LIBRARY, say); self.g = g; self.battle, self.party = battle, tuple(party); m = self.m; H = m.hooks; self.frame = self.clock = 0; self.reading = None; self.live = False; self.menu = False
         self.reads, self.sounds, self.told, self.lives, self.threads, self.running, self.next = [], [], [], {}, {}, None, 0xFF000001; self.by = {s: n for n, (s, _l) in g.files.items()}; m.io = self._chips
         m.load(0x80010000, g.program()); m.write(0x8005F0F0, bytes(0x8008E958 - 0x8005F0F0)); m.r[28] = 0x8005EC24
-        H[0x80038760] = self._read; H[0x800393C8] = self._poll; H[0x80042634] = self._vsync; H[0x8004D4F0] = self._register; H[0x8004D268] = self._over
+        H[0x80038760] = self._read; H[0x800393C8] = self._poll; H[0x80042634] = self._vsync; H[0x8004D4F0] = self._register; H[0x8004D268] = self._over; H[0x80049A14] = self._area
         H[0x8001302C] = lambda m: self._sound('sound %d' % m.r[4]); H[0x8001307C] = lambda m: self._sound('sound of the show')
         H[0x80026EC4] = self._opened; H[0x80026F14] = lambda m: self.threads.pop(m.r[4], None) and 0; H[0x80026FE0] = self._change
         for a in (0x80011E18, 0x80011BA8, 0x80011D0C, 0x80011B60, 0x80011D3C): m.call(a, limit=1 << 28)              # list of files, letters, pictures of windows
         m.write(0x80078E00, g.read('root/128')); m.write(0x800773C8, g.read('root/22')); m.write(0x800780B0, bytes((self.party + (255,) * 4)[:4]))      # the kernel, and a new game; who is shown
+        for to, name in ((0x80077390, 0x8005F0E3), (0x8007739C, 0x8005F0D1), (0x800773A8, 0x8005EFF9)): m.write(to, bytes(m.bytes(name, 12)).split(b'\0')[0])      # Squall, Rinoa and Angelo are named by the player: the names the game proposes
         free = [r for r in range(8) if r not in self.party]; self.records = [who if who < 8 else free.pop(0) for who in self.party]; m.write(0x80077E6C, bytes((self.records + [255] * 4)[:4]))
         for who, r in zip(self.party, self.records):
             if who > 7: m.write(0x80077810 + 0x98 * r, bytes((who, who + 22)))                                              # Laguna, Kiros and Ward have no record: in a dream they wear another's, which says whom it plays (80037C30) and his weapon (rows 30 to 32)
@@ -57,6 +58,12 @@ class Stage(Console):
         raise Refused('hardware at %08X' % address)
 
     def _register(self, m): g = self.gpu; return {2: g.window, 3: g.area[0] | g.area[1] << 10, 4: g.area[2] | g.area[3] << 10, 5: g.offset[0] & 0x7FF | (g.offset[1] & 0x7FF) << 11}[m.r[4]]
+
+    def _area(self, m):
+        """SetDrawArea: writes the two words that say where may be painted. The windows' own routines (main program) get a place nobody sees unless `menu` is set: the name of the order stands in the picture's own list."""
+        a = m.r[4]; x, y, w, h = self._rect(m.r[5]); word = lambda kind, x, y: kind << 24 | min(max(x, 0), 1023) | min(max(y, 0), 511) << 10; m._put(a + 3, 1, 2)
+        if m.r[31] < 0x80098000 and not self.menu: x, y, w, h = 1023, 511, 1, 1
+        m._put(a + 4, 4, word(0xE3, x, y)); m._put(a + 8, 4, word(0xE4, x + w - 1, y + h - 1)); return a
 
     def _over(self, m):
         """The windows are painted over the picture that is on show, between two others; left out unless `menu` is set."""
@@ -217,7 +224,7 @@ def names(g, kind, battle=15):
 
 def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=3000):
     """Yields (number of the picture, stage) of an order from the kept moment on; `painted(n)` says which pictures are wanted."""
-    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = True; command = KINDS[kind][0]; fifth = 0
+    stage.restore(kept); stage.reads.clear(); stage.sounds.clear(); stage.told.clear(); stage.lives.clear(); stage.tell(); stage.blind = not (painted and painted(1)); command = KINDS[kind][0]; fifth = 0
     if kind == 'limits': stage.press(number); _who, command, number, fifth, _t, _r = LIMITS[number]
     elif command is None: command, number = number, 0
     if kind == 'magic': stage.stock(user, number); limit = min(limit, 300) if number == 50 else limit                     # Scan turns the one it looks at until the player presses a button
@@ -230,9 +237,9 @@ def run(stage, kept, kind, number, user=0, targets=None, painted=None, limit=300
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = ap.add_argument; A('disc', nargs='+'); A('--order', nargs=2, metavar=('KIND', 'NUMBER')); A('--battle', type=int, default=15); A('--party', default='0,1,2')
     A('--user', type=int, default=0); A('--at', default='3', help='0 to 2 the party, 3 to 6 the opponents; several with commas'); A('--every', type=int, default=2); A('--limit', type=int, default=3000); A('--out'); A('--sweep', choices=list(KINDS)); A('--mortal', action='store_true', help='leave everybody the HP that he has')
-    A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--check', action='store_true'); a = ap.parse_args(); g = E.Disc(a.disc[0])
-    if a.serve: serve(lambda battle, party, hardy: Stage(g, battle, party, hardy=hardy), run); return
-    party = [int(x) for x in a.party.split(',')]; s = Stage(g, a.battle, party, hardy=not a.mortal); k = s.state(); at = [int(x) for x in a.at.split(',')]
+    A('--windows', action='store_true', help='with names, HP and numbers of damage'); A('--serve', action='store_true', help='show orders for another program: see psx_console.serve'); A('--painters', type=int, help='with --serve: how many processes paint'); A('--shelf', help='with --serve: a folder that keeps the moments when battles have begun'); A('--check', action='store_true'); a = ap.parse_args(); g = E.Disc(a.disc[0])
+    if a.serve: serve(lambda battle, party, hardy, **k: Stage(g, battle, party, hardy=hardy, **k), run, painters=a.painters, shelf=a.shelf and Shelf(a.shelf, [[os.path.abspath(d), os.path.getsize(d), os.path.getmtime(d)] for d in a.disc])); return
+    party = [int(x) for x in a.party.split(',')]; s = Stage(g, a.battle, party, hardy=not a.mortal); k = s.state(); s.menu = a.windows; at = [int(x) for x in a.at.split(',')]
     if a.order:
         if a.out: os.makedirs(a.out, exist_ok=True)
         f = 0

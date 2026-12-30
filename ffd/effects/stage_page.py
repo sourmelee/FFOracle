@@ -5,12 +5,14 @@ who can act, which battles there are, what each can do and at whom it is aimed. 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import threading
 import zlib
 from dataclasses import dataclass
 from functools import cached_property
+from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 from PIL import Image
@@ -34,8 +36,14 @@ class Order:
     several: bool = False
 
 
+def shelf() -> Path:
+    """Where the moments are kept when battles have begun (memory of your own game: a folder that Git leaves out)."""
+    own = os.environ.get("FFORACLE_GUI_CACHE")
+    return Path(own) / "stages" if own else Path(__file__).resolve().parents[2] / "data" / "cache" / "stages"
+
+
 class Bench:
-    """The process that runs a game's battle program; one show at a time, a new one ends the one before."""
+    """The process that runs a game's battle program; one show at a time, a new one ends the one before. It has others paint, and keeps every battle that has begun on the ``shelf``."""
 
     def __init__(self, stage: str, discs: Sequence[str]):
         self.stage, self.discs, self.process, self.number = stage, list(discs), None, 0
@@ -45,7 +53,7 @@ class Bench:
         with self.lock:
             if self.process is None or self.process.poll() is not None:
                 from ..titles.ffsentinel import ROOT
-                self.process = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools" / f"{self.stage}.py"), *self.discs, "--serve"],
+                self.process = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools" / f"{self.stage}.py"), *self.discs, "--serve", "--shelf", str(shelf())],
                                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **HIDDEN)
             self.number += 1
             self.process.stdin.write((json.dumps({"id": self.number, **query}) + "\n").encode())
@@ -80,6 +88,7 @@ class StagedShows:
     """What a disc can show. A game's own class names the bench and fills in the lists."""
     STAGE = ""                             # the reader, such as ``ff7_stage``
     PROGRAM = "the battle program of the disc"
+    WINDOWS = False                        # the bench leaves names, HP and numbers out unless it is asked for them
 
     def __init__(self, game):
         self.game = game
@@ -191,6 +200,10 @@ class StagePage(ShowPage):
         self.formation_box.bind("<<ComboboxSelected>>", lambda _e: self._other_battle())
         self._battle = None
 
+    def _extras(self, row):
+        self.windows = tk.BooleanVar(value=False)
+        self.windows_box = ttk.Checkbutton(row, text="Names, HP and numbers", variable=self.windows, command=lambda: self._open(self.entry))
+
     def _build(self):
         super()._build()
         self.steps.configure(displaycolumns=("what",))
@@ -212,6 +225,10 @@ class StagePage(ShowPage):
         else:
             self.shows = self.shows_of(game)
         self.note.config(text=words)
+        if self.shows is not None and self.shows.WINDOWS:
+            self.windows_box.pack(side="left")
+        else:
+            self.windows_box.pack_forget()
         members, battles = (self.shows.members, self.shows.battles) if self.shows else ([], [])
         self.by_box.configure(values=members)
         self.by.set(members[0] if members else "")
@@ -252,7 +269,10 @@ class StagePage(ShowPage):
         if aim == USUAL:
             aim = ("all opponents" if order.several else "one opponent") if order.opponents else "the whole party" if order.several else "himself"
         at = {"one opponent": theirs[:1], "all opponents": theirs, "himself": [user], "the whole party": mine}[aim]
-        return StagedReel(shows, entry, {"battle": battle, "party": party, "kind": order.kind, "number": order.number, "user": user, "at": at})
+        query = {"battle": battle, "party": party, "kind": order.kind, "number": order.number, "user": user, "at": at}
+        if shows.WINDOWS and self.windows.get():
+            query["windows"] = True
+        return StagedReel(shows, entry, query)
 
     def _describe(self, done) -> str:
         reel = self.reel
@@ -260,9 +280,10 @@ class StagePage(ShowPage):
         if reel.error:
             return f"{name}: cannot be shown ({reel.error})."
         if not reel.count:
-            return f"{name}: the battle is set up; the first time that takes some seconds ..."
+            return f"{name}: the battle is set up; the first time that takes some seconds, later it is kept ..."
+        what = "its figures, camera and light" if self.shows.WINDOWS and not reel.query.get("windows") else "its figures, camera, light and numbers"
         return (f"{name}: {reel.count} pictures, {reel.seconds:.1f} s" + ("" if done else " so far")
-                + f". Shown by {self.shows.PROGRAM}: its figures, camera, light and numbers, painted as the console paints them.")
+                + f". Shown by {self.shows.PROGRAM}: {what}, painted as the console paints them.")
 
     def destroy(self):
         if self.shows is not None:

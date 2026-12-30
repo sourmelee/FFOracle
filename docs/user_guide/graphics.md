@@ -79,8 +79,9 @@ For the **Pixel Remasters** the page plays all effects of abilities, weapons, it
 does to figures, ground and screen. Chance is ours, so a spark flies elsewhere than in the game, as it does there from one time to the next.
 
 For **Final Fantasy VII**, **Final Fantasy VIII** and **Final Fantasy IX** the disc's own battle program shows each spell, summon, limit, item and attack, with its figures and its camera. What reels, dice, buttons or chance would decide in a limit is chosen in the list (each finishing blow of Renzokuken, each blow of Duel). **Done by** chooses who acts (a limit is always its owner's), **Aimed at** whom
-it reaches (*as usual* follows the game's data), **Battle** the opponents and the place; the group *Opponents' attacks* follows the battle. The first show takes 10 to 15 seconds to begin, and pictures come more slowly
-than the game plays them: the player waits for them, and once a show is complete it plays at the game's pace. *What happens when* lists HP and MP lost and won, files read and sounds asked for. *Save animation* writes every picture. The disc
+it reaches (*as usual* follows the game's data), **Battle** the opponents and the place; the group *Opponents' attacks* follows the battle. The first show in a battle takes some seconds to begin; the battle is then kept
+(`data/cache/stages`, about 1.4 MB each, may be deleted), and later shows begin at once. On a slow computer the player waits for pictures; once a show is complete it plays at the game's pace.
+In *Final Fantasy VIII* and *IX* tick **Names, HP and numbers** to see them in the picture. *What happens when* lists HP and MP lost and won, files read and sounds asked for. *Save animation* writes every picture. The disc
 itself is needed (`.chd`), not a folder with its files. Super Nova in *Final Fantasy VII* is only on disc 3; its 2,078 pictures take several minutes to make.
 
 For **Final Fantasy Record Keeper**, **Graphics → Animation** is a player. Choose a kind at the top left (heroes, bosses, abilities, theatre, maps, menus),

@@ -103,12 +103,15 @@ battle on, and gives it an order.
   `ff7_stage.py`, `ff8_stage.py` and `ff9_stage.py` set up a battle and carry out orders. Evidence and addresses: FFSentinel's `docs/games/ff7-psx-shows.md`, `ff8-psx-shows.md` and `ff9-psx-shows.md`.
 - `ffd/effects/stage_page.py` is the page and what games share: `Bench` runs `<stage>.py DISC --serve` in a process of its own (JSON lines in, `psx_console.RECORD`s out), so the window stays quick and leaving the page or
   loading another disc ends it; a new order ends the show before it. `StagedReel` keeps the pictures packed (about 40 kB each).
+- That process runs the program and has others paint (`psx_paint.py`, as many as the computer has cores but one, four at most); each picture is the one a single process would paint. A battle that has begun is kept in
+  `data/cache/stages` (`shelf()`; `FFORACLE_GUI_CACHE` moves it), about 1.4 MB each and the last 40. These files hold memory of your own game: Git leaves the folder out, and it may be deleted at any time.
+- Final Fantasy VIII paints names, HP and numbers of damage in a list of their own, IX names, HP, MP and bars. They are left out unless *Names, HP and numbers* is ticked (`StagedShows.WINDOWS`, `"windows"` in the order).
 - A game joins with a class of `StagedShows` (who can act, the battles, what each can do and at whom), a small `StagePage`, the capability `effects` in `editions.py` and its family in `WITH_STAGE` of `registry.py`.
   See `ffd/titles/ff7psx/shows_tab.py`, `ff8psx/shows_tab.py` and `ff9psx/shows_tab.py`; the last hands all loaded discs to the bench (`discs`), because battles and their grounds are spread over them.
-- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP (30,000 in Final Fantasy IX, whose HP are two bytes), so that no show ends the battle; the bars stand still, so that nobody else acts. The menu is not painted. Sounds are listed, not heard.
+- Everybody gets 9,999 HP and 999 MP and opponents 500,000 HP (30,000 in Final Fantasy IX, whose HP are two bytes), so that no show ends the battle; the bars stand still, so that nobody else acts. Sounds are listed, not heard.
 
-HIGH for what is seen: it is the game's own program, and the HP lost are those of its rules. The order of mixing and the edges of polygons follow the public description of the chip; its dithering is left out. A picture takes
-0.2 to 0.4 seconds to make on a slow machine, the first show 10 to 15 seconds more.
+HIGH for what is seen: it is the game's own program, and the HP lost are those of its rules. The order of mixing and the edges of polygons follow the public description of the chip; its dithering is left out. On two
+slow cores a picture takes 0.05 to 0.07 seconds, about as long as the game shows it. The first show in a battle begins after 6 to 7 seconds, any later one after less than one.
 
 ## Patches for cartridges
 
@@ -713,7 +716,7 @@ by 2026-12-29 (fields, their scripts, pictures and figures; the kernel; monsters
 | Characters | The 71 shared bodies of the cast and each named figure of the fields once, painted from their polygons in their first frame, 256 × 256, 52 of the shared bodies with the name of the character whose part the scripts give them; the party in battle (17 bodies in their costumes, then with each of 27 weapons in hand; the weapons alone too); the seven figures that walk the world and its 33 vehicles and items |
 | Monsters | 143 monsters, painted from their polygons in the first frame of their first motion; the same picture stands beside the record in the Data Browser |
 | Animation | Every motion plays: the party in battle with or without a weapon (15 frames a second, by how it looks), monsters, the world's figures, and each figure of a field with the motions it has there (30 a second, read from the program). Turn and tilt with the mouse; the rest as for Final Fantasy VII, whose page it shares. What scripts do around a motion (steps, pace, parts of a motion) is not played |
-| Effect Player | Magic, Guardian Forces, limits (Renzokuken and its four finishing blows, Duel, Shot, Slot's own spells, Combine, the guests': what chance and the player's buttons decide is chosen in the list), items, blue magic, commands, the plain attack and the opponents' attacks of every battle, [shown by the disc's own battle program](#battles-played-by-a-disc) |
+| Effect Player | Magic, Guardian Forces, limits (Renzokuken and its four finishing blows, Duel, Shot, Slot's own spells, Combine, the guests': what chance and the player's buttons decide is chosen in the list), items, blue magic, commands, the plain attack and the opponents' attacks of every battle, [shown by the disc's own battle program](#battles-played-by-a-disc), with names, HP and numbers of damage if you tick them |
 | Text | The menus' texts, Information, the SeeD tests, tutorials and magazines, refining, places; the dialogue of the fields, the world map's 151 texts and the names and help lines of the kernel's tables, monsters' names |
 | Music | 98 songs as MIDI, with where scripts load them by number; 6,044 waves as WAV; the game's 146 sounds as MIDI. The fields' own sounds are read in FFSentinel, not listed here |
 | Extract | Tables, text, scripts, pictures, maps |

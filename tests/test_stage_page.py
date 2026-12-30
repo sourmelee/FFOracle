@@ -8,6 +8,7 @@ import time
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -157,7 +158,59 @@ class PageTests(unittest.TestCase):
         self.assertIn("5 pictures, 0.3 s", tab._describe(True))
 
 
+    def test_names_and_numbers_are_asked_for_where_the_bench_leaves_them_out(self):
+        class Bare(Few):
+            WINDOWS = True
+
+        class Tab(stage_page.StagePage):
+            kind = Bare
+
+            def _find(self, edition):
+                return type("Game", (), {"path": "made-up.chd"})
+
+            def shows_of(self, game):
+                return self.kind()
+        root, tab = page(self, Tab, FFData())
+        tab.on_data_change()
+        self.assertEqual(tab.windows_box.winfo_manager(), "pack")
+        tab._open(tab._all_groups()["Magic"][0])
+        until(root, lambda: tab.reel.done, 5)
+        self.assertNotIn("windows", tab.shows.bench.asked[-1])                                               # off by itself
+        self.assertIn("camera and light, painted", tab._describe(True))
+        tab.windows_box.invoke()                                                                             # the entry on show is asked for again
+        until(root, lambda: tab.reel.done, 5)
+        self.assertEqual([q.get("windows") for q in tab.shows.bench.asked], [None, True])
+        self.assertIn("light and numbers, painted", tab._describe(True))
+        tab.kind = Few                                                                                       # a game whose program paints them anyway has no box
+        tab._loaded = None, None
+        tab.on_data_change()
+        self.assertEqual(tab.windows_box.winfo_manager(), "")
+
+
 class RetailTests(unittest.TestCase):
+    @unittest.skipUnless(FF8, "set FF8_PSX_DISC to a disc of Final Fantasy VIII (.chd, USA)")
+    def test_a_battle_that_has_begun_is_kept_and_goes_on_the_same(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, FFORACLE_GUI_CACHE=folder):
+            seen = []
+            for windows in (False, False, True):
+                bench = stage_page.Bench("ff8_stage", [FF8])
+                try:
+                    bench.ask({"battle": 15, "party": [0, 1, 2], "kind": "attack", "number": 1, "user": 0, "at": [3], "limit": 12, "windows": windows})
+                    pictures = []
+                    for kind, n, _clock, _w, _h, data in bench.records():
+                        self.assertNotEqual(kind, b"X", data)
+                        if kind == b"P":
+                            pictures.append(zlib.decompress(data))
+                        elif kind == b"E":
+                            break
+                    seen.append(pictures)
+                finally:
+                    bench.close()
+                self.assertEqual(len(list((Path(folder) / "stages").iterdir())), 1)
+            self.assertEqual((len(seen[0]), seen[0] == seen[1]), (12, True))
+            below = 3 * 320 * 170                                                                                # names and HP stand below line 170
+            self.assertTrue(all(a[below:] != b[below:] for a, b in zip(seen[0], seen[2])))
+
     @unittest.skipUnless(FF9, "set FF9_PSX_DISC to the first disc of Final Fantasy IX (.chd, USA)")
     def test_final_fantasy_ix(self):
         from ffd.titles.ff9psx.shows_tab import ShowTab
