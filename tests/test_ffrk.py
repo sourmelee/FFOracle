@@ -229,7 +229,7 @@ class ModuleTests(Kept):
     def test_the_whole_module_of_ix_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder("ff9"), self.folder / "modules" / "ff9", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF9_PSX_DISC"])
-        self.assertIn("29 tables, 2547 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("30 tables, 2587 rows. Nothing wrong found", "\n".join(said))
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window-1.png", "window-fill-1.png", "window-fill.png", "window.png"])    # two looks: the grey windows and the blue
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])
 

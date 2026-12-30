@@ -10,14 +10,15 @@ only from the dump's theatre); and from ``--disc`` (an image of any of the four 
 tables) the game's own tables as FFSentinel's ``ff9_module_tables.py`` reads them out of the programs: characters, levels, items with what
 they teach, weapons, defences, bonuses, abilities, actions, commands, what a new game begins with. The two looks of its menus, grey and
 blue, are painted by the game's own routines and its menu's sounds played by its own sound program, both on FFSentinel's bench. The rules
-the module names read them (levels, equipment, abilities learned from what is worn, the bag, what items and spells do outside battle).
+the module names read them (levels, equipment, abilities learned from what is worn, the bag, what items and spells do outside battle, shops
+and synthesis).
 
     FOLDER/module.json  ffseraph-game.txt  tables.ffmd
     FOLDER/maps/NAME.json  NAME.map      FOLDER/tilesets/NAME-N.png
     FOLDER/figures/NAME.png              FOLDER/tables/NAME.json
     FOLDER/icons/NAME.png                FOLDER/sounds/NAME.wav
 
-Battles, Trance, shops, people and scenes are not built yet. The module is your game: write it outside every repository, such as
+Battles, Trance, people and scenes are not built yet. The module is your game: write it outside every repository, such as
 ``modules/ff9`` beside FFSeraph. Nothing of Final Fantasy Dimensions is read or written. PATH is the app's data folder or an archive of it.
 """
 from __future__ import annotations

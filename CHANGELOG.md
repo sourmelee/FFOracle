@@ -116,8 +116,8 @@ commit as the changelog entry.
   (the spring, where it begins; the trails; the nest) through the Ice Cavern into the underground of Dali, with walls written by hand and joined by the ways the game's own fields have (where the dump has no picture
   of a field, one way leads on to the next place there is; it has none of Dali above ground), the walking figures of the twelve characters (Cinna and Blank only
   from the dump's theatre), the game's own tables out of its programs (levels, 256 items with what they teach, weapons, bonuses, abilities, 192 actions, commands), both looks of its menus, grey and
-  blue, painted by the game's own routines, and five of its menus' sounds, played by its own sound program. 29 tables with 2,547 rows. FFSeraph's rules of levels, equipment, abilities learned from what
-  is worn and set with magic stones, items and spells outside battle read them. Battles, Trance, shops, people and texts are not built yet.
+  blue, painted by the game's own routines, and five of its menus' sounds, played by its own sound program. 30 tables with 2,587 rows. FFSeraph's rules of levels, equipment, abilities learned from what
+  is worn and set with magic stones, items and spells outside battle, shops and synthesis read them; the 38 shops have names and places after the scripts that open them. Battles, Trance, people and texts are not built yet.
 - **Final Fantasy VIII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff8_module.py`): writes the module `ff8` for FFSeraph's second core from
   your Record Keeper dump and your PlayStation disc 1 (USA), by FFSentinel's recipe (`data/ff8_module_recipe.json`, copied unchanged): four places of Dollet under the names of
   the game's own fields (the central square, where it begins; the street of the pub; the bridge; the mountain path) with walls written by hand and joined by the ways those fields have, the walking figures of the eleven

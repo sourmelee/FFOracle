@@ -40,7 +40,7 @@ class Character(R.Character):
     @property
     def guest(self): return self.marks >> 4 & 1
     @property
-    def row(self): return self.number + (4 if self.guest and self.number < 8 else 0)                    # 8006CAB8: who it is among the twelve (Quina's place is Cinna's, Eiko's Marcus's, Amarant's Blank's)
+    def row(self): return self.number + (3 if self.number == 8 or self.guest and self.number > 4 else 0)   # 80033A1C with 8006CAB8: who it is among the twelve (Quina's place is Cinna's, Eiko's Marcus's, Amarant's Blank's; the last is Beatrix)
     @property
     def learns(self): return not self.guest and self.set < 8                                            # 80034A30
     @property

@@ -29,9 +29,9 @@ import module_ways
 
 GAME = 'Final Fantasy IX'
 #: the tables taken as they are, and what reads them
-TABLES = {'levels': 'ff9-levels', 'experience': 'ff9-levels', 'items': 'ff9-equipment, ff9-abilities, ff9-use', 'effects': 'ff9-use', 'weapons': 'ff9-equipment', 'defences': 'ff9-equipment', 'bonuses': 'ff9-equipment',
+TABLES = {'levels': 'ff9-levels', 'experience': 'ff9-levels', 'items': 'ff9-equipment, ff9-abilities, ff9-use, ff9-shops', 'effects': 'ff9-use', 'weapons': 'ff9-equipment', 'defences': 'ff9-equipment', 'bonuses': 'ff9-equipment',
           'ability_points': 'ff9-abilities', 'support': 'ff9-abilities', 'actions': 'ff9-abilities, ff9-use', 'statuses': 'the battle, not built yet', 'status_sets': 'ff9-equipment', 'commands': 'ff9-abilities',
-          'command_lists': 'ff9-abilities', 'command_sets': 'ff9-abilities', 'trance_sets': 'Trance, not built yet', 'key_items': 'the story, not built yet', 'shops': 'shops, not built yet', 'synthesis': 'shops, not built yet'}
+          'command_lists': 'ff9-abilities', 'command_sets': 'ff9-abilities', 'trance_sets': 'Trance, not built yet', 'key_items': 'the story, not built yet', 'shops': 'ff9-shops', 'synthesis': 'ff9-shops'}
 #: the twelve who can come along, in the order of their base values (80033964). `worn_by` is the bit of the items they may wear (801F8950 in 0/51), `learns` who gathers points of abilities (80034A30).
 CHARACTERS = {'name': 'text', **{n: 'u8' for n in ('speed', 'strength', 'magic', 'spirit', 'stones', 'unknown5')}, 'worn_by': 'u16', 'learns': 'u8'}
 #: how each joins: `set` is the set of commands (whose abilities are the 48 rows of `ability_points` from 48 x set on), `kind` the byte at 0Ah of the record, `worn` items (255 nothing), `average` 1 for
@@ -39,6 +39,9 @@ CHARACTERS = {'name': 'text', **{n: 'u8' for n in ('speed', 'strength', 'magic',
 STARTING = {'set': 'u8', 'kind': 'u8', 'level': 'u8', 'worn': 'list:u8', 'average': 'u8'}
 SETS = 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14                                                             # the first set of each: 80033964 the other way round
 NEW_GAME = {'gil': 'u32', 'eidolons_cost_more': 'u8'}
+#: a row for each number a script opens a shop with: below 32 a row of `shops`, from there on the bit of `synthesis.shops`; what it is and where, both empty where nothing opens it (the recipe's `shops`)
+SHOP_NAMES = {'name': 'text', 'place': 'text'}
+SHOPS = 40
 #: All 256 numbers of an item lie in the bag; FFh is "nothing" in every list of the game. 99 of one is where 80027D84 stops.
 BAG = ('items', 0, 255, 99),
 #: IX's windows are filled with a woven pattern, not with four colours: `fill` is a square picture of icons/ laid over the window again and again from the filling's first dot. The first row is the look a
@@ -74,6 +77,9 @@ def neutral(made, src, gil, more):
             'bag': table('bag', V.NEUTRAL['bag'][0], [dict(zip(('table', 'first', 'many', 'most'), row)) for row in BAG], src), 'starting_bag': table('starting_bag', V.NEUTRAL['starting_bag'][0], [], src)}
 
 
+def shop_names(named, src): return table('shop_names', SHOP_NAMES, [{k: named.get(i, {}).get(k, '') for k in SHOP_NAMES} for i in range(SHOPS)], src)
+
+
 def tables(disc, book=None, more=1):
     """{name: the table as the format writes it} from a disc (ff9_psx.Disc or Game); with a recipe also its places and the ways between them. `more`: the byte 18 of the scripts' memory, which makes eidolons cost four times as much; the scripts of Alexandria
     set it (field 100 at 2F3E), long before the Evil Forest."""
@@ -89,6 +95,7 @@ def tables(disc, book=None, more=1):
     out['characters'] = table('characters', CHARACTERS, [{'name': start.names[i], **base[i], 'worn_by': 0x800 >> i, 'learns': int(i < 8)} for i in range(12)], src)
     out['starting_characters'] = table('starting_characters', STARTING, [{'set': s, 'kind': start.kinds[i], 'level': 1, 'worn': list(start.worn[i]), 'average': int(i == 6)} for i, s in enumerate(SETS)], src)
     out.update(neutral(out, src, start.gil, more))
+    if book and book.get('shops'): out['shop_names'] = shop_names({q['shop']: q for q in book['shops']}, dict(src, **{'from': 'the recipe: names and places by hand, which script opens which by tools/ff9_shops.py --places'}))
     if book and book.get('ways'): out.update(module_ways.of_recipe(book, book['module']['sources'][0]))
     return out
 
@@ -221,6 +228,11 @@ def made_up(seed=1):
     worn = lambda i, p: r.choice([k for k in range(224) if rows('items')[k]['kind'] & U.PLACES[p] and rows('items')[k]['worn_by'] & 0x800 >> i] or [255])
     out['starting_characters'] = table('starting_characters', STARTING, [{'set': s_, 'kind': 5 if i < 8 else 0x15, 'level': r.randrange(1, 9), 'worn': [worn(i, p) if p == 0 or r.random() < .7 else 255 for p in range(5)], 'average': int(i == 6)} for i, s_ in enumerate(SETS)], src)
     out.update(neutral(out, src, 1234, 1)); out['starting_bag']['rows'] = [{'slot': 0, 'number': 236, 'count': 3}, {'slot': 1, 'number': 3, 'count': 1}, {'slot': 3, 'number': 240, 'count': 2}]
+    q = random.Random(seed + 60)                                                                         # shops: a few things each, one with all 32 and no end, one empty; what is made takes two things, sometimes the same twice, once only one
+    for i, row in enumerate(rows('shops')): many = 32 if i == 9 else 0 if i == 23 else q.randrange(2, 12); row['sells'] = ([*q.sample(range(255), many), 255, *[0] * 32])[:32]
+    for i, row in enumerate(rows('synthesis')): a, b, c = q.sample(range(255), 3); row.update({'price': q.randrange(1, 9000), 'from': [a, a if i % 7 == 1 else 255 if i == 5 else b], 'makes': c, 'shops': q.randrange(1, 128)})
+    for row in rows('items'): row['price'] = q.choice([1, 2, 5]) * q.randrange(1, 400)
+    rows('items')[7]['price'] = 0; out['shop_names'] = shop_names({i: {'name': 'Made-up %s' % ('shop' if i < 32 else 'smithy'), 'place': 'Nowhere, number %d' % i} for i in range(SHOPS) if i not in (23, 39)}, src)
     out['look'] = made_up_look()[0]; out['menu_sounds'] = dict(V.made_up_sounds()[0], source=src); return out
 
 
@@ -235,8 +247,8 @@ def plan(s=None):
     s = s or schema(); lines = ['%s, %s: %d tables of the programs as tables of the module' % (GAME, s['edition'], len(TABLES))]; show = lambda cols: ', '.join('%s %s' % kv for kv in cols.items())
     for name, reader in TABLES.items(): lines.append('  %-16s %3d rows  %s (read by %s)\n      %s' % (name, s['tables'][name]['count'], s['tables'][name]['label'], reader, show(columns(s, name))))
     lines.append('and those put together from several places:')
-    for name, cols, label in (('characters', CHARACTERS, '12 rows: names, base values and marks of who can come along (ff9-levels, ff9-equipment, ff9-abilities)'), ('starting_characters', STARTING, '12 rows: how each joins (all ff9 providers)'), ('new_game', NEW_GAME, '1 row'),
-                              ('bag', V.NEUTRAL['bag'][0], 'the bag (items)'), ('starting_bag', V.NEUTRAL['starting_bag'][0], 'empty: a new game has nothing in the bag (items)'), ('look', LOOK, 'the grey and the blue windows (ff9-look)'), ('menu_sounds', V.NEUTRAL['menu_sounds'][0], 'the menus\' sounds (ff9-look)')):
+    for name, cols, label in (('characters', CHARACTERS, '12 rows: names, base values and marks of who can come along (ff9-levels, ff9-equipment, ff9-abilities)'), ('starting_characters', STARTING, '12 rows: how each joins (all ff9 providers)'), ('new_game', NEW_GAME, '1 row (ff9-abilities, ff9-shops)'),
+                              ('shop_names', SHOP_NAMES, '40 rows: what each shop is and where (ff9-shops)'), ('bag', V.NEUTRAL['bag'][0], 'the bag (items)'), ('starting_bag', V.NEUTRAL['starting_bag'][0], 'empty: a new game has nothing in the bag (items)'), ('look', LOOK, 'the grey and the blue windows (ff9-look)'), ('menu_sounds', V.NEUTRAL['menu_sounds'][0], 'the menus\' sounds (ff9-look)')):
         lines.append('  %-19s %s\n      %s' % (name, label, show(cols)))
     return '\n'.join(lines)
 

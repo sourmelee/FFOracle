@@ -466,7 +466,7 @@ TOOLS: List[Tool] = [
                'disc (USA), an image of any of the four; --out a new folder named ff9 outside every '
                'repository, such as modules/ff9 beside FFSeraph. Characters, levels, items with what they '
                'teach, weapons, abilities, actions and commands are written as tables, which the rules the '
-               'module names read. Battles, Trance, shops and people are not built yet.',
+               'module names read, shops and synthesis among them. Battles, Trance and people are not built yet.',
          sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff9-psx|title:ff9-psx:2|title:ff9-psx:3|title:ff9-psx:4'}, module_id='ff9'),
     Tool('ffsentinel:module-check', 'Check a game module', 'Versions and modules',
          'A module/1 folder against the format: manifest, ruleset, doors, tables, file names; packs the tables.',
