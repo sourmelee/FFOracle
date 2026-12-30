@@ -233,9 +233,19 @@ class ModuleTests(Kept):
     def test_the_whole_module_of_ix_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder("ff9"), self.folder / "modules" / "ff9", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF9_PSX_DISC"])
-        self.assertIn("30 tables, 2587 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("34 tables, 2616 rows. Nothing wrong found", "\n".join(said))
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window-1.png", "window-fill-1.png", "window-fill.png", "window.png"])    # two looks: the grey windows and the blue
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])
+
+    def chest_of(self, builder, chest):
+        """A closed and an opened chest on the second and the third square of a sheet, dot for dot."""
+        import types
+        shades = {chest["from"]["closed"]: 90, chest["from"]["opened"]: 200}
+        def part(address, name):
+            self.assertTrue(address.startswith("lang/ab/original_scenario/"), address)
+            return Picture(32, 32, pixels=np.full((32, 32, 4), (shades[name], 0, 0, 255), np.uint8))
+        sheet = module_builder("ff7").chest_sheet(types.SimpleNamespace(store=types.SimpleNamespace(part=part)), chest).convert("RGBA")
+        self.assertEqual((sheet.size, sheet.getpixel((31, 0))[3], sheet.getpixel((32, 0)), sheet.getpixel((95, 31)), sheet.getpixel((96, 0))[3]), ((512, 512), 0, (90, 0, 0, 255), (200, 0, 0, 255), 0))
 
     def test_the_module_of_ix_is_built_the_same_way(self):
         builder = module_builder("ff9")
@@ -248,6 +258,13 @@ class ModuleTests(Kept):
         from ffd.titles import ffsentinel
         ways = ffsentinel.tool("module_ways").of_recipe(book, {"game": "x", "edition": "y"})       # every way arrives on a free square
         self.assertEqual((len(ways["maps"]["rows"]), len(ways["exits"]["rows"])), (13, 26))
+        self.assertTrue(all(row["song"] in [s["number"] for s in book["songs"]] for row in ways["maps"]["rows"][:11]))      # what plays there is one of the songs that are written
+        there = ffsentinel.tool("module_people").of_recipe(book, {"game": "x"}, lambda p: [("", "made up")], lambda c: {"mark": c["field"] * 32 + c["entry"], "number": 1})
+        self.assertEqual((len(there["people"]["rows"]), len(there["chests"]["rows"]), len({c["mark"] for c in there["chests"]["rows"]})), (5, 10, 10))
+        self.assertEqual({(len(book["maps"][c["map"]]["sheets"]) * 256 + 1, 1) for c in there["chests"]["rows"]}, {(c["closed"], c["opened"] - c["closed"]) for c in there["chests"]["rows"]})
+        self.chest_of(builder, book["chest_pictures"])
+        for name in ("people", "chests", "chest_pictures", "songs"):                                # those of the real places; the made-up room has none
+            book.pop(name)
         content, _squares, drawn = maps()
         game = data.FfrkGame(data.open_files(self.write("maps", content)))
         series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)

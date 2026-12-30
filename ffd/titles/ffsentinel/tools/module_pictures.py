@@ -42,6 +42,17 @@ def doubled(rows, colours, mirror=False, clear=0, times=2):
     return len(rows[0]) * times, len(rows) * times, b''.join(out)
 
 
+def over(under, top):
+    """A row of RGBA with another laid over it."""
+    if not any(top[3::4]): return under
+    out = bytearray(under)
+    for k in range(0, len(top), 4):
+        a = top[k + 3]
+        if a == 255 or a and not under[k + 3]: out[k:k + 4] = top[k:k + 4]
+        elif a: out[k:k + 4] = bytes((*((n * a + o * (255 - a) + 127) // 255 for n, o in zip(top[k:k + 3], under[k:k + 3])), under[k + 3]))
+    return bytes(out)
+
+
 def mirrored(picture):
     w, h, d = picture; return w, h, b''.join(d[4 * (y * w + x):4 * (y * w + x) + 4] for y in range(h) for x in range(w - 1, -1, -1))
 

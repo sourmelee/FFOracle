@@ -360,6 +360,31 @@ def gifts(script):
     return [(e, q) for e, q in sorted(out.items()) if q]
 
 
+def treasures(script, body=75):
+    """The chests of a field, from the scripts that open them: [{entry, place (x, z), item, count, gil, mark}]. A chest is a person with the body of one (75, a shared figure) whose function 2 gives something once: `mark` is the saved
+    bit that says so (its byte times 8 and the bit). The makers' tool wrote both ways, gil and item, into each script, and a number before them says which is taken: the function is followed with every question to the game answered yes."""
+    out = []
+    for e, k, a, b in script.functions():
+        if k != 2 or script.entries[e]['kind'] != 2: continue
+        begins = next((list(script.function(p, q)) for i, n, p, q in script.functions() if i == e and n == 0), []); shown = next((c.args[0] for c in begins if c.op == 0x2F), None); place = next((c.args for c in begins if c.op == 0x1D), None)
+        if shown != body: continue
+        found = {'entry': e, 'place': tuple(s16(v) if not isinstance(v, list) else None for v in place) if place else None, 'item': -1, 'count': 0, 'gil': 0, 'mark': None}; p, last, amount = a, 1, 0
+        for _step in range(400):
+            if p >= b: break
+            c = script.command(p); p = c.end
+            if c.op == 4: break
+            if c.op == 1: p = c.to[0]
+            elif c.op in (2, 3): p = c.to[0] if bool(last) == (c.op == 3) else p
+            elif c.op == 5:
+                q = c.args[0]; sets = len(q) == 3 and q[0][0] == 'var' and q[2] == ('do', 0x2C) and q[1][0] == 'number'; last = q[0][1] if len(q) == 1 and q[0][0] == 'number' else 1
+                if sets and q[0][1][:2] == (0, 6) and not amount: amount = q[1][1]
+                if sets and q[0][1][0] == 0 and q[0][1][1] < 2 and q[1][1] == 1 and found['mark'] is None: found['mark'] = q[0][1][2]
+            elif c.op == 0x48 and not any(isinstance(v, list) for v in c.args): found['item'], found['count'] = c.args[0], found['count'] + c.args[1]
+            elif c.op == 0xCE: found['gil'] = c.args[0] if not isinstance(c.args[0], list) else amount
+        if found['mark'] is not None and (found['item'] >= 0 or found['gil']): out.append(found)              # without either it is a fight
+    return out
+
+
 def check(disc, ticks=30):
     c = collections.Counter(); bad = []; stops = collections.Counter()
     for n in sorted(disc.folders[F.FIELDS]):

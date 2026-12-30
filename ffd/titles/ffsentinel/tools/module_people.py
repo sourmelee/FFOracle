@@ -29,9 +29,10 @@ Who is `solid` stands in the way of the party and of everybody else, on the squa
 Who is not solid stands in nobody's way. The party stands in the way of everybody who is solid.
 
 WHO WALKS (moves 1). They wait, then try the four directions in an order that is drawn, and take the first that is free: the field's rule for a
-step lets them, the square lies in their area, nobody solid and no chest is on it, the party is not, and no way (`exits`) lies on it, so that a
-door is never shut by somebody. They look where they go, and need `pace` steps of the game a square. Then, or when no direction is free, they
-wait again: `pause` steps, times 80 to 120 in a hundred, drawn. When one comes to the map everybody first waits a drawn part of their pause.
+step lets them, the square lies in their area and is one of those they keep to (`keeps`, y * width of the map + x; none named: all are), nobody
+solid and no chest is on it, the party is not, and no way (`exits`) lies on it, so that a door is never shut by somebody. They look where they
+go, and need `pace` steps of the game a square. Then, or when no direction is free, they wait again: `pause` steps, times 80 to 120 in a
+hundred, drawn. When one comes to the map everybody first waits a drawn part of their pause.
 Who is not solid walks through the party and everybody else.
 moves 0 stays; `treads` 1 shows the walk on the spot while they stand, which changes nothing else.
 
@@ -47,6 +48,8 @@ WHO IS SPOKEN TO. The player asks (Enter, A) while the party stands. The first o
     squares between: 1 over a counter, more through a deep grille;
  4. a way that is asked for (tools/module_ways.py --rule).
 Who is spoken to and `turns` looks at the party, unless they are walking. Who does not walk about looks again where they looked, when all is said.
+Who or what `heals` makes everybody of the party whole in the moment it answers, in the party's places and in the reserve: 1 the HP, 2 the MP, 4 what
+ails them, added up (a spring, a bed, a friendly healer).
 
 CHESTS. A `solid` chest closes its square, opened or not. It holds `count` of what has the number `number` in the bag, or `gil`, or nothing. It is
 opened when the bag has room, once: `mark` is what a saved game remembers, and chests with one mark (the same chest on two forms of a map) are
@@ -57,12 +60,12 @@ WALK, DARK = 6, 12          # steps of the game a square of the party takes, and
 FAR = 8                     # the most squares that may lie between the party and somebody who is spoken to
 #: the columns the rule needs, and those it takes when they are there, with what holds without them
 PEOPLE = ('map', 'x', 'y', 'figure', 'says')
-PEOPLE_ALLOWED = {'facing': 1, 'solid': 1, 'turns': 1, 'moves': 0, 'treads': 0, 'pause': 95, 'pace': 12, 'area_x': 0, 'area_y': 0, 'area_wide': 0, 'area_high': 0, 'over': 0, 'there': 1}
+PEOPLE_ALLOWED = {'facing': 1, 'solid': 1, 'turns': 1, 'moves': 0, 'treads': 0, 'pause': 95, 'pace': 12, 'area_x': 0, 'area_y': 0, 'area_wide': 0, 'area_high': 0, 'keeps': (), 'over': 0, 'heals': 0, 'there': 1}
 CHESTS = ('map', 'x', 'y', 'mark')
 CHESTS_ALLOWED = {'number': -1, 'count': 1, 'gil': 0, 'solid': 1, 'closed': 0, 'opened': 0, 'there': 1}
 #: the kinds builders write them in; `says` holds rows of the table `talk`
 PEOPLE_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'figure': 'ref:figures', 'facing': 'u8', 'solid': 'u8', 'turns': 'u8', 'moves': 'u8', 'treads': 'u8', 'pause': 'u16', 'pace': 'u8',
-                  'area_x': 'i16', 'area_y': 'i16', 'area_wide': 'u16', 'area_high': 'u16', 'over': 'u8', 'there': 'u8', 'says': 'list:ref:talk'}
+                  'area_x': 'i16', 'area_y': 'i16', 'area_wide': 'u16', 'area_high': 'u16', 'keeps': 'list:u16', 'over': 'u8', 'heals': 'u8', 'there': 'u8', 'says': 'list:ref:talk'}
 CHEST_COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'mark': 'u16', 'number': 'i32', 'count': 'u16', 'gil': 'u32', 'solid': 'u8', 'closed': 'u16', 'opened': 'u16', 'there': 'u8'}
 TALK_COLUMNS = {'speaker': 'text', 'text': 'text'}
 
@@ -81,6 +84,26 @@ def kinds(columns, rows):
 def behind(open_, x, y):
     """For builders without a word of their game about counters: 1 when nobody can stand beside (x, y), but somebody behind one closed square. `open_(x, y)`: a square of the map one may stand on."""
     return int(not any(open_(x + dx, y + dy) for dx, dy in STEPS) and any(open_(x + 2 * dx, y + 2 * dy) for dx, dy in STEPS))
+
+
+def of_recipe(book, source, said, holds):
+    """The tables `people`, `talk` and `chests` of a recipe whose squares are set by hand beside the game's own places (VII, VIII, IX). `people`: map, at (squares [x, y]; more than one for something wide, such as a spring), figure (a name of
+    `figures`, or null) and what stands in PEOPLE_ALLOWED; `chests`: map and at. The game says the rest: `said(person)` gives the pages [(speaker, text)], `holds(chest)` {mark, number, count, gil}. `chest_pictures`: the sheet with a closed
+    and an opened chest that the builder puts behind the sheets of every map that has chests."""
+    lands = {m['name']: m for m in book['maps']}; row = {m['name']: i for i, m in enumerate(book['maps'])}; figures = [f['name'] for f in book['figures']]; facings = 'up', 'down', 'left', 'right'; talk = Talk(); P, C = [], []
+    for n, p in enumerate(book.get('people', [])):
+        says = talk.of(said(p)); more = {k: p.get(k, list(v) if v == () else v) for k, v in PEOPLE_ALLOWED.items() if k != 'facing'}
+        for x, y in p['at']:
+            if not (0 <= y < len(lands[p['map']]['walls']) and 0 <= x < len(lands[p['map']]['walls'][0])): raise ValueError('somebody of the recipe (%d) stands beside the map %s' % (n, p['map']))
+            P.append({'map': row[p['map']], 'x': x, 'y': y, 'figure': figures.index(p['figure']) if p['figure'] else None, 'facing': facings.index(p.get('facing', 'down')), **more, 'says': says})
+    pictures = book.get('chest_pictures')
+    for n, c in enumerate(book.get('chests', [])):
+        land = lands[c['map']]; (x, y), = c['at']; sheet = len(land['sheets']) * 256
+        if land['walls'][y][x] == '#': raise ValueError('chest %d of the recipe stands on a closed square of %s' % (n, c['map']))
+        C.append({'map': row[c['map']], 'x': x, 'y': y, **{k: v for k, v in CHESTS_ALLOWED.items() if k in ('number', 'count', 'gil', 'solid')}, **holds(c), 'closed': sheet + 1 if pictures else 0, 'opened': sheet + 2 if pictures else 0})
+    make = lambda name, columns, rows, what: {'table': name, 'source': dict(source, **{'from': what}), 'columns': columns, 'rows': rows}
+    return {'people': make('people', kinds(PEOPLE_COLUMNS, P), P, "who stands where: the game's own scripts; the squares by hand beside the game's places (the recipe)"), 'talk': make('talk', TALK_COLUMNS, talk.rows(), "the game's own lines, chosen by number in the recipe"),
+            'chests': make('chests', kinds(CHEST_COLUMNS, C), C, "what they hold and the mark they are remembered by: the game's own scripts; the squares by hand beside the game's places (the recipe)")}
 
 
 class Lots:
@@ -174,6 +197,7 @@ class Town(module_ways.Ways):
     def free(self, p, land, d):
         r = p.r; i, j = p.x + STEPS[d][0], p.y + STEPS[d][1]
         if r['area_wide'] and not (r['area_x'] <= i < r['area_x'] + r['area_wide'] and r['area_y'] <= j < r['area_y'] + r['area_high']): return False
+        if r['keeps'] and j * land.w + i not in r['keeps']: return False
         if not land.step(p.x, p.y, d) or self.at(self.row, i, j) or self.at(self.row, i, j, True): return False
         return not r['solid'] or not self.taken(i, j, p) and not self.party_on(i, j)
 

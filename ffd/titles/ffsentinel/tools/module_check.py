@@ -353,15 +353,16 @@ def dwellers(tables, lands):
     import module_people as P
     numbers = lambda t, name, columns: [need(t['kinds'].get(c, ('u8',))[0] in (*NUMBERS, 'ref'), f'{name}.{c} is a number') for c in columns]
     for name, marked, needed, allowed, within in (
-            ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'there': (0, 1)}),
+            ('people', 'says', P.PEOPLE, P.PEOPLE_ALLOWED, {'facing': (0, 3), 'solid': (0, 1), 'turns': (0, 1), 'moves': (0, 1), 'treads': (0, 1), 'pause': (1, 65535), 'pace': (1, 255), 'over': (0, P.FAR), 'heals': (0, 7), 'there': (0, 1)}),
             ('chests', 'mark', P.CHESTS, P.CHESTS_ALLOWED, {'mark': (0, 65535), 'number': (-1, 1 << 30), 'count': (1, 65535), 'gil': (0, (1 << 32) - 1), 'solid': (0, 1), 'there': (0, 1)})):
         t = tables.get(name)
         if t is None or marked not in t['kinds']: continue
         need('maps' in tables and tables['maps']['kinds'].get('map') == ('text',), f'the table {name} needs the table maps with a column map, the names of the files')
         for c in needed: need(c in t['kinds'], f'{name} has no column {c}')
-        numbers(t, name, [c for c in (*needed, *allowed) if c != 'says'])
+        numbers(t, name, [c for c in (*needed, *allowed) if c not in ('says', 'keeps')])
         if name == 'people':
             need(t['kinds']['says'] == ('list', 'ref', 'talk') and t['kinds']['figure'] == ('ref', 'figures'), 'people.says is list:ref:talk, and people.figure ref:figures')
+            need('keeps' not in t['kinds'] or t['kinds']['keeps'][0] == 'list' and t['kinds']['keeps'][1] in NUMBERS, 'people.keeps is a list of numbers')
             need(all(tables['talk']['kinds'].get(c) == ('text',) for c in P.TALK_COLUMNS), 'the table talk has two columns of text, speaker and text')
         else: need('bag' in tables or all(r.get('number', -1) < 0 for r in t['rows']), 'a chest holds something of the bag, and there is no table bag')
         many = len(tables['maps']['rows'])
@@ -369,7 +370,9 @@ def dwellers(tables, lands):
             for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'{name} row {n}: {c} is {least} to {most}, not {row.get(c)}')
             need(row['map'] is not None and 0 <= row['map'] < many, f'{name} row {n}: map is no row of maps')
             for c in ('x', 'y'): need(abs(row[c]) <= 4096, f'{name} row {n}: {c} lies on no map')
-            land = lands.get(tables['maps']['rows'][row['map']]['map']) if name == 'chests' else None
+            land = lands.get(tables['maps']['rows'][row['map']]['map'])
+            need(not land or all(0 <= k < land['size'][0] * land['size'][1] for k in row.get('keeps', ())), f'{name} row {n}: keeps names a square its map does not have')
+            if name != 'chests': continue
             for c in ('closed', 'opened') if land else (): need(not row.get(c) or row[c] >> 8 < len(land['sheets']), f'{name} row {n}: {c} is on a sheet its map does not have')
 
 
@@ -377,7 +380,7 @@ def dwellers(tables, lands):
 #: the table `figures`: a walking figure of the field, its sheet in figures/NAME.png (format.md)
 FIGURE_COLUMNS = {'name': ('text',), 'walk': ('list', 'u8'), 'ticks': ('u8',)}
 #: a sheet of a character is laid out as Dimensions' own (tools/module_pictures.py): its size, and the three columns of the walk
-FIGURE_SHEET, FIGURE_WALK = (256, 512), 3          # or twice as large both ways, for who does not fit a cell of 48 x 48 (512 x 1024, cells of 96 x 96)
+FIGURE_SHEET, FIGURE_WALK = (256, 512), 5          # or twice as large both ways, for who does not fit a cell of 48 x 48 (512 x 1024, cells of 96 x 96)
 
 
 def png_size(path):
@@ -469,7 +472,7 @@ def figures(folder, tables, start):
             path = os.path.join(folder, 'figures', name + '.png')
             need(os.path.isfile(path), f'table figures row {n}: figures/{name}.png is not there')
             need(png_size(path) in (FIGURE_SHEET, tuple(2 * v for v in FIGURE_SHEET)), 'figures/%s.png is %d x %d: a sheet of a character is %d x %d (or twice that both ways), laid out as Dimensions lays its own (format.md)' % (name, *png_size(path), *FIGURE_SHEET))
-            need(row['walk'] and all(v < FIGURE_WALK for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names the columns 0 stands, 1 step, 2 other step, and ticks is at least 1')
+            need(row['walk'] and all(v < FIGURE_WALK for v in row['walk']) and row['ticks'] >= 1, f'table figures row {n}: walk names the columns 0 stands, 1 step, 2 other step, 3 and 4 further pictures of a thing, and ticks is at least 1')
         need(not {'cell_w', 'cell_h', 'foot_x', 'foot_y'} & set(t['kinds']), 'table figures: the columns cell_w, cell_h, foot_x and foot_y are from the first sheets of four rows; build the module again')
     worn = tables.get('outfits')
     if worn is not None:                                        # who looks how in which job
@@ -705,7 +708,7 @@ def self_test():
         t['rows'][0]['figure'] = None
         with open(path, 'w', encoding='utf-8') as f: json.dump(t, f)
     def small(folder): shutil.copyfile(os.path.join(folder, 'tilesets', 'room-1.png'), os.path.join(folder, 'figures', 'walker.png'))
-    for edit in (small, figure_row(walk=[1, 0, 3]), figure_row(walk=[]), figure_row(ticks=0), old_columns,
+    for edit in (small, figure_row(walk=[1, 0, 5]), figure_row(walk=[]), figure_row(ticks=0), old_columns,
                  figure_row(name='nobody'), figure_row(name='fldchr13_0'), nobody, lambda folder: os.remove(os.path.join(folder, 'figures', 'walker.png'))):
         tried(edit=edit)
     # --- a look: its pictures must be there, the frame of the size its corner says, the colours whole
@@ -862,11 +865,11 @@ def self_test():
             except Wrong: wrong_songs += 1
             else: raise AssertionError('a damaged song passed')
     lived_in = os.path.join(os.path.dirname(EXAMPLE), 'example-people'); load(lived_in); wrong_people = 0
-    for name, column, v in (('people', 'facing', 4), ('people', 'moves', 2), ('people', 'pause', 0), ('people', 'pace', 0), ('people', 'says', [99]), ('people', 'figure', 9), ('people', 'map', None), ('people', 'x', 5000), ('people', 'x', 'gone'), ('chests', 'mark', -1),
+    for name, column, v in (('people', 'facing', 4), ('people', 'moves', 2), ('people', 'pause', 0), ('people', 'pace', 0), ('people', 'heals', 8), ('people', 'says', [99]), ('people', 'figure', 9), ('people', 'keeps', [126]), ('people', 'map', None), ('people', 'x', 5000), ('people', 'x', 'gone'), ('chests', 'mark', -1),
                             ('chests', 'count', 0), ('chests', 'number', -2), ('chests', 'solid', 2), ('chests', 'opened', 300), ('chests', 'y', 'gone')):
         with open(os.path.join(lived_in, 'tables', name + '.json'), encoding='utf-8') as f: t = json.load(f)
         if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
-        else: t['columns'][column] = t['columns'][column] if ':' in t['columns'][column] else 'i32'; t['rows'][1][column] = v
+        else: [r.setdefault(column, 0) for r in t['rows']]; kind = t['columns'].get(column, 'i32'); t['columns'][column] = kind if ':' in kind else 'i32'; t['rows'][1][column] = v          # one the example does not have is put in
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(lived_in, tmp, dirs_exist_ok=True)
             with open(os.path.join(tmp, 'tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f)

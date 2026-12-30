@@ -78,10 +78,13 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
     return "\n".join(lines)
 
 
-def figure_sheet(game, hero: int, sheet: dict):
-    """(a hero's sheet laid out as Dimensions lays out a member's, RGBA dots of 256 x 512; notes)."""
+def figure_sheet(game, hero: int, sheet: dict, side: bool = False):
+    """(a hero's sheet laid out as Dimensions lays out a member's, RGBA dots of 256 x 512; notes). ``side``: the figure of the battle in every direction, for a hero
+    whose face and back are only black shapes in the dump (Mog)."""
     from ffd.titles.ffrk import port
     try:
+        if side:
+            raise LookupError
         whole, notes = port.sheet(game, hero, "field")
     except LookupError:                                      # no figure that turns round: the one of the battle, which looks to the left
         source = port.sources(game).get(hero)
@@ -115,6 +118,20 @@ def laid_out(whole, sheet: dict):
         cell = cell.resize((wide * sheet["scale"], high * sheet["scale"]), Image.NEAREST)
         poses[name] = cell.width, cell.height, cell.tobytes()
     return pictures.sheet(poses)
+
+
+def chest_sheet(game, chest: dict):
+    """A sheet of tiles with a closed chest on its second square and an opened one on the third; the first stays empty, as 0 stands for nothing in the table ``chests``.
+    The dump draws a chest on 32 x 32 dots, a square of the module: taken dot for dot."""
+    from PIL import Image
+    from ffd.titles.ffrk import tiles as T
+    out = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    for square, name in ((1, chest["from"]["closed"]), (2, chest["from"]["opened"])):
+        picture = game.store.part(f"lang/ab/{chest['from']['object']}.png", name)
+        if (picture.w, picture.h) != (32, 32):
+            raise ValueError(f"{name} is {picture.w} x {picture.h} dots, a square has 32 x 32")
+        out.paste(picture.image(), (32 * square, 0))
+    return T.paletted(out)
 
 
 def battle_pictures(game, book: dict, out: Path, made: dict, table, notes: list) -> dict:
@@ -211,12 +228,15 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
             raise ValueError(f"{m['name']}: {len(tileset.sheets)} sheets of tiles in the dump, and the recipe names {m['sheets']}")
         for name, pixels in zip(m["sheets"], tileset.sheets):
             T.paletted(T.sheet_picture(pixels)).save(out / "tilesets" / f"{name}.png")
-        (out / "maps" / f"{m['name']}.json").write_text(_written(m, layout, m["sheets"]), encoding="utf-8", newline="\n")
+        more = [book["chest_pictures"]["name"]] if book.get("chest_pictures") and any(c["map"] == m["name"] for c in book.get("chests", ())) else []    # behind the map's own sheets
+        (out / "maps" / f"{m['name']}.json").write_text(_written(m, layout, [*m["sheets"], *more]), encoding="utf-8", newline="\n")
+    if book.get("chest_pictures"):
+        chest_sheet(game, book["chest_pictures"]).save(out / "tilesets" / f"{book['chest_pictures']['name']}.png")
     # --- who walks
     from ffd.titles import ffsentinel                        # the game's own tables; its characters get their figures
     sheet, pictures = book["figure_sheet"], ffsentinel.tool("module_pictures")
     for f in book["figures"]:
-        dots, said = figure_sheet(game, int(f["from"]["hero"]), sheet) if "hero" in f["from"] else theatre_sheet(game, int(f["from"]["figure"]), sheet)
+        dots, said = figure_sheet(game, int(f["from"]["hero"]), sheet, bool(f["from"].get("side"))) if "hero" in f["from"] else theatre_sheet(game, int(f["from"]["figure"]), sheet)
         notes += [f"{f['name']}: {line}" for line in said]
         pictures.write(str(out / "figures" / f"{f['name']}.png"), dots)
     # --- tables and the manifest
@@ -235,6 +255,8 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
         made = writer.tables(g, book) if "gfs" in book or "ways" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along, the ways between its places
         made["look"], icons = writer.look(g, book["look"])
         made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
+        if "songs" in book:                                      # played by the game's own sound program: a quarter of a minute each
+            made["songs"] = writer.songs(g, book, str(out), log)
     writer.write_icons(str(out), icons)
     writer.write_sounds(str(out), heard)
     who = made["characters"]

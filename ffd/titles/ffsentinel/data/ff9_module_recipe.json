@@ -63,6 +63,7 @@
    "name": "evil-forest-spring",
    "place": "Evil Forest, Spring",
    "field": 253,
+   "song": 4,
    "from": {
     "dump": "Record Keeper",
     "map": 109004
@@ -111,6 +112,7 @@
    "name": "evil-forest-trail-250",
    "place": "Evil Forest, Trail",
    "field": 250,
+   "song": 4,
    "from": {
     "dump": "Record Keeper",
     "map": 109002
@@ -159,6 +161,7 @@
    "name": "evil-forest-trail-251",
    "place": "Evil Forest, Trail",
    "field": 251,
+   "song": 4,
    "from": {
     "dump": "Record Keeper",
     "map": 109003
@@ -207,6 +210,7 @@
    "name": "evil-forest-trail-256",
    "place": "Evil Forest, Trail",
    "field": 256,
+   "song": 4,
    "from": {
     "dump": "Record Keeper",
     "map": 109005
@@ -255,6 +259,7 @@
    "name": "evil-forest-nest",
    "place": "Evil Forest, Nest",
    "field": 257,
+   "song": 35,
    "from": {
     "dump": "Record Keeper",
     "map": 109006
@@ -302,6 +307,7 @@
    "name": "ice-cavern-path-301",
    "place": "Ice Cavern, Ice Path",
    "field": 301,
+   "song": 60,
    "from": {
     "dump": "Record Keeper",
     "map": 109007
@@ -357,6 +363,7 @@
    "name": "ice-cavern-path-302",
    "place": "Ice Cavern, Ice Path",
    "field": 302,
+   "song": 60,
    "from": {
     "dump": "Record Keeper",
     "map": 109008
@@ -403,6 +410,7 @@
    "name": "ice-cavern-path-304",
    "place": "Ice Cavern, Ice Path",
    "field": 304,
+   "song": 60,
    "from": {
     "dump": "Record Keeper",
     "map": 109009
@@ -459,6 +467,7 @@
    "name": "dali-entrance",
    "place": "Dali, Entrance",
    "field": 404,
+   "song": 30,
    "from": {
     "dump": "Record Keeper",
     "map": 109010
@@ -506,6 +515,7 @@
    "name": "dali-production-area",
    "place": "Dali, Production Area",
    "field": 403,
+   "song": 30,
    "from": {
     "dump": "Record Keeper",
     "map": 109012
@@ -553,6 +563,7 @@
    "name": "dali-underground",
    "place": "Dali, Underground",
    "field": 405,
+   "song": 30,
    "from": {
     "dump": "Record Keeper",
     "map": 109011
@@ -949,6 +960,36 @@
   {"shop": 38, "name": "Synthesis", "place": "Black Mage Village, later", "fields": [3054]},
   {"shop": 39, "name": "Synthesis", "place": "Memoria", "fields": [2914]}
  ],
+ "songs_about": "Which song plays where is the word of the fields' scripts (data/ff9_fields.json, songs) and of their lists of what is wanted next (tools/ff9_psx.py, needs) [HIGH]. The disc names no song: the names say where one hears it. The songs are played by the game's own sound program with the chip's echo and written up to the place where they come round (tools/ff9_sound.py, tools/spu_song.py).",
+ "songs": [
+  {"number": 0, "name": "Battle", "file": "battle", "why": "the song that every battle by chance in these fields asks for (the fields' lists of what is wanted next, kind 14h: a battle, song 0)"},
+  {"number": 4, "name": "Evil Forest", "file": "evil-forest", "why": "fields 250 to 256 begin it"},
+  {"number": 5, "name": "Battle, won", "file": "battle-won", "why": "every battle brings it (its own list of what is wanted)"},
+  {"number": 6, "name": "Battle, lost", "file": "battle-lost", "why": "every battle brings it"},
+  {"number": 30, "name": "Dali, underground", "file": "dali-underground", "why": "fields 402 to 408 begin it"},
+  {"number": 35, "name": "Evil Forest, the nest", "file": "evil-forest-nest", "why": "field 257 begins it; its battle 303 goes on with it"},
+  {"number": 52, "name": "Evil Forest, the way out", "file": "evil-forest-way-out", "why": "fields 257 to 260 begin it once the battle in the nest is won"},
+  {"number": 60, "name": "Ice Cavern", "file": "ice-cavern", "why": "field 300, the door of the cavern, begins it; the paths behind it name no song, so it goes on [HIGH]"}
+ ],
+ "people_about": "Who stands on the maps when one may walk about there, by the scripts of the fields (tools/ff9_scene.py --list FIELD); `says`: texts of the field by number, `word`: which word of its list 0 is the speaker's name. The squares are set by hand beside the game's picture with the figures in it. Who only comes on in a scene is not here.",
+ "people": [
+  {"map": "evil-forest-spring", "field": 253, "entry": 4, "at": [[13, 13]], "figure": "moogle", "facing": "down", "says": [34, 35, 37, 38], "word": 4, "label": "HIGH who he is and that he lives in the small stump; MEDIUM which of his lines", "why": "The moogle of the spring (body 220; the field's variable 2Bh is 4 for his name). The first time he lies beside the spring, from then on he sits in the small stump: there he stands here. What he offers (save, tent, Mognet, Mogshop) opens windows the module does not have; these are the lines he says when he is first asked about Mognet"},
+  {"map": "evil-forest-spring", "field": 253, "entry": 12, "at": [[8, 10], [9, 10], [10, 10], [11, 10]], "figure": null, "turns": 0, "heals": 3, "says": [81], "label": "HIGH what it does; MEDIUM from where", "why": "The spring: whoever drinks has HP and MP back (region 12, function 14 of the player). In the game one stands at its right side; here along its foot"}
+ ],
+ "chests_about": "The chests of the eleven fields. What they hold and the bit that remembers them is read from the scripts (tools/ff9_scene.py, treasures) [HIGH]; the squares are set by hand beside the game's picture with the chests in it.",
+ "chests": [
+  {"map": "ice-cavern-path-301", "field": 301, "entry": 15, "at": [[3, 25]], "label": "MEDIUM", "why": "at the left end of the shelf between the two ledges"},
+  {"map": "ice-cavern-path-302", "field": 302, "entry": 15, "at": [[10, 17]], "label": "MEDIUM", "why": "on the shelf at the lower left, which has only one way to it; here at its far end"},
+  {"map": "ice-cavern-path-302", "field": 302, "entry": 16, "at": [[16, 7]], "label": "MEDIUM", "why": "at the top of the steps at the right, on the side that shuts no square away. In the game a wall of ice stands before it until Vivi melts it; here nothing does"},
+  {"map": "ice-cavern-path-304", "field": 304, "entry": 16, "at": [[3, 27]], "label": "MEDIUM", "why": "on the shelf below the hole at the left"},
+  {"map": "ice-cavern-path-304", "field": 304, "entry": 17, "at": [[15, 23]], "label": "MEDIUM", "why": "at the tip of the dead end at the right"},
+  {"map": "dali-entrance", "field": 404, "entry": 8, "at": [[6, 16]], "label": "MEDIUM", "why": "on the floor before the lift, where the path to the right begins"},
+  {"map": "dali-production-area", "field": 403, "entry": 14, "at": [[7, 8]], "label": "MEDIUM", "why": "right of the great door, left of the barrel"},
+  {"map": "dali-underground", "field": 405, "entry": 4, "at": [[10, 15]], "label": "MEDIUM", "why": "behind the machine, at the right"},
+  {"map": "dali-underground", "field": 405, "entry": 5, "at": [[6, 15]], "label": "MEDIUM", "why": "at the foot of the water, left of the machine; one square further left than in the game's picture, so that it does not shut the way to the one behind"},
+  {"map": "dali-underground", "field": 405, "entry": 6, "at": [[4, 16]], "label": "MEDIUM", "why": "at the left, beside the water"}
+ ],
+ "chest_pictures": {"name": "chests", "from": {"dump": "Record Keeper", "object": "original_scenario/battle_list/object/109029/img_treasureBox", "closed": "100007.png", "opened": "100007_open.png"}, "label": "MEDIUM", "why": "The chest that stands on one of Record Keeper's maps of IX (109029). It is drawn on 32 x 32 dots, a square of the module, and is taken dot for dot"},
  "figures": [
   {
    "name": "zidane",
@@ -1033,9 +1074,17 @@
     "dump": "Record Keeper",
     "hero": 109009
    }
+  },
+  {
+   "name": "moogle",
+   "from": {
+    "dump": "Record Keeper",
+    "hero": 106005,
+    "side": true
+   }
   }
  ],
- "figures_about": "Cinna and Blank are no heroes of Record Keeper: their figures of the theatre (character/dot/player) walk in four directions and have no poses for a battle, so those cells show them standing. Which of those figures they are was told by eye [MEDIUM]: Cinna with cap and goggles, Blank with red hair over a belt and patched skin.",
+ "figures_about": "Cinna and Blank are no heroes of Record Keeper: their figures of the theatre (character/dot/player) walk in four directions and have no poses for a battle, so those cells show them standing. Which of those figures they are was told by eye [MEDIUM]: Cinna with cap and goggles, Blank with red hair over a belt and patched skin. The dump has no moogle of IX: Mog of VI stands in [MEDIUM, a choice], from the side only, as his face and his back are black shapes there.",
  "figure_sheet": {
   "layout": "as Dimensions lays out a member's own sheet: 256 x 512 dots, cells of 48 x 48 (docs/modules/format.md, tools/module_pictures.py)",
   "scale": 2,

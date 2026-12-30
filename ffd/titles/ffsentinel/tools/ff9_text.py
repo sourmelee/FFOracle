@@ -96,6 +96,12 @@ class Texts:
     def plain(self, i): return words(self.b, self.rows[i][0] + 4, self.ends(i), True)
     def __len__(self): return self.count
 
+    def choices(self, i):
+        """The words of a text that is a list for others (`[word 0 of list 0]`): F9h 04h, how many, their places counted from there."""
+        p = self.rows[i][0] + 4
+        if self.b[p:p + 2] != b'\xF9\x04': raise ValueError('text %d is no list of words' % i)
+        many = self.b[p + 2]; at = [p + 3 + v for v in struct.unpack_from('<%dH' % many, self.b, p + 3)]; return [words(self.b, a, e, True).strip() for a, e in zip(at, at[1:] + [self.ends(i)])]
+
     def problems(self):
         """Texts that do not stand one behind the other, or whose commands do not end where the next one begins."""
         out = []

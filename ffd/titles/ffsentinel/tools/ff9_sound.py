@@ -5,6 +5,7 @@
   python3 -B tools/ff9_sound.py DISC --list                 # the songs: tracks, tempo, waves, which fields ask for them
   python3 -B tools/ff9_sound.py DISC --song 5               # a song in words
   python3 -B tools/ff9_sound.py DISC --menus DIR            # the menus' sounds as WAV, played by the game's own sound program
+  python3 -B tools/ff9_sound.py DISC --play 4 30 --into DIR   # songs as WAV, played by the game's own sound program with the chip's echo, and where they come round
   python3 -B tools/ff9_sound.py DISC --out DIR              # songs and sounds as MIDI, waves and recordings as WAV (DIR stays outside Git)
 
 Kind 07 is a song, 08 a sound, 09 a set of waves, 18h one long wave played as it is. Folder 9 holds a song with its waves in each file, folder 11 sets of waves by number; fields, battles, weapons
@@ -12,6 +13,7 @@ and folder 1 bring sounds of their own. Evidence: docs/games/ff9-psx-sound.md.
 """
 import argparse
 import collections
+import math
 import os
 import struct
 import sys
@@ -52,6 +54,30 @@ class Song(E.Song):
         self.instruments = 48 + i if i else None; self.drums = 52 + d if d else None; self.first = [64 + 2 * k + struct.unpack_from('<H', b, 64 + 2 * k)[0] for k in range(many)]
         marks = sorted(set(self.first) | {self.instruments or self.drums or self.length}); self.ends = [next((m for m in marks if m > p), self.length) for p in self.first]; self.tracks = [track(b, p, e) for p, e in zip(self.first, self.ends)]
 
+    def round(self):
+        """How long one round is by the notes, in the program's ticks: the length between a track's jump back and the place it jumps to, for all tracks together (the least common multiple); 0 when no track jumps back. A tick is 65,536 / tempo
+        steps of the program (`FE00`), 240 steps a second."""
+        follow = self.echoes(); out = 1; any_ = False
+        for k, (events, _end) in enumerate(self.tracks):
+            if k in follow: at = S.target(events[-1][0], events[-1][2]); events = events[:-1] + [x for x in self.tracks[follow[k]][0] if x[0] >= at]
+            place = {a: i for i, (a, _c, _v) in enumerate(events)}; now = i = 0; loops = []; first = {}
+            for _guard in range(200000):
+                if i >= len(events): break
+                a, c, v = events[i]; i += 1; first.setdefault(a, now)
+                if c < 0x9A: now += S.LENGTHS[c % 11]
+                elif 0xF0 <= c <= 0xFD: now += v[0]
+                elif c == 0xC8: loops.append([i, 0])
+                elif c == 0xC9 and loops:
+                    loops[-1][1] += 1
+                    if loops[-1][1] < v[0]: i = loops[-1][0]
+                    else: loops.pop()
+                elif c in (0xCA, 0xFE06):
+                    to = events[loops[-1][0]][0] if c == 0xCA and loops else S.target(a, v) if c == 0xFE06 else None
+                    if to in first: long = now - first[to]; any_ |= long > 0; out = math.lcm(out, long) if long else out; break
+                    if to in place: i = place[to]
+                elif c == 0xA0: break
+        return out if any_ else 0
+
 
 def parts(b):
     """A sound, kind 08: how many parts follow one another, then the places of all but the first; each part has the places of one or two tracks. -> (set of waves, [[(events, end)]])"""
@@ -80,6 +106,13 @@ def things(disc, kind, folders=(1, 4, 5, 8, 9, 11)):
             for _k, number, p, q in b.things((kind,)): yield f, n, number, b.get(p, q - p)
 
 
+def song_of(disc, number):
+    """(song, its waves) of file 9/number: the two stand side by side there, each with its number; the song says whose waves it wants."""
+    b = X.Slow(disc, SONGS, number); found = {kind: {n: b.get(p, q - p) for _k, n, p, q in b.things((kind,))} for kind in (SONG, WAVES)}
+    if number not in found[SONG]: raise LookupError('file %d/%d holds no song %d' % (SONGS, number, number))
+    song = found[SONG][number]; bank, = struct.unpack_from('<I', song, 20); return song, next(v for v in found[WAVES].values() if struct.unpack_from('<I', v, 4)[0] == bank)
+
+
 class Sounds:
     def __init__(self, disc): self.disc = disc
     def songs(self): return {k: Song(v) for _f, _n, k, v in things(self.disc, SONG, (SONGS, 1))}
@@ -89,19 +122,21 @@ class Sounds:
 
 
 class Driver:
-    """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py), as `ff7_sound.Driver` and `ff8_sound.Driver` do: what comes out is what its commands, envelopes and times make. Without the
-    chip's echo. The program is begun as 80056B18 begins it; the waves of the menus' sounds (set 132, beside them in 1/10010) go where they say (80056700); its step is 8005D6BC, called by root counter 2."""
+    """The game's own sound program on the bench (r3000.py), playing into the chip (spu.py), as `ff7_sound.Driver` and `ff8_sound.Driver` do: what comes out is what its commands, envelopes and times make. The menus'
+    sounds without the chip's echo, songs with it (`echo`: the program sets it itself, 8005C86C; a song names its kind). The program is begun as 80056B18 begins it; the waves of the menus' sounds (set 132, beside them in
+    1/10010) go where they say (80056700); its step is 8005D6BC, called by root counter 2. A song is begun by 80055290 with the place where it stands."""
     STEP = 44100 * 0x44E8 / 4233600                                                                     # samples between two steps: the counter counts 44E8h eighths of the clock (80056B18)
     MENUS, WAVES_OF_MENUS, AT = (1, 10010), 132, 0x80180000
 
-    def __init__(self, disc):
+    def __init__(self, disc, echo=False):
         import r3000
         import spu
+        self.disc = disc; self.echo = echo
         self.m = m = r3000.Machine(); m.load(0x80010000, disc.program()); m.r[28] = 0x80070514; self.chip = chip = spu.Spu(); m.io = chip.io; self.at = 0; H = m.hooks; files = disc.archive(*self.MENUS); self.sounds = files.of(SOUND)
         def begin(m): self.at = m.r[4]; return 0
         def send(m): chip.load(self.at, m.bytes(m.r[4], m.r[5])); self.at += m.r[5]; return 0
         H[0x8005652C], H[0x80056644] = begin, send
-        for a in (0x800566D0, 0x80056CBC, 0x80056CCC, 0x8005C86C, 0x80056DBC, 0x80056E8C, 0x80056FCC, 0x80016ED0): H[a] = lambda m: 0   # waiting for the chip, the counter's event, the echo
+        for a in (0x800566D0, 0x80056CBC, 0x80056CCC, 0x80056E8C, 0x80056FCC, 0x80016ED0, *((0x800185A0,) if echo else (0x8005C86C, 0x80056DBC))): H[a] = lambda m: 0   # waiting for the chip, the counter's event, emptying the echo's memory; or the echo altogether
         m.call(0x8005681C); m.write(self.AT, files.of(WAVES)[self.WAVES_OF_MENUS]); m.call(0x80056700, self.AT, 1)
 
     def effect(self, number, longest=6.0):
@@ -111,6 +146,17 @@ class Driver:
             m.call(0x8005D6BC); due += self.STEP; n = int(due); due -= n; out += chip.run(n)
             if chip.begun > begun and all(v.env.phase == 'off' for v in chip.voices) and len(out) > 44100 * .2: break
         heard = [i for i, p in enumerate(out) if abs(p[0]) > 8 or abs(p[1]) > 8]; return out[heard[0]:heard[-1] + 1] if heard else []
+
+    def tape(self, number):
+        """`spu_song.Tape` of song `number`, begun."""
+        import spu_song
+        m = self.m; song, waves = song_of(self.disc, number); m.write(self.AT, waves); m.call(0x80056700, self.AT, 1); tape = spu_song.record(m, self.chip, lambda: m.call(0x8005D6BC), self.STEP, self.echo)
+        m.write(self.AT, song); m.call(0x80055290, self.AT); return tape
+
+    def song(self, number):
+        """`spu_song.Song` of song `number` (file 9/number), as loud as it can be: its samples and where it comes round."""
+        import spu_song
+        return spu_song.song(self.tape(number))
 
 
 def deed(what):
@@ -142,7 +188,13 @@ def check(disc):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('disc'); a.add_argument('--check', action='store_true'); a.add_argument('--list', action='store_true'); a.add_argument('--song', type=int); a.add_argument('--out'); a.add_argument('--menus'); a = a.parse_args(); q = Sounds(X.Disc(a.disc))
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('disc'); a.add_argument('--check', action='store_true'); a.add_argument('--list', action='store_true'); a.add_argument('--song', type=int); a.add_argument('--out'); a.add_argument('--menus'); a.add_argument('--play', type=int, nargs='+', metavar='SONG'); a.add_argument('--into', metavar='DIR'); a = a.parse_args(); q = Sounds(X.Disc(a.disc))
+    if a.play:
+        import module_songs
+        for n in a.play:
+            s = Driver(q.disc, True).song(n); print('song %d: %.1f s, %s' % (n, len(s.samples) / 88200, 'comes round to %.2f s (samples %d to %d)' % (s.first / 44100, s.first, s.last) if s.repeats else 'played once'))
+            if a.into: os.makedirs(a.into, exist_ok=True); open(os.path.join(a.into, 'song-%03d.wav' % n), 'wb').write(module_songs.wav(44100, 2, s.samples))
+        return
     if a.menus:
         import spu
         d = Driver(q.disc); os.makedirs(a.menus, exist_ok=True)

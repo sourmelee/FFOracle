@@ -9,7 +9,7 @@ A table of the module is a table of the programs under the name the schema gives
 out, so a rule of FFSeraph reads what the game's own routine reads, and `raw` gives a table of the program back from a table of the module: that is how the reference rules (tools/ff9_rules.py,
 tools/ff9_use.py) run on a module, made up or real. Names and help lines are the disc's words; the module is the owner's game and stays on his machine. The look of the menus is painted by the game's
 own routines (the bench of tools/r3000.py with the picture chip of tools/psx_gpu.py), its sounds are played by the game's own sound program (tools/ff9_sound.py, Driver).
-Maps, figures and the manifest are written by FFOracle's tools/ff9_module.py, which calls this. Any of the four discs will do: they carry the same tables. Evidence: docs/games/ff9-psx-tables.md,
+Maps, figures and the manifest are written by FFOracle's tools/ff9_module.py, which calls this. Any of the four discs carries the tables; people, chests and songs of the module's places stand on disc 1. Evidence: docs/games/ff9-psx-tables.md,
 docs/games/ff9-psx-menus.md. Read-only on the disc.
 """
 import argparse
@@ -25,6 +25,8 @@ import ff9_psx as X
 import ff9_rules as R
 import ff9_tables as Q
 import ff9_use as U
+import module_people
+import module_songs
 import module_ways
 
 GAME = 'Final Fantasy IX'
@@ -97,7 +99,41 @@ def tables(disc, book=None, more=1):
     out.update(neutral(out, src, start.gil, more))
     if book and book.get('shops'): out['shop_names'] = shop_names({q['shop']: q for q in book['shops']}, dict(src, **{'from': 'the recipe: names and places by hand, which script opens which by tools/ff9_shops.py --places'}))
     if book and book.get('ways'): out.update(module_ways.of_recipe(book, book['module']['sources'][0]))
+    if book and (book.get('people') or book.get('chests')):
+        away = sorted({m['field'] for m in book['maps']} - set(disc.folders[4]))
+        if away: raise ValueError('this disc does not hold the fields of the module (%s): give disc 1' % ', '.join(map(str, away)))
+        out.update(dwellers(disc, book, src))
     return out
+
+
+def dwellers(disc, book, src):
+    """The tables `people`, `talk` and `chests`: what they say and hold from the scripts of their fields (ff9_script.py, ff9_scene.py)."""
+    import ff9_scene
+    import ff9_script
+    lines, chests = {}, {}
+    def said(p):
+        """The pages of somebody: a text's first line is the speaker when the words behind it stand between quotation marks; `word`: which word of the field's list 0 is the name put in for `[word 0 of list 0]`."""
+        t = lines.setdefault(p['field'], ff9_script.texts(disc, p['field'])); out = []
+        for i in p['says']:
+            whole = t.plain(i).strip(); name, _, rest = whole.partition('\n'); speaks = rest.startswith('\u201c')
+            text = ' '.join((rest.strip('\u201c\u201d') if speaks else whole).split()); who = t.choices(0)[p['word']] if speaks and name == '[word 0 of list 0]' else name if speaks else ''
+            if '[' in who + text: raise ValueError('field %d, text %d asks for something only the game knows: %s' % (p['field'], i, whole))
+            out.append((who, text))
+        return out
+    def holds(c):
+        if c['field'] not in chests: chests[c['field']] = {q['entry']: q for q in ff9_scene.treasures(ff9_script.of(disc, ff9_scene.F.FIELDS, c['field']))}
+        q = chests[c['field']][c['entry']]; return {'mark': q['mark'], 'number': q['item'], 'count': max(1, q['count']), 'gil': q['gil']}
+    return module_people.of_recipe(book, src, said, holds)
+
+
+def songs(disc, book, folder, log=print):
+    """The table `songs`, and the songs as files of FOLDER/music: played by the game's own sound program with the chip's echo, up to the place where they come round (tools/spu_song.py). A song takes about a quarter of a minute."""
+    import ff9_sound
+    rows = []
+    for s in book['songs']:
+        log('song %d, %s ...' % (s['number'], s['name'])); made = ff9_sound.Driver(disc, True).song(s['number'])
+        rows.append({'number': s['number'], 'name': s['name'], **module_songs.keep(folder, s['file'], 44100, 2, made.samples, made.first, made.last, made.repeats)})
+    return table('songs', {'number': 'u8', 'name': 'text', **module_songs.COLUMNS}, rows, source(schema(), "the songs and waves of folder 9 of the owner's disc, played by the game's own sound program on a bench with the chip's echo; " + module_songs.SAYS))
 
 
 class Module:

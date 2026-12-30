@@ -306,6 +306,10 @@ by the ways the game's own fields have (tables `maps` and `exits`), eleven figur
 compared: 27 shows, every picture the same as before in memory, registers and picture memory). `stage_page.py`: `--shelf` (`shelf()`), the tick box (`_extras` in `show_tab.py`, `StagedShows.WINDOWS`). Tests: `test_stage_page` (the kept battle goes
 on the same; with a disc). Not run on Windows. Next: the sounds of the shows (the stages note which are asked for, and when).
 
+**Unreleased, 2026-12-30: people, chests and songs of Final Fantasy IX as a game module.** From FFSentinel `291bb43`: the recipe names `people`, `chests`, `chest_pictures` and `songs`; `tools/ff7_module.py`, which builds the modules of VII, VIII and IX,
+writes the chest's sheet (`chest_sheet`) behind the maps that have one and calls the writer's `songs`. The songs are played by the game's own sound program on the bench (`ff9_sound.Driver`, `spu.py`, `spu_song.py`: the chip with its echo, many times faster than before);
+eight take some two minutes. The whole module is built and checked with `FFRK_DATA` and `FF9_PSX_DISC` (disc 1 now; 34 tables, 2,616 rows). Next for this module: its battles.
+
 **Unreleased, 2026-12-30: people and chests in game modules.** From FFSentinel `d0f2870`: `module_people.py` (Tool Runner `ffsentinel:module-people`) is the reference rule for who stands, walks and answers on a module's maps and what a chest
 gives; the tables `people`, `talk` and `chests` have common columns (FFSentinel `docs/modules/format.md`, "People and chests"), which `pr_module.py` writes for the six Pixel Remasters and FFSeraph plays (branch `modules`, `src/neutral/people.*`) [HIGH: 30,000 steps a
 module agree person by person]. Since FFSentinel `63a66f3` the builders of I, II and III (Famicom) write them too, with rates read out of the programs; those of V (Android) and VI (Advance) write people and chests in their own columns so far. `module_songs.py` came with it, because the checker asks it. Not in it: what a story changes, scenes, choices, shops behind a counter.

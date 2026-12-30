@@ -63,7 +63,9 @@ def of_recipe(book, source):
                      'facing_to': module_check.FACINGS.index(w['facing']) if w['facing'] else 4})
     source = dict(source, **{'from': 'the recipe: which places are joined by the game\'s own fields, the squares by hand; ' + SAYS})
     places = [{'map': m['name'], 'title': m['place']} for m in book['maps']] + [{'map': '', 'title': p['place']} for p in beyond]
-    return {name: {'table': name, 'source': source, 'columns': dict(RECIPE_COLUMNS[name]), 'rows': r} for name, r in (('maps', places), ('exits', rows))}
+    songs = any('song' in m for m in book['maps'])                                      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
+    if songs: [p.update(song=m.get('song', -1)) for p, m in zip(places, [*book['maps'], *beyond])]
+    return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({'song': 'i16'} if songs and name == 'maps' else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
 
 
 class Land:
