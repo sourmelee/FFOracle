@@ -4,6 +4,7 @@
   python3 -B tools/ff9_rules.py DISC --bench [--cases 40]         rules against the program, by chance values: characters, equipment, every rule of battle
   python3 -B tools/ff9_rules.py DISC --character 0 --level 30        the values of a character of that level
   python3 -B tools/ff9_rules.py --rules                           what each rule of battle does
+  python3 -B tools/ff9_rules.py DISC --vectors FILE [--cases 40]  deeds worked out by these rules, to compare another program with (they hold numbers of the game: outside Git)
 
 A rule of battle is the number in an action's, an item's or a weapon's row (`rule`); `act` is the routine 800B44C0 of the battle program with its helpers 800B7954 to 800BF558.
 Chance is one byte B of the program's row of chance bytes; where the program wants more than a byte it sets the same byte twice, B x 257, and takes the rest of a division: so "N in 100" is not
@@ -905,6 +906,31 @@ def compare(tables, cases, seed=9, only=None, say=print):
     return bad, done
 
 
+#: what a vector says of a fighter, in this order: before the deed all of it, afterwards from `speed` to `lost_mp`, then ticks, last, items and row
+SAID = ('character', 'number', *Unit.KEYS, *Unit.WORDS, *Unit.HALVES, 'hp_max', 'mp_max', 'support', 'weapon', 'row', 'turned', 'family', 'items', 'wand', 'group', 'first_row', 'still', 'blue')
+
+
+def vectors(rules, cases, seed=11, only=None):
+    """Lines of whole numbers, one deed each, worked out by the reference rules, for a program that has them again (FFSeraph tests/neutral_ff9_blows.cpp): the rule, who, whom, command, number, spread, marks, targets; the row (aim, power, element, rate, how, statuses, mp);
+    gil, frogs, thefts, dragons, marks of the battle, surprise, clock, surge; the bag (how many, item, count ...); the chance used (how many, bytes); how many fight and each of them (SAID); then what is left: gil and each of them again."""
+    import copy
+    rng = random.Random(seed); flat = lambda v: [int(x) for q in v for x in (flat(q) if isinstance(q, (list, tuple)) else flat(q.values()) if isinstance(q, dict) else [q])]
+    for rule in only or SAME:
+        for _ in range(cases):
+            units = [someone(rng, rules, i, i < 3) for i in range(6)]; units[2].number = rng.choice([2, 3]); by, on = rng.choice(units), rng.choice(units); by.now &= ~DEAD; by.hp = by.hp or 7; units[5].now &= ~DEAD; units[5].hp = units[5].hp or 9
+            row = dict(rng.choice(rules.actions)); row['rate'] = rng.choice([row['rate'], 40, 255, 3]) or 5; row['power'] = row['power'] or 3; row['how'] = rng.choice([row['how'], 0x88, 0]); number = rng.randrange(224, 254) if rule in (62, 69, 70, 71, 72, 73, 74, 75, 76, 77) else rng.randrange(88) if rule == 42 else rng.choice([0, 0x2E] + list(JEWELS) + [0x4A])
+            if rule == 52: row['power'] = 247
+            if rule == 18: row['aim'] = row['aim'] & ~0x1FF00 | rng.choice([0x3800, 0x100])
+            d = Deed(row, rng.choice([1, 0x14, 0x1D, 0x31]), number, rng.randrange(2), rng.choice([0, 0x400, 0x200]), 1 << units.index(on)); state = dict(gil=rng.randrange(1000000), stock={247: 3, 224: 9, 225: 4, 233: 50, 254: 7}, frogs=rng.randrange(200), thefts=rng.randrange(300), dragons=rng.randrange(200), marks=rng.choice([0, 0x400, 4]), surprise=rng.random() < .3, clock=rng.choice([8, 10, 14]))
+            surge = rng.randrange(1, 20); used = []; before = [flat(getattr(u, n) for n in SAID) for u in units]; i, j = units.index(by), units.index(on)
+            def one(): used.append(rng.randrange(256) if rng.random() < .7 else rng.choice([0, 1, 9, 10, 15, 16, 17, 31, 32, 33, 63, 64, 96, 170, 171])); return used[-1]
+            B = Battle(rules, one, units, **state); B.surge = surge; B.act(rule, by, on, d)
+            out = [rule, i, j, d.command, number, d.spread, d.marks, d.targets, *(row[n] for n in ('aim', 'power', 'element', 'rate', 'how', 'statuses', 'mp')), state['gil'], state['frogs'], state['thefts'], state['dragons'], state['marks'], int(state['surprise']), state['clock'], surge,
+                   len(state['stock']), *flat(state['stock'].items()), len(used), *used, len(units), *flat(before), B.gil]
+            for u in units: p = plain(u); out += flat([[p[n] for n in (*Unit.KEYS, *Unit.WORDS, *Unit.HALVES)], u.ticks, u.last, u.items, u.row])
+            yield ' '.join(map(str, out))
+
+
 WORDS = {1: 'a blow with the weapon: strength', 2: 'a blow: strength and spirit, their mean', 3: 'a blow: strength and speed, their mean', 4: 'a blow: strength and magic, their mean', 5: 'a blow: anything up to the strength', 6: 'a blow that drains HP', 7: 'a blow whose power grows with the level', 8: 'a blow of a monster',
          9: 'magic', 10: 'a cure by magic', 11: 'brings statuses', 12: 'takes statuses away', 13: 'brings back to life: most HP x (spirit + power) in 100', 14: 'kills', 15: 'drains MP: a quarter of a spell', 16: 'drains HP', 17: 'a share of the most HP', 18: 'magic past the guard, of any strength up to magic and level',
          19: 'a skill: weapon x power / 10', 20: 'a skill against the magic guard', 21: 'magic; past the guard and stronger on somebody of the same level', 22: 'kills whose level can be divided by the rate', 23: 'magic on whose level can be divided by the rate', 24: 'lowers both guards of whose level can be divided', 25: 'kills, or leaves few HP; never misses',
@@ -918,13 +944,16 @@ WORDS = {1: 'a blow with the weapon: strength', 2: 'a blow: strength and spirit,
 
 
 def main():
-    A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc', nargs='?'); A.add_argument('--bench', action='store_true'); A.add_argument('--cases', type=int, default=40); A.add_argument('--character', type=int); A.add_argument('--level', type=int, default=1); A.add_argument('--rules', action='store_true')
+    A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument('disc', nargs='?'); A.add_argument('--bench', action='store_true'); A.add_argument('--cases', type=int, default=40); A.add_argument('--character', type=int); A.add_argument('--level', type=int, default=1); A.add_argument('--rules', action='store_true'); A.add_argument('--vectors', metavar='FILE', help='with --cases: deeds worked out by these rules, for another program that has them')
     a = A.parse_args()
     if a.rules:
         for n, w in WORDS.items(): print('%3d  %s' % (n, w))
     if not a.disc: return
     t = Q.Tables(X.Disc(a.disc))
     if a.bench: bad, done = compare(t, a.cases); print('\n'.join('%s: %s' % q for q in bad.items()) or 'ok: %d cases, %d rules of battle, levels, spoils and learning as in the program' % (done, len(SAME))); return bool(bad)
+    if a.vectors:
+        with open(a.vectors, 'w') as f: n = sum(1 for line in vectors(Rules(t), a.cases) if f.write(line + '\n'))
+        print('%d deeds' % n); return
     if a.character is not None:
         R = Rules(t); m = Character(); m.looks = a.character << 12; m.worn = list(t.row('worn_at_first', a.character)['worn']); R.level(m, a.level, True)
         print('%s, level %d: HP %d, MP %d, stones %d; speed %d, strength %d, magic %d, spirit %d; defence %d, evade %d, magic defence %d, magic evade %d; wears %s' % (t.character(WHO[a.character]), a.level, m.hp_max, m.mp_max, m.stones_max, *m.values, ', '.join(map(t.item, m.worn))))

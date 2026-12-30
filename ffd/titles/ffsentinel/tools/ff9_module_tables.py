@@ -21,24 +21,27 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ff7_module_tables as V
+import ff9_encounters
+import ff9_module_battles as B
 import ff9_psx as X
 import ff9_rules as R
 import ff9_tables as Q
 import ff9_use as U
+import module_fights
 import module_people
 import module_songs
 import module_ways
 
 GAME = 'Final Fantasy IX'
 #: the tables taken as they are, and what reads them
-TABLES = {'levels': 'ff9-levels', 'experience': 'ff9-levels', 'items': 'ff9-equipment, ff9-abilities, ff9-use, ff9-shops', 'effects': 'ff9-use', 'weapons': 'ff9-equipment', 'defences': 'ff9-equipment', 'bonuses': 'ff9-equipment',
-          'ability_points': 'ff9-abilities', 'support': 'ff9-abilities', 'actions': 'ff9-abilities, ff9-use', 'statuses': 'the battle, not built yet', 'status_sets': 'ff9-equipment', 'commands': 'ff9-abilities',
-          'command_lists': 'ff9-abilities', 'command_sets': 'ff9-abilities', 'trance_sets': 'Trance, not built yet', 'key_items': 'the story, not built yet', 'shops': 'ff9-shops', 'synthesis': 'ff9-shops'}
+TABLES = {'levels': 'ff9-levels', 'experience': 'ff9-levels', 'items': 'ff9-equipment, ff9-abilities, ff9-use, ff9-shops', 'effects': 'ff9-use, ff9-battle', 'weapons': 'ff9-equipment, ff9-battle', 'defences': 'ff9-equipment', 'bonuses': 'ff9-equipment',
+          'ability_points': 'ff9-abilities', 'support': 'ff9-abilities', 'actions': 'ff9-abilities, ff9-use, ff9-battle', 'statuses': 'ff9-battle', 'status_sets': 'ff9-equipment, ff9-battle', 'commands': 'ff9-abilities, ff9-battle',
+          'command_lists': 'ff9-abilities, ff9-battle', 'command_sets': 'ff9-abilities, ff9-battle', 'trance_sets': 'ff9-battle', 'key_items': 'the story, not built yet', 'shops': 'ff9-shops', 'synthesis': 'ff9-shops'}
 #: the twelve who can come along, in the order of their base values (80033964). `worn_by` is the bit of the items they may wear (801F8950 in 0/51), `learns` who gathers points of abilities (80034A30).
 CHARACTERS = {'name': 'text', **{n: 'u8' for n in ('speed', 'strength', 'magic', 'spirit', 'stones', 'unknown5')}, 'worn_by': 'u16', 'learns': 'u8'}
 #: how each joins: `set` is the set of commands (whose abilities are the 48 rows of `ability_points` from 48 x set on), `kind` the byte at 0Ah of the record, `worn` items (255 nothing), `average` 1 for
-#: who joins at the average level of the others even if that is below their own (Eiko: 800333B0)
-STARTING = {'set': 'u8', 'kind': 'u8', 'level': 'u8', 'worn': 'list:u8', 'average': 'u8'}
+#: who joins at the average level of the others even if that is below their own (Eiko: 800333B0), `row` 1 in front, 0 behind (bit 9 of their word at 34h; guests stand in front [LOW])
+STARTING = {'set': 'u8', 'kind': 'u8', 'level': 'u8', 'worn': 'list:u8', 'average': 'u8', 'row': 'u8'}
 SETS = 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14                                                             # the first set of each: 80033964 the other way round
 NEW_GAME = {'gil': 'u32', 'eidolons_cost_more': 'u8'}
 #: a row for each number a script opens a shop with: below 32 a row of `shops`, from there on the bit of `synthesis.shops`; what it is and where, both empty where nothing opens it (the recipe's `shops`)
@@ -96,20 +99,23 @@ def tables(disc, book=None, more=1):
     out['items']['rows'][255].update(name='', help='')                                                   # no item: the number of an empty place
     base = t.rows('base')
     out['characters'] = table('characters', CHARACTERS, [{'name': start.names[i], **base[i], 'worn_by': 0x800 >> i, 'learns': int(i < 8)} for i in range(12)], src)
-    out['starting_characters'] = table('starting_characters', STARTING, [{'set': s, 'kind': start.kinds[i], 'level': 1, 'worn': list(start.worn[i]), 'average': int(i == 6)} for i, s in enumerate(SETS)], src)
+    rows = {R.WHO[w >> 12 & 31]: w >> 9 & 1 for w in start.looks}
+    out['starting_characters'] = table('starting_characters', STARTING, [{'set': s, 'kind': start.kinds[i], 'level': 1, 'worn': list(start.worn[i]), 'average': int(i == 6), 'row': rows.get(i, 1)} for i, s in enumerate(SETS)], src)
     out.update(neutral(out, src, start.gil, more))
+    battles = dict(src, **{'from': 'the battles of the owner\'s disc (folder 5), by tools/ff9_module_battles.py'}); out.update({n: table(n, B.PLAN[n][0], rows, battles) for n, rows in B.rows(disc).items()})
     if book and book.get('shops'): out['shop_names'] = shop_names({q['shop']: q for q in book['shops']}, dict(src, **{'from': 'the recipe: names and places by hand, which script opens which by tools/ff9_shops.py --places'}))
     if book and book.get('ways'): out.update(module_ways.of_recipe(book, book['module']['sources'][0]))
-    if book and (book.get('people') or book.get('chests')):
+    if book and book.get('maps'):
         away = sorted({m['field'] for m in book['maps']} - set(disc.folders[4]))
         if away: raise ValueError('this disc does not hold the fields of the module (%s): give disc 1' % ', '.join(map(str, away)))
+        out['encounters'] = table('encounters', ff9_encounters.COLUMNS, ff9_encounters.rows_of(disc, book), dict(src, **{'from': "the scripts of the fields of the owner's disc and the main program (tools/ff9_encounters.py)"}))
         out.update(dwellers(disc, book, src))
     for t in out.values(): t['rows'] = [{k: v.translate(PLAIN) if isinstance(v, str) else v for k, v in r.items()} for r in t['rows']]
     return out
 
 
 def dwellers(disc, book, src):
-    """The tables `people`, `talk` and `chests`: what they say and hold from the scripts of their fields (ff9_script.py, ff9_scene.py)."""
+    """The tables `people`, `talk`, `chests` and `fights`: what they say and hold from the scripts of their fields (ff9_script.py, ff9_scene.py)."""
     import ff9_scene
     import ff9_script
     lines, chests = {}, {}
@@ -125,7 +131,8 @@ def dwellers(disc, book, src):
     def holds(c):
         if c['field'] not in chests: chests[c['field']] = {q['entry']: q for q in ff9_scene.treasures(ff9_script.of(disc, ff9_scene.F.FIELDS, c['field']))}
         q = chests[c['field']][c['entry']]; return {'mark': q['mark'], 'number': q['item'], 'count': max(1, q['count']), 'gil': q['gil']}
-    return module_people.of_recipe(book, src, said, holds)
+    talk = module_people.Talk(); fights = module_fights.of_recipe(book, src, lambda lines: said({'field': lines['field'], 'says': lines['texts'], 'word': lines.get('word', 0)}), talk)
+    return {'fights': fights, **module_people.of_recipe(book, src, said, holds, talk)}
 
 
 def songs(disc, book, folder, log=print):
@@ -256,21 +263,31 @@ def made_up(seed=1):
         it.update(worn_by=r.randrange(1, 4096) if i < 236 else 0, bonus=r.randrange(len(rows('bonuses'))), teaches=[a if r.random() < .8 else 0 for a in taught], kind=U.PLACES[place] if i < 224 else 8 if i < 236 else 5 if i < 252 else 4)
     rows('items')[255].update(name='', help='', kind=0)
     for w in rows('weapons'): w.update(statuses=r.randrange(64), element=r.choice([0, 0, 1 << r.randrange(8)]))
+    e = random.Random(seed + 92)                                                                         # what battles go by, with chance of its own: weapons that strike, and nothing that ends or prevents a fall
+    for w in rows('weapons'): w.update(rule=e.choice([1, 1, 2, 3, 4]), power=e.randrange(8, 60), rate=e.randrange(5, 40), marks=e.choice([5, 7, 10, 24]))
+    for i, q in enumerate(rows('statuses')): q.update(every=e.randrange(5, 40), lasts=e.randrange(20, 400), ends=e.randrange(1 << 16) & ~(0x100 | 1 << i) if i in (0, 8, 14) else 1 << e.randrange(9, 32) & ~(1 << i), prevents=0xFFFFFFFF if i == 0 else 1 << e.randrange(10, 32))
     for i, e in enumerate(rows('effects')): e.update(rule=(69, 70, 71, 72, 73, 62, 76)[i % 7], power=r.randrange(1, 60), aim=0x30 | (0x121 if i == 27 else r.randrange(1, 0x100)) << 8, statuses=r.randrange(1 << 16))
     for i, a in enumerate(rows('actions')):
         a.update(rule=r.choice([10, 10, 13, 12]), power=r.randrange(1, 60), aim=r.choice([0, 3, 4, 8]) | r.randrange(0x200) << 8, statuses=r.randrange(8), mp=r.randrange(1, 30), use=r.choice([0, 1, 1, 5, 4]))
     for i, c in enumerate(rows('commands')): c.update(kind=1 if i >= 20 else 0, many=r.randrange(2, 9) if i >= 20 else 0, first=(i - 20) * 6 if i >= 20 else i)
+    for i in range(16): rows('actions')[i]['mp'] = 0                                                      # what the commands that stand for one action do: a blow costs nothing
     for i, c in enumerate(rows('command_lists')): c['action'] = r.choice([a for a in lists[r.randrange(8)] if a < 192])
     for i, c in enumerate(rows('command_sets')): c['commands'] = [r.randrange(8, 20), r.randrange(20, 48)]
+    for i in range(8):                                                                                   # the first eight have a command whose list is of what they learn themselves
+        own = [a for a in lists[i] if a < 192]; rows('command_sets')[i]['commands'][1] = 20 + i
+        for k in range(rows('commands')[20 + i]['many']): rows('command_lists')[i * 6 + k]['action'] = own[(5 * k + i) % len(own)]
     out['characters'] = table('characters', CHARACTERS, [{'name': 'Made-up character %d' % i, 'speed': r.randrange(8, 25), 'strength': r.randrange(10, 26), 'magic': r.randrange(10, 26), 'spirit': r.randrange(10, 26), 'stones': r.randrange(5, 20), 'unknown5': 0, 'worn_by': 0x800 >> i, 'learns': int(i < 8)} for i in range(12)], src)
     worn = lambda i, p: r.choice([k for k in range(224) if rows('items')[k]['kind'] & U.PLACES[p] and rows('items')[k]['worn_by'] & 0x800 >> i] or [255])
-    out['starting_characters'] = table('starting_characters', STARTING, [{'set': s_, 'kind': 5 if i < 8 else 0x15, 'level': r.randrange(1, 9), 'worn': [worn(i, p) if p == 0 or r.random() < .7 else 255 for p in range(5)], 'average': int(i == 6)} for i, s_ in enumerate(SETS)], src)
+    out['starting_characters'] = table('starting_characters', STARTING, [{'set': s_, 'kind': 5 if i < 8 else 0x15, 'level': r.randrange(1, 9), 'worn': [worn(i, p) if p == 0 or r.random() < .7 else 255 for p in range(5)], 'average': int(i == 6), 'row': int(i % 3 != 1)} for i, s_ in enumerate(SETS)], src)
     out.update(neutral(out, src, 1234, 1)); out['starting_bag']['rows'] = [{'slot': 0, 'number': 236, 'count': 3}, {'slot': 1, 'number': 3, 'count': 1}, {'slot': 3, 'number': 240, 'count': 2}]
     q = random.Random(seed + 60)                                                                         # shops: a few things each, one with all 32 and no end, one empty; what is made takes two things, sometimes the same twice, once only one
     for i, row in enumerate(rows('shops')): many = 32 if i == 9 else 0 if i == 23 else q.randrange(2, 12); row['sells'] = ([*q.sample(range(255), many), 255, *[0] * 32])[:32]
     for i, row in enumerate(rows('synthesis')): a, b, c = q.sample(range(255), 3); row.update({'price': q.randrange(1, 9000), 'from': [a, a if i % 7 == 1 else 255 if i == 5 else b], 'makes': c, 'shops': q.randrange(1, 128)})
     for row in rows('items'): row['price'] = q.choice([1, 2, 5]) * q.randrange(1, 400)
     rows('items')[7]['price'] = 0; out['shop_names'] = shop_names({i: {'name': 'Made-up %s' % ('shop' if i < 32 else 'smithy'), 'place': 'Nowhere, number %d' % i} for i in range(SHOPS) if i not in (23, 39)}, src)
+    out.update({n: table(n, B.PLAN[n][0], rows, src) for n, rows in B.made_up(random.Random(seed + 90)).items()})
+    out['maps'] = table('maps', {'map': 'text', 'title': 'text'}, [{'map': 'room', 'title': ''}], src)     # the example's only map
+    out['encounters'] = table('encounters', ff9_encounters.COLUMNS, ff9_encounters.made_up_rows(random.Random(seed + 91), 1, 3), src)
     out['look'] = made_up_look()[0]; out['menu_sounds'] = dict(V.made_up_sounds()[0], source=src); return out
 
 

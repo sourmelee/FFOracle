@@ -239,7 +239,7 @@ class ModuleTests(Kept):
     def test_the_whole_module_of_ix_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder("ff9"), self.folder / "modules" / "ff9", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF9_PSX_DISC"])
-        self.assertIn("34 tables, 2616 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("43 tables, 6657 rows. Nothing wrong found", "\n".join(said))
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window-1.png", "window-fill-1.png", "window-fill.png", "window.png"])    # two looks: the grey windows and the blue
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])
 
@@ -283,7 +283,11 @@ class ModuleTests(Kept):
         self.assertEqual((len(there["people"]["rows"]), len(there["chests"]["rows"]), len({c["mark"] for c in there["chests"]["rows"]})), (5, 10, 10))
         self.assertEqual({(len(book["maps"][c["map"]]["sheets"]) * 256 + 1, 1) for c in there["chests"]["rows"]}, {(c["closed"], c["opened"] - c["closed"]) for c in there["chests"]["rows"]})
         self.chest_of(builder, book["chest_pictures"])
-        for name in ("people", "chests", "chest_pictures", "songs"):                                # those of the real places; the made-up room has none
+        fights = ffsentinel.tool("module_fights").of_recipe(book, {"game": "x"}, lambda lines: [("", "made up")], ffsentinel.tool("module_people").Talk())    # the battles that wait
+        self.assertEqual([(f["battle"], f["needs"], f["asked"]) for f in fights["rows"]], [(302, -1, 0), (301, 302, 0), (303, -1, 0), (21, -1, 0), (6, -1, 1)])
+        self.assertEqual({m.get("won_song") for m in book["maps"]}, {5})
+        self.assertTrue(all(p["from"].get("figure") in {None, *(f["name"] for f in book["figures"])} for p in book["monsters"]["pictures"]))
+        for name in ("people", "chests", "chest_pictures", "songs", "fights", "monsters", "backdrops"):     # those of the real places; the made-up room has none
             book.pop(name)
         content, _squares, drawn = maps()
         game = data.FfrkGame(data.open_files(self.write("maps", content)))
@@ -330,8 +334,8 @@ class ModuleTests(Kept):
         book["figures"] = [{"name": "walker", "from": {"dump": "Record Keeper", "hero": 107001}}]
         book["characters"] = [{"name": made_up["characters"]["rows"][0]["name"], "figure": "walker"}]
         book["module"]["start"] = {"party": [0], "map": "room"}
-        met = made_up["monsters"]["rows"][1]["name"].strip()
-        book["monsters"]["pictures"] = [{"name": "met", "from": {"dump": "Record Keeper", "monster": 107099}, "of": [met], "label": "LOW"}]
+        met, other = (made_up["monsters"]["rows"][n]["name"].strip() for n in (1, 2))
+        book["monsters"]["pictures"] = [{"name": "met", "from": {"dump": "Record Keeper", "monster": 107099}, "of": [met], "label": "LOW"}, {"name": "turned", "from": {"figure": "walker"}, "of": [other], "label": "LOW"}]
         book["backdrops"]["pictures"] = [{"name": "floor", "from": {"dump": "Record Keeper", "ground": 10001}, "grounds": [0, 3], "label": "LOW", "why": "made up"}]
         out = self.folder / "modules" / "ff7"
         said = []
@@ -345,13 +349,15 @@ class ModuleTests(Kept):
         self.assertIn("start.map=room", (out / "ffseraph-game.txt").read_text(encoding="utf-8"))
         rows = {name: json.loads((out / "tables" / f"{name}.json").read_text(encoding="utf-8"))["rows"] for name in ("monster_pictures", "backdrops")}
         self.assertEqual(rows["backdrops"], [{"ground": 0, "picture": "floor"}, {"ground": 3, "picture": "floor"}])
-        self.assertEqual({(made_up["monsters"]["rows"][r["monster"]]["name"].strip(), r["picture"]) for r in rows["monster_pictures"]}, {(met, "met")})
+        self.assertEqual({(made_up["monsters"]["rows"][r["monster"]]["name"].strip(), r["picture"]) for r in rows["monster_pictures"]}, {(met, "met"), (other, "turned")})
         met = Image.open(out / "monsters" / "met.png")                                             # every dot twice, as the figures are
         self.assertEqual(met.tobytes(), met.resize((met.width // 2, met.height // 2), Image.NEAREST).resize(met.size, Image.NEAREST).tobytes())
         self.assertEqual((Image.open(out / "backdrops" / "floor.png").size, Image.open(out / "backdrops" / "floor.png").mode), ((320, 480), "RGB"))
         figure = Image.open(out / "figures" / "walker.png").convert("RGBA")
         self.assertEqual(figure.size, (256, 512))                                                 # laid out as Dimensions lays out a member's own sheet
         cell = lambda column, row: figure.crop((1 + column * 50, 1 + row * 50, 49 + column * 50, 49 + row * 50))
+        stands = cell(0, 2); turned = Image.open(out / "monsters" / "turned.png")                 # one of the party on the other side: as it stands, looking the other way
+        self.assertEqual(turned.transpose(Image.FLIP_LEFT_RIGHT).tobytes(), stands.crop(stands.getbbox()).tobytes())
         for row in range(3):
             self.assertEqual(len({cell(column, row).tobytes() for column in range(3)}), 3, row)     # down, up, left: no pose twice in a walk
         ours, _notes = port.sheet(game, 107001, "field")                                            # and the poses are the port's, every dot twice

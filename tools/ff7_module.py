@@ -71,7 +71,7 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
         lines.append(f"  figures/{f['name']}.png: " + (f"hero {f['from']['hero']} of the dump" if "hero" in f["from"] else f"figure {f['from']['figure']} of the dump's theatre"))
     for what, of in (("monsters", "of"), ("backdrops", "grounds")):
         for p in book.get(what, {}).get("pictures", ()):
-            lines.append(f"  {what}/{p['name']}.png: {'monster' if what == 'monsters' else 'ground'} {p['from'].get('monster', p['from'].get('ground'))} of the dump for {', '.join(map(str, p[of]))} [{p['label']}]")
+            lines.append(f"  {what}/{p['name']}.png: {f"the figure {p['from']['figure']}" if 'figure' in p['from'] else f"{'monster' if what == 'monsters' else 'ground'} {p['from'].get('monster', p['from'].get('ground'))} of the dump"} for {', '.join(map(str, p[of]))} [{p['label']}]")
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
     lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool(tables).plan(ffsentinel.load_json(schema)).splitlines()]
@@ -165,6 +165,11 @@ def battle_pictures(game, book: dict, out: Path, made: dict, table, notes: list)
             of = [n for name in p["of"] for n in own.get(name, ())]
             if not of:
                 notes.append(f"{p['name']}: the game has nobody named {' or '.join(p['of'])}")
+                continue
+            if p["from"].get("figure"):                       # one of the party's own, who stands on the other side for once: as it stands, turned round
+                sheet = Image.open(out / "figures" / f"{p['from']['figure']}.png").convert("RGBA").crop((1, 101, 49, 149))
+                sheet.crop(sheet.getbbox()).transpose(Image.FLIP_LEFT_RIGHT).save(out / "monsters" / f"{p['name']}.png")
+                rows += [{"monster": n, "picture": p["name"]} for n in of]
                 continue
             number, part = int(p["from"]["monster"]), p["from"].get("part")
             files = [s.files[0] for s in S.sheets(game) if s.kind == S.MONSTERS and s.number == number and (part is None or s.part == part)]

@@ -78,11 +78,12 @@ def main():
     except M.Wrong as e: print('Wrong:', e); return 1
     maps = [r.get('title') or r['map'] for r in tables['maps']['rows']] if 'maps' in tables else []; monsters = [r['name'] for r in tables['monsters']['rows']] if 'monsters' in tables else []
     def who(n):
-        row = tables['battles']['rows'][n] if 'battles' in tables else {}; names = [monsters[m] if m < len(monsters) else str(m) for m in row.get('monsters', [])]
+        row = tables['battles']['rows'][n] if 'battles' in tables else {}; names = [monsters[m] if m < len(monsters) else str(m) for m in row.get('monsters') or row.get('kinds') or []]
         return '%d (%s)' % (n, ', '.join('%s%s' % (k, ' x %d' % names.count(k) if names.count(k) > 1 else '') for k in dict.fromkeys(names)))
+    shares = lambda r: r['weights'] if 'weights' in r else [b - a for a, b in zip([0, *r['upto']], [*r['upto'], 256])]                     # of VII in 64, of IX in 256
     for r in tables.get('fights', {'rows': []})['rows']: r = full(r); print(f"waits: {maps[r['map']]}, {r['x']},{r['y']} ({r['wide']} x {r['high']}){', asked' if r['asked'] else ''}{', once %d is won' % r['needs'] if r['needs'] >= 0 else ''}: battle {who(r['battle'])}, mark {r['mark']}")
     for r in tables.get('encounters', {'rows': []})['rows']:
-        if 'battles' in r: print(f"by chance: {maps[r['map']]}{' at %d,%d (%d x %d)' % (r['x'], r['y'], r['wide'], r['high']) if r['wide'] else ''}{', the second table' if r['second'] else ''}: " + '; '.join('%s: %d' % (who(b), w) for b, w in zip(r['battles'], r['weights']) if w))
+        if 'battles' in r: print(f"by chance: {maps[r['map']]}{' at %d,%d (%d x %d)' % (r['x'], r['y'], r['wide'], r['high']) if r['wide'] else ''}{', the second table' if r.get('second') else ''}{', rate %d' % r['rate'] if 'rate' in r else ''}: " + '; '.join('%s: %d' % (who(b), w) for b, w in zip(r['battles'], shares(r)) if w))
     return 0
 
 

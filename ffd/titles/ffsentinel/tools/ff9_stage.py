@@ -142,11 +142,7 @@ class Stage(Console):
         """As the menu gives it: 800B1250(place of the order, command, number, targets, 1 = several); an opponent's by 800B1520, as his script asks for it."""
         m = self.m; f = self.fighters(); a = f[user]; mark = lambda i: m._get(f[i] + 0xB0, 2); at = sum(mark(i) for i in targets)
         if command == 0x2F: self.inside(0x800B1520, mark(user), at, 0x2F, number); return
-        m._put(a + 0xB3, 1, 1); m._put(a + 0xCF, 1, 0); self._five(0x800B1250, m._get(a + 4, 4), command, number, at, int(len(targets) > 1))
-
-    def _five(self, address, *a):
-        """A call with a fifth value, which stands on the stack."""
-        m = self.m; m._put((m.r[29] - 0x100 & M) + 16, 4, a[4]); return self.inside(address, *a[:4])
+        m._put(a + 0xB3, 1, 1); m._put(a + 0xCF, 1, 0); self.inside(0x800B1250, m._get(a + 4, 4), command, number, at, int(len(targets) > 1))
 
     def first(self, command): """The action of a command that has no list."""; return Q.Tables(self.disc).row('commands', command)['first']
 

@@ -35,6 +35,7 @@
    "battle": "ff9-battle",
    "limits": "ff9-trance",
    "monsters": "ff9-ai",
+   "encounters": "ff9-encounters",
    "menus": [
     "items",
     "abilities",
@@ -64,6 +65,9 @@
    "place": "Evil Forest, Spring",
    "field": 253,
    "song": 4,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109004
@@ -113,6 +117,9 @@
    "place": "Evil Forest, Trail",
    "field": 250,
    "song": 4,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109002
@@ -162,6 +169,9 @@
    "place": "Evil Forest, Trail",
    "field": 251,
    "song": 4,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109003
@@ -211,6 +221,9 @@
    "place": "Evil Forest, Trail",
    "field": 256,
    "song": 4,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109005
@@ -260,6 +273,9 @@
    "place": "Evil Forest, Nest",
    "field": 257,
    "song": 35,
+   "battle_song": 35,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109006
@@ -308,6 +324,9 @@
    "place": "Ice Cavern, Ice Path",
    "field": 301,
    "song": 60,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109007
@@ -364,6 +383,9 @@
    "place": "Ice Cavern, Ice Path",
    "field": 302,
    "song": 60,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109008
@@ -411,6 +433,9 @@
    "place": "Ice Cavern, Ice Path",
    "field": 304,
    "song": 60,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109009
@@ -468,6 +493,9 @@
    "place": "Dali, Entrance",
    "field": 404,
    "song": 30,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109010
@@ -516,6 +544,9 @@
    "place": "Dali, Production Area",
    "field": 403,
    "song": 30,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109012
@@ -564,6 +595,9 @@
    "place": "Dali, Underground",
    "field": 405,
    "song": 30,
+   "battle_song": 0,
+   "won_song": 5,
+   "lost_song": 6,
    "from": {
     "dump": "Record Keeper",
     "map": 109011
@@ -960,7 +994,7 @@
   {"shop": 38, "name": "Synthesis", "place": "Black Mage Village, later", "fields": [3054]},
   {"shop": 39, "name": "Synthesis", "place": "Memoria", "fields": [2914]}
  ],
- "songs_about": "Which song plays where is the word of the fields' scripts (data/ff9_fields.json, songs) and of their lists of what is wanted next (tools/ff9_psx.py, needs) [HIGH]. The disc names no song: the names say where one hears it. The songs are played by the game's own sound program with the chip's echo and written up to the place where they come round (tools/ff9_sound.py, tools/spu_song.py).",
+ "songs_about": "`battle_song`: every battle by chance in these fields asks for song 0; the one in the nest asks for the song that plays there, 35, which goes on (the lists of kind 14h of folder 5). `won_song`: song 5, `lost_song`: song 6, both asked for by every battle. Which song plays where is the word of the fields' scripts (data/ff9_fields.json, songs) and of their lists of what is wanted next (tools/ff9_psx.py, needs) [HIGH]. The disc names no song: the names say where one hears it. The songs are played by the game's own sound program with the chip's echo and written up to the place where they come round (tools/ff9_sound.py, tools/spu_song.py).",
  "songs": [
   {"number": 0, "name": "Battle", "file": "battle", "why": "the song that every battle by chance in these fields asks for (the fields' lists of what is wanted next, kind 14h: a battle, song 0)"},
   {"number": 4, "name": "Evil Forest", "file": "evil-forest", "why": "fields 250 to 256 begin it"},
@@ -970,6 +1004,14 @@
   {"number": 35, "name": "Evil Forest, the nest", "file": "evil-forest-nest", "why": "field 257 begins it; its battle 303 goes on with it"},
   {"number": 52, "name": "Evil Forest, the way out", "file": "evil-forest-way-out", "why": "fields 257 to 260 begin it once the battle in the nest is won"},
   {"number": 60, "name": "Ice Cavern", "file": "ice-cavern", "why": "field 300, the door of the cavern, begins it; the paths behind it name no song, so it goes on [HIGH]"}
+ ],
+ "fights_about": "Battles that wait at a place (docs/modules/format.md, \"Battles on the maps\"): the ones the scripts of the fields begin (tools/ff9_script.py DISC --field N). There they belong to scenes, which the module does not play: where they wait on a map is chosen by hand.",
+ "fights": [
+  {"map": "evil-forest-trail-251", "at": [6, 10, 6, 1], "battle": 302, "mark": 302, "label": "HIGH the battle; LOW where", "why": "the first cage: the field's scene begins it (script of 251, 0B90); here it waits across the path as one comes down from the spring"},
+  {"map": "evil-forest-trail-251", "at": [6, 15, 8, 1], "battle": 301, "mark": 301, "needs": 302, "label": "HIGH the battle; LOW where", "why": "the second cage: the same scene goes on into it (script of 251, 0CD9); here it waits farther down"},
+  {"map": "evil-forest-nest", "at": [5, 14, 11, 1], "battle": 303, "mark": 303, "label": "HIGH the battle; MEDIUM where", "why": "who lives in the nest: the field's scene begins it before the roots (script of 257, 06B9)"},
+  {"map": "ice-cavern-path-304", "at": [12, 6, 2, 1], "battle": 21, "mark": 21, "label": "HIGH the battle; LOW where", "why": "the field 308, which the scripts begin it in, lies on the road behind this way out; the dump has no map of it"},
+  {"map": "dali-production-area", "at": [8, 8, 1, 1], "battle": 6, "mark": 6, "asked": 1, "label": "HIGH the battle; MEDIUM where", "why": "who sits in the barrel: it is opened when one asks (script of 403, 1E7D to 1F1D)"}
  ],
  "people_about": "Who stands on the maps when one may walk about there, by the scripts of the fields (tools/ff9_scene.py --list FIELD); `says`: texts of the field by number, `word`: which word of its list 0 is the speaker's name. The squares are set by hand beside the game's picture with the figures in it. Who only comes on in a scene is not here.",
  "people": [
@@ -1091,6 +1133,32 @@
   "poses": "FFOracle ffd/titles/ffrk/port.py, FIELD, as for the module ff7",
   "without_turning": "Quina, Eiko and Amarant have no figure in Record Keeper that shows its face or its back [HIGH: looked for in the dump]: their sheets show the side in every direction.",
   "size": "Record Keeper's cell of 24 x 24 dots, twice the size, dot for dot"
+ },
+ "monsters": {
+  "about": "Pictures of monsters by the name the disc gives them (every row of that name), chosen by eye (2026-12-30) [MEDIUM]. Whoever is not here is shown as a plain shape with the name: the dump has no Goblin, Flan, Cave Imp, Wyerd, Vice and Skeleton of this game.",
+  "scale": 2,
+  "pictures": [
+   {"name": "fang", "from": {"dump": "Record Keeper", "monster": 109012}, "of": ["Fang"], "label": "MEDIUM", "why": "the wolf"},
+   {"name": "dendrobium", "from": {"dump": "Record Keeper", "monster": 109018}, "of": ["Dendrobium"], "label": "MEDIUM", "why": "the flower that flies"},
+   {"name": "ghost", "from": {"dump": "Record Keeper", "monster": 109026}, "of": ["Ghost"], "label": "MEDIUM", "why": "the blue cloak without a body"},
+   {"name": "prison-cage", "from": {"dump": "Record Keeper", "monster": 209065}, "of": ["Prison Cage"], "label": "MEDIUM", "why": "a cage of roots with two arms; the dump also has it as 309080, beside the next"},
+   {"name": "plant-brain", "from": {"dump": "Record Keeper", "monster": 309081}, "of": ["Plant Brain"], "label": "MEDIUM", "why": "the red flower on its roots"},
+   {"name": "garnet-other-side", "from": {"figure": "garnet"}, "of": ["Garnet"], "label": "HIGH", "why": "she sits in the cage in battle 302"},
+   {"name": "vivi-other-side", "from": {"figure": "vivi"}, "of": ["Vivi"], "label": "HIGH", "why": "he sits in the cage in battle 301"},
+   {"name": "steiner-other-side", "from": {"figure": "steiner"}, "of": ["Steiner"], "label": "HIGH", "why": "whom one fights in the castle (334 to 337)"},
+   {"name": "black-waltz-1", "from": {"dump": "Record Keeper", "monster": 209002, "part": "209002_1"}, "of": ["Black Waltz 1"], "label": "MEDIUM", "why": "the first of the two of that number: the winged mage"},
+   {"name": "sealion", "from": {"dump": "Record Keeper", "monster": 209002, "part": "209002_2"}, "of": ["Sealion"], "label": "MEDIUM", "why": "the second of the two of that number: the beast of ice"},
+   {"name": "black-waltz-3", "from": {"dump": "Record Keeper", "monster": 209004}, "of": ["Black Waltz 3"], "label": "MEDIUM", "why": "the dump calls it a Black Waltz"}
+  ]
+ },
+ "backdrops": {
+  "about": "Grounds of battle of the dump for the places battles are fought at (battles.ground), chosen by eye (2026-12-30): the dump does not say of a ground which game it belongs to. The others get a plain floor.",
+  "pictures": [
+   {"name": "evil-forest", "from": {"dump": "Record Keeper", "ground": 10883}, "grounds": [26, 28, 29], "label": "MEDIUM", "why": "a violet wood with roots that hang in, and pools on its floor"},
+   {"name": "nest", "from": {"dump": "Record Keeper", "ground": 10192}, "grounds": [27], "label": "MEDIUM", "why": "a floor of roots, as in the nest; the dump also has it brighter (10076)"},
+   {"name": "ice-cavern", "from": {"dump": "Record Keeper", "ground": 10050}, "grounds": [50, 51, 52, 53], "label": "MEDIUM", "why": "blue ice with icicles above it"},
+   {"name": "dali-underground", "from": {"dump": "Record Keeper", "ground": 10638}, "grounds": [75, 76], "label": "LOW", "why": "a cave of brown rock"}
+  ]
  },
  "look": {
   "about": "Final Fantasy IX's own look of the menus: its framed window (style 2 of 8002CD4C) in both colours of the game's config, painted by the game's own routine, and its hand (small picture 1). corner, tile and inset are measured on that picture; the inks are a list of the letters' colours and a colour in it: white, yellow, grey, and the dark under every letter; which of them a heading wears is chosen here.",

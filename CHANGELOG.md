@@ -20,6 +20,10 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy IX as a game module: battles.** The module `ff9` now has the 337 battles of the first disc with their monsters, attacks, scripts and lines. On its eleven places they come by chance as the fields' own scripts say, and five wait: the two cages and Plant Brain in the
+  Evil Forest, Sealion with the first Black Waltz at the end of the Ice Cavern, and whoever sits in the barrel under Dali. Trance, eidolons, Sword Magic, stealing and learning by eating work; monsters follow their own scripts. The songs of battles and of a victory are played, and
+  the dump's pictures of eight monsters and four places are shown; Goblin, Flan and a few others have none there and are plain shapes with their names. 43 tables with 6,657 rows. **Build the module `ff9` again** to get them; it needs a program of FFSeraph's branch `modules` of 30
+  December (`5a44fe09`) or later. A recipe may show one of the party's own figures on the other side (`"from": {"figure": ...}`). FFSentinel `67d0137`.
 - **All maps of Final Fantasy Dimensions in its game module.** `ffd` (Tool Runner, *Versions and modules*; `tools/ffd_module.py`) had 1,192 maps without anybody on them; now it has all 1,655 that have tiles, with their doors (4,408), people and things (7,913) and what they say, chests (1,180) and
   songs (44, with the chiptune versions). In FFSeraph's module program one leaves the house in Lux, walks through the town onto the world and on, over 85 maps on foot; the other chapters wait for the story's scenes. World maps go round at their edges, bridges are crossed above and below, tiles move, and
   pictures lie behind the airships. What people say is what they say in a new game of their chapter. **Build the module `ffd` again** to get it; it needs a program of FFSeraph's branch `modules` from `65e033b` on. New option `--no-music` leaves the songs out, 124 MB of its 200. FFSentinel `39ff24e`.
@@ -41,6 +45,7 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Effect Player, Final Fantasy IX:** an order at one target could go at the whole side: the bench handed the program its last value at a wrong place.
 - **The songs of the game module `ff4-psp`.** Its recordings said they were a tenth as long as they are, so a loop would have been cut; its 306 maps that the Japanese cartridge also has now name their songs (put that cartridge below `Analysis/ff4/snes`, or give it with `--snes`), jingles are played
   once, and the older style has its own loops. Four songs more have their number, the one of the last dungeon among them. **Build the module again**, with its music. FFSentinel `2541255`.
 - **Songs of VII, VIII and IX played into a module** went round up to 17 milliseconds too soon, mostly those that go round from their first note, and song 34 of VII, which ends slower than it begins, came back at the wrong tempo. Every round of the three games was looked at a second time: the notes that
