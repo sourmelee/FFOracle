@@ -342,6 +342,7 @@ class MapTab(_Rom, TabBase):
         self.state_box = ttk.Combobox(self.state_bar, textvariable=self.state_var, state="readonly", width=22)
         self.state_box.pack(side="left", padx=(6, 0))
         self.state_box.bind("<<ComboboxSelected>>", lambda _e: self._restate())
+        self.save_button = ttk.Button(self.state_bar, text="Saved game...", command=self._add_saved)      # a game with ``add_saved``: the marks of a real game
         self.state_bar.pack_forget()
         self.play_button = ttk.Button(bar, text="Play", width=6, command=self._play)     # for a map whose picture moves (``moving_map``)
         self.moving = self._turn = None
@@ -393,7 +394,7 @@ class MapTab(_Rom, TabBase):
     def on_data_change(self):
         self._still()
         self.play_button.pack_forget()
-        self.game, self.current = self._game(), None
+        self.game, self.current, self.states = self._game(), None, {}
         for child in self.layer_bar.winfo_children():
             child.destroy()
         self.layers = {}
@@ -484,14 +485,32 @@ class MapTab(_Rom, TabBase):
     def _offer_states(self):
         """The points of the story this map can be shown at: a game with ``map_states(number)`` gives (value, label) pairs, the first being the start."""
         offered = list(self.game.map_states(self.current)) if hasattr(self.game, "map_states") and self.current is not None else []
+        kept = self.states.get(self.state_var.get()) if getattr(self.game, "story_stays", False) else None
         self.states = {label: value for value, label in offered}
         if len(offered) > 1:
-            self.state_box.config(values=list(self.states))
-            self.state_var.set(offered[0][1])
+            self.state_box.config(values=list(self.states), width=min(44, max(22, *(len(label) for _value, label in offered))))
+            self.state_var.set(next((label for value, label in offered if value == kept), offered[0][1]))
+            if hasattr(self.game, "add_saved"):
+                self.save_button.pack(side="left", padx=(6, 0))
+            else:
+                self.save_button.pack_forget()
             if not self.state_bar.winfo_manager():
                 self.state_bar.pack(side="left", padx=(12, 0), before=self.note)
         elif self.state_bar.winfo_manager():
             self.state_bar.pack_forget()
+
+    def _add_saved(self):
+        path = filedialog.askopenfilename(parent=self, title="A saved game", filetypes=[("Saved games", "*.srm *.sav *.sa1 *.mcr *.mcd *.mc *.gme"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            points = self.game.add_saved(path)
+        except (OSError, ValueError) as error:
+            self.note.config(text=str(error))
+            return
+        self._offer_states()
+        self.state_var.set(next(label for label, value in self.states.items() if value == points[0]))
+        self._restate()
 
     def _state(self):
         """The chosen point of the story, or ``None`` for the start (and for games without such a choice)."""

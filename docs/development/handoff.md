@@ -306,6 +306,10 @@ by the ways the game's own fields have (tables `maps` and `exits`), eleven figur
 compared: 27 shows, every picture the same as before in memory, registers and picture memory). `stage_page.py`: `--shelf` (`shelf()`), the tick box (`_extras` in `show_tab.py`, `StagedShows.WINDOWS`). Then the sounds ("add their sounds"): `psx_voice.py`, `spu.py` with the echo, `ffd/services/sound_out.py`, the tick
 *Sound* and *Save sound...*. Tests: `test_stage_page` (the kept battle goes on the same, sounds too; with a disc), `test_sound_out`. **Not run on Windows, and nobody has listened yet**: play a show of each game there. The sweeps left over are done: every item, command and eidolon of IX, every item and command of VIII.
 
+**Unreleased, 2026-12-30: the list *Story* for the games of the cartridge age** (owner: "Story selector sounds nice"; both ways, named points and saved games, chosen on 28 December). `ffd/titles/named_story.py` (`NamedStory`) gives a game `map_states`, `story_marks` and `add_saved`; the game says
+what a map shows with given marks (`story_look`) and takes `state` in `objects` and `map_image`. The points and their order are FFSentinel's `tools/story.py` with `data/story/GAME.json` (`docs/games/story.md` there: how a list is checked against the game). In `rom_pages.py`: the chosen point stays between maps
+(`story_stays`), *Saved game...* (`add_saved`). Done: `ff4rom`, with *People as figures*. On the way the conditions of FF4's events turned out to be named the wrong way round; mended in FFSentinel `9ea53ca`. Next: VI, V, III, II, I. Tests: `test_ff4_roms`.
+
 **Unreleased, 2026-12-30: the battle's music in the shows of VII, VIII and IX** (owner: "Of course"; an option, off by itself). `"music": true` in what the page asks of the bench, the tick *Music* in `stage_page.py` (it needs *Sound* and makes the show again), FFSentinel's `psx_voice.py` and
 `battle_songs.py` with `data/battle_songs.json` (which song each battle has, from the fields of the three games). Tests: `test_stage_page`, with a disc of VIII too. Nobody has listened yet, as for the sounds.
 

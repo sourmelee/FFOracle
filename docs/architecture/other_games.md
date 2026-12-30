@@ -64,6 +64,7 @@ Final Fantasy V and Final Fantasy VI in four editions each (Android, SNES, Advan
 | `ffd/titles/ffrk/` | Final Fantasy Record Keeper: `data.py` opens the dump (`FfrkGame`), `drawing.py` draws the reader's scenes with numpy, `playback.py` and `player.py` play them, `battle.py` and `calculator.py` reckon, `port.py` and `port_tab.py` make character sheets for Dimensions, `sheets.py` and `sheets_tab.py` write all figures by game, `tiles.py` and `tiles_tab.py` make tilesets of the maps |
 | `ffd/titles/rom_pages.py` | The page classes of all cartridge and disc editions; `make_pages` makes a set for an edition |
 | `ffd/titles/rom_common.py`, `rom_export.py` | Pictures, map marks, named numbers, export parts they share; without Tk |
+| `ffd/titles/named_story.py` | `NamedStory`: the list *Story* of the Maps page for games that keep their story in many marks, with named points and saved games (FFSentinel's `tools/story.py`) |
 
 FFSentinel readers that import each other by plain name are loaded with `ffsentinel.tool("ff5_psx")`.
 

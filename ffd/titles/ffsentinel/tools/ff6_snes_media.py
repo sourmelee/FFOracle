@@ -301,8 +301,8 @@ class Media(Rom):
 
 
 def mix(planes, W, H, pal, maths, main, sub):
-    """Background mode 1 with layer 3 on top, then the arithmetic of main and sub screen."""
-    order = ((2, 1), (0, 1), (1, 1), (0, 0), (1, 0), (2, 0)); solid = bytes([0]) + b'\xff' * 255; out = []; seen = {}
+    """Background mode 1 with layer 3 on top, then the arithmetic of main and sub screen. planes[4, 3], [4, 2], [4, 1], [4, 0]: sprites by their priority, bit 4 of the screens; those of the first four palettes (below colour 192) take no part in the arithmetic."""
+    order = ((2, 1), (4, 3), (0, 1), (1, 1), (4, 2), (0, 0), (1, 0), (4, 1), (2, 0), (4, 0)); solid = bytes([0]) + b'\xff' * 255; out = []; seen = {}
     ones = int.from_bytes(b'\1' * W, 'big')
     def screen(mask, y):
         col = lay = done = 0
@@ -317,7 +317,7 @@ def mix(planes, W, H, pal, maths, main, sub):
             q = seen.get(key)
             if q is None:
                 c, l, d, k = key; q = pal[c]
-                if k and maths >> (l - 1 if l else 5) & 1:
+                if k and maths >> (l - 1 if l else 5) & 1 and not (l == 5 and c < 192):
                     q = [x - z if maths & 0x80 else x + z for x, z in zip(q, pal[d])]
                     q = [max(0, min(255, x // 2 if maths & 0x40 else x)) for x in q]
                 q = seen[key] = bytes(q)

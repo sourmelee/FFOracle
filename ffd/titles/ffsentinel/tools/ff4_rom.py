@@ -235,13 +235,13 @@ class Rom:
     def script(self, i): return [self.command_words(r) for _p, r in self.script_bytes(self.script_at(i))[0]]
 
     def conditional(self, base, start, end):
-        """[(flags that must be on, flags that must be off, script)] of a point or person (00/F22D), then the messages a person can say (command EE)."""
+        """[(flags that must be on, flags that must be off, script)] of a point or person, then the messages a person can say (command EE). 00/F263: behind FE a flag that must be on (00/F282 leaves the row when it is off), alone one that must be off (00/F28C)."""
         p, out = base + start, []
         while p < base + end and not (out and not out[-1][0] and not out[-1][1]):
             on, off = [], []
             while self.b[p] != 0xFF:
-                if self.b[p] == 0xFE: off.append(self.b[p + 1]); p += 2
-                else: on.append(self.b[p]); p += 1
+                if self.b[p] == 0xFE: on.append(self.b[p + 1]); p += 2
+                else: off.append(self.b[p]); p += 1
             if p + 1 < base + end: out.append((on, off, self.b[p + 1]))
             p += 2
         return out, self.b[p:base + end]

@@ -20,6 +20,9 @@ commit as the changelog entry.
 
 ### Added
 
+- **The story on the maps of Final Fantasy IV (Super Famicom, SNES, PlayStation).** The Maps page has a list *Story* with 45 named points, from the first evening in Baron to the last journey: each shows who stands on the map then and which script a person or a square leads to.
+  The chosen point stays when another map is opened. *Saved game...* takes your own battery file (`.srm`) or memory card and shows the maps as they are in it. New tick *People as figures*: everybody drawn in place, in the map's colours, behind what stands before them.
+  The points are worked out by running the game's own scripts; FFSentinel `9ea53ca`. The other games of the cartridge age follow.
 - **The battle's own music in the shows of Final Fantasy VII, VIII and IX.** Tick *Music* beside *Sound* under the picture in the Effect Player (off by itself): the battle's song begins with the show and the sounds play over it, as in the game. Each battle has the song
   the game gives it: 8, 5 and 0 for most, others for bosses (VII 11, VIII 13, IX 35). *Save sound...* writes what is heard. New reader `battle_songs.py` with its table; field command 0CB of VIII, open until now, is what sets the song. FFSentinel `5895377`.
 - **Final Fantasy VII as a game module: the bombing mission, from the platform to the Guard Scorpion.** The module `ff7` has five places of your Record Keeper dump instead of one (platform and street, bridge, reactor, two platforms with their walkways) with the ways the
@@ -29,6 +32,8 @@ commit as the changelog entry.
 
 ### Fixed
 
+- **Final Fantasy IV (Super Famicom, SNES, PlayStation): conditions of people and event squares were named the wrong way round.** "flags 9 on" was a flag that has to be off, and the other way. Seen in the program itself (00/F263) while the story was worked out.
+- **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats (song 8 after 13 seconds instead of 70). All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
 - **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats: 8 (after 13 seconds instead of 70), 9, 22, 24, 30, 45, 69 and 71. All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
   get them; a module that has a song already keeps the one it has.
 

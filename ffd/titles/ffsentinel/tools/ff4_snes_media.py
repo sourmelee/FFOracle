@@ -60,12 +60,34 @@ class Media(Rom):
             for q, w in enumerate(square): c.tile(T[w & 0x3FF], t % 16 * 16 + (q & 1) * 8, t // 16 * 16 + (q >> 1) * 8, (w >> 10 & 7) * 16, w & 0x4000, w & 0x8000)
         return c, self.map_palette(palette)
 
-    def map_image(self, m):
-        """(rows of RGB) of a map with both layers, each at its start."""
+    def person(self, m, p):
+        """(canvas of 16 x 16, eight colours) of one of `people(m)` as he stands on entering: bits 0 and 1 of his fourth byte the way he looks (00/C1CF: up, right, down, left), 2 and 3 his colours among the map's (00/C1F4, C2BC)."""
+        s = self.b[0x97000 + p['person']]; at, n = self.figure_place(s); T = tiles(self.b[at:at + 24 * n], 3); c = Canvas(16, 24)
+        f = 2 * (p['how'] & 3) if s < 0x2E else 16
+        for k in range(4): x, y, t, a = self.b[self.FRAMES + 16 * f + 4 * k:][:4]; c.tile(T[t % n], x, y, 0, a & 0x40, a & 0x80)
+        if s < 14: return c, colours(self.b[0x68000 + 16 * self.b[0xAB2FA + s]:][:16])
+        sets = self.b[0xA9C84 + 13 * m + 6]; q = (sets >> 4 if p['how'] & 8 else sets & 15) * 2 + (p['how'] >> 2 & 1); return c, colours(self.b[0x680D0 + 16 * q:][:16])
+
+    def people_plane(self, m, there=None):
+        """(plane for `mix`, colours from 128 on) with the people of a map; ``there``: which of them, None for all."""
+        c = Canvas(512, 512); pal = []; kept = {}
+        for i, p in sorted(enumerate(self.people(m)), key=lambda q: -q[0]):                              # the first one stands before the others
+            if there is not None and not there[i]: continue
+            pose, own = self.person(m, p); own = tuple(own); row = kept.setdefault(own, len(kept)); x0, y0 = 16 * p['x'], 16 * p['y']
+            for y, line in enumerate(pose.rows):
+                if y0 + y < 512:
+                    for x, v in enumerate(line):
+                        if v and x0 + x < 512: c.rows[y0 + y][x0 + x] = 128 + 8 * row + v
+        for own in kept: pal += own
+        return c, pal
+
+    def map_image(self, m, people=None):
+        """(rows of RGB) of a map with both layers, each at its start. ``people``: which of the map's people to draw (a truth value for each, or True for all), behind what stands before them."""
         i = self.map_info(m); up = 256 if m > 255 else 0; T = self.map_tiles(i['tileset']); S = self.tileset(i['tileset']); planes = {}
         self.plane(self.layout(i['layout'] + up)[0], S, T, planes, 0); self.plane(self.layout(i['layout_2'] + (up or 256 * i['other_half']))[0], S, T, planes, 1)
-        glass = i['background'] & 1
-        return mix(planes, 512, 512, self.map_palette(i['palette']), 0x43 if glass else 0, 0x17, 0x11)
+        glass = i['background'] & 1; pal = self.map_palette(i['palette'])
+        if people: planes[4, 2], own = self.people_plane(m, None if people is True else people); pal = (list(pal) + [(0, 0, 0)] * 128)[:128] + own
+        return mix(planes, 512, 512, pal, 0x43 if glass else 0, 0x17, 0x11)
 
     # -- worlds -----------------------------------------------------------------------------------
     WORLDS = (('overworld', 0xB0000, 0xB0480, 256, 256), ('underworld', 0xB0200, 0xB4480, 256, 256), ('moon', 0xB0400, 0xB6180, 64, 64))

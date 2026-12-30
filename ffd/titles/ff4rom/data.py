@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 from PIL import Image
 
 from ..ffsentinel import picture_names, tool
+from ..named_story import NamedStory
 
 LABELS = {"ff4-snes": "SNES", "ff4-psx": "PlayStation"}
 WORLDS = ("Overworld", "Underworld", "Moon")
@@ -35,8 +36,9 @@ def flags_text(on, off) -> str:
     return " and ".join(parts) or "always"
 
 
-class RomGame:
+class RomGame(NamedStory):
     """Reads one cartridge. Parsed parts are kept."""
+    STORY = "ff4"
     worlds = 0
     world_numbers = range(WORLD, WORLD + len(WORLDS))
     kept = 24                              # map pictures in memory
@@ -87,8 +89,22 @@ class RomGame:
         own, around = ("" if name == NO_NAME else name for name in (self.rom.place(number), self.rom.place(self.regions.get(number, number))))
         return own if around in (own, "") else f"{own} ({around})".strip()
 
-    def objects(self, number: int) -> dict:
-        """Exits, triggers, people and chests of a map or world."""
+    def story_look(self, number: int, marks):
+        now = self._at(number, marks)
+        return [(p["x"], p["y"], p["now"]) for kind in ("people", "triggers") for p in now[kind]]
+
+    def _at(self, number: int, marks) -> dict:
+        """The objects of a map with the marks of a point of the story: who is there, and the script each person and point leads to then (``now``)."""
+        found = self.objects(number)
+        there = self.story.stands(marks, number) if number < WORLD else []
+        people = [p for p, here in zip(found["people"], there) if here]
+        return {**found, "people": [{**p, "now": self.story.row(marks, self.rows_of("people", p)[0])} for p in people],
+                "triggers": [{**p, "now": self.story.row(marks, self.rows_of("triggers", p)[0])} for p in found["triggers"]]}
+
+    def objects(self, number: int, state=None) -> dict:
+        """Exits, triggers, people and chests of a map or world. ``state``: a point of the story (``map_states``), for who is there then."""
+        if state is not None:
+            return self._at(number, self.story_marks(state))
         if number not in self._objects:
             rom, world, found = self.rom, number in self.world_numbers, {"exits": [], "triggers": [], "people": [], "chests": []}
             for p in rom.world_points(number - WORLD) if world else rom.points(number):
@@ -106,8 +122,16 @@ class RomGame:
     def header(self, number: int) -> dict:
         return self.rom.map_info(number)
 
-    def map_image(self, number: int):
-        """(image, pixels per tile). The worlds are drawn at half size, 8 pixels a tile."""
+    #: what the Maps page can draw into a map's picture, beside its marks
+    map_layers = {"figures": "People as figures"}
+
+    def map_image(self, number: int, layers=(), state=None):
+        """(image, pixels per tile). The worlds are drawn at half size, 8 pixels a tile. ``layers``: "figures" for the people where they stand on
+        entering, behind what the map has before them; ``state``: the point of the story, for who is there."""
+        if "figures" in layers and number not in self.world_numbers:
+            there = True if state is None else self.story.stands(self.story_marks(state), number)
+            rows = self.rom.map_image(number, there)
+            return Image.frombytes("RGB", (512, len(rows)), b"".join(bytes(r) for r in rows)), 16
         if number not in self._images:
             if number in self.world_numbers:
                 w, h, rows = self.rom.world_image(number - WORLD)
@@ -183,7 +207,7 @@ class RomGame:
         rows, _messages = self.rows_of(kind, item)
         scripts = ", ".join(str(s) for _on, _off, s in rows) or "none"
         look = f"person {item['person']}, picture {item['picture']}, " if kind == "people" else f"point {item['event']}, "
-        return look + f"script{'s' if len(rows) > 1 else ''} {scripts}"
+        return look + f"script{'s' if len(rows) > 1 else ''} {scripts}" + (f", now {item['now']}" if "now" in item and len(rows) > 1 else "")
 
     @staticmethod
     def starts(item: dict, summary: str) -> bool:

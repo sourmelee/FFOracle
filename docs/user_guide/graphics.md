@@ -91,6 +91,13 @@ filter by name or number, and pick a move or part of the scene above the picture
 To take all of its characters and monsters along as sheets in the layout of Final Fantasy Dimensions, sorted by game and character, use **Ports → Everything by game**; characters need `main.obb` loaded as well.
 Its dungeon maps become tilesets for that game in **Ports → Tilesets for Dimensions**: open a game, look at a sheet or at a map put together from it, and write what you select. In FFArchitect, **Tools → Tilesets... → New tileset...** takes such a sheet.
 
+## Maps and the story
+
+**World → Maps** shows a map as the files list it: with everybody who ever stands there. Where a game has the list **Story**, choose a point of the story to see the map as it is then: who is there, what a person or a square leads to, and in Final Fantasy VII, VIII and IX what the picture itself shows.
+Final Fantasy VII, VIII and IX count their story in a number. Final Fantasy IV (Super Famicom, SNES, PlayStation) sets a mark for each thing that has happened, so its points have names ("Mist has burnt", "Cid and the airship"); a point at which nothing on the map is new says "looks as before". The chosen
+point stays when you open another map. **Saved game...** opens a battery file (`.srm`) or memory card (`.mcr`) of your own and adds its games to the list; the file is only read.
+Tick **People as figures** to have them drawn in place.
+
 ## Palettes, editing and responsiveness
 
 For editable character palettes and layout conversion, use

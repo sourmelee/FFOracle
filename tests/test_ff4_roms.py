@@ -108,8 +108,8 @@ class ScriptTests(Files):
     def test_a_map_lists_what_its_people_and_points_do(self):
         events = self.service.events(BY_MAP, 0)["events"]
         self.assertEqual([(e["event_id"], e["summary"]) for e in events], [
-            (17, "person at 3,4: picture 0, flags 9 on"), (16, "person at 3,4: picture 0, always"),
-            (18, "point at 8,9: event 1, flags 9 off"), (16, "point at 8,9: event 1, always")])
+            (17, "person at 3,4: picture 0, flags 9 off"), (16, "person at 3,4: picture 0, always"),
+            (18, "point at 8,9: event 1, flags 9 on"), (16, "point at 8,9: event 1, always")])
         self.assertTrue(RomGame.starts({"x": 3, "y": 4}, events[0]["summary"]))
         self.assertEqual(self.service.packets(events[0]["scripts"])[0].links[0][1:], ("formations", 7))
         self.assertEqual([p.op for p in self.service.packets(events[2]["scripts"])], [0xEB, 0xF2, 0xFF])
@@ -205,6 +205,37 @@ class Retail:
             for kind, items in self.game.objects(number).items():
                 for item in items:
                     self.game.line(kind, item)
+
+    def test_the_story_of_a_map(self):
+        game, castle = self.game, 36
+        states = game.map_states(castle)
+        self.assertEqual((len(states), states[0], states[1][0]), (46, (None, "at any time"), "start"))
+        self.assertEqual([len(game.objects(castle, key)["people"]) for key in (None, "start", "leave", "cid", "last")], [12, 10, 6, 7, 4])
+        self.assertTrue(any(label.endswith(", looks as before") for _key, label in states))
+        drawn = [game.map_image(castle, ("figures",), key)[0].tobytes() for key in (None, "start", "leave")]
+        self.assertEqual(len({*drawn, game.map_image(castle)[0].tobytes()}), 4)
+        point = next(p for p in game.objects(52, "start")["triggers"] if p["event"] == 5)                    # the night before the errand; later nothing happens there
+        self.assertNotEqual(point["now"], next(p for p in game.objects(52, "leave")["triggers"] if p["event"] == 5)["now"])
+
+    def test_a_saved_game_brings_its_own_marks(self):
+        game = type(self.game)(self.game.key, self.game.path)
+        marks, raw = game.story.state("hobs"), bytearray(0x800)
+        for name, at in (("flags", 0x280), ("people", 0x2E0)):
+            for i in marks[name]:
+                raw[at + i // 8] |= 1 << i % 8
+        total = carry = 0
+        for i in range(0x7FA):
+            total += (raw[i] | raw[i + 1] << 8) + carry
+            carry, total = total >> 16, total & 0xFFFF
+        raw[0x7FC:] = bytes((total & 255, total >> 8, 0xE4, 0x1B))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mine.srm"
+            path.write_bytes(bytes(0x800) + bytes(raw) + bytes(0x1000))
+            point, = game.add_saved(path)
+            path.write_bytes(bytes(0x2000))
+            self.assertRaises(ValueError, game.add_saved, path)
+        self.assertEqual(game.map_states(36)[-1], (point, 'saved: mine, game 2, 0:00, near "Mount Hobs, Yang comes along"'))
+        self.assertEqual(len(game.objects(127, point)["people"]), len(game.objects(127, "hobs")["people"]))
 
     def test_rooms_say_where_they_are(self):
         self.assertEqual((self.game.place(16), self.game.place(36), self.game.place(WORLD + 1)), self.PLACES)
