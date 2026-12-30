@@ -101,10 +101,11 @@ commit as the changelog entry.
   FFSeraph's field answers all 1,524,860 steps of them alike for the game's map and the module's. Tests: `tests/test_ffd_module.py` (the rule of the walls on a made-up map; the whole module
   with the game's files).
 - **Final Fantasy IX: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff9_module.py`): writes the module `ff9` for FFSeraph's second core from
-  your Record Keeper dump and any of your four PlayStation discs (USA), by FFSentinel's recipe (`data/ff9_module_recipe.json`, copied unchanged): five places of the Evil Forest (the
-  spring, where it begins; the trails; the nest) with walls written by hand and joined by the ways the game's own fields have, the walking figures of the twelve characters (Cinna and Blank only
+  your Record Keeper dump and any of your four PlayStation discs (USA), by FFSentinel's recipe (`data/ff9_module_recipe.json`, copied unchanged): eleven places of the chapter from the Evil Forest
+  (the spring, where it begins; the trails; the nest) through the Ice Cavern into the underground of Dali, with walls written by hand and joined by the ways the game's own fields have (where the dump has no picture
+  of a field, one way leads on to the next place there is; it has none of Dali above ground), the walking figures of the twelve characters (Cinna and Blank only
   from the dump's theatre), the game's own tables out of its programs (levels, 256 items with what they teach, weapons, bonuses, abilities, 192 actions, commands), both looks of its menus, grey and
-  blue, painted by the game's own routines, and five of its menus' sounds, played by its own sound program. 29 tables with 2,525 rows. FFSeraph's rules of levels, equipment, abilities learned from what
+  blue, painted by the game's own routines, and five of its menus' sounds, played by its own sound program. 29 tables with 2,547 rows. FFSeraph's rules of levels, equipment, abilities learned from what
   is worn and set with magic stones, items and spells outside battle read them. Battles, Trance, shops, people and texts are not built yet.
 - **Final Fantasy VIII: build a game module** (Advanced > Tool Runner, *Versions and modules*; `tools/ff8_module.py`): writes the module `ff8` for FFSeraph's second core from
   your Record Keeper dump and your PlayStation disc 1 (USA), by FFSentinel's recipe (`data/ff8_module_recipe.json`, copied unchanged): four places of Dollet under the names of

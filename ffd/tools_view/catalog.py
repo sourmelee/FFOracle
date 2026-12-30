@@ -457,8 +457,9 @@ TOOLS: List[Tool] = [
          sources={'ffrk': 'title:ffrk-android', 'disc': 'title:ff8-psx'}, module_id='ff8'),
     Tool('tools/ff9_module.py', 'Final Fantasy IX: build a game module', 'Versions and modules',
          'The module ff9 for FFSeraph\'s second core from your Record Keeper dump and your disc, under the '
-         'game\'s own names: five places of the Evil Forest, joined as the game joins them, the walking '
-         'figures of the twelve characters, the game\'s own tables, both looks and the sounds of its menus.',
+         'game\'s own names: eleven places of the Evil Forest, the Ice Cavern and Dali\'s underground, joined '
+         'as the game joins them, the walking figures of the twelve characters, the game\'s own tables, '
+         'both looks and the sounds of its menus.',
          'tools/ff9_module.py',
          notes='--plan prints the recipe (FFSentinel\'s data/ff9_module_recipe.json) and needs no file. '
                '--ffrk is the dump (the app\'s data folder or an archive of it); --disc your PlayStation '

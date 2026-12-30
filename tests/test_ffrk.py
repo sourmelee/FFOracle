@@ -229,7 +229,7 @@ class ModuleTests(Kept):
     def test_the_whole_module_of_ix_with_the_tables_of_the_disc(self):
         builder, out, said = module_builder("ff9"), self.folder / "modules" / "ff9", []
         builder.build(data.FfrkGame(data.open_files(DATA)), builder.recipe(), out, said.append, disc=os.environ["FF9_PSX_DISC"])
-        self.assertIn("29 tables, 2525 rows. Nothing wrong found", "\n".join(said))
+        self.assertIn("29 tables, 2547 rows. Nothing wrong found", "\n".join(said))
         self.assertEqual(sorted(p.name for p in (out / "icons").iterdir()), ["hand.png", "window-1.png", "window-fill-1.png", "window-fill.png", "window.png"])    # two looks: the grey windows and the blue
         self.assertEqual(sorted(p.name for p in (out / "sounds").iterdir()), ["back.wav", "cursor.wav", "refused.wav", "used.wav", "worn.wav"])
 
@@ -243,7 +243,7 @@ class ModuleTests(Kept):
             self.assertEqual(m["walls"][m["start"]["y"]][m["start"]["x"]], ".", m["name"])
         from ffd.titles import ffsentinel
         ways = ffsentinel.tool("module_ways").of_recipe(book, {"game": "x", "edition": "y"})       # every way arrives on a free square
-        self.assertEqual((len(ways["maps"]["rows"]), len(ways["exits"]["rows"])), (7, 10))
+        self.assertEqual((len(ways["maps"]["rows"]), len(ways["exits"]["rows"])), (13, 26))
         content, _squares, drawn = maps()
         game = data.FfrkGame(data.open_files(self.write("maps", content)))
         series = next(name for name, numbers in tiles.maps_of(game).items() if 104001 in numbers)

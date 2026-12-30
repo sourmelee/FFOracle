@@ -4,8 +4,8 @@
     python tools/ff9_module.py --plan
     python tools/ff9_module.py --ffrk PATH --disc DISC --out FOLDER
 
-The same as ``tools/ff7_module.py`` for the third game, by FFSentinel's ``data/ff9_module_recipe.json`` (copied unchanged): five places of
-the Evil Forest from your Record Keeper dump with walls written by hand; the walking figures of the twelve who can come along (two of them
+The same as ``tools/ff7_module.py`` for the third game, by FFSentinel's ``data/ff9_module_recipe.json`` (copied unchanged): eleven
+places of the Evil Forest, the Ice Cavern and Dali's underground from your Record Keeper dump with walls written by hand; the walking figures of the twelve who can come along (two of them
 only from the dump's theatre); and from ``--disc`` (an image of any of the four discs of the PlayStation game, USA: they carry the same
 tables) the game's own tables as FFSentinel's ``ff9_module_tables.py`` reads them out of the programs: characters, levels, items with what
 they teach, weapons, defences, bonuses, abilities, actions, commands, what a new game begins with. The two looks of its menus, grey and

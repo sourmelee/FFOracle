@@ -296,6 +296,304 @@
     "#####################",
     "#####################"
    ]
+  },
+  {
+   "name": "ice-cavern-path-301",
+   "place": "Ice Cavern, Ice Path",
+   "field": 301,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109007
+   },
+   "label": "HIGH",
+   "why": "The first path of the cavern: a bush in the middle of the floor, the road round the right end of two ledges, broad steps up to the light. Laid beside the game's picture with its walking ground (tools/ff9_field.py --ground) and the regions of its script",
+   "sheets": [
+    "ice-cavern-path-301-1"
+   ],
+   "start": {
+    "x": 7,
+    "y": 28,
+    "facing": "up"
+   },
+   "walls_by": "hand: the floor and the steps. The game's ground is four pieces here and one jumps from one to the next (regions 7 to 12): the ledges of rows 13 and 16, and at one place each those of rows 24 and 26 with the shelf between them, are therefore free",
+   "walls": [
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "########..#####",
+    "########..#####",
+    "########..#####",
+    "########..#####",
+    "#####.....#####",
+    "####......#####",
+    "####..#########",
+    "####.....######",
+    "####......#####",
+    "#####....######",
+    "#####.....#####",
+    "####......#####",
+    "#####....######",
+    "####.....######",
+    "####.....######",
+    "####.....######",
+    "####..##.######",
+    "####..##.######",
+    "####.......####",
+    "###........####",
+    "#####.####.####",
+    "###....###.####",
+    "######.##..####",
+    "######.....####",
+    "#####.....#####",
+    "######...######",
+    "######...######",
+    "###############",
+    "###############"
+   ]
+  },
+  {
+   "name": "ice-cavern-path-302",
+   "place": "Ice Cavern, Ice Path",
+   "field": 302,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109008
+   },
+   "label": "HIGH",
+   "why": "A way out in the light at the upper left, steps from the upper platform to the lower one, steps to a dark hole at the right, a shelf at the lower left. Laid beside the game's picture with its walking ground and the regions of its script",
+   "sheets": [
+    "ice-cavern-path-302-1"
+   ],
+   "start": {
+    "x": 14,
+    "y": 20,
+    "facing": "up"
+   },
+   "walls_by": "hand: the game's ground is one piece here. It holds the round stone behind the steps (11 and 12, rows 11 to 13), the steps at the right, which end in the dark without a way out, and the shelf at the lower left, which one reaches from behind the upper platform (5 and 6, 13)",
+   "walls": [
+    "#####################",
+    "#####################",
+    "#####################",
+    "#####################",
+    "###..################",
+    "###..################",
+    "###..################",
+    "###..###########..###",
+    "###..############.###",
+    "###..############.###",
+    "###..###########..###",
+    "###.........####..###",
+    "###.......#..###..###",
+    "#####.............###",
+    "#####...........#####",
+    "#####..######...#####",
+    "#####..#######..#####",
+    "######.....###..#####",
+    "#####......###..#####",
+    "##############.######",
+    "#############..######",
+    "#############..######",
+    "#####################",
+    "#####################"
+   ]
+  },
+  {
+   "name": "ice-cavern-path-304",
+   "place": "Ice Cavern, Ice Path",
+   "field": 304,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109009
+   },
+   "label": "HIGH",
+   "why": "The blue path that goes round in two loops, a dead end at the right, two dark holes at the left and below them a shelf. Laid beside the game's picture with its walking ground and the regions of its script: the loops, the dead end and both ways out lie where the dump draws them",
+   "sheets": [
+    "ice-cavern-path-304-1",
+    "ice-cavern-path-304-2"
+   ],
+   "start": {
+    "x": 6,
+    "y": 29,
+    "facing": "up"
+   },
+   "walls_by": "hand: the path. The game's ground is one piece: it goes on behind the rock from the hole at 7 and 8 to the one at 2 and 3 and down to the shelf; here two ways of the map to itself do that",
+   "walls": [
+    "#####################",
+    "#####################",
+    "#####################",
+    "############..#######",
+    "############..#######",
+    "############..#######",
+    "############..#######",
+    "############..#######",
+    "###########..########",
+    "###########..########",
+    "#######..#..#########",
+    "#######..#..#########",
+    "#######..#.....######",
+    "##..###..#.......####",
+    "##..###..#..####.####",
+    "##..###..#..####..###",
+    "##..###..#..####..###",
+    "##..###..#.......####",
+    "##..###.........#####",
+    "##..###.....#########",
+    "##..##......#########",
+    "#######..#..#########",
+    "#########....########",
+    "##..###...##....#####",
+    "##..##..####....#####",
+    "##..##........#######",
+    "##...#......#########",
+    "###.##..#############",
+    "######..#############",
+    "######..#############",
+    "######..#############",
+    "#####################",
+    "#####################"
+   ]
+  },
+  {
+   "name": "dali-entrance",
+   "place": "Dali, Entrance",
+   "field": 404,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109010
+   },
+   "label": "HIGH",
+   "why": "The ladder with its round stone foot, the wooden lift, the way out in the light at the right. Laid beside the game's picture with its walking ground and the regions of its script; the disc calls it Dali/Entrance, and it lies below the windmill",
+   "sheets": [
+    "dali-entrance-1"
+   ],
+   "start": {
+    "x": 5,
+    "y": 8,
+    "facing": "down"
+   },
+   "walls_by": "hand: the floor above and below; the lift between them (4 and 5, rows 11 to 13), which carries one in the game, is free to walk down. Barrels, crates and rubble stand in the way",
+   "walls": [
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "####..################",
+    "####..################",
+    "####...###############",
+    "####...###############",
+    "###....###############",
+    "####..################",
+    "####..################",
+    "####..################",
+    "####.........##...####",
+    "####...............###",
+    "######...........#####",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################",
+    "######################"
+   ]
+  },
+  {
+   "name": "dali-production-area",
+   "place": "Dali, Production Area",
+   "field": 403,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109012
+   },
+   "label": "HIGH",
+   "why": "The machine that lays eggs with its green light and rail, the boards beside it, the bridge of planks to the right, the stairs down to the pots, the green crate. Laid beside the game's picture with its walking ground and the regions of its script",
+   "sheets": [
+    "dali-production-area-1"
+   ],
+   "start": {
+    "x": 6,
+    "y": 14,
+    "facing": "up"
+   },
+   "walls_by": "hand: the stone floor, the boards, the bridge and the stairs, all of which the game's ground holds; the machine, the lever beside it, barrels, crates and the rail stand in the way",
+   "walls": [
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#####..##########",
+    "####....#########",
+    "####.....########",
+    "######....#######",
+    "######.....######",
+    "######........###",
+    "###...........###",
+    "####.......#.####",
+    "####.........####",
+    "######.......####",
+    "######....#######",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################",
+    "#################"
+   ]
+  },
+  {
+   "name": "dali-underground",
+   "place": "Dali, Underground",
+   "field": 405,
+   "from": {
+    "dump": "Record Keeper",
+    "map": 109011
+   },
+   "label": "HIGH",
+   "why": "Water that falls over broad steps out of a bright hole, the pump with its horns and green glass at the lower right. Laid beside the game's picture with its walking ground and the regions of its script",
+   "sheets": [
+    "dali-underground-1"
+   ],
+   "start": {
+    "x": 6,
+    "y": 18,
+    "facing": "up"
+   },
+   "walls_by": "hand: the ground before the water, to the wall behind the pump at the right",
+   "walls": [
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "###############",
+    "#####......####",
+    "####....#######",
+    "####....#######",
+    "####...########",
+    "#####..########",
+    "#####..########",
+    "###############",
+    "###############",
+    "###############",
+    "###############"
+   ]
   }
  ],
  "places_beyond": [
@@ -305,12 +603,12 @@
    "field": 206
   },
   {
-   "name": "evil-forest-trail-258",
-   "place": "Evil Forest, Trail",
-   "field": 258
+   "name": "dali-production-area-402",
+   "place": "Dali, Production Area",
+   "field": 402
   }
  ],
- "ways_about": "The ways between the maps (tables maps and exits, docs/modules/format.md): which fields are joined is the game's own word, the regions of its scripts (tools/ff9_scene.py, regions); on which squares of the dump's pictures they lie is set by hand beside the game's pictures. The dump has no picture of the fields 252 (between 251 and 253) and 254 (between 253 and 256): there one way leads on to the next place there is. at: x, y, wide, high; arrive: the square one comes to.",
+ "ways_about": "The ways between the maps (tables maps and exits, docs/modules/format.md): which fields are joined is the game's own word, the regions of its scripts (tools/ff9_scene.py, regions); on which squares of the dump's pictures they lie is set by hand beside the game's pictures. Where the dump has no picture of the fields between, one way leads on to the next place there is, and `over` names the fields it leaps over, `world` where the world map lies: 252 and 254 in the forest; from the nest over the end of the forest and the world into the cavern; 303 in the cavern; from 304 over the rest of the cavern, the world and the whole village of Dali into its underground; 406 to 408 there. at: x, y, wide, high; arrive: the square one comes to.",
  "ways": [
   {
    "from": "evil-forest-trail-250",
@@ -345,6 +643,7 @@
    "to": "evil-forest-spring",
    "arrive": [1, 11],
    "facing": "right",
+   "over": [252],
    "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
    "why": "region 11 of field 251 leads to 252 in the light at the top; region of 252 on to 253"
   },
@@ -354,6 +653,7 @@
    "to": "evil-forest-trail-251",
    "arrive": [9, 7],
    "facing": "down",
+   "over": [252],
    "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
    "why": "region 10 of field 253 leads to 252 at the left edge, and that to 251"
   },
@@ -363,6 +663,7 @@
    "to": "evil-forest-trail-256",
    "arrive": [9, 22],
    "facing": "up",
+   "over": [254],
    "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
    "why": "region 11 of field 253 leads to 254 at the right edge, and that to 256"
   },
@@ -372,6 +673,7 @@
    "to": "evil-forest-spring",
    "arrive": [18, 11],
    "facing": "left",
+   "over": [254],
    "label": "HIGH that the road goes there; the field between is not in the dump; MEDIUM for the squares",
    "why": "region 2 of field 256 leads to 254 at the lower edge, and that to 253"
   },
@@ -396,11 +698,163 @@
   {
    "from": "evil-forest-nest",
    "at": [19, 10, 1, 5],
-   "to": "evil-forest-trail-258",
+   "to": "ice-cavern-path-301",
+   "arrive": [7, 29],
+   "facing": "up",
+   "over": [258, 259, 260, 261, 262, "world", 300],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 14 of field 257 leads to 258, the trail goes on to 262 and out to the world; from there one enters 300, the front of the cavern, whose region leads to 301"
+  },
+  {
+   "from": "ice-cavern-path-301",
+   "at": [6, 31, 3, 1],
+   "to": "evil-forest-nest",
+   "arrive": [17, 12],
+   "facing": "left",
+   "over": [300, "world"],
+   "label": "HIGH that 301 leads out to the world; MEDIUM that one may go back, and for the squares",
+   "why": "region 14 of field 301 leads to 300 at the lower edge, and that to the world; in the game the end of the forest leads outward only (258 to 262), so that this way goes back to the nest is the module's own"
+  },
+  {
+   "from": "ice-cavern-path-301",
+   "at": [8, 4, 2, 1],
+   "to": "ice-cavern-path-302",
+   "arrive": [13, 21],
+   "facing": "up",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 13 of field 301 leads to 302 in the light above the steps"
+  },
+  {
+   "from": "ice-cavern-path-302",
+   "at": [13, 22, 2, 1],
+   "to": "ice-cavern-path-301",
+   "arrive": [8, 6],
+   "facing": "down",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 12 of field 302 leads to 301 at the lower edge"
+  },
+  {
+   "from": "ice-cavern-path-302",
+   "at": [3, 4, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [6, 30],
+   "facing": "up",
+   "over": [303],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 13 of field 302 leads to 303 in the light at the upper left, and that to 304"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [6, 31, 2, 1],
+   "to": "ice-cavern-path-302",
+   "arrive": [3, 6],
+   "facing": "down",
+   "over": [303],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 13 of field 304 leads to 303 at the lower edge, and that to 302"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [7, 9, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [2, 13],
+   "facing": "down",
+   "label": "HIGH that the ground goes on there; MEDIUM for the squares",
+   "why": "behind the rock to the left column: regions 19 and 15 of field 304 lie on that ground"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [2, 12, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [7, 10],
+   "facing": "down",
+   "label": "HIGH that the ground goes on there; MEDIUM for the squares",
+   "why": "the same way back"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [2, 21, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [2, 23],
+   "facing": "down",
+   "label": "HIGH that the ground goes on there; MEDIUM for the squares",
+   "why": "the column goes on down to the shelf at the lower left"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [2, 22, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [2, 20],
+   "facing": "up",
+   "label": "HIGH that the ground goes on there; MEDIUM for the squares",
+   "why": "the same way back"
+  },
+  {
+   "from": "ice-cavern-path-304",
+   "at": [12, 3, 2, 1],
+   "to": "dali-entrance",
+   "arrive": [4, 7],
+   "facing": "down",
+   "over": [305, 307, 309, 310, 311, 312, "world", 350, 356],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 14 of field 304 leads to 305 in the light at the top; from there the way out of the cavern (305, 307, 309 to 312), the world and the village of Dali (350) to the hatch in its windmill (356), whose ladder ends here"
+  },
+  {
+   "from": "dali-entrance",
+   "at": [4, 5, 2, 1],
+   "to": "ice-cavern-path-304",
+   "arrive": [12, 5],
+   "facing": "down",
+   "over": [356, 350, "world", 311, 310, 309, 307, 305],
+   "label": "HIGH for the fields; MEDIUM that the world leads into the cavern at 311, and for the squares",
+   "why": "the ladder of field 404 leads to 356, the windmill; back from there the village (350), the world and the cavern (311 to 305) to 304"
+  },
+  {
+   "from": "dali-entrance",
+   "at": [18, 15, 1, 1],
+   "to": "dali-production-area",
+   "arrive": [4, 13],
+   "facing": "right",
+   "over": [406, 407, 408],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 6 of field 404 leads to 406, and the road goes on over 407 and 408 to 403"
+  },
+  {
+   "from": "dali-production-area",
+   "at": [3, 13, 1, 1],
+   "to": "dali-entrance",
+   "arrive": [17, 15],
+   "facing": "left",
+   "over": [408, 407, 406],
+   "label": "HIGH that the road goes there; the fields between are not in the dump; MEDIUM for the squares",
+   "why": "region 10 of field 403 leads to 408 through the round door at the left, and the road goes on over 407 and 406 to 404"
+  },
+  {
+   "from": "dali-production-area",
+   "at": [5, 6, 2, 1],
+   "to": "dali-underground",
+   "arrive": [5, 20],
+   "facing": "up",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 11 of field 403 leads to 405 through the door at the back"
+  },
+  {
+   "from": "dali-underground",
+   "at": [5, 21, 2, 1],
+   "to": "dali-production-area",
+   "arrive": [5, 8],
+   "facing": "down",
+   "label": "HIGH that the two fields are joined; MEDIUM for the squares",
+   "why": "region 2 of field 405 leads to 403 at the lower edge"
+  },
+  {
+   "from": "dali-production-area",
+   "at": [14, 12, 1, 2],
+   "to": "dali-production-area-402",
    "arrive": null,
    "facing": null,
    "label": "HIGH that the two fields are joined; MEDIUM for the squares",
-   "why": "region 14 of field 257 leads to 258; the dump draws it at the right"
+   "why": "region 9 of field 403 leads to 402 over the bridge of planks at the right"
   }
  ],
  "characters": [
