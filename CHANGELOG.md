@@ -29,7 +29,7 @@ commit as the changelog entry.
 
 ### Fixed
 
-- **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats (song 8 after 13 seconds instead of 70). All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
+- **Songs of Final Fantasy VII played into a module** came round too early where they have repeats around repeats: 8 (after 13 seconds instead of 70), 9, 22, 24, 30, 45, 69 and 71. All songs that keep one tempo now go round in as many seconds as their notes last. **Build the module again without `--songs-from`** to
   get them; a module that has a song already keeps the one it has.
 
 ## [0.72.0] - 2026-12-30
