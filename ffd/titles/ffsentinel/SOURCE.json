@@ -286,7 +286,7 @@
   "tools/module_ways.py": "cff451e8b723a78f3bf3ae6d91b5d491e54f3b0748ca67fdc795bab6662bad1b",
   "tools/module_save.py": "7d7b84b337e8ba0fd0a8a833e81ec8765caeb60ad1bc0a9992ba636cbf16f0f8",
   "tools/module_pictures.py": "b6b0f50394a670ae67508121b7181748769fae687c899e2fe6809d3845976bd6",
-  "data/module_providers.json": "7e998a69335a94ab5f01592fbd67d4535263c998ea17e8f1357dd21f065136ed",
+  "data/module_providers.json": "cfbe2ce2dd0b031ee5511f6c7d47d8e7275414416d10c2358a80b66cf9a0d640",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "8f1407343e976decfc76054240a1acf623244d085de6c44d621c035c9e37d8f7",
   "data/ff5_concord.json": "6604da335bb1b2246f19b0f195cb12928f0a0460281ff5460fdb937ad0f2f9e7",
@@ -354,6 +354,7 @@
   "tools/module_ways.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
   "data/ff9_module_recipe.json": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
   "tools/ff9_module_tables.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
-  "tools/ff9_use.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30"
+  "tools/ff9_use.py": "95315819b8f8e52e1645976417c6a22b2c8c3a30",
+  "data/module_providers.json": "919257adb19ad17ea08b096f6ff9a2e3edf2cd2d"
  }
 }

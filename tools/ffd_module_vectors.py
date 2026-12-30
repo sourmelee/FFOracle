@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``).
+"""Vectors for FFSeraph's providers of Final Fantasy Dimensions in its neutral core (``ffd-levels``, ``ffd-jobs``, ``ffd-abilities``, ``ffd-equipment``).
 
     python tools/ffd_module_vectors.py --program OUT                      the original program's own answers
     python tools/ffd_module_vectors.py MODULE [--out OUT] [--cases 300] [--seed 7]
     python tools/ffd_module_vectors.py --example FOLDER --like MODULE     a small module with made-up tables of the same names
 
-**--program** rewrites ``tests/fixtures/job_oracle_vectors.json`` and the cells and lists of ``menu_ability_vectors.json`` (what ``libjniproxy.so``
-itself answered under the ARM oracle on made-up tables; ``tools/job_oracle.py``, ``tools/ability_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
-(``ffd.jobs.progression``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
+**--program** rewrites ``tests/fixtures/job_oracle_vectors.json``, the cells and lists of ``menu_ability_vectors.json`` and what is worn of
+``menu_equip_vectors.json`` and ``battle_oracle_vectors.json`` (what ``libjniproxy.so`` itself answered under the ARM oracle on made-up tables;
+``tools/job_oracle.py``, ``ability_oracle.py``, ``menu_oracle.py``, ``battle_oracle.py``) as lines of whole numbers for ``seraph_neutral_ffd_tests``. **MODULE** asks this repository's reference
+(``ffd.jobs.progression``, ``ffd.menus.ability``, ``ffd.menus.equip``, equal to the program on those vectors) about a module's own tables: the made-up ones of ``--example``, or
 your built ``modules/ffd`` on your machine. ``--like`` lends the example its map, sheet of tiles and figure.
 
 A line is a case: who is asked, the question, what goes in, ``=``, what must come out. A list stands as its length and its members.
@@ -27,6 +28,15 @@ A line is a case: who is asked, the question, what goes in, ``=``, what must com
     program sorts ORDER [A*7 ...] TAUGHT*400 [ABILITY*] = [ABILITY*]     TAUGHT: job for job, level for level, -1 no ability
     program covers [INNATE*] COUNT CELL*6 [A*7 ...] [ABILITY*] = 0 or 1 for each
         A*7: COST FAMILY STEP COMMAND FLAGS GROUP KIND, for every ability from number 0 on
+    program maywear WHO THINGS WORN*5 PART ITEM INBATTLE = 0 or 1                program open WHO THINGS WORN*5 PART = 0 or 1
+    program holdsboth WHO THINGS ITEM = 0 or 1                                   program shown ATTACK STRENGTH LEVEL = NUMBER
+    program wears WHO THINGS WORN*5 BAG PART ITEM = 0 or 1, WORN*5 BAG           program takesoff WHO THINGS WORN*5 BAG PART = 0 or 1, WORN*5 BAG
+    program strips WHO THINGS WORN*5 BAG = 0 or 1, WORN*5 BAG                    program canstrip WHO THINGS WORN*5 BAG = 0 or 1
+    program arranges WHO THINGS WORN*5 BAG PART HOW = [ITEM*]                    program strongest WHO THINGS WORN*5 BAG = 0 or 1, WORN*5 BAG
+    program counts WHO THINGS WORN*5 LEVEL BASE*7 REMEMBERED*5 [LIFTS PLAIN HUNDREDTHS ...] NEVER EFFECT*32
+        = VALUE*7 ATTACK ACCURACY GUARD*4 HITSWITH WEAKTO HALVES NOTHINGFROM HEALEDBY STRONGAGAINST GUARDSAGAINST GIVES KEEPSOUT ALWAYS EFFECT*32 (KIND ATTACK ACCURACY)*2
+        WHO: KINDS CLASS MARKS FIXED LEFTHANDED                                  BAG: [SLOT ITEM*] [ITEM COUNT ...]
+        THINGS: [ITEM KIND MARKS JOBS STRENGTH*4 LIFT*5 ELEMENT HALF NONE ABSORBED RACE STATUS ALWAYS EFFECT MUCH GIVENMARKS ...]
     program level [TOTAL*] EXPERIENCE = INDEX              program adds [TOTAL*] EXPERIENCE MORE = EXPERIENCE
 
     ffd-levels start C = LEVEL EXPERIENCE OWN*7            ffd-levels experience C LEVEL = E      ffd-levels level C E = LEVEL
@@ -41,7 +51,12 @@ A line is a case: who is asked, the question, what goes in, ``=``, what must com
     ffd-abilities sets C JOB JOBLEVEL [ABILITY*] [PLACE ABILITY ...] = CELL*6 BEGINS...     what the page does with each choice; ABILITY -1 empties
     ffd-abilities active C JOB JOBLEVEL [ABILITY*] CELL*6 [ASKED*] = 0 or 1 for each
     ffd-abilities worth C LEVEL JOB JOBLEVEL [ABILITY*] [SPELL*] CELL*6 = VALUE*7 [COMMAND*]
-Values: hp, mp, strength, speed, vitality, intellect, mind.
+    ffd-equipment start C = WORN*5
+    ffd-equipment offers C JOB CELL*6 WORN*5 PART ORDER [ITEM*] = [ITEM*]        ORDER 0 to 2 of the screen; those of the bag that go there
+    ffd-equipment wear C JOB CELL*6 WORN*5 [ITEM COUNT ...] PART ITEM = 0 or 1, WORN*5 [ITEM COUNT ...]     ITEM 0 takes off; a refusal changes nothing
+    ffd-equipment strongest C JOB CELL*6 WORN*5 [ITEM COUNT ...] = 0 or 1, WORN*5 [ITEM COUNT ...]
+    ffd-equipment worth C LEVEL JOB JOBLEVEL [ABILITY*] [SPELL*] CELL*6 WORN*5 = VALUE*7 SHOWNATTACK ACCURACY GUARD*4 [COMMAND*]
+Values: hp, mp, strength, speed, vitality, intellect, mind. Guards: defence, evasion, magic defence, magic evasion.
 """
 from __future__ import annotations
 
@@ -58,18 +73,24 @@ sys.path.insert(0, str(ROOT))
 
 from ffd.battle import actor as B  # noqa: E402
 from ffd.battle.derive import member_equip_status  # noqa: E402
+from ffd.battle.vectors import unruns  # noqa: E402
 from ffd.jobs import passives as E  # noqa: E402
 from ffd.jobs import progression as P  # noqa: E402
 from ffd.menus import ability as A  # noqa: E402
 from ffd.menus import ability_vectors as AV  # noqa: E402
+from ffd.menus import equip as Q  # noqa: E402
+from ffd.menus import vectors as QV  # noqa: E402
 from ffd.menus import use as U  # noqa: E402
 
 CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
 PROGRAM = ROOT / "tests" / "fixtures" / "job_oracle_vectors.json"
 CELLS = ROOT / "tests" / "fixtures" / "menu_ability_vectors.json"
+WORN = ROOT / "tests" / "fixtures" / "menu_equip_vectors.json"
+BATTLE = ROOT / "tests" / "fixtures" / "battle_oracle_vectors.json"
 REMEMBERED = [10] * 5                                    # what Recollect knows in a new game (InitGameData)
 OWN = ("hp", "mp", "strength", "speed", "vitality", "intellect", "mind")
 SHARES = ("hp_pct", "mp_pct", "str_pct", "spd_pct", "vit_pct", "int_pct", "mnd_pct")
+PLACES = ("right_hand", "left_hand", "head", "body", "accessory")
 HELD = P.MEMBER_JOB_SLOTS
 
 
@@ -184,6 +205,92 @@ def cells_of_program() -> list[str]:
     return out
 
 
+def thing(number: int, item, marks: int = 0) -> list:
+    """An item (``ffd.battle.actor.Item``) as the lines have it; ``marks``: what the ability it brings says about what may be worn."""
+    b = item.b
+    return [number, item.type, item.flags, item.u32(0x5C), *(item.get(0x38 + 2 * k, "i16") for k in range(4)), *(item.get(0x40 + 2 * k, "i16") for k in range(5)),
+            b[0x29] if 0x10 <= item.type < 0x18 else b[0x28], b[0x2A], b[0x2B], b[0x2C], b[0x31], item.get(0x2E, "i16"), item.u32(0x34), item.get(0x4A, "u16"), item.get(0x4C, "i16"), marks]
+
+
+def totals(m) -> list:
+    """What SetMemberEquipStatus leaves of a member, in the order of the lines ``counts``."""
+    return [*(m.i32(0x1F0 + 4 * k) for k in range(7)), m.i32(0x20C), m.i32(0x210), *(m.i32(at) for at in (0x214, 0x218, 0x21C, 0x220)),
+            *(m.get(at, "u16") for at in (0x244, 0x246, 0x248, 0x24A, 0x24C, 0x24E, 0x252)), *(m.u32(at) for at in (0x254, 0x25C, 0x260)),
+            *(m.i32(0x138 + 4 * k) for k in range(32)), *(m.get(at + 2 * h, "i16") for h in range(2) for at in (0x240, 0x224, 0x228))]
+
+
+def worn_of_program() -> list[str]:
+    """What the program says about what is worn: the routines of the Equip screen, and SetMemberEquipStatus with its battle totals."""
+    out = []
+    for c in json.loads(WORN.read_text(encoding="utf-8"))["cases"]:
+        case, a = c["case"], c["args"]
+        if case not in ("isequip", "partequip", "bothhand", "equip", "unequip", "takeoff", "cantakeoff", "sort", "strong", "viewatc"):
+            continue
+        ok, wrong = QV.replay(c)
+        assert ok, wrong
+        before, (after, ret) = QV.decode_world(c["state"]), QV.run(c)
+        gc = before.gc
+        chara = before.party_member(a["pos"]) if case == "takeoff" else a["chara"]
+        if case in ("isequip", "equip", "unequip") and not (0 <= chara < Q.MEMBERS and 0 <= a["part"] < 5) or gc[before.m(chara) + Q.M_INDEX] != chara and case in ("takeoff", "strong"):
+            continue                                                            # a record that names another member
+        m = before.m(chara)
+        if case == "viewatc":
+            level = int.from_bytes(gc[m + Q.M_LEVEL:m + Q.M_LEVEL + 1], "little", signed=True) + 1
+            out.append(line("program", "shown", [Q._i32(gc, m + Q.M_ATK), Q._i32(gc, m + Q.M_STR), level], [ret]))
+            continue
+        kinds, marks = Q._u32(gc, m + Q.M_TYPES), gc[m + Q.M_FLAGS]
+        passive = before.passive.get(chara, Q.Passive())
+        if case == "strong":                                                    # it reckons them anew once all is taken off
+            kinds, marks = Q._u32(before.jobs, Q.JOB_SIZE * gc[m + Q.M_JOB] + Q.JOB_TYPES) | passive.types, passive.f12c & 0xFF
+        who = [kinds, before.equip_class(chara) & 31, marks, Q._u32(gc, m + Q.M_LOCK) & 31, int(gc[m + Q.M_HAND] == 1)]
+        worn = lambda w: [w.slot(chara, k) for k in range(5)]
+        slots = [before.bag_slot(k) for k in range(Q.BAG_SLOTS)]
+        used = sorted({x for x in (*worn(before), *slots, a.get("item", 0)) if x > 0})
+        if any(x >= Q.ITEM_COUNT for x in used) or min(worn(before)) < 0:
+            continue
+        things = row(x for i in used for x in thing(i, before.item(i), passive.item_f12c.get(i, 0) if case == "strong" else 0))
+
+        def bag(w):
+            lie = [w.bag_slot(k) for k in range(Q.BAG_SLOTS)]
+            while lie and not lie[-1]:
+                lie.pop()
+            return [*row(lie), *pairs((i, w.count(i)) for i in used)]
+
+        given = [*who, *things, *worn(before)]
+        if case == "isequip":
+            out.append(line("program", "maywear", [*given, a["part"], a["item"], a["battle"]], [ret]))
+        elif case == "partequip":
+            out.append(line("program", "open", [*given, a["part"]], [ret]))
+        elif case == "bothhand":
+            if 0 <= a["part"] < 2 and worn(before)[a["part"]]:
+                out.append(line("program", "holdsboth", [*who, *things, worn(before)[a["part"]]], [ret]))
+        elif case == "equip":
+            out.append(line("program", "wears", [*given, *bag(before), a["part"], a["item"]], [ret, *worn(after), *bag(after)]))
+        elif case == "unequip":
+            out.append(line("program", "takesoff", [*given, *bag(before), a["part"]], [ret, *worn(after), *bag(after)]))
+        elif case == "takeoff":
+            out.append(line("program", "strips", [*given, *bag(before)], [1 - ret, *worn(after), *bag(after)]))
+        elif case == "cantakeoff":
+            out.append(line("program", "canstrip", [*given, *bag(before)], [ret]))
+        elif case == "sort":
+            out.append(line("program", "arranges", [*given, *bag(before), a["part"], a["flags"]], row(x for x in Q.list_ids(after) if x)))
+        elif case == "strong":
+            out.append(line("program", "strongest", [*given, *bag(before)], [ret, *worn(after), *bag(after)]))
+    for c in json.loads(BATTLE.read_text(encoding="utf-8"))["equip"]:
+        s = c["state"]
+        m = B.Member(unruns(s["member"], 0x4C4))
+        items = {int(i): B.Item(unruns(b, 0x60)) for i, b in s["items"].items()}
+        worn = [m.get(0x4E + 2 * k, "i16") for k in range(5)]
+        chosen = [m.get(0x312 + 2 * k, "i16") for k in range(max(0, m.get(0x310, "i16")))]
+        level, base = m.get(0x114, "i8") + 1, [m.i32(0x1D4 + 4 * k) for k in range(7)]
+        given = [0, 0, s["flags12c"] & 0xFF, 0, int(m.b[0x33] == 1), *row(x for i in sorted(set(worn) - {0}) for x in thing(i, items[i])), *worn, level, *base, *s["recollect"],
+                 *row(x for i in chosen for x in s["abilities"][str(i)][:3]), s["f124"], *(s["mods"].get(str(k), 0) for k in range(32))]
+        for at, changed in c["expect"]["member"]:
+            m.b[at:at + len(changed) // 2] = bytes.fromhex(changed)
+        out.append(line("program", "counts", given, totals(m)))
+    return out
+
+
 # ------------------------------------------------------- the reference on a module
 class Module:
     def __init__(self, folder: Path):
@@ -193,7 +300,7 @@ class Module:
         self.jobs = [P.JobRecord(i, "", r["side_mask"], (0, 0, 0, 0), 0, tuple(r[k] for k in SHARES), 0, r["base_slots"], tuple(r[f"innate_{k}"] for k in range(1, 7)),
                                  tuple(P.LearnEntry(r[f"ap_{k}"], r[f"learn_kind_{k}"], r[f"learn_{k}"]) for k in range(1, 21)), r["menu_order"], r["job_flags"])
                      for i, r in enumerate(rows("jobs"))]
-        self.abilities = [P.AbilityDef(i, "", r["cost"], r["stat_mask"], r["stat_flat"], r["stat_pct"], r["category"], r["priority"], r["command"], r["rank"], 0, 0, r["flags12c"],
+        self.abilities = [P.AbilityDef(i, "", r["cost"], r["stat_mask"], r["stat_flat"], r["stat_pct"], r["category"], r["priority"], r["command"], r["rank"], r["equip_types"], r["flags124"], r["flags12c"],
                                        r["flags130"], (0, 0), (0, 0), r["sort_group"], r["sort_flags"]) for i, r in enumerate(rows("abilities"))]
         # the same tables as the Ability screen's model reads them
         self.world = w = A.AbilityWorld(jobs=bytearray(A.JOB_SIZE * max(20, len(self.jobs))), abilities=bytearray(A.ABIL_SIZE * max(0x80, len(self.abilities))))
@@ -205,6 +312,8 @@ class Module:
             for k, e in enumerate(J.learn):
                 w.jobs[A.JOB_SIZE * j + A.J_LEARN_KIND + k] = e.kind
                 w.jobs[A.JOB_SIZE * j + A.J_LEARN_ID + 2 * k:A.JOB_SIZE * j + A.J_LEARN_ID + 2 * k + 2] = (e.ident & 0xFFFF).to_bytes(2, "little")
+        self.items = [self.as_item(r) for r in rows("items")]
+        self.wearing = [(r["equip_type_mask"], r["equip_class"]) for r in rows("jobs")]
         self.commands = [P.CommandDef(i, "", 0, 0, 0, 0, 0, 0, 0, 0, r["category_mask"], 0, 0, 0, 0, 0, 0) for i, r in enumerate(rows("commands"))]
         self.links = [(r["magic"], r["known_with"]) for r in rows("magic_links")]
         self.most = rows("scenarios")[0]["start_job_cap"]
@@ -289,17 +398,77 @@ class Module:
         there = [*self.innate(job, abilities), *cells[:self.slots(job, level)]]
         return [any(A._covered(w, x, y) for y in there) for x in asked]
 
-    def used(self, level, job, job_level, own, abilities, spells, cells):
-        """SetMemberEquipStatus with nothing worn: the values, and the commands of battle."""
+    def item(self, number):
+        return self.items[number]
+
+    @staticmethod
+    def as_item(r):
+        it = B.Item()
+        for at, name in ((0x10, "item_type"), (0x19, "ability"), (0x28, "element"), (0x29, "element"), (0x2A, "elem_half"), (0x2B, "elem_null"), (0x2C, "elem_absorb"), (0x31, "race")):
+            it.b[at] = r[name]
+        for at, name in ((0x26, "item_flags"), (0x2E, "status_mask"), (0x38, "primary_stat"), (0x3A, "accuracy"), (0x3C, "mdef"), (0x3E, "mevade"), (0x4A, "mod_type"), (0x4C, "mod_value")):
+            it.put(at, r[name], "u16")
+        for k, name in enumerate(("str_bonus", "spd_bonus", "vit_bonus", "int_bonus", "mnd_bonus")):
+            it.put(0x40 + 2 * k, r[name] & 0xFFFF, "u16")
+        it.set32(0x34, r["auto_status"])
+        it.set32(0x5C, r["job_mask"])
+        return it
+
+    def effects(self, job, job_level, abilities, spells, cells, worn=()):
         schools = {self.magic[s]["school"] for s in range(min(256, len(self.magic))) if self.knows(spells, s)}
-        order = E.candidate_order(self.innate(job, abilities), cells[:self.slots(job, job_level)], (), schools, self.abilities, self.commands)
-        effects = E.passive_effects(order, self.abilities, self.commands, abilities)
+        brought = [self.items[i].b[0x19] for i in worn if i and self.items[i].b[0x19]]
+        order = E.candidate_order(self.innate(job, abilities), cells[:self.slots(job, job_level)], brought, schools, self.abilities, self.commands)
+        return E.passive_effects(order, self.abilities, self.commands, abilities)
+
+    def dressed(self, c, job, cells, worn, bag):
+        """Member 0 of the Equip screen's model as character ``c``, what they wear, and the bag [(item, count)]."""
+        w, p = Dressed(self, job, cells), self.people[c]
+        m = w.m(0)
+        w.gc[m + Q.M_HAND], w.gc[m + Q.M_JOB] = p["left_handed"], job
+        w.gc[m + Q.M_LOCK:m + Q.M_LOCK + 4] = p["equipment_lock"].to_bytes(4, "little")
+        for k, i in enumerate(worn):
+            w.set_slot(0, k, i)
+        for k, (i, n) in enumerate(bag):
+            w.set_bag_slot(k, i)
+            w.set_count(i, n)
+        w.member_equip_status(0)
+        return w
+
+    def used(self, level, job, job_level, own, abilities, spells, cells, hand=0, worn=(0, 0, 0, 0, 0)):
+        """SetMemberEquipStatus: the values, the commands of battle, and the numbers of what is worn."""
+        effects = self.effects(job, job_level, abilities, spells, cells, worn)
         m = B.Member()
         for k, v in enumerate(self.worth(level, job, job_level, own)[:7]):
             m.set32(0x1D4 + 4 * k, v)
-        m.b[0x114] = level - 1
-        member_equip_status(None, m, {i: (d.stat_mask, d.stat_flat, d.stat_pct, d.command) for i, d in enumerate(self.abilities)}, REMEMBERED, passive=lambda member: effects.write(member.b))
-        return [m.i32(0x1F0 + 4 * k) for k in range(7)], [m.get(0x414 + 2 * k, "i16") for k in range(m.get(0x412, "i16"))]
+        m.b[0x114], m.b[0x33] = level - 1, hand
+        for k, i in enumerate(worn):
+            m.put(0x4E + 2 * k, i, "u16")
+        member_equip_status(self, m, {i: (d.stat_mask, d.stat_flat, d.stat_pct, d.command) for i, d in enumerate(self.abilities)}, REMEMBERED, passive=lambda member: effects.write(member.b))
+        return [m.i32(0x1F0 + 4 * k) for k in range(7)], [m.get(0x414 + 2 * k, "i16") for k in range(m.get(0x412, "i16"))], [Q.calc_view_atc(m.b), m.i32(0x210), *(m.i32(at) for at in (0x214, 0x218, 0x21C, 0x220))]
+
+
+class Dressed(Q.World):
+    """The Equip screen's world of a module's items; what the member's abilities let them wear is reckoned anew, as SetMemberPassiveAbility does."""
+
+    def __init__(self, module: Module, job: int, cells):
+        super().__init__(jobs=bytearray(Q.JOB_SIZE * max(20, len(module.wearing))), abilities=bytearray(Q.ABIL_SIZE * len(module.abilities)))
+        self.module, self.job, self.cells = module, job, cells
+        for i, it in enumerate(module.items):
+            self.gc[Q.ITEMS + Q.ITEM_SIZE * i:Q.ITEMS + Q.ITEM_SIZE * (i + 1)] = it.b
+        for j, (types, kind) in enumerate(module.wearing):
+            Q._w32(self.jobs, Q.JOB_SIZE * j + Q.JOB_TYPES, types)
+            self.jobs[Q.JOB_SIZE * j + Q.JOB_CLASS] = kind
+
+    def worn(self):
+        return [self.slot(0, k) for k in range(5)]
+
+    def bag_now(self):
+        return [(i, self.count(i)) for i in (self.bag_slot(k) for k in range(Q.BAG_SLOTS)) if i]
+
+    def member_equip_status(self, chara):
+        effects, m = self.module.effects(self.job, 0, (), (), self.cells, self.worn()), self.m(chara)
+        Q._w32(self.gc, m + Q.M_TYPES, self.module.wearing[self.job][0] | effects.f128)
+        Q._w32(self.gc, m + Q.M_FLAGS, effects.f12c & 0xFFFFFFFF)
 
 
 def from_module(m: Module, cases: int, seed: int) -> list[str]:
@@ -374,12 +543,90 @@ def from_module(m: Module, cases: int, seed: int) -> list[str]:
         asked = r.sample(listed, min(12, len(listed)))
         out.append(line("ffd-abilities", "active", [c, job, level, *row(abilities), *cells, *row(asked)], m.active(job, level, abilities, cells, asked)))
         spells, at = some(min(256, len(m.magic)), r.choice((0, .02, .2))), r.randint(1, top)
-        values, commands = m.used(at, job, level, [m.people[c][k] for k in OWN], abilities, spells, cells)
+        values, commands, _ = m.used(at, job, level, [m.people[c][k] for k in OWN], abilities, spells, cells)
         out.append(line("ffd-abilities", "worth", [c, at, job, level, *row(abilities), *row(spells), *cells], [*values, *row(commands)]))
+    for c in many:
+        out.append(line("ffd-equipment", "start", [c], [max(0, m.people[c][k]) for k in PLACES]))
+    holding = [i for i, d in enumerate(m.abilities) if d.flags12c & 6 and 0 < i < 128 and d.cost]       # abilities that say what may be worn
+    wearable = [i for i, it in enumerate(m.items) if 1 <= it.type <= 23]
+
+    def dressed():
+        """Somebody by chance, with what they could have come to wear, and a bag."""
+        c, job = r.choice(many), r.randrange(len(m.jobs))
+        cells = [0] * A.CELLS
+        if holding and r.random() < .6:
+            w, at = m.seat(m.slots(job, 0), cells)
+            for ability in r.sample(holding, r.randint(1, len(holding))):
+                A.add_member_slot_ability(w, at, ability)
+            cells = m.cells(w, at)
+        bag = {i: r.choice((1, 1, 2, 98, 99)) for i in r.sample(range(1, len(m.items)), min(len(m.items) - 1, r.choice((0, 5, 30, 200))))}
+        w = m.dressed(c, job, cells, [0] * 5, [(i, 5) for i in r.sample(wearable, min(len(wearable), 60))])
+        for part in r.sample(range(5), 5):
+            may = [i for i in w.bag_now() if Q.is_equip(w, i[0], part, 0)]
+            if may and r.random() < .8:
+                Q.equip(w, r.choice(may)[0], part, 0)
+                w.member_equip_status(0)
+        return c, job, cells, w.worn(), list(bag.items())
+
+    for _ in range(cases):
+        c, job, cells, worn, _bag = dressed()
+        part, order, lie = r.randrange(5), r.randrange(3), r.sample(range(1, len(m.items)), min(len(m.items) - 1, 80))
+        w = m.dressed(c, job, cells, worn, [(i, 1) for i in lie])
+        Q.make_sort(w, part, 0, False, Q.EQUIP_SORT_FLAGS[order + 3 * part])
+        out.append(line("ffd-equipment", "offers", [c, job, *cells, *worn, part, order, *row(lie)], row(Q.list_ids(w))))
+    for _ in range(cases * 2):
+        c, job, cells, worn, bag = dressed()
+        w, part = m.dressed(c, job, cells, worn, bag), r.randrange(5)
+        may = [i for i, _n in bag if Q.is_equip(w, i, part, 0)]
+        item = r.choice(may) if may and r.random() < .7 else r.choice((0, r.randrange(1, len(m.items))))
+        done = Q.equip(w, item, part, 0) if item else int(bool(Q.is_part_equip(w, part, 0)) and (not worn[part] or Q.unequip(w, part, 0)))
+        out.append(line("ffd-equipment", "wear", [c, job, *cells, *worn, *pairs(bag), part, item], [done, *(w.worn() if done else worn), *pairs(w.bag_now() if done else bag)]))
+    for _ in range(cases):
+        c, job, cells, worn, bag = dressed()
+        w = m.dressed(c, job, cells, worn, bag)
+        done = Q.set_equip_strong(w, 0)
+        out.append(line("ffd-equipment", "strongest", [c, job, *cells, *worn, *pairs(bag)], [done, *w.worn(), *pairs(w.bag_now())]))
+    for _ in range(cases * 2):
+        c, job, cells, worn, _bag = dressed()
+        level = r.randint(0, 20) if job < HELD and m.jobs[job].ap_enabled else 0
+        abilities, spells, at = some(min(128, len(m.abilities))), some(min(256, len(m.magic)), r.choice((0, .02, .2))), r.randint(1, top)
+        values, commands, numbers = m.used(at, job, level, [m.people[c][k] for k in OWN], abilities, spells, cells, m.people[c]["left_handed"], worn)
+        out.append(line("ffd-equipment", "worth", [c, at, job, level, *row(abilities), *row(spells), *cells, *worn], [*values, *numbers, *row(commands)]))
     return out
 
 
 # --------------------------------------------------------------- made-up tables
+ITEM_COLUMNS = {"name": "text", "help": "text", "price": "u32", "item_type": "u8", "item_flags": "u16", "ability": "u8", "job_mask": "u32", "primary_stat": "u8", "accuracy": "u8", "mdef": "u8", "mevade": "u8",
+                "str_bonus": "i8", "spd_bonus": "i8", "vit_bonus": "i8", "int_bonus": "i8", "mnd_bonus": "i8", "element": "u8", "elem_half": "u8", "elem_null": "u8", "elem_absorb": "u8", "race": "u8",
+                "status_mask": "u16", "auto_status": "u32", "mod_type": "u8", "mod_value": "u8", "unused": "u8"}
+
+
+def made_up_items(r, abilities: int) -> list:
+    kinds = {1: "Knife", 2: "Sword", 3: "Blade", 6: "Axe", 7: "Spear", 9: "Staff", 11: "Bow", 12: "Harp", 15: "Star", 16: "Shield", 17: "Cap", 18: "Helmet", 19: "Ribbon", 20: "Coat", 21: "Mail", 22: "Robe", 23: "Ring", 25: "Key"}
+    nothing = {name: "" if kind == "text" else 0 for name, kind in ITEM_COLUMNS.items()}
+    out = [dict(nothing), {**nothing, "name": "Tea", "help": "Warm.", "price": 5}]
+    for kind, called in kinds.items():
+        for made in ("Wooden", "Iron", "Silver", "Old"):
+            armour = 16 <= kind <= 23
+            i = {**nothing, "name": f"{made} {called}", "help": f"Made of {made.lower()} things.", "price": 10 * r.randrange(1, 90), "item_type": kind}
+            i.update(item_flags=1 if kind in (11, 12) else r.choice((6, 6, 6, 2, 4, 0)) if kind < 15 else 0, primary_stat=r.randrange(1, 60) if kind != 25 else 0, accuracy=r.randrange(0, 20) if armour else 0 if kind == 25 else r.choice((80, 90, 100)),
+                     mdef=r.randrange(0, 30) if armour else 0, mevade=r.randrange(0, 10) if armour else 0)
+            if kind != 25:
+                for k in ("str_bonus", "spd_bonus", "vit_bonus", "int_bonus", "mnd_bonus"):
+                    i[k] = r.choice((0, 0, 0, 0, r.randrange(-6, 12)))
+                i.update({k: 1 << r.randrange(8) if r.random() < .15 else 0 for k in ("element", "elem_half", "elem_null", "elem_absorb", "race", "status_mask", "auto_status")})
+                if r.random() < .15:
+                    i.update(mod_type=r.choice((1, 5, 13, 26, 27)), mod_value=r.randrange(1, 100))
+                if r.random() < .12:
+                    i["job_mask"] = r.getrandbits(18) << 1 | 2
+                if r.random() < .08:
+                    i["ability"] = r.randrange(2, abilities)
+            out.append(i)
+    out[-1].update(name="Giver", item_type=23, ability=11, help="Whoever wears it holds two weapons.", primary_stat=1)       # the tests ask for these two by name
+    next(i for i in out if i["name"] == "Old Star")["unused"] = 1
+    return out
+
+
 def example(folder: Path, like: Path) -> None:
     """A small module of the same tables: every number by chance from a fixed beginning, every name made up."""
     r = random.Random(20261229)
@@ -444,8 +691,22 @@ def example(folder: Path, like: Path) -> None:
                        "learned_abilities": sorted(r.sample(range(2, n), 3)), "learned_spells": sorted(r.sample(range(spells), r.randrange(0, 6))), "figure": 0})
         people[-1]["slot_abilities"] = people[-1]["learned_abilities"][:2]
     table("characters", {"name": "text", "job": "ref:jobs", "level": "u8", **{k: "u8" for k in OWN}, "side_mask": "u8", "job_system": "u8", "learned_abilities": "list:u16", "learned_spells": "list:u16", "slot_abilities": "list:u16", "figure": "ref:figures"}, people)
-    table("items", {"name": "text", "help": "text", "price": "u32"}, [{"name": "", "help": "", "price": 0}, {"name": "Tea", "help": "Warm.", "price": 5}])
-    table("bag", {"table": "text", "first": "u16", "many": "u16", "most": "u8"}, [{"table": "items", "first": 0, "many": 2, "most": 99}])
+    things = made_up_items(random.Random(20261231), n)
+    table("items", ITEM_COLUMNS, things)
+    wear = random.Random(20261232)
+    for i, J in enumerate(jobs):
+        J.update(equip_type_mask=0x7FBFFF if i < 2 else wear.getrandbits(14) | 0x8000 * wear.randrange(2) | wear.getrandbits(7) << 16, equip_class=min(i, 17))
+    tables["jobs"]["columns"].update(equip_type_mask="u32", equip_class="u8")
+    kind = lambda k: [i for i, t in enumerate(things) if t["item_type"] in k and not t["job_mask"] and not t["ability"] and not t["item_flags"] & 1]
+    for i, p in enumerate(people):
+        p.update(left_handed=int(i == 3), right_hand=wear.choice((0, *kind((1, 2, 3)))), left_hand=0, head=wear.choice((0, *kind((17, 18)))), body=wear.choice(kind((20, 21))), accessory=wear.choice((0, *kind((23,)))), equipment_lock=8 if i == 5 else 0)
+    tables["characters"]["columns"].update(left_handed="u8", **{k: "ref:items" for k in PLACES}, equipment_lock="u8")
+    for a in abilities:
+        a.update(equip_types=0, flags124=0)
+    for i, name, cost, marks, types, keeps in ((10, "Both hands", 1, 2, 0, 0), (11, "Two weapons", 1, 4, 0, 0), (12, "Heavy things", 2, 0, 0x7F0000, 0), (13, "Never asleep", 1, 0, 0, 8)):
+        abilities[i].update(name=name, cost=cost, category=0, command=0, flags130=0, stat_mask=0, flags12c=marks, equip_types=types, flags124=keeps)
+    tables["abilities"]["columns"].update(equip_types="u32", flags124="i16")
+    table("bag", {"table": "text", "first": "u16", "many": "u16", "most": "u8"}, [{"table": "items", "first": 0, "many": len(things), "most": 99}])
     table("starting_bag", {"slot": "u16", "number": "u16", "count": "u8"}, [])
     table("figures", {"name": "text", "walk": "list:u8", "ticks": "u8"}, [{"name": "walker", "walk": [1, 0, 2, 0], "ticks": 4}, {"name": "walker-fighter", "walk": [1, 0, 2, 0], "ticks": 4}])
     table("outfits", {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, [{"character": 0, "job": 2, "figure": 1}, {"character": 1, "job": 2, "figure": 1}])
@@ -454,7 +715,7 @@ def example(folder: Path, like: Path) -> None:
     manifest = {"format": "module/1", "id": "example-jobs", "title": "Example with jobs", "author": "FFOracle", "version": "1", "saves": 1, "local": False,
                 "sources": [{"game": "example", "edition": "made up for this page"}],
                 "ruleset": {"name": "example", "party": {"active": 4, "reserve": 0, "parties": 1}, "turns": "ffd-atb", "growth": ["ffd-levels"], "abilities": ["ffd-jobs", "ffd-abilities"], "resources": ["mp", "items"],
-                            "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["jobs", "abilities", "status", "order", "config", "cheats"], "look": "ffseraph"},
+                            "equipment": "ffd-equipment", "battle": "ffd-battle", "monsters": "ffd-ai", "menus": ["jobs", "abilities", "equipment", "status", "order", "config", "cheats"], "look": "ffseraph"},
                 "cheats": {"everything": True, "party": True}, "tables": {name: f"tables/{name}.json" for name in tables}, "start": {"party": [0, 1, 2], "map": "room"}}
     (folder / "module.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     done = subprocess.run([sys.executable, "-B", str(CHECKER), str(folder), "--pack-maps", "--pack", str(folder / "tables.ffmd"), "--card", str(folder / "ffseraph-game.txt")], capture_output=True, text=True)
@@ -474,8 +735,8 @@ def main(argv=None) -> int:
     p.add_argument("--like", type=Path, metavar="MODULE")
     a = p.parse_args(argv)
     if a.program:
-        said = from_program() + cells_of_program()
-        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
+        said = from_program() + cells_of_program() + worn_of_program()
+        a.program.write_text("# the original program's answers on made-up tables (FFOracle tests/fixtures/job_oracle_vectors.json, menu_ability_vectors.json, menu_equip_vectors.json, battle_oracle_vectors.json), written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n", encoding="utf-8", newline="\n")
         print(f"{a.program}: {len(said)} cases")
     if a.example:
         if not a.like:
@@ -483,7 +744,7 @@ def main(argv=None) -> int:
         example(a.example, a.like)
     if a.module:
         said = from_module(Module(a.module), a.cases, a.seed)
-        text = f"# {a.cases} cases a rule, seed {a.seed}, by FFOracle's reference (ffd/jobs/progression.py); written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n"
+        text = f"# {a.cases} cases a rule, seed {a.seed}, by FFOracle's reference (ffd/jobs, ffd/menus); written by its tools/ffd_module_vectors.py\n" + "\n".join(said) + "\n"
         if a.out:
             a.out.write_text(text, encoding="utf-8", newline="\n")
             print(f"{a.out}: {len(said)} cases")

@@ -73,6 +73,13 @@ class VectorsTests(unittest.TestCase):
             counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
         self.assertEqual(counted, {"sets": 10, "joins": 20, "releases": 18, "fits": 4, "above": 24, "lists": 38, "sorts": 12, "covers": 8})
 
+    def test_the_answers_about_what_is_worn_as_lines(self):
+        counted = {}
+        for said in vectors().worn_of_program():
+            self.assertRegex(said, r"^program [a-z]+( -?\d+)* =( -?\d+)*$")
+            counted[said.split()[1]] = counted.get(said.split()[1], 0) + 1
+        self.assertEqual(counted, {"maywear": 21, "open": 6, "holdsboth": 3, "wears": 30, "takesoff": 10, "strips": 10, "canstrip": 8, "arranges": 16, "strongest": 30, "shown": 6, "counts": 24})
+
 
 @unittest.skipUnless(HAVE, "needs the Android game's files (Android/raw_obb or FFD_RAW_OBB)")
 class ModuleTests(unittest.TestCase):
@@ -106,6 +113,8 @@ class ModuleTests(unittest.TestCase):
             items = json.loads((out / "tables" / "items.json").read_text(encoding="utf-8"))["rows"]
             self.assertEqual((items[0]["name"], items[1]["name"], items[1]["help"]), ("", "Knife", "ATK 7"))    # item 0 is nothing: no item
             self.assertFalse(any("\n" in r["help"] for r in items))
+            left = [r["name"] for r in items if r["unused"]]                                                    # 23 rows the game never gives
+            self.assertEqual((len(left), sum("reserved" in n for n in left), sum("Debug" in n for n in left)), (23, 17, 5))
             caps = {r["start_job_cap"] for r in json.loads((out / "tables" / "scenarios.json").read_text(encoding="utf-8"))["rows"]}
             self.assertEqual(caps, {3})                                              # how far a new game lets a job be mastered; the highest level there is is 20
             v = vectors()

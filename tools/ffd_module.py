@@ -53,6 +53,7 @@ EDITION = {"game": "ffd", "edition": "android"}
 #: the record tables of boot_data.dat, in the schema's order
 RECORDS = ("scenarios", "magic", "abilities", "commands", "items", "jobs", "fusions", "levels", "monsters", "magic_links", "weapon_motions", "motions")
 #: The tables whose records the game describes in a line or two of ``system_message``, and what FFOracle calls that part of it.
+LEFT_BEHIND = ("デバッグ", "枠", "予備")                    # in an item's Japanese name: debug, place, spare
 HELP = {"magic": "Magic", "abilities": "PassiveAbility", "commands": "CommandAbility", "items": "Item", "jobs": "Job"}
 #: The pointing hand with its shadow on the interface's first sheet (x, y, width, height), as FFSeraph cuts it for the game itself.
 HAND = (166, 118, 23, 22)
@@ -469,6 +470,10 @@ def build(source, out: Path, maps="start", log=print) -> dict:
     # Item 0 is "nothing" and is written "-" in the game's own lists: no item, so it has no name here and no bag holds it.
     if made["items"]["rows"] and made["items"]["rows"][0]["name"] == "-":
         made["items"]["rows"][0].update(name="", name_ja="")
+    # What its makers left behind and the game never gives: the names say so (for debugging, a reserved place, a spare one).
+    for r in made["items"]["rows"]:
+        r["unused"] = int(any(word in r["name_ja"] for word in LEFT_BEHIND))
+    made["items"]["columns"]["unused"] = "u8"
     # --- the hand of the menu, the game's own in every look
     sheet = game.picture("sysimg0_0")
     if sheet is not None and sheet.width >= HAND[0] + HAND[2] and sheet.height >= HAND[1] + HAND[3]:
