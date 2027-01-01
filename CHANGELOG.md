@@ -20,6 +20,12 @@ commit as the changelog entry.
 
 ### Added
 
+- **Final Fantasy VI on the Maps page.** The Story list shows 118 named points from
+  FFSentinel's partial replay. The map lists use each edition's people flags and
+  resolve the first dialogue for the selected point. The Android map uses its
+  own background renderer. The chart skips some events and the final sequence.
+  See FFSentinel's `docs/games/ff6-snes-media.md` for the save comparisons.
+
 - **Final Fantasy IX as a game module: battles.** The module `ff9` now has the 337 battles of the first disc with their monsters, attacks, scripts and lines. On its eleven places they come by chance as the fields' own scripts say, and five wait: the two cages and Plant Brain in the
   Evil Forest, Sealion with the first Black Waltz at the end of the Ice Cavern, and whoever sits in the barrel under Dali. Trance, eidolons, Sword Magic, stealing and learning by eating work; monsters follow their own scripts. The songs of battles and of a victory are played, and
   the dump's pictures of eight monsters and four places are shown; Goblin, Flan and a few others have none there and are plain shapes with their names. 43 tables with 6,657 rows. **Build the module `ff9` again** to get them; it needs a program of FFSeraph's branch `modules` of 30
