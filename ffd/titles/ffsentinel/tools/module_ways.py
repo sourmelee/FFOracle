@@ -30,7 +30,7 @@ that begins inside a house can be left.
 
 One stands on the square of arrival or, when that is blocked, on the free one nearest to it (steps across and down counted together; of equally
 near ones the upper, of those the left one). One looks where one looked, unless `facing_to` says a direction (0 up, 1 down, 2 left, 3 right).
-A way into a map the module does not have is not taken.
+A way into a map the module does not have is not taken. A way whose column `by` is not 0 is for vehicles (tools/module_vehicles.py --rule), not for who walks.
 
 A MAP THAT GOES ROUND (`round`): the square beyond the last one across, down or both ways is the first, so nothing lies outside the map there. Over that
 seam the field's rule asks the sides of the squares the other way round, because it takes the direction from where the two squares lie: one that is
@@ -51,7 +51,7 @@ KEPT = 64
 NEEDED = ('map', 'x', 'y', 'to_map', 'to_x', 'to_y', 'way')
 #: what depends on the story, with what holds without the columns (tools/module_scenes.py --rule)
 WHEN = {'from': 0, 'before': -1, 'needs': -1, 'without': -1}
-ALLOWED = {'wide': 1, 'high': 1, 'remembers': 1, 'there': 1, 'asked': 0, 'facing_to': 4, 'level': -1, 'to_level': 0, **WHEN}
+ALLOWED = {'wide': 1, 'high': 1, 'remembers': 1, 'there': 1, 'asked': 0, 'facing_to': 4, 'level': -1, 'to_level': 0, 'by': 0, 'rides': 0, **WHEN}
 
 
 #: the tables a recipe's maps and ways become
@@ -61,7 +61,7 @@ RECIPE_COLUMNS = {'maps': {'map': 'text', 'title': 'text'},
 
 def of_recipe(book, source):
     """The tables `maps` and `exits` of a recipe whose maps are named one by one (VII, VIII, IX): `maps` with `name` and `place`; `ways` with from, at (x, y, wide, high), to, arrive (x, y)
-    and facing; `places_beyond`, where a way leads that the module has no map of. Places lie side by side, so a way is not one to come back by: each has its own."""
+    and facing, and `when`, where the way waits for the story; `places_beyond`, where a way leads that the module has no map of. Places lie side by side, so a way is not one to come back by: each has its own."""
     import module_check
     here = [m['name'] for m in book['maps']]; beyond = book.get('places_beyond', []); names = here + [p['name'] for p in beyond]; lands = {m['name']: m for m in book['maps']}; rows = []
     if len(set(names)) != len(names): raise ValueError('two places of the recipe have one name')
@@ -72,12 +72,14 @@ def of_recipe(book, source):
             walls = lands[w['to']]['walls']
             if not w['arrive'] or not (0 <= to[1] < len(walls) and 0 <= to[0] < len(walls[0])) or walls[to[1]][to[0]] == '#': raise ValueError(f"way {n} of the recipe arrives on no free square of {w['to']}")
         rows.append({'map': names.index(w['from']), 'x': x, 'y': y, 'wide': wide, 'high': high, 'to_map': names.index(w['to']), 'to_x': to[0], 'to_y': to[1], 'way': 0, 'remembers': 0,
-                     'facing_to': module_check.FACINGS.index(w['facing']) if w['facing'] else 4})
+                     'facing_to': module_check.FACINGS.index(w['facing']) if w['facing'] else 4, **{**WHEN, **w.get('when', {})}})
+    told = any('when' in w for w in book.get('ways', []))                                                            # some of them wait for the story
+    if not told: rows = [{k: v for k, v in r.items() if k not in WHEN} for r in rows]
     source = dict(source, **{'from': 'the recipe: which places are joined by the game\'s own fields, the squares by hand; ' + SAYS})
     places = [{'map': m['name'], 'title': m['place']} for m in book['maps']] + [{'map': '', 'title': p['place']} for p in beyond]
     songs = [c for c in ('song', 'battle_song', 'won_song', 'lost_song') if any(c in m for m in book['maps'])]      # what plays there, by the number the game calls it by (format.md, "Songs on the maps")
     for p, m in zip(places, [*book['maps'], *beyond]): p.update({c: m.get(c, -1) for c in songs})
-    return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({c: 'i16' for c in songs} if name == 'maps' else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
+    return {name: {'table': name, 'source': source, 'columns': {**RECIPE_COLUMNS[name], **({c: 'i16' for c in songs} if name == 'maps' else {k: 'i32' for k in WHEN} if told else {})}, 'rows': r} for name, r in (('maps', places), ('exits', rows))}
 
 
 class Land:
@@ -129,7 +131,7 @@ class Ways:
         for n, r in enumerate(table('exits')):
             if any(k not in r for k in NEEDED): break
             e = {**ALLOWED, **{k: r[k] for k in (*NEEDED, *ALLOWED) if k in r}, 'row': n}; self.exits.append(e)
-            if e['there']: self.on[e['map']].append(e)
+            if e['there'] and not e['by']: self.on[e['map']].append(e)      # the others are for vehicles (tools/module_vehicles.py)
         self.start = m['start']['map']; row = next((i for i, r in enumerate(self.maps) if r['map'] == self.start), None)
         if row is None: raise SystemExit('the table maps has no row for ' + self.start)
         self.begin = (row, *self.land(row).start, (), 0)
@@ -150,14 +152,14 @@ class Ways:
     def at(self, row, x, y, asked=False, level=0):
         return next((e for e in self.on[row] if self.holds(e) and e['x'] <= x < e['x'] + e['wide'] and e['y'] <= y < e['y'] + e['high'] and bool(e['asked']) == asked and e['level'] in (-1, level)), None)
 
-    def into(self, row): return next((e for e in self.exits if e['there'] and e['way'] == 0 and e['remembers'] and e['to_map'] == row and e['map'] != row and self.land(e['map'])), None)
+    def into(self, row): return next((e for e in self.exits if e['there'] and not e['by'] and e['way'] == 0 and e['remembers'] and e['to_map'] == row and e['map'] != row and self.land(e['map'])), None)
 
     def take(self, where, e):
         """Where a way leads from `where`, or None when it is not taken."""
         row, x, y, facing, behind, level = where
         if e['facing_to'] < 4: facing = e['facing_to']
         if e['way'] == 1:
-            if behind: return (*behind[-1][:3], facing, behind[:-1], behind[-1][3])
+            if behind: there = self.land(behind[-1][0]); return (behind[-1][0], *there.free(*behind[-1][1:]), facing, behind[:-1], behind[-1][3])
             back = self.into(row)
             if back is None: return None
             land = self.land(back['map']); on = land.on(back['level'])

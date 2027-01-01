@@ -20,7 +20,7 @@ Evidence: docs/games/ff7-psx.md, docs/games/ff7-psx-rules.md. Read-only on the d
 """
 import argparse, json, os, random, re, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ff7_ai, ff7_battle_made_up, ff7_encounters, ff7_field, ff7_menus, module_fights, module_people, module_ways, ff7_psx as F, ff7_sound, spu
+import ff7_ai, ff7_battle_made_up, ff7_encounters, ff7_field, ff7_menus, module_fights, module_people, module_scenes, module_ways, ff7_psx as F, ff7_sound, spu
 
 GAME = 'Final Fantasy VII'
 #: table of the module -> (table of the schema, rows or None for all, list of names, list of help lines)
@@ -133,6 +133,10 @@ def look(g, book):
 EVENTS = 'move', 'ok', 'refused', 'back', 'used', 'worn'
 
 
+#: the sounds scenes ask for
+EFFECTS = {'file': 'text', 'name': 'text', 'number': 'u16'}
+
+
 def _menu_sounds(rows, source): return {'table': 'menu_sounds', 'source': source, 'columns': dict(NEUTRAL['menu_sounds'][0]), 'rows': [{'event': e, 'sound': s} for e, s in rows]}
 
 
@@ -143,6 +147,12 @@ def menu_sounds(g, book):
     source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'SOUND/EFFECT.ALL, INSTR.ALL and INSTR.DAT of the owner\'s disc, played by the game\'s own sound program'}
     return _menu_sounds([(e, book[e]['sound']) for e in EVENTS if e in book], source), {name: spu.wav(ff7_sound.Driver(g).effect(n)) for name, n in {book[e]['sound']: book[e]['number'] for e in EVENTS if e in book}.items()}
 
+
+
+def effects(g, book):
+    """(the table `effects`, {name: WAV bytes}) of the sounds the recipe's scenes ask for: `effects` with the name of the file, what it is, its number in SOUND/EFFECT.ALL and how long it is played at most (one that never ends is cut there and begins again)."""
+    source = {'game': GAME, 'edition': g.schema['edition'], 'from': 'SOUND/EFFECT.ALL, INSTR.ALL and INSTR.DAT of the owner\'s disc, played by the game\'s own sound program; the numbers: the scripts of its fields'}
+    return {'table': 'effects', 'source': source, 'columns': dict(EFFECTS), 'rows': [{'file': e['name'], 'name': e['title'], 'number': e['number']} for e in book['effects']]}, {e['name']: spu.wav(ff7_sound.Driver(g).effect(e['number'], e.get('seconds', 6.0))) for e in book['effects']}
 
 
 def songs(g, book, folder, log=print):
@@ -351,7 +361,8 @@ def dwellers(g, book, made):
         return out
     said = lambda lines: pages(lines['field'], lines['texts'])
     holds = lambda c: {'mark': c['mark'], 'number': c.get('item', -1), 'count': c.get('count', 1), 'stone': stones.index(c['materia']) if c.get('materia') else -1}
-    out = {'fights': module_fights.of_recipe(book, source, said, talk)}
+    known = {'join': [c['name'] for c in book['characters']], 'part': [c['name'] for c in book['characters']], 'stone': stones, 'sound': [e['name'] for e in book.get('effects', [])]}
+    out = {'fights': module_fights.of_recipe(book, source, said, talk), **module_scenes.of_recipe(book, source, said, talk, lambda does, name: known[does].index(name))}
     out.update(module_people.of_recipe(book, source, lambda p: pages(p['field'], p['says']), holds, talk)); return out
 
 

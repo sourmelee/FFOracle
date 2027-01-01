@@ -120,10 +120,10 @@ class Noted(Silent):
         if a in (0, 2) and v: self.notes += [(self.k, i, self.regs[8 * i + 2], self.regs[8 * i + 3]) for i in range(8 * a, 8 * a + (16 if a == 0 else 8)) if v >> i - 8 * a & 1]
 
 
-def twice(make, n, longest=900.0, most=60000):
-    """A proof of a round that does not look at the tracks: the notes that begin in one round begin again in the next. (notes of the round, of the next one, those without a partner within eight steps on the same wave and
-    pitch: a voice that takes a tone up again counts as a note); None for a song that ends or does not come round. Of a round longer than `most` steps that much is looked at."""
-    chip = Noted(); d = make(chip); d.begin(n); r = Round(d); k = 0; until = int(longest * RATE / d.STEP)
+def twice(make, n, longest=900.0, most=60000, chip=None, near=8):
+    """A proof of a round that does not look at the tracks: the notes that begin in one round begin again in the next. (notes of the round, of the next one, those without a partner within `near` steps on the same wave and
+    pitch: a voice that takes a tone up again counts as a note); None for a song that ends or does not come round. Of a round longer than `most` steps that much is looked at. `chip`: another that keeps `notes` as `Noted` does."""
+    chip = chip or Noted(); d = make(chip); d.begin(n); r = Round(d); k = 0; until = int(longest * RATE / d.STEP)
     while k < until and not r.look(k): chip.k = k; d.step(); k += 1
     if r.end is None or r.begin is None: return None
     long = min(r.end - r.begin, most)
@@ -138,7 +138,7 @@ def twice(make, n, longest=900.0, most=60000):
     for wave in set(sides[0]) | set(sides[1]):
         rest = list(sides[1].get(wave, ()))
         for t, pitch in sides[0].get(wave, ()):
-            found = next((x for x in rest[:64] if abs(x[0] - t) <= 8 and abs(x[1] - pitch) <= max(8, pitch >> 5)), None)
+            found = next((x for x in rest[:64] if abs(x[0] - t) <= near and abs(x[1] - pitch) <= max(8, pitch >> 5)), None)
             if found: rest.remove(found)
             else: alone += 1
         alone += len(rest)

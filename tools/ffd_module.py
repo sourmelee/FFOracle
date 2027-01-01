@@ -157,6 +157,8 @@ class Game:
         found = self.source.get(name)
         if found is None and name.endswith(".dat"):
             found = self.source.get(name[:-4] + ".msd")
+        elif found is None and name.endswith((".msd", ".bin")):
+            found = self.source.get(name[:-4] + ".dat")
         if found is None:
             raise FileNotFoundError(f"{name} is not among the game's files")
         return found

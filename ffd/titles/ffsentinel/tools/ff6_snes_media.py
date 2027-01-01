@@ -94,8 +94,39 @@ class Media(Rom):
         """What palette p adds to the colour numbers of layer 3."""
         return p * 4
 
-    def map_image(self, m, layers=7):
-        """(width, height, RGB rows): layer 1 sets the size; priorities and colour arithmetic as the picture unit does them."""
+    LOOPS = {1: 0x00, 2: 0x32, 3: 0x28}                                        # the first pose of one who shows a loop of pictures (C0/5831)
+    LOOKS = ((4, 0), (7, 1), (1, 0), (7, 0))                                   # the pose of one who stands and looks up, right (the left one turned over), down, left
+
+    def people_plane(self, people, W, H, there=None):
+        """(plane for `mix`, colours from 128 on) with `people` (`ff6_script.Script.npcs`) as they stand on entering; ``there``: which of them, None or True for all. One who looks a way stands in the pose of the table at C0/CD6C; one with a
+        loop of pictures shows the first; a thing with pictures of its own (C0/547E, 64F5) lies on its square or beside that of another. Bits 2 to 4 of byte 2 choose the colours. [HIGH; that all stand between the halves of the two layers: MEDIUM]"""
+        c = Canvas(W, H)
+        def put(tile, x, y, base, turned):
+            for r, line in enumerate(tile):
+                if 0 <= y + r < H:
+                    for k, v in enumerate(line[::-1] if turned else line):
+                        if v and 0 <= x + k < W: c.rows[y + r][x + k] = base + v
+        for i, n in sorted(enumerate(people), key=lambda q: -q[0]):                                          # the first one stands before the others
+            if there not in (None, True) and not there[i]: continue
+            raw, base, x, y = n['raw'], 128 + 16 * n['palette'], 16 * n['x'], 16 * n['y']
+            if n['layer_bit'] and not n['ride']:
+                size = 4 if raw[8] & 4 else 2; T = self.tiles(self.cut(self.sprite_at(n['picture']), 32 * size * size), 4); turned = raw[0] >> 7
+                if raw[2] & 2:                                                                                # beside another one: so many squares to the right, or below
+                    k = raw[1] & 0x1F
+                    if k >= len(people): continue
+                    x, y, by = 16 * people[k]['x'], 16 * people[k]['y'], (raw[1] & 0xE0) >> 1
+                else: by = (raw[1] & 0xE0) >> 4                                                               # or by 2, 4 ... 14 dots
+                x, y = (x, y + by) if raw[2] & 1 else (x + by, y)
+                for t, tile in enumerate(T): k = t % size; put(tile, x + 8 * (size - 1 - k if turned else k), y + 8 * (t // size), base, turned)
+            else:
+                pose, turned = (self.LOOPS.get(n['animation'], 0), 0) if n['animation'] else self.LOOKS[n['facing']]; at = self.sprite_at(n['picture'])
+                for k in range(6):
+                    p = at + self.u(self.poses + 12 * pose + 2 * k)
+                    if p + 32 <= len(self.b): put(self.tiles(self.b[p:p + 32], 4)[0], x + 8 * (k & 1 ^ turned), y - 8 + 8 * (k >> 1), base, turned)
+        return c, colours(self.cut(self.at(0x268000), 256))
+
+    def map_image(self, m, layers=7, people=None, there=None):
+        """(width, height, RGB rows): layer 1 sets the size; priorities and colour arithmetic as the picture unit does them. ``people``: the map's people (`ff6_script.Script.npcs`), to be drawn among the layers; ``there``: a truth value for each."""
         i = self.map_info(m); T4, T2, P3 = self.map_tiles(i); pal = colours(self.cut(self.at(0x2DC480) + 256 * i['palette'], 256))
         maths, main, sub = self.cut(self.at(0xFE00) + 3 * i['maths'], 3); main |= 1; w, h = i['sizes'][0]; W, H = 16 * w, 16 * h; planes = {}
         rates = self.cut(self.at(0xFE44) + 8 * i['scroll'], 4)
@@ -117,6 +148,7 @@ class Media(Rom):
                         px = x * 16 + (q & 1) * 8; py = y * 16 + (q >> 1) * 8; dst = c[e >> 13 & 1].rows
                         for k, r in enumerate(cache[e]): dst[py + k][px:px + 8] = r
             planes[l, 0], planes[l, 1] = c
+        if people: planes[4, 2], own = self.people_plane(people, W, H, there); pal = (list(pal) + [(0, 0, 0)] * 128)[:128] + own; main |= 16
         return W, H, mix(planes, W, H, pal, maths, main, sub)
 
     # -- world maps -------------------------------------------------------------------------------

@@ -126,6 +126,11 @@ def load(folder, music=True):
         for name, columns in about.get('columns', {}).items():
             for column, kind in columns.items():
                 need(tables[name]['kinds'].get(column) == kind_of(kind), f'{provider} reads {name}.{column} as {kind}: the table has ' + ('no such column' if column not in tables[name]['kinds'] else 'another kind'))
+    if any(provider == 'prism-use' for _, provider, _ in chosen_all):
+        for name in ('items', 'attacks'):
+            for i, r in enumerate(tables[name]['rows']):
+                need(r['field'] in ('', 'hp', 'mp', 'both', 'revive') and (not r['field'] or r['amount']),
+                     f'{name} row {i}: invalid field remedy or missing amount')
     for name, t in tables.items():                          # refs lead to rows that are there
         for column, kind in t['kinds'].items():
             target = kind[-1] if kind[0] == 'ref' or kind[:2] == ('list', 'ref') else None
@@ -145,9 +150,11 @@ def load(folder, music=True):
         need(len(start['party']) <= rules['party']['active'] + rules['party']['reserve'], 'start.party has more characters than the party holds')
         if 'map' in start: need(start['map'] in all_maps, f'start.map: there is no map {start["map"]!r} in maps/')
     figures(folder, tables, start)
+    story(folder, tables)
     look(folder, tables)
     menu_sounds(folder, tables)
     ways(tables, all_maps)
+    vehicles(tables)
     songs(folder, tables, music)
     battle_pictures(folder, tables)
     dwellers(tables, all_maps)
@@ -425,6 +432,34 @@ def ways(tables, lands):
         for c, m in (('level', land(row['map'])), ('to_level', land(row['to_map']))): need(not m or row.get(c, 0) <= len(m.get('levels', ())), f'exits row {n}: {c} {row.get(c)} is a level its map does not have')
 
 
+def vehicles(tables):
+    """The tables `vehicles` and `vehicle_squares` (format.md, "Vehicles"; the rule: tools/module_vehicles.py), and the column `by` of the ways."""
+    import module_vehicles as V
+    t, r = tables.get('vehicles'), tables.get('vehicle_squares'); many = len(t['rows']) if t else 0; bits = (1 << many) - 1
+    ways_ = tables.get('exits')
+    if ways_ and 'by' in ways_['kinds'] and 'way' in ways_['kinds']:
+        for n, row in enumerate(ways_['rows']):
+            need(0 <= row['by'] <= bits, f'exits row {n}: by names a vehicle the table vehicles does not have'); need(row.get('rides', 0) in (0, 1), f'exits row {n}: rides is 0 or 1'); need(row['by'] or not row.get('rides', 0), f'exits row {n}: rides 1 without a vehicle in by')
+    if t is None or 'gets_in' not in t['kinds']: need(r is None or 'by' not in r['kinds'], 'the table vehicle_squares needs the table vehicles'); return
+    need(r is not None, 'the table vehicles needs the table vehicle_squares: what each tile lets pass'); need(many <= 16, f'vehicles has {many} rows; there can be 16')
+    k = t['kinds']
+    for c in V.NEEDED: need(c in k, f'vehicles has no column {c}')
+    need(k['name'] == ('text',), 'vehicles.name is text'); need(k['figure'] == ('ref', 'figures'), 'vehicles.figure is ref:figures'); need(k.get('becomes', ('ref', 'vehicles')) == ('ref', 'vehicles'), 'vehicles.becomes is ref:vehicles'); need(k.get('rests', ('ref', 'figures')) == ('ref', 'figures'), 'vehicles.rests is ref:figures')
+    within = {'gets_in': (0, 2), 'gets_out': (0, 1), 'waits': (0, 1), 'enters': (0, 1), 'quick': (1, 8), 'battles': (0, 1), 'there': (0, 1), 'looks': (0, 3), 'song': (-1, 65535)}; maps_ = len(tables['maps']['rows']) if 'maps' in tables else 0
+    for c in within: need(k.get(c, ('u8',))[0] in NUMBERS, f'vehicles.{c} is a number')
+    for n, row in enumerate(t['rows']):
+        need(row['name'] and row['figure'] is not None, f'vehicles row {n} has no name or no figure')
+        for c, (least, most) in within.items(): need(c not in row or least <= row[c] <= most, f'vehicles row {n}: {c} is {least} to {most}, not {row.get(c)}')
+        need(row.get('becomes') != n, f'vehicles row {n} becomes itself')
+        need(not row.get('there', 0) or row['gets_in'] == 1 or all(c in row for c in ('map', 'x', 'y')) and 0 <= row['map'] < maps_, f'vehicles row {n}: there 1 without a place where it waits')
+    k = r['kinds']; seen = set()
+    for c in (*V.SQUARES, *(c for c in V.DIVES if c in k)): need(k.get(c, ('',))[0] in (*NUMBERS, 'ref'), f'vehicle_squares.{c} is a number')
+    for n, row in enumerate(r['rows']):
+        for c in ('by', 'out', 'dives'): need(0 <= row.get(c, 0) <= bits, f'vehicle_squares row {n}: {c} names a vehicle the table vehicles does not have')
+        need(row['map'] is not None and 0 <= row['map'] < maps_, f'vehicle_squares row {n}: there is no such map'); need((row['map'], row['tile']) not in seen, f'vehicle_squares row {n}: this tile of the map is told twice'); seen.add((row['map'], row['tile']))
+        need(not row.get('dives', 0) or row.get('dives_to') is not None and 0 <= row['dives_to'] < maps_, f'vehicle_squares row {n}: dives without a map to come to')
+
+
 def songs(folder, tables, music=True):
     """The table `songs` against the files in music/ (format.md, "Songs on the maps"; the rule: tools/module_songs.py). A file that is not .ogg or .wav (a MIDI) is kept, but nobody hears it."""
     import module_songs as S
@@ -482,6 +517,9 @@ def dwellers(tables, lands):
         for c in needed: need(c in t['kinds'], f'{name} has no column {c}')
         numbers(t, name, [c for c in (*needed, *allowed) if c not in ('says', 'keeps')])
         if name == 'people':
+            if 'opens_shop' in t['kinds']:
+                numbers(t, name, ['opens_shop'])
+                within['opens_shop'] = (-1, len(tables.get('shops', {}).get('rows', [])) - 1)
             need(t['kinds']['says'] == ('list', 'ref', 'talk') and t['kinds']['figure'] == ('ref', 'figures'), 'people.says is list:ref:talk, and people.figure ref:figures')
             need('keeps' not in t['kinds'] or t['kinds']['keeps'][0] == 'list' and t['kinds']['keeps'][1] in NUMBERS, 'people.keeps is a list of numbers')
             need(all(tables['talk']['kinds'].get(c) == ('text',) for c in P.TALK_COLUMNS), 'the table talk has two columns of text, speaker and text')
@@ -580,6 +618,20 @@ def menu_sounds(folder, tables):
         kind, channels, rate, _bytes, step, bits = struct.unpack_from('<HHIIHH', b, 20)
         need(struct.unpack_from('<I', b, 16)[0] == 16 and b[36:40] == b'data' and struct.unpack_from('<I', b, 40)[0] == len(b) - 44, f'sounds/{name}.wav: one part that says how it is written, one of samples, nothing else')
         need(kind == 1 and bits == 16 and channels in (1, 2) and step == 2 * channels and 8000 <= rate <= 48000 and (len(b) - 44) % step == 0, f'sounds/{name}.wav must be plain samples of 16 bits, one or two channels, 8,000 to 48,000 a second')
+
+
+def story(folder, tables):
+    """The files in story/ and the table `story` that says what each is: both or neither, each file once."""
+    path = os.path.join(folder, 'story')
+    there = sorted(os.listdir(path)) if os.path.isdir(path) else []
+    t = tables.get('story')
+    need((t is None) == (not there), 'the folder story/ and the table story come together')
+    if t is None: return
+    need({c: t['kinds'].get(c) for c in ('what', 'number', 'variant', 'file')} == {'what': ('text',), 'number': ('u16',), 'variant': ('u16',), 'file': ('text',)}, 'table story: the columns are what (text), number (u16), variant (u16) and file (text)')
+    need(len({(r['what'], r['number'], r['variant']) for r in t['rows']}) == len(t['rows']), 'table story: something is there twice')
+    need(sorted(r['file'][6:] for r in t['rows'] if r['file'].startswith('story/')) == there, 'table story: it names every file of story/ once, and no other')
+    for r in t['rows']:                                         # a sheet the maps have already lies there only
+        need(r['file'].startswith('story/') or r['file'].startswith('tilesets/') and os.path.isfile(os.path.join(folder, r['file'])), f'table story: {r["file"]} is not a file of story/ or tilesets/')
 
 
 def figures(folder, tables, start):
@@ -1006,8 +1058,21 @@ def self_test():
             try: load(tmp)
             except Wrong: wrong_songs += 1
             else: raise AssertionError('a damaged song passed')
+    ridden = os.path.join(os.path.dirname(EXAMPLE), 'example-vehicles'); load(ridden); wrong_vehicles = 0
+    for name, column, v in (('vehicles', 'gets_in', 3), ('vehicles', 'gets_out', 2), ('vehicles', 'quick', 0), ('vehicles', 'quick', 9), ('vehicles', 'becomes', 1), ('vehicles', 'song', -2), ('vehicles', 'map', 9), ('vehicles', 'name', ''), ('vehicles', 'gets_in', 'gone'), ('vehicles', 'figure', None), ('vehicle_squares', 'by', 128),
+                            ('vehicle_squares', 'out', 1 << 9), ('vehicle_squares', 'tile', 1), ('vehicle_squares', 'dives_to', None), ('vehicle_squares', 'by', 'gone'), ('exits', 'by', 128), ('exits', 'rides', 1), ('exits', 'rides', 2)):
+        with open(os.path.join(ridden, 'tables', name + '.json'), encoding='utf-8') as f: t = json.load(f)
+        if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
+        else: kind = t['columns'][column]; t['columns'][column] = kind if ':' in kind or kind == 'text' else 'i32'; t['rows'][2 if column == 'dives_to' else 1][column] = v
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(ridden, tmp, dirs_exist_ok=True)
+            with open(os.path.join(tmp, 'tables', name + '.json'), 'w', encoding='utf-8') as f: json.dump(t, f)
+            try: load(tmp)
+            except Wrong: wrong_vehicles += 1
+            else: raise AssertionError(f'a wrong vehicle passed: {name}.{column} {v}')
     lived_in = os.path.join(os.path.dirname(EXAMPLE), 'example-people'); load(lived_in); wrong_people = 0
     for name, column, v in (('people', 'facing', 4), ('people', 'moves', 2), ('people', 'pause', 0), ('people', 'pace', 0), ('people', 'heals', 8), ('people', 'says', [99]), ('people', 'figure', 9), ('people', 'keeps', [126]), ('people', 'map', None), ('people', 'x', 5000), ('people', 'x', 'gone'), ('chests', 'mark', -1),
+                            ('people', 'opens_shop', 999), ('people', 'opens_shop', -2),
                             ('chests', 'count', 0), ('chests', 'number', -2), ('chests', 'solid', 2), ('chests', 'opened', 300), ('chests', 'y', 'gone')):
         with open(os.path.join(lived_in, 'tables', name + '.json'), encoding='utf-8') as f: t = json.load(f)
         if v == 'gone': t['columns'].pop(column); [r.pop(column) for r in t['rows']]
@@ -1040,7 +1105,7 @@ def self_test():
         except Wrong: wrong_parties += 1
         else: raise AssertionError('a wrong party passed')
     print(f'self-test: the example has {len(tables)} tables and {sum(len(t["rows"]) for t in tables.values())} rows, packs into {len(b)} bytes and comes back the same; '
-          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps refused; {wrong_songs} wrong songs, {wrong_people} wrong people and chests, {wrong_fights} wrong fights and {wrong_parties} wrong parties refused')
+          f'{wrongs} wrong modules refused; damaged packs refused or read, never a fault; its map packs into {len(packed)} bytes and comes back the same, {wrong_maps} wrong maps refused; {wrong_ways} wrong ways between maps and {wrong_vehicles} wrong vehicles refused; {wrong_songs} wrong songs, {wrong_people} wrong people and chests, {wrong_fights} wrong fights and {wrong_parties} wrong parties refused')
 
 
 def main():

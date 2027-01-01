@@ -16,7 +16,7 @@ import argparse, glob, json, os, re, struct, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind, plain
-import ff5_people, module_people, module_pictures, module_ways
+import ff5_people, ff5_worlds, module_people, module_pictures, module_ways
 #: cell of a character's sheet: picture of the field sprite (two a way; 5, 6 an arm up, 12 the head bowed, 15 lying) and pose of the figure in battle, by sight beside Dimensions' own sheet,
 #: whose twelve cells these twelve poses are [MEDIUM; Android's sheets of the same poses have the same numbers in its btlanm_sp.dat]
 FIELD = {'down': 0, 'down step': 1, 'left': 2, 'left step': 3, 'up': 4, 'waves': 6, 'waves wide': 5, 'eyes shut': 12, 'fallen forward': 15}
@@ -54,7 +54,7 @@ Not in the module of Advance yet: scenes; the worlds; songs with sound."""
 class Builder:
     def __init__(self, rom):
         import ff5_gba_media, ff5_script, ff5_concord
-        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.who = ff5_people.Dwellers(self.r); self.opened = {}
+        self.r = ff5_gba_media.Advance(rom); self.s = ff5_script.Script(self.r); self.c = ff5_concord.Concord(); self.who = ff5_people.Dwellers(self.r); self.worlds = ff5_worlds.Worlds(self.r); self.opened = {}
         self.id = 'ff5-advance'; self.names = {}
         self.source = lambda where: {**EDITION, 'from': where}
 
@@ -126,19 +126,19 @@ class Builder:
         places = r.names('places'); taken = set(); rows = []
         for m in range(r.MAPS):
             place = places[m] if m < len(places) else ''
-            rows.append({'name': place, 'map': slug('%s %d' % (place or 'unnamed', m), m, taken) if self.has_map(m) else '', 'lead': self.lead('maps', m)})
-        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text'}, rows, 'the maps of Advance; name: the place as the game writes it; map: its file in maps/, empty where none is built (the worlds and maps without a tilemap)')
+            rows.append({'name': place, 'map': slug('%s %d' % (place or 'unnamed', m), m, taken) if self.has_map(m) or m in self.worlds.WALKED else '', 'song': r.header(m)[25], 'lead': self.lead('maps', m)})
+        T['maps'] = self.table('maps', {'name': 'text', 'map': 'text'}, rows, 'the maps of Advance; name: the place as the game writes it; map: its file in maps/, empty where none is built (the sea floors, where nobody walks, and maps without a tilemap); song: byte 25 of its header')
         rows = []
         for i in range(len(r.strings())):
             try: en = r.text(i)
             except Exception: en = ''
             rows.append({'en': en, 'lead': self.lead('messages', i)})
         T['texts'] = self.table('texts', {'en': 'text'}, rows, 'the texts as Advance numbers them; signs of the game stand as <hex>')
-        P, talk, C, X, self.drawn = self.who.tables([m for m, x in enumerate(T['maps']['rows']) if x['map']], len(people))
+        P, talk, C, X, self.drawn = self.who.tables([m for m, x in enumerate(T['maps']['rows']) if x['map'] and m not in self.worlds.WALKED], len(people), self.worlds)
         T['figures']['rows'] += [{'name': name, 'walk': walk, 'ticks': ticks} for name, _sheet, walk, ticks in self.drawn]
         T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P), 'keeps': 'list:u16'}, P, 'the people of each map in a new game (tools/ff5_people.py) in the columns every module shares; list, sprite, movement and look are the game\'s own')
         T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game, page by page: their events, followed with every flag at 0 up to a scene, a question, a shop or a fight')
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'i32'}, X, 'the doors of each map; to_number: the map as the game writes it, to_map: its row, -1 for a world, which the module has not; ' + module_ways.SAYS)
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32', 'to_number': 'i32'}, X, 'the doors of each map, the ways from the worlds into them, and the squares that lead back to the world (way 1); to_number: the map as the game writes it, -1 for a way back; to_map: its row; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', module_people.kinds(module_people.CHEST_COLUMNS, C), C, 'the chests of each map in the columns every module shares; mark: the number of the chest, by which the game remembers it (09D4); magic: a spell it teaches, battle: the fight that guards it (event_battles), -1 none')
         T['songs'] = self.table('songs', {'name': 'text', 'file': 'text'}, [{'name': '', 'file': 'unnamed-%d.mid' % i, 'lead': i} for i in range(72)], 'the 72 songs that have the cartridge\'s numbers; the game writes no titles')
         T['bag'] = self.table('bag', {'table': 'text', 'first': 'u16', 'many': 'u16', 'most': 'u8'}, [{'table': 'items', 'first': 0, 'many': len(T['items']['rows']), 'most': 99}],
@@ -195,6 +195,11 @@ class Builder:
                 self.opened[m, x, y] = known[whole]
         return layers, squares
 
+    def picture(self, m):
+        """The reader's own picture of map `m`, rows of RGB."""
+        if m not in self.worlds.WALKED: return self.r.map_image(m)
+        rows, pal = self.r.world_image(m); pal = (list(pal) + [(0, 0, 0)] * 256)[:256]; return [b''.join(bytes(pal[c]) for c in r) for r in rows]
+
     def map_advance(self, m, name, tilesets):
         """The map as a map of a module: its squares on sheets of its own (NAME-1, NAME-2), a square of the game a tile here."""
         walls = (self.who.walls(m) or (['.' * 64] * 64,))[0]; layers, squares = self.composed(m)
@@ -227,7 +232,7 @@ class Builder:
             made['maps'] = made['maps with two sheets'] = made['squares closed'] = made['squares closed on some sides'] = 0
             for m, row in enumerate(T['maps']['rows']):
                 if not row['map']: continue
-                one = self.map_advance(m, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
+                one = self.worlds.built(m, row['map'], folder('tilesets')) if m in self.worlds.WALKED else self.map_advance(m, row['map'], folder('tilesets')); module_check.map_written(row['map'], one, out)
                 with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
                 with open(os.path.join(folder('maps'), row['map'] + '.map'), 'wb') as f: f.write(module_check.map_pack(one))
                 made['maps'] += 1; made['maps with two sheets'] += len(one['sheets']) > 1; made['squares closed'] += sum(x.count('#') for x in one['walls']); made['squares closed on some sides'] += sum(len(x) - x.count('#') - x.count('.') for x in one['walls'])
@@ -288,7 +293,7 @@ def check(rom, android=None):
         import ff5_android_module; return ff5_android_module.check(android)
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out)
-        judged = module_pictures.judged(out); again = module_pictures.redrawn(out, b.r.map_image)
+        judged = module_pictures.judged(out); again = module_pictures.redrawn(out, b.picture); grounds = [b.worlds.redrawn(w, tables['maps']['rows'][w]['map'], out) for w in b.worlds.WALKED]
         with open(os.path.join(out, 'tables.ffmd'), 'rb') as f: packed = f.read()
         back = module_check.same(tables, module_check.read(packed)); T = {k: len(t['rows']) for k, t in tables.items()}
         lead = {k: sum(row['lead'] >= 0 for row in tables[k]['rows']) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'texts')}
@@ -296,9 +301,9 @@ def check(rom, android=None):
         for m, row in enumerate(tables['maps']['rows']):
             if row['map']:
                 with open(os.path.join(out, 'maps', row['map'] + '.json'), encoding='utf-8') as f: lines[m] = json.load(f)['walls']
-        shut = lambda r: lines[r['map']][r['y']][r['x']] == '#'; stand = [sum(map(shut, rows)) for rows in (who, boxes, ways)]
+        shut = lambda r: r.get('there', 1) and lines[r['map']][r['y']][r['x']] == '#'; stand = [sum(map(shut, rows)) for rows in (who, boxes, ways)]
         there = len(who), sum(p['moves'] for p in who), sum(bool(p['says']) for p in who), sum(p['figure'] is None for p in who), sum(p['over'] for p in who), sum(p['heals'] > 0 for p in who), T['talk']
-        lie = len(boxes), sum(c['opened'] > 0 for c in boxes), sum(c['gil'] > 0 for c in boxes), sum(c['battle'] >= 0 for c in boxes), len(ways), sum(e['to_map'] >= 0 for e in ways)
+        lie = len(boxes), sum(c['opened'] > 0 for c in boxes), sum(c['gil'] > 0 for c in boxes), sum(c['battle'] >= 0 for c in boxes), len(ways), sum(e['to_map'] >= 0 for e in ways), sum(e['way'] == 1 for e in ways)
     want = {'monsters': 502, 'weapons': 128, 'armour': 96, 'consumables': 32, 'items': 256, 'magic': 256, 'jobs': 26, 'formations': 639, 'shops': 64, 'figures': 5 + len(b.drawn), 'characters': 5, 'maps': 547, 'texts': T['texts'], 'songs': 72, 'bag': 1, 'starting_bag': 0,
             'people': len(who), 'talk': there[-1], 'chests': len(boxes), 'exits': len(ways)}
     return [('the checker of the format reads the module and finds nothing wrong', True, made),
@@ -308,9 +313,10 @@ def check(rom, android=None):
             ('every monster has a file name of its own', len(set(names)) == 502 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names)))] + [
             ('maps built, and every sixteenth drawn from the module\'s own files, layer by layer, is the cartridge\'s own picture of it: order of the half planes, layer 3, colour arithmetic', made.get('maps', 0) > 400 and again[0] == again[1] > 25, (made.get('maps'), again)),
             ('who is on the maps in a new game: people and things, who walks, who says something, who is not seen, who is asked over a counter, who makes whole, pages of speech', there == (1245, 170, 404, 117, 159, 5, 435), there),
-            ('chests, those seen to open, with gil, with a fight; doors, and those to a map of the module', lie == (341, 295, 37, 38, 1302, 1269), lie),
+            ('chests, those seen to open, with gil, with a fight; doors and ways, those to a map of the module, and those back to the world', lie == (341, 295, 37, 38, 1586, 1541, 45), lie),
+            ('the ground of the three worlds, drawn from the module\'s own files, is the reader\'s picture square for square', all(x == y for x, y in grounds), grounds),
             ('walls out of the game\'s own properties: squares closed, closed on some sides; people, chests and doors that stand on a closed square', stand[1] > 0.95 * len(boxes) and stand[0] < 0.2 * len(who) and stand[2] < 0.1 * len(ways), (made['squares closed'], made['squares closed on some sides'], stand)),
-            ('every sheet of a figure is laid out as Dimensions\' own, and those of the five have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 5, judged)]
+            ('every sheet of a figure is laid out as Dimensions\' own, and those of the five have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 5, judged)] + b.worlds.check()
 
 
 def main():

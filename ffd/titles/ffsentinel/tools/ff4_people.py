@@ -198,18 +198,18 @@ class Dwellers:
                                    'formation': c.get('formation') or -1})
         return people, talk, chests, looks
 
-    def exits(self, maps):
-        """The doors of the maps in the columns every module shares: a square of the floor with a number from 0x40 on is a door, and its row names the map and the square of arrival. The worlds
-        are not maps of the module: a way out to them has to_map -1 and names the world in `to_number`."""
-        r = self.r; out = []; own = set(maps)
+    def exits(self, maps, worlds=None):
+        """The doors of the maps in the columns every module shares: a square of the floor with a number from 0x40 on is a door, and its row names the map and the square of arrival. `worlds`
+        (ff4_worlds.Worlds): the worlds are maps of the module too, with their own ways in; without it a way out to them has to_map -1 and names the world in `to_number`."""
+        r = self.r; out = []; big = set(worlds.WORLDS) if worlds else set(); own = set(maps) | big
         for m in maps:
             w, _h, _L, F = r.layout(m); doors = {v: rest for v, *rest in r.doors(m)} if F else {}
             for i, v in enumerate(F[0] if doors else ()):
                 if v not in doors: continue
                 to, x, y, way, name, square, plane = doors[v]
-                out.append({'map': m, 'x': i % w, 'y': i // w, 'to_map': to if to in own else -1, 'to_x': x, 'to_y': y, 'way': 0 if to in own else 2, 'remembers': 0, 'facing_to': FACES.get(way & 6, 4), 'there': 1,
-                            'to_number': to, 'door': v, 'place': name})
-        return out
+                out.append({'map': m, 'x': i % w, 'y': i // w, 'wide': 1, 'high': 1, 'to_map': to if to in own else -1, 'to_x': x, 'to_y': y, 'way': 2 if to in big or to not in own else 0, 'remembers': 0, 'facing_to': FACES.get(way & 6, 4),
+                            'there': int(to not in big or bool(x or y)), 'level': -1, 'to_level': worlds.arrives(to, x, y) if to in big else 0, 'to_number': to, 'door': v, 'place': name})      # one door, never reached, leads to 0, 0 of the Overworld
+        return out + [e for m in sorted(big) for e in worlds.exits(m, own)]
 
     @staticmethod
     def near(floor, w, h, x, y):

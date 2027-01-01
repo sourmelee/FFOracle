@@ -132,6 +132,9 @@ class Stage(P.Town):
         before, arrivals = (self.x, self.y), self.arrivals; walked = self.walking == P.WALK - 1
         self.step_of_the_game(held); self.triggers(walked and not self.dark and self.arrivals == arrivals and before != (self.x, self.y))
 
+    def stands(self, row, x, y, level):
+        return self.wary and row == self.row and (any(p.r['solid'] and not p.r['moves'] and (p.x, p.y, p.level) == (x, y, level) for p in self.here) or any(c['solid'] and (c['x'], c['y'], self.land(row).on(c['level'])) == (x, y, level) for c in self.boxes))
+
     def somebody(self, row): return next((p for p in self.here if p.r['row'] == row), None)
 
     def where(self, who):
@@ -225,7 +228,7 @@ class Stage(P.Town):
 
 def route(stage, many, seed=1):
     """A walk that sets scenes off and else goes where P.route would go: [(what is held or 4 for a question, 5 for nothing; who answered; the state after it)]."""
-    dice = random.Random(seed); used = collections.Counter(); out = []; plan = []; tries = 0
+    dice = random.Random(seed); used = collections.Counter(); out = []; plan = []; tries = stopped = 0
 
     def tick(held): stage.tick(held); out.append((5 if held is None else held, -1, *stage.state()))
     def ask(): heard = stage.ask(); out.append((4, heard, *stage.state()))
@@ -258,7 +261,7 @@ def route(stage, many, seed=1):
             tries += 1
             for _ in range(dice.randrange(12)):
                 if not stage.play: tick(None)
-            if tries > 3: plan = []
+            if tries > 3: plan = []; stopped += 1; stage.wary = stopped > 99
         else: plan.pop(0)
         if stage.row != before[2]: plan = []
     return out[:many]

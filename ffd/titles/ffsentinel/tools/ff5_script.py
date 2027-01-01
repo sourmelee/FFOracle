@@ -109,9 +109,11 @@ class Script:
             a, z = r.u(0x13CA84 + 2 * m), r.u(0x13CA84 + 2 * m + 2)
             for k in range(a, z):
                 x, y, to, _p, _f, way, tx, ty = struct.unpack_from('<BBH5B', b, 0x13CECC + 12 * k)
-                out['exits'].append({'x': x, 'y': y, 'map': to, 'to_x': tx & 63, 'to_y': ty & 63, 'way': way})
+                cut = 255 if to < 5 else 63; out['exits'].append({'x': x, 'y': y, 'map': to, 'to_x': tx & cut, 'to_y': ty & cut, 'way': way})
         else:
-            for x, y, lo, hi, tx, ty in rows(0xE36C0, 6): out['exits'].append({'x': x, 'y': y, 'map': (lo | hi << 8) & 0x3FF, 'to_x': tx & 63, 'to_y': ty & 63, 'way': tx >> 6})
+            for x, y, lo, hi, tx, ty in rows(0xE36C0, 6):
+                to = (lo | hi << 8) & 0x3FF; world = to < 5              # a square of a world is a whole byte, and says no way (C0/06E2)
+                out['exits'].append({'x': x, 'y': y, 'map': to, 'to_x': tx if world else tx & 63, 'to_y': ty if world else ty & 63, 'way': 0 if world else tx >> 6})
         for q in rows(0x3B6514 if gba else 0xE59C0, 7):
             out['people'].append({'x': q[3] & 63, 'y': q[4] & 63, 'list': (q[0] | q[1] << 8) & 0x3FFF, 'sprite': q[2], 'movement': q[5], 'look': q[6]})
         if gba: a, z = r.u(0x141BB8 + 2 * m), r.u(0x141BB8 + 2 * m + 2); at, n = 0x142000, 8
@@ -162,7 +164,7 @@ class Script:
             links.append((kind, v)); text = text.split(' n', 1)[0].split(' (', 1)[0]
             if kind == 'dialogue': text += ' %d  "%s"' % (v, self.said(v))
             elif kind == 'map':
-                k = 3 if self.r.gba else 2; text += ' %d %s at %d,%d' % (v, self.place(v), arg[k] & 63, arg[k + 1] & 63)
+                k = 3 if self.r.gba else 2; cut = 255 if v < 5 else 63; text += ' %d %s at %d,%d' % (v, self.place(v), arg[k] & cut, arg[k + 1] & cut)
             elif kind == 'event_battles': text += ' %d: %s' % (v, self.battle(v))
             else: text += ' %d %s' % (v, self.name({'magic': 'spells'}.get(kind, kind), v))
             if op == 0x72 and self.r.gba: links += [('event', w(2)), ('event', w(4))]; text += '  yes: event %d, no: event %d' % (w(2), w(4))

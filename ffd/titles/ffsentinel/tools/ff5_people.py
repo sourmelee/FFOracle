@@ -124,6 +124,28 @@ class Dwellers:
         if o in (0xFA, 0xF9): v = c[3] if o == 0xFA else w(3); return (v == 0, v <= 0, v > 0, False)[c[2] >> 6]
         return o in (0xF5, 0xF6, 0xF7)
 
+    #: commands that may come before a script changes the map: sounds, the party's steps and poses, waits, fades and flashes, squares that change, loops of these
+    PLAIN = {*range(0x0A), *range(0x0E, 0x27), 0x2A, 0x2B, *range(0x3F, 0x43), *range(0x44, 0x49), 0x4C, 0x4D, 0x53, 0x55, 0x56, 0x58, 0x59, 0x5A, 0x62, 0x63, 0x64, 0x6C, 0x6D, 0x6E, 0x71, 0x75, 0x76, *range(0x78, 0x80)}
+
+    def leads(self, event, deep=0):
+        """(map, x, y, way) to which an event takes one with nothing but PLAIN commands before; False when something else comes first, None when it ends without."""
+        for _at, c, _text, links in self.s.event(event):
+            if any(kind == 'map' for kind, _n in links):
+                to = (c[1] | c[2] << 8) & 0x3FF; cut = 255 if to < 5 else 63; return to, c[4] & cut, c[5] & cut, c[3] & 3
+            if c[0] == 0x61 and deep < 4:
+                there = self.leads(c[1] | c[2] << 8, deep + 1)
+                if there is not None: return there
+            elif c[0] not in self.PLAIN: return False
+        return None
+
+    def led(self, m):
+        """The squares of a map whose script leads to another map, in a new game: [(x, y, map, x there, y there, way, asked for with the button)]. The first row of the square's list whose conditions hold counts (C0/046A)."""
+        out = []
+        for t in self.s.objects(m)['triggers']:
+            row = next((r for r in self.s.lists_of(t)[0] if all(map(self.holds, r[0]))), None); there = row and self.leads(row[1])
+            if there: out.append((t['x'], t['y'], *there, int(any(c[0] == 0xF6 for c in row[0]))))
+        return out
+
     def said(self, i):
         """(pages, what is made whole) when who has list `i` is asked in a new game: the first event whose conditions hold, up to a scene, a question, a shop, a fight or its end."""
         rows, talk, _left = self.s.event_list(i); event = next((e for cond, e in rows if all(map(self.holds, cond))), None)
@@ -188,9 +210,14 @@ class Dwellers:
         return 'unnamed-%d%s-%s' % (look[1], '-colours-%d' % look[2] if look[2] else '', kind)
 
     # -- the tables a module shares with every other ---------------------------------------------------
-    def tables(self, maps, figures):
-        """(people, talk, chests, exits, figures drawn): rows in the common columns. `maps`: the numbers of the maps the module has; `figures`: how many rows the table `figures` has before these."""
-        people, chests, exits, drawn, at = [], [], [], [], {}; talk = module_people.Talk(); own = set(maps)
+    def scripted(self, m, own, big, walls=None):
+        """The ways of `led` in the columns every module shares; `walls`: those of a world, whose closed squares are for ships."""
+        return [{'map': m, 'x': x, 'y': y, 'wide': 1, 'high': 1, 'to_map': to if to in own else -1, 'to_x': tx, 'to_y': ty, 'way': 2 if to in big or to not in own else 0, 'remembers': int(m in big), 'facing_to': FACES[way],
+                 'there': int(m not in big or walls[y][x] != '#'), 'asked': asked, 'to_number': to} for x, y, to, tx, ty, way, asked in self.led(m)]
+
+    def tables(self, maps, figures, worlds=None):
+        """(people, talk, chests, exits, figures drawn): rows in the common columns. `worlds` (tools/ff5_worlds.py): the worlds are maps too, with the ways into the maps and back out. `maps`: the numbers of the maps the module has; `figures`: how many rows the table `figures` has before these."""
+        people, chests, exits, drawn, at = [], [], [], [], {}; talk = module_people.Talk(); big = set(worlds.WALKED) if worlds else set(); own = set(maps) | big
         for m in maps:
             o = self.s.objects(m); g = self.ground(m)
             for p in o['people']:
@@ -209,7 +236,9 @@ class Dwellers:
                                'there': int(c['what'] != 'magic'), 'magic': c['id'] if c['what'] == 'magic' else -1, 'battle': c.get('battle', -1)})
             for e in o['exits']:
                 inside = e['map'] in own
-                exits.append({'map': m, 'x': e['x'], 'y': e['y'], 'to_map': e['map'] if inside else -1, 'to_x': e['to_x'], 'to_y': e['to_y'], 'way': 0 if inside else 2, 'remembers': 0, 'facing_to': FACES[e['way'] & 3], 'there': 1, 'to_number': e['map']})
+                exits.append({'map': m, 'x': e['x'], 'y': e['y'], 'wide': 1, 'high': 1, 'to_map': e['map'] if inside else -1, 'to_x': e['to_x'], 'to_y': e['to_y'], 'way': 2 if e['map'] in big or not inside else 0, 'remembers': 0, 'facing_to': FACES[e['way'] & 3], 'there': 1, 'asked': 0, 'to_number': e['map']})
+            if worlds: exits += self.scripted(m, own, big) + (worlds.back(m, g) if g else [])
+        for w in sorted(big): exits += worlds.exits(w, own) + self.scripted(w, own, big, worlds.walls(w)[0])
         return people, talk, chests, exits, drawn
 
 
