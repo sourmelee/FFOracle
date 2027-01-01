@@ -56,6 +56,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 sys.path.append(str(ROOT / "ffd" / "titles" / "ffsentinel" / "tools"))
 
 import ffd_module_events as E                                   # noqa: E402
+import ffd_module_story as S                                    # noqa: E402
+
+JINGLES = 200          # of the table `songs`: this and more are the jingles of bank 1
 
 CHECKER = ROOT / "ffd" / "titles" / "ffsentinel" / "tools" / "module_check.py"
 SCHEMA = "schemas/ffd_android_boot_data.json"
@@ -154,6 +157,8 @@ class Game:
         found = self.source.get(name)
         if found is None and name.endswith(".dat"):
             found = self.source.get(name[:-4] + ".msd")
+        elif found is None and name.endswith((".msd", ".bin")):
+            found = self.source.get(name[:-4] + ".dat")
         if found is None:
             raise FileNotFoundError(f"{name} is not among the game's files")
         return found
@@ -170,6 +175,13 @@ class Game:
         return None
 
     # ------------------------------------------------------------------ tables
+    def shops(self) -> dict:
+        from ffd.events.android import parse_android_event_pack
+        records, words = self.names.map_records, self.names.messages
+        scripts = ((group, number, code) for (group, number), chunk in sorted(records.items()) if group != 1 for e in parse_android_event_pack(chunk)["events"] for code in e["scripts"])
+        return S.shops(scripts, lambda group, title: " ".join(words(group)[title][2].split()) if 0 <= title < len(words(group)) else "",
+                       lambda group, number: getattr(self.names.maps.get((group, number)), "name", "") or "", EDITION)
+
     def records(self, name) -> dict:
         """A table of boot_data.dat: ``name`` and ``name_ja`` as the game shows them, then every field of the schema a column."""
         section = next(s for s in self.schema["sections"] if s["name"] == name)
@@ -385,8 +397,19 @@ class Game:
                 row.update(zip(own, (name + ".ogg" if out is not None else "", first, last)))
             if row:
                 rows.append({"name": self.names.sound(0, number), "file": "", "file_old": "", "loop_first": -1, "loop_last": -1, "old_first": -1, "old_last": -1, **row, "number": number, "repeats": int(number in repeats)})
+        for number in range(1, 32):                              # the jingles of the story: bank 1, played once
+            ogg = self.source.get(f"snd1_{number}.ogg")
+            if ogg is None or ogg[:4] != b"OggS":
+                continue
+            name = slug(self.names.sound(1, number), JINGLES + number, taken)
+            if out is not None:
+                (out / "music").mkdir(exist_ok=True)
+                (out / "music" / f"{name}.ogg").write_bytes(ogg)
+                counted["songs written"] += 1
+            rows.append({"name": self.names.sound(1, number), "file": name + ".ogg" if out is not None else "", "file_old": "", "loop_first": -1, "loop_last": -1, "old_first": -1, "old_last": -1,
+                         "number": JINGLES + number, "repeats": 0})
         return {"table": "songs", "source": {**EDITION, "from": "snd0_N: an Ogg behind a head with the first and the last sample of what comes round; file_old: sndc0_N, the same songs as chiptunes; repeats: bgm_loop.dat; "
-                                                                "name: the developers' list (dbgmes.dat) in English"},
+                                                                "name: the developers' list (dbgmes.dat) in English; a number over 200: a jingle, snd1_N, for the story alone"},
                 "columns": {"number": "u8", "name": "text", "file": "text", "loop_first": "i32", "loop_last": "i32", "repeats": "u8", "file_old": "text", "old_first": "i32", "old_last": "i32"}, "rows": rows}
 
     # ------------------------------------------------------------------ maps
@@ -728,6 +751,9 @@ def build(source, out: Path, maps="start", log=print, music=True) -> dict:
                        "columns": {"character": "ref:characters", "job": "ref:jobs", "figure": "ref:figures"}, "rows": outfits}
     made.update(game.events_tables(people, dwellers.talk.rows(), chests, exits))
     made["songs"] = game.songs(out if music else None, counted)
+    made["story"], counted["files of the story"] = S.files(game, out, EDITION)
+    made["shops"] = game.shops()
+    counted["shops"] = len(made["shops"]["rows"])
     made["characters"] = game.characters(figures)
     made["parties"] = parties
     party = made["parties"]["rows"][0]["members"]

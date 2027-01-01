@@ -94,6 +94,8 @@ FIGHTS = {'ready': 'waits', 'guard': 'guards', 'step': 'strides', 'bare hands': 
 FIGHTS_PSP = {'waits': 0, 'guards': 1, 'strides': 2, 'walks on': 3, 'kneels': 4, 'is hit': 5, 'chants': 6, 'chants on': 7, 'strikes': 8, 'arm raised': 13, 'cheers': 14, 'lies': 11}
 
 
+#: the song on foot of each world, by its number in the Japanese cartridge (00/8D8F); the second Overworld, which that cartridge has not, takes the first's [MEDIUM]
+WORLD_SONGS = {0: 13, 1: 6, 2: 49, 350: 13}
 #: pictures fChara_N of the PSP disc that hold only a red cross
 CROSSES = (231, 232, 233, 238)
 #: the chest of the PSP disc (mo_takarabako_N of data/FPC.lzs, shut and open) for a chest of Advance: (its place's look, its square) -> N. The disc's maps leave the chests out and its
@@ -146,7 +148,7 @@ def loop(riff):
 
 class Builder:
     def __init__(self, rom, psp=None, snes=None):
-        import ff4_gba_media, ff4_concord
+        import ff4_gba_media, ff4_concord, ff4_worlds
         self.r = ff4_gba_media.Media(rom); self.c = ff4_concord.Concord(); self.names = {}; self.squares = {}; self._disc = self._scenes = None; self._boxes = {}; self.psp = None; self.id = 'ff4-advance'; self.snes = None
         if snes:
             import ff4_rom
@@ -154,6 +156,7 @@ class Builder:
         if psp:
             import ff4_psp
             self.psp = ff4_psp.Archive(psp); self.id = 'ff4-psp'; self.ogg = shutil.which('ffmpeg')
+        self.worlds = ff4_worlds.Worlds(self.r, self.psp)
         self.source = lambda where: {**EDITION, 'from': where}
 
     def lead(self, what, n):
@@ -163,7 +166,11 @@ class Builder:
         """The song (its number in Advance) of a map by its number in the Japanese cartridge; 0, which is no song here, for that cartridge's silence and
         its number 68, behind the songs (one map, a waterfall); -1 where nothing is known."""
         if lead < 0 or not self.snes: return -1
-        n = self.snes.map_info(lead)['song']; to = self.c.d['kinds']['songs']['editions']['gba-usa']['to']
+        return self.melody(self.snes.map_info(lead)['song'])
+
+    def melody(self, n):
+        """The song of Advance with the melody of song `n` of the Japanese cartridge."""
+        to = self.c.d['kinds']['songs']['editions']['gba-usa']['to']
         return 0 if not n or n >= len(to) else -1 if to[n] is None else to[n]
 
     def table(self, name, columns, rows, where):
@@ -224,6 +231,10 @@ class Builder:
             row = {'name': place, 'map': (slug(own, m, taken) if own else slug('%s %d' % (place or 'unnamed', m), m, taken)) if whole else '', 'lead': self.lead('maps', m)}
             if self.psp: row['place'] = scenes.get(m, '').split('/')[0]
             if self.snes: row['song'] = self.song_of(row['lead'])
+            if m in self.worlds.WORLDS:
+                row['map'] = slug(self.worlds.WORLDS[m][3] if self.psp else self.worlds.WORLDS[m][1], m, taken)
+                if self.psp: row['place'] = self.worlds.WORLDS[m][2][5:-4]
+                if self.snes: row['song'] = self.melody(WORLD_SONGS[m])
             rows.append(row)
         T['maps'] = self.table('maps', {'name': 'text', 'map': 'text', 'place': 'text'} if self.psp else {'name': 'text', 'map': 'text'}, rows,
                                'the maps of Advance; name: the place as the game writes it; map: the name of its file in maps/, empty where none is built' + ('; place: the file of the PSP disc that holds its tiles and figures (data/ff4_psp.json)' if self.psp else '')
@@ -240,13 +251,14 @@ class Builder:
                 row['fr'] = words.text(p, 'fr') if p is not None else ''; row['ja'] = words.text(p, 'jp') if p is not None else ''
             rows.append(row)
         T['texts'] = self.table('texts', {'en': 'text', 'fr': 'text', 'ja': 'text'} if self.psp else {'en': 'text'}, rows, 'the texts as the scripts of Advance number them' + ('; en, fr, ja: the text of the PSP disc that the same command of the same script shows (psp), where one is found' if self.psp else ''))
-        P, talk, C, self.looks = ff4_people.Dwellers(r).tables([m for m, x in enumerate(T['maps']['rows']) if x['map']], lambda i: rows[i]['en'], len(people), self.turning)
+        places = [m for m, x in enumerate(T['maps']['rows']) if x['map'] and m not in self.worlds.WORLDS]
+        P, talk, C, self.looks = ff4_people.Dwellers(r).tables(places, lambda i: rows[i]['en'], len(people), self.turning)
         self.drawn = [(ff4_people.name_of(f, look, f + 1 if self.psp and f >= 15 else f), *self.drawn_as(f, look)) for f, look in self.looks]
         T['figures']['rows'] += [{'name': name, 'walk': walk, 'ticks': ticks} for name, _sheet, walk, ticks in self.drawn]
         T['people'] = self.table('people', {**module_people.kinds(module_people.PEOPLE_COLUMNS, P), 'keeps': 'list:u16'}, P, 'the people of each map in a new game (tools/ff4_people.py) in the columns every module shares; kind, number (the figure), floor, script and place are the game\'s own')
         T['talk'] = self.table('talk', module_people.TALK_COLUMNS, talk.rows(), 'what people say in a new game, page by page: their scripts, followed with every flag at 0 up to a scene, a question, a shop or a fight')
-        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, ff4_people.Dwellers(r).exits([m for m, x in enumerate(T['maps']['rows']) if x['map']]),
-                                'the doors of each map; to_number: the map as the game writes it, to_map: its row, -1 for a world, which the module has not; ' + module_ways.SAYS)
+        T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, ff4_people.Dwellers(r).exits(places, self.worlds),
+                                'the doors of each map and the ways from the worlds into them; to_number: the map as the game writes it, to_map: its row, -1 where the module has not that map; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', module_people.kinds(module_people.CHEST_COLUMNS, C), C, 'the chests of each map in the columns every module shares; mark: the flag by which the game remembers it; formation: who guards it, -1 nobody')
         if self.psp:
             end = '.ogg' if self.ogg else '.at3'
@@ -559,7 +571,7 @@ class Builder:
                 made['maps'] = 0; made['maps with three sheets'] = 0
                 for m, row in enumerate(T['maps']['rows']):
                     if not row['map']: continue
-                    one = self.map_psp(m, row['map'], folder('tilesets'))
+                    one = self.worlds.built(m, row['map'], folder('tilesets')) if m in self.worlds.WORLDS else self.map_psp(m, row['map'], folder('tilesets'))
                     if one is None: made['maps left out'] = made.get('maps left out', 0) + 1; continue
                     module_check.map_written(row['map'], one, out)
                     with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
@@ -570,7 +582,7 @@ class Builder:
             made['maps'] = 0; made['maps with two sheets'] = 0
             for m, row in enumerate(T['maps']['rows']):
                 if not row['map']: continue
-                one = self.map_advance(m, row['map'], folder('tilesets'))
+                one = self.worlds.built(m, row['map'], folder('tilesets')) if m in self.worlds.WORLDS else self.map_advance(m, row['map'], folder('tilesets'))
                 if one is None: continue
                 module_check.map_written(row['map'], one, out)
                 with open(os.path.join(folder('maps'), row['map'] + '.json'), 'w', encoding='utf-8') as f: json.dump(one, f, separators=(',', ':'))
@@ -632,7 +644,7 @@ def redrawn(folder, rom, every=8):
     with open(os.path.join(folder, 'tables', 'maps.json'), encoding='utf-8') as f: rows = json.load(f)['rows']
     for m, row in enumerate(rows):
         path = os.path.join(folder, 'maps', row['map'] + '.json')
-        if not row['map'] or not os.path.isfile(path) or m % every: continue
+        if not row['map'] or not os.path.isfile(path) or m % every or m in (0, 1, 2, 350): continue      # the worlds: Worlds.redrawn
         with open(path, encoding='utf-8') as f: d = json.load(f)
         w, h = d['size']; sheets = [sheet(os.path.join(folder, 'tilesets', x + '.png'), d['dots']) for x in d['sheets']]; out = [bytearray(16 * w) for _ in range(16 * h)]
         for layer in d['layers']:
@@ -655,7 +667,7 @@ def check(rom, psp=None, snes=None):
         b = Builder(rom, psp, snes); out = os.path.join(tmp, 'modules', b.id)
         if psp: b.ogg = None                                          # the songs are not written here, and only an Ogg is looked for
         made = b.write(out, ('tables',) if psp else ('tables', 'maps')); m, tables = module_check.load(out, not psp)
-        again = None if psp else redrawn(out, rom); judged = module_pictures.judged(out)
+        again = None if psp else redrawn(out, rom); grounds = None if psp else [b.worlds.redrawn(m, tables['maps']['rows'][m]['map'], out) for m in b.worlds.WORLDS]; judged = module_pictures.judged(out)
         seen = True                                                   # a sheet whose every colour is see-through draws nothing: one sheet is asked
         if not psp:
             one = next(os.path.join(out, 'tilesets', f) for f in sorted(os.listdir(os.path.join(out, 'tilesets'))))
@@ -674,11 +686,12 @@ def check(rom, psp=None, snes=None):
             ('rows that name their number in the Japanese cartridge', lead == {'monsters': 224, 'items': 256, 'spells': 176, 'characters': 14, 'formations': 512, 'maps': 306, 'songs': 48 if psp else 49, 'texts': 1214}, lead),
             ('who is on the maps in a new game: people and things, who walks, who says something, who is not seen, who is asked over a counter, who makes whole, pages of speech', stand == ((908, 176, 569, 122, 82, 20, 547) if psp else (1029, 191, 612, 121, 84, 20, 605)), stand),
             ('chests, marks, drawn shut, drawn open, with gil, with a fight', lie == ((500, 492, 429, 429, 17, 23) if psp else (536, 509, 0, 455, 19, 29)), lie),
-            ('doors, and those to a map of the module', lead_on == ((1295, 886) if psp else (1439, 1032)), lead_on),
+            ('doors and ways from the worlds, and those to a map of the module', lead_on == ((1352, 1301) if psp else (1496, 1496)), lead_on),
             ('every monster has a file name of its own', len(set(names)) == 283 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names), len(set(names))),
             ('every sheet of a figure is laid out as Dimensions\' own, and those of the fifteen members have every cell of walk and battle', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == T['figures'] and judged.get('with every cell of walk and battle') == 15 and judged.get('feet further apart in the step to the side', 0) >= 100, judged)] + ([
-            ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 495 and again[0] == again[1] > 50, (made.get('maps'), again))] if not psp else []) + (
-            [('maps whose song the Japanese cartridge names: in all; with a song of the module; silent', [sum(n >= 0 for n in heard), sum(n > 0 and n in songs for n in heard), heard.count(0)] == [306, 303, 3],
+            ('maps built, and every eighth drawn again from the module\'s own files is the reader\'s picture dot for dot', made.get('maps') == 499 and again[0] == again[1] > 50, (made.get('maps'), again)),
+             ('the ground of the four worlds, drawn from the module\'s own files, is the reader\'s picture square for square', all(x == y for x, y in grounds), grounds)] if not psp else []) + b.worlds.check() + (
+            [('maps whose song the Japanese cartridge names: in all; with a song of the module; silent', [sum(n >= 0 for n in heard), sum(n > 0 and n in songs for n in heard), heard.count(0)] == [310, 307, 3],
               [sum(n >= 0 for n in heard), sum(n > 0 and n in songs for n in heard), heard.count(0)])] if snes else [])
 
 

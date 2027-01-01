@@ -16,7 +16,8 @@ A step of the party that ends on another square asks, in this order, and the fir
  3. the rule of the door `encounters`, where the ruleset has one, the party can fight and the cheat for peace is off.
 
 A FIGHT WAITS while it has not been won, and, when it `needs` a mark, once the fight with that mark is won. `mark` is what a saved game remembers;
-two rows with one mark are one fight. Rows that are not `there` in a new game are passed over.
+two rows with one mark are one fight. An asked row with repeat=1 still waits after victory.
+Rows that are not `there` in a new game are passed over.
 Who has a `figure` is seen on the first square of the fight, looking `facing`, and closes that square until the fight is won.
 
 THE PLAYER ASKS (Enter, A), and nobody who speaks and no chest answers (tools/module_people.py --rule, 1 and 2): a figure of a fight on the square before one;
@@ -33,7 +34,7 @@ COLUMNS = {'map': 'ref:maps', 'x': 'i16', 'y': 'i16', 'wide': 'u16', 'high': 'u1
 
 
 def full(row): return {**ALLOWED, **row}
-def waits(row, won): r = full(row); return bool(r['there']) and r['mark'] not in won and (r['needs'] < 0 or r['needs'] in won)
+def waits(row, won): r = full(row); return bool(r['there']) and (r.get('repeat') == 1 or r['mark'] not in won) and (r['needs'] < 0 or r['needs'] in won)
 def holds(row, x, y): r = full(row); return r['x'] <= x < r['x'] + r['wide'] and r['y'] <= y < r['y'] + r['high']
 def at(rows, where, x, y, asked, won=()): return next((r for r in rows if r['map'] == where and full(r)['asked'] == asked and holds(r, x, y) and waits(r, won)), None)
 
@@ -46,8 +47,13 @@ def of_recipe(book, source, said, talk):
         x, y, wide, high = f['at']; walls = lands[f['map']]
         if not (0 <= x and 0 <= y and x + wide <= len(walls[0]) and y + high <= len(walls)): raise ValueError('fight %d of the recipe lies beside the map %s' % (n, f['map']))
         out.append({'map': row[f['map']], 'x': x, 'y': y, 'wide': wide, 'high': high, 'battle': f['battle'], 'mark': f['mark'], 'needs': f.get('needs', -1), 'asked': f.get('asked', 0), 'figure': figures.index(f['figure']) if f.get('figure') else None,
-                    'facing': ('up', 'down', 'left', 'right').index(f.get('facing', 'down')), 'there': f.get('there', 1), **{k: talk.of(said(f[k])) if f.get(k) else [] for k in ('says', 'after')}})
-    return {'table': 'fights', 'source': dict(source, **{'from': "the battles the game's own scripts begin; the squares by hand (the recipe)"}), 'columns': dict(COLUMNS), 'rows': out}
+                    'facing': ('up', 'down', 'left', 'right').index(f.get('facing', 'down')), 'there': f.get('there', 1), 'from': f.get('from', 0), 'before': f.get('before', -1), **{k: talk.of(said(f[k])) if f.get(k) else [] for k in ('says', 'after')}})
+    told = any(k in f for f in book.get('fights', []) for k in ('from', 'before')); columns = {**COLUMNS, **({'from': 'i32', 'before': 'i32'} if told else {})}
+    if not told: out = [{k: v for k, v in r.items() if k in COLUMNS} for r in out]
+    if any('repeat' in f for f in book.get('fights', [])):
+        columns['repeat'] = 'u8'
+        for row, f in zip(out, book['fights']): row['repeat'] = f.get('repeat', 0)
+    return {'table': 'fights', 'source': dict(source, **{'from': "the battles the game's own scripts begin; the squares by hand (the recipe)"}), 'columns': columns, 'rows': out}
 
 
 def check(tables, need):
@@ -63,7 +69,9 @@ def check(tables, need):
     for c in (*FIGHTS, *ALLOWED): need(c in ('says', 'after') or c not in kinds or kinds[c][0] not in ('text', 'list'), f'fights.{c} is a number')
     within = {'wide': (1, 1024), 'high': (1, 1024), 'mark': (0, 65535), 'needs': (-1, 65535), 'asked': (0, 1), 'facing': (0, 3), 'there': (0, 1), 'x': (-4096, 4096), 'y': (-4096, 4096)}
     marks = {r['mark'] for r in t['rows']}
+    need('repeat' not in kinds or kinds['repeat'] == ('u8',), 'fights.repeat is u8')
     for n, row in enumerate(t['rows']):
+        need(row.get('repeat', 0) in (0, 1) and (not row.get('repeat') or row.get('asked')), f'fights row {n} can repeat only an asked fight')
         for c in ('map', 'battle'): need(row[c] is not None, f'fights row {n}: {c} is no row of its table')
         for c, (least, most) in within.items(): need(c not in row or row[c] is not None and least <= row[c] <= most, f'fights row {n}: {c} is {least} to {most}, not {row.get(c)}')
         need(full(row)['needs'] < 0 or full(row)['needs'] in marks and full(row)['needs'] != row['mark'], f"fights row {n} waits for the mark {full(row)['needs']}, which no other fight has")

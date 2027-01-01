@@ -27,7 +27,7 @@ PLAN = """The recipe of the module `ff2-famicom` (source: Final Fantasy II, Fami
   tables/monsters, acts, uses, rewards, items, magic, spells, formations, encounters, world_zones, shops, growth, start     the game's tables (data/ff2_nes.json), with the names
   tables/maps            the 256 maps and, last, the world: place, file in maps/, song, battles by chance
   tables/people, exits, chests, events      what stands on each map and what its squares do;  tables/persons: the 256 kinds of person, what each says, asks and does
-  tables/scenes          the 26 scenes, step for step, as the game writes them (numbers only);  tables/words: the words one learns
+  tables/scripts         the 26 scenes, step for step, as the game writes them (numbers only);  tables/words: the words one learns
   tables/texts           the texts of the eight lists, Japanese, and English from the unreleased American version when it is there;  tables/songs: the 31 songs
   tables/figures, characters      the nine who fight, on the map and in battle, as they begin or join
   tables/bag, starting_bag        the bag the format's provider items reads; a new game's is empty
@@ -198,7 +198,7 @@ class Builder(Famicom):
         look = [self.m.look(k) for k in range(256)]; flags = self.r.b[0x0AC0:0x0AE0]
         T['persons'] = table('persons', {'bytes': 'list:u8', 'does': 'text', 'later': 'text'}, [{'look': look[k], 'there': flags[k >> 3] >> (k & 7) & 1, 'bytes': list(r.person(k)[1]) if k < 0xC0 else [], 'does': '\n'.join(lines(k)) if k < 0xC0 else '', 'later': self.later('events', 1000 + k, True)} for k in range(256)],
                              'the 256 kinds of person: the bytes the program copies for a kind (0E:97CA) and in words what it asks, says and does (0E:9923); 192 to 219 keep a shop, 220 to 223 ferry, airship, inn and sanctuary, from 224 on things that stand on a map; later: the scripts of the later versions that do the same')
-        T['scenes'] = table('scenes', {'steps': 'list:u8', 'numbers': 'list:i16', 'later': 'text'}, [{'steps': [s[0] for _a, s in self.play.steps(n)[0]], 'numbers': [s[1] if len(s) > 1 else -1 for _a, s in self.play.steps(n)[0]], 'later': self.later('events', n, True)} for n in range(26)],
+        T['scripts'] = table('scripts', {'steps': 'list:u8', 'numbers': 'list:i16', 'later': 'text'}, [{'steps': [s[0] for _a, s in self.play.steps(n)[0]], 'numbers': [s[1] if len(s) > 1 else -1 for _a, s in self.play.steps(n)[0]], 'later': self.later('events', n, True)} for n in range(26)],
                             '0D:8000: the 26 scenes as the game writes them, steps and the number behind each (-1 none), docs/games/ff2-nes.md')
         where = collections.defaultdict(set)
         for x in P: where[x['shop']].add(x['map'])
@@ -236,9 +236,9 @@ def check(rom, english=None, names=None):
     import module_check
     with tempfile.TemporaryDirectory() as tmp:
         b = Builder(rom, english, names); out = os.path.join(tmp, 'modules', b.id); made = b.write(out, ('tables', 'maps')); _m, tables = module_check.load(out); T = {k: len(t['rows']) for k, t in tables.items()}; say = judged(b, out, tables, made)
-        later = {k: sum(1 for row in tables[k]['rows'] if row['later'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'formations', 'maps', 'chests', 'shops', 'persons', 'scenes', 'songs', 'characters', 'words')}
-    return say + [('rows of the tables', (T['monsters'], T['items'], T['magic'], T['spells'], T['formations'], T['maps'], T['persons'], T['scenes'], T['shops'], T['words'], T['songs'], T['figures'], T['characters'], T['starting_bag']) == (128, 192, 40, 70, 256, 257, 256, 26, 28, 15, 30, 55, 9, 0), T),
-                  ('rows that name their number in the later versions, as the concordance has them', (later['monsters'], later['magic'], later['formations'], later['maps'], later['shops'], later['scenes'], later['words'], later['characters']) == (128, 40, 256, 255, 28, 22, 15, 9) and later['persons'] == 206, later)]
+        later = {k: sum(1 for row in tables[k]['rows'] if row['later'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'formations', 'maps', 'chests', 'shops', 'persons', 'scripts', 'songs', 'characters', 'words')}
+    return say + [('rows of the tables', (T['monsters'], T['items'], T['magic'], T['spells'], T['formations'], T['maps'], T['persons'], T['scripts'], T['shops'], T['words'], T['songs'], T['figures'], T['characters'], T['starting_bag']) == (128, 192, 40, 70, 256, 257, 256, 26, 28, 15, 30, 55, 9, 0), T),
+                  ('rows that name their number in the later versions, as the concordance has them', (later['monsters'], later['magic'], later['formations'], later['maps'], later['shops'], later['scripts'], later['words'], later['characters']) == (128, 40, 256, 255, 28, 22, 15, 9) and later['persons'] == 206, later)]
 
 
 PLACES = {'nes': ('nes', ('Final Fantasy II (Japan).nes', '*(Japan)*.nes'), 'the Japanese Famicom cartridge of Final Fantasy II (.nes)'), 'english': ('nes', ('*(USA)*Proto*.nes', '*Proto*.nes'), 'the unreleased American version, for the English names and texts'),

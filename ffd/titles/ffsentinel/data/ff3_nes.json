@@ -943,7 +943,7 @@
      "u8"
     ]
    ],
-   "note": "one row each for the other ways of travelling: 0 and 1 the floating continent by the two craft, 2 the flooded world, 3 to 5 the dry world by craft, 6 under the sea | HIGH for the reading, 3D:BCD9 to BD4A; which craft is which: open"
+   "note": "one row each for the other ways of travelling: 0 and 1 the floating continent by canoe and by ship, 2 the flooded world, 3 to 5 the dry world by canoe, by ship and in the air, 6 under the sea | HIGH, 3D:BCD9 to BD4A by the byte at 42"
   },
   "rates": {
    "at": "5DD47",
@@ -955,7 +955,7 @@
      "u8"
     ]
    ],
-   "note": "a battle begins when a drawn byte is below this; 0 to 2 the floating continent (on foot and two craft), 3 the flooded world, 4 to 7 the dry world, 8 under the sea | HIGH for the reading, 3D:BC6C"
+   "note": "a battle begins when a drawn byte is below this; 0 to 2 the floating continent (on foot, by canoe, by ship), 3 the flooded world (on foot only), 4 to 7 the dry world (on foot, by canoe, by ship, and in the air once bit 0 of 602F is set), 8 under the sea; none by chocobo | HIGH, 3D:BC6C by the byte at 42"
   },
   "map_battles": {
    "at": "73C00",
@@ -1008,7 +1008,7 @@
   ],
   "actions": "58600",
   "squares": "58800",
-  "craft": "58860",
+  "guests": "58860",
   "events": "58880",
   "ways": [
    "right",
@@ -1092,7 +1092,7 @@
     ""
    ],
    "EE": [
-    "the craft in use becomes",
+    "the guest who follows the party becomes",
     ""
    ],
    "EF": [

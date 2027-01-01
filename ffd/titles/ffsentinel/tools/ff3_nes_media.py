@@ -24,6 +24,14 @@ SIZES = (0x1A, 8, 8, 0x0E, 8, 0x10, 0x10, 0x10)               # tiles in the eig
 WORLD_ROWS = {0: 0x9000, 1: 0x9000, 2: 0x9200, 3: 0x9400, 4: 0x9600}     # 3E:CC42
 #: bits of a world square's first byte that, all set, close it to one who travels (3E:C6AB, list 3E:C6CD): on foot, by chocobo, canoe, ship, and four craft of the air
 WORLD_CLOSED = (0x01, 0x03, 0x02, 0x04, 0x10, 0x10, 0x10, 0x10)
+#: by the same eight ways to travel: bits that, one set, keep a craft of the air from coming down on a square (3E:C7A5, list 3E:C851), and how many dots a picture of the screen one goes (list 3E:CD76)
+WORLD_LANDING = (0x00, 0x00, 0x00, 0x00, 0x04, 0x08, 0x08, 0x08)
+WORLD_PACE = (1, 2, 1, 2, 4, 2, 8, 2)
+#: what one travels in: where its 24 tiles lie (3D:BDE0: six pages from 16800 for all, over the last of them 16E00 once flag 6 of the story is set and 16F80 with flag 0); eight pictures of four tiles each
+#: (list 3E:DCAA: right, left, up, down, two each), in the colours clear, 0F, 27, 30 (01670 + 12)
+CRAFT = {'canoe': 0x16800, 'chocobo': 0x16980, 'ship': 0x16B00, 'enterprise': 0x16C80, 'nautilus': 0x16E00, 'cid': 0x16F80}
+CRAFT_LOOKS = 0x7DCAA; CRAFT_COLOURS = (None, 0x0F, 0x27, 0x30); SHADOW = 0x17A80      # the shadow under what flies: one tile and the same turned over, on every other picture of the screen (3E:D9DA)
+DEEP = 0x1E                                                    # the open sea of the world below: the Nautilus goes down from it (3E:C7E0), and comes up where the square of the ground has bit 1 clear (3E:C786)
 SKY = 0x64                                                     # the square around the floating continent: an airship that comes over it goes down to the world below (3E:C566)
 BELOW, ABOVE = (32, 222), (32, 224)                            # where it comes out below (3E:C574, 3E:C578, and 7), and the square there that leads up again to where it left (3E:C966)
 #: by size: where the pictures lie, tiles across and down (2F:A4B4, 2F:A4CC); size 6 is drawn from 144 tiles by a plan of 18 by 12
@@ -294,6 +302,23 @@ class Maps:
     def world_song(self, world, by=0):
         """The song of a world: eight ways to travel a row (3B:A006, list 3B:A027; the floating continent has one row for worlds 0 and 1)."""
         return self.b[0x76027 + 8 * max(0, world - 1) + by]
+
+    def craft(self, name, flies=False):
+        """[eight pictures of (16, 16 or 32, RGBA)] of what one travels in: right, left, up, down, two each. ``flies``: 16 dots higher over the ground, as the program
+        draws it (3E:D8CA), with its shadow, half clear because the program shows it on every other picture of the screen."""
+        p, out = CRAFT[name], []; high = 32 if flies else 16
+        for k in range(8):
+            dots = bytearray(4 * 16 * high); looks = self.b[CRAFT_LOOKS + 8 * k:CRAFT_LOOKS + 8 * k + 8]
+            def tile(at, x0, y0, turned, alpha):
+                g = self.b[at:at + 16]
+                for y in range(8):
+                    for x in range(8):
+                        bit = x if turned else 7 - x; c = (g[y] >> bit & 1) | (g[8 + y] >> bit & 1) << 1
+                        if c: v = CRAFT_COLOURS[c]; o = 4 * (16 * (y0 + y) + x0 + x); dots[o:o + 4] = COLOURS[3 * v:3 * v + 3] + bytes([alpha])
+            if flies: tile(SHADOW, 0, 24, False, 128); tile(SHADOW, 8, 24, True, 128)
+            for i, (x, y) in enumerate(((0, 0), (0, 8), (8, 0), (8, 8))): tile(p + 16 * looks[2 * i], x, y, looks[2 * i + 1] & 0x40, 255)
+            out.append((16, high, bytes(dots)))
+        return out
 
     def crosses(self, world, square, by):
         """The owner's program itself asked whether a square of a world lets one step on it (3E:C69B on the bench of tools/mos6502.py): True or False.

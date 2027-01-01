@@ -160,7 +160,7 @@ class Scripts:
     def _next(self, place):
         """Where the record after the one at ``place`` begins: the nearest place that any list of records or scenes names."""
         if not hasattr(self, '_all'):
-            k = self.k; tables = [(int(k['people'][0], 16), 256), (int(k['people'][1], 16), 256), (int(k['actions'], 16), 256), (int(k['squares'], 16), 48), (int(k['craft'], 16), 16), (int(k['events'], 16), 128), (self.base, 256)]
+            k = self.k; tables = [(int(k['people'][0], 16), 256), (int(k['people'][1], 16), 256), (int(k['actions'], 16), 256), (int(k['squares'], 16), 48), (int(k['guests'], 16), 16), (int(k['events'], 16), 128), (self.base, 256)]
             self._all = sorted({q for t, n in tables for i in range(n) for q in [self._place(t, i)] if q is not None})
         import bisect
         i = bisect.bisect_right(self._all, place); return self._all[i] if i < len(self._all) else place + 64
@@ -227,7 +227,7 @@ class Scripts:
         if kind == 'sound':                                       # 3B:B71C
             return ('sound effect %d' % (number - 0x80) if number >= 0x80 else 'song %d' % number if number < 0x7D else
                     ('the music fades out', 'the song before plays again', 'the music stops')[number - 0x7D])
-        if kind == 'message': return '%s %d: %s' % (what, number, self.r.said(256 + number))
+        if kind == 'message': return '%s %d: %s' % (what, number, self.r.said(number))
         if kind == 'line':
             line = lines[number] if number < len(lines) else None
             return '%s %d' % (what, number) + ('' if line is None else ' (text %d): %s' % ((768 if group else 512) + line, self.r.said((768 if group else 512) + line)))

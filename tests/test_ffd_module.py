@@ -241,7 +241,7 @@ class ModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "modules" / "ffd"
             counted = b.build(b.open_source(RAW), out, "start", said.append, music=False)
-            self.assertRegex("\n".join(said), r"24 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
+            self.assertRegex("\n".join(said), r"26 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
             for line in ("ruleset=dimensions", "module=ffd", "party=5 3 3", "slot.abilities=ffd-jobs", "slot.resources=ffd-use", "slot.resources=ffd-parties", "start.party=0 3 1 2", "start.map=lux-501"):

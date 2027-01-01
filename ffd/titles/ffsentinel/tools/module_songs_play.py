@@ -49,6 +49,24 @@ class PlayStation:
         sound = importlib.import_module(self.sound); one = psx_songs.render(lambda chip: sound.Driver(game, chip=chip), n, getattr(sound, 'LONGEST', 900.0)); return one.samples(min(1.0, 32000 / max(1.0, one.top()))), 44100, 2, one.first, one.last, one.repeats, one.said
 
 
+class Advance:
+    """A cartridge for Game Boy Advance whose sound program runs on the bench (tools/gba_sound.py)."""
+    source = 'played by the cartridge\'s own sound program on the bench, its recorded waves with their fractions, the console\'s simple voices from their public description (tools/gba_sound.py)'
+
+    def __init__(self, numbers): self.numbers_ = numbers
+    def open(self, path): import gba_sound; return gba_sound.cartridge(path)
+
+    def numbers(self, game):
+        at = lambda n: int.from_bytes(game[0][game[1] + 8 * n:game[1] + 8 * n + 4], 'little') & 0x1FFFFFF
+        return [n for n in self.numbers_ if game[0][at(n)]]                                                                    # a song without a track is none
+
+    def play(self, game, n):
+        import gba_sound
+        one = gba_sound.play(game, n); return one.samples(min(self.LOUD, 32000 / max(1.0, one.top()))), 44100, 2, one.first, one.last, one.repeats, one.said
+
+    LOUD = 1.6                                                                                                                 # the console leaves room for eight voices at their loudest
+
+
 class Famicom:
     """A cartridge whose sound routine is written again as a Player, a picture of the screen at a time, and a plain model of the chip (tools/ff3_nes_sound.py, render)."""
     LONGEST, SETTLE = 900.0, .5
@@ -122,6 +140,7 @@ GAMES = {'ff7': PlayStation('ff7_psx', 'Game', 'ff7_sound', 'played by the game\
          'ff1-famicom': Famicom('ff1_nes_sound', lambda m, game, n: m.Player(game, n), famicom_one, range(1, 25), (0, 1, 2)),
          'ff2-famicom': Famicom('ff2_nes_sound', lambda m, game, n: m.Player(game, game.song(n)), famicom_two, range(1, 31), (0, 1, 2)),
          'ff3-famicom': FamicomThree(),
+         'ff4-advance': Advance(range(151, 221)), 'ff5-advance': Advance(range(72)), 'ff6-advance': Advance(range(85)),
          'ffd': Files()}
 
 
@@ -258,7 +277,7 @@ def play(folder, path, which='maps', jobs=0, minutes=0.0, tool=None, say=print):
     there = lambda n: rows[n]['file'].endswith(S.PLAYED) and os.path.isfile(os.path.join(folder, 'music', rows[n]['file']))
     for n, (name, _file) in names.items():
         if n in rows and not rows[n]['name']: rows[n]['name'] = name
-    called = lambda n: names[n][1] if n in names else 'song-%02d' % n; todo = [n for n in want if not there(n)]; module.keep(); made, wrong = [], []; jobs = jobs or os.cpu_count() or 1; rest = list(todo)
+    called = lambda n: names[n][1] if n in names else os.path.splitext(rows[n]['notes'])[0] if rows[n].get('notes') else 'song-%02d' % n; todo = [n for n in want if not there(n)]; module.keep(); made, wrong = [], []; jobs = jobs or os.cpu_count() or 1; rest = list(todo)
 
     def done(n, columns, said):
         if columns is None: wrong.append((n, said)); say('song %d: %s' % (n, said)); return

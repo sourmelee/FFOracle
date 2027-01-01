@@ -111,9 +111,9 @@ class Builder:
         taken = set(); rows = []
         for m in range(s.maps):
             place = s.place(m); i = r.map_info(m)
-            file, title, song, _start = WORLDS.get(m, ('', place, i['song'], None))
+            file, title, song, _start = WORLDS.get(m, ('', place, i['song'] or -1, None))                                   # 0: what plays goes on (C0/036D: a map without a song leaves before it asks for one)
             rows.append({'name': place, 'title': title, 'map': file or (slug('%s %d' % (place or 'unnamed', m), m, taken) if self.has_map(m) else ''), 'song': song, 'lead': self.lead('maps', m)})
-        T['maps'] = self.table('maps', {'name': 'text', 'title': 'text', 'map': 'text'}, rows, 'the map headers; name: the place as the game writes it; map: its file in maps/, empty for the trench (2) and maps without a first plane; 0 and 1 are the worlds (titles ours; song: on foot, EE/838B)')
+        T['maps'] = self.table('maps', {'name': 'text', 'title': 'text', 'map': 'text'}, rows, 'the map headers; name: the place as the game writes it; map: its file in maps/, empty for the trench (2) and maps without a first plane; 0 and 1 are the worlds (titles ours; song: on foot, EE/838B); song -1: the header has 0, and what plays goes on')
         place = lambda e: -1 if e is None else e - SCRIPTS; P, G, X, C = [], [], [], []; talk = module_people.Talk(); self.marked = set()
         for m in range(s.maps):
             P += self.dwellers(m, talk, place)

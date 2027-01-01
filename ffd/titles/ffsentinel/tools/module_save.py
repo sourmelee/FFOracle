@@ -84,7 +84,7 @@ def read(b):
         elif name == 'GAMS':
             v = {'party': r.row(), 'known': r.flags(), 'bag': bag(r)}
             v.update({'gil': r.u32(), 'chance': r.u32(), 'order of spells': r.i32()})
-        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST', 'BTLS', 'ROAD', 'PRTS', 'LEVL'):
+        elif name in ('STON', 'JOBS', 'HELD', 'GRDN', 'LIMT', 'LRND', 'MADE', 'CHST', 'BTLS', 'ROAD', 'PRTS', 'LEVL', 'RIDE', 'STRY', 'TALE'):
             version = r.u16()
             if not 1 <= version <= NEWEST.get(name, 1): raise ValueError(f'{name} is version {version}')
             if name == 'STON': v = {'characters': [stones(r) for _ in range(r.u32())], 'stock': stones(r)}
@@ -105,6 +105,9 @@ def read(b):
                 if v is None or max(v['party'], *v['behind'], 0) not in (1, 2, 3): raise ValueError('LEVL says nothing, or names a level no map has')
             elif name == 'BTLS': v = {'left by scripts': [r.u8() for _ in range(r.u32())], 'run from': r.u32(), 'in the back row': r.flags()}
             elif name == 'ROAD': v = {'kept by the rule of the way': r.row(), 'fights won': r.row(), 'no battles': bool(r.u8())}
+            elif name == 'RIDE': v = {'sits in': r.i32(), 'vehicles': [{'name': r.text(), 'here': bool(r.u8()), 'waits on': r.text(), 'x': r.i32(), 'y': r.i32()} for _ in range(r.u32())]}
+            elif name == 'STRY': v = {'number': r.i32(), 'marks': r.row(), 'countdown': r.i32()}
+            elif name == 'TALE': v = {'names': [r.text() for _ in range(r.u32())], 'story': bytes(r.u8() for _ in range(r.u32()))}  # its bytes: FFSeraph src/neutral/story_field.h
             elif name == 'PRTS':  # the parties and bags that wait; the party that is led and the bag that is carried are in GAMS, what is known with that bag is here
                 many, led = r.u32(), r.i32(); v = {'led': led, 'parties': [r.row() for _ in range(many)]}; many, carried = r.u32(), r.i32()
                 v.update({'carried': carried, 'bags': [{**({} if k == carried else {'bag': bag(r), 'gil': r.u32()}), 'abilities': r.flags(), 'spells': r.flags()} for k in range(many)]})
@@ -147,6 +150,8 @@ def lines(s, names=None):
             yield f"  bag {k}: " + (known if k == p['carried'] else f"gil {b['gil']}, {len(b['bag'])} kinds, {known}")
     if 'CHST' in s: yield f"{len(s['CHST'])} chests opened: " + ' '.join(map(str, s['CHST'][:40])) + (' ...' if len(s['CHST']) > 40 else '')
     if 'ROAD' in s: yield f"{len(s['ROAD']['fights won'])} fights at a place won" + (', no battle comes on the way' if s['ROAD']['no battles'] else '')
+    if 'RIDE' in s:
+        ride = s['RIDE']; yield 'sits in ' + (ride['vehicles'][ride['sits in']]['name'] if ride['sits in'] >= 0 else 'no vehicle') + '; ' + (', '.join(f"{v['name']} " + (f"waits on {v['waits on']} {v['x']},{v['y']}" if v['waits on'] else 'goes with the party') for v in ride['vehicles'] if v['here']) or 'none is there')
     if 'MADE' in s: yield f"{sum(s['MADE']['cards'])} cards, {sum(s['MADE']['designs'])} things known how to make, {sum(s['MADE']['shops visited'])} shops visited"
     more = [n if not isinstance(s[n], str) else f'{n} ({s[n]})' for n in s if n not in NEEDED]
     if more: yield 'also: ' + ', '.join(more)

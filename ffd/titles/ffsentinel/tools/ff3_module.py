@@ -16,7 +16,7 @@ import argparse, functools, glob, json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ff4_module import slug, kind
-import module_people, module_pictures, module_ways
+import module_people, module_pictures, module_vehicles, module_ways
 
 EDITION = {'game': 'ff3', 'edition': 'nes-japan'}
 KINDS = ('tables', 'monsters', 'figures', 'backdrops', 'tilesets', 'maps', 'music')
@@ -32,21 +32,28 @@ EXITS = ('door', 'locked door', 'way', 'back', 'world', 'scene', 'air')
 #: the worlds are rows of the table maps behind the 512 map numbers: the game's number of a world, its file, what we call it (the game writes no name)
 WORLDS = ((0, 'world-floating-continent', 'The floating continent'), (2, 'world-below-flooded', 'The world below, under the flood'), (3, 'world-below', 'The world below'), (4, 'world-under-the-sea', 'Under the sea'))
 SET_DOWN = {0: (88, 67)}                                       # the summit north of Nepto's lake: the road (map 92) lets one out onto a square that is closed on foot; one steps up from it to the dragon's nest. Open in the module
-BY = {4: 4}                                                   # how one travels there: under the sea nobody walks, only the craft goes (4 to 7 close the same squares)
+BY = {4: 6}                                                   # how one travels there: under the sea nobody walks, only the Nautilus goes
+FOOT = {4: (32, 222)}                                          # the one square of it that is open on foot, because a map needs one to begin on; nothing leads there
+#: what one travels in: name, the program's number of the way to travel (the byte at 42), pictures, flying, and what the table `vehicles` says. The names are the ones the game's people use. The seventh, the Invincible, is a place one goes about in and is not built
+VEHICLES = (('Chocobo', 1, 'chocobo', False, {'gets_in': 2, 'gets_out': 1, 'waits': 0}), ('Canoe', 2, 'canoe', False, {'gets_in': 1, 'gets_out': 0, 'enters': 1}),
+            ('Enterprise', 3, 'ship', False, {'gets_in': 0, 'gets_out': 0, 'enters': 1, 'becomes': 3, 'looks': 3}), ('Enterprise, flying', 4, 'enterprise', True, {'gets_in': 0, 'gets_out': 1, 'becomes': 2, 'looks': 2}),
+            ("Cid's airship", 5, 'cid', True, {'gets_in': 2, 'gets_out': 1, 'looks': 2}), ('Nautilus', 6, 'nautilus', True, {'gets_in': 2, 'gets_out': 1, 'looks': 2}))
+FLIES = 1 << 3 | 1 << 4 | 1 << 5; NAUTILUS = 5                 # rows of the table
 PLAN = """The recipe of the module `ff3-famicom` (source: Final Fantasy III, Famicom, Japan; rows keep the game's numbers, the lead of data/ff3_concord.json)
 
   tables/monsters, items, magic, spells, jobs, levels, growth, formations, encounters, shops, start     the game's tables (data/ff3_nes.json), with the names
   tables/maps            all 512 map numbers and, as rows 512 to 515, the four worlds: place, file in maps/, song, battles by chance; the place and map of the remake
   tables/people, events, exits, chests      what stands on each map (tools/ff3_nes_media.py); a scene is one of the 256 lists of commands
+  tables/vehicles, vehicle_squares  chocobo, canoe, the Enterprise as ship and flying, Cid's airship, the Nautilus; what each square of a world lets pass, land and dive
   tables/world_squares, world_regions      what each square of a world lets pass, whether battles come there and before which ground; the row of encounters of each part
-  tables/scenes          the 256 scenes, command for command, as the game writes them (numbers only)
+  tables/scripts         the 256 scenes, command for command, as the game writes them (numbers only)
   tables/texts           the 1,712 texts, Japanese, and English from the fan translation when it is there;  tables/songs: the 65 songs
   tables/figures, characters      the party's figure for each of the 22 jobs, and the four who set out
   tables/bag, starting_bag        the bag the format's provider items reads
   maps/, tilesets/       each map of the 58 places on a sheet of its 128 squares, each dot doubled to squares of 32 (the field walks 32); walls by the program's own rule of a step; the four worlds, 256 by 256, the same way
   monsters/, figures/, backdrops/, music/     the game's pictures and its songs as MIDI
 
-Not in the module yet: ships, canoe, chocobos and craft of the air, worlds that go round at their edges, scenes turned into the module's own form, songs with sound, the two heights of a map (bridges), battles' shows."""
+Not in the module yet: what gives one a vehicle (the cheat Vehicles calls them), the Invincible, scenes turned into the module's own form, songs with sound, the two heights of a map (bridges), battles' shows."""
 
 
 def clean(text):
@@ -108,7 +115,7 @@ class Builder:
         scene = self.s.scene(next((a for on, _off, a in record[0] if not on), -1))[0] if record and any(not on for on, _off, _a in record[0]) else None
         for command, n in scene or ():
             if command < 0xD0 or command == 0xF7: break
-            i = (768 if G else 512) + record[1][n] if command == 0xF0 and n < len(record[1]) else 256 + n if command == 0xF1 else None
+            i = (768 if G else 512) + record[1][n] if command == 0xF0 and n < len(record[1]) else n if command == 0xF1 else None
             for page in re.split(r'/\s*/', self.english(i) or self.said(i)) if i is not None else ():
                 page = re.sub(r'\s+', ' ', re.sub('\u2025+', '...', re.sub(r'<[^>]*>', '', page.replace('<0C>', '...').replace('/', ' ')).replace('\u3000', ' '))).strip(); name = re.match(r"([A-Z][\w.' ]{0,14}): ?(.+)$", page)
                 if page: out.append((name[1], name[2]) if name else ('', page))
@@ -166,7 +173,7 @@ class Builder:
         T['start'] = self.table('start', {}, [self.row('start', 0)], 'what a new game begins with, as the cartridge writes it (data/ff3_nes.json, table start)')
         # figures and the four who set out
         fig = self.named('figures', [j['name_en'] or 'job %d' % i for i, j in enumerate(jobs)] + ['toad', 'tiny'] + ['%s %d' % (jobs[0]['name_en'] or 'job 0', k) for k in (2, 3, 4)])
-        T['figures'] = self.table('figures', *module_pictures.table(fig + ['unnamed-%d' % g for g in self.faces]),
+        T['figures'] = self.table('figures', *module_pictures.table(fig + ['unnamed-%d' % g for g in self.faces] + [s for _n, _f, s in self.crafts]),
                                   'the party\'s figure: 0 to 21 the job of the one in front, 22 a toad, 23 tiny, 24 to 26 the first job in the second to fourth place; sheets as Dimensions lays its own out (tools/module_pictures.py); the step up and down is the pose turned over; each dot doubled')
         T['characters'] = self.table('characters', {'name': 'text', 'figure': 'ref:figures', 'job': 'ref:jobs'}, [{'name': '', 'figure': 0 if i == 0 else 23 + i, 'job': 0} for i in range(4)],
                                      'the four who set out: the player names them; all begin in the first job')
@@ -196,7 +203,7 @@ class Builder:
                                'the headers of all 512 map numbers, then the worlds: 512 the floating continent, 513 the world below while it is flooded, 514 dry, 515 under the sea (titles ours, the game has none; song: on foot, under the sea that of the craft, 3B:A027; encounters -1: see world_regions; ground -1: see world_squares); map: its file in maps/ (the maps of the 58 places); name: the place as the game shows it (of the place where the map itself shows none); x, y: where one enters; '
                                'rate: of 256 a step, encounters: its row; place and remake: the place and the map of the 3D remake')
         P, V, X, C = [], [], [], []; talk = module_people.Talk(); at = {g: len(fig) + i for i, g in enumerate(self.faces)}; seen = r.b[0x1600:0x1640]
-        def way(n, x, y, kind, to, arrive=None, way=0, there=1, wide=1, high=1): a = arrive or (out[to]['x'], out[to]['y']); X.append({'map': n, 'x': x, 'y': y, 'wide': wide, 'high': high, 'kind': EXITS.index(kind), 'to_map': to, 'to_x': a[0], 'to_y': a[1], 'way': way, 'there': there})
+        def way(n, x, y, kind, to, arrive=None, way=0, there=1, wide=1, high=1, by=0, rides=0): a = arrive or (out[to]['x'], out[to]['y']); X.append({'map': n, 'x': x, 'y': y, 'wide': wide, 'high': high, 'kind': EXITS.index(kind), 'to_map': to, 'to_x': a[0], 'to_y': a[1], 'way': way, 'there': there, 'by': by, 'rides': rides})
         def led(n, x, y, event):
             """The ways that the scenes of an event lead: the scene chosen with no flag set is there in a new game, what the others lead to is not."""
             G, w = (n >> 8, None) if n < 512 else (int(n > 512), WORLDS[n - 512][0]); record = s.event(event) or []; new = next((a for on, _off, a in record if not on), None); seen_ = set()
@@ -227,7 +234,7 @@ class Builder:
             n = at_world[w]
             for x, y, _sq, what, number in m.world_marks(w):
                 if what == 'event': V.append({'map': n, 'x': x, 'y': y, 'event': number}); led(n, x, y, number)
-                else: way(n, x, y, 'way', 256 * int(w > 0) + number)
+                else: way(n, x, y, 'way', 256 * int(w > 0) + number, by=1 << NAUTILUS if w == 4 else 0)
         ground = m.world(0); sky = [s_ == ff3_nes_media.SKY for s_ in ground]; land = lambda x, y: not sky[256 * (y & 255) + (x & 255)]
         edge = [[sky[256 * y + x] and (land(x - 1, y) or land(x + 1, y) or land(x, y - 1) or land(x, y + 1)) for x in range(256)] for y in range(256)]
         for y in range(256):                                  # in runs: the sky beside the land; whoever comes over it by air goes down
@@ -235,9 +242,22 @@ class Builder:
             while x < 256:
                 run = 0
                 while x + run < 256 and edge[y][x + run]: run += 1
-                for to, there in ((3, 1), (2, 0)) if run else (): way(512, x, y, 'air', at_world[to], ff3_nes_media.BELOW, 0, there, run)
+                for to, there in ((3, 1), (2, 0)) if run else (): way(512, x, y, 'air', at_world[to], ff3_nes_media.BELOW, 0, there, run, by=FLIES, rides=1)
                 x += run + 1
-        for w in (2, 3): way(at_world[w], *ff3_nes_media.ABOVE, 'air', -1, (0, 0), 1)
+        for w in (2, 3): way(at_world[w], *ff3_nes_media.ABOVE, 'air', -1, (0, 0), 1, by=FLIES, rides=1)
+        crafts = self.crafts; rows = [{'name': name, 'figure': at_craft, 'rests': at_craft + (1 if flies else 0), 'quick': ff3_nes_media.WORLD_PACE[by], 'battles': int(by in (2, 3, 6)), 'song': -1 if by == 2 else m.world_song(3, by), 'waits': 1, 'enters': 0, 'becomes': None, 'looks': 1, 'there': 0, 'map': 512, 'x': 0, 'y': 0, 'travels': by, **says}
+                                      for name, by, _pictures, flies, says in VEHICLES for at_craft in (len(fig) + len(self.faces) + [c for c, _f, _p in crafts].index(name),)]
+        T['vehicles'] = self.table('vehicles', {'name': 'text', 'figure': 'ref:figures', 'rests': 'ref:figures', 'becomes': 'ref:vehicles', 'map': 'ref:maps', 'song': 'i32'}, rows,
+                                   'what one travels in on the worlds; travels: the program\'s number of it (the byte at 42); none is there in a new game, scenes give them; quick: the list at 3E:CD76; song: 3B:A027, of the world below (under the sea the game plays song 9 to it, which the map says and this overrides); battles come by chance to canoe and ship and under the sea, with rates and rows of their own (rates 1, 2, 5, 6 and 8, other_regions 0, 1, 3, 4 and 6; 3D:BC6C, 3D:BCD1), in the air only once bit 0 of 602F is set; not here: the Invincible; ' + module_vehicles.SAYS)
+        squares = []
+        for w, _f, _t in WORLDS:
+            for i, (a, _b) in enumerate(m.world_tiles(w)[2]):
+                can = lambda by: a & ff3_nes_media.WORLD_CLOSED[by] != ff3_nes_media.WORLD_CLOSED[by] and not (by == 1 and a & 0x80); foot = can(0) and w != 4; only = lambda bits: sum(bit << k for k, bit in enumerate(bits)) & (1 << NAUTILUS if w == 4 else 0x3F)
+                crosses = only([can(by) for _n, by, *_r in VEHICLES]); lands = lambda by: can(by) and not a & ff3_nes_media.WORLD_LANDING[by]
+                leaves = only([foot and can(1), foot, foot or can(3), lands(4), lands(5), lands(6)]); dives = 1 << NAUTILUS if (w, i) == (3, ff3_nes_media.DEEP) or w == 4 and not a & 2 else 0
+                if crosses or leaves: squares.append({'map': at_world[w], 'tile': i + 1, 'by': crosses, 'out': leaves, 'dives': dives, 'dives_to': (at_world[4] if w == 3 else at_world[3]) if dives else None})
+        T['vehicle_squares'] = self.table('vehicle_squares', {'map': 'ref:maps', 'dives_to': 'ref:maps'}, squares,
+                                          'by the first byte of what a square does (00500 + 100 a world): who crosses it (3E:C6AB, list 3E:C6CD), where a craft of the air comes down (3E:C7A5, list 3E:C851; the Enterprise onto the sea, where it is a ship again), where one steps ashore (3E:C4FC to C64E), where the Nautilus goes down (3E:C7E0) and comes up (3E:C786); tile: the square + 1; ' + module_vehicles.SAYS_SQUARES)
         T['world_squares'] = self.table('world_squares', {'map': 'ref:maps'}, [{'map': at_world[w], 'square': i, **{k: int(not m.world_closed(w, by)[i]) for by, k in enumerate(('on_foot', 'by_chocobo', 'by_canoe', 'by_ship', 'by_air'))},
                                          'battles': int(not a & 0x80 and a >> 6 & 1), 'ground': b if not a & 0x80 else -1, 'byte_1': a, 'byte_2': b} for w, _f, _t in WORLDS for i, (a, b) in enumerate(m.world_tiles(w)[2])],
                                         'what the 128 squares of each world do (00500 + 100 a world): 1 where one who travels so may step (3E:C6CD); battles: they come by chance there; ground: the row of backdrops behind them (3E:C1A3, 3E:C049); -1: the square leads on')
@@ -250,7 +270,7 @@ class Builder:
         T['events'] = self.table('events', {'map': 'ref:maps'}, V, 'squares that begin an event when stepped on: the number of the event, whose conditions choose a scene')
         T['exits'] = self.table('exits', {'map': 'ref:maps', 'to_map': 'i32'}, X, 'kind 0 a door, 1 a locked door, 2 a way: to_map, where one enters at its x, y; 3 back to where one came from, 4 out to the world at the place the map names; 5 the scene of an event leads there (there 0: only once the story has set a flag); 6 by air: over the sky around the floating continent (3E:C566) down to the world below, and up again to where one left (3E:C966), closed on foot; the module goes down to the dry world, for the flooded one (there 0) dries by a scene; locked doors lead on like the others, for the module has no keys yet; ' + module_ways.SAYS)
         T['chests'] = self.table('chests', {**module_people.kinds(module_people.CHEST_COLUMNS, C), 'battle': 'i32', 'remake': 'i32'}, C, 'chests and things hidden in walls and pots, in the columns every module shares; mark: the number of the chest (256 higher in the second group); an opened chest is square 7D; battle: the formation that guards it, -1 none; remake: the flag of its box there')
-        T['scenes'] = self.table('scenes', {'commands': 'list:u8', 'numbers': 'list:i16', 'remake': 'text'},
+        T['scripts'] = self.table('scripts', {'commands': 'list:u8', 'numbers': 'list:i16', 'remake': 'text'},
                                  [{'commands': [c for c, _v in s.scene(i)[0] or []], 'numbers': [-1 if v is None else v for _c, v in s.scene(i)[0] or []], 'remake': self.remake('events', i, True)} for i in range(256)],
                                  'the 256 scenes as the game writes them: commands and the number behind each (-1 none), docs/games/ff3-nes.md; remake: the script of the remake that does the same, `map:number`')
         lists = sorted((a, b, k) for k, (a, b) in self.lists.items() if k != 'jobs')
@@ -262,12 +282,21 @@ class Builder:
         T['starting_bag'] = self.table('starting_bag', {'slot': 'u16', 'number': 'u16', 'count': 'u8'}, [], "a new game's bag is not read out of the table start yet: no row is written, which does not say that the bag is empty")
         return T
 
+    @property
+    def crafts(self):
+        """[(vehicle, flying, sheet)] of what one travels in: what flies has a second sheet, behind the first, for when it stands on the ground."""
+        return [(name, up, name.lower().replace("'", '').replace(',', '').replace(' ', '-') + ('' if up == flies else '-landed')) for name, _by, _p, flies, _s in VEHICLES for up in ((True, False) if flies else (False,))]
+
+    def craft_sheet(self, name, flies):
+        cells = [twice(*p) for p in self.m.craft(next(p for n, _by, p, _f, _s in VEHICLES if n == name), flies)]
+        return module_pictures.sheet({'down': cells[6], 'down step': cells[7], 'up': cells[4], 'up step': cells[5], 'left': cells[2], 'left step': cells[3]}, battle=False, times=2 if flies else 1)
+
     # ---- maps
     def walls(self, n):
         """32 lines of walls by the program's rule of a step (3F:E396): closed where a square has height 3 and is not one that acts, and where a chest stands."""
         m = self.m
         if n >= 512:                                          # a world: 256 lines, closed on foot (under the sea: to the craft)
-            w = WORLDS[n - 512][0]; shut = m.world_closed(w, BY.get(w, 0)); down = SET_DOWN.get(w)
+            w = WORLDS[n - 512][0]; shut = [True] * 128 if w in FOOT else m.world_closed(w); down = FOOT.get(w) or SET_DOWN.get(w)
             return [''.join('#' if shut[s] and (x, y) != down else '.' for x, s in enumerate(m.world_row(w, y)[0])) for y in range(256)]
         G, k = n >> 8, n & 255; squares, _end = m.layout(m.layout_number(G, k)); does = m.tiles(m.header(G, k)['tiles'])[2]; out = []
         for y in range(32):
@@ -291,7 +320,8 @@ class Builder:
         walls = self.walls(n); x0, y0 = h['x'], h['y']; moved = 0
         if not any('.' in line for line in walls): walls = ['.' * side] * side
         if not (0 <= x0 < side and 0 <= y0 < side) or walls[y0][x0] != '.': y0, x0 = min((abs(x - h['x']) + abs(y - h['y']), y, x) for y in range(side) for x in range(side) if walls[y][x] == '.')[1:]; moved = 1
-        return {'map': name, 'size': [side, side], 'dots': 32, 'sheets': [name + '-1'], 'layers': [{'under': True, 'tiles': [[(squares[side * y + x] & 127) + 1 for x in range(side)] for y in range(side)]}],
+        around = {'round': 'xy'} if n >= 512 else {}         # a world has no edge: one comes in again on the other side (its places are bytes)
+        return {'map': name, **around, 'size': [side, side], 'dots': 32, 'sheets': [name + '-1'], 'layers': [{'under': True, **around, 'tiles': [[(squares[side * y + x] & 127) + 1 for x in range(side)] for y in range(side)]}],
                 'walls': walls, 'start': {'x': x0, 'y': y0, 'facing': 'up'}}, moved
 
     def walks(self, g, rows):
@@ -345,6 +375,7 @@ class Builder:
         if 'figures' in only or 'tables' in only:                                 # the tables name them
             made['figures'] = len(self.names['figures']) + len(self.faces); made['figures without a picture'] = self.unseen
             for g, walk in self.faces.items(): module_pictures.write(os.path.join(folder('figures'), 'unnamed-%d.png' % g), module_pictures.sheet(walk, battle=False))
+            for name, up, sheet in self.crafts: module_pictures.write(os.path.join(folder('figures'), sheet + '.png'), self.craft_sheet(name, up))
         if 'backdrops' in only:
             made['backdrops'] = 0
             for g in sorted({row['ground'] for row in T['maps']['rows'] if row['map'] and row['ground'] >= 0} | {row['ground'] for row in T['world_squares']['rows'] if row['battles']}):
@@ -394,15 +425,23 @@ def check(rom, english=None):
                 seen.add((x, y)); todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
             for k in b.m.reached(n >> 8, n & 255)[1]:
                 if k[3] in ('door', 'locked door', 'way'): reach[1] += 1; reach[0] += (k[0], k[1]) in seen
-        judged = module_pictures.judged(out, len(b.names['figures'])); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scenes')}
+        judged = module_pictures.judged(out, len(b.names['figures'])); remake = {k: sum(1 for row in tables[k]['rows'] if row['remake'] not in (-1, '')) for k in ('monsters', 'items', 'magic', 'jobs', 'formations', 'maps', 'chests', 'songs', 'scripts')}
         names = b.names['monsters']; english_there = sum(bool(row['en']) for row in tables['texts']['rows'])
         out_ = [(x['to_map'], x['to_x'], x['to_y']) for x in tables['exits']['rows'] if x['way'] == 2]; dry = [walls[n][y][x] == '.' for n, x, y in out_]          # a witness the worlds' walls were not made from: where the game sets one down on foot
         into = [walls[x['map']][x['y']][x['x']] == '.' for x in tables['exits']['rows'] if 512 <= x['map'] < 515 and x['kind'] == EXITS.index('way')]; regions = Counter()
         for x in tables['world_regions']['rows']: regions[x['map']] += x['wide'] * x['high']
+        ride = {(x['map'], x['tile']): x for x in tables['vehicle_squares']['rows']}; ground = {}; m_ = b.m; travel = Counter(); air = {}
+        for n in range(512, 516): ground[n] = m_.world(WORLDS[n - 512][0])
+        for n in range(512, 516):                                 # witnesses: what the program lets fly may come down only where one can stand; what rises from the ground of the sea rises into the sea; the caves under it lie where the Nautilus goes
+            for i, sq in enumerate(ground[n]):
+                x = ride.get((n, sq + 1), {'by': 0, 'out': 0, 'dives': 0}); travel['lands'] += x['out'] >> 4 & 1; travel['lands on foot'] += x['out'] >> 4 & 1 and walls[n][i >> 8][i & 255] == '.'
+                if n == 515 and x['dives']: travel['rises'] += 1; travel['rises in the sea'] += ride[514, ground[514][i] + 1]['by'] >> 2 & 1
+        caves = [ride[515, ground[515][256 * x['y'] + x['x']] + 1]['by'] >> NAUTILUS & 1 and x['by'] == 1 << NAUTILUS for x in tables['exits']['rows'] if x['map'] == 515]
+        import module_vehicles; far = module_vehicles.Vehicles(out); reached = len(far.ways.atlas()[0]), len(far.far())
     share = made['squares closed'] / (1024 * made['maps'])
     return [('the checker of the format reads the module and finds nothing wrong; the card FFSeraph reads is written', card, made),
             ('the packed tables read back the same', back is True, len(packed)),
-            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scenes'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 516, 1712, 65, 122, 4, 256, 1, 0)
+            ('rows of the tables', (T['monsters'], T['items'], T['magic'], T['jobs'], T['formations'], T['maps'], T['texts'], T['songs'], T['figures'], T['characters'], T['scripts'], T['bag'], T['starting_bag']) == (231, 200, 56, 22, 512, 516, 1712, 65, 131, 4, 256, 1, 0)
              and T['people'] > 1000 and T['chests'] > 380 and T['exits'] > 1000, T),
             ('rows that name their partner in the 3D remake, as the concordance has them', remake['monsters'] == 226 and remake['items'] == 193 and remake['magic'] == 56 and remake['jobs'] == 22 and remake['maps'] > 340 and remake['chests'] > 300, remake),
             ('every monster has a file name of its own; texts in English where the translation is there', len(set(names)) == 231 and all(re.match(r'^[a-z0-9][a-z0-9-]*$', n) for n in names) and (english is None or english_there > 1500), (len(set(names)), english_there)),
@@ -411,6 +450,8 @@ def check(rom, english=None):
              {'maps': made['maps'], 'closed': round(share, 3), 'people one can speak to': tuple(talk), 'doors reached': tuple(reach), 'entries moved': made['entries moved']}),
             ('the four worlds: every way in from a world above the water lies on a square open on foot, and every place where the game lets one out into a world is one to stand on', len(out_) > 60 and all(dry) and len(into) == 139 and all(into) and regions[514] == 65536 and made['worlds'] == 4,
              {'ways in': len(into), 'places one is let out at': len(set(out_)), 'on a free square': len({p for p, d in zip(out_, dry) if d}), 'worlds': made['worlds']}),
+            ('what one travels in: six vehicles with the program\'s own lists of what each crosses; a craft of the air comes down only on squares open on foot, the Nautilus rises only into the sea, the four ways under the sea lie where it goes',
+             T['vehicles'] == 6 and travel['lands'] == travel['lands on foot'] > 3000 and travel['rises'] == travel['rises in the sea'] == 48438 and len(caves) == 4 and all(caves) and reached[1] > 4 * reached[0], {**travel, 'maps reached on foot': reached[0], 'with every vehicle': reached[1]}),
             ('the sheets of the members are laid out as Dimensions\' own, every cell of walk and battle filled, and nobody stands in a stride', judged.get('sheets', 0) == judged.get('laid out as Dimensions\'') == judged.get('with every cell of walk and battle') and judged.get('feet further apart in the step to the side', 0) >= judged['sheets'] - 2, judged)]
 
 
