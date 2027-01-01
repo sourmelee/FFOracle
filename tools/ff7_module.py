@@ -276,6 +276,9 @@ def build(game, book: dict, out: Path, log=print, disc=None, tables=None, by=TAB
         made = writer.tables(g, book) if "gfs" in book or "ways" in book else writer.tables(g)       # what a recipe says besides pictures: names a disc leaves empty, who comes along, the ways between its places
         made["look"], icons = writer.look(g, book["look"])
         made["menu_sounds"], heard = writer.menu_sounds(g, book["menu_sounds"])    # played by the game's own sound program
+        if book.get("effects"):                                  # the sounds its scenes ask for, in the same way
+            made["effects"], more = writer.effects(g, book)
+            heard = {**heard, **more}
         if music and "songs" in book:                            # played by the game's own sound program: a quarter of a minute each
             made["songs"] = writer.songs(g, book, str(out), log)
     writer.write_icons(str(out), icons)
