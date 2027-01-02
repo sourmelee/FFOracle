@@ -301,7 +301,7 @@
   "tools/module_save.py": "b3e02abe689e71d3937a18bd529ab8c10122ff5cb285e7b59662e46e4228b105",
   "tools/module_pictures.py": "605ec1b0d50f912c1bcbbeaab6e14782767992bbe7c49d5b59825bb654805526",
   "tools/module_vehicles.py": "900a6f277fbab8dfcfb402c1e1c4d923f3697a3d586310fe25e141bb2d7b2eef",
-  "data/module_providers.json": "376e80100d4d62230619ab5bb322e72487d19021f5527996244b2c03adab405c",
+  "data/module_providers.json": "2a0724c0950d2961c0eee0b3a3fac80020cccc9468ef2e38d797a5c4fa51bbb5",
   "tools/ff4_events.py": "b773801449c481f929109362f864f8d0ff8b82e12399ec8669342d0cbf68e128",
   "tools/ff5_concord.py": "8f1407343e976decfc76054240a1acf623244d085de6c44d621c035c9e37d8f7",
   "data/ff5_concord.json": "63b59d3194e6ac45ccd5f6fc6a3ad30ab734dba1eb44bb9666ddd98f99096846",
@@ -358,7 +358,7 @@
  },
  "later": {
   "tools/module_check.py": "c6d150f510c6bd3361b8f22af197d287e7988738",
-  "data/module_providers.json": "c6d150f510c6bd3361b8f22af197d287e7988738",
+  "data/module_providers.json": "0c7ea5ff01c932f1e93115d096c812c41780787e",
   "data/story/ff6.json": "8001e063b804c8fad2d24da8f6bdbf491e537ed7"
  }
 }
