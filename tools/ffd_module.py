@@ -13,6 +13,9 @@ under names of its own, never under the names of the game's files:
     FOLDER/figures/NAME.png                 FOLDER/icons/hand.png
     FOLDER/backdrops/NAME.png               FOLDER/music/NAME.ogg
 
+**Combat.** When bsc.dat is present, monster_scripts and formation_scripts carry the supported
+bank-0 decisions. Missing rows identify unsupported scripts. The source files stay local.
+
 **Tables.** The twelve record tables of ``boot_data.dat`` under the names and with the columns of FFSentinel's schema
 (``schemas/ffd_android_boot_data.json``: every byte of a record is a field): scenarios, magic, abilities, commands, items, jobs, fusions,
 levels, monsters, magic_links, weapon_motions, motions. Magic, abilities, commands, items and jobs have a column ``help``, the game's own
@@ -57,6 +60,7 @@ sys.path.append(str(ROOT / "ffd" / "titles" / "ffsentinel" / "tools"))
 
 import ffd_module_events as E                                   # noqa: E402
 import ffd_module_story as S                                    # noqa: E402
+import ffd_module_combat as combat                              # noqa: E402
 
 JINGLES = 200          # of the table `songs`: this and more are the jingles of bank 1
 
@@ -759,6 +763,12 @@ def build(source, out: Path, maps="start", log=print, music=True) -> dict:
     party = made["parties"]["rows"][0]["members"]
     for name in RECORDS:
         made[name] = game.records(name)
+    if game.source.get("bsc.dat") is not None:
+        bsc = combat.parse_bsc(game.need("bsc.dat"))
+        for name, formation in (("monster_scripts", False), ("formation_scripts", True)):
+            made[name] = combat.scripts(bsc, len(made["monsters"]["rows"]), EDITION, formation)
+        counted["monster scripts"] = len(made["monster_scripts"]["rows"])
+        counted["formation scripts"] = len(made["formation_scripts"]["rows"])
     # Item 0 is "nothing" and is written "-" in the game's own lists: no item, so it has no name here and no bag holds it.
     if made["items"]["rows"] and made["items"]["rows"][0]["name"] == "-":
         made["items"]["rows"][0].update(name="", name_ja="")
