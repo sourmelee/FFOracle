@@ -71,7 +71,9 @@ def plan(book: dict, tables=TABLES, schema=SCHEMA) -> str:
         lines.append(f"  figures/{f['name']}.png: " + (f"hero {f['from']['hero']} of the dump" if "hero" in f["from"] else f"figure {f['from']['figure']} of the dump's theatre"))
     for what, of in (("monsters", "of"), ("backdrops", "grounds")):
         for p in book.get(what, {}).get("pictures", ()):
-            lines.append(f"  {what}/{p['name']}.png: {f"the figure {p['from']['figure']}" if 'figure' in p['from'] else f"{'monster' if what == 'monsters' else 'ground'} {p['from'].get('monster', p['from'].get('ground'))} of the dump"} for {', '.join(map(str, p[of]))} [{p['label']}]")
+            source, kind = p['from'], 'monster' if what == 'monsters' else 'ground'
+            origin = f"the figure {source['figure']}" if 'figure' in source else f"{kind} {source.get('monster', source.get('ground'))} of the dump"
+            lines.append(f"  {what}/{p['name']}.png: {origin} for {', '.join(map(str, p[of]))} [{p['label']}]")
     sheet = book["figure_sheet"]
     from ffd.titles import ffsentinel
     lines += ["from the disc:"] + ["  " + line for line in ffsentinel.tool(tables).plan(ffsentinel.load_json(schema)).splitlines()]

@@ -51,6 +51,7 @@ commit as the changelog entry.
 
 ### Fixed
 
+- `tools/ff7_module.py` can be read by Python 3.11 again (an f-string needed 3.12).
 - **Effect Player, Final Fantasy IX:** an order at one target could go at the whole side: the bench handed the program its last value at a wrong place.
 - **The songs of the game module `ff4-psp`.** Its recordings said they were a tenth as long as they are, so a loop would have been cut; its 306 maps that the Japanese cartridge also has now name their songs (put that cartridge below `Analysis/ff4/snes`, or give it with `--snes`), jingles are played
   once, and the older style has its own loops. Four songs more have their number, the one of the last dungeon among them. **Build the module again**, with its music. FFSentinel `2541255`.
