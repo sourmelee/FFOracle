@@ -16,14 +16,16 @@ from PIL import Image
 
 from .. import LIBRARY
 from ..ffsentinel import tool
+from ..named_story import NamedStory
 
 LABELS = {"ff6-android": "Android", "ff6-snes": "SNES", "ff6-psx": "PlayStation", "ff6-gba": "Advance"}
 WORLDS = ("World of Balance", "World of Ruin", "Serpent Trench")
 EVENTS = 0xA0000                           # file offset of CA/0000; scripts are numbered from here
 
 
-class RomGame:
+class RomGame(NamedStory):
     """Reads one cartridge. Parsed parts are kept."""
+    STORY = "ff6"
     worlds = len(WORLDS)
     kept = 24                              # map pictures in memory
 
@@ -64,8 +66,16 @@ class RomGame:
             return WORLDS[number]
         return " ".join(self.script.place(number).split()) if number in self.map_numbers else ""
 
-    def objects(self, number: int) -> dict:
-        """Exits, triggers, people and chests of a map."""
+    def story_source(self):
+        return self.script
+
+    def story_rows(self, kind, item):
+        return item["event"]
+
+    def objects(self, number: int, state=None) -> dict:
+        """Exits, triggers, people and chests of a map. ``state``: a point of the story (``map_states``), for who is there and what they say then."""
+        if state is not None:
+            return self.objects_at(number, self.story_marks(state))
         if number not in self._objects:
             s, first = self.script, self.rom.u(self.rom.table("treasure_index")[0] + 2 * number) // 5
             people = [{**p, "x": p["x"], "y": p["y"]} for p in s.npcs(number)]
@@ -76,8 +86,16 @@ class RomGame:
     def header(self, number: int) -> dict:
         return self.rom.map_info(number)
 
-    def map_image(self, number: int):
-        """(image, pixels per tile). World maps are drawn smaller, 8 pixels a tile."""
+    #: what the Maps page can draw into a map's picture, beside its marks
+    map_layers = {"figures": "People as figures"}
+
+    def map_image(self, number: int, layers=(), state=None):
+        """(image, pixels per tile). World maps are drawn smaller, 8 pixels a tile. ``layers``: "figures" for the people as they stand on entering, among the
+        layers of the map; ``state``: the point of the story, for who is there."""
+        if "figures" in layers and number >= self.worlds and self.objects(number)["people"]:
+            there = None if state is None else self.story.stands(self.story_marks(state), number)
+            w, h, rows = self.rom.map_image(number, people=self.script.npcs(number), there=there)
+            return Image.frombytes("RGB", (w, h), b"".join(bytes(r) for r in rows)), 16
         if number not in self._images:
             result = self._make_map(number)
             if len(self._images) >= self.kept:
@@ -124,14 +142,21 @@ class RomGame:
         if kind == "chests":
             return self.tables.row("chests", item["number"]).name
         look = f"picture {item['picture']}, " if kind == "people" else ""
+        if "now" in item:                                    # at a point of the story: what the script comes to with its marks
+            says = "" if item["event"] is None else f"CA+{item['event'] - EVENTS:05X}: {self.said_at(item['now'])}" if item["now"] else f"CA+{item['event'] - EVENTS:05X}, says nothing now"
+            return look + (says or "no script")
         return look + ("no script" if item["event"] is None else f"CA+{item['event'] - EVENTS:05X}{self._says(item['event'], kind)}")
 
     def _says(self, event: int, kind: str) -> str:
         """The first dialogue of a script, for the lists of a map."""
-        for _at, raw, mode in self.script.steps(event, limit=12):
+        for at, raw, mode in self.script.steps(event, limit=12):
             if mode == "field" and raw[0] in (0x48, 0x4B):
-                return ": " + self.said(int.from_bytes(raw[1:3], "little") & 0x1FFF, 60)
+                return ": " + self.said_at(at)
         return ""
+
+    def said_at(self, at: int) -> str:
+        """The dialogue a command shows, shortened for a list."""
+        return self.said(int.from_bytes(self.script.rom.b[at + 1:at + 3], "little") & 0x1FFF, 60)
 
     @staticmethod
     def starts(item: dict, summary: str) -> bool:

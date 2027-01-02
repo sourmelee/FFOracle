@@ -106,7 +106,8 @@ def load(folder, music=True):
         need(names and len(set(names)) == len(names), f'ruleset.{slot}: no provider, or one twice')
         for name in names:
             need(name in about['providers'], f'ruleset.{slot}: {name} is not a provider this format knows')
-            wanted += about['providers'][name].get('tables', [])
+            spec = about['providers'][name]
+            wanted += [t for t in spec.get('tables', []) if t not in spec.get('optional_tables', [])]
             chosen_all.append((slot, name, about['providers'][name]))
     doors(chosen_all)
     need(not set(rules) - set(book['slots']) - {'name'}, 'ruleset has a slot this format does not know: ' + ', '.join(sorted(set(rules) - set(book['slots']) - {'name'})))
@@ -124,6 +125,8 @@ def load(folder, music=True):
     for name in wanted: need(name in tables, f'the ruleset needs the table {name}')
     for _slot, provider, about in chosen_all:               # and the columns its code reads, each of its kind
         for name, columns in about.get('columns', {}).items():
+            if name not in tables and name in about.get('optional_tables', []):
+                continue
             for column, kind in columns.items():
                 need(tables[name]['kinds'].get(column) == kind_of(kind), f'{provider} reads {name}.{column} as {kind}: the table has ' + ('no such column' if column not in tables[name]['kinds'] else 'another kind'))
     if any(provider == 'prism-use' for _, provider, _ in chosen_all):

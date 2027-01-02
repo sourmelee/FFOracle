@@ -224,6 +224,25 @@ class Retail:
             data.set_title(titles.LIBRARY, ANDROID_LIB)
         cls.game = game_of(data, cls.KEY)
 
+    def test_story_on_maps(self):
+        game = self.game
+        self.assertEqual(game.story.check(), [])
+        states = dict(game.map_states(55))
+        self.assertIn("start", states)
+        self.assertIn("point717", states)
+        self.assertGreater(len(states), 2)
+        before = game.objects(55, "start")
+        after = game.objects(55, "point717")
+        self.assertNotEqual(before["people"], after["people"])
+        self.assertEqual(len(before["triggers"]), len(after["triggers"]))
+        for kind in ("people", "triggers"):
+            for item in after[kind]:
+                self.assertIn("now", item)
+                self.assertTrue(game.line(kind, item))
+        if "figures" in game.map_layers:
+            image, tile = game.map_image(55, ("figures",), "point717")
+            self.assertEqual(image.width % tile, 0)
+
     def test_tables(self):
         tables = self.game.tables
         self.assertEqual({k: len(tables.rows(k)) for k in self.COUNTS}, self.COUNTS)

@@ -1,0 +1,1116 @@
+{
+  "about": "FFVI story checkpoints. Names are ours. Each run lists field steps in script order, including choices and party changes. Save numbers identify comparison points in the Android development archive, not complete matches. Travel, battles and omitted events are outside the replay.",
+  "called": [
+    "*opening"
+  ],
+  "points": [
+    {
+      "key": "start",
+      "name": "Narshe patrol",
+      "save": 709,
+      "run": [
+        "*opening"
+      ]
+    },
+    {
+      "key": "point710",
+      "name": "North mines",
+      "save": 710,
+      "run": [
+        "19:38,38",
+        "19:38,26",
+        "19:38,17",
+        "39:31,22",
+        "39:30,37"
+      ]
+    },
+    {
+      "key": "point711",
+      "name": "The frozen esper",
+      "save": 711,
+      "run": [
+        "41:42,9",
+        "41:42,5",
+        "42:87,12",
+        "30:p1"
+      ]
+    },
+    {
+      "key": "point712",
+      "name": "Narshe escape",
+      "save": 712,
+      "run": [
+        "20:38,8",
+        "9:8,6"
+      ]
+    },
+    {
+      "key": "point713",
+      "name": "Moogle rescue",
+      "save": 713,
+      "run": [
+        "50:55,11",
+        "51:p2"
+      ]
+    },
+    {
+      "key": "point715",
+      "name": "Edgar in Figaro",
+      "save": 715,
+      "run": [
+        "58:p0"
+      ]
+    },
+    {
+      "key": "point716",
+      "name": "The castle's past",
+      "save": 716,
+      "run": [
+        "57:p1"
+      ]
+    },
+    {
+      "key": "point717",
+      "name": "The king's audience",
+      "save": 717,
+      "run": [
+        "58:p0",
+        "55:p5",
+        "55:p6",
+        "55:p4",
+        "55:p11"
+      ]
+    },
+    {
+      "key": "point718",
+      "name": "Escape from Figaro",
+      "save": 718,
+      "run": [
+        "59:p3",
+        "party:0,1,4",
+        "55:p3"
+      ]
+    },
+    {
+      "key": "point719",
+      "name": "South Figaro",
+      "save": 719,
+      "run": [
+        "73:47,33",
+        "75:enters"
+      ]
+    },
+    {
+      "key": "point721",
+      "name": "Shadow at the cafe",
+      "save": 721,
+      "run": [
+        "78:p0",
+        "80:p1"
+      ]
+    },
+    {
+      "key": "point722",
+      "name": "South Figaro cave",
+      "save": 722,
+      "run": [
+        "94:81,35[1,1]",
+        "94:80,36",
+        "96:16,22",
+        "97:34,24",
+        "96:14,12",
+        "98:11,32"
+      ]
+    },
+    {
+      "key": "point723",
+      "name": "Sabin at Mt. Kolts",
+      "save": 723,
+      "run": [
+        "98:p0"
+      ]
+    },
+    {
+      "key": "point724",
+      "name": "The Returners and the river",
+      "save": 724,
+      "run": [
+        "110:p0",
+        "110:p3",
+        "110:p2",
+        "109:p3",
+        "109:p0[0,0]",
+        "108:p0[1]",
+        "108:p0",
+        "113:31,51",
+        "114:6,15[1]"
+      ]
+    },
+    {
+      "key": "point725",
+      "name": "Locke in South Figaro",
+      "save": 725,
+      "run": [
+        "9:p0",
+        "20:37,50",
+        "20:15,57[1,1]",
+        "30:66,35",
+        "49:111,26"
+      ]
+    },
+    {
+      "key": "point728",
+      "name": "The cafe errand",
+      "save": 728,
+      "run": [
+        "78:p6"
+      ]
+    },
+    {
+      "key": "point729",
+      "name": "Duncan's house",
+      "save": 729,
+      "run": [
+        "86:p1"
+      ]
+    },
+    {
+      "key": "point731",
+      "name": "The hidden passage",
+      "save": 731,
+      "run": [
+        "83:35,14"
+      ]
+    },
+    {
+      "key": "point732",
+      "name": "Celes in the basement",
+      "save": 732,
+      "run": [
+        "83:p3"
+      ]
+    },
+    {
+      "key": "point733",
+      "name": "The dungeon key",
+      "save": 733,
+      "run": [
+        "83:p1"
+      ]
+    },
+    {
+      "key": "point736",
+      "name": "Locke's escape",
+      "save": 736,
+      "run": [
+        "86:52,29",
+        "84:18,49[1,1]",
+        "69:enters",
+        "69:61,55",
+        "69:22,11",
+        "70:47,38",
+        "70:50,31"
+      ]
+    },
+    {
+      "key": "point737",
+      "name": "The Imperial camp",
+      "save": 737,
+      "run": [
+        "party:5",
+        "115:p0",
+        "115:p2",
+        "116:118,9[1,1]"
+      ]
+    },
+    {
+      "key": "point738",
+      "name": "Doma under siege",
+      "save": 738,
+      "run": [
+        "117:36,3",
+        "117:36,22",
+        "117:36,23",
+        "117:p5",
+        "117:p5",
+        "117:p7"
+      ]
+    },
+    {
+      "key": "point739",
+      "name": "The king's room",
+      "save": 739,
+      "run": [
+        "123:4,34"
+      ]
+    },
+    {
+      "key": "point740",
+      "name": "The camp and the pursuit",
+      "save": 740,
+      "run": [
+        "124:28,36",
+        "119:p2",
+        "119:p2[0,1]"
+      ]
+    },
+    {
+      "key": "point741",
+      "name": "Phantom Forest",
+      "save": 741,
+      "run": [
+        "119:35,14"
+      ]
+    },
+    {
+      "key": "point742",
+      "name": "The Phantom Train",
+      "save": 742,
+      "run": [
+        "133:3,12"
+      ]
+    },
+    {
+      "key": "point743",
+      "name": "The train's departure",
+      "save": 743,
+      "run": [
+        "140:79,11",
+        "142:11,8",
+        "145:26,10",
+        "147:16,6",
+        "149:28,5[1,1]",
+        "149:28,5[1,1]",
+        "141:38,8[1]",
+        "142:41,8[1]",
+        "146:8,7[1,1]",
+        "153:5,25[1]"
+      ]
+    },
+    {
+      "key": "point744",
+      "name": "Baren Falls",
+      "save": 744,
+      "run": [
+        "141:31,7[1,1]"
+      ]
+    },
+    {
+      "key": "point745",
+      "name": "Mobliz",
+      "save": 745,
+      "run": [
+        "156:12,12",
+        "156:10,10[1]"
+      ]
+    },
+    {
+      "key": "point746",
+      "name": "The Veldt",
+      "save": 746,
+      "run": [
+        "165:p1",
+        "165:p2",
+        "163:p0",
+        "+2FB"
+      ]
+    },
+    {
+      "key": "point747",
+      "name": "Mt. Crescent",
+      "save": 747,
+      "run": [
+        "party:2,5,11",
+        "167:25,17"
+      ]
+    },
+    {
+      "key": "point749",
+      "name": "The Serpent Trench",
+      "save": 749,
+      "run": [
+        "172:p2"
+      ]
+    },
+    {
+      "key": "point750",
+      "name": "Return to Narshe",
+      "save": 750,
+      "run": [
+        "187:p0[1]"
+      ]
+    },
+    {
+      "key": "point751",
+      "name": "The Narshe defense",
+      "save": 751,
+      "run": [
+        "22:p8",
+        "22:p10",
+        "22:p16",
+        "22:p17",
+        "22:p0"
+      ]
+    },
+    {
+      "key": "point752",
+      "name": "Figaro after the defense",
+      "save": 752,
+      "run": [
+        "party:1,4,5",
+        "55:28,31"
+      ]
+    },
+    {
+      "key": "point753",
+      "name": "The castle's journey",
+      "save": 753,
+      "run": [
+        "59:47,52[0,1]"
+      ]
+    },
+    {
+      "key": "point754",
+      "name": "Kohlingen",
+      "save": 754,
+      "run": [
+        "61:p5"
+      ]
+    },
+    {
+      "key": "point756",
+      "name": "A visit to Kohlingen",
+      "save": 756,
+      "run": [
+        "195:p3",
+        "197:39,17"
+      ]
+    },
+    {
+      "key": "point757",
+      "name": "The inn at Kohlingen",
+      "save": 757,
+      "run": [
+        "191:p0"
+      ]
+    },
+    {
+      "key": "point762",
+      "name": "Zozo",
+      "save": 762,
+      "run": [
+        "226:p0",
+        "226:p2",
+        "226:p7"
+      ]
+    },
+    {
+      "key": "point764",
+      "name": "The opera preparations",
+      "save": 764,
+      "run": [
+        "209:p0",
+        "209:p2"
+      ]
+    },
+    {
+      "key": "point765",
+      "name": "The opera house",
+      "save": 765,
+      "run": [
+        "237:p2"
+      ]
+    },
+    {
+      "key": "point767",
+      "name": "Backstage",
+      "save": 767,
+      "run": [
+        "236:8,9",
+        "235:p8"
+      ]
+    },
+    {
+      "key": "point768",
+      "name": "The stage",
+      "save": 768,
+      "run": [
+        "235:p9"
+      ]
+    },
+    {
+      "key": "point769",
+      "name": "The opera finale",
+      "save": 769,
+      "run": [
+        "238:97,7"
+      ]
+    },
+    {
+      "key": "point770",
+      "name": "The airship",
+      "save": 770,
+      "run": [
+        "235:p7"
+      ]
+    },
+    {
+      "key": "point771",
+      "name": "Albrook",
+      "save": 771,
+      "run": [
+        "7:p0"
+      ]
+    },
+    {
+      "key": "point777",
+      "name": "The Magitek facility",
+      "save": 777,
+      "run": [
+        "263:40,32",
+        "263:p8"
+      ]
+    },
+    {
+      "key": "point778",
+      "name": "Inside the facility",
+      "save": 778,
+      "run": [
+        "263:p9"
+      ]
+    },
+    {
+      "key": "point780",
+      "name": "The laboratory",
+      "save": 780,
+      "run": [
+        "274:10,9"
+      ]
+    },
+    {
+      "key": "point781",
+      "name": "The mine carts",
+      "save": 781,
+      "run": [
+        "272:p0"
+      ]
+    },
+    {
+      "key": "point783",
+      "name": "The return flight",
+      "save": 783,
+      "run": [
+        "240:52,39",
+        "217:p1",
+        "219:p0",
+        "218:p12",
+        "219:p3"
+      ]
+    },
+    {
+      "key": "point784",
+      "name": "The gates of Narshe",
+      "save": 784,
+      "run": [
+        "20:37,51"
+      ]
+    },
+    {
+      "key": "point789",
+      "name": "Imperial Base",
+      "save": 789,
+      "run": [
+        "200:p11",
+        "305:p0"
+      ]
+    },
+    {
+      "key": "point791",
+      "name": "The sealed cave",
+      "save": 791,
+      "run": [
+        "391:8,21",
+        "384:62,11[1,1]",
+        "384:71,15[1,1]",
+        "384:89,29"
+      ]
+    },
+    {
+      "key": "point792",
+      "name": "Leaving the sealed cave",
+      "save": 792,
+      "run": [
+        "377:6,16"
+      ]
+    },
+    {
+      "key": "point794",
+      "name": "The Imperial banquet",
+      "save": 794,
+      "run": [
+        "243:8,18",
+        "250:enters",
+        "250:54,16[1,1]"
+      ]
+    },
+    {
+      "key": "point795",
+      "name": "The banquet hall",
+      "save": 795,
+      "run": [
+        "250:p14"
+      ]
+    },
+    {
+      "key": "point796",
+      "name": "The trip to Albrook",
+      "save": 796,
+      "run": [
+        "251:80,20",
+        "250:23,12"
+      ]
+    },
+    {
+      "key": "point797",
+      "name": "The road to Thamasa",
+      "save": 797,
+      "run": [
+        "332:p3[1]"
+      ]
+    },
+    {
+      "key": "point798",
+      "name": "Albrook harbor",
+      "save": 798,
+      "run": [
+        "325:p0"
+      ]
+    },
+    {
+      "key": "point799",
+      "name": "Thamasa preparations",
+      "save": 799,
+      "run": [
+        "332:p3"
+      ]
+    },
+    {
+      "key": "point800",
+      "name": "Thamasa",
+      "save": 800,
+      "run": [
+        "343:35,15",
+        "349:p0",
+        "343:25,12"
+      ]
+    },
+    {
+      "key": "point801",
+      "name": "The burning house",
+      "save": 801,
+      "run": [
+        "346:p0",
+        "351:4,10",
+        "343:p4"
+      ]
+    },
+    {
+      "key": "point803",
+      "name": "The return to Thamasa",
+      "save": 803,
+      "run": [
+        "375:15,17",
+        "351:46,53",
+        "371:15,20",
+        "373:20,17"
+      ]
+    },
+    {
+      "key": "point804",
+      "name": "The clash with the Empire",
+      "save": 804,
+      "run": [
+        "341:p17",
+        "3:8,9"
+      ]
+    },
+    {
+      "key": "point806",
+      "name": "The Floating Continent",
+      "save": 806,
+      "run": [
+        "394:p11"
+      ]
+    },
+    {
+      "key": "point810",
+      "name": "The world changes",
+      "save": 810,
+      "run": [
+        "393:115,17"
+      ]
+    },
+    {
+      "key": "point811",
+      "name": "The island shore",
+      "save": 811,
+      "run": [
+        "398:p1",
+        "398:p4"
+      ]
+    },
+    {
+      "key": "point813",
+      "name": "The island and the raft",
+      "save": 813,
+      "run": [
+        "397:p3"
+      ]
+    },
+    {
+      "key": "point814",
+      "name": "Tzen",
+      "save": 814,
+      "run": [
+        "305:22,25",
+        "305:16,9",
+        "311:117,12[1,1]"
+      ]
+    },
+    {
+      "key": "point817",
+      "name": "The route to Nikeah",
+      "save": 817,
+      "run": [
+        "154:52,57",
+        "154:p1",
+        "158:27,15"
+      ]
+    },
+    {
+      "key": "point818",
+      "name": "The passage to Nikeah",
+      "save": 818,
+      "run": [
+        "154:52,58",
+        "154:50,53"
+      ]
+    },
+    {
+      "key": "point819",
+      "name": "The four merchants",
+      "save": 819,
+      "run": [
+        "172:p3",
+        "172:p4",
+        "172:p5",
+        "172:p6"
+      ]
+    },
+    {
+      "key": "point825",
+      "name": "Figaro's basement",
+      "save": 825,
+      "run": [
+        "61:35,40"
+      ]
+    },
+    {
+      "key": "point826",
+      "name": "The engine room",
+      "save": 826,
+      "run": [
+        "64:p10"
+      ]
+    },
+    {
+      "key": "point827",
+      "name": "Figaro rises",
+      "save": 827,
+      "run": [
+        "61:5,35"
+      ]
+    },
+    {
+      "key": "point829",
+      "name": "Darill's Tomb",
+      "save": 829,
+      "run": [
+        "191:p5",
+        "297:8,10"
+      ]
+    },
+    {
+      "key": "point830",
+      "name": "Darill’s Tomb switches",
+      "save": 830,
+      "run": [
+        "299:28,43[1,1]",
+        "299:100,14[1,1]",
+        "299:75,43[1,1]",
+        "299:75,38[1,1]",
+        "299:79,38[1,1]",
+        "299:79,43[1,1]",
+        "300:61,33[1,1]",
+        "300:70,8[1,1]",
+        "300:76,10[1,1]"
+      ]
+    },
+    {
+      "key": "point831",
+      "name": "The second world",
+      "save": 831,
+      "run": [
+        "32:enters",
+        "35:9,14",
+        "165:11,24",
+        "179:48,11"
+      ]
+    },
+    {
+      "key": "point832",
+      "name": "The Phantom Train ruins",
+      "save": 832,
+      "run": [
+        "150:40,52"
+      ]
+    },
+    {
+      "key": "point834",
+      "name": "Maranda",
+      "save": 834,
+      "run": [
+        "196:p1",
+        "196:p2"
+      ]
+    },
+    {
+      "key": "point835",
+      "name": "The road to Mt. Zozo",
+      "save": 835,
+      "run": [
+        "284:p17"
+      ]
+    },
+    {
+      "key": "point836",
+      "name": "Zozo in the second world",
+      "save": 836,
+      "run": [
+        "221:p9"
+      ]
+    },
+    {
+      "key": "point839",
+      "name": "Mt. Zozo",
+      "save": 839,
+      "run": [
+        "179:p0"
+      ]
+    },
+    {
+      "key": "point840",
+      "name": "The cave in the Veldt",
+      "save": 840,
+      "run": [
+        "180:44,55",
+        "181:p3",
+        "180:p9"
+      ]
+    },
+    {
+      "key": "point841",
+      "name": "The Veldt passage",
+      "save": 841,
+      "run": [
+        "353:35,56",
+        "353:43,16[1,1]"
+      ]
+    },
+    {
+      "key": "point842",
+      "name": "The way to Jidoor",
+      "save": 842,
+      "run": [
+        "353:59,18",
+        "344:22,39"
+      ]
+    },
+    {
+      "key": "point844",
+      "name": "Owzer's house",
+      "save": 844,
+      "run": [
+        "209:99,23",
+        "209:118,14[1,1]"
+      ]
+    },
+    {
+      "key": "point845",
+      "name": "The paintings",
+      "save": 845,
+      "run": [
+        "207:85,50",
+        "207:107,56",
+        "207:73,54",
+        "207:75,55",
+        "207:77,54",
+        "207:76,52[1,1]",
+        "207:79,55",
+        "208:p4[1]"
+      ]
+    },
+    {
+      "key": "point846",
+      "name": "The ruins",
+      "save": 846,
+      "run": [
+        "150:40,50"
+      ]
+    },
+    {
+      "key": "point847",
+      "name": "The cave and its companion",
+      "save": 847,
+      "run": [
+        "party:8",
+        "362:8,12"
+      ]
+    },
+    {
+      "key": "point848",
+      "name": "The second cave",
+      "save": 848,
+      "run": [
+        "366:7,8",
+        "364:8,8",
+        "365:8,6[1,1]"
+      ]
+    },
+    {
+      "key": "point850",
+      "name": "Narshe in the second world",
+      "save": 850,
+      "run": [
+        "32:37,50"
+      ]
+    },
+    {
+      "key": "point854",
+      "name": "The Maranda passage",
+      "save": 854,
+      "run": [
+        "283:p0"
+      ]
+    },
+    {
+      "key": "point855",
+      "name": "The Phoenix Cave",
+      "save": 855,
+      "run": [
+        "17:16,8",
+        "278:p0"
+      ]
+    },
+    {
+      "key": "point856",
+      "name": "The first switches",
+      "save": 856,
+      "run": [
+        "313:40,38",
+        "313:41,27",
+        "315:23,49",
+        "315:12,23",
+        "315:19,10[1,1]"
+      ]
+    },
+    {
+      "key": "point857",
+      "name": "The second switches",
+      "save": 857,
+      "run": [
+        "315:10,32",
+        "315:12,32"
+      ]
+    },
+    {
+      "key": "point858",
+      "name": "Locke's return",
+      "save": 858,
+      "run": [
+        "313:6,53"
+      ]
+    },
+    {
+      "key": "point860",
+      "name": "The mountain route",
+      "save": 860,
+      "run": [
+        "280:12,51"
+      ]
+    },
+    {
+      "key": "point861",
+      "name": "The Narshe shops",
+      "save": 861,
+      "run": [
+        "24:p2",
+        "30:p25"
+      ]
+    },
+    {
+      "key": "point862",
+      "name": "Figaro's lower floors",
+      "save": 862,
+      "run": [
+        "61:p5"
+      ]
+    },
+    {
+      "key": "point864",
+      "name": "The ancient castle",
+      "save": 864,
+      "run": [
+        "406:p17",
+        "407:15,33",
+        "406:34,14[1]",
+        "408:p1"
+      ]
+    },
+    {
+      "key": "point869",
+      "name": "The fortress approach",
+      "save": 869,
+      "run": [
+        "317:25,51",
+        "317:15,43"
+      ]
+    },
+    {
+      "key": "point870",
+      "name": "Doma's dream",
+      "save": 870,
+      "run": [
+        "126:25,11",
+        "143:88,8",
+        "144:3,6"
+      ]
+    },
+    {
+      "key": "point872",
+      "name": "The dream passage",
+      "save": 872,
+      "run": [
+        "146:8,13",
+        "146:7,7"
+      ]
+    },
+    {
+      "key": "point875",
+      "name": "The dream's end",
+      "save": 875,
+      "run": [
+        "404:p0",
+        "405:23,19",
+        "405:7,15"
+      ]
+    },
+    {
+      "key": "point876",
+      "name": "The final approach",
+      "save": 876,
+      "run": [
+        "405:p3"
+      ]
+    },
+    {
+      "key": "point877",
+      "name": "Doma passage",
+      "save": 877,
+      "run": [
+        "party:5",
+        "127:7,11"
+      ]
+    },
+    {
+      "key": "point880",
+      "name": "The tower entrance",
+      "save": 880,
+      "run": [
+        "17:15,8"
+      ]
+    },
+    {
+      "key": "point881",
+      "name": "The tower passages",
+      "save": 881,
+      "run": [
+        "292:87,12"
+      ]
+    },
+    {
+      "key": "point882",
+      "name": "The tower approach",
+      "save": 882,
+      "run": [
+        "334:34,53[1,1]",
+        "337:12,12"
+      ]
+    },
+    {
+      "key": "point884",
+      "name": "The tower’s lower rooms",
+      "save": 884,
+      "run": [
+        "337:p2",
+        "355:35,9",
+        "355:43,9",
+        "354:11,32"
+      ]
+    },
+    {
+      "key": "point885",
+      "name": "The tower's upper floor",
+      "save": 885,
+      "run": [
+        "291:12,14",
+        "334:30,16",
+        "337:8,6"
+      ]
+    },
+    {
+      "key": "point886",
+      "name": "The tower switches",
+      "save": 886,
+      "run": [
+        "355:64,12"
+      ]
+    },
+    {
+      "key": "point887",
+      "name": "The last switch",
+      "save": 887,
+      "run": [
+        "355:39,9"
+      ]
+    },
+    {
+      "key": "point888",
+      "name": "The Warring Triad",
+      "save": 888,
+      "run": [
+        "335:p0",
+        "354:p4"
+      ]
+    },
+    {
+      "key": "point904",
+      "name": "The Colosseum",
+      "save": 904,
+      "run": [
+        "200:p11",
+        "410:31,18"
+      ]
+    }
+  ]
+}

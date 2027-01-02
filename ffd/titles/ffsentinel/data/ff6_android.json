@@ -3,6 +3,7 @@
  "note": "Only what differs from data/ff6_gba.json. Addresses are offsets in misc/rom.bin.gz.",
  "events": ["0x7A0000", "0x7E92B0"],
  "at": {
+  "0xE0A0": "0x703C4A",
   "0x2DC480": "0x73AEDE",
   "0xCD6C": "0x5096A2",
   "0x107F8F": "0x098AE0",

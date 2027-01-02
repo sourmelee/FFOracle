@@ -3,6 +3,7 @@
  "note": "Offsets in the ROM. \"at\": SNES address -> where the same data is; \"tables\": address, record, rows; \"names\" and \"lists\": (container, first string, strings). Evidence: docs/games/ff6-gba.md",
  "events": ["0x7A0000", "0x7E9100"],
  "at": {
+  "0xE0A0": "0x703C42",
   "0x2D8F00": "0x6E1880",
   "0x19CD90": "0x7FF3FC",
   "0x19D1B0": "0x548446",

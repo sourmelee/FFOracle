@@ -257,12 +257,18 @@ class FF5(Story):
         return out
 
 
-GAMES = {'ff4': FF4, 'ff5': FF5}
+def ff6(game):
+    import ff6_story
+    return ff6_story.FF6(game)
+
+
+GAMES = {'ff4': FF4, 'ff5': FF5, 'ff6': ff6}
 
 
 def open_game(name, path):
     if name == 'ff4': import ff4_rom; return FF4(ff4_rom.Rom(path))
     if name == 'ff5': import ff5_script; return FF5(ff5_script.Script(ff5_script.open_rom(path)))
+    if name == 'ff6': import ff6_story; return ff6(ff6_story.open_script(path))
     raise SystemExit('no story for ' + name)
 
 

@@ -32,6 +32,9 @@ FOLDERS = {"Event album": "Graphic/Ui/EventAlbum/", "Bestiary, large": "Graphic/
 
 
 class AndroidGame(AdvanceGame):
+    # Android draws the map through its own reader. The Maps page still shows
+    # the story-filtered people and triggers in its lists and markers.
+    map_layers = {}
     version = "Android, 12 languages"
     kept = 6                               # maps in memory; one takes up to 25 MB
     world_scale = "a quarter of its"

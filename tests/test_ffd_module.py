@@ -241,7 +241,18 @@ class ModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "modules" / "ffd"
             counted = b.build(b.open_source(RAW), out, "start", said.append, music=False)
-            self.assertRegex("\n".join(said), r"26 tables, \d+ rows\. Nothing wrong found")       # the table maps has a row for every map of the packs that are there
+            self.assertRegex("\n".join(said), r"28 tables, \d+ rows\. Nothing wrong found")
+            monitors = json.loads((out / "tables" / "formation_scripts.json").read_text(encoding="utf-8"))["rows"]
+            self.assertIn(1000, {s["script"] for s in monitors})
+            scripts = json.loads((out / "tables" / "monster_scripts.json").read_text(encoding="utf-8"))["rows"]
+            by_monster = {s["monster"]: s for s in scripts}
+            self.assertEqual(len(by_monster), len(scripts))
+            self.assertGreaterEqual(by_monster[46]["init"], 0)
+            self.assertGreaterEqual(by_monster[49]["counter"], 0)
+            for row in scripts:
+                code = row["code"]
+                self.assertEqual(len(code) % 5, 0)
+                self.assertTrue(all(-1 <= x < len(code) // 5 for x in code[4::5]))
             self.assertEqual((counted["maps"], counted["tilesets"], counted["figures"], counted["squares"], counted["some sides open"]), (1, 2, 21, 294, 11))
             card = (out / "ffseraph-game.txt").read_text(encoding="utf-8")
             for line in ("ruleset=dimensions", "module=ffd", "party=5 3 3", "slot.abilities=ffd-jobs", "slot.resources=ffd-use", "slot.resources=ffd-parties", "start.party=0 3 1 2", "start.map=lux-501"):
