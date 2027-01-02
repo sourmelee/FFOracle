@@ -316,7 +316,7 @@
   "data/ff6_concord.json": "e38e53d0bfe8c212e210dcf523271bc90bd1dea59a4129e0c339007b2956efea",
   "tools/ff6_module.py": "b55ff4b8b9131ddcac810918ae2c9e5598d556afe6f4b4306ee9b1713a204ca0",
   "tools/ff6_story.py": "8b79b9fa1acd7a5b2d9bbd414097997384b3c2e32d527b81e77000d0c13c0b36",
-  "data/story/ff6.json": "1a3f399f0bb44e0243bdfb7f774dbf14393bd26e25751f1decba00aac2470dd3",
+  "data/story/ff6.json": "a71a2655265536c7f150668baa01756b7bab4e5356268073388bf485a8dc2a41",
   "tools/ff3_concord.py": "ab19404f06c791c94d633d183de778b6c17b89656020e72c372158a25d95e609",
   "data/ff3_concord.json": "5ed9638aff6436cfef197aa4576a83be293eda5fac826b62ae9c6687b3393719",
   "tools/ff3_module.py": "8feb691dab0b3de5fbbca6c1bbb1d3ebc16a3325cef411ba20c8dff125433c8a",
@@ -358,6 +358,7 @@
  },
  "later": {
   "tools/module_check.py": "c6d150f510c6bd3361b8f22af197d287e7988738",
-  "data/module_providers.json": "c6d150f510c6bd3361b8f22af197d287e7988738"
+  "data/module_providers.json": "c6d150f510c6bd3361b8f22af197d287e7988738",
+  "data/story/ff6.json": "8001e063b804c8fad2d24da8f6bdbf491e537ed7"
  }
 }
